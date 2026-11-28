@@ -2,6 +2,10 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 174, date: 'Nov 28, 2026', items: [
+    'More card and rules fixes: attack and defense changes, battle effects and copied cards.',
+    'The computer understands what its cards are for and plays them better.',
+  ] },
   { v: 173, date: 'Nov 28, 2026', items: [
     'A big rules accuracy pass: hundreds of cards checked against their rulings, with fixes to chains, summons, negation, face-down cards and battle timing.',
   ] },
