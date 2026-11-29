@@ -328,3 +328,9 @@
 /* the deck screen: the heading starts after the Back key, and the Your deck / Opponent tabs sit clear below it */
 #stage.m:not(.ml) #s-deck .htitle{padding-left:112px!important;padding-top:calc(var(--sat) + 9px)!important;font-size:26px!important;min-height:calc(var(--sat) + 52px)}
 #stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:8px!important}
+/* phones: the Back key sits with equal space above (under the stripes) and below it (Zack, 2026-11-29) */
+#stage.m:not(.ml) .gback{top:calc(var(--sat) + 16px)!important}
+#stage.m:not(.ml) #s-deck .htitle{padding-top:calc(var(--sat) + 17px)!important;min-height:calc(var(--sat) + 68px)}
+#stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
+#stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 56px)!important;padding-bottom:0!important}#stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:0!important}
+#stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 69px)!important}
