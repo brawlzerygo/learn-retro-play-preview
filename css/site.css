@@ -172,3 +172,12 @@
 #stage:not(.m) .rwm0{left:14%}#stage:not(.m) .rwm1{left:50%}#stage:not(.m) .rwm2{left:86%}
 #stage.m .rwm{width:150%;left:50%;opacity:.24}
 #stage.m .rwm0{top:0}#stage.m .rwm1{top:auto;bottom:-10%}
+/* side by side (Zack, 2026-11-29: "too meshed together... next to each other and blend much better"): each monster gets its
+   own third of the screen at full height (phones: its own half), its art window cropped to fill it, edges faded into the next */
+#stage .rwm{top:0!important;bottom:0;height:100%;aspect-ratio:auto!important;transform:none!important;opacity:.26;
+  -webkit-mask-image:radial-gradient(ellipse 50% 52% at 50% 46%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 52% at 50% 46%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%)}
+#stage .rwm img{height:185%;width:auto;left:50%;top:-34%;transform:translateX(-50%)}
+#stage:not(.m) .rwm{width:33.4%!important}
+#stage:not(.m) .rwm0{left:0!important}#stage:not(.m) .rwm1{left:33.3%!important}#stage:not(.m) .rwm2{left:66.6%!important;display:block}
+#stage.m .rwm{width:100%!important;left:0!important;height:50%}
+#stage.m .rwm0{top:0!important}#stage.m .rwm1{top:50%!important;bottom:auto}#stage.m .rwm2{display:none}
