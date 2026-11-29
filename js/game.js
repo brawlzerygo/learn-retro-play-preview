@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=208';
-import * as S from './sfx.js?v=208';
-import * as FX from './fx.js?v=208';
-import { Board, layoutOf, matChoice } from './boards.js?v=208';
-import { NOTES, verLabel } from './notes.js?v=208';
-import { paintMenuBg } from './menubg.js?v=208';
+import { Table } from './table.js?v=211';
+import * as S from './sfx.js?v=211';
+import * as FX from './fx.js?v=211';
+import { Board, layoutOf, matChoice } from './boards.js?v=211';
+import { NOTES, verLabel } from './notes.js?v=211';
+import { paintMenuBg } from './menubg.js?v=211';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,7 +99,7 @@ const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.c
 
 /* ---------- settings ---------- */
 const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
-const saveSet = () => localStorage.setItem('lrplay:set', JSON.stringify(SET));
+const saveSet = () => { localStorage.setItem('lrplay:set', JSON.stringify(SET)); if (SET.share === false) localStorage.removeItem('lrplay:pid'); };   // Link my duels off: forget the random id
 const SPEED = { relaxed: 1.15, normal: 1.05, fast: 0.55, instant: 0.04 };   // a touch slower card moves (Zack, 2026-11-25: "slow down the card action animations just slightly")
 const GAP = { relaxed: 1.6, normal: 1, fast: 0.55, instant: 0.04 };
 const BEAT = { relaxed: 1100, normal: 450, fast: 160, instant: 0 };   // ms after each computer play
@@ -111,7 +111,7 @@ const SETROWS = [
   { k: 'hintLimit', name: 'Hints per duel', vals: ['off', '1', '3', '5', 'unlimited'], lab: v => v, desc: 'A hint shows the strongest play and why it beats the next best, like the hint button on a chess site.' },
   { k: 'vol', name: 'Sound effects', vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud cards, summons and battles are.' },
   { k: 'muted', name: 'Sound', vals: [false, true], lab: v => v ? 'off' : 'on', desc: 'Turn every sound on or off.' },
-  { k: 'share', name: 'Share my duels', vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'Finished duels are sent to Learn Retro without your name, so we can see where the computer plays badly and fix it. Turn off to keep them in this browser only.' },
+  { k: 'share', name: 'Link my duels', sub: 'A random ID, never your name. Only used to make the computer play better.', vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'Finished duels (the decks and moves, never your name) are used only to improve how the computer makes its decisions. With this on, they carry a random ID so we can tell which duels came from the same browser. Turn it off and they are sent with no ID.' },
   { k: 'table', name: 'Table', vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
 if (!SETROWS.find(r => r.k === 'table').vals.includes(SET.table)) SET.table = 'rewind';   // Card Shop retired (2026-11-26): its players move to Rewind
@@ -125,7 +125,7 @@ applyTheme();
 function renderSettings() {
   $('#setList').innerHTML = SETROWS.map((r, i) => { const v = SET[r.k] != null ? SET[r.k] : r.vals[0];
     const val = r.blocks ? `<span class="blocks">${r.vals.slice(1).map(x => `<i class="${x <= v ? 'f' : ''}"></i>`).join('')}</span><span class="vn">${v}</span>` : `<span class="vt">${r.lab(v)}</span>`;
-    return `<div class="vrow ${i === setRow ? 'on' : ''}" data-i="${i}"><span>${r.name}</span><span class="dots"></span>${r.k === 'table' ? `<span class="bthumb" data-prev="1" style="background-image:url(${prevImg(v, 1)})"></span><span class="val tval"><span class="vt">${r.lab(v)}</span><span class="bchg" data-prev="1">Change</span></span></div>` : `<span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span>${r.soon ? `<span class="soonv">${r.soon}</span>` : ''}</span></div>`}`; }).join('');
+    return `<div class="vrow ${i === setRow ? 'on' : ''}${r.sub ? ' hassub' : ''}" data-i="${i}"><span>${r.name}${r.sub ? `<small class="vsub">${r.sub}</small>` : ''}</span><span class="dots"></span>${r.k === 'table' ? `<span class="bthumb" data-prev="1" style="background-image:url(${prevImg(v, 1)})"></span><span class="val tval"><span class="vt">${r.lab(v)}</span><span class="bchg" data-prev="1">Change</span></span></div>` : `<span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span>${r.soon ? `<span class="soonv">${r.soon}</span>` : ''}</span></div>`}`; }).join('');
   $('#setDesc').textContent = SETROWS[setRow].desc + (SETROWS[setRow].k === 'table' ? ` ${TAP()[0].toUpperCase() + TAP().slice(1)} the row to see every table${MOBILE ? '' : ' (or press Enter)'}.` : '');
 }
 // the board preview (Zack, 2026-11-26: "a preview option in the settings so players can see a preview of the board"): a still of each table,
@@ -193,7 +193,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=208');
+const W = new Worker('js/worker.js?v=211');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1482,13 +1482,14 @@ for (const bg of $$('.menubg')) (self.LR_BG_TODAY || []).forEach((src, i) => { c
 const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://learn-retro-report.brawlzerygo.workers.dev';
 { const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
 // saved duels (Zack, 2026-11-29: "yes build it with the random id"): every finished duel goes to the same Worker (POST /duel) unless
-// Settings > Share my duels is off; pid is a random id made once in this browser, so one player's duels can be read together
+// (Zack, 2026-11-29: "if its on, we get their duels and random id, but if its off, no random id"): Settings > Link my duels adds pid,
+// a random id made once in this browser, so one player's duels can be read together; off sends the duel with no id and forgets the id
 // local copies (tests, recordings) only save to a local receiver given with ?report=, never to the live one
 const SAVE_OK = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!new URLSearchParams(location.search).get('report');
 function playerId() { let id = localStorage.getItem('lrplay:pid'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('lrplay:pid', id); } return id; }
 function saveDuel(data) {
   const over = D && D.saveOver; if (!over) return; D.saveOver = null;
-  const body = { ...data, pid: playerId(), level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', why: over.why || '', device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' };
+  const body = { ...data, pid: SET.share !== false ? playerId() : '', level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', why: over.why || '', device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' };
   fetch(REPORT_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 }).catch(() => {});
 }
 function openReport() { if (!D || !REPORT_URL) return; S.play('click'); W.postMessage({ type: 'report' }); }
@@ -1692,7 +1693,7 @@ async function endDuel(over) {
   $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${esc(whyText(over, win))}</p>`;
   const tiles = [[lpYou, 'Your Life Points left'], [st.summons, 'Your summons'], [D.turn, 'Turns played'], [st.destroyed, "Computer's cards destroyed"], [st.chains, 'Cards and effects you activated'], [st.biggest, 'Biggest hit']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
-  if (SET.share !== false && REPORT_URL && SAVE_OK) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
+  if (REPORT_URL && SAVE_OK) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
   renderReview(D.summary || null); if (D.summary) recordMatch(over, D.summary); else setTimeout(() => { if (D && !D.recorded && D.over === over) recordMatch(over, null); }, 60000);
   show('results');
 }
@@ -2435,7 +2436,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=208 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=211 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;

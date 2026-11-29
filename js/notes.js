@@ -3,7 +3,7 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
   { v: 179, date: 'Nov 29, 2026', items: [
-    'Finished duels are shared with Learn Retro, without your name, to help make the computer smarter. Turn it off in Settings: Share my duels.',
+    'Finished duels are sent to Learn Retro, without your name, only to help make the computer smarter. Settings: Link my duels adds a random ID, and you can turn it off.',
   ] },
   { v: 178, date: 'Nov 29, 2026', items: [
     'A new look to match the Learn Retro website: new type, buttons and monster backgrounds.',
