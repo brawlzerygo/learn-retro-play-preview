@@ -2,6 +2,10 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 181, date: 'Nov 29, 2026', items: [
+    'Booster boxes and packs in the new Learn Retro look.',
+    'Duels where you use Undo no longer count toward your stats.',
+  ] },
   { v: 180, date: 'Nov 29, 2026', items: [
     'New: Undo. Turn it on in Settings to take back your last play against the computer and try a different line, with or without an "are you sure?" check.',
     'The rest of the game now matches the Learn Retro website: the same type and straight buttons everywhere, including in duels.',
