@@ -347,7 +347,7 @@ E.addScripts({
 // the materials are banished, so a card that can't be (Imperial Iron Wall, Necrovalley for the GY) isn't in the pool (site ruling)
 function ovPool(g, p) { return [...monsOf(g, p), ...g.p[p].gy.filter(isMon)].filter(x => !E.lib.banBlocked(g, x, x.zone, { by: p })); }
 // "Cyber Dragon", or 1 Fusion substitute in its place (King of the Swamp; Overdragon ruling 1)
-const ovCD = x => name(x) === 'Cyber Dragon' || E.lib.isFusionSub(x);
+const ovCD = x => name(x) === 'Cyber Dragon' || (x.zone !== 'deck' && E.lib.isFusionSub(x));
 function ovGeneric(g, p) { return canFusion(g, p, { from: ['m', 'gy'], banish: true, filter: fx => E.lib.isAttr(fx, 'DARK') && race(fx) === 'Machine' && D(fx).n !== 'Chimeratech Overdragon' }); }
 function ovDragonOk(g, p) {
   if (!g.p[p].extra.some(x => D(x).n === 'Chimeratech Overdragon')) return false;

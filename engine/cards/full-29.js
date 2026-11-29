@@ -43,7 +43,8 @@ const LOCKS = {
   'Arcana Force EX - The Light Ruler': (g, a) => ['gy', 'ban', 'deck'].includes(a.c.zone),
 };
 // XYZ Fusions: only by their own rule (the idle menu asks with how 'fusion'; Polymerization can't read their recipe, see mats)
-for (const n of XYZ) LOCKS[n] = (g, a) => ['gy', 'ban'].includes(a.c.zone) || (a.c.zone === 'extra' && a.how !== 'fusion' && !a.proc);
+// Banished after a proper summon it can come back (Dimension Fusion); only the GY and the Extra Deck are closed (pool wave 2, edison-m45/m46)
+for (const n of XYZ) LOCKS[n] = (g, a) => a.c.zone === 'gy' || (a.c.zone === 'ban' && !a.c.proper) || (a.c.zone === 'extra' && a.how !== 'fusion' && !a.proc);
 const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: (g) => { if (!g.f29lock) { g.f29lock = true; addRule(g, (g2, a) => { if (a.type !== 'ss' || !a.c || a.c.id == null) return false; const d = D(a.c); const f = d && LOCKS[d.n]; return !!f && f(g2, a); }); } return false; } };
 
@@ -94,14 +95,15 @@ const xyzDestroy = (label, text, cands) => ({ type: 'ign', tags: { destroy: 1 },
   cond: (g, c, p) => g.p[p].hand.length > 0 && cands(g, p).length > 0,
   discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(x).n}.`); } },
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, text, cands(g, p), 1, 1, 'bad'); },
-  res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) destroy(g, [t], { by: p, src: c }); } });
+  // the target must still be what it was targeted as (face-up / face-down) when this resolves (pool wave 2, goat-m16)
+  res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && cands(g, p).includes(t)) destroy(g, [t], { by: p, src: c }); } });
 const xyzFusion = (names, eff) => ({ mats: [() => false, () => false], proc: xyzProc(names), effs: [lockInstall, eff] });
 
 // Charmers (as full-19.js): control lasts while the Charmer is face-up and the monster keeps the Attribute.
 
 // A Normal Trap whose moment has no response window in the engine (as full-28.js): an optional trigger while it is Set (not the
 // turn it was Set); it turns face-up as it activates and goes to the GY after it resolves.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -255,7 +257,8 @@ const ARC_EFFS = [
   { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
     if (!(ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.faceUp && ev.snap.flags)) return false;
     const f = ev.snap.flags, n = f.arcSub && f.arcSub.turn === g.turnNo ? f.arcSub.n : D(c).n;
-    if (f.arc === 'T' && n === AF.dark && !f.negated) { const all = allField(g); if (all.length) { log(g, `${D(c).n} destroys every card on the field.`); destroy(g, all, { by: ev.prevCtrl }); } }
+    // negated as it left (Skill Drain: the snapshot's negd), or the effect already lost to it (arcLost): nothing (pool wave 2, edison-m02)
+    if (f.arc === 'T' && n === AF.dark && !ev.snap.negd && !f.arcLost) { const all = allField(g); if (all.length) { log(g, `${D(c).n} destroys every card on the field.`); destroy(g, all, { by: ev.prevCtrl }); } }
     return false; } },
   // The Light Ruler, heads: when this card destroys an opponent's monster by battle and sends it to the GY: you can target 1 card
   // in your GY; add it to your hand.
@@ -316,7 +319,7 @@ function synMats(g, p, sx, o) {
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 1 + (o.minNon || 1)) continue;
     if (mats.reduce((s, c) => s + lv(c), 0) !== Lv) continue;
-    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => D(t).tu && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && !D(x).tu))) out.push(mats);
+    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => E.lib.isTunerNow(t.g, t) && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && !E.lib.isTunerNow(x.g, x)))) out.push(mats);
   }
   return out;
 }
@@ -366,12 +369,8 @@ E.addScripts({
     flipEff('Destroy Swords of Revealing Light', { tags: { destroy: 1 },
       res: function* (g, c, p) { const sw = stOf(g, opp(p)).filter(x => faceUp(x) && named(x, 'Swords of Revealing Light')); if (!sw.length) return;
         const out = destroy(g, sw, { by: p, src: c }); if (!out.length) return;
-        const T = g.tp === p ? g.turnNo : g.turnNo + 1; (g.f29wr || (g.f29wr = {}))[p] = T; log(g, `${PN(g, p)} can conduct two Battle Phases ${T === g.turnNo ? 'this turn' : 'next turn'}.`); } }),
-    { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-      const w = g.f29wr; if (!w || ev.type !== 'move' && ev.type !== 'phase' && ev.type !== 'attack') return false;
-      for (const q of [0, 1]) if (w[q] === g.turnNo && g.tp === q && (g.phase === 'battle' || ev.type === 'attack') && c.owner === q) {
-        w[q] = null; for (const m of monsOf(g, q)) { m.flags.maxAttacks = Math.max(2, (m.flags.maxAttacksTurn === g.turnNo && m.flags.maxAttacks) || 0); m.flags.maxAttacksTurn = g.turnNo; } }
-      return false; } }] },
+        // "you can perform your Battle Phase twice this turn (or your next turn)": a second Battle Phase from Main Phase 2 (pool wave 2)
+        const T = g.tp === p ? g.turnNo : g.turnNo + 1; (g.extraBP || (g.extraBP = []))[p] = T; log(g, `${PN(g, p)} can conduct two Battle Phases ${T === g.turnNo ? 'this turn' : 'next turn'}.`); } })] },
   // "When Tribute Summoning a WIND monster, you can treat this 1 monster as 2 Tributes."
   // PARTIAL: while it is face-up, a WIND monster that needs 2 Tributes can be Summoned with 1, but the engine lets any one monster
   // be that Tribute (not only this card).
@@ -635,7 +634,7 @@ E.addScripts({
       discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded Archfiend General.`); },
       res: function* (g, c, p) { yield* search(g, p, x => named(x, 'Pandemonium'), 'Add Pandemonium to your hand'); } },
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed without Pandemonium',
-      noChain: true, on: (g, ev, c) => faceUp(c) && !pandUp(g),
+      noChain: true, on: (g, ev, c) => faceUp(c) && !E.lib.heldByBattle(g, c) && !pandUp(g),   /* after damage calculation (ruling 1) */
       cond: (g, c) => onField(c) && faceUp(c) && !pandUp(g),
       res: function* (g, c, p) { if (onField(c) && faceUp(c) && !pandUp(g)) destroy(g, [c], { by: p, rule: true }); } }] },
   // When sent to the GY: you can target 1 face-up monster; equip it with this card; it loses 500 ATK.

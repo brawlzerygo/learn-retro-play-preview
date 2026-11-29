@@ -36,7 +36,7 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 const eqMon = (g, c) => c.equipTo ? fieldMons(g).find(x => x.u === c.equipTo) || null : null;
 // A Set Trap with no response window in the engine for its moment: offered as an optional trigger while Set (as D.D. Trap Hole).
 const setTrap = c => c.zone === 'st' && c.pos === 'set';
-const flipUpCost = function* (g, c, p) { c.pos = 'up'; g.seq++; log(g, `${PN(g, p)} activated ${name(c)}.`); };
+const flipUpCost = function* (g, c, p) { E.lib.trapFlip(g, c); log(g, `${PN(g, p)} activated ${name(c)}.`); };
 const trapToGY = (g, c) => { if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); };
 // every summoned monster is marked as properly summoned (kept across zones: revivals of Nomi monsters)
 const markProper = { type: 'trig', loc: 'any', res: noop, on: (g, ev) => { if (ev.type === 'summon') for (const x of ev.cs) if (x) x.f13proper = true; return false; } };
@@ -54,7 +54,7 @@ const LOCKS = {
   // must first be Special Summoned from the hand by its own rule. PARTIAL: an effect that Special Summons it from the hand is not stopped.
   'Rainbow Dragon': (g, a) => !(g.f13ign === a.c.u || a.c.zone === 'hand' || revived(a)),
   'Rainbow Dark Dragon': (g, a) => !(g.f13ign === a.c.u || a.c.zone === 'hand' || revived(a)),
-  'Red-Eyes Black Metal Dragon': (g, a) => !(g.f13ign === a.c.u || revived(a)),
+  'Red-Eyes Black Metal Dragon': (g, a) => !(a.proc || g.f13ign === a.c.u || revived(a)),
   // "cannot be Special Summoned by other ways". PARTIAL: an effect that Special Summons it from the hand is not stopped.
   'Red-Eyes Darkness Dragon': (g, a) => a.c.zone !== 'hand',
   'Rainbow Neos': (g, a) => a.how !== 'fusion',
@@ -64,18 +64,11 @@ const lockEff = { type: 'trig', loc: 'any', res: noop, on: (g) => {
   return false; } };
 
 // Red-Eyes Black Metal Dragon (port of classic-2.js): Tribute the Red-Eyes equipped with Metalmorph, Special Summon from the Deck.
-// ENGINE: no idle action for an inherent Special Summon from the Deck. PARTIAL: it is offered as an optional trigger from the
-// Deck at your Standby Phase, the end of your Battle Phase, and the first game event of each of your Main Phases.
-const metalBase = (g, p) => monsOf(g, p).find(m => faceUp(m) && isREBD(m) && allField(g).some(s => named(s, 'Metalmorph') && faceUp(s) && s.equipTo === m.u));
-const metalSummon = { type: 'trig', loc: 'deck', tags: { ss: 1 }, label: 'Tribute Red-Eyes B. Dragon: Special Summon from the Deck',
-  on: (g, ev, c) => {
-    if (g.tp !== c.owner || !metalBase(g, c.owner)) return false;
-    if (ev.type === 'phase' && (ev.ph === 'standby' || ev.ph === 'bpEnd') && ev.tp === c.owner) return true;
-    if (['main1', 'main2'].includes(g.phase) && ev.type !== 'phase') { const k = g.turnNo + g.phase; if (c.flags.metalAsk === k) return false; c.flags.metalAsk = k; return true; }
-    return false; },
-  cond: (g, c, p) => !!metalBase(g, p),
-  cost: function* (g, c, p) { const m = metalBase(g, p); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } },
-  res: function* (g, c, p) { if (c.zone !== 'deck' || freeM(g, p) < 0) return; g.f13ign = c.u; try { ss(g, p, c, 'atk'); } finally { g.f13ign = null; } shuffleDeck(g, p); } };
+// The summon procedure from the Deck, Main Phase only (pool wave 2, goat-m09/m12).
+const metalBase = (g, p) => E.lib.tribPool(g, p, { known: true }).find(m => faceUp(m) && isREBD(m) && allField(g).some(s => named(s, 'Metalmorph') && faceUp(s) && s.equipTo === m.u));
+const metalProc = { from: ['deck'], label: 'Special Summon from the Deck (Tribute Red-Eyes B. Dragon)',
+  anchor: (g, c, p) => metalBase(g, p).u, cond: (g, c, p) => c.zone === 'deck' && !!metalBase(g, p),
+  cost: function* (g, c, p, grp) { const m = metalBase(g, p); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } } };
 
 // Royal Magical Library (port of goat-7.js): a Spell Counter when a Spell resolves (seen as it leaves the field after
 // resolving, or as a Continuous/Equip/Field Spell is activated from the hand).
@@ -186,8 +179,9 @@ E.addScripts({
         for (const x of xs) move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished ${xs.map(name).join(', ')}.`); } },
     effs: [lockEff, markProper,
       { type: 'ign', label: 'Banish your other DARKs: +500 ATK each',
-        cond: (g, c, p) => [...monsOf(g, p), ...g.p[p].gy].some(x => x !== c && isMon(x) && E.lib.isAttr(x, 'DARK')),
-        cost: function* (g, c, p, L2) { const xs = [...monsOf(g, p).filter(x => x !== c && (faceUp(x) ? E.lib.isAttr(x, 'DARK') : E.lib.isAttr(x, 'DARK'))), ...g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'DARK'))];
+        // a face-down monster has no Attribute on the field (pool wave 2, edison-m33)
+        cond: (g, c, p) => [...monsOf(g, p).filter(faceUp), ...g.p[p].gy].some(x => x !== c && isMon(x) && E.lib.isAttr(x, 'DARK')),
+        cost: function* (g, c, p, L2) { const xs = [...monsOf(g, p).filter(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'DARK')), ...g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'DARK'))];
           const grp = g.group; for (const x of xs) move(g, x, 'ban', { reason: 'cost', by: p, group: grp }); L2.data.n = xs.filter(x => x.zone === 'ban').length; log(g, `${PN(g, p)} banished ${xs.length} DARK monster${xs.length === 1 ? '' : 's'}.`); },
         res: function* (g, c, p, L2) { if (onField(c) && faceUp(c) && L2.data.n) { addMod(g, c, { atk: 500 * L2.data.n, own: true }); log(g, `${name(c)} gained ${500 * L2.data.n} ATK.`); } } }] },
   'Rainbow Dragon': {
@@ -231,7 +225,7 @@ E.addScripts({
   'Rainbow Path': { effs: [{ type: 'act', cond: (g, c, p) => (!!g.aw && g.aw.a.ctrl !== p && stOf(g, p).some(x => x !== c && isCB(x))) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which Crystal Beast card to the GY?', stOf(g, p).filter(x => x !== c && isCB(x)), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
-    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !g.aw || g.aw.a !== a) return; negateAttack(g); log(g, `${PN(g, p)} negated the attack.`);
+    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !g.aw || g.aw.a !== a) return; if (!negateAttack(g)) return; log(g, `${PN(g, p)} negated the attack.`);   // ruling 4: no add if it fails
       const cs = g.p[p].deck.filter(x => named(x, 'Rainbow Dragon') || named(x, 'Rainbow Dark Dragon'));
       if (cs.length && (yield* yn(g, p, 'Add Rainbow Dragon or Rainbow Dark Dragon from your Deck to your hand?'))) yield* search(g, p, x => named(x, 'Rainbow Dragon') || named(x, 'Rainbow Dark Dragon'), 'Add which card?'); } }] },
   // Applied from the attack declaration, with no chain, for the rest of that Battle Phase.
@@ -259,14 +253,14 @@ E.addScripts({
       const xs = yield* discardPick(g, p, i + 1, `Send ${i + 1} card${i ? 's' : ''} from your hand to the GY`); L2.data.n = xs.length; },
     target: function* (g, c, p, L2) { if (L2.data.n) yield* tgt(g, p, L2, `Return ${L2.data.n} card${L2.data.n > 1 ? 's' : ''} on the field to the hand`, allField(g), L2.data.n, L2.data.n, 'bad'); },
     res: function* (g, c, p, L2) { const xs = live(L2); for (const t of xs) move(g, t, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(', ')} returned to the hand.`); } }] },
-  'Red-Eyes Black Metal Dragon': { effs: [lockEff, markProper, metalSummon] },
+  'Red-Eyes Black Metal Dragon': { proc: metalProc, effs: [lockEff, markProper] },
   'Red-Eyes Darkness Dragon': {
     proc: { label: 'Special Summon (Tribute Red-Eyes B. Dragon)', cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && isREBD(m)),
       cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Tribute which Red-Eyes B. Dragon?', E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && isREBD(m)), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } } },
     self: { atk: (g, c) => 300 * g.p[c.ctrl].gy.filter(x => isMon(x) && race(x) === 'Dragon').length },
     effs: [lockEff] },
   // PARTIAL: the 1-Tribute Summon is offered when you control a Zombie, but any monster can be Tributed and it can be Set.
-  'Red-Eyes Zombie Dragon': { self: { tributes: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Zombie') ? [1] : [] },
+  'Red-Eyes Zombie Dragon': { self: { tributes: (g, c, p, set) => !set && monsOf(g, p).some(x => race(x) === 'Zombie') ? [1] : [], altTribOk: (g, c, t) => (faceUp(t) || t.ctrl === c.ctrl) && race(t) === 'Zombie' },
     effs: [{ type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon the destroyed Zombie',
       on: (g, ev, c) => battleKill(ev, c) && ev.snap && ev.snap.race === 'Zombie' && race(ev.c) === 'Zombie',
       cond: (g, c, p, x) => freeM(g, p) >= 0 && x.ev.c.zone === 'gy',
@@ -316,8 +310,8 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].hand.length === 0 && E.lib.canPay(g, p, 500),
     cost: function* (g, c, p) { pay(g, p, 500); },
     res: function* (g, c, p) { if (c.zone === 'gy' && g.p[p].hand.length === 0) { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added Return Zombie to the hand.`); } } }] },
-  'Revival Gift': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canTokens(g, opp(p), 2, { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && D(x).tu),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Tuner from your GY?', g.p[p].gy.filter(x => isMon(x) && D(x).tu), 1, 1, 'good'); },
+  'Revival Gift': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canTokens(g, opp(p), 2, { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && E.lib.isTunerNow(x.g, x)),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Tuner from your GY?', g.p[p].gy.filter(x => isMon(x) && E.lib.isTunerNow(x.g, x)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk', { negate: true });
       if (E.lib.canTokens(g, opp(p), 2, { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 })) tokens(g, opp(p), { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }, 2, 'def'); } }] },
   // Port of classic-3.js.
@@ -357,10 +351,10 @@ E.addScripts({
   /* ----- Ritual ----- */
   'Ritual Buster': { effs: [{ type: 'act', cond: g => !!g.sw && g.sw.how === 'ritual' && g.sw.cs.some(onField),
     res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && isST(a.c), { sbOf: p }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards until ${PN(g, p)}'s next Standby Phase.`); } }] },
-  // PARTIAL: "can't be targeted by monster effects" isn't applied (tgt() has no source check), and "destroyed by monster
-  // effects" only catches effects that pass their card to destroy().
+  // PARTIAL: "destroyed by monster effects" only catches effects that pass their card to destroy().
   'Ritual Cage': { effs: [{ type: 'act', res: noop }],
     cont: { grant: (g, src, m, flag) => flag === 'noBattleDamage' && m.ctrl === src.ctrl && faceUp(m) && isRitualMon(m),
+      noTarget: (g, src, x, L2) => !!L2 && !!L2.c && isMon(L2.c) && x.zone === 'm' && x.ctrl === src.ctrl && faceUp(x) && isRitualMon(x),   // either player's monster effects (pool wave 2, edison-m34)
       replaceDestroy: (g, src, m, o) => !o.battle && !!o.src && isMon(o.src) && m.ctrl === src.ctrl && m.zone === 'm' && faceUp(m) && isRitualMon(m) } },
   'Ritual Foregone': { effs: [
     { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canPay(g, p, 1000, c) && freeM(g, p) >= 0 && !(g.f13rf && g.f13rf[p] === g.turnNo) && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(isRitualMon),
@@ -417,8 +411,8 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target 4 Pyro monsters in your GY', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Pyro'), 4, 4, 'cost'); },
     res: function* (g, c, p, L2) { if (L2.t.length !== 4 || !L2.t.every(x => x.zone === 'gy')) return; for (const x of L2.t) toDeck(g, x, p); log(g, `${PN(g, p)} shuffled 4 Pyro monsters into the Deck.`); draw(g, p, 2); } }] },
   'Royal Keeper': { effs: [
-    { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && c.turnIn !== g.turnNo && !c.posChanged,
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+    { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', mand: true, label: '+300 ATK and DEF', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 300, def: 300, end: true, own: true }); log(g, 'Royal Keeper gained 300 ATK and DEF.'); } } }] },
   'Royal Knight': { effs: [{ type: 'trig', mand: true, label: 'Gain LP equal to its DEF', on: (g, ev, c) => battleKill(ev, c),
@@ -446,8 +440,8 @@ E.addScripts({
     { type: 'trig', loc: 'any', mand: true, label: 'Royal Writ of Taxation: 1000 damage',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.f13writ && g.f13writ.some(r => r.u === c.u && g.turnNo >= r.end && ev.tp === r.p),
       burn: true, res: function* (g, c) { const rs = g.f13writ.filter(r => r.u === c.u && g.turnNo >= r.end); g.f13writ = g.f13writ.filter(r => !rs.includes(r));
-        for (const r of rs) { const all = []; for (const P of g.p) for (const z of ['hand', 'deck', 'gy', 'ban', 'extra']) all.push(...P[z]); all.push(...allField(g));
-          const used = all.some(x => x.owner === r.o && D(x).n === r.n && Object.values(x.used || {}).some(t => typeof t === 'number' && t >= r.start && t <= r.end));
+        for (const r of rs) {
+          const used = (g.acts || []).some(e => e.p === r.o && e.n === r.n && e.turn >= r.start && e.turn <= r.end);
           if (r.hit || used) { log(g, `${r.n} was used, so ${PN(g, r.p)} takes 1000 damage.`); damage(g, r.p, 1000, { src: c, srcP: r.p }); }
           else { log(g, `${r.n} wasn't used, so ${PN(g, r.o)} takes 1000 damage.`); damage(g, r.o, 1000, { src: c, srcP: r.p }); } } } }] },
 });

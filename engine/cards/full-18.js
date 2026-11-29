@@ -74,7 +74,7 @@ function ownNames(g, p) { const s = new Set(); for (const z of ['deck', 'hand', 
 const convulsion = g => allField(g).some(x => faceUp(x) && named(x, 'Convulsion of Nature'));
 // where a monster came to the field from in this summon's group
 const cameFromDeck = (g, x, grp) => g.events.some(e => e.type === 'move' && e.c === x && e.to === 'm' && e.group === grp && e.from === 'deck');
-const umiOn = g => [g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f) && L.isUmi(f));
+const umiOn = g => E.lib.umiOn(g);
 const TYPES = ['Aqua', 'Beast', 'Beast-Warrior', 'Dinosaur', 'Divine-Beast', 'Dragon', 'Fairy', 'Fiend', 'Fish', 'Insect', 'Machine', 'Plant', 'Psychic', 'Pyro', 'Reptile', 'Rock', 'Sea Serpent', 'Spellcaster', 'Thunder', 'Warrior', 'Winged Beast', 'Zombie'];
 const ATTRS = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND', 'DIVINE'];
 const isArchfiend = x => E.lib.isArchfiend(x);
@@ -182,10 +182,11 @@ E.addScripts({
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send 1 Spell/Trap you control to the GY', stOf(g, p), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${name(x)} to the GY.`); } },
       res: function* (g, c, p, L2) { const a = L2.ev.a; if (!g.aw || g.aw.a !== a || !onField(c) || !faceUp(c)) return; battleInstead(g, a, c); } }] },
   'White Ninja': { effs: [{ type: 'trig', mand: true, faceDownOk: true, tags: { destroy: 1 }, label: 'Destroy a Defense Position monster', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    cond: (g, c) => fieldMons(g).some(x => x !== c && x.pos !== 'atk'),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Defense Position monster?', fieldMons(g).filter(x => x !== c && x.pos !== 'atk'), 1, 1, 'bad'); },
+    // it can target itself (EDOPro; pool wave 2, edison-m44)
+    cond: g => fieldMons(g).some(x => x.pos !== 'atk'),
+    target: function* (g, c, p, L2) { const cs = fieldMons(g).filter(x => x.pos !== 'atk'); yield* tgt(g, p, L2, 'Destroy which Defense Position monster?', [...cs.filter(x => x !== c), ...cs.filter(x => x === c)], 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(x => x.pos !== 'atk'), { by: p }); } }] },
-  'White Potan': { self: { noBattleDestroy: (g, c) => monsOf(g, c.ctrl).some(x => faceUp(x) && isTuner(x)) },
+  'White Potan': { self: { noBattleDestroy: (g, c) => monsOf(g, c.ctrl).some(x => faceUp(x) && E.lib.isTunerNow(g, x)) },
     effs: [{ type: 'trig', mand: true, label: '500 damage',
       on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.c !== c && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.faceUp && isTuner(ev.c),
       burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
@@ -275,7 +276,7 @@ E.addScripts({
   // PARTIAL: the ATK becomes 2400 for the whole Damage Step (the engine has no damage calculation window).
   '8-Claws Scorpion': { effs: [
     { type: 'ign', opt: true, label: 'Set this card', cond: (g, c) => faceUp(c),
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', on: (g, ev, c) => {
       if (ev.type === 'dsStart' && ev.a === c && ev.t && ev.t.pos === 'set') { addMod(g, c, { set: 2400, which: 'atk', scorp: true, own: true, calc: true }); log(g, '8-Claws Scorpion\'s ATK became 2400.'); }
       if (ev.type === 'dsEnd' && ev.a === c) c.mods = c.mods.filter(m => !m.scorp);
@@ -308,7 +309,7 @@ E.addScripts({
     cost: function* (g, c, p) { pay(g, p, 1000); },
     target: function* (g, c, p, L2) { const t = yield* choose(g, p, 'Declare a Type', TYPES); const a = yield* choose(g, p, 'Declare an Attribute', ATTRS);
       L2.data.r = TYPES[t]; L2.data.a = ATTRS[a]; log(g, `${PN(g, p)} declared ${ATTRS[a]} ${TYPES[t]}.`); },
-    res: function* (g, c, p, L2) { const o = opp(p), fit = x => isMon(x) && race(x) === L2.data.r && attr(x) === L2.data.a;
+    res: function* (g, c, p, L2) { const o = opp(p), fit = x => isMon(x) && race(x) === L2.data.r && E.lib.isAttr(x, L2.data.a);
       const cs = [...g.p[o].hand, ...g.p[o].deck].filter(fit); if (!cs.length) { log(g, `${PN(g, o)} has no such monster.`); return; }
       const [x] = yield* pick(g, o, `Send 1 ${L2.data.a} ${L2.data.r} monster from your hand or Deck to the GY`, cs, 1, 1, 'cost');
       if (x) { const fromDeck = x.zone === 'deck'; move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, o)} sent ${name(x)} to the GY.`); if (fromDeck) shuffleDeck(g, o); } } }] },
@@ -384,11 +385,12 @@ E.addScripts({
   // A card that can hold Spell Counters is read from its text.
   'Apprentice Magician': { effs: [
     { type: 'trig', mand: true, label: 'Place a Spell Counter', on: (g, ev, c) => evSummoned(ev, c) && faceUp(c),
-      cond: (g, c) => allField(g).some(x => x !== c && faceUp(x) && !named(x, 'Apprentice Magician') && /Spell Counter/.test(txt(x))),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a Spell Counter on which card?', allField(g).filter(x => x !== c && faceUp(x) && !named(x, 'Apprentice Magician') && /Spell Counter/.test(txt(x))), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addCtr(g, t, 'spell', 1); log(g, `${name(t)} got a Spell Counter.`); } } },
-    { type: 'trig', loc: 'any', tags: { ss: 1 }, label: 'Summon a Level 2 or lower Spellcaster face-down',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && c.zone !== 'deck',   // not when Storm Caller puts it back (ruling 7)
+      cond: (g, c) => allField(g).some(x => x !== c && E.lib.spellRoom(g, x)),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a Spell Counter on which card?', allField(g).filter(x => x !== c && E.lib.spellRoom(g, x)), 1, 1, 'good'); },
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && E.lib.spellRoom(g, t)) { addCtr(g, t, 'spell', 1); log(g, `${name(t)} got a Spell Counter.`); } } },
+    // Goat: not a GY effect, the player who controlled it as it was destroyed Summons (netrep; goat-m01). Edison: its original owner (site ruling).
+    { type: 'trig', loc: 'any', tags: { ss: 1 }, label: 'Summon a Level 2 or lower Spellcaster face-down', player: (g, ev) => E.format() === 'goat' ? ev.prevCtrl : ev.c.owner,
+      on:(g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && c.zone !== 'deck',   // not when Storm Caller puts it back (ruling 7)
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Spellcaster' && lv(x) <= 2),
       res: function* (g, c, p) { if (freeM(g, p) < 0) return; const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Spellcaster' && lv(x) <= 2);
         const [x] = yield* pick(g, p, 'Special Summon a Level 2 or lower Spellcaster face-down', cs, 1, 1, 'good'); if (x) { log(g, `${PN(g, p)} showed ${name(x)}.`); ss(g, p, x, 'set'); } shuffleDeck(g, p); } }] },

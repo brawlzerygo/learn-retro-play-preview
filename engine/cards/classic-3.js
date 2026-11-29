@@ -29,7 +29,7 @@ const nomiGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === sr
 const bounceAttacker = { type: 'trig', loc: 'any', mand: true, label: 'Return the attacker to the hand',
   on: (g, ev, c) => ev.type === 'dsEnd' && ev.t === c && ev.a && ev.a.ctrl !== (onField(c) ? c.ctrl : c.owner),
   res: function* (g, c, p, L2) { const a = L2.ev.a; if (a && onField(a) && a.zone === 'm') { const n = name(a); move(g, a, 'hand', { reason: 'effect', by: p }); log(g, `${n} returned to the hand.`); } } };
-const umiOn = g => [g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f) && L.isUmi(f));
+const umiOn = g => E.lib.umiOn(g);
 const MAGNETS = ['Alpha The Magnet Warrior', 'Beta The Magnet Warrior', 'Gamma the Magnet Warrior'];
 
 E.addScripts({
@@ -134,11 +134,11 @@ E.addScripts({
     effs: [tributeToAttack.eff,
       { type: 'trig', mand: true, opt: true, label: 'Summon an Insect Monster Token',
         on: (g, ev, c) => {
-          if (battleKill(ev, c) && ev.prevCtrl !== c.ctrl) c.flags.queenKill = g.turnNo;
-          return ev.type === 'phase' && ev.ph === 'end' && c.flags.queenKill === g.turnNo;
-        },
+          // one Token for each monster it destroyed that turn (site/archive ruling, over "Once per turn" alone)
+          if (battleKill(ev, c) && ev.prevCtrl !== c.ctrl) { const k = `${ev.c.u}:${ev.c.moved}`; const q = c.flags.queenKill && c.flags.queenKill.t === g.turnNo ? c.flags.queenKill : (c.flags.queenKill = { t: g.turnNo, ks: [] }); if (!q.ks.includes(k)) q.ks.push(k); }
+          return ev.type === 'phase' && ev.ph === 'end' && !!c.flags.queenKill && c.flags.queenKill.t === g.turnNo; },
         cond: (g, c, p) => freeM(g, p) >= 0,
-        res: function* (g, c, p) { tokens(g, p, { n: 'Insect Monster Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, 1, 'atk'); } }] },
+        res: function* (g, c, p) { const n = onField(c) && c.flags.queenKill ? Math.min(c.flags.queenKill.ks.length, E.lib.nFreeM ? E.lib.nFreeM(g, p) : g.p[p].m.filter(z => !z).length) : 0; if (n > 0) tokens(g, p, { n: 'Insect Monster Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, n, 'atk'); } }] },
 
   'Insect Soldiers of the Sky': { self: { atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t && faceUp(g.battle.t) && E.lib.isAttr(g.battle.t, 'WIND') ? 1000 : 0 } },
 
@@ -198,25 +198,7 @@ E.addScripts({
 
   'Panther Warrior': { self: tributeToAttack.self, effs: [tributeToAttack.eff] },
 
-  // PARTIAL: the last part ("all monsters your opponent controls become Insect-Type") isn't done.
-  // ENGINE: no hook changes a monster's Type.
-  'Parasite Paracide': { effs: [
-    { type: 'trig', mand: true, faceDownOk: true, label: 'Shuffle into their Deck', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-      res: function* (g, c, p) {
-        if (!onField(c)) return; const o = opp(p), own = c.owner;
-        move(g, c, 'deck', { reason: 'effect', by: p });
-        if (o !== own) { const a = g.p[own].deck, i = a.indexOf(c); if (i >= 0) a.splice(i, 1); g.p[o].deck.push(c); c.owner = o; c.paraFrom = own; }
-        c.flags.para = true; shuffleDeck(g, o);
-        log(g, `Parasite Paracide was shuffled face-up into ${PN(g, o)}'s Deck.`);
-      } },
-    { type: 'trig', loc: 'hand', mand: true, label: 'Infest the drawer',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.reason === 'draw' && c.flags.para,
-      burn: true, res: function* (g, c, p) {
-        c.flags.para = false; if (c.zone !== 'hand') return;
-        const back = c.paraFrom;
-        if (ss(g, p, c, 'def') && back != null) { c.owner = back; c.paraFrom = null; }
-        damage(g, p, 1000, { src: c, srcP: opp(p) });
-      } }] },
+  // Parasite Paracide: the shared script (a Goat copy here shadowed its fixes; pool wave 2, group C)
 
   'Pinch Hopper': { effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Summon an Insect from the hand',
     on: (g, ev, c) => fromFieldToGY(ev, c) && ev.prevCtrl === c.owner,
@@ -260,24 +242,14 @@ E.addScripts({
 
   'The Legendary Fisherman': { self: { unaffectedSpells: g => umiOn(g), noAttackTarget: g => umiOn(g), openDirect: g => umiOn(g) } },
 
-  'The Unfriendly Amazon': { effs: [{ type: 'trig', mand: true, noChain: true, rule: true, label: 'Tribute 1 monster or be destroyed',
-    on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-    res: function* (g, c, p) {
-      if (!onField(c)) return;
-      const cs = monsOf(g, p).filter(x => x !== c);
-      if (cs.length && (yield* yn(g, p, 'Tribute 1 other monster to keep The Unfriendly Amazon?'))) {
-        const [x] = yield* pick(g, p, 'Tribute which monster?', cs, 1, 1, 'cost');
-        if (x) { const nm = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${nm} for The Unfriendly Amazon.`); return; }
-      }
-      destroy(g, [c], { rule: true });
-    } }] },
+  // The Unfriendly Amazon: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
 
   'Valkyrion the Magna Warrior': {
     proc: { label: 'Special Summon (Tribute Alpha, Beta and Gamma)',
-      cond: (g, c, p) => c.zone === 'hand' && MAGNETS.every(n => [...g.p[p].hand, ...monsOf(g, p)].some(x => named(x, n))),
+      cond: (g, c, p) => c.zone === 'hand' && MAGNETS.every(n => [...g.p[p].hand, ...E.lib.tribPool(g, p, { known: true })].some(x => named(x, n))),
       cost: function* (g, c, p, grp) {
         const xs = [];
-        for (const n of MAGNETS) { const [x] = yield* pick(g, p, `Tribute ${n}`, [...g.p[p].hand, ...monsOf(g, p)].filter(x => named(x, n)), 1, 1, 'cost'); if (x) xs.push(x); }
+        for (const n of MAGNETS) { const [x] = yield* pick(g, p, `Tribute ${n}`, [...g.p[p].hand, ...E.lib.tribPool(g, p, { known: true })].filter(x => named(x, n)), 1, 1, 'cost'); if (x) xs.push(x); }
         for (const x of xs) move(g, x, 'gy', { reason: 'tribute', by: p, group: grp });
         log(g, `${PN(g, p)} Tributed ${xs.map(x => D(x).n).join(', ')}.`); c.nomiOk = true;
       } },
@@ -297,5 +269,5 @@ E.addScripts({
 
 function holdTarget(g, c) { const u = c.flags.hold; if (!u) return null; return fieldMons(g).find(x => x.u === u && faceUp(x)) || null; }
 function legionOk(g, p, x) { return isMon(x) && race(x) === 'Spellcaster' && lv(x) >= 5 && E.lib.canEffectNS(g, p, x); }
-function legionAdd(x) { return D(x).k === 'normal' && race(x) === 'Spellcaster'; }
+function legionAdd(x) { return E.lib.isNormalMon(x) && race(x) === 'Spellcaster'; }
 })();

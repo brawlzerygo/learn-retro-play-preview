@@ -36,7 +36,7 @@ function synMats(g, p, sx, o) {
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
     if (mats.reduce((s, c) => s + lv(c), 0) !== Lv) continue;
-    const okSet = mats.some(t => D(t).tu && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && (o.tunerAsNon || !D(x).tu)));
+    const okSet = mats.some(t => E.lib.isTunerNow(t.g, t) && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && (o.tunerAsNon || !E.lib.isTunerNow(x.g, x))));
     if (okSet && E.lib.synOk(g, sx, mats, { line: false })) out.push(mats);   // the materials' own rules (Fishborg Blaster, Debris Dragon)
   }
   return out;

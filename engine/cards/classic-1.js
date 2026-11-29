@@ -30,13 +30,15 @@ function toon(n) {
       cond: (g, c, p) => toonWorld(g, p) && tributeCands(g, p).length >= n,
       cost: n ? function* (g, c, p) { yield* tributeN(g, p, n, `Tribute ${n} monster${n > 1 ? 's' : ''}`); } : null },
     self: {
-      cantAttack: (g, c) => c.turnIn === g.turnNo,
+      cantAttack: (g, c) => E.lib.summonedThisTurn(g, c),
+      // Goat (Netrep): no Flip Summon and no revival without your own "Toon World"
+      flipCond: (g, c, p) => toonWorld(g, p), ssCond: (g, c, p) => toonWorld(g, p),
       attackCost: () => 500,
       directAttack: (g, c) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)),
       attackOk: (g, c, t) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)) || (faceUp(t) && isToon(t)),
     },
     effs: [{ type: 'trig', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
-      on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
+      on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World'),
       res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }],
   };
 }
@@ -97,9 +99,9 @@ E.addScripts({
         cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters'); },
         after: (g, c) => { c.flags.obeliskUsed = g.turnNo; },
         res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p }); } }] },
-  // ATK/DEF "?" (stored as -1): the +1 brings the base to 0 before 1000 for each card in the hand.
+  // ATK/DEF "?" (base 0): 1000 for each card in the hand.
   'Slifer the Sky Dragon': { cont: godLock,
-    self: { tribExact: 3, atk: (g, c) => 1 + 1000 * g.p[c.ctrl].hand.length, def: (g, c) => 1 + 1000 * g.p[c.ctrl].hand.length },
+    self: { tribExact: 3, atk: (g, c) => 1000 * g.p[c.ctrl].hand.length, def: (g, c) => 1000 * g.p[c.ctrl].hand.length },
     effs: [godRules, godReturn,
       { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Summoned monster loses 2000 ATK',
         on: (g, ev, c) => ev.type === 'summon' && ev.how !== 'flip' && ev.cs.some(x => x.ctrl !== c.ctrl && x.zone === 'm' && x.pos === 'atk'),
@@ -112,7 +114,7 @@ E.addScripts({
         } }] },
   // PARTIAL: Ra's later effects (the Phoenix mode, fusing with the Tributes) aren't on this text; only the two written here are.
   'The Winged Dragon of Ra': { cont: godLock,
-    self: { tribExact: 3, atk: () => 1, def: () => 1 },
+    self: { tribExact: 3, atk: () => 0, def: () => 0 },
     effs: [godRules,
       { type: 'trig', when: true, label: 'Pay LP down to 100: gain that much ATK/DEF',
         on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),
@@ -222,8 +224,9 @@ E.addScripts({
       } },
     // "When any Spirit Message card or Destiny Board you control leaves the field, send all of them to the GY."
     { type: 'trig', loc: 'any', mand: true, label: 'Send the Board and Messages to the GY',
+      // not while the Board is negated (Jinzo, Royal Decree: ruling; pool wave 2, goat-m04)
       noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && !ev.dboard && isBoardPart(ev.c) && ev.to !== 'st' &&
-        (ev.c === c || (onField(c) && ev.prevCtrl === c.ctrl)),
+        (ev.c === c ? !(ev.snap && ev.snap.negd) : onField(c) && ev.prevCtrl === c.ctrl && !E.lib.negd(g, c)),
       res: function* (g, c, p) {
         const who = onField(c) ? c.ctrl : p;
         const xs = stOf(g, who).filter(isBoardPart); if (!xs.length) return;

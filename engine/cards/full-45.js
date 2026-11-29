@@ -40,7 +40,7 @@ const isKoaki = x => isMon(x) && /Koa'ki Meiru/.test(name(x));
 /* A Trap that answers a moment with no response window in the engine (same as full-26.js): a trigger that only fires while
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
  and sends the card to the GY after it resolves. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -97,8 +97,8 @@ E.addScripts({
       res: function* (g, c, p, L2) { const x = L2.ev.c; if (!onField(c) || x.zone !== 'hand' || freeM(g, p) < 0) return; log(g, `${PN(g, p)} revealed ${D(x).n}.`); ss(g, p, x, yield* posOf(g, p, x)); } }] },
   // The monster is marked in its flags: turned face-down (flags cleared) or gone, it isn't destroyed (rulings).
   'Swing of Memories': { effs: [
-    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => D(x).k === 'normal' && canSS(g, p, x)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Normal Monster from your GY?', g.p[p].gy.filter(x => D(x).k === 'normal' && canSS(g, p, x)), 1, 1, 'good'); },
+    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => E.lib.isNormalMon(x) && canSS(g, p, x)),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Normal Monster from your GY?', g.p[p].gy.filter(x => E.lib.isNormalMon(x) && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) { t.flags.f45swing = g.turnNo; t.flags.f45swingBy = c.u; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster it summoned',
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(m => m.flags.f45swing === g.turnNo && m.flags.f45swingBy === c.u),
@@ -224,11 +224,12 @@ E.addScripts({
     cond: (g, c, p) => stOf(g, opp(p)).some(x => x.pos === 'set'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy up to 2 Set cards', stOf(g, opp(p)).filter(x => x.pos === 'set'), 1, 2, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(x => x.pos === 'set'), { by: p }); } }] },
-  // Only if it was Tribute Summoned (not Tribute Set): marked in its flags on the summon.
+  // Only if it was Tribute Summoned (not Tribute Set): marked on the card itself, kept face-down, cleared when it arrives again (pool wave 2,
+  // edison-m41).
   'Tongue Twister': { effs: [
-    watch((g, ev, c) => { if (evSummoned(ev, c, ['tribute'])) c.flags.f45tt = true; }),
+    watch((g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.to === 'm') c.f45tt = false; if (evSummoned(ev, c, ['tribute'])) c.f45tt = true; }),
     { type: 'trig', loc: 'gy', mand: true, label: 'Draw 2 cards and banish it',
-      on: (g, ev, c) => fromFieldToGY(ev, c) && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f45tt,
+      on: (g, ev, c) => fromFieldToGY(ev, c) && !!c.f45tt,
       res: function* (g, c, p) { draw(g, p, 2); if (c.zone === 'gy') { move(g, c, 'ban', { reason: 'effect', by: p }); log(g, 'Tongue Twister was banished.'); } } }] },
   // The material limit is a Summon rule (as batch-1's synLegal): a non-Warrior Synchro whose every material combo needs
   // Torapart can't be Synchro Summoned. PARTIAL: when other combos exist, the engine's combo list may still offer one with it.
@@ -244,7 +245,7 @@ E.addScripts({
   // The change to Defense Position is no chain link (ruling). ENGINE: monsters can't attack from Defense Position, so its
   // "can attack while in Defense Position" isn't there.
   'Total Defense Shogun': { effs: [watch((g, ev, c) => {
-    if (evSummoned(ev, c, ['normal', 'tribute', 'flip']) && onField(c) && c.pos === 'atk') { c.pos = 'def'; g.seq++; log(g, 'Total Defense Shogun was changed to Defense Position.'); } })] },
+    if (evSummoned(ev, c, ['normal', 'tribute', 'flip']) && onField(c) && c.pos === 'atk' && !negd(g, c)) { c.pos = 'def'; g.seq++; log(g, 'Total Defense Shogun was changed to Defense Position.'); } })] },
   // PARTIAL: as 2 Tributes for a Dragon, any 1 monster can be Tributed while Totem Dragon is face-up (same hook as Kaiser Sea Horse).
   'Totem Dragon': { self: { tribWorth: (g, t, c) => race(c) === 'Dragon' ? 2 : 1 },
     effs: [{ type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon it from the GY',
@@ -287,11 +288,11 @@ E.addScripts({
   // arrives; Pot of Avarice and the like can still be activated.
   'Transmigration Break': { effs: [actNoop, { type: 'trig', loc: 'st', res: noop,
     on: (g, ev, c) => { if (ev.type === 'move' && ev.from === 'gy' && ['deck', 'deckTop', 'extra'].includes(ev.to) && !negd(g, c) && ['deck', 'extra'].includes(ev.c.zone)) { move(g, ev.c, 'ban', { reason: 'effect' }); log(g, `${D(ev.c).n} was banished instead (Transmigration Break).`); } return false; } }] },
-  // Activated in response to an effect that returns this Set card to the hand: one that targets it and says "hand",
-  // or one that bounces every Spell/Trap. PARTIAL: read from the card text of the chain link it answers.
+  // Activated in response to an effect that returns this Set card to the hand: one that targets it and says "return ... to ... hand"
+  // (not any "hand": Dust Tornado; pool wave 2, edison-m42), or one that bounces every Spell/Trap. PARTIAL: read from the card text.
   'Treasure Map': { effs: [{ type: 'act',
     cond: (g, c, p, x) => !!x.top && g.p[p].deck.length >= 2 && (() => { const tx = D(x.top.c).tx || '';
-      return (x.top.t || []).includes(c) && /hand/i.test(tx) || /Spell (?:and|&) Trap Cards? on the field to (?:the|their owners'?) hands?|Giant Trunade/i.test(tx + D(x.top.c).n); })(),
+      return (x.top.t || []).includes(c) && /return[^.;]*\bto (?:the|its|their|your)\b[^.;]*\bhand/i.test(tx) ||/Spell (?:and|&) Trap Cards? on the field to (?:the|their owners'?) hands?|Giant Trunade/i.test(tx + D(x.top.c).n); })(),
     discards: 'self', res: function* (g, c, p) { draw(g, p, 2); if (!g.p[p].hand.length) return; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost');
       if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${D(x).n}.`); } } }] },
   'Tree Otter': { effs: [{ type: 'ign', opt: true, label: '+1000 ATK',
@@ -348,7 +349,8 @@ E.addScripts({
   // Not targeting: the monster is chosen at resolution. A face-down one deals no damage (ruling).
   'Trojan Blast': { effs: [watch(g => { ctrlScan(g); }),
     trapTrig({ label: 'Destroy the monster that changed control', tags: { destroy: 1 },
-      on: (g, ev, c) => { const ch = ctrlScan(g).filter(e => e.from === c.ctrl && e.to === opp(c.ctrl) && e.m.owner === c.ctrl); if (!ch.length) return false; c.f45tb = ch.map(e => e.m.u); return true; },
+      // only a change made by an opponent's card effect (not your own Creature Swap); the owner doesn't matter (pool wave 2, edison-m42)
+      on: (g, ev, c) => { const ch = ctrlScan(g).filter(e => e.from === c.ctrl && e.to === opp(c.ctrl) && e.m.ctrlBy === opp(c.ctrl)); if (!ch.length) return false; c.f45tb = ch.map(e => e.m.u); return true; },
       cond: (g, c, p) => fieldMons(g).some(m => (c.f45tb || []).includes(m.u) && m.ctrl === opp(p)),
       res: function* (g, c, p) { const xs = fieldMons(g).filter(m => (c.f45tb || []).includes(m.u) && m.ctrl === opp(p)); if (!xs.length) return;
         const [t] = yield* pick(g, p, 'Destroy which monster?', xs, 1, 1, 'bad'); if (!t) return;
@@ -356,8 +358,8 @@ E.addScripts({
   'Trojan Gladiator Beast': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[p].hand.some(x => isGB(x) && canSS(g, opp(p), x)),
     res: function* (g, c, p) { const o = opp(p); const xs = g.p[p].hand.filter(x => isGB(x) && canSS(g, o, x));
-      if (xs.length && freeM(g, o) >= 0) { const [x] = yield* pick(g, p, "Special Summon which Gladiator Beast to your opponent's side?", xs, 1, 1, 'cost'); if (x) ss(g, o, x, yield* posOf(g, p, x)); }
-      draw(g, p, 1); } }] },
+      // "Then": the draw only after the Special Summon (pool wave 2, edison-m42)
+      if (xs.length && freeM(g, o) >= 0) { const [x] = yield* pick(g, p, "Special Summon which Gladiator Beast to your opponent's side?", xs, 1, 1, 'cost'); if (x && ss(g, o, x, yield* posOf(g, p, x))) draw(g, p, 1); } } }] },
   // The destroyed monster becomes an Equip Card (its own effects don't apply there). Its original ATK is added.
   'Truckroid': {
     self: { atk: (g, c) => stOf(g, c.ctrl).filter(x => x.equipTo === c.u && x.flags.f45truck).reduce((s, x) => s + baseAtk(x), 0) },
@@ -371,7 +373,7 @@ E.addScripts({
   // Phase" event); each one destroyed by battle and sent to the GY is noted. ② and ③ as written.
   // PARTIAL: a monster summoned before the opponent's first action in that Battle Phase counts as there at its start.
   'Tualatin': {
-    cont: { forbid: (g, src, a) => !!src.flags.f45attr && ['ns', 'ss'].includes(a.type) && a.p !== src.ctrl && !!a.c && !!D(a.c) && attr(a.c) === src.flags.f45attr && !negd(g, src) },
+    cont: { forbid: (g, src, a) => !!src.flags.f45attr && ['ns', 'ss'].includes(a.type) && a.p !== src.ctrl && !!a.c && !!D(a.c) && E.lib.isAttr(a.c, src.flags.f45attr) && !negd(g, src) },
     effs: [watch((g, ev, c) => {
       if (g.phase !== 'battle' || g.tp === c.owner) return;
       if (!c.f45tua || c.f45tua.turn !== g.turnNo) c.f45tua = { turn: g.turnNo, us: monsOf(g, c.owner).map(x => x.u), dead: [] };
@@ -384,7 +386,7 @@ E.addScripts({
         on: (g, ev, c) => evSummoned(ev, c) && !!c.f45tuaSS,
         res: function* (g, c, p) { c.f45tuaSS = false; const i = yield* choose(g, p, 'Choose an Attribute', ATTRS); const a = ATTRS[i];
           log(g, `${PN(g, p)} chose ${a}.`); if (onField(c) && faceUp(c)) c.flags.f45attr = a;
-          destroy(g, fieldMons(g).filter(x => faceUp(x) && attr(x) === a), { by: p }); } }] },
+          destroy(g, fieldMons(g).filter(x => faceUp(x) && E.lib.isAttr(x, a)), { by: p }); } }] },
   // Targets a Tuner sent to the opponent's GY for that Synchro Summon.
   'Tuner Capture': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => !!g.sw && g.sw.how === 'synchro' && E.lib.swOf(g, 1 - p).length > 0 && freeM(g, p) >= 0 && tunerMats(g, p).length > 0,
@@ -422,7 +424,8 @@ E.addScripts({
     self: { atk: (g, c) => c.flags.f45tur || 0 },
     proc: { label: 'Special Summon (Tribute a Warrior)', cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => race(x) === 'Warrior' && !E.lib.noTribCost(x)),
       cost: function* (g, c, p, grp) { const [t] = yield* pick(g, p, 'Tribute which Warrior?', E.lib.tribPool(g, p, { known: true }).filter(x => race(x) === 'Warrior' && !E.lib.noTribCost(x)), 1, 1, 'cost'); if (!t) return;
-        const a = t.flags.tokAtk != null ? t.flags.tokAtk : baseAtk(t); move(g, t, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); c.flags.f45tur = a; } } },
+        // a variable-ATK Warrior (its own effect sets the original ATK: Evil HERO Dark Gaia) counts as 0 (ruling; pool wave 2, edison-m42)
+        const pr = D(t).atk, a = t.flags.tokAtk != null ? t.flags.tokAtk : t.flags.ownBaseAtk || pr === '?' || +pr < 0 ? 0 : baseAtk(t);move(g, t, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`); c.flags.f45tur = a; } } },
   'Twilight Rose Knight': {
     cont: { grant: (g, src, m, flag) => flag === 'noAttackTarget' && m.zone === 'm' && m.ctrl === src.ctrl && faceUp(m) && race(m) === 'Plant' && !negd(g, src),
       forbid: (g, src, a) => !negd(g, src) && attackLock(g, src, a) },
@@ -434,7 +437,8 @@ E.addScripts({
   'Tyler the Great Warrior': { effs: [watch(g => { tylerLock(g); }),
     { type: 'trig', mand: true, label: "Inflict the destroyed monster's ATK as damage",
       on: (g, ev, c) => battleKill(ev, c),
-      burn: true, res: function* (g, c, p, L2) { const n = (L2.ev.snap && L2.ev.snap.atk) || 0; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+      // the destroyed monster's ATK in the GY, its printed one (EDOPro; site and archive silent)
+      burn: true, res: function* (g, c, p, L2) { const n = Math.max(0, parseInt(D(L2.ev.c).atk, 10) || 0); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Tyranno Infinity': { self: { atk: (g, c) => 1000 * g.p[c.ctrl].ban.filter(x => isMon(x) && race(x) === 'Dinosaur').length } },
 
   /* ----- U ----- */
@@ -443,14 +447,16 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.some(x => isMon(x) && race(x) === 'Machine' && baseAtk(x) <= 1500 && canSS(g, p, x)),
     res: function* (g, c, p) { if (freeM(g, p) < 0) return; const xs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Machine' && baseAtk(x) <= 1500 && canSS(g, p, x)); if (!xs.length) return;
       const [x] = yield* pick(g, p, 'Special Summon which Machine?', xs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
-  // ATK/DEF = the 2 Fusion Materials' original ATK, set when it is Fusion Summoned (0 when summoned another way, ruling).
+  // Its original ATK/DEF = the 2 Fusion Materials' original ATK, set as it arrives (before Power Bond reads it; 0 when summoned another way,
+  // ruling). Negated, they are 0 for good (ownBaseAtk; pool wave 2, edison-m43).
   'UFOroid Fighter': { mats: [x => name(x) === 'UFOroid', x => race(x) === 'Warrior'],
-    self: { atk: (g, c) => c.flags.f45ufo || 0, def: (g, c) => c.flags.f45ufo || 0 },
+    self: { onNegated: (g, c) => { if (c.flags.ownBaseAtk) c.flags.baseDef = null; } },
     effs: [watch((g, ev, c) => {
-      if (!evSummoned(ev, c, ['fusion'])) return;
-      const ms = g.events.filter(e => e.type === 'move' && e.group === ev.group && e.reason === 'fusion' && e.c !== c).map(e => e.c);
-      const n = ms.reduce((s, x) => s + (x.flags && x.flags.tokAtk != null ? x.flags.tokAtk : baseAtk(x)), 0);
-      c.flags.f45ufo = n; g.seq++; log(g, `UFOroid Fighter's ATK and DEF became ${n}.`); })] },
+      if (!(ev.type === 'move' && ev.c === c && ev.to === 'm' && ev.from === 'extra')) return;
+      const ms = g.events.filter(e => e.type === 'move' && e.group === ev.group && e.reason === 'fusion' && e.c !== c);
+      if (!ms.length) return;
+      const n = ms.reduce((s, e) => { const f = e.snap && e.snap.flags; return s + (f && f.tokAtk != null ? f.tokAtk : e.snap ? e.snap.batk : baseAtk(e.c)); }, 0);
+      c.flags.baseAtk = n; c.flags.baseDef = n; c.flags.ownBaseAtk = true; g.seq++; log(g, `UFOroid Fighter's ATK and DEF became ${n}.`); })] },
   'Umbral Soul': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy face-down and non-DARK monsters',
     on: (g, ev, c) => battleToGY(ev, c),
     res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.pos === 'set' || E.lib.notAttr(x, 'DARK')), { by: p }); } }] },

@@ -18,7 +18,7 @@ const noop = function* () {};
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
 const sanctuary = (g, p) => stOf(g, p).some(x => faceUp(x) && named(x, 'The Sanctuary in the Sky'));
 const lpDiff = (g, p) => g.p[p].lp - g.p[opp(p)].lp;
-const isNormalMon = c => isMon(c) && D(c).k === 'normal';
+const isNormalMon = c => E.lib.isNormalMon(c);
 const toDef = (g, c) => { if (!onField(c) || c.zone !== 'm' || c.pos !== 'atk') return; c.pos = 'def'; g.seq++; log(g, `${name(c)} was changed to Defense Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from: 'atk' }); };
 const discardRandom = (g, p) => { const h = g.p[p].hand; if (!h.length) return null; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); return x; };
 function* discardPick(g, p, n, text, not) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return []; const xs = yield* pick(g, p, text, h, Math.min(n, h.length), Math.min(n, h.length), 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard' }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
@@ -70,7 +70,7 @@ function battleNegator(test, gyToo) {
  a trigger that only fires while the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a
  Trap Card activation at Spell Speed 2, and sends the card to the GY after it resolves (as classic-5.js).
  ENGINE: no response window after a battle destruction or in the Standby Phase. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -82,7 +82,7 @@ const isToon = c => /Toon/.test(D(c).ab || '') || /treated as a "Toon" card/.tes
 const toonWorld = (g, p) => stOf(g, p).some(x => faceUp(x) && named(x, 'Toon World'));
 const oppToon = (g, c) => monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x));
 const toonDies = { type: 'trig', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
-  on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
+  on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World'),
   res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } };
 // Special Summon Toons (Toon Mermaid style): from the hand by Tributing n monsters while you control Toon World;
 // o.noWait / o.noCost for the ones whose text has no "can't attack that turn" / 500 LP attack cost.
@@ -93,7 +93,7 @@ function toonSS(n, o = {}) {
       cost: n ? function* (g, c, p, grp) { const xs = yield* pick(g, p, `Tribute ${n} monster${n > 1 ? 's' : ''}`, tributeCands(g, p), n, n, 'cost');
         for (const x of xs) move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${xs.map(x => x.pos === 'set' ? 'a face-down monster' : name(x)).join(' and ')}.`); } : null },
     self: {
-      ...(o.noWait ? {} : { cantAttack: (g, c) => c.turnIn === g.turnNo }),
+      ...(o.noWait ? {} : { cantAttack: (g, c) => E.lib.summonedThisTurn(g, c) }),
       ...(o.noCost ? {} : { attackCost: () => 500 }),
       directAttack: (g, c) => !oppToon(g, c),
       attackOk: (g, c, t) => !oppToon(g, c) || (faceUp(t) && isToon(t)),
@@ -106,7 +106,7 @@ function toonSS(n, o = {}) {
 // opponent controls no Toons.
 function toonN(o = {}) {
   return { ...o,
-    self: { cantAttack: (g, c) => c.turnIn === g.turnNo, directAttack: (g, c) => toonWorld(g, c.ctrl) && !oppToon(g, c), ...(o.self || {}) },
+    self: { cantAttack: (g, c) => E.lib.summonedThisTurn(g, c), directAttack: (g, c) => toonWorld(g, c.ctrl) && !oppToon(g, c), ...(o.self || {}) },
     effs: [toonDies, ...(o.effs || [])] };
 }
 // "If this card attacks, it is changed to Defense Position at the end of the Battle Phase. Its battle position can't be
@@ -222,10 +222,10 @@ E.addScripts({
   'Thousand Dragon': { effs: [] },
   // PARTIAL: the +1000 is added to the current ATK/DEF (not the original), until the End Phase.
   'Thousand Energy': { effs: [
-    { type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isNormalMon(x) && lv(x) === 2),
+    { type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && E.lib.isNonTokenNormal(x) && lv(x) === 2),
       res: function* (g, c, p) {
-        const ms = monsOf(g, p).filter(x => faceUp(x) && isNormalMon(x) && lv(x) === 2);
-        for (const m of ms) addMod(g, m, { atk: 1000, def: 1000, end: true });
+        const ms = monsOf(g, p).filter(x => faceUp(x) && E.lib.isNonTokenNormal(x) && lv(x) === 2);
+        for (const m of ms) for (const w of ['atk', 'def']) addMod(g, m, { base: E.lib.origStat(g, m, w) + 1000, which: w, end: true });   // its original ATK/DEF
         if (ms.length) log(g, `${ms.map(name).join(', ')} gained 1000 ATK and DEF.`);
         (g.f17energy = g.f17energy || []).push({ u: c.u, p, turn: g.turnNo });
       } },
@@ -360,12 +360,10 @@ E.addScripts({
     res: function* (g, c, p, L2) { const ts = live(L2); for (const t of ts) move(g, t, 'hand', { reason: 'effect', by: p }); if (ts.length) log(g, `${ts.map(t => D(t).n).join(', ')} returned to the hand.`); } }] },
   // Ported from classic-5.js. Umi or A Legendary Ocean (treated as Umi) counts.
   'Tornado Wall': (() => {
-    const UMIS = ['Umi', 'A Legendary Ocean'];
-    const umiUp = g => allField(g).some(x => faceUp(x) && L.isUmi(x));
-    return { cont: { dmg: (g, src, p, n, o) => (o && o.battle && p === src.ctrl && umiUp(g) && g.battle && g.battle.a && g.battle.a.ctrl !== p) ? 0 : n },
-      effs: [{ type: 'act', cond: g => umiUp(g), res: noop },
-        { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroyed when Umi leaves', noChain: true, on: (g, ev, c) => faceUp(c) && ev.type === 'move' && ev.wasField && UMIS.includes(D(ev.c).n) && !umiUp(g),
-          res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] };
+    const umiUp = g => E.lib.umiOn(g);
+    // destroyed as soon as no "Umi" is on the field (a state: self.destroyWhen; Forgotten Temple of the Deep, Maiden of the Aqua; pool wave 2)
+    return { self: { destroyWhen: g => !umiUp(g) }, cont: { dmg: (g, src, p, n, o) => (o && o.battle && p === src.ctrl && umiUp(g) && g.battle && g.battle.a && g.battle.a.ctrl !== p) ? 0 : n },
+      effs: [{ type: 'act', cond: g => umiUp(g), res: noop }] };
   })(),
 
   /* ----- Traps ----- */
@@ -420,7 +418,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which 2 cards on the field?', allField(g).filter(x => x !== c), 2, 2, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } }] },
   // Chains to the Trap's activation; the Trap's effect still resolves (rulings), the card itself is destroyed.
-  'Trap Reactor Y FI': { effs: [{ type: 'quick', opt: true, tags: { destroy: 1 }, label: 'Destroy that Trap: 800 damage',
+  'Trap Reactor Y FI': { effs: [{ type: 'quick', opt: true, ds: true, tags: { destroy: 1 }, label: 'Destroy that Trap: 800 damage',   // Damage Step too (ruling)
     cond: (g, c, p, x) => !!x.top && x.top.p !== p && spellTrapAct(x.top) && isTrap(x.top.c) && onField(x.top.c),
     target: function* (g, c, p, L2) { L2.data.t = g.chain[g.chain.length - 1].c; },
     burn: true, res: function* (g, c, p, L2) { const t = L2.data.t; if (t && onField(t) && destroy(g, [t], { by: p }).length) damage(g, opp(p), 800, { src: c, srcP: p }); } }] },

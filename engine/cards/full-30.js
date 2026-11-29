@@ -14,6 +14,8 @@ const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const isDHERO = x => /^Destiny HERO/.test(name(x));
+// D - Time: the original Level, but a monster back in the hand keeps A Legendary Ocean's change (site ruling: Bubbleman; pool wave 2)
+const dTimeLv = x => x.zone === 'hand' ? lv(x) : num(D(x).lv);
 const isCB = x => /^Crystal Beast/.test(name(x));
 const isCBMon = x => isMon(x) && isCB(x);
 const cbST = (g, p) => g.p[p].st.filter(x => x && faceUp(x) && isCB(x)); // "Crystal Beast" cards in your Spell & Trap Zone
@@ -35,7 +37,7 @@ const toDef = (g, t) => { if (onField(t) && t.zone === 'm' && t.pos === 'atk') f
 
 // A Trap that activates when something happens (same as full-26.js): offered as an optional trigger while Set.
 // ENGINE: no response window after a battle destruction or a monster leaving the field (build/ENGINE_TODO.md).
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -56,7 +58,7 @@ const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: (g) => { if (!g.f30lock) { g.f30lock = true; addRule(g, (g2, a) => { if (a.type !== 'ss' || !a.c || !a.c.id) return false; const d = D(a.c); const f = d && LOCKS[d.n]; return !!f && f(g2, a); }); } return false; } };
 
 /* ----- Barrier Statues ----- */
-const statue = at => ({ cont: { forbid: (g, src, a) => a.type === 'ss' && !!a.c && attr(a.c) !== at }, effs: [] });
+const statue = at => ({ cont: { forbid: (g, src, a) => a.type === 'ss' && !!a.c && !E.lib.isAttr(a.c, at) }, effs: [] });
 
 /* ----- Chrysalis: Tribute this card while Neo Space is on the field to summon its Neo-Spacian from the hand or Deck ----- */
 const chrysalis = ns => ({ effs: [{ type: 'ign', tags: { ss: 1 }, label: `Tribute: Special Summon ${ns}`,
@@ -150,7 +152,7 @@ E.addScripts({
       cond: (g, c, p) => monsOf(g, opp(p)).some(x => x.pos === 'atk'),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Change which Attack Position monster to Defense Position?', monsOf(g, opp(p)).filter(x => x.pos === 'atk'), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) toDef(g, t); } }] },
-  // PARTIAL: the "next battle damage is 0" shield sits on this card in the GY, so it ends if the card leaves the GY that turn.
+  // the shield is a lasting effect (cont.lasting): it holds wherever this card goes later that turn
   'Blackwing - Mistral the Silver Shield': {
     cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => { if (!o.battle || n <= 0 || p !== src.owner || !g.f30mis || g.f30mis[p] !== g.turnNo) return undefined; g.f30mis[p] = null; log(g, `Mistral reduced the battle damage to ${PN(g, p)} to 0.`); return 0; } },
     effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Next battle damage this turn becomes 0',
@@ -200,7 +202,7 @@ E.addScripts({
       const lo = Math.min(...ms.map(x => atk(g, x))); const cs = ms.filter(x => atk(g, x) === lo);
       const [t] = cs.length > 1 ? yield* pick(g, p, 'Destroy which monster with the lowest ATK?', cs, 1, 1, 'bad') : cs; if (!t) return;
       const a = atk(g, t); if (!destroy(g, [t], { by: p, src: c }).length) return;
-      const n = Math.floor(a / 2); if (n > 0) { damage(g, p, n, { src: c, srcP: p }); damage(g, opp(p), n, { src: c, srcP: p }); } } })] },
+      const n = Math.floor(a / 2); if (n > 0) E.lib.damageMany(g, [[p, n], [opp(p), n]], { src: c, srcP: p }); } })] },
   'Chthonian Emperor Dragon': { self: { maxAttacks: (g, c) => c.flags.gemini ? 2 : 1 }, effs: [] },
   'Chthonian Polymer': { effs: [{ type: 'act',
     tribPool: true, cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && g.sw.how === 'fusion' && g.sw.cs.some(x => onField(x) && x.ctrl !== p) && E.lib.tribPool(g, p).length > 0,
@@ -224,8 +226,9 @@ E.addScripts({
   'Cloudian - Ghost Fog': {
     cont: { dmg: (g, src, p, n, o) => o.battle && g.battle && (g.battle.a === src || g.battle.t === src) ? 0 : undefined },
     effs: [lockInstall,
-      { type: 'trig', loc: 'gy', mand: true, label: 'Distribute Fog Counters',
-        on: (g, ev, c) => { if (!(ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.wasField && ev.to === 'gy' && !!ev.killer)) return false; c.f30k = ev.killer; return true; },
+      // "destroyed by battle": banished instead (Dimensional Fissure) still counts (pool wave 2, edison-m07)
+      { type: 'trig', loc: 'any', mand: true, label: 'Distribute Fog Counters',
+        on: (g, ev, c) => { if (!(ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.wasField && !!ev.killer)) return false; c.f30k = ev.killer; return true; },
         target: function* (g, c, p, L2) { L2.data.n = c.f30k ? lv(c.f30k) : 0; },
         res: function* (g, c, p, L2) { yield* placeFog(g, p, L2.data.n); } }] },
   // PARTIAL: with 2 or more WATER monsters it offers extra Tributes (up to all of your WATER monsters), but the engine doesn't check
@@ -236,7 +239,8 @@ E.addScripts({
       { type: 'trig', mand: true, label: 'Place Fog Counters', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(x => E.lib.was(x).attrs.includes('WATER')),
         res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = (L2.ev.tribs || []).filter(x => E.lib.was(x).attrs.includes('WATER')).length; addCtr(g, c, 'fog', n); g.seq++; log(g, `${n} Fog Counter${n === 1 ? ' was' : 's were'} placed on ${name(c)}.`); } }] },
   'Cloudian - Poison Cloud': { effs: [
-    { type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => { if (ev.type === 'dsStart' && (ev.a === c || ev.t === c)) c.flags.f30up = faceUp(c); return false; } },
+    // rule: the mark is kept under Skill Drain, which doesn't reach its GY effect (pool wave 2, edison-m07)
+    { type: 'trig', faceDownOk: true, rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'dsStart' && (ev.a === c || ev.t === c)) c.flags.f30up = faceUp(c); return false; } },
     { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster that destroyed it',
       on: (g, ev, c) => { if (!(ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.wasField && ev.to === 'gy' && !!ev.killer && !!(ev.snap && ev.snap.flags && ev.snap.flags.f30up))) return false; c.f30k = ev.killer; return true; },
       target: function* (g, c, p, L2) { L2.data.k = c.f30k; },
@@ -284,13 +288,17 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip to which Koa\'ki Meiru monster?', fieldMons(g).filter(m => faceUp(m) && isKoaki(m)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && isKoaki(t) && onField(c) && equip(g, c, t)) c.f30eqU = t.u; } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy the LIGHT or DARK monster',
-      on: (g, ev, c) => { if (ev.type !== 'dsStart' || !c.equipTo || !ev.t) return false; const m = ev.a.u === c.equipTo ? ev.a : ev.t.u === c.equipTo ? ev.t : null; if (!m) return false; const o = m === ev.a ? ev.t : ev.a; return E.lib.attrs(o).some(a_ => ['LIGHT', 'DARK'].includes(a_)); },
+      // a face-down monster has no Attribute yet (pool wave 2, edison-m08)
+      on: (g, ev, c) => { if (ev.type !== 'dsStart' || !c.equipTo || !ev.t) return false; const m = ev.a.u === c.equipTo ? ev.a : ev.t.u === c.equipTo ? ev.t : null; if (!m) return false; const o = m === ev.a ? ev.t : ev.a; return faceUp(o) && E.lib.attrs(o).some(a_ => ['LIGHT', 'DARK'].includes(a_)); },
       res: function* (g, c, p, L2) { const m = L2.ev.a.u === c.equipTo ? L2.ev.a : L2.ev.t; const o = m === L2.ev.a ? L2.ev.t : L2.ev.a; if (o && onField(o)) destroy(g, [o], { by: p, src: c }); } },
     { type: 'trig', loc: 'gy', when: true, label: 'Return Core Blaster to the hand',
-      on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule' && c.f30eqU != null) { c.f30eqU = null; return true; } if (ev.type === 'move' && ev.c === c) c.f30eqU = null; return false; },
+      // only when the monster left the field (not turned face-down: Book of Moon; pool wave 2, edison-m08)
+      on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule' && c.f30eqU != null && !allField(g).some(x => x.u === c.f30eqU)) { c.f30eqU = null; return true; } if (ev.type === 'move' && ev.c === c) c.f30eqU = null; return false; },
       res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} returned Core Blaster to the hand.`); } } }] },
   'Core Compression': { effs: [{ type: 'act',
-    cond: (g, c, p) => g.p[p].hand.some(x => named(x, "Iron Core of Koa'ki Meiru")) && g.p[p].hand.some(isKoaki) && g.p[p].deck.length >= 2,
+    // not while your hand is revealed (Respect Play on your turn, Ceremonial Bell; site ruling 2; pool wave 2, edison-m08)
+    cond: (g, c, p) => g.p[p].hand.some(x => named(x, "Iron Core of Koa'ki Meiru")) && g.p[p].hand.some(isKoaki) && g.p[p].deck.length >= 2
+      && !allField(g).some(y => faceUp(y) && !negd(g, y) && (E.lib.effName(y) === 'Ceremonial Bell' || (name(y) === 'Respect Play' && g.tp === p))),
     discardCost: true, cost: function* (g, c, p) {
       const [r] = yield* pick(g, p, "Reveal Iron Core of Koa'ki Meiru", g.p[p].hand.filter(x => named(x, "Iron Core of Koa'ki Meiru")), 1, 1, 'good'); if (r) log(g, `${PN(g, p)} revealed Iron Core of Koa'ki Meiru.`);
       const [x] = yield* pick(g, p, "Discard 1 Koa'ki Meiru monster", g.p[p].hand.filter(isKoaki), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
@@ -305,7 +313,8 @@ E.addScripts({
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   'Counter Gem': { effs: [
-    { type: 'act', cond: (g, c, p) => g.p[p].gy.some(isCBMon),   // other Spell/Trap cards are not needed to activate it
+    // not as the only card in your Spell & Trap Zone (site ruling 2; pool wave 2, edison-m08)
+    { type: 'act', cond: (g, c, p) => g.p[p].gy.some(isCBMon) && g.p[p].st.some(x => x && x !== c),
       res: function* (g, c, p) {
         const xs = g.p[p].st.filter(x => x && x !== c); const grp = g.group;
         for (const x of xs) move(g, x, 'gy', { reason: 'effect', by: p, group: grp, noLater: true });
@@ -471,8 +480,10 @@ E.addScripts({
       const cs = g.p[p].hand.filter(x => isMon(x) && isDHERO(x) && lv(x) <= 4); if (!cs.length) return;
       const [x] = yield* pick(g, p, 'Special Summon which Level 4 or lower Destiny HERO from your hand?', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   'D - Time': { effs: [trapTrig({ label: 'Add a Destiny HERO from your Deck',
-    on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to !== 'm' && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.faceUp && /^Elemental HERO/.test(ev.snap.name),
-    target: function* (g, c, p, L2) { L2.data.lv = num(D(L2.ev.c).lv); },
+    // moved to the Spell & Trap Zone (Relinquished) isn't leaving the field; nothing to add, no activation (pool wave 2, edison-m09)
+    on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to !== 'm' && ev.to !== 'st' && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.faceUp && /^Elemental HERO/.test(ev.snap.name),
+    cond: (g, c, p, x) => { const ev = x && x.ev || c.flags.tev; return !!ev && g.p[p].deck.some(y => isMon(y) && isDHERO(y) && lv(y) <= dTimeLv(ev.c)); },
+    target: function* (g, c, p, L2) { L2.data.lv = dTimeLv(L2.ev.c); },
     res: function* (g, c, p, L2) { const n = L2.data.lv; yield* search(g, p, x => isMon(x) && isDHERO(x) && lv(x) <= n, `Add a Destiny HERO of Level ${n} or lower from your Deck`); } })] },
 });
 })();

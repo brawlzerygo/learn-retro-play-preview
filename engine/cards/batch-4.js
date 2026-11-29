@@ -19,9 +19,10 @@ const NSS = ['normal', 'tribute', 'special', 'synchro', 'fusion', 'ritual']; // 
 const nm = c => name(c);   // the name now (Prisma, Phantom of Chaos...)
 const gem = c => !!c.flags.gemini; // a Gemini treated as an Effect Monster
 const isAlien = c => /Alien/.test(name(c));
-const isRoid = c => /roid/i.test(name(c)) && !/android/i.test(name(c));
+const isRoid = c => /roid/i.test(name(c)) && !/android|necroid/i.test(name(c));
+E.lib.isRoid = isRoid;
 const isGK = c => /^Gravekeeper's/.test(name(c));
-const normalInGY = c => isMon(c) && (D(c).k === 'normal' || isGemini(c));
+const normalInGY = c => E.lib.isNormalMon(c);
 const isEffectMon = c => L.isEffectMon(c);   // the engine's one helper (pool wave 1, P1a)
 const fieldSpells = g => [g.p[0].fz, g.p[1].fz].filter(Boolean);
 // Necrovalley face-up on the field
@@ -81,7 +82,7 @@ const canNS = c => { const d = D(c); return isMon(c) && !isExtraD(d) && !['token
 const tribFor = c => lv(c) >= 7 ? 2 : lv(c) >= 5 ? 1 : 0;
 /* Synchro materials for Synchro Monsters whose material line the engine can't read (they use noSynchro + this proc).
  A Gemini "Tuned Magician" treated as an Effect Monster counts as a Tuner here. */
-const isTuner = (g, c) => !!D(c).tu || (nm(c) === 'Tuned Magician' && gem(c) && !negd(g, c));
+const isTuner = (g, c) => E.lib.isTunerNow(g, c);
 function synMats(g, p, level, tunerF, nonF, sx) {
   const mons = monsOf(g, p).filter(faceUp), out = [];
   for (let mask = 1; mask < (1 << mons.length) && out.length < 8; mask++) {
@@ -404,7 +405,7 @@ E.addScripts({
     // fine, only the hand and Extra Deck are blocked (4); no Flip Summon (11) (E4)
     res: function* (g, c, p, L) { if (onField(c) && L.data.n) { c.flags.prohibit = L.data.n; for (const x of allField(g)) if (D(x).n === L.data.n) x.flags.prohibitOk = c.u; touch(g); } } }],
     cont: { forbid: (g, src, a) => { const n = src.flags.prohibit; if (!n || !a.c || (D(a.c).n !== n && E.lib.nameOff(a.c) !== n)) return false; if (a.c.flags && a.c.flags.prohibitOk === src.u && onField(a.c)) return false;
-        if (a.type === 'activate' && a.c.zone === 'st') return false; if (a.type === 'ss') return ['hand', 'extra'].includes(a.c.zone); return ['activate', 'ns', 'set', 'setST', 'attack', 'pos', 'flip', 'material'].includes(a.type); },   // 'material': no Fusion/Synchro Material (site list, ruling 10)
+        if (a.type === 'activate' && a.c.zone === 'st') return false; if (a.type === 'ss') return !!a.proc || ['hand', 'extra'].includes(a.c.zone);   /* its own summon procedure from anywhere (Red-Eyes Black Metal Dragon's from the Deck) */ return ['activate', 'ns', 'set', 'setST', 'attack', 'pos', 'flip', 'material'].includes(a.type); },   // 'material': no Fusion/Synchro Material (site list, ruling 10)
       negates: (g, src, c) => !!src.flags.prohibit && (D(c).n === src.flags.prohibit || E.lib.nameOff(c) === src.flags.prohibit) && c.zone === 'm' && c.flags.prohibitOk !== src.u } },
 
   /* ----- Alien ----- */

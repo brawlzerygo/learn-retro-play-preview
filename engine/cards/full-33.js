@@ -16,6 +16,8 @@ const actNoop = { type: 'act', res: noop };
 const isPsy = x => isMon(x) && race(x) === 'Psychic';
 const isRep = x => isMon(x) && /Reptilianne/.test(name(x));
 const isPlant = x => race(x) === 'Plant';
+// Reptilianne Vaskii's Tributes: face-up 0 ATK monsters on either field that may be Tributed
+const vaskiiTribs = g => fieldMons(g).filter(x => faceUp(x) && L.atk(g, x) === 0 && (!L.noTribOf(x) || L.noTribOf(x) === 'summon'));
 const isXSaber = x => isMon(x) && /X-Saber/.test(name(x));
 const isPB = x => named(x, 'Gazelle the King of Mythical Beasts') || /^Phantom Beast/.test(name(x));
 const sanctuary = g => allField(g).some(x => faceUp(x) && named(x, 'The Sanctuary in the Sky'));
@@ -37,6 +39,8 @@ const LOCKS = {
   'Neo-Spacian Marine Dolphin': (g, a) => a.type === 'ss' && !g.f41nex,
   'Neo-Spacian Twinkle Moss': (g, a) => a.type === 'ss' && !g.f41nex,
   'Rose Tentacles': (g, a) => a.type === 'ss',
+  // a face-up Summon needs 2 more zones to make unusable (site ruling 1): a Normal Summon after its 2 Tributes, a Special Summon now
+  'Phantom Dragon': (g, a) => { const p = a.p != null ? a.p : a.c.ctrl; return (a.type === 'ns' && nFreeM(g, p) < 1) || (a.type === 'ss' && a.pos !== 'set' && nFreeM(g, p) < 3); },
   // only by its own procedure from the hand (taken outside any chain); never by a card effect. Only 1 face-up on the field.
   'Reptilianne Vaskii': (g, a) => (a.type === 'ss' && (a.c.zone !== 'hand' || !!g.resolvingL)) || (['ss', 'ns', 'set', 'flip'].includes(a.type) && fieldMons(g).some(x => x !== a.c && faceUp(x) && named(x, 'Reptilianne Vaskii'))),
 };
@@ -50,8 +54,15 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?')
   cond: g => fieldMons(g).some(m => faceUp(m) && filter(m)),
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, text, fieldMons(g).filter(m => faceUp(m) && filter(m)), 1, 1, 'good'); },
   res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && filter(t) && onField(c)) equip(g, c, t); } });
-// Phantom Dragon: 2 Monster Zones per face-up Phantom Dragon can't be used (counted, not picked)
-const pdLocked = (g, p) => 2 * monsOf(g, p).filter(x => faceUp(x) && named(x, 'Phantom Dragon') && !negd(g, x)).length;
+// Phantom Dragon: the 2 Monster Zones it makes unusable (kept on the card; another controller chooses anew). Filled with free zones
+// as they come up, never one another Phantom Dragon holds.
+function pdZones(g, c) {
+  const p = c.ctrl; if (!c.flags.pdZones || c.flags.pdZones.p !== p) c.flags.pdZones = { p, zs: [] };
+  const Z = c.flags.pdZones;
+  if (Z.zs.length < 2) { const others = monsOf(g, p).filter(x => x !== c && x.flags.pdZones && x.flags.pdZones.p === p).flatMap(x => x.flags.pdZones.zs);
+    for (let i = 0; i < 5 && Z.zs.length < 2; i++) if (!g.p[p].m[i] && !Z.zs.includes(i) && !others.includes(i)) Z.zs.push(i); }
+  return Z;
+}
 // Psychic Jumper: switch control of two monsters in place
 const swapControl = (g, a, b) => L.swapControl(g, a, b);
 const SKY = { n: 'Skyblaster Token', a: 'DARK', r: 'Fiend', lv: 4, atk: 500, def: 500 };
@@ -93,7 +104,7 @@ E.addScripts({
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p); },
     burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
       const [x] = yield* pick(g, p, 'Select a monster in their hand', mons, 1, 1, 'bad'); if (!x) return; log(g, `${PN(g, p)} selected ${name(x)}.`);
-      const a = D(x).atk === '?' ? Infinity : baseAtk(x);
+      const a = baseAtk(x);   // "?" in the hand counts as 0 (pool wave 2, edison-m29)
       if (monsOf(g, p).some(m => faceUp(m) && atk(g, m) >= a)) { move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} was destroyed.`); damage(g, o, 500, { src: c, srcP: p }); } } }] },
   // ENGINE: "also treated as Neo-Spacian Glow Moss" needs a name() override. PARTIAL: the Spell result turns the attack into
   // direct battle damage at once (as Glow Moss in batch-6.js).
@@ -106,8 +117,8 @@ E.addScripts({
 
   /* ----- HERO support ----- */
   'O - Oversoul': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => D(x).k === 'normal' && /^Elemental HERO/.test(D(x).n) && canSS(g, p, x)),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Elemental HERO Normal Monster?', g.p[p].gy.filter(x => D(x).k === 'normal' && /^Elemental HERO/.test(D(x).n)), 1, 1, 'good'); },
+    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => E.lib.isNormalMon(x) && /^Elemental HERO/.test(D(x).n) && canSS(g, p, x)),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Elemental HERO Normal Monster?', g.p[p].gy.filter(x => E.lib.isNormalMon(x) && /^Elemental HERO/.test(D(x).n)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'R - Righteous Justice': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => { const n = monsOf(g, p).filter(x => faceUp(x) && /^Elemental HERO/.test(name(x))).length; return n > 0 && stOnField(g).filter(x => x !== c).length >= n; },
@@ -128,7 +139,7 @@ E.addScripts({
     cont: { atk: (g, src, m) => aZone(g, src, m), def: (g, src, m) => aZone(g, src, m) } },
   'Phantom Beast Cross-Wing': { cont: { loc: 'gy', atk: (g, src, m) => isPB(m) ? 300 : 0 }, effs: [] },
   // PARTIAL: the 1-Tribute Summon is offered while you control a Phantom Beast or Gazelle, but any monster can be the Tribute.
-  'Phantom Beast Rock-Lizard': { self: { tributes: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isPB(x)) ? [1] : [] },
+  'Phantom Beast Rock-Lizard': { self: { tributes: (g, c, p) => monsOf(g, p).some(isPB) ? [1] : [], altTribOk: (g, c, t) => (faceUp(t) || t.ctrl === c.ctrl) && isPB(t) },   // your face-down one too
     effs: [
       { type: 'trig', mand: true, label: '500 damage', on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
         burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } },
@@ -143,9 +154,10 @@ E.addScripts({
         c.f33peg = { u: t.u, turn: g.turnNo, nbd: t.flags.noBattleDestroy, nbg: t.flags.noBattleDamage };
         t.flags.noBattleDestroy = true; t.flags.noBattleDamage = true; g.seq++;
         log(g, `${name(t)} can't be destroyed by battle and its controller takes no battle damage from this battle.`); } },
-    // the protection lasts for this battle (cleared at the end of the Damage Step or of the turn)
+    // the protection lasts for this battle: cleared at the end of the Damage Step, or when the attack never reached it (a new attack
+    // declaration or a phase change; pool wave 2, edison-m31)
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-      const s = c.f33peg; if (!s || !((ev.type === 'dsEnd') || (ev.type === 'phase' && ev.ph === 'end') || s.turn !== g.turnNo)) return false;
+      const s = c.f33peg; if (!s || !(ev.type === 'dsEnd' || ev.type === 'attack' || ev.type === 'phase' || s.turn !== g.turnNo)) return false;
       c.f33peg = null; const t = fieldMons(g).find(x => x.u === s.u);
       if (t) { t.flags.noBattleDestroy = s.nbd; t.flags.noBattleDamage = s.nbg; g.seq++; }
       return false; } }] },
@@ -156,14 +168,24 @@ E.addScripts({
     cond: (g, c) => fieldMons(g).some(x => x !== c && x.pos === 'set'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which face-down monster to the top of the Deck?', fieldMons(g).filter(x => x !== c && x.pos === 'set'), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set') return; move(g, t, 'deckTop', { reason: 'effect', by: p }); log(g, `A face-down monster was returned to the top of ${PN(g, t.owner)}'s Deck.`); } }] },
-  // PARTIAL: the 2 unusable zones are counted, not picked: while it is face-up its controller can only use the Monster Zones
-  // beyond 2 per Phantom Dragon (Tribute Summons are let through).
+  // 2 real Monster Zones of its controller's can't be used while it is face-up (cont.lockZones, as Ojama King): chosen as it is
+  // summoned or flipped face-up, and the next ones to become free if there aren't 2 (site rulings 1 to 8; pool wave 2, edison-m31).
+  // A face-up Summon of it needs those 2 zones free (it can still be Set).
   'Phantom Dragon': {
-    cont: { forbid: (g, src, a) => ['ns', 'set', 'ss'].includes(a.type) && a.p === src.ctrl && a.c !== src && !(['ns', 'set'].includes(a.type) && a.c.id && lv(a.c) >= 5) && nFreeM(g, src.ctrl) <= pdLocked(g, src.ctrl) },
-    effs: [{ type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Special Summon this card',
-      on: (g, ev, c) => ev.type === 'summon' && ev.p !== c.owner && !g.inDS && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how),
-      cond: (g, c, p) => !g.inDS && nFreeM(g, p) >= 3 + pdLocked(g, p),
-      res: function* (g, c, p) { if (c.zone !== 'hand' || nFreeM(g, p) < 3 + pdLocked(g, p)) return; if (ss(g, p, c, 'atk')) log(g, `2 of ${PN(g, p)}'s Monster Zones can't be used.`); } }] },
+    cont: { lockZones: (g, src) => pdZones(g, src) },
+    effs: [lockInstall,
+      { type: 'trig', mand: true, noChain: true, label: "Choose the 2 Monster Zones that can't be used",
+        on: (g, ev, c) => { if (evSummoned(ev, c) || (ev.type === 'flip' && ev.c === c)) { c.flags.pdZones = null; const Z = pdZones(g, c); return !!(Z && Z.zs.length); } return false; },
+        res: function* (g, c, p) {
+          const Z = c.flags.pdZones; if (!Z || !onField(c) || !faceUp(c)) return;
+          const others = monsOf(g, Z.p).filter(x => x !== c && faceUp(x) && x.flags.pdZones).flatMap(x => x.flags.pdZones.zs);
+          const free = [0, 1, 2, 3, 4].filter(i => !g.p[Z.p].m[i] && !others.includes(i)); if (free.length <= 2) return;
+          const zs = []; while (zs.length < 2) { const left = free.filter(i => !zs.includes(i)); const i = yield* choose(g, p, `${name(c)}: choose ${zs.length ? 'another' : 'a'} Monster Zone that can't be used`, left.map(z => `Zone ${z + 1}`)); zs.push(left[i]); }
+          Z.zs.splice(0, Z.zs.length, ...zs); g.seq++; } },
+      { type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Special Summon this card',
+        on: (g, ev, c) => ev.type === 'summon' && ev.p !== c.owner && !g.inDS && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how),
+        cond: (g, c, p) => !g.inDS && nFreeM(g, p) >= 3,
+        res: function* (g, c, p) { if (c.zone !== 'hand' || nFreeM(g, p) < 3) return; if (ss(g, p, c, 'atk')) log(g, `2 of ${PN(g, p)}'s Monster Zones can't be used.`); } }] },
   'Phantom Dragonray Bronto': {
     self: { atk: (g, c) => c.flags.gemini ? 2300 - baseAtk(c) : 0 },
     effs: [
@@ -210,11 +232,12 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'summon' && ev.cs.includes(c) && !['flip', 'gemini'].includes(ev.how),
     res: function* (g, c, p) { const n = g.p[p].gy.filter(isPsy).length; if (n) gain(g, p, 500 * n); } }] },
   'Psychic Jumper': { effs: [{ type: 'ign', opt: true, label: 'Pay 1000: switch control',
-    cond: (g, c, p) => E.lib.canPay(g, p, 1000) && oppFaceUp(g, p).length > 0 && monsOf(g, p).some(x => x !== c && faceUp(x) && isPsy(x) && !named(x, 'Psychic Jumper')),
+    cond: (g, c, p) => E.lib.canPay(g, p, 1000) && oppFaceUp(g, p).some(x => E.lib.canTarget(g, x, { c, p })) && monsOf(g, p).some(x => x !== c && faceUp(x) && isPsy(x) && !named(x, 'Psychic Jumper') && E.lib.canTarget(g, x, { c, p })),
     cost: function* (g, c, p) { pay(g, p, 1000); },
+    // both are targets (pool wave 2, edison-m32)
     target: function* (g, c, p, L2) {
-      const [a] = yield* pick(g, p, 'Take which of their monsters?', oppFaceUp(g, p), 1, 1, 'bad');
-      const [b] = yield* pick(g, p, 'Give which of your Psychic monsters?', monsOf(g, p).filter(x => x !== c && faceUp(x) && isPsy(x) && !named(x, 'Psychic Jumper')), 1, 1, 'cost');
+      const [a] = yield* tgt(g, p, L2, 'Take which of their monsters?', oppFaceUp(g, p), 1, 1, 'bad');
+      const [b] = yield* tgt(g, p, L2, 'Give which of your Psychic monsters?', monsOf(g, p).filter(x => x !== c && faceUp(x) && isPsy(x) && !named(x, 'Psychic Jumper')), 1, 1, 'cost');
       L2.t = [a, b].filter(Boolean); },
     res: function* (g, c, p, L2) {
       const [a, b] = L2.t;
@@ -259,7 +282,7 @@ E.addScripts({
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isPsy(x) && canSS(g, p, x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Psychic monster?', g.p[p].gy.filter(isPsy), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy' || !onField(c)) return; const n = lv(t);
-        if (ss(g, p, t, 'atk')) { link(g, c, t); c.f33lv = n; log(g, `${name(t)} is treated as a Tuner.`); } } },
+        if (ss(g, p, t, 'atk')) { link(g, c, t); t.flags.tunerBy = c.u; c.f33lv = n; log(g, `${name(t)} is treated as a Tuner.`); } } },
     { type: 'trig', loc: 'gy', mand: true, label: 'Take damage', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ev.wasField && !!c.f33lv,
       burn: true, res: function* (g, c, p) { const n = c.f33lv; c.f33lv = null; if (n) damage(g, p, 400 * n, { src: c, srcP: p }); } },
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ['hand', 'deck', 'ban'].includes(ev.to)) c.f33lv = null; return false; } }] },
@@ -357,13 +380,14 @@ E.addScripts({
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Banish which Reptilianne monster from your GY?', g.p[p].gy.filter(isRep), 1, 1, 'cost'); if (x) { move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${D(x).n}.`); } },
     res: function* (g, c, p) { if (!E.lib.canTokens(g, p, 2, { n: 'Reptilianne Token', a: 'EARTH', r: 'Reptile', lv: 1, atk: 0, def: 0 })) return; tokens(g, p, { n: 'Reptilianne Token', a: 'EARTH', r: 'Reptile', lv: 1, atk: 0, def: 0 }, 2, 'def'); } }] },
   'Reptilianne Vaskii': {
+    // a Tribute: "can't be Tributed" monsters left out (pool wave 2, edison-m34)
     proc: { label: 'Special Summon (Tribute 2 face-up 0 ATK monsters)',
-      cond: (g, c, p) => fieldMons(g).filter(x => faceUp(x) && atk(g, x) === 0).length >= 2 && nFreeM(g, p) + monsOf(g, p).filter(x => faceUp(x) && atk(g, x) === 0).length >= 1,
-      cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Tribute which 2 face-up monsters with 0 ATK?', fieldMons(g).filter(x => faceUp(x) && atk(g, x) === 0), 2, 2, 'cost');
-        const ns = xs.map(name); for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${ns.join(' and ')}.`); } },
+      cond: (g, c, p) => vaskiiTribs(g).length >= 2 && nFreeM(g, p) + vaskiiTribs(g).filter(x => x.ctrl === p).length >= 1,
+      cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Tribute which 2 face-up monsters with 0 ATK?', vaskiiTribs(g), 2, 2, 'cost');
+        const ns = xs.map(name); for (const x of xs) move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${ns.join(' and ')}.`); } },
     effs: [lockInstall, { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Destroy a face-up monster',
-      cond: (g, c) => fieldMons(g).some(x => x !== c && faceUp(x)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(x => x !== c && faceUp(x)), 1, 1, 'bad'); },
+      cond: g => fieldMons(g).some(faceUp),   // itself included (the text: "1 face-up monster on the field")
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(faceUp).sort((a, b) => (a === c) - (b === c)), 1, 1, 'bad'); },   // itself listed last
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) destroy(g, [t], { by: p }); } }] },
   'Reptilianne Viper': { effs: [{ type: 'trig', when: true, label: 'Take control of a 0 ATK monster', on: (g, ev, c) => evSummoned(ev, c, ['normal']),
     cond: (g, c, p) => freeM(g, p) >= 0 && oppFaceUp(g, p).some(x => atk(g, x) === 0),

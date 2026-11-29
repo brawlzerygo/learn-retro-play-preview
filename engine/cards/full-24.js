@@ -29,7 +29,7 @@ function swapPos(g, c) {
 // "Once per turn, you can flip this card into face-down Defense Position." It can't be Flip Summoned again the same turn.
 const flipDown = { type: 'ign', opt: true, label: 'Flip it face-down',
   cond: (g, c) => c.pos !== 'set',
-  res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; setFaceDown(g, c); c.posChanged = true; } };
+  res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; setFaceDown(g, c); } };
 function discardRandom(g, p, by) { const h = g.p[p].hand; if (!h.length) return null; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); return x; }
 function* tributeCost(g, p, text, filter) { const [x] = yield* pick(g, p, text, filter ? E.lib.tribPool(g, p, { known: true }).filter(filter) : E.lib.tribPool(g, p), 1, 1, 'cost'); if (!x) return null; const nm = shownName(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); return x; }
 // Both players take damage at the same time (Ring of Destruction style): lower the opponent's LP first, then damage() checks both.
@@ -43,18 +43,14 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 // a Trap that becomes an Equip Card (Metalmorph): it stays on the field
 function equipTrap(g, c, t, L2) { if (!onField(c) || !t || !onField(t) || !faceUp(t) || t.zone !== 'm') return false; equip(g, c, t); L2.keep = true; return true; }
 // "When ...": a Set Trap that answers an event with no response window of its own (port of full-17.js's trapTrig).
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
-// Umi on the field: Umi or A Legendary Ocean face-up, or Maiden of the Aqua face-up while no Field Spell is face-up
-const umiOn = g => {
-  const fz = [g.p[0].fz, g.p[1].fz].filter(f => f && faceUp(f));
-  if (fz.some(f => named(f, 'Umi') || named(f, 'A Legendary Ocean'))) return true;
-  return !fz.length && fieldMons(g).some(m => faceUp(m) && named(m, 'Maiden of the Aqua') && !negd(g, m));
-};
+// Umi on the field (Maiden of the Aqua included)
+const umiOn = g => E.lib.umiOn(g);
 
 /* ----- summon locks ("Cannot be Special Summoned", "Must first be Special Summoned ..."), one duel-long rule ----- */
 // The marks c.f24nomi (properly summoned once) and c.f24go (its own Deck summon is resolving) sit on the card object.
@@ -62,7 +58,7 @@ const umiOn = g => {
 const LOCKS = {
   'Larvae Moth': (g, a) => isEdison() && (a.c.zone === 'deck' || (['gy', 'ban'].includes(a.c.zone) && !a.c.f24nomi)),
   'Manga Ryu-Ran': (g, a) => isEdison() && (a.c.zone === 'deck' || (['gy', 'ban'].includes(a.c.zone) && !a.c.f24nomi)),
-  'Metalzoa': (g, a) => isEdison() && (a.c.zone === 'deck' ? !a.c.f24go : a.c.zone === 'hand' || !a.c.f24nomi),
+  'Metalzoa': (g, a) => isEdison() && !a.proc && (a.c.zone === 'deck' ? !a.c.f24go : a.c.zone === 'hand' || !a.c.f24nomi),
   'Maharaghi': () => true,
   'Mazera DeVille': (g, a) => a.c.zone !== 'hand',
   'Megarock Dragon': (g, a) => a.c.zone !== 'hand',
@@ -81,13 +77,13 @@ function toon(n) {
       cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, `Tribute ${n} monsters`, tributeCands(g, p), n, n, 'cost');
         for (const x of xs) { const nm = shownName(x); move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${nm}.`); } c.f24nomi = true; } },
     self: {
-      cantAttack: (g, c) => c.turnIn === g.turnNo,
+      cantAttack: (g, c) => E.lib.summonedThisTurn(g, c),
       attackCost: () => 500,
       directAttack: (g, c) => !oppToon(g, c),
       attackOk: (g, c, t) => !oppToon(g, c) || (faceUp(t) && isToon(t)),
     },
     effs: [lockInstall, { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World'),
       res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }],
   };
 }
@@ -96,16 +92,9 @@ function toon(n) {
 // ENGINE: no idle action for an inherent Special Summon from the Deck. PARTIAL: it is offered as an optional trigger from the
 // Deck at your Standby Phase, the end of your Battle Phase, and the first game event of each of your Main Phases.
 const metalBase = (g, p, base) => monsOf(g, p).find(m => faceUp(m) && name(m) === base && stOnField(g).some(s => named(s, 'Metalmorph') && faceUp(s) && s.equipTo === m.u));
-const metalSummon = base => ({ type: 'trig', loc: 'deck', tags: { ss: 1 }, label: `Tribute ${base}: Special Summon from the Deck`,
-  on: (g, ev, c) => {
-    if (g.tp !== c.owner || !metalBase(g, c.owner, base)) return false;
-    if (ev.type === 'phase' && (ev.ph === 'standby' || ev.ph === 'bpEnd') && ev.tp === c.owner) return true;
-    if (['main1', 'main2'].includes(g.phase) && ev.type !== 'phase') { const k = g.turnNo + g.phase; if (c.flags.metalAsk === k) return false; c.flags.metalAsk = k; return true; }
-    return false;
-  },
-  cond: (g, c, p) => !!metalBase(g, p, base) && freeM(g, p) >= 0,
-  cost: function* (g, c, p) { const m = metalBase(g, p, base); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${base}.`); } },
-  res: function* (g, c, p) { if (c.zone !== 'deck' || freeM(g, p) < 0) return; c.f24go = true; const ok = ss(g, p, c, 'atk'); c.f24go = false; if (ok) c.f24nomi = true; shuffleDeck(g, p); } });
+const metalProc = base => ({ from: ['deck'], label: `Special Summon from the Deck (Tribute ${base})`,   // Main Phase only (pool wave 2)
+  anchor: (g, c, p) => metalBase(g, p, base).u, cond: (g, c, p) => c.zone === 'deck' && !!metalBase(g, p, base) && L.tribPool(g, p).includes(metalBase(g, p, base)),
+  cost: function* (g, c, p, grp) { const m = metalBase(g, p, base); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${base}.`); } c.f24nomi = true; } });
 
 /* ----- Life Absorbing Machine: LP paid as costs, read from the duel log ----- */
 // ENGINE: pay() has no event. PARTIAL: payments are found in the log ("X paid N LP."), so a quiet duel copy (the computer's
@@ -138,8 +127,8 @@ E.addScripts({
   'Labyrinth Tank': { effs: [] }, // Fusion Monster with no effect; the recipe is read from its text
   'Larvae Moth': { effs: [lockInstall],
     proc: { label: 'Special Summon (Tribute Petit Moth in its Cocoon)',
-      cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 2)),
-      cost: function* (g, c, p, grp) { const ms = monsOf(g, p).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 2));
+      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 2)),
+      cost: function* (g, c, p, grp) { const ms = E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 2));
         const [m] = yield* pick(g, p, 'Tribute which Petit Moth?', ms, 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Petit Moth.`); } c.f24nomi = true; } } },
   'Laser Cannon Armor': { cont: eqBonus(300, 300), effs: [equipAct(m => race(m) === 'Insect', 'Equip to which face-up Insect monster?')] },
   // Mandatory trigger: the attacked monster must have been face-down at the start of the Damage Step.
@@ -226,18 +215,19 @@ E.addScripts({
           if (i === 1) { P.deck.pop(); P.deck.unshift(top); g.seq++; log(g, `${PN(g, e.p)} looked at the top card of the Deck and put it on the bottom.`); }
           else log(g, `${PN(g, e.p)} looked at the top card of the Deck and left it on top.`); } } }] },
   // ENGINE: other cards that check for Umi (The Legendary Fisherman, Tornado Wall and the like) only look at the Field Zone;
-  // Mermaid Knight (this file) does see Maiden of the Aqua.
+  // Maiden of the Aqua is read by E.lib.umiOn, the one "Umi is on the field" test.
   'Maiden of the Aqua': { effs: [] },
   // Mandatory trigger, once for each batch of face-up Beasts destroyed at the same time.
   'Maji-Gire Panda': { effs: [{ type: 'trig', mand: true, label: 'Gain 500 ATK',
     on: (g, ev, c) => ev.type === 'move' && ev.destroyed && ev.wasField && ev.c !== c && ev.snap && ev.snap.mon && ev.snap.faceUp && ev.snap.race === 'Beast',
     res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, own: true }); log(g, `${name(c)} gained 500 ATK.`); } } }] },
   // PARTIAL: "by your opponent's effect" is read from the move's own player when the effect gave one, else the turn player.
+  // not in the Damage Step; a Trap Monster (Embodiment of Apophis) returned isn't counted as a monster (netrep; pool wave 2, goat-m09)
   'Major Riot': { effs: [trapTrig({ label: 'Return every monster and Set from the hand', tags: { ss: 1 },
-    on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to === 'hand' && ev.prevCtrl === c.ctrl && (ev.by != null && ev.by !== c.ctrl),
+    on: (g, ev, c) => !g.inDS && ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to === 'hand' && ev.prevCtrl === c.ctrl && (ev.by != null && ev.by !== c.ctrl) && !isTrap(ev.c),
     res: function* (g, c, p) {
       const cnt = [0, 0], ms = fieldMons(g).slice();
-      for (const m of ms) { if (!onField(m)) continue; const back = D(m).k !== 'token' && !isExtraD(D(m)); const o = m.owner; move(g, m, 'hand', { reason: 'effect', by: p }); if (back) cnt[o]++; }
+      for (const m of ms) { if (!onField(m)) continue; const back = D(m).k !== 'token' && !isExtraD(D(m)) && !isTrap(m); const o = m.owner; move(g, m, 'hand', { reason: 'effect', by: p }); if (back) cnt[o]++; }
       log(g, 'Every monster on the field was returned to the hand.');
       for (const q of [p, opp(p)]) {
         const cs = g.p[q].hand.filter(x => isMon(x) && !isExtraD(D(x)) && D(x).k !== 'ritual' && lv(x) <= 4 && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' }));
@@ -258,8 +248,8 @@ E.addScripts({
     on: (g, ev, c) => fromFieldToGY(ev, c) && ev.from === 'm' && !!ev.destroyed,
     res: function* (g, c) { (g.handTraps || (g.handTraps = []))[c.owner] = g.turnNo; log(g, `${PN(g, c.owner)} can activate Trap Cards from the hand this turn.`); } }] },
   'Man-Thro\' Tro\'': { effs: [{ type: 'ign', label: 'Tribute a Normal Monster: 800 damage',
-    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => D(x).k === 'normal'),
-    cost: function* (g, c, p) { yield* tributeCost(g, p, 'Tribute 1 Normal Monster', x => D(x).k === 'normal'); },
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => E.lib.isNonTokenNormal(x)),
+    cost: function* (g, c, p) { yield* tributeCost(g, p, 'Tribute 1 Normal Monster', x => E.lib.isNonTokenNormal(x)); },
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
   'Manga Ryu-Ran': toon(2),
   'Manticore of Darkness': { effs: [
@@ -317,8 +307,14 @@ E.addScripts({
 
   /* ----- Me ----- */
   'Mega Ton Magical Cannon': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => fieldOf(g, p).reduce((s, x) => s + ctr(x, 'spell'), 0) >= 10,
-    cost: function* (g, c, p) { let n = 10; for (const x of fieldOf(g, p).filter(x => ctr(x, 'spell')).sort((a, b) => ctr(b, 'spell') - ctr(a, 'spell'))) { const k = Math.min(n, ctr(x, 'spell')); addCtr(g, x, 'spell', -k); n -= k; if (!n) break; }
+    // not with nothing to destroy (EDOPro); with more than 10, you choose which counters stay (pool wave 2, edison-m27, goat-m09)
+    cond: (g, c, p) => fieldOf(g, p).reduce((s, x) => s + ctr(x, 'spell'), 0) >= 10 && fieldOf(g, opp(p)).length > 0,
+    cost: function* (g, c, p) { const holders = fieldOf(g, p).filter(x => ctr(x, 'spell')).sort((a, b) => ctr(a, 'spell') - ctr(b, 'spell'));
+      const keep = new Map(); let spare = holders.reduce((s, x) => s + ctr(x, 'spell'), 0) - 10;
+      while (spare > 0) { const cs = holders.filter(x => ctr(x, 'spell') > (keep.get(x) || 0));
+        const i = cs.length > 1 ? yield* choose(g, p, 'Keep a Spell Counter on which card?', cs.map(x => `${name(x)} (${ctr(x, 'spell')})`)) : 0;
+        keep.set(cs[i], (keep.get(cs[i]) || 0) + 1); spare--; }
+      for (const x of holders) addCtr(g, x, 'spell', (keep.get(x) || 0) - ctr(x, 'spell'));
       log(g, `${PN(g, p)} removed 10 Spell Counters.`); },
     res: function* (g, c, p) { destroy(g, fieldOf(g, opp(p)), { by: p, src: c }); } }] },
   // Only one Megamorph on a monster counts (ruling 2). Its ATK "becomes" double or half the original ATK: a set in the engine's stat layer
@@ -353,7 +349,7 @@ E.addScripts({
         return !!m && m !== c && m.ctrl === src.ctrl && g.f24actor === opp(src.ctrl); },
     },
     effs: [equipAct()] },
-  'Metalzoa': { effs: [lockInstall, metalSummon('Zoa')] },
+  'Metalzoa': { proc: metalProc('Zoa'), effs: [lockInstall] },
   'Metamorphosis': { effs: [{ type: 'act', tags: { ss: 1 },
     tribPool: true, cond: (g, c, p) => L.tribPool(g, p, { known: true }).some(m => metaTargets(g, p, lv(m)).length),   // not Mind Control's monster; a Soul Exchange target if face-up (rulings)
     cost: function* (g, c, p, L2) { const [m] = yield* pick(g, p, 'Tribute which monster?', L.tribPool(g, p, { known: true }).filter(m => metaTargets(g, p, lv(m)).length), 1, 1, 'cost'); L2.data.lv = lv(m); const nm = shownName(m); move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); },
@@ -368,8 +364,10 @@ E.addScripts({
     effs: [{ type: 'act', cond: (g, c, p) => g.tp === p && ['draw', 'standby', 'main1', 'battle'].includes(g.phase) && !g.inDS,
       res: function* (g, c, p) { (g.f24meteor || (g.f24meteor = [0, 0]))[p] = g.turnNo; log(g, `${PN(g, p)}'s monsters inflict piercing damage this turn.`); } }] },
   'Michizure': { effs: [trapTrig({ label: 'Destroy a monster', tags: { destroy: 1 },
-    on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to === 'gy' && ev.c.owner === c.ctrl && ev.snap && ev.snap.mon && fieldMons(g).length > 0,
-    cond: g => fieldMons(g).length > 0,
+    // Goat (netrep): not on a Tribute or a material/cost send, not in the Damage Step, not on a battle send; Edison: any time (its text)
+    on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.to === 'gy' && ev.c.owner === c.ctrl && ev.snap && ev.snap.mon && fieldMons(g).length > 0
+      && !(E.format() === 'goat' && (g.inDS || ev.battle || ev.tribute || ['tribute', 'cost', 'fusion', 'ritual', 'synchro'].includes(ev.reason))),
+    cond: g => fieldMons(g).length > 0 && !(E.format() === 'goat' && g.inDS),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster?', fieldMons(g), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } })] },
   'Micro Ray': { effs: [{ type: 'act', ds: true, cond: g => fieldMons(g).some(faceUp),

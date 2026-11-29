@@ -25,6 +25,8 @@ const gemMon = x => isMon(x) && isGemini(x);
 const ssed = x => ['special', 'synchro', 'fusion', 'ritual'].includes(x.summonType) || D(x).k === 'token';
 const mainPh = g => g.phase === 'main1' || g.phase === 'main2';
 const handEmpty = (g, p) => g.p[p].hand.length === 0;
+// can this monster go back to the hand (or the Extra Deck) as a cost? Not a Token, banish-on-leave or a bounce redirect (Degenerate Circuit)
+const canReturn = (g, x) => D(x).k !== 'token' && !L.banishesOnLeave(g, x) && !L.statics(g).some(([s, ct]) => ct.bounceRedirect && ct.bounceRedirect(g, s, x, { reason: 'cost' }));
 const equipsOn = (g, m) => allField(g).filter(x => x.zone === 'st' && x.equipTo === m.u);
 // a flag that holds for this turn only ("until the End Phase", "this turn"); writing to it later replaces it with a plain value
 function tempFlag(g, c, flag, val = true) {
@@ -41,7 +43,7 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?',
 const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Monster" helper (pool wave 1, P1a)
 // a Set Trap activated as an optional trigger when its moment comes (same as full-26.js): the engine has no response
 // window after a battle destruction
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -85,7 +87,7 @@ const heliosProc = need => ({ label: `Special Summon (Tribute ${need})`,
 function majMats(g, p, sx, need) {
   const ms = monsOf(g, p).filter(faceUp), out = [];
   for (const a of ms.filter(x => named(x, 'Majestic Dragon'))) for (const b of ms.filter(x => named(x, need)))
-    for (const x of ms) if (x !== a && x !== b && !D(x).tu && lv(a) + lv(b) + lv(x) === lv(sx)) out.push([a, b, x]);
+    for (const x of ms) if (x !== a && x !== b && !E.lib.isTunerNow(x.g, x) && lv(a) + lv(b) + lv(x) === lv(sx)) out.push([a, b, x]);
   return out;
 }
 const majProc = need => ({ extra: true, how: 'synchro', label: 'Synchro Summon',
@@ -171,7 +173,7 @@ E.addScripts({
 
   /* ===== Infernity ===== */
   'Infernity Archfiend': { effs: [
-    { type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Reveal it: Special Summon it',
+    { type: 'trig', loc: 'hand', when: true, multiSelf: true, tags: { ss: 1 }, label: 'Reveal it: Special Summon it',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.reason === 'draw' && g.p[c.owner].hand.every(x => x === c || g.events.some(e => e.type === 'move' && e.c === x && e.reason === 'draw' && e.group === ev.group)),
       cond: (g, c, p) => freeM(g, p) >= 0,
       cost: function* (g, c, p) { log(g, `${PN(g, p)} revealed Infernity Archfiend.`); },
@@ -233,14 +235,15 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Spell Card to the top of your Deck?', g.p[p].gy.filter(isSpell), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'deckTop', { reason: 'effect' }); log(g, `${PN(g, p)} put ${name(t)} on top of the Deck.`); } } }] },
   "Koa'ki Meiru Speeder": { effs: [maint('Reveal a Machine monster', x => isMon(x) && race(x) === 'Machine'),
-    { type: 'trig', label: 'Reveal the Iron Core: draw 1 more',
+    // once for each Iron Core drawn (site ruling 2; pool wave 2, edison-m24)
+    { type: 'trig', each: true, label: 'Reveal the Iron Core: draw 1 more',
       on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && isIC(ev.c) && ev.c.owner === c.ctrl,
       cond: (g, c, p, x) => x.ev.c.zone === 'hand' && g.p[p].deck.length > 0,
       cost: function* (g, c, p) { log(g, `${PN(g, p)} revealed Iron Core of Koa'ki Meiru.`); },
       res: function* (g, c, p) { draw(g, p, 1); } }] },
   "Koa'ki Meiru Valafar": {
     // PARTIAL: with a Koa'ki Meiru on your field it can be Tribute Summoned with 1 Tribute, but the Tribute can be any monster
-    self: { tributes: (g, c, p) => monsOf(g, p).some(isKMMon) ? [1] : [], piercing: true,
+    self: { tributes: (g, c, p, set) => !set && monsOf(g, p).some(isKMMon) ? [1] : [], altTribOk: (g, c, t) => isKMMon(t), piercing: true,
       replaceDestroy: (g, c, o) => { if (o.battle || o.rule) return false; const src = o.src || (g.resolvingL ? g.resolvingL.c : null); return !!src && isTrap(src); } },
     effs: [maint('', null)] },
   "Koa'ki Meiru War Arms": {
@@ -259,24 +262,27 @@ E.addScripts({
     cont: { forbid: (g, src, a) => a.type === 'pos' && a.c.pos === 'atk' && lv(a.c) <= 3 },
     effs: [{ type: 'act', res: function* (g) { const ch = areaA(g); if (ch.length) log(g, `${ch.map(name).join(', ')} changed to Attack Position.`); } },
       { type: 'trig', loc: 'st', on: (g, ev, c) => { if (faceUp(c)) areaA(g); return false; }, res: noop }] },
-  // PARTIAL: used as a Quick Effect in response to the coin-tossing monster effect (a trigger in the real game), and
-  // the card is drawn as the coin lands, not after that effect has fully resolved.
+  // PARTIAL: used as a Quick Effect in response to the coin-tossing monster effect (a trigger in the real game).
+  // The draw is right after that effect resolves, on its final toss (after a Second Coin Toss redo); one call per effect, however many
+  // copies (site rulings; pool wave 2, edison-m25)
   'Lucky Chance': { effs: [actNoop,
     { type: 'quick', loc: 'st', label: 'Call the coin toss',
-      cond: (g, c, p, x) => x.top && !x.top.cardAct && isMon(x.top.c) && !x.top.negated && c.f32lcChain !== g.chain[0] && oneCoin(x.top.c),
-      cost: function* (g, c, p, L2) { L2.data.T = g.chain[g.chain.length - 1]; c.f32lcChain = g.chain[0]; },
+      cond: (g, c, p, x) => x.top && !x.top.cardAct && isMon(x.top.c) && !x.top.negated && c.f32lcChain !== g.chain[0] && x.top.f32lc !== p && oneCoin(x.top.c),
+      cost: function* (g, c, p, L2) { L2.data.T = g.chain[g.chain.length - 1]; L2.data.T.f32lc = p; c.f32lcChain = g.chain[0]; },
       res: function* (g, c, p, L2) {
         const call = (yield* choose(g, p, 'Call the coin toss', ['Heads', 'Tails'])) === 0; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`);
-        const T = L2.data.T, orig = g.rnd;
-        g.rnd = function () { const v = orig(); if (g.resolvingL === T) { g.rnd = orig; if ((v < 0.5) === call) { log(g, `${PN(g, p)} called it right (Lucky Chance).`); draw(g, p, 1); } } else if (!g.chain.includes(T)) g.rnd = orig; return v; }; } }] },
+        const T = L2.data.T, eff = T.eff;
+        T.eff = Object.assign({}, eff, { res: function* (g2, c2, p2, L3) { const n = (L3.flips || []).length; yield* eff.res(g2, c2, p2, L3);
+          const r = (L3.flips || [])[n]; if (r !== undefined && r === call) { log(g2, `${PN(g2, p)} called it right (Lucky Chance).`); draw(g2, p, 1); } } }); } }] },
   'Lucky Cloud': { effs: [{ type: 'act', res: function* (g, c, p) { (g.f32cloud = g.f32cloud || []).push({ p, turn: g.turnNo }); log(g, `${PN(g, p)} will draw 2 cards in the End Phase if 2 Cloudians with the same name were Summoned this turn.`); } },
     // records Cloudian summons this turn (any copy of Lucky Cloud anywhere sees them), and draws in the End Phase
     { type: 'trig', loc: 'any', on: (g, ev, c) => { if (ev.type === 'summon' && g.f32cloudSeq !== ev.seq) { g.f32cloudSeq = ev.seq;
         const s = g.f32cs && g.f32cs.turn === g.turnNo ? g.f32cs : (g.f32cs = { turn: g.turnNo, n: [{}, {}] });
         for (const x of ev.cs) if (/^Cloudian/.test(name(x))) s.n[ev.p][name(x)] = (s.n[ev.p][name(x)] || 0) + 1; }
       return false; }, res: noop },
-    { type: 'trig', loc: 'any', mand: true, label: 'Draw 2 cards',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.zone === 'gy' && (g.f32cloud || []).some(e => e.p === c.owner && e.turn === g.turnNo && !e.done),
+    // the End Phase draw does not start a Chain, wherever Lucky Cloud went (site ruling 2; pool wave 2, edison-m25)
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Draw 2 cards',
+      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && (g.f32cloud || []).some(e => e.p === c.owner && e.turn === g.turnNo && !e.done),
       cond: (g, c, p) => !!(g.f32cs && g.f32cs.turn === g.turnNo && Object.values(g.f32cs.n[p]).some(n => n >= 2)),
       res: function* (g, c, p) { const e = (g.f32cloud || []).find(x => x.p === p && x.turn === g.turnNo && !x.done); if (!e) return; e.done = true; draw(g, p, 2); } }] },
   'Lucky Iron Axe': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 500 : 0 },
@@ -293,9 +299,9 @@ E.addScripts({
   'Machina Armored Unit': { effs: [actNoop,
     { type: 'trig', loc: 'st', when: true, opt: true, tags: { ss: 1 }, label: 'Special Summon a weaker Machine',
       on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.c.owner === c.ctrl && ev.snap && ev.snap.race === 'Machine' && race(ev.c) === 'Machine',
-      cond: (g, c, p, x) => freeM(g, p) >= 0 && x.ev.c.zone === 'gy' && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(y => isMon(y) && race(y) === 'Machine' && attr(y) === attr(x.ev.c) && baseAtk(y) < baseAtk(x.ev.c)),
+      cond: (g, c, p, x) => freeM(g, p) >= 0 && x.ev.c.zone === 'gy' && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(y => isMon(y) && race(y) === 'Machine' && E.lib.attrs(x.ev.c).some(a => E.lib.isAttr(y, a)) && baseAtk(y) < baseAtk(x.ev.c)),
       res: function* (g, c, p, L2) { const d = L2.ev.c; if (d.zone !== 'gy') return;
-        const cs = g.p[p].deck.filter(y => isMon(y) && race(y) === 'Machine' && attr(y) === attr(d) && baseAtk(y) < baseAtk(d)); if (!cs.length) return;
+        const cs = g.p[p].deck.filter(y => isMon(y) && race(y) === 'Machine' && E.lib.attrs(d).some(a => E.lib.isAttr(y, a)) && baseAtk(y) < baseAtk(d)); if (!cs.length) return;
         const [x] = yield* pick(g, p, 'Special Summon which Machine from your Deck?', cs, 1, 1, 'good'); if (x) ss(g, p, x); shuffleDeck(g, p); } }] },
   'Machina Defender': { effs: [{ type: 'trig', mand: true, label: 'Add Commander Covington',
     on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
@@ -346,7 +352,7 @@ E.addScripts({
           if (onField(c) && faceUp(c)) { tempFlag(g, c, 'copyEffs', D(t).n); log(g, `${name(c)} can use ${D(t).n}'s effects this turn.`); } } },
       majReturn('Stardust Dragon')] },
   // PARTIAL: it can also be Set with 1 Tribute
-  'Majestic Mech - Goryu': { self: { tributes: () => [1], piercing: true },
+  'Majestic Mech - Goryu': { self: { tributes: (g, c, p, set) => set ? [] : [1], piercing: true },
     effs: [{ type: 'trig', mand: true, label: 'Send it to the GY',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.summonType === 'tribute' && (c.tributes || []).length === 1,
       res: function* (g, c) { if (onField(c)) { move(g, c, 'gy', { reason: 'effect' }); log(g, `${D(c).n} was sent to the GY.`); } } }] },
@@ -374,9 +380,10 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && noTribSummon(c),
       burn: true, res: function* (g, c) { if (!onField(c)) return; const who = c.ctrl; if (destroy(g, [c], { by: who }).length) damage(g, who, 1000, { src: c, srcP: who }); } }] },
   'Mist Body': { cont: { grant: (g, src, m, flag) => flag === 'noBattleDestroy' && src.equipTo === m.u }, effs: [equipAct()] },
+  // only a monster that would really go back (not under Degenerate Circuit: site ruling 2; pool wave 2, edison-m28)
   'Mist Valley Shaman': { effs: [{ type: 'ign', opt: true, label: 'Return a monster: +500 ATK',
-    cond: (g, c, p) => monsOf(g, p).some(x => x !== c),
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Return which monster to the hand?', monsOf(g, p).filter(x => x !== c), 1, 1, 'cost'); const n = D(x).n; move(g, x, 'hand', { reason: 'cost' }); log(g, `${PN(g, p)} returned ${n} to the hand.`); },
+    cond: (g, c, p) => monsOf(g, p).some(x => x !== c && canReturn(g, x)),
+    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Return which monster to the hand?', monsOf(g, p).filter(x => x !== c && canReturn(g, x)), 1, 1, 'cost'); const n = x.pos === 'set' ? 'a face-down monster' : D(x).n; move(g, x, 'hand', { reason: 'cost' }); log(g, `${PN(g, p)} returned ${n} to the hand.`); },
     res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, end: true, own: true }); log(g, 'Mist Valley Shaman gained 500 ATK.'); } } }] },
   'Mist Valley Soldier': { effs: [{ type: 'trig', mand: true, label: 'Return the monster it battled',
     on: (g, ev, c) => { if (ev.type !== 'dsEnd' || (ev.a !== c && ev.t !== c)) return false; const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && o.ctrl !== c.ctrl; },
@@ -469,7 +476,7 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && morphMon(t) && onField(c) && equip(g, c, t)) c.f32eq = t; } },
     { type: 'trig', loc: 'any', mand: true, label: 'Damage to each player',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ['gy', 'ban'].includes(ev.to) && !!c.f32eq && g.events.some(e => e.type === 'move' && e.c === c.f32eq && e.destroyed && e.wasField && e.group === ev.group),
-      burn: true, res: function* (g, c, p) { const m = c.f32eq; c.f32eq = null; const n = m ? baseAtk(m) : 0; if (n) { damage(g, p, n, { src: c, srcP: p }); damage(g, opp(p), n, { src: c, srcP: p }); } } }] },
+      burn: true, res: function* (g, c, p) { const m = c.f32eq; c.f32eq = null; const n = m ? baseAtk(m) : 0; if (n) E.lib.damageMany(g, [[p, n], [opp(p), n]], { src: c, srcP: p }); } }] },
   'Morphtronic Videon': { self: { atk: (g, c) => c.pos === 'atk' ? 800 * equipsOn(g, c).length : 0, def: (g, c) => c.pos === 'def' ? 800 * equipsOn(g, c).length : 0 }, effs: [] },
 });
 
@@ -477,7 +484,7 @@ E.addScripts({
 function oneCoin(c) { const tx = D(c).tx || ''; return /toss a coin/i.test(tx) && !/(twice|three times|3 times|\d coins|coin \d times)/i.test(tx); }
 function onlyZombie(g, c) { const zs = fieldMons(g).filter(x => faceUp(x) && race(x) === 'Zombie'); return zs.length === 1 && zs[0] === c; }
 function camCands(g, p) { return [...g.p[p].hand, ...g.p[p].gy].filter(x => morphMon(x) && lv(x) <= 4 && !named(x, 'Morphtronic Cameran')); }
-function negdSnap(g, ev) { return !!(ev.snap && ev.snap.flags && ev.snap.flags.negated); }
+function negdSnap(g, ev) { return !!(ev.snap && ev.snap.negd); }
 function areaA(g) { const ch = fieldMons(g).filter(x => x.pos === 'def' && lv(x) <= 3); for (const x of ch) x.pos = 'atk'; return ch; }
 function hydroApply(g) {
   for (const x of fieldMons(g)) if (faceUp(x) && !x.flags.negated && isEffMon(x) && !isKMMon(x)) { x.flags.negated = true; x.flags.f32hydro = true; g.seq++; }

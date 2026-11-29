@@ -15,7 +15,7 @@ const named = (c, n) => name(c) === n;
 const isAssault = c => isMon(c) && / Assault Mode$/.test(name(c));
 const ctrlAssault = (g, p) => monsOf(g, p).some(x => faceUp(x) && isAssault(x));
 const isEquipSpell = c => isSpell(c) && D(c).sub === 'Equip';
-const isTuner = c => isMon(c) && !!D(c).tu;
+const isTuner = c => isMon(c) && E.lib.isTunerNow(c.g, c);
 const isArchfiend = c => E.lib.isArchfiend(c);
 // a monster that can be Special Summoned from the hand by an effect (no "Cannot be Special Summoned" / nomi text)
 // this batch's per-duel state (Armored Glass, Battle Teleportation)
@@ -79,7 +79,7 @@ const besEnd = { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Remove 
 
 // A Trap that answers an event the engine opens no window for (a Standby Phase, damage): offered as an optional
 // trigger while it is Set (same shape as classic-5.js). The event is kept on the card for the cost and target.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -260,13 +260,14 @@ E.addScripts({
     res: function* (g, c, p) { draw(g, p, 2); } }] },
   // "When you take damage: inflict 700 damage, plus 300 for each Attack and Receive in your GY."
   // PARTIAL: offered as an optional trigger while Set (no response window right after damage).
-  'Attack and Receive': { effs: [trapTrig({ label: 'Inflict damage',
-    on: (g, ev, c) => ev.type === 'damage' && ev.p === c.ctrl,
+  'Attack and Receive': { effs: [trapTrig({ label: 'Inflict damage', when: true,
+    // Goat: not off your own card effect's damage (Netrep ruling; pool wave 2, goat-m01)
+    on: (g, ev, c) => ev.type === 'damage' && ev.p === c.ctrl && !(E.format() === 'goat' && !ev.battle && ev.srcP === c.ctrl),
     res: function* (g, c, p) { damage(g, opp(p), 700 + 300 * g.p[p].gy.filter(x => named(x, 'Attack and Receive')).length, { src: c, srcP: p }); } })] },
   // "If a Level 3 or lower Normal Monster you control battles, during the Damage Step you can pay LP in multiples of 100;
   // the opponent's monster loses that much ATK until the End Phase (not more than its ATK)." Once per Damage Step.
   'Attack of the Cornered Rat': (() => {
-    const pair = (g, p) => { const b = g.battle; if (!g.inDS || !b || !b.t) return null; const mine = [b.a, b.t].find(x => x && x.ctrl === p && faceUp(x) && D(x).k === 'normal' && lv(x) <= 3); const foe = mine && (mine === b.a ? b.t : b.a); return foe && foe.ctrl !== p && faceUp(foe) && atk(g, foe) >= 100 && g.p[p].lp > 100 ? { foe } : null; };
+    const pair = (g, p) => { const b = g.battle; if (!g.inDS || !b || !b.t) return null; const mine = [b.a, b.t].find(x => x && x.ctrl === p && faceUp(x) && E.lib.isNormalMon(x) && lv(x) <= 3); const foe = mine && (mine === b.a ? b.t : b.a); return foe && foe.ctrl !== p && faceUp(foe) && atk(g, foe) >= 100 && g.p[p].lp > 100 ? { foe } : null; };
     const payIt = function* (g, c, p, L2) { const { foe } = pair(g, p); const max = Math.min(Math.floor(atk(g, foe) / 100), Math.floor(E.lib.lpPayable(g, p) / 100), 60);
       const i = yield* choose(g, p, `Pay how much LP? (${name(foe)} loses that much ATK)`, [...Array(max).keys()].map(k => String((k + 1) * 100))); const n = (i + 1) * 100;
       pay(g, p, n); c.flags.ratB = g.battle; L2.data.foe = foe; L2.data.n = n; };
@@ -317,7 +318,7 @@ E.addScripts({
   'Battle of the Elements': { effs: [{ type: 'act',
     cond: g => fieldMons(g).every(faceUp) && monsOf(g, 0).length > 0 && monsOf(g, 1).length > 0,
     res: function* (g, c, p) { for (const q of [p, opp(p)]) { const ms = monsOf(g, q); const at = [...new Set(ms.map(attr))]; if (at.length < 2) continue;
-      const i = yield* choose(g, q, 'Keep monsters of which Attribute?', at); const out = ms.filter(m => attr(m) !== at[i]);
+      const i = yield* choose(g, q, 'Keep monsters of which Attribute?', at); const out = ms.filter(m => !E.lib.isAttr(m, at[i]));
       for (const m of out) move(g, m, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, q)} sent ${out.map(m => D(m).n).join(', ')} to the GY.`); } } }] },
   // "Activate if you control only 1 face-up Psychic monster, and select it. It can attack directly this turn. At the end
   // of the Battle Phase, give control of it to your opponent."
@@ -349,7 +350,8 @@ E.addScripts({
   /* ----- Beasts ----- */
   'Beast Fangs': { cont: eqBonus(300, 300), effs: [equipAct(m => race(m) === 'Beast', 'Equip Beast Fangs to which Beast?')] },
   // PARTIAL: Setting it with 3 Tributes isn't blocked (the Tribute count is chosen after Set is picked).
-  'Beast King Barbaros': { self: { tributes: () => [0, 3], atk: (g, c) => c.flags.barb1900 ? -1100 : 0 },
+  // its ORIGINAL ATK becomes 1900 (Shrink halves 1900; pool wave 2, edison-m03), not while negated
+  'Beast King Barbaros': { self: { tributes: (g, c, p, set) => set ? [0] : [0, 3], origAtk: c => c.flags.barb1900 && !(c.g && E.lib.negd(c.g, c)) ? 1900 : null },
     effs: [{ type: 'trig', on: (g, ev, c) => { if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'normal') || (ev.type === 'set' && ev.c === c)) && !(c.tributes && c.tributes.length)) c.flags.barb1900 = true; return false; }, faceDownOk: true, res: function* () {} },
       { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy all their cards', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && !!ev.tribs && ev.tribs.length === 3,
         res: function* (g, c, p) { destroy(g, fieldOf(g, opp(p)), { by: p, src: c }); } }] },

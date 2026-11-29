@@ -84,8 +84,8 @@ E.addScripts({
         for (const x of xs) move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished ${xs.map(name).join(' and ')}.`); c.f39proc = grp; } },
     effs: [lockInstall, nomiMark,
       { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy their Spells/Traps',
-        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'm' && ev.to === 'gy' && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner && !ev.battle && ['effect', 'cost'].includes(ev.reason),
-        res: function* (g, c, p) { destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'm' && ev.to === 'gy' && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner && !ev.battle && ev.reason === 'effect',   // "by a card effect", not as a cost
+        res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   // PARTIAL: the Equip Spells' own "equip only to" limits are not checked (any face-up Warrior you control takes them).
   'Gilford the Legend': { effs: [lockInstall,
     { type: 'trig', when: true, label: 'Equip Equip Spells from your GY',
@@ -101,7 +101,7 @@ E.addScripts({
         } } }] },
   // You can Tribute 3 to Tribute Summon it; then it destroys every monster the opponent controls.
   // PARTIAL: a Set with 3 Tributes is not blocked (it just gets no effect).
-  'Gilford the Lightning': { self: { tributes: () => [3] },
+  'Gilford the Lightning': { self: { tributes: (g, c, p, set) => set ? [] : [3] },
     effs: [{ type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy all their monsters',
       on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && ev.tribs && ev.tribs.length === 3,
       res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c }); } }] },
@@ -207,11 +207,13 @@ E.addScripts({
       after: (g, c) => { addRule(g, (g2, a) => a.type === 'attack' && a.c === c, { end: g.turnNo }); log(g, `${name(c)} can't attack this turn.`); },
       res: function* (g, c, p) { destroy(g, [g.p[0].fz, g.p[1].fz].filter(Boolean), { by: p, src: c }); } }] },
   // From the hand or the GY, when a face-up Beast you control is destroyed and sent to the GY (not in the Damage Step).
-  'Green Baboon, Defender of the Forest': { effs: ['hand', 'gy'].map(loc => ({ type: 'trig', loc, when: true, tags: { ss: 1 }, label: 'Pay 1000 LP: Special Summon it',
-    on: (g, ev, c) => ev.type === 'move' && ev.destroyed && ev.wasField && ev.to === 'gy' && ev.c.zone === 'gy' && !ev.battle && !g.inDS && ev.snap && ev.snap.faceUp && ev.snap.mon && ev.snap.race === 'Beast' && ev.prevCtrl === c.owner,
-    cond: (g, c, p) => E.lib.canPay(g, p, 1000) && freeM(g, p) >= 0,
+  // oneName: only 1 Green Baboon effect per chain, even with several copies (ruling)
+  // (one effect for the hand and the GY, so a hand copy and a GY copy share the limit)
+  'Green Baboon, Defender of the Forest': { effs: [{ type: 'trig', loc: 'any', when: true, oneName: true, tags: { ss: 1 }, label: 'Pay 1000 LP: Special Summon it',
+    on: (g, ev, c) => (c.zone === 'hand' || c.zone === 'gy') && ev.type === 'move' && ev.c !== c && ev.destroyed && ev.wasField && ev.to === 'gy' && ev.c.zone === 'gy' && !ev.battle && !g.inDS && ev.snap && ev.snap.faceUp && ev.snap.mon && ev.snap.race === 'Beast' && ev.prevCtrl === c.owner,
+    cond: (g, c, p) => (c.zone === 'hand' || c.zone === 'gy') && E.lib.canPay(g, p, 1000) && freeM(g, p) >= 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
-    res: function* (g, c, p) { if (['hand', 'gy'].includes(c.zone)) ss(g, p, c, 'atk'); } })) },
+    res: function* (g, c, p) { if (['hand', 'gy'].includes(c.zone)) ss(g, p, c, 'atk'); } }] },
   'Gren, Tactician of Dark World': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy a Spell/Trap',
     on: (g, ev, c) => dwDiscard(g, ev, c),
     cond: g => stOnField(g).length > 0,
@@ -343,12 +345,12 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Counter Trap to your hand?', g.p[p].gy.filter(x => isTrap(x) && D(x).sub === 'Counter'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } }] },
   'Hate Buster': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => !!(g.aw && g.aw.t && g.aw.a && g.aw.a.ctrl !== p && g.aw.t.ctrl === p && faceUp(g.aw.t) && race(g.aw.t) === 'Fiend'),
+    cond: (g, c, p) => !!(g.aw && g.aw.t && g.aw.a && g.aw.a.ctrl !== p && g.aw.t.ctrl === p && faceUp(g.aw.t) && race(g.aw.t) === 'Fiend') && E.lib.canTarget(g, g.aw.a, { c, p }) && E.lib.canTarget(g, g.aw.t, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.aw.a, g.aw.t]; },
     burn: true, res: function* (g, c, p, L2) {
       const [a, t] = L2.t; const xs = [a, t].filter(x => x && onField(x)); const tok = a && D(a).k === 'token';
       const out = destroy(g, xs, { by: p, src: c });
-      if (out.includes(a) && out.includes(t) && !tok) damage(g, opp(p), num(D(a).atk), { src: c, srcP: p }); } }] },
+      if (out.includes(a) && out.includes(t) && !tok) damage(g, opp(p), E.lib.leftOrig(g, a, 'atk'), { src: c, srcP: p }); } }] },
   'Healing Wave Generator': { effs: [{ type: 'ign', opt: true, label: 'Gain LP (Level x 100)',
     cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Gain LP equal to which monster’s Level x 100?', monsOf(g, p).filter(x => x !== c && faceUp(x)), 1, 1, 'good'); },
@@ -450,6 +452,7 @@ E.addScripts({
       { type: 'ign', tags: { destroy: 1 }, label: 'Tribute: destroy monsters with Ice Counters',
         cond: (g, c) => fieldMons(g).some(x => x !== c && ctr(x, 'ice') > 0),
         cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Ice Master.`); },
+        destroys: g => fieldMons(g).filter(x => ctr(x, 'ice') > 0),   // Stardust Dragon and Starlight Road can answer it
         res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => ctr(x, 'ice') > 0), { by: p }); } }] },
   'Ice Queen': { cont: noSSFromGY, effs: [{ type: 'trig', loc: 'gy', when: true, label: 'Add a Spell from your GY',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy' && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner,

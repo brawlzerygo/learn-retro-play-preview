@@ -118,7 +118,8 @@ E.addScripts({
   'Hiita the Fire Charmer': E.lib.charmer('FIRE'),
   'Hino-Kagu-Tsuchi': { cont: noSSFromGY, effs: [spiritReturn,
     { type: 'trig', on: (g, ev, c) => { if (ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl && onField(c)) { (g.f23hino || (g.f23hino = [])).push({ src: c.u, p: ev.p, turn: g.turnNo }); log(g, `${PN(g, ev.p)} will discard their hand in their next Draw Phase.`); } return false; }, res: function* () {} },
-    { type: 'trig', loc: 'any', mand: true, label: 'The opponent discards their hand',
+    // it resolves with no chain: nothing can be activated before it (rulings, netrep; pool wave 2, edison-m22, goat-m07)
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'The opponent discards their hand',
       on: (g, ev, c) => { if (!g.f23hino) return false;
         const due = (ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && ev.c.owner === g.tp && hinoDue(g, c, g.tp)) || (ev.type === 'phase' && ev.ph === 'standby' && hinoDue(g, c, ev.tp));
         if (!due) return false; g.f23hino = g.f23hino.filter(e => e !== due); return true; },
@@ -148,13 +149,13 @@ E.addScripts({
   // Level 2 or lower Normal Monsters (and Tokens) destroyed by battle on its controller's side are counted as it happens.
   'Human-Wave Tactics': { effs: [noop,
     { type: 'trig', loc: 'st', on: (g, ev, c) => {
-      if (ev.type === 'move' && ev.wasField && ev.battle && ev.destroyed && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.mon && ev.snap.lv <= 2 && ['normal', 'token'].includes(D(ev.c).k)) {
+      if (ev.type === 'move' && ev.wasField && ev.battle && ev.destroyed && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.mon && ev.snap.lv <= 2 && E.lib.isNormalMon(ev.c)) {
         if (!c.flags.hwt || c.flags.hwt.turn !== g.turnNo) c.flags.hwt = { turn: g.turnNo, n: 0 }; c.flags.hwt.n++; }
       return false; }, res: function* () {} },
     { type: 'trig', loc: 'st', mand: true, tags: { ss: 1 }, label: 'Special Summon Normal Monsters from your Deck',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.flags.hwt && c.flags.hwt.turn === g.turnNo && c.flags.hwt.n > 0,
       res: function* (g, c, p) { const n = c.flags.hwt ? c.flags.hwt.n : 0; if (c.flags.hwt) c.flags.hwt.n = 0;
-        const cs = g.p[p].deck.filter(x => D(x).k === 'normal' && lv(x) <= 2); const k = Math.min(n, cs.length, nFreeM(g, p)); if (!k) { shuffleDeck(g, p); return; }
+        const cs = g.p[p].deck.filter(x => E.lib.isNormalMon(x) && lv(x) <= 2); const k = Math.min(n, cs.length, nFreeM(g, p)); if (!k) { shuffleDeck(g, p); return; }
         const xs = yield* pick(g, p, `Special Summon ${k} Level 2 or lower Normal Monster${k > 1 ? 's' : ''} from your Deck`, cs, k, k, 'good');
         for (const x of xs) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
   'Humanoid Worm Drake': { effs: [] },
@@ -261,10 +262,11 @@ E.addScripts({
   'Jar Robber': { effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && x.top.cardAct && named(x.top.c, 'Pot of Greed') && !x.top.negated,
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, false); draw(g, p, 1); } }] },
+  // The Tribute is mandatory at your next Standby Phase; a face-down monster counts with its ATK (pool wave 2, edison-m23, goat-m08)
   'Jigen Bakudan': { effs: [flip('Arm the bomb', { res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.jigen = true; log(g, 'Jigen Bakudan is armed.'); } } }),
-    { type: 'trig', tags: { destroy: 1 }, label: 'Tribute it: destroy your monsters, burn', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.jigen,
+    { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Tribute it: destroy your monsters, burn', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.jigen,
       cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Jigen Bakudan.`); },
-      burn: true, res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : 0]));
+      burn: true, res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : baseAtk(m)]));
         const gone = destroy(g, ms, { by: p }); const n = Math.floor(gone.reduce((s, m) => s + (at.get(m) || 0), 0) / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // the coin toss is the attack's cost (Netrep), not a chain link (self.attackCostFn; 2026-11-28 audit, E4b, goat-10); "lose half" rounds as
   // EDOPro's Goat script (7999 leaves 3999)
@@ -287,17 +289,20 @@ E.addScripts({
     res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => named(x, 'Blue-Eyes White Dragon')); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Blue-Eyes White Dragon?', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   'Kaminari Attack': { effs: [] },
-  // PARTIAL: the destruction at the end of each Damage Step is a chain link (the ruling says it isn't).
+  // The monster a fighter battled is noted after damage calculation, so it is destroyed even if the fighter died; with no chain link
+  // (ruling; pool wave 2, edison-m24, goat-m08).
   'Kaminote Blow': (() => { const FIGHTERS = ['Chu-Ske the Mouse Fighter', 'Monk Fighter', 'Master Monk'];
     const isF = (g, x, p) => x && onField(x) && faceUp(x) && x.ctrl === p && FIGHTERS.some(n => named(x, n));
-    const foe = (g, ev, c) => { const e = (g.f23kami || []).find(e => e.src === c.u && e.turn === g.turnNo); if (!e) return null;
-      for (const [k, o] of [[ev.a, ev.t], [ev.t, ev.a]]) if (isF(g, k, e.p) && o && onField(o) && o.ctrl !== e.p) return o; return null; };
+    const foes = (g, ev, c) => { const es = (g.f23kami || []).filter(e => e.src === c.u && e.turn === g.turnNo), out = [];
+      for (const e of es) for (const [k, o] of [[ev.a, ev.t], [ev.t, ev.a]]) if (isF(g, k, e.p) && o && onField(o) && o.ctrl !== e.p) out.push({ o, p: e.p });
+      return out; };
     return { effs: [
       { type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && FIGHTERS.some(n => named(x, n))),
         res: function* (g, c, p) { (g.f23kami || (g.f23kami = [])).push({ src: c.u, p, turn: g.turnNo }); log(g, 'Monsters that battle your fighters this turn are destroyed at the end of the Damage Step.'); } },
-      { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster it battled',
-        on: (g, ev, c) => ev.type === 'dsEnd' && !!foe(g, ev, c),
-        res: function* (g, c, p, L2) { const o = foe(g, L2.ev, c) || [L2.ev.a, L2.ev.t].find(x => x && onField(x) && x.ctrl !== p); if (o && onField(o)) destroy(g, [o], { by: p, src: c }); } }] }; })(),
+      { type: 'trig', loc: 'any', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroy the monster it battled',
+        on: (g, ev, c) => { if (ev.type === 'afterCalc') { const f = foes(g, ev, c); c.f23kfoe = f.length ? { a: ev.a, list: f.map(x => [x.o, x.o.moved]), p: f[0].p } : null; return false; }
+          return ev.type === 'dsEnd' && !!c.f23kfoe && c.f23kfoe.a === ev.a; },
+        res: function* (g, c, p) { const s = c.f23kfoe; c.f23kfoe = null; if (!s) return; destroy(g, s.list.filter(([o, mv]) => onField(o) && o.moved === mv).map(([o]) => o), { by: s.p, src: c }); } }] }; })(),
   'Kangaroo Champ': { effs: [{ type: 'trig', mand: true, label: 'Change the other monster to Defense Position',
     on: (g, ev, c) => ev.type === 'afterCalc' && (ev.a === c || ev.t === c) && !!(ev.a === c ? ev.t : ev.a),
     res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o) && !o.flags.battleDoomed) toDef(g, o); } }] },
@@ -355,7 +360,8 @@ E.addScripts({
       return !g.pend.some(t => t.c === c) && !g.chain.some(L2 => L2.c === c); },
     res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const vs = kotoVictims(g, c); if (vs.length) destroy(g, vs, { by: p }); } }] },
   // Can't be activated; when it is destroyed while Set, the player who destroyed it takes 1000.
-  "Kozaky's Self-Destruct Button": { effs: [{ type: 'trig', loc: 'gy', mand: true, label: '1000 damage to the player who destroyed it',
+  // banished instead (Banisher of the Light), it still activates: it only has to be destroyed (ruling 3; pool wave 2, edison-m24, goat-m08)
+  "Kozaky's Self-Destruct Button": { effs: [{ type: 'trig', loc: 'any', mand: true, label: '1000 damage to the player who destroyed it',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.pos === 'set' && ev.by != null,
     burn: true, res: function* (g, c, p, L2) { damage(g, L2.ev.by, 1000, { src: c, srcP: p }); } }] },
   'Kryuel': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Toss a coin: destroy a monster',

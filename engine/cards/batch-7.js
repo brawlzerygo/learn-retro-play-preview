@@ -14,7 +14,7 @@ const atk = L.atk, def = L.def;
 const isMorph = c => /Morphtronic/.test(name(c));
 const morphMon = c => isMon(c) && isMorph(c);
 // a Normal Monster right now: a Gemini not yet Gemini Summoned is one (face-up; a face-down card shows nothing)
-const normalNow = x => D(x).k === 'normal' || (faceUp(x) && L.isGemini(x) && !x.flags.gemini);
+const normalNow = x => L.isNormalMon(x);
 const isOjama = c => /Ojama|Ojamuscle/.test(name(c));   // Ojamuscle is an "Ojama" card too
 const sixSam = c => isMon(c) && /Six Samurai/.test(name(c));
 const xSaber = c => isMon(c) && /X-Saber/.test(name(c));
@@ -29,7 +29,7 @@ const killedByBattle = (ev, c) => ev.type === 'move' && ev.battle && ev.destroye
 const noSSFromGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src };
 // Synchro Summon with a material rule the engine's text reader can't parse ("non-Tuner Psychics")
 function synProc(nonOk) {
-  const combos = (g, p, c) => synCombos(g, p, c).filter(m => m.filter(x => !D(x).tu).every(nonOk));
+  const combos = (g, p, c) => synCombos(g, p, c).filter(m => m.filter(x => !E.lib.isTunerNow(x.g, x)).every(nonOk));
   return { extra: true, how: 'synchro', label: 'Synchro Summon',
     cond: (g, c, p) => combos(g, p, c).length > 0,
     cost: function* (g, c, p, grp) { const cs = combos(g, p, c); let mats = cs[0]; if (cs.length > 1) { const i = yield* choose(g, p, `Synchro Summon ${name(c)} with which monsters?`, cs.map(m => m.map(name).join(' + '))); mats = cs[i]; }
@@ -69,7 +69,7 @@ const areaB = (g, src) => { const ch = fieldMons(g).filter(x => x.pos === 'atk' 
 // the monster equipped to this card (it sits in a Spell/Trap Zone as an Equip Card).
 const eyeEquip = (g, c) => allField(g).find(x => x.zone === 'st' && isMon(x) && x.equipTo === c.u) || null;
 // a face-down monster equipped this way gives 0 ATK/DEF (as full-17.js; EDOPro, goat-08 finding)
-const eqStat = (g, e, which) => e.flags.fdEquip ? 0 : which === "atk" ? atk(g, e) : def(g, e);
+const eqStat = (g, e, which) => e.flags.fdEquip || D(e).k === 'token' ? 0 : which === "atk" ? atk(g, e) : def(g, e);
 const absorbable = (g, p) => monsOf(g, opp(p)).filter(m => !(faceUp(m) && E.lib.has(g, m, 'noCtrlSwitch')));
 const absorb = { type: 'ign', opt: true, label: 'Equip an opponent’s monster',
   // a monster whose control can't switch can't be targeted (archive: Blindly Loyal Goblin; pass2 goat-08)
@@ -436,8 +436,8 @@ E.addScripts({
 
   /* ----- Uria ----- */
   'Des Lacooda': { effs: [
-    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c, p) => c.turnIn !== g.turnNo && !c.posChanged,
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c, p) => faceUp(c) && E.lib.canFaceDown(c),
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', mand: true, on: (g, ev, c) => evSummoned(ev, c, ['flip']), res: function* (g, c, p) { draw(g, p, 1); } }] },
   'Mage Power': { effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Equip Mage Power to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
@@ -497,7 +497,7 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => xSaber(x) && lv(x) <= 4),
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => xSaber(x) && lv(x) <= 4); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon an X-Saber from your Deck', cs, 1, 1, 'good'); if (x) ss(g, p, x); shuffleDeck(g, p); } }] },
   'XX-Saber Fulhelmknight': { effs: [
-    { type: 'trig', label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl && !c.flags.fulUsed,
+    { type: 'trig', label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl && !c.flags.fulUsed && !!ev.a && E.lib.canTarget(g, ev.a, { c, p: c.ctrl }),
       cost: function* (g, c, p, L) { c.flags.fulUsed = true; L.t = [g.aw && g.aw.a].filter(Boolean); },
       res: function* (g, c, p) { negateAttack(g); } },
     { type: 'trig', loc: 'any', tags: { ss: 1 }, on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.snap && ev.snap.pos !== 'atk',

@@ -236,7 +236,8 @@ E.addScripts({
   // Mandatory: the first attack the opponent declares each turn while this card is in Attack Position is negated.
   'Cyber Barrier Dragon': { effs: [lockInstall,
     { type: 'trig', mand: true, label: 'Negate the attack',
-      on: (g, ev, c) => { if (ev.type === 'attack' && ev.a.ctrl !== c.ctrl && c.pos === 'atk' && c.flags.f04cbd !== g.turnNo && g.f04cbdSeq !== ev.seq) { c.flags.f04cbd = g.turnNo; g.f04cbdSeq = ev.seq; return true; } return false; },
+      // only the first attack, however many copies (ruling 1: every Attack Position copy is used up; pool wave 2, edison-m08)
+      on: (g, ev, c) => { if (ev.type === 'attack' && ev.a.ctrl !== c.ctrl && c.pos === 'atk' && c.flags.f04cbd !== g.turnNo && g.f04cbdSeq !== ev.seq) { for (const x of monsOf(g, c.ctrl)) if (faceUp(x) && x.pos === 'atk' && name(x) === 'Cyber Barrier Dragon') x.flags.f04cbd = g.turnNo; g.f04cbdSeq = ev.seq; return true; } return false; },
       res: function* (g, c, p, L2) { if (g.aw && g.aw.a === L2.ev.a) { negateAttack(g); log(g, 'Cyber Barrier Dragon negated the attack.'); } } }] },
   // PARTIAL: with exactly 3 opponent's monsters only their Effect Monsters' effects are negated (ENGINE: no negation hook for
   // Spell/Trap activations or Continuous Spell/Trap effects).
@@ -291,7 +292,7 @@ E.addScripts({
       for (const q of [g.tp, opp(g.tp)]) for (const x of tops[q]) {
         if (x.zone !== 'deck') continue;
         const elig = isMon(x) && lv(x) <= 4 && !['ritual', 'token'].includes(D(x).k) && !isExtraD(D(x)) && !noSSText(x);
-        const up = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' }), down = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special', pos: 'set' });
+        const up = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' }), down = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special', pos: 'set' }) && E.lib.canSetBy(g, q, x);   // Searchlightman: Attack Position only
         if ((up || down) && freeM(g, q) >= 0) {
           const opts = [...(up ? [['atk', 'Face-up Attack Position']] : []), ...(down ? [['set', 'Face-down Defense Position']] : [])];
           const i = yield* choose(g, q, `${name(x)}: which position?`, opts.map(o => o[1]));
@@ -328,7 +329,9 @@ E.addScripts({
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which card from your hand to the GY?', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${name(x)} to the GY.`); } },
     res: function* (g, c, p) { draw(g, p, 1); } }] },
   // ① is a continuous negation applied as the link resolves (cont.negLink, 2026-11-28 audit, E4b; rulings 1 and E5: exactly 1 target)
-  'Cyber Phoenix': { cont: { negLink: (g, src, L2) => src.pos === 'atk' && isST(L2.c) && (L2.t || []).length === 1 && onField(L2.t[0]) && L2.t[0].zone === 'm' && L2.t[0].ctrl === src.ctrl && faceUp(L2.t[0]) && race(L2.t[0]) === 'Machine' }, effs: [
+  // and Spells/Traps (or Union Monsters) already equipped or linked to such a Machine stay negated (rulings 3, 7; pool wave 2, edison-m09)
+  'Cyber Phoenix': { cont: { negLink: (g, src, L2) => src.pos === 'atk' && isST(L2.c) && (L2.t || []).length === 1 && onField(L2.t[0]) && L2.t[0].zone === 'm' && L2.t[0].ctrl === src.ctrl && faceUp(L2.t[0]) && race(L2.t[0]) === 'Machine',
+    negates: (g, src, x) => { if (src.pos !== 'atk' || x.zone !== 'st' || !faceUp(x)) return false; const u = x.equipTo || x.linkTo; if (!u) return false; const t = monsOf(g, src.ctrl).find(m => m.u === u); return !!t && faceUp(t) && race(t) === 'Machine'; } }, effs: [
     { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'attack' && (ev.a === c || ev.t === c)) c.flags.f04phx = g.turnNo; return false; } },
     { type: 'trig', loc: 'gy', when: true, label: 'Draw 1 card',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy' && ev.snap && ev.snap.flags && ev.snap.flags.f04phx === g.turnNo,
@@ -359,7 +362,7 @@ E.addScripts({
       res: function* (g, c, p) { if (c.zone !== 'm' || freeST(g, p) < 0) return; move(g, c, 'st', { ctrl: p, pos: 'set', reason: 'set' }); log(g, 'Cyber Shadow Gardna was Set in the Spell & Trap Zone.'); } }] },
   'Cyber Shark': { self: { tributes: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && E.lib.isAttr(x, 'WATER')) ? [0] : [] }, effs: [] },
   'Cyber Summon Blaster': { effs: [{ type: 'act', res: noop },
-    { type: 'trig', loc: 'st', mand: true, label: '300 damage', on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && ev.cs.some(x => race(x) === 'Machine'),
+    { type: 'trig', loc: 'st', mand: true, label: '300 damage', on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && ev.cs.some(x => faceUp(x) && race(x) === 'Machine'),   // face-down ones stay unknown (edison-m09)
       burn: true, res: function* (g, c, p) { if (onField(c) && faceUp(c)) damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
   'Cyber Tutu': { self: { directAttack: (g, c) => { const ms = monsOf(g, opp(c.ctrl)); return ms.length > 0 && ms.every(x => faceUp(x) && atk(g, x) > atk(g, c)); } }, effs: [] },
   'Cyber Twin Dragon': { mats: [cyberDragon, cyberDragon], self: { maxAttacks: () => 2 }, effs: [] },
@@ -390,15 +393,16 @@ E.addScripts({
       if (!o.battle || o.killer !== src || !onField(src) || src.flags.battleDoomed || !onField(v)) return false;
       move(g, v, 'ban', { reason: 'battle', destroyed: true, battle: true, killer: src, noLater: true }); log(g, `${D(v).n} was destroyed by battle and banished.`); return true; } },
     effs: [] },
-  // PARTIAL: the name is declared from the cards in this duel (as Mind Crush in batch-1.js).
-  'D.D. Designator': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
-    target: function* (g, c, p, L2) { const o = opp(p); const names = [...new Set([...g.p[o].hand, ...g.p[o].deck, ...g.p[o].gy, ...g.p[o].ban, ...g.p[o].extra, ...fieldOf(g, o)].filter(x => D(x).k !== 'token').map(x => D(x).n))].sort();
-      if (!names.length) return; const i = yield* choose(g, p, 'Declare a card name', names); L2.data.n = names[i]; log(g, `${PN(g, p)} declared ${names[i]}.`); },
-    res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`);
-      const x = n && g.p[o].hand.find(y => D(y).n === n);
+  // any card name; not with an empty opposing hand, which also negates it at resolution, and with no card of yours left it disappears
+  // (rulings; pool wave 2, edison-m09, goat-m03)
+  'D.D. Designator': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[opp(p)].hand.length > 0,
+    target: function* (g, c, p, L2) { const n = yield* L.declareName(g, p, 'Declare a card name'); if (n) { L2.data.n = n; log(g, `${PN(g, p)} declared ${n}.`); } },
+    res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; if (!g.p[o].hand.length || !g.p[p].hand.length) { log(g, "D.D. Designator's effect disappears."); return; }
+      log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); yield* L.revealTo(g, p, g.p[o].hand, `${PN(g, o)}'s hand`);
+      const x = n && g.p[o].hand.find(y => D(y).n === n || E.lib.nameOff(y) === n);   // "always treated as" names (Harpie Lady 1)
       if (x) { move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${n} was banished from ${PN(g, o)}'s hand.`); return; }
       const h = g.p[p].hand; if (!h.length) return; const y = h[Math.floor(g.rnd() * h.length)]; move(g, y, 'ban', { reason: 'effect', by: p }); log(g, `${n || 'The card'} wasn't there, so ${PN(g, p)} banished ${name(y)} at random.`); } }] },
-  'D.D. Dynamite': { effs: [{ type: 'act',
+  'D.D. Dynamite': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].ban.length > 0,   // something to count (edison-m09)
     burn: true, res: function* (g, c, p) { const n = g.p[opp(p)].ban.length; if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); else log(g, `${PN(g, opp(p))} has no banished cards.`); } }] },
   'D.D. Guide': { effs: [
     { type: 'trig', mand: true, label: 'Give control to the opponent', on: (g, ev, c) => evSummoned(ev, c, ['normal']),

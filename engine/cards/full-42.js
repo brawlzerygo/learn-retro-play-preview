@@ -38,7 +38,7 @@ const gem = x => isMon(x) && (/Gemini/.test(D(x).ab || '') || isGemini(x));
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
  and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed by battle (Option Hunter). */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -159,8 +159,8 @@ function rallisBack(g, c) {
 }
 
 // Ceremonial Tokens can only be Tributed for an Earthbound Immortal. PARTIAL: while their controller holds an Earthbound
-// Immortal monster in hand they can be Tributed for any Tribute Summon. ENGINE: no per-summon Tribute filter and no
-// "can't be Synchro Material" hook.
+// Immortal monster in hand they can be Tributed for any Tribute Summon. ENGINE: no per-summon Tribute filter.
+// They can never be Synchro Material (a duel-long rule on their flag; pool wave 2, edison-m30).
 const isEI = x => isMon(x) && /^Earthbound Immortal/.test(name(x));
 
 const parryGB = h => isMon(h) && /Gladiator Beast/.test(name(h));
@@ -188,10 +188,12 @@ E.addScripts({
   'Offering to the Immortals': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && !g.aw.t && g.p[p].lp <= 3000 && E.lib.canTokens(g, p, 2, { n: 'Ceremonial Token', a: 'EARTH', r: 'Rock', lv: 1, atk: 0, def: 0 }) && g.p[p].deck.some(x => /Earthbound Immortal/.test(D(x).n)),
     res: function* (g, c, p) {
-      negateAttack(g);
+      if (!negateAttack(g)) return;
       if (!E.lib.canTokens(g, p, 2, { n: 'Ceremonial Token', a: 'EARTH', r: 'Rock', lv: 1, atk: 0, def: 0 })) return;
       const ts = tokens(g, p, { n: 'Ceremonial Token', a: 'EARTH', r: 'Rock', lv: 1, atk: 0, def: 0 }, 2, 'def');
       for (const t of ts) Object.defineProperty(t.flags, 'noTribute', { configurable: true, enumerable: true, get: () => !g.p[t.ctrl].hand.some(isEI) , set(v) { Object.defineProperty(this, 'noTribute', { configurable: true, enumerable: true, writable: true, value: v }); } });
+      for (const t of ts) t.flags.f42cer = true;
+      if (!g.f42cerRule) { g.f42cerRule = true; addRule(g, (g2, a) => a.type === 'material' && a.how === 'synchro' && !!a.c && !!a.c.flags && !!a.c.flags.f42cer, { L: null }); }
       if (ts.length < 2) return;
       yield* search(g, p, x => /Earthbound Immortal/.test(D(x).n), 'Add an Earthbound Immortal card to your hand'); } }] },
   'Ogre of the Scarlet Sorrow': {
@@ -227,7 +229,7 @@ E.addScripts({
   // ENGINE: no response window after a battle destruction, so it is offered as the monster goes to the GY (see trapTrig).
   'Option Hunter': { effs: [trapTrig({ label: 'Gain LP equal to its original ATK',
     on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.battle && ev.destroyed && ev.to === 'gy' && ev.prevCtrl === c.ctrl && isMon(ev.c),
-    res: function* (g, c, p, L2) { const x = L2.ev && L2.ev.c; if (x) gain(g, p, printedAtk(x)); } })] },
+    res: function* (g, c, p, L2) { const x = L2.ev && L2.ev.c; if (x) gain(g, p, E.lib.leftOrig(g, x, 'atk')); } })] },
   'Oracle of the Sun': { proc: { label: 'Special Summon (only they control a monster)', cond: (g, c, p) => monsOf(g, p).length === 0 && monsOf(g, opp(p)).length > 0 },
     effs: [{ type: 'trig', loc: 'gy', when: true, label: 'Add Fire Ant Ascator or Supay',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
@@ -237,7 +239,7 @@ E.addScripts({
     effs: [equipAct(m => /Spirit/.test(D(m).ab || ''), 'Equip to which face-up Spirit monster?', false, (g, c, t) => { c.f42orb = t.u; }),
       { type: 'trig', loc: 'st', mand: true, label: 'Gain LP',
         on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && !!ev.killer && ev.killer.u === c.equipTo && ev.prevCtrl !== ev.killer.ctrl,
-        res: function* (g, c, p, L2) { gain(g, p, printedAtk(L2.ev.c)); } },
+        res: function* (g, c, p, L2) { gain(g, p, E.lib.leftOrig(g, L2.ev.c, 'atk')); } },
       { type: 'trig', loc: 'gy', mand: true, label: 'Return Orb of Yasaka to the hand',
         on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'st' && ev.to === 'gy' && !ev.destroyed && c.f42orb != null && g.p[c.owner].hand.some(x => x.u === c.f42orb),
         res: function* (g, c, p) { c.f42orb = null; if (c.zone === 'gy') { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} returned Orb of Yasaka to the hand.`); } } }] },
@@ -248,12 +250,12 @@ E.addScripts({
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   'Orichalcos Shunoros': {
     self: { atk: (g, c) => 1000 * monsOf(g, opp(c.ctrl)).length },
-    cont: { grant: (g, src, m, flag) => flag === 'noEffectDestroy' && faceUp(m) && D(m).k === 'normal' && lv(m) === 4 },
+    cont: { grant: (g, src, m, flag) => flag === 'noEffectDestroy' && faceUp(m) && E.lib.isNormalMon(m) && lv(m) === 4 },
     effs: [lockEff, { type: 'trig', loc: 'hand', tags: { ss: 1 }, label: 'Special Summon this card',
       on: (g, ev, c) => {
         if (ev.type !== 'dsEnd') return false;
         for (let i = g.events.length - 1; i >= 0; i--) { const e = g.events[i]; if (e.type === 'dsStart') break;
-          if (e.type === 'move' && e.battle && e.destroyed && e.wasField && D(e.c).k === 'normal' && e.prevCtrl === c.owner) return true; }
+          if (e.type === 'move' && e.battle && e.destroyed && e.wasField && E.lib.isNormalMon(e.c) && e.prevCtrl === c.owner) return true; }
         return false; },
       cond: (g, c, p) => freeM(g, p) >= 0,
       res: function* (g, c, p) { if (c.zone === 'hand') ss(g, p, c, 'atk'); } }] },
@@ -275,10 +277,10 @@ E.addScripts({
       noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.owner === ev.tp && monsOf(g, c.owner).some(m => m.flags.f42od === g.turnNo),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f42od === g.turnNo), { by: p }); } }] },
   'Over Limit': { effs: [watch, { type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => E.lib.canPay(g, p, 500, c) && freeM(g, p) >= 0 && allCards(g, 'gy').some(x => D(x).k === 'normal' && x.f42bat === g.turnNo && printedAtk(x) <= 1000 && canSS(g, p, x)),
+    cond: (g, c, p) => E.lib.canPay(g, p, 500, c) && freeM(g, p) >= 0 && allCards(g, 'gy').some(x => E.lib.isNormalMon(x) && x.f42bat === g.turnNo && printedAtk(x) <= 1000 && canSS(g, p, x)),
     cost: function* (g, c, p) { pay(g, p, 500); },
     res: function* (g, c, p) {
-      let xs = allCards(g, 'gy').filter(x => D(x).k === 'normal' && x.f42bat === g.turnNo && printedAtk(x) <= 1000 && canSS(g, p, x));
+      let xs = allCards(g, 'gy').filter(x => E.lib.isNormalMon(x) && x.f42bat === g.turnNo && printedAtk(x) <= 1000 && canSS(g, p, x));
       const n = Math.min(xs.length, nFreeM(g, p)); if (!n) return;
       if (xs.length > n) xs = yield* pick(g, p, `Special Summon which ${n} Normal Monster${n > 1 ? 's' : ''}?`, xs, n, n, 'good');
       for (const x of xs) if (x.zone === 'gy') ss(g, p, x, 'atk'); } }] },
@@ -322,7 +324,8 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'Pandaborg': { effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Pay 800 LP: Special Summon a Level 4 Psychic',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.battle && ev.destroyed && ev.to === 'gy',
-    cond: (g, c, p) => E.lib.canPay(g, p, 800),
+    // only with a Level 4 Psychic in the Deck to summon (pool wave 2, edison-m31)
+    cond: (g, c, p) => E.lib.canPay(g, p, 800) && g.p[p].deck.some(x => isMon(x) && race(x) === 'Psychic' && lv(x) === 4 && canSS(g, p, x)),
     cost: function* (g, c, p) { pay(g, p, 800); },
     res: function* (g, c, p) {
       if (freeM(g, p) < 0) return;
@@ -348,8 +351,8 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.pos === 'set') log(g, `${PN(g, p)} looked at the face-down card: ${D(t).n}.`); } }] },
   'Perfectly Ultimate Great Moth': {
     proc: { label: 'Special Summon (Tribute Petit Moth in its Cocoon)',
-      cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 6)),
-      cost: function* (g, c, p, grp) { const ms = monsOf(g, p).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 6));
+      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 6)),
+      cost: function* (g, c, p, grp) { const ms = E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 6));
         const [m] = yield* pick(g, p, 'Tribute which Petit Moth?', ms, 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Petit Moth.`); } c.f42proper = true; } },
     effs: [lockEff] },
   'Phalanx Pike': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 900 * allCards(g, 'gy').filter(x => D(x).n === name(m)).length : 0 },
@@ -428,7 +431,7 @@ E.addScripts({
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Portable Battery Pack',
       on: (g, ev, c) => !!c.flags.f42pbpOn && !fieldMons(g).some(m => m.flags.f42pbp === c.u),
       res: function* (g, c, p) { if (onField(c)) { c.flags.f42pbpOn = false; destroy(g, [c], { by: p }); } } }] },
-  'Powered Tuner': { self: { atk: g => 500 * fieldMons(g).filter(x => faceUp(x) && D(x).tu).length } },
+  'Powered Tuner': { self: { atk: g => 500 * fieldMons(g).filter(x => faceUp(x) && E.lib.isTunerNow(x.g, x)).length } },
   'Pragtical': { effs: [] }, // Fusion Monster with no effect; the recipe is read from its text
   'Prepare to Strike Back': { effs: [actNoop, { type: 'trig', loc: 'st', mand: true, label: 'Toss a coin',
     on: (g, ev, c) => ev.type === 'attack' && !!ev.t && ev.p !== c.ctrl && ev.t.ctrl === c.ctrl && faceUp(ev.t) && ev.t.pos === 'def',
@@ -440,13 +443,16 @@ E.addScripts({
   'Prevention Star': {
     cont: { forbid: (g, src, a) => ['attack', 'pos'].includes(a.type) && !!src.equipTo && !!a.c && a.c.u === src.flags.f42sel },
     effs: [watch, { type: 'act',
-      cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && m.flags.f42toDef === g.turnNo) && monsOf(g, opp(p)).length > 0,
+      // both monsters are targeted (site ruling; pool wave 2, edison-m31)
+      cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && m.flags.f42toDef === g.turnNo && E.lib.canTarget(g, m, { c, p })) && monsOf(g, opp(p)).some(x => E.lib.canTarget(g, x, { c, p })),
       target: function* (g, c, p, L2) {
-        const [m] = yield* pick(g, p, 'Equip to which of your monsters?', monsOf(g, p).filter(m => faceUp(m) && m.flags.f42toDef === g.turnNo), 1, 1, 'good');
+        const [m] = yield* tgt(g, p, L2, 'Equip to which of your monsters?', monsOf(g, p).filter(m => faceUp(m) && m.flags.f42toDef === g.turnNo), 1, 1, 'good');
         const [s] = yield* tgt(g, p, L2, 'Select which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad');
         L2.t = [m, s].filter(Boolean); L2.data.m = m; L2.data.s = s; },
       res: function* (g, c, p, L2) { const m = L2.data.m, s = L2.data.s; if (!m || !onField(m) || !faceUp(m) || m.ctrl !== p || !onField(c) || !equip(g, c, m)) return;
         c.flags.f42eq = m.u; if (s && onField(s) && s.zone === 'm') { c.flags.f42sel = s.u; log(g, `${s.pos === 'set' ? 'The face-down monster' : name(s)} can't attack or change its battle position.`); } g.seq++; } },
+    // moved by Tailor of the Fickle, the new monster's destruction banishes (site ruling 6)
+    { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { if (ev.type === 'equip' && ev.c === c && ev.t && c.flags.f42sel) c.flags.f42eq = ev.t.u; return false; } },
     { type: 'trig', loc: 'gy', mand: true, label: 'Banish the selected monster',
       on: (g, ev, c) => { if (ev.type !== 'move' || ev.c !== c || ev.from !== 'st' || ev.to !== 'gy' || ev.destroyed || !ev.snap || !ev.snap.flags || !ev.snap.flags.f42sel) return false;
         const eu = ev.snap.flags.f42eq; return g.events.some(e => e.type === 'move' && e.c.u === eu && e.destroyed && e.group === ev.group); },

@@ -35,7 +35,7 @@ const sinceLastStandby = (g, r) => r != null && r >= g.turnNo - 2 && r <= g.turn
 const toPos = (g, m, pos) => { const from = m.pos; m.pos = pos; g.seq++; log(g, `${name(m)} was changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c: m, p: m.ctrl, from }); };
 // A Trap that answers a moment with no response window in the engine (same as full-26.js): an optional trigger that only fires
 // while the card is Set (and wasn't Set this turn); it flips face-up, counts as a Trap activation, and goes to the GY after.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -102,8 +102,12 @@ function* runBorrowed(g, x, e, p, L2) {
 const ddUse = loc => ({ type: 'ign', loc, label: 'Activate the Normal Spell in your GY (Diamond Dude)',
   cond: (g, c, p) => ddHolder(g, p) === c && ddPending(g, p).length > 0,
   cost: function* (g, c, p, L2) { const es = ddPending(g, p); const [x] = yield* pick(g, p, 'Activate the effect of which Spell?', es.map(e => e.x), 1, 1, 'good');
-    const e = es.find(y => y.x === x); if (e) { e.used = true; L2.data.f31x = x; log(g, `${PN(g, p)} activated the effect of ${D(x).n} in the GY.`); } },
-  res: function* (g, c, p, L2) { const x = L2.data.f31x; if (!x || x.zone !== 'gy') return; const e = actEffOf(x); if (e) yield* runBorrowed(g, x, e, p, L2); } });
+    const e = es.find(y => y.x === x); if (e) { e.used = true; L2.data.f31x = x; log(g, `${PN(g, p)} activated the effect of ${D(x).n} in the GY.`);
+      // it is that Spell's effect in the GY, not Diamond Dude's: the link is the Spell, so Divine Wrath and monster negation don't
+      // reach it (site rulings 4, 5 and 8; pool wave 2, edison-m11)
+      L2.data.f31src = c; L2.c = x; L2.monNegFlag = false; L2.gyNegated = false; L2.negSrc = undefined; L2.tags = actEffOf(x).tags || {}; } },
+  // while it resolves the link reads as before (a borrowed Spell is not "this card activating": Fifth Hope draws 2)
+  res: function* (g, c, p, L2) { const x = L2.data.f31x; if (!x || x.zone !== 'gy') return; const e = actEffOf(x); if (L2.data.f31src) L2.c = L2.data.f31src; if (e) yield* runBorrowed(g, x, e, p, L2); } });
 
 // Departed's ATK once on the opponent's side: its original ATK plus the field effects that would apply to it there
 function departedAtk(g, c) { const m = Object.assign(Object.create(c), { zone: 'm', pos: 'atk', ctrl: opp(c.owner) }); let v = baseAtk(c);
@@ -126,7 +130,8 @@ E.addScripts({
   // ENGINE: no response window right after battle damage, so it is an optional trigger while Set (as Rope of Life in full-26.js).
   'Damage Condenser': { effs: [Object.assign(trapTrig({ label: 'Discard 1: summon a monster from your Deck', tags: { ss: 1 },
     on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.p === c.ctrl,
-    cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[p].deck.length > 0,
+    // only with a Deck monster it could summon, and a zone (site ruling 1; pool wave 2, edison-m09)
+    cond: (g, c, p) => { const ev = c.flags.tev; return g.p[p].hand.some(x => x !== c) && freeM(g, p) >= 0 && !!ev && g.p[p].deck.some(y => isMon(y) && numAtk(y) != null && numAtk(y) <= ev.n && canSS(g, p, y)); },
     cost: function* (g, c, p) { yield* discard1(g, p, 'Damage Condenser: discard 1 card'); },
     res: function* (g, c, p, L2) { const n = L2.ev.n; const cs = g.p[p].deck.filter(y => isMon(y) && numAtk(y) != null && numAtk(y) <= n && canSS(g, p, y));
       if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, `Special Summon which monster (ATK ${n} or less)?`, cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } shuffleDeck(g, p); } }), { discardCost: true })] },
@@ -160,7 +165,7 @@ E.addScripts({
     const res = function* (g, c, p) { destroy(g, stOf(g, opp(p)).filter(x => x.pos === 'set'), { by: p, src: c }); };
     return { effs: [
       { type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => bws(g, p) > 0 && stOf(g, opp(p)).some(x => x.pos === 'set'), res },
-      { type: 'quick', loc: 'hand', tags: { destroy: 1 }, label: 'Activate from the hand (3 Blackwings)',
+      { type: 'quick', loc: 'hand', cardAct: true, tags: { destroy: 1 }, label: 'Activate from the hand (3 Blackwings)',
         cond: (g, c, p) => bws(g, p) === 3 && freeST(g, p) >= 0 && stOf(g, opp(p)).some(x => x.pos === 'set'),
         cost: function* (g, c, p, L2) { move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'activate' }); L2.cardAct = true; },
         res: function* (g, c, p, L2) { yield* res(g, c, p, L2); if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); } }] };
@@ -317,6 +322,8 @@ E.addScripts({
   'Divine Grace - Northwemko': {
     self: { noEffectDestroy: (g, c) => (c.flags.nw || []).some(u => allField(g).some(x => x.u === u && faceUp(x))) },
     effs: [lockEff,
+      // continuously targeted: a card that leaves the field or is turned face-down is let go (ruling 5; pool wave 2, edison-m12)
+      { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => { const nw = c.flags.nw; if (nw && ev.c && nw.includes(ev.c.u) && (ev.type === 'faceDown' || (ev.type === 'move' && ev.wasField && !['m', 'st', 'fz'].includes(ev.to)))) { c.flags.nw = nw.filter(u => u !== ev.c.u); g.seq++; } return false; } },
       { type: 'trig', mand: true, label: 'Select face-up cards',
         on: (g, ev, c) => { if (!evSummoned(ev, c, ['ritual'])) return false; c.flags.nwN = g.events.filter(e => e.type === 'move' && e.reason === 'ritual' && e.group === ev.group).length || 1; return true; },
         target: function* (g, c, p, L2) { const n = c.flags.nwN || 1;
@@ -508,11 +515,11 @@ E.addScripts({
  Main Phase whenever a new pair of materials is on your field (PARTIAL: it uses a chain link, so Solemn Judgment can't
  negate it). From the hand it is a normal summon rule. */
 function familiar(charmer, at) {
-  const pairs = (g, p) => { const ch = monsOf(g, p).filter(x => faceUp(x) && named(x, charmer)); const ot = monsOf(g, p).filter(x => faceUp(x) && attr(x) === at); return ch.some(a => ot.some(b => b !== a)); };
+  const pairs = (g, p) => { const ch = monsOf(g, p).filter(x => faceUp(x) && named(x, charmer)); const ot = monsOf(g, p).filter(x => faceUp(x) && E.lib.isAttr(x, at)); return ch.some(a => ot.some(b => b !== a)); };
   const sendCost = function* (g, c, p, grp) {
-    const ch = monsOf(g, p).filter(x => faceUp(x) && named(x, charmer) && monsOf(g, p).some(b => b !== x && faceUp(b) && attr(b) === at));
+    const ch = monsOf(g, p).filter(x => faceUp(x) && named(x, charmer) && monsOf(g, p).some(b => b !== x && faceUp(b) && E.lib.isAttr(b, at)));
     const [a] = yield* pick(g, p, `Send which ${charmer}?`, ch, 1, 1, 'cost');
-    const [b] = yield* pick(g, p, `Send which face-up ${at} monster?`, monsOf(g, p).filter(x => x !== a && faceUp(x) && attr(x) === at), 1, 1, 'cost');
+    const [b] = yield* pick(g, p, `Send which face-up ${at} monster?`, monsOf(g, p).filter(x => x !== a && faceUp(x) && E.lib.isAttr(x, at)), 1, 1, 'cost');
     for (const x of [a, b]) if (x) move(g, x, 'gy', { reason: 'cost', by: p, group: grp });
     log(g, `${PN(g, p)} sent ${[a, b].filter(Boolean).map(x => D(x).n).join(' and ')} to the GY.`); };
   return {
@@ -523,7 +530,7 @@ function familiar(charmer, at) {
       on: (g, ev, c) => {
         if (g.tp !== c.owner || !['main1', 'main2'].includes(g.phase) || ev.type === 'phase') return false;
         if (g.p[c.owner].deck.find(x => named(x, D(c).n)) !== c || !pairs(g, c.owner) || forbid(g, { type: 'ss', c, p: c.owner, how: 'special' })) return false;
-        const key = g.turnNo + g.phase + ':' + monsOf(g, c.owner).filter(x => faceUp(x) && (named(x, charmer) || attr(x) === at)).map(x => x.u).join(',');
+        const key = g.turnNo + g.phase + ':' + monsOf(g, c.owner).filter(x => faceUp(x) && (named(x, charmer) || E.lib.isAttr(x, at))).map(x => x.u).join(',');
         if (c.flags.fpAsk === key) return false; c.flags.fpAsk = key; return true; },
       cond: (g, c, p) => c.zone === 'deck' && pairs(g, p),
       cost: function* (g, c, p) { yield* sendCost(g, c, p, g.group); },

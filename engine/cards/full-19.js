@@ -24,7 +24,7 @@ const isFlipMon = c => isMon(c) && (/Flip/.test(D(c).ab || '') || /FLIP:/.test(t
 const inBattle = (g, c) => !!(g.battle && (g.battle.a === c || g.battle.t === c));
 const battling = (g, a, b) => g.inDS && g.battle && a !== b && ((g.battle.a === a && g.battle.t === b) || (g.battle.a === b && g.battle.t === a));
 // Does this card's effect inflict effect damage? (goat-4.js's test: battle damage text doesn't count)
-const umiOn = g => [g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f) && L.isUmi(f));
+const umiOn = g => E.lib.umiOn(g);
 const sanctuaryOf = (g, p) => { const f = g.p[p].fz; return !!f && faceUp(f) && named(f, 'The Sanctuary in the Sky'); };
 const HARPIE = ['Harpie Lady', 'Harpie Lady 1', 'Harpie Lady 2', 'Harpie Lady 3', 'Cyber Harpie Lady'];
 // Equip Spells
@@ -149,7 +149,7 @@ E.addScripts({
   // Several FIRE monsters at once deal 500 once (one trigger per event batch).
   'Backfire': { effs: [{ type: 'act', res: noop },
     { type: 'trig', loc: 'st', mand: true, label: '500 damage',
-      on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && ev.to === 'gy' && ev.c.zone === 'gy' && ev.snap && ev.snap.mon && ev.snap.faceUp && ev.snap.attr === 'FIRE' && ev.prevCtrl === c.ctrl,
+      on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && ev.to === 'gy' && ev.c.zone === 'gy' && ev.snap && ev.snap.mon && ev.snap.faceUp && ev.snap.attr === 'FIRE' && E.lib.isAttr(ev.c, 'FIRE') && ev.prevCtrl === c.ctrl,   // FIRE in the GY too (Scroll of Bewitchment ruling)
       burn: true, res: function* (g, c, p) { if (onField(c) && faceUp(c)) damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Backup Soldier': { effs: [{ type: 'act',
     cond: (g, c, p) => g.p[p].gy.filter(isMon).length >= 5 && g.p[p].gy.some(x => isMon(x) && (!isEffMon(x) || isGemini(x)) && baseAtk(x) <= 1500),
@@ -278,7 +278,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].deck.some(x => named(x, ...HARPIE)),
     res: function* (g, c, p) { yield* search(g, p, x => named(x, ...HARPIE), 'Add Harpie Lady from your Deck'); } }] },
   'Bite Shoes': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Change a monster\'s battle position', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    target: function* (g, c, p, L2) { const cs = fieldMons(g).filter(m => faceUp(m) && m !== c); const all = cs.length ? cs : fieldMons(g).filter(faceUp); if (all.length) yield* tgt(g, p, L2, 'Change the battle position of which face-up monster?', all, 1, 1, 'bad'); },
+    target: function* (g, c, p, L2) { const cs = fieldMons(g).filter(faceUp); const all = [...cs.filter(m => m !== c), ...cs.filter(m => m === c)]; if (all.length) yield* tgt(g, p, L2, 'Change the battle position of which face-up monster?', all, 1, 1, 'bad'); },   // itself included (netrep: either side)
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.zone === 'm') toggle(g, t); } }] },
   // Port of goat-3.js
   'Blade Knight': {
@@ -311,7 +311,8 @@ E.addScripts({
   // Review fix: a control-taking card can't be activated when the Goblin's controller has only face-up Goblins (rulings:
   // Change of Heart, Snatch Steal and Brain Control can't take it, and neither player can activate Creature Swap then).
   'Blindly Loyal Goblin': { self: { noCtrlSwitch: true, cantBeTargeted: true, targetFilter: (g, x, L2) => /take control|control of|gain control|switch control|change control/i.test(tx(L2.c)) },
-    cont: { forbid: (g, src, a) => a.type === 'activate' && !!a.c && faceUp(src) && (a.p === opp(src.ctrl) || named(a.c, 'Creature Swap'))
+    // a mandatory effect still activates and can be chained to; its switch then does nothing (Dummy Golem ruling 3)
+    cont: { forbid: (g, src, a) => a.type === 'activate' && !!a.c && faceUp(src) && !(a.eff && a.eff.mand) && (a.p === opp(src.ctrl) || named(a.c, 'Creature Swap'))
       && /take control|control of|gain control|switch control|change control/i.test(tx(a.c))
       && monsOf(g, src.ctrl).every(m => faceUp(m) && named(m, 'Blindly Loyal Goblin')) },
     effs: [] },

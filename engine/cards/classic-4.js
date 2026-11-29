@@ -20,7 +20,7 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?',
 };
 const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, def: (g, src, m) => src.equipTo === m.u ? d : 0 });
 const isRace = r => m => race(m) === r;
-const isAttr = a => m => attr(m) === a;
+const isAttr = a => m => E.lib.isAttr(m, a);
 const noop = { type: 'act', res: function* () {} };
 // Did this monster just come to the field from a GY? (the move event right before its summon)
 function fromGY(g, x) { for (let i = g.events.length - 1; i >= 0; i--) { const e = g.events[i]; if (e.type === 'move' && e.c === x && e.to === 'm') return e.from === 'gy'; } return false; }
@@ -84,9 +84,7 @@ E.addScripts({
   'Shine Palace': { cont: eqBonus(700, 0), effs: [equipAct(isAttr('LIGHT'), 'Equip to which face-up LIGHT monster?')] },
   'Silver Bow and Arrow': { cont: eqBonus(300, 300), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?')] },
   // Jinzo's own lock (full-10.js trapLock) skips its controller's Traps while it has this equipped
-  'Amplifier': { self: { noNegate: true }, effs: [{ ...equipAct(m => name(m) === 'Jinzo', 'Equip to which Jinzo?'), noNeg: true },
-    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the equipped monster', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && (ev.snap.equipTo || ev.snap.flags && ev.snap.flags.eqU) != null,
-      res: function* (g, c, p, L2) { const u = L2.ev.snap.equipTo || L2.ev.snap.flags.eqU, m = fieldMons(g).find(x => x.u === u); if (m) destroy(g, [m], { by: p, src: c }); } }] },
+  // Amplifier: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
   'Cestus of Dagla': { cont: eqBonus(500, 0), effs: [equipAct(isRace('Fairy'), 'Equip to which face-up Fairy?'),
     { type: 'trig', loc: 'st', mand: true, label: 'Gain the damage as LP', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src && c.equipTo && ev.src.u === c.equipTo && ev.p === opp(c.ctrl),
       res: function* (g, c, p, L2) { gain(g, p, L2.ev.n); } }] },
@@ -114,7 +112,7 @@ E.addScripts({
       const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => L.nameIs(x, 'Harpie Lady') || named(x, 'Harpie Lady Sisters')); const [x] = yield* pick(g, p, 'Special Summon Harpie Lady or Harpie Lady Sisters', cs, 1, 1, 'good');
       if (x) { const fromDeck = x.zone === 'deck'; ss(g, p, x); if (fromDeck) shuffleDeck(g, p); } } }] },
   "Harpie's Feather Duster": { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => stOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+    res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   // ENGINE: forbid has no Flip Summon action, so only manual position changes are stopped.
   'Mesmeric Control': { effs: [{ type: 'act',
     res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'pos' && a.c && a.c.ctrl === o, { startOf: p }); log(g, `${PN(g, o)} can't change battle positions during the next turn.`); } }] },
@@ -150,21 +148,8 @@ E.addScripts({
   // Swaps the original values; changes from other cards still apply on top.
   'Shield & Sword': { effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),
     res: function* (g, c, p) { for (const m of fieldMons(g).filter(faceUp)) { const d = baseDef(m) - baseAtk(m); if (d) addMod(g, m, { atk: d, def: -d, end: true }); } log(g, 'The original ATK and DEF of every face-up monster were switched.'); } }] },
-  'Card of Sanctity': { effs: [{ type: 'act',
-    cond: (g, c, p) => fieldOf(g, p).some(x => x !== c) && g.p[p].hand.some(x => x !== c) && g.p[p].deck.length >= 2,
-    res: function* (g, c, p) { const out = [...fieldOf(g, p).filter(x => x !== c), ...g.p[p].hand.slice()]; for (const x of out) if (x.zone !== 'ban') move(g, x, 'ban', { reason: 'effect', by: p });
-      if (out.length) log(g, `${PN(g, p)} banished ${out.length} card${out.length > 1 ? 's' : ''}.`);
-      const n = 2 - g.p[p].hand.length; if (n > 0) draw(g, p, n); } }] },
-  'Chosen One': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x)) && g.p[p].hand.filter(x => x !== c && !isMon(x)).length >= 2,
-    res: function* (g, c, p) { const h = g.p[p].hand;
-      const [m] = yield* pick(g, p, 'Choose 1 Monster Card', h.filter(isMon), 1, 1, 'good');
-      const ns = yield* pick(g, p, 'Choose 2 non-Monster Cards', h.filter(x => !isMon(x)), 2, 2, 'cost');
-      const set = [m, ...ns].filter(Boolean); if (set.length < 3) return;
-      const x = set[Math.floor(g.rnd() * set.length)]; log(g, `${PN(g, opp(p))} picked ${name(x)} at random.`);
-      if (isMon(x)) { ss(g, p, x); for (const y of set) if (y !== x && y.zone === 'hand') move(g, y, 'gy', { reason: 'effect' }); }
-      else for (const y of set) if (y.zone === 'hand') move(g, y, 'gy', { reason: 'effect' });
-      log(g, `The other cards were sent to the GY.`); } }] },
+  // Card of Sanctity: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
+  // Chosen One: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
   // ENGINE: the engine opens no window in the Standby Phase, so this is offered from the hand at your Standby Phase
   // (the card goes to the field as it is activated). PARTIAL: it can't be activated from a Set position.
   'Curse of Fiend': { effs: [{ type: 'trig', loc: 'hand', label: 'Activate Curse of Fiend',
@@ -181,11 +166,7 @@ E.addScripts({
       g.seq++; if (changed.length) log(g, 'Every monster switched its battle position.');
       const us = new Set(changed.map(m => m.u)); addRule(g, (g2, a) => a.type === 'pos' && a.c && us.has(a.c.u), { end: g.turnNo });
       if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); } }] },
-  'Dark Magic Curtain': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => !g.summoned[p] && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Dark Magician')),
-    cost: function* (g, c, p) { pay(g, p, Math.floor(g.p[p].lp / 2)); },
-    res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Dark Magician')); if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon Dark Magician from your Deck', cs, 1, 1, 'good'); if (x) ss(g, p, x); } shuffleDeck(g, p);
-      addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'flip' || a.type === 'ss') && a.p === p, { end: g.turnNo }); } }] },
+  // Dark Magic Curtain: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
   'Exchange': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[opp(p)].hand.length > 0,
     // PARTIAL: the engine keeps every hand card in its owner's hand, so a card taken this way changes owner.
     res: function* (g, c, p) { const o = opp(p), mine = g.p[p].hand.slice(), theirs = g.p[o].hand.slice(); if (!mine.length || !theirs.length) return;
@@ -195,11 +176,9 @@ E.addScripts({
       const give = (x, to) => { const P = g.p[x.owner]; const i = P.hand.indexOf(x); if (i < 0) return; P.hand.splice(i, 1); x.owner = to; x.ctrl = to; g.p[to].hand.push(x); };
       if (a) give(a, p); if (b) give(b, o); g.seq++;
       log(g, `${PN(g, p)} took ${a ? name(a) : 'nothing'} and ${PN(g, o)} took ${b ? name(b) : 'nothing'}.`); } }] },
-  'Exile of the Wicked': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => race(m) === 'Fiend'),
-    res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => race(m) === 'Fiend'), { by: p, src: c }); } }] },
+  // Exile of the Wicked: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
   'Hinotama': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
-  'Meteor of Destruction': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].lp > 3000,
-    burn: true, res: function* (g, c, p) { if (g.p[opp(p)].lp > 3000) damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
+  // Meteor of Destruction: the shared script (a Goat copy here shadowed its fixes; pool wave 2)
 
   /* ----- Quick-Play Spells ----- */
   'Eye of Illusion': { effs: [{ type: 'act',
@@ -218,9 +197,10 @@ E.addScripts({
       else if (L2.data.mode === 'steal') { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p) takeControl(g, p, t, true); }
       else { const t = live(L2)[0], a = L2.data.a; if (!t || !faceUp(t) || !a || !onField(a) || !g.aw || g.aw.a !== a) return; negateAttack(g); miniBattle(g, a, t); } } },
     turnFlagCleanup] },
-  'Monster Recovery': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(m => m.owner === p) && g.p[p].hand.every(x => x.owner === p),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which of your monsters into the Deck?', monsOf(g, p).filter(m => m.owner === p), 1, 1, 'cost'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.zone !== 'm') return; move(g, t, 'deck', { reason: 'effect', by: p });
+  // any monster you control, an opponent-owned one too: it goes to their Deck (site ruling; Goat netrep)
+  'Monster Recovery': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).length > 0 && g.p[p].hand.every(x => x.owner === p),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which monster into the Deck?', monsOf(g, p), 1, 1, 'cost'); },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.zone !== 'm') return; const o = t.owner; move(g, t, 'deck', { reason: 'effect', by: p }); if (o !== p) shuffleDeck(g, o);
       const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'deck', { reason: 'effect' }); shuffleDeck(g, p);
       log(g, `${PN(g, p)} shuffled ${D(t).n} and ${h.length} card${h.length === 1 ? '' : 's'} from the hand into the Deck.`);
       if (h.length) draw(g, p, h.length); } }] },
@@ -240,8 +220,9 @@ E.addScripts({
       if (!us.length || mats.some(x => !x) || nFreeM(g, p) < mats.length) return;
       if (!(yield* L.yn(g, p, `Special Summon ${mats.map(name).join(' and ')} from your GY?`))) return;
       for (const m of mats) ss(g, p, m); } }] },
-  'Graceful Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).length > 0,
-    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, p)) addMod(g, m, { atk: n, def: n, end: true }); if (monsOf(g, p).length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
+  // face-up monsters only (pool wave 2, goat-m06)
+  'Graceful Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(faceUp),
+    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100, ms = monsOf(g, p).filter(faceUp); for (const m of ms) addMod(g, m, { atk: n, def: n, end: true }); if (ms.length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
 
   /* ----- Continuous Spells ----- */
   'Burning Land': { effs: [{ type: 'act',

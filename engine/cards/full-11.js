@@ -31,12 +31,8 @@ const spellCtr = (n = 1, loc) => ({ type: 'trig', loc, res: function* () {}, on:
   if (L.spellCtrEv(g, ev, c) < 0) return false;   // a Spell Card activation resolved while this card was face-up (engine event, 2026-11-27 audit)
   { addCtr(g, c, 'spell', n); log(g, `${name(c)} got ${n > 1 ? n + ' Spell Counters' : 'a Spell Counter'} (${ctr(c, 'spell')}).`); }
   return false; } });
-// Can this face-up card hold a Spell Counter? (read from its text: "place ... Spell Counter ... on this card / on it", with its max)
-function spellRoom(c) {
-  const t = txt(c); if (!/Spell Counter/.test(t) || !/(?:place|put)[^.]*Spell Counters?[^.]*on (?:this card|it)\b/i.test(t)) return false;
-  const m = t.match(/\(max(?:imum)?\.?\s*(\d+)\)|maximum (?:of )?(\d+)/i); if (m) return ctr(c, 'spell') < +(m[1] || m[2]);
-  return true;
-}
+// Can this face-up card hold a Spell Counter? (E.lib.spellRoom)
+const spellRoom = c => L.spellRoom(c.g, c);
 // Synchro Summons with material rules the engine's reader doesn't know (as batch-2.js).
 function synMats(g, p, sx, o) {
   const mons = monsOf(g, p).filter(c => faceUp(c) && !(E.lib.effName(c) === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
@@ -44,7 +40,7 @@ function synMats(g, p, sx, o) {
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
     if (mats.reduce((s, c) => s + lv(c), 0) !== Lv) continue;
-    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => D(t).tu && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && !D(x).tu))) out.push(mats);
+    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => E.lib.isTunerNow(t.g, t) && o.tuner(t) && mats.filter(x => x !== t).every(x => o.non(x) && !E.lib.isTunerNow(x.g, x)))) out.push(mats);
   }
   return out;
 }
@@ -100,6 +96,7 @@ const unionCont = { replaceDestroy: (g, src, m, o) => E.lib.unionStandInBattle(g
 const isUmi = c => faceUp(c) && L.isUmi(c);
 const sanctuary = g => allField(g).some(x => faceUp(x) && named(x, 'The Sanctuary in the Sky'));
 const isPsy = c => isMon(c) && race(c) === 'Psychic';
+const dimTribs = (g, c, p) => E.lib.tribPool(g, p).filter(x => !(faceUp(x) && E.lib.unaffBy(g, x, c, p)));   // Magical Dimension
 let REFLECT = 0;
 
 E.addScripts({
@@ -116,15 +113,16 @@ E.addScripts({
     { type: 'trig', loc: 'fz', on: (g, ev, c) => { (g.lightBarrier || (g.lightBarrier = [false, false]))[c.ctrl] = faceUp(c) && !c.flags.lbOff; return false; }, res: function* () {} },
     { type: 'trig', loc: 'fz', mand: true, label: 'Gain LP',
       on: (g, ev, c) => !c.flags.lbOff && ev.type === 'move' && ev.battle && ev.destroyed && ev.prevCtrl !== c.ctrl && !!ev.killer && /^Arcana Force/.test(name(ev.killer)) && (onField(ev.killer) ? ev.killer.ctrl : ev.killer.owner) === c.ctrl,
-      res: function* (g, c, p, L2) { gain(g, p, num(D(L2.ev.c).atk)); } }] },
+      res: function* (g, c, p, L2) { gain(g, p, E.lib.leftOrig(g, L2.ev.c, 'atk')); } }] },
   // PARTIAL: while it is face-up, a LIGHT Normal Monster that needs 2 Tributes can be Tribute Summoned with 1, but the
   // engine lets any one monster be that Tribute (not only this card).
-  'Light Effigy': { self: { tribWorth: (g, t, c) => D(c).k === 'normal' && E.lib.isAttr(c, 'LIGHT') ? 2 : 1 }, effs: [] },
+  'Light Effigy': { self: { tribWorth: (g, t, c) => E.lib.isNormalMon(c) && E.lib.isAttr(c, 'LIGHT') ? 2 : 1 }, effs: [] },
   // PARTIAL: Synchro Summoned with its own rule (non-Tuners must be LIGHT), always in Attack Position.
   'Light End Dragon': { noSynchro: true, proc: synProc({ tuner: () => true, non: c => E.lib.isAttr(c, 'LIGHT') }),
     effs: [{ type: 'trig', label: 'Lose 500: the other monster loses 1500',
       on: (g, ev, c) => ev.type === 'attack' && ((ev.a === c && !!ev.t) || ev.t === c),
-      cond: (g, c) => stat(g, c, 'atk') >= 500 && stat(g, c, 'def') >= 500,
+      // not against a face-down monster or one with 0 ATK and DEF (rulings 2, 4; pool wave 2, edison-m25)
+      cond: (g, c, p, x) => { const ev = x && x.ev, o = ev && (ev.a === c ? ev.t : ev.a); return stat(g, c, 'atk') >= 500 && stat(g, c, 'def') >= 500 && (!o || (faceUp(o) && (stat(g, o, 'atk') > 0 || stat(g, o, 'def') > 0))); },
       res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c) || stat(g, c, 'atk') < 500 || stat(g, c, 'def') < 500) return;
         addMod(g, c, { atk: -500, def: -500, own: true }); log(g, `${name(c)} lost 500 ATK and DEF.`);
         const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o) && faceUp(o)) { addMod(g, o, { atk: -1500, def: -1500, end: true }); log(g, `${name(o)} lost 1500 ATK and DEF.`); } } }] },
@@ -224,12 +222,21 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'phase' && (ev.ph === 'bpEnd' || ev.ph === 'end') && !!g.mas && g.mas.some(e => e.by === c.u),
       res: function* (g, c) { for (const e of g.mas.filter(e => e.by === c.u)) { const t = fieldMons(g).find(x => x.u === e.u); if (t && t.ctrl !== e.from) { if (freeM(g, e.from) >= 0) takeControl(g, e.from, t, false); else move(g, t, 'gy', { reason: 'rule' }); } }
         g.mas = g.mas.filter(e => e.by !== c.u); } }] },
-  // ENGINE: no moment "before you draw" in the Draw Phase. PARTIAL: used right after the normal draw, the drawn card goes back on top of the Deck.
-  'Magical Blast': { effs: [
-    { type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 200 * monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Spellcaster').length, { src: c, srcP: p }); } },
-    { type: 'trig', loc: 'gy', opt: true, label: 'Give up the draw: add this card',
-      on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && g.tp === c.owner && ev.c.owner === c.owner,
-      res: function* (g, c, p, L2) { const x = L2.ev.c; if (c.zone !== 'gy') return; if (x.zone === 'hand') move(g, x, 'deckTop', { reason: 'rule' }); move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} gave up the draw and added Magical Blast to the hand.`); } }] },
+  // "Before you draw: give up your normal draw": the draw is held back before the card is seen (as Freed, full-21.js; one copy, Freed
+  // or Muusik'i per turn, g.drawRepl), and the choice is made at the start of the Standby Phase (pool wave 2, edison-m26).
+  // PARTIAL: the choice comes one step late.
+  'Magical Blast': {
+    cont: { loc: 'gy', forbid: (g, src, a) => {
+      if (a.type !== 'draw' || g.phase !== 'draw' || g.resolvingL || src.zone !== 'gy' || a.p !== src.owner || g.tp !== src.owner) return false;
+      if (g.drawRepl === g.turnNo || !g.p[a.p].deck.length || g.events.some(e => e.type === 'move' && e.reason === 'draw' && e.turn === g.turnNo && e.c.owner === src.owner)) return false;   // only the normal draw
+      g.drawRepl = g.turnNo; g.f11blast = { t: g.turnNo, u: src.u }; return true; } },
+    effs: [
+      { type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 200 * monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Spellcaster').length, { src: c, srcP: p }); } },
+      { type: 'trig', loc: 'any', mand: true, label: 'Draw, or add Magical Blast',
+        on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && !!g.f11blast && g.f11blast.t === g.turnNo && g.f11blast.u === c.u,
+        res: function* (g, c) { const p = c.owner; g.f11blast = null;
+          const k = c.zone === 'gy' ? yield* choose(g, p, 'Magical Blast: give up your normal draw?', ['Add Magical Blast to your hand', 'Draw normally']) : 1;
+          if (k === 0) { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} gave up the draw and added Magical Blast to the hand.`); } else draw(g, p, 1, { normal: true }); } }] },
   // ENGINE: ③ (pay a Spell Counter cost from this card instead) has no cost hook, so it isn't done.
   'Magical Citadel of Endymion': { self: { replaceAsk: { opts: (g, h, c, o) => h === c && !o.rule && !o.battle && ctr(c, 'spell') >= 1 ? [true] : [],
       text: () => 'Remove 1 Spell Counter from Magical Citadel of Endymion instead of destroying it?', apply: (g, h, c) => { addCtr(g, c, 'spell', -1); log(g, 'Magical Citadel of Endymion removed a Spell Counter instead of being destroyed.'); return true; } } },
@@ -239,10 +246,11 @@ E.addScripts({
         const seen = c.flags.endyCtr || {};
         if (ev.type === 'move' && ev.destroyed && ev.wasField && ev.c !== c && seen[ev.c.u] > 0) { addCtr(g, c, 'spell', seen[ev.c.u]); log(g, `Magical Citadel of Endymion got ${seen[ev.c.u]} Spell Counter(s) (${ctr(c, 'spell')}).`); }
         const now = {}; for (const x of allField(g)) if (ctr(x, 'spell')) now[x.u] = ctr(x, 'spell'); c.flags.endyCtr = now; return false; }, res: function* () {} }] },
-  'Magical Dimension': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Spellcaster') && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Spellcaster'),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which monster you control to Tribute?', monsOf(g, p), 1, 1, 'cost'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return; move(g, t, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`);
+  // the Tribute is part of the effect: not under Mask of Restrict, and not a monster unaffected by Spells (ruling 7; pool wave 2, edison-m26)
+  'Magical Dimension': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true,
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Spellcaster') && dimTribs(g, c, p).length > 0 && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Spellcaster'),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which monster you control to Tribute?', dimTribs(g, c, p), 1, 1, 'cost'); },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !dimTribs(g, c, p).includes(t)) return; move(g, t, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`);
       const sc = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Spellcaster'); if (!sc.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Spellcaster from your hand?', sc, 1, 1, 'good'); if (!x || !ss(g, p, x, 'atk')) return;
       if (fieldMons(g).length && (yield* yn(g, p, 'Destroy 1 monster on the field?'))) { const [d] = yield* pick(g, p, 'Destroy which monster?', fieldMons(g), 1, 1, 'bad'); if (d) { destroy(g, [d], { by: p, src: c }); g.sw = null; } } } }] },
@@ -313,7 +321,7 @@ E.addScripts({
     { type: 'trig', loc: 'st', on: (g, ev, c) => {
       if (ev.type === 'move' && ev.from === 'hand' && ev.to === 'gy' && ['discard', 'cost'].includes(ev.reason) && ev.c.owner === opp(c.ctrl) && g.p[ev.c.owner].lp > 0) { log(g, 'Magical Thorn inflicts 500 damage.'); damage(g, ev.c.owner, 500, { src: c, srcP: c.ctrl }); }
       return false; }, res: function* () {} }] },
-  'Malevolent Catastrophe': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => (!!(g.aw && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
+  'Malevolent Catastrophe': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p),
     res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x !== c), { by: p, src: c }); } }] },
   'Malevolent Nuzzler': { cont: eqBonus(700, 0), effs: [equipAct(),
     { type: 'trig', loc: 'gy', when: true, label: 'Pay 500: put it on top of your Deck',
@@ -322,7 +330,8 @@ E.addScripts({
       res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'deckTop', { reason: 'effect' }); log(g, 'Malevolent Nuzzler was put on top of the Deck.'); } } }] },
   'Malice Ascendant': { effs: [{ type: 'trig', mand: true, label: 'Send cards from their Deck', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl,
     res: function* (g, c, p) { const n = g.p[p].gy.filter(x => named(x, 'Malice Ascendant')).length; if (n) L.mill(g, opp(p), n); } }] },
-  'Malice Dispersion': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
+  // needs a face-up Continuous Trap to destroy (EDOPro; pool wave 2, edison-m26, goat-m09)
+  'Malice Dispersion': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && stOnField(g).some(x => faceUp(x) && isTrap(x) && D(x).sub === 'Continuous'),
     discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
     res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => faceUp(x) && isTrap(x) && D(x).sub === 'Continuous'), { by: p, src: c }); } }] },
   // ENGINE: a move doesn't record which card's effect caused it. PARTIAL: counts a card effect that sends it from the field to
@@ -353,7 +362,7 @@ E.addScripts({
       { type: 'trig', loc: 'st', mand: true, opt: true, label: '500 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && !!c.equipTo,
         burn: true, res: function* (g, c, p) { const t = eqOf(g, c); if (t && onField(c)) damage(g, t.ctrl, 500, { src: c, srcP: p }); } }] },
   'Mask of Weakness': { effs: [{ type: 'act', ds: true, label: 'Attacker loses 700 ATK',
-    cond: (g, c, p) => !!(g.aw && g.aw.a && g.aw.a.ctrl !== p),
+    cond: (g, c, p) => !!(g.aw && g.aw.a && g.aw.a.ctrl !== p) && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: -700, end: true }); log(g, `${name(t)} lost 700 ATK.`); } } }] },
   // ENGINE: "can't be Special Summoned except by its own rule" is only enforced from the GY (no generic flag).
@@ -423,12 +432,20 @@ E.addScripts({
       const [x] = yield* pick(g, p, 'Tribute 1 Psychic monster', E.lib.tribPool(g, p, { known: true }).filter(isPsy), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${x.pos === 'set' ? 'a face-down monster' : D(x).n}.`); } },
     res: function* (g, c, p, L2) { if (L2.data.mode === 'summon') { if (g.attempt) { g.attempt.negated = true; log(g, 'The summon was negated.'); } } else { L2.data.L.negBy = p; negate(g, L2.data.L, true); } } }] },
   'Mind Trust': { effs: [{ type: 'act',
-    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => lv(m) >= 2 && g.p[p].gy.some(x => isMon(x) && D(x).tu && lv(x) <= Math.floor(lv(m) / 2))),
-    cost: function* (g, c, p, L2) { const [m] = yield* pick(g, p, 'Tribute 1 Level 2 or higher monster', E.lib.tribPool(g, p, { known: true }).filter(m => lv(m) >= 2 && g.p[p].gy.some(x => isMon(x) && D(x).tu && lv(x) <= Math.floor(lv(m) / 2))), 1, 1, 'cost');
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => lv(m) >= 2 && g.p[p].gy.some(x => isMon(x) && E.lib.isTunerNow(x.g, x) && lv(x) <= Math.floor(lv(m) / 2))),
+    cost: function* (g, c, p, L2) { const [m] = yield* pick(g, p, 'Tribute 1 Level 2 or higher monster', E.lib.tribPool(g, p, { known: true }).filter(m => lv(m) >= 2 && g.p[p].gy.some(x => isMon(x) && E.lib.isTunerNow(x.g, x) && lv(x) <= Math.floor(lv(m) / 2))), 1, 1, 'cost');
       L2.data.lv = lv(m); move(g, m, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${m.pos === 'set' ? 'a face-down monster' : D(m).n}.`); },
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Tuner from your GY?', g.p[p].gy.filter(x => isMon(x) && D(x).tu && lv(x) <= Math.floor(L2.data.lv / 2)), 1, 1, 'good'); },
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Tuner from your GY?', g.p[p].gy.filter(x => isMon(x) && E.lib.isTunerNow(x.g, x) && lv(x) <= Math.floor(L2.data.lv / 2)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } }] },
   'Mind Wipe': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length <= 3,
     res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand.slice(); for (const x of h) move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${PN(g, o)} shuffled ${h.length} card${h.length === 1 ? '' : 's'} into the Deck.`); if (h.length) draw(g, o, h.length); } }] },
 });
+
+// Goat: turned face-down by a chained Book of Moon, Daedalus is no longer "this card" and destroys itself (archive; pool wave 2, goat-m09).
+E.addScripts({
+  'Levia-Dragon - Daedalus': { effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Send Umi: destroy all other cards',
+    cond: (g, c, p) => stOf(g, p).some(isUmi),
+    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which face-up Umi to the GY?', stOf(g, p).filter(isUmi), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
+    res: function* (g, c, p) { destroy(g, allField(g).filter(x => !(x === c && faceUp(c))), { by: p, src: c }); } }] },
+}, 'goat');
 })();

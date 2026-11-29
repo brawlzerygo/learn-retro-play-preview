@@ -14,7 +14,7 @@ const atk = L.atk, def = L.def;
 const named = (c, n) => name(c) === n;
 const txt = c => { const d = D(c); return ((d.ps && /①/.test(d.ps)) ? d.ps + '\n' : '') + (d.tx || ''); };
 const isUmi = c => c && faceUp(c) && L.isUmi(c);
-const umiOn = g => [g.p[0].fz, g.p[1].fz].some(isUmi);
+const umiOn = g => E.lib.umiOn(g);
 const isDHero = c => isMon(c) && /^Destiny HERO/.test(name(c));
 const isGB = c => isMon(c) && /^Gladiator Beast/.test(name(c));
 const sixSam = c => isMon(c) && /Six Samurai/.test(name(c));
@@ -57,7 +57,7 @@ function* returnAndRevive(g, p, t, kind) {
 // Dice go through the engine's shared roll, which honors Dice Re-Roll (2026-11-28 audit).
 const roll = L.roll;
 /* A Trap that responds to something with no response window (copied from classic-5.js): an optional trigger while it is Set. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -253,7 +253,8 @@ E.addScripts({
         const fromDeck = x.zone === 'deck'; move(g, x, 'st', { ctrl: p, pos: 'up', reason: 'effect' }); if (fromDeck) shuffleDeck(g, p);
         log(g, `${PN(g, p)} placed ${next} with Destiny Board.`); boardWin(g, p); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Destroy the Board and Messages',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && !ev.dboard && isBoardPart(ev.c) && ev.to !== 'st' && (ev.c === c || (onField(c) && ev.prevCtrl === c.ctrl)),
+      // not while the Board is negated (Jinzo, Royal Decree: ruling; pool wave 2, edison-m11)
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && !ev.dboard && isBoardPart(ev.c) && ev.to !== 'st' && (ev.c === c ? !(ev.snap && ev.snap.negd) : onField(c) && ev.prevCtrl === c.ctrl && !E.lib.negd(g, c)),
       res: function* (g, c, p) { const who = onField(c) ? c.ctrl : p; const xs = stOf(g, who).filter(isBoardPart); if (!xs.length) return;
         const grp = g.group; for (const x of xs) move(g, x, 'gy', { reason: 'effect', destroyed: true, dboard: true, group: grp }); log(g, `${xs.map(name).join(', ')} ${xs.length > 1 ? 'were' : 'was'} destroyed.`); } }] },
   'Destiny Draw': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2 && g.p[p].hand.some(isDHero),
@@ -296,22 +297,16 @@ E.addScripts({
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   'Destruction of Destiny': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 3,
     burn: true, res: function* (g, c, p) { const out = mill(g, p, 3); const n = out.filter(isST).length; if (n) damage(g, p, 1000 * n, { src: c, srcP: p }); } }] },
-  // The attacker is marked; this card in the GY checks it after damage calculation and destroys it at the end of the Damage Step.
-  'Destruction Punch': { effs: [
-    { type: 'act', ds: true, tags: { destroy: 1 },
-      cond: (g, c, p) => { const b = g.aw || (g.inDS && g.battle); return !!(b && b.a && b.a.ctrl !== p && b.t && b.t.ctrl === p && b.t.pos !== 'atk'); },
-      target: function* (g, c, p, L2) { const b = g.aw || g.battle; L2.data.a = b.a; },
-      res: function* (g, c, p, L2) { const a = L2.data.a; if (a && onField(a)) { a.flags.dpunch = { u: c.u, turn: g.turnNo }; log(g, `${name(a)} will be destroyed if its ATK is lower than the DEF it attacks.`); } } },
-    { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy the attacker',
-      on: (g, ev, c) => {
-        const mk = ev.a && ev.a.flags && ev.a.flags.dpunch; if (!mk || mk.u !== c.u || mk.turn !== g.turnNo) return false;
-        if (ev.type === 'afterCalc') { if (ev.t && ev.tWasDef && atk(g, ev.a) < def(g, ev.t)) mk.doom = true; return false; }
-        return ev.type === 'dsEnd' && mk.doom && onField(ev.a); },
-      res: function* (g, c, p, L2) { const a = L2.ev.a; if (a && onField(a)) destroy(g, [a], { by: p, src: c }); } }] },
+  // Activated at the end of the Damage Step, when the attacker's ATK is lower than the attacked Defense Position monster's DEF; it
+  // targets the attacker (EDOPro; site and archive cover only Wall of Illusion, which resolves first).
+  'Destruction Punch': { effs: [trapTrig({ label: 'Destroy the attacker', tags: { destroy: 1 },
+    on: (g, ev, c) => ev.type === 'dsEnd' && !!ev.t && ev.t.ctrl === c.ctrl && ev.a.ctrl !== c.ctrl && onField(ev.a) && onField(ev.t) && ev.a.zone === 'm' && ev.t.zone === 'm' && ev.t.pos === 'def' && def(g, ev.t) > atk(g, ev.a),
+    target: function* (g, c, p, L2) { L2.t = [L2.ev.a]; },
+    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (a && a.zone === 'm') destroy(g, [a], { by: p, src: c }); } })] },
   'Destruction Ring': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which of your face-up monsters?', monsOf(g, p).filter(faceUp), 1, 1, 'cost'); },
     burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; if (!destroy(g, [t], { by: p, src: c }).length) return;
-      damage(g, opp(p), 1000, { src: c, srcP: p }); damage(g, p, 1000, { src: c, srcP: p }); } }] },
+      E.lib.damageMany(g, [[opp(p), 1000], [p, 1000]], { src: c, srcP: p }); } }] },
 
   /* ----- Dice ----- */
   'Dice Jar': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Both players roll a die', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
@@ -376,9 +371,9 @@ E.addScripts({
     res: function* (g, c, p) { const side = x => x.banCtrl != null ? x.banCtrl : x.owner;
       for (const q of [p, opp(p)]) { const ms = allCards(g, 'ban').filter(x => side(x) === q && dimOk(g, q, x) && E.lib.ssOk(g, q, x)); const n = Math.min(ms.length, nFreeM(g, q)); if (!n) continue;
       const xs = n < ms.length ? yield* pick(g, q, `Special Summon ${n} of your banished monsters`, ms, n, n, 'good') : ms; const grp = g.group; for (const x of xs) ss(g, q, x, 'atk', { group: grp }); } } }] },
-  // Edison ruling: up to 3 cards (not only monsters) from the opponent's GY.
+  // Edison ruling: up to 3 cards (not only monsters) from the opponent's GY. Goat text: monsters only (pool wave 2, goat-m04).
   'Dimension Jar': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Both players banish up to 3 cards', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { for (const q of [p, opp(p)]) { const gy = g.p[opp(q)].gy; if (!gy.length) continue; const xs = yield* pick(g, q, 'Banish up to 3 cards from your opponent’s GY', gy, 0, 3, 'bad');
+    res: function* (g, c, p) { for (const q of [p, opp(p)]) { const gy = g.p[opp(q)].gy.filter(x => E.format() !== 'goat' || isMon(x)); if (!gy.length) continue; const xs = yield* pick(g, q, 'Banish up to 3 cards from your opponent’s GY', gy, 0, 3, 'bad');
       for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: q }); if (xs.length) log(g, `${PN(g, q)} banished ${xs.map(x => D(x).n).join(', ')}.`); } } }] },
   // The battle is marked; this card in the GY sends that battle's damage to the attacker's controller.
   'Dimension Wall': { cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => {
@@ -409,7 +404,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set') return;
       const a = yield* choose(g, opp(p), 'Declare an Attribute', ATTRS); const rest = ATTRS.filter((_, i) => i !== a); const b = yield* choose(g, opp(p), 'Declare a second Attribute', rest);
       const dec = [ATTRS[a], rest[b]]; log(g, `${PN(g, opp(p))} declared ${dec.join(' and ')}. The monster was ${D(t).n} (${attr(t)}).`);
-      if (dec.includes(attr(t))) draw(g, opp(p), 2); else draw(g, p, 2); } }] },
+      if (dec.some(a => E.lib.isAttr(t, a))) draw(g, opp(p), 2); else draw(g, p, 2); } }] },
   // the declared Type applies to every face-up monster on the field (cont.race, 2026-11-28 audit)
   'DNA Surgery': { cont: { race: (g, src, c) => src.flags.dna && c.zone === 'm' && faceUp(c) ? src.flags.dna : null }, // declared on activation, before anyone responds (pool wave 1, P2c, edison-h21)
     effs: [{ type: 'act', target: function* (g, c, p, L2) { const i = yield* choose(g, p, 'Declare a Type', TYPES); L2.data.d = TYPES[i]; log(g, `${PN(g, p)} declared ${TYPES[i]}.`); },

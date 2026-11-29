@@ -15,7 +15,8 @@ const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
-const isTuner = c => !!(D(c).tu || c.flags.f41tuner);
+const isTuner = c => E.lib.isTunerNow(c.g, c);
+const shredLv = x => Math.min(lv(x), num(D(x).lv));   // Shreddder: the sent monster's Level, never above the printed one
 const toBottom = (g, x) => { move(g, x, 'deckTop', { reason: 'effect' }); const d = g.p[x.owner].deck; const i = d.indexOf(x); if (i >= 0) { d.splice(i, 1); d.unshift(x); } };
 const setPos = (g, c, pos) => { if (!onField(c) || c.zone !== 'm' || c.pos === pos) return false; const from = c.pos; c.pos = pos; g.seq++; log(g, `${name(c)} was changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from }); return true; };
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?') => ({ type: 'act',
@@ -135,9 +136,10 @@ E.addScripts({
     res: function* (g, c, p) { destroy(g, fieldOf(g, opp(p)), { by: p, src: c }); } }] },
   // Sending the Machine is the cost; the target's Level must be at most the sent monster's Level.
   'Shreddder': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Send a Machine: destroy a monster',
-    cond: (g, c, p) => g.p[p].hand.some(x => isMon(x) && race(x) === 'Machine' && oppFaceUp(g, p).some(t => lv(t) <= lv(x))),
-    cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Send which Machine monster from your hand to the GY?', g.p[p].hand.filter(x => isMon(x) && race(x) === 'Machine' && oppFaceUp(g, p).some(t => lv(t) <= lv(x))), 1, 1, 'cost');
-      L2.data.lv = lv(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} (Level ${L2.data.lv}) to the GY.`); },
+    // a raised Level doesn't count past the printed one, a lowered one does (site rulings 3 and 4; pool wave 2, edison-m36)
+    cond: (g, c, p) => g.p[p].hand.some(x => isMon(x) && race(x) === 'Machine' && oppFaceUp(g, p).some(t => lv(t) <= shredLv(x))),
+    cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Send which Machine monster from your hand to the GY?', g.p[p].hand.filter(x => isMon(x) && race(x) === 'Machine' && oppFaceUp(g, p).some(t => lv(t) <= shredLv(x))), 1, 1, 'cost');
+      L2.data.lv = shredLv(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} (Level ${L2.data.lv}) to the GY.`); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Destroy which Level ${L2.data.lv} or lower monster?`, oppFaceUp(g, p).filter(t => lv(t) <= L2.data.lv), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) destroy(g, [t], { by: p, src: c }); } }] },
   // Once per turn, one of the two (the banish is a cost; the second targets a banished Zombie).
@@ -215,8 +217,8 @@ E.addScripts({
   // Activates wherever the card went (its owner's), sending as many as there are, up to 2.
   'Skreech': { effs: [{ type: 'trig', loc: 'any', mand: true, label: 'Send 2 WATER monsters from your Deck to the GY',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed,
-    res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isMon(x) && E.lib.isAttr(x, 'WATER')); if (!cs.length) return; const n = Math.min(2, cs.length);
-      const xs = yield* pick(g, p, `Send which ${n} WATER monster${n > 1 ? 's' : ''} from your Deck to the GY?`, cs, n, n, 'good');
+    res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isMon(x) && E.lib.isAttr(x, 'WATER')); if (cs.length < 2) return;   // 2 or nothing (EDOPro)
+      const xs = yield* pick(g, p, 'Send which 2 WATER monsters from your Deck to the GY?', cs, 2, 2, 'good');
       for (const x of xs) move(g, x, 'gy', { reason: 'effect', by: p }); shuffleDeck(g, p); log(g, `${PN(g, p)} sent ${xs.map(x => D(x).n).join(' and ')} from the Deck to the GY.`); } }] },
   'Sky Scourge Enrise': {
     self: { cantAttack: (g, c) => c.flags.f44noatk === g.turnNo },
@@ -334,7 +336,7 @@ E.addScripts({
       res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && lv(x) === 3, 'Add which Level 3 monster to your hand?'); } }] },
   'Spider Egg': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && !g.aw.t && g.p[p].gy.filter(x => isMon(x) && race(x) === 'Insect').length >= 3 && E.lib.canTokens(g, p, 3, { n: 'Spider Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }),
-    res: function* (g, c, p) { if (!E.lib.canTokens(g, p, 3, { n: 'Spider Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 })) return; negateAttack(g); tokens(g, p, { n: 'Spider Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, 3, 'atk'); } }] },
+    res: function* (g, c, p) { if (!E.lib.canTokens(g, p, 3, { n: 'Spider Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 })) return; if (!negateAttack(g)) return; tokens(g, p, { n: 'Spider Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, 3, 'atk'); } }] },
   // Field Spell, no chain: an attacker goes to Defense Position at the end of the Damage Step and can't change its position until
   // the End Phase of its controller's next turn (only while this card is on the field; a face-down flip clears it).
   'Spider Web': {
@@ -355,11 +357,12 @@ E.addScripts({
       { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
         const list = c.flags.f44list || [];
         const mine = x => x && onField(x) && faceUp(x) && x.ctrl === c.ctrl && list.includes(x.u) && x.flags.f44lairT === c.u;
-        if (ev.type === 'dsEnd' && ev.t) { const o = mine(ev.a) ? ev.t : mine(ev.t) ? ev.a : null; if (o && onField(o) && o.ctrl !== c.ctrl) o.flags.f44lairPend = c.u; }
+        // recorded after damage calculation, while a destroyed Insect is still there (rulings; pool wave 2, edison-m38)
+        if (ev.type === 'afterCalc' && ev.t) { const o = mine(ev.a) ? ev.t : mine(ev.t) ? ev.a : null; if (o && onField(o) && o.ctrl !== c.ctrl) o.flags.f44lairPend = c.u; }
         if (ev.type === 'phase' && ev.ph === 'bpEnd') for (const m of monsOf(g, opp(c.ctrl))) if (m.flags.f44lairPend === c.u) { m.flags.f44lairPend = null; if (m.pos === 'atk' && setPos(g, m, 'def')) m.flags.f44lair = c.u; }
         return false; } }] },
-  // ENGINE: no "can't be negated" hook for the activation and effects of your Spells and Traps.
   'Splendid Venus': { cont: {
+    protectST: (g, src, c) => c.ctrl === src.ctrl && !negd(g, src),   // your Spells and Traps can't be negated (pool wave 2)
     atk: (g, src, m) => !negd(g, src) && race(m) !== 'Fairy' ? -500 : 0,
     def: (g, src, m) => !negd(g, src) && race(m) !== 'Fairy' ? -500 : 0 } },
   // LP paid in 500s (cost, at most what the best legal monster can lose); at resolution pick a monster in your hand or a face-up
@@ -391,9 +394,9 @@ E.addScripts({
     { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'attack' && ev.a === c) c.flags.f44att = g.turnNo; return false; } },
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy a Spell or Trap',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'bpEnd' && c.flags.f44att === g.turnNo,
-      cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && /roid/.test(name(x))) && stOnField(g).length > 0,
+      cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && E.lib.isRoid(x)) && stOnField(g).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell or Trap?', stOnField(g), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { if (!monsOf(g, p).some(x => x !== c && faceUp(x) && /roid/.test(name(x)))) return; const t = live(L2)[0]; if (t) destroy(g, [t], { by: p, src: c }); } }] },
+      res: function* (g, c, p, L2) { if (!monsOf(g, p).some(x => x !== c && faceUp(x) && E.lib.isRoid(x))) return; const t = live(L2)[0]; if (t) destroy(g, [t], { by: p, src: c }); } }] },
   'Steam Gyroid': {},
   'Steamroid': { self: { atk: (g, c) => { const b = g.inDS && g.battle; if (!b || !b.t) return 0; if (b.a === c && b.t.ctrl !== c.ctrl) return 500; if (b.t === c && b.a.ctrl !== c.ctrl) return -500; return 0; } } },
   // "You can put your opponent's monsters that are destroyed by battle with other Psychic monsters on top of their owner's Deck instead of
@@ -481,8 +484,8 @@ E.addScripts({
       for (let i = 0; i < 2 && fs.length; i++) out.push(fs.splice(Math.floor(g.rnd() * fs.length), 1)[0]);
       for (const x of out) move(g, x, 'gy', { reason: 'effect', by: p }); if (out.length) log(g, `${out.map(x => D(x).n).join(' and ')} went from the Extra Deck to the GY.`); } }] },
   "Summoner's Art": { effs: [{ type: 'act',
-    cond: (g, c, p) => g.p[p].deck.some(x => D(x).k === 'normal' && lv(x) >= 5),
-    res: function* (g, c, p) { yield* search(g, p, x => D(x).k === 'normal' && lv(x) >= 5, 'Add which Level 5 or higher Normal Monster?'); } }] },
+    cond: (g, c, p) => g.p[p].deck.some(x => E.lib.isNormalMon(x) && lv(x) >= 5),
+    res: function* (g, c, p) { yield* search(g, p, x => E.lib.isNormalMon(x) && lv(x) >= 5, 'Add which Level 5 or higher Normal Monster?'); } }] },
   // Synchro Summoned with "Fire Ant Ascator" as the Tuner (as Moon Dragon Quilla with Supay in full-41.js).
   'Sun Dragon Inti': { noSynchro: true, proc: synProc(t => named(t, 'Fire Ant Ascator')),
     effs: [
@@ -522,7 +525,7 @@ E.addScripts({
       res: function* (g, c) { const us = c.f44sup.filter(r => r.turn === g.turnNo).map(r => r.u); c.f44sup = c.f44sup.filter(r => r.turn > g.turnNo);
         for (const x of fieldMons(g).filter(m => us.includes(m.u) && m.flags.f44supay === g.turnNo)) { move(g, x, 'hand', { reason: 'effect' }); log(g, `${D(x).n} returned to the hand.`); } } }] },
   'Supercharge': { effs: [{ type: 'act',
-    cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).length > 0 && monsOf(g, p).every(x => faceUp(x) && race(x) === 'Machine' && /roid/.test(name(x))) && g.p[p].deck.length >= 2,
+    cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).length > 0 && monsOf(g, p).every(x => faceUp(x) && race(x) === 'Machine' && E.lib.isRoid(x)) && g.p[p].deck.length >= 2,
     res: function* (g, c, p) { draw(g, p, 2); } }] },
   'Supernatural Regeneration': { effs: [psyCount,
     { type: 'act', cond: g => g.phase === 'end' && psyThisTurn(g) > 0,

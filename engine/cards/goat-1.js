@@ -54,7 +54,10 @@ E.addScripts({
     { type: 'trig', label: 'Attack again', on: (g, ev, c) => killedByBattle(ev, c) && !!g.battle && g.battle.a === c,
       cond: (g, c) => c.flags.envoyUsed !== g.turnNo && onField(c),
       after: (g, c) => { c.flags.envoyUsed = g.turnNo; },
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.extraAttack = g.turnNo; log(g, `${name(c)} can make a second attack in a row.`); } } }] },
+      // in a row: no other monster attacks before it (ruling; pool wave 2, edison-m04)
+      res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; c.flags.extraAttack = g.turnNo; const tok = {}, n = c.attacks; c.flags.inRow = tok;
+        addRule(g, (g2, a) => a.type === 'attack' && a.c !== c && a.c.ctrl === c.ctrl && c.flags.inRow === tok && c.attacks === n && onField(c) && faceUp(c) && c.pos === 'atk' && g2.phase === 'battle', { end: g.turnNo });
+        log(g, `${name(c)} can make a second attack in a row.`); } }] },
   // Kept: Netrep "may be discarded to search for 0" (full-17.js needs one in the Deck): a LIGHT in the GY for the Chaos monsters.
   'Thunder Dragon': { effs: [{ type: 'ign', loc: 'hand', label: 'Discard: add 2 Thunder Dragon',
     cond: (g, c, p) => !forbid(g, { type: 'search', p }),

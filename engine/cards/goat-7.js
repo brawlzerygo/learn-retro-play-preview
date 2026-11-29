@@ -29,10 +29,10 @@ E.addScripts({
   // for good on negation (dropOwnWhenNegated), and the DEF half reads it.
   // tributes returns [0], not 0: the engine skips a bare 0 as no alternative.
   'Fusilier Dragon, the Dual-Mode Beast': {
-    self: { tributes: () => [0], def: (g, c) => c.flags.fusHalf && c.flags.ownBaseAtk ? -1000 : 0 },
+    self: { tributes: () => [0] },   // halved original ATK and DEF (flags.baseAtk / baseDef: Gaiodiaz reads 1000)
     effs: [{ type: 'trig', faceDownOk: true, on: (g, ev, c) => {
       if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'normal') || (ev.type === 'set' && ev.c === c)) && !(c.tributes || []).length) {
-        c.flags.baseAtk = 1400; c.flags.ownBaseAtk = true; c.flags.fusHalf = true; }
+        c.flags.baseAtk = 1400; c.flags.baseDef = 1000; c.flags.ownBaseAtk = true; c.flags.fusHalf = true; }
       return false; }, res: function* () {} }] },
 
   // 2005 (Goat archive, Netrep, judge list): Last Will is activated before the monster goes; it summons nothing on resolution and creates

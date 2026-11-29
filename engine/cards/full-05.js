@@ -141,14 +141,15 @@ E.addScripts({
   // "When this card is Normal Summoned, select and Special Summon 1 Level 3 Tuner monster from your GY. Its effects are negated."
   'Dark Bug': { effs: [{ type: 'trig', mand: true, tags: { ss: 1 }, label: 'Summon a Level 3 Tuner from the GY',
     on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),
-    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && D(x).tu && lv(x) === 3),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 3 Tuner?', g.p[p].gy.filter(x => isMon(x) && D(x).tu && lv(x) === 3), 1, 1, 'good'); },
+    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && E.lib.isTunerNow(x.g, x) && lv(x) === 3),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 3 Tuner?', g.p[p].gy.filter(x => isMon(x) && E.lib.isTunerNow(x.g, x) && lv(x) === 3), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk', { negate: true })) log(g, `${name(t)}'s effects are negated.`); } }] },
   'Dark Cat with White Tail': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Return 3 monsters to the hand',
     on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    cond: (g, c, p) => monsOf(g, opp(p)).length >= 2 && monsOf(g, p).some(x => x !== c),
-    target: function* (g, c, p, L2) { const a = yield* tgt(g, p, L2, 'Return which 2 of their monsters?', monsOf(g, opp(p)), 2, 2, 'bad');
-      const b = yield* tgt(g, p, L2, 'Return which of your monsters?', monsOf(g, p).filter(x => x !== c), 1, 1, 'cost'); L2.t = [...a, ...b]; },
+    // the Cat itself may be your 1 monster unless it was attacked and destroyed (ruling 4; pool wave 2, edison-m09, goat-m03)
+    cond: (g, c, p) => monsOf(g, opp(p)).filter(x => !x.flags.battleDoomed).length >= 2 && monsOf(g, p).some(x => !x.flags.battleDoomed),
+    target: function* (g, c, p, L2) { const a = yield* tgt(g, p, L2, 'Return which 2 of their monsters?', monsOf(g, opp(p)).filter(x => !x.flags.battleDoomed), 2, 2, 'bad');
+      const b = yield* tgt(g, p, L2, 'Return which of your monsters?', monsOf(g, p).filter(x => !x.flags.battleDoomed), 1, 1, 'cost'); L2.t = [...a, ...b]; },
     res: function* (g, c, p, L2) { const xs = live(L2).filter(x => x.zone === 'm'); for (const x of xs) move(g, x, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(', ')} returned to the hand.`); } }] },
   'Dark Catapulter': { effs: [
     { type: 'trig', mand: true, label: 'Place a counter',
@@ -158,21 +159,23 @@ E.addScripts({
       cond: (g, c, p) => { const n = ctr(c, 'catapult'); return n > 0 && g.p[p].gy.length >= n && stOnField(g).length >= n; },
       cost: function* (g, c, p, L2) { const n = ctr(c, 'catapult'); L2.data.n = n; const xs = yield* pick(g, p, `Banish ${n} card${n > 1 ? 's' : ''} from your GY`, g.p[p].gy, n, n, 'cost'); for (const x of xs) move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${xs.map(name).join(', ')}.`); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Destroy ${L2.data.n} Spell/Trap card(s)`, stOnField(g), L2.data.n, L2.data.n, 'bad'); },
-      res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); if (onField(c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } } }] },
+      res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); if (onField(c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } } },
+    // its counters are removed while its effects are negated (Skill Drain, ruling 7; pool wave 2, edison-m09)
+    { type: 'trig', rule: true, res: function* () {}, on: (g, ev, c) => { if (ctr(c, 'catapult') > 0 && negd(g, c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } return false; } }] },
   'Dark Crusader': { effs: [{ type: 'ign', label: 'Send a DARK: +400 ATK',
     cond: (g, c, p) => g.p[p].hand.some(darkMon),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send a DARK monster from your hand to the GY', g.p[p].hand.filter(darkMon), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${name(x)} to the GY.`); } },
     res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 400, own: true }); log(g, `${name(c)} gained 400 ATK.`); } } }] },
   'Dark Driceratops': { self: { piercing: true } },
-  'Dark Effigy': { self: { tribWorth: (g, t, c) => D(c).k === 'normal' && E.lib.isAttr(c, 'DARK') ? 2 : 1 }, effs: [] },
+  'Dark Effigy': { self: { tribWorth: (g, t, c) => E.lib.isNormalMon(c) && E.lib.isAttr(c, 'DARK') ? 2 : 1 }, effs: [] },
   'Dark Elf': { self: { attackCost: () => 1000 } },
   'Dark Eradicator Warlock': {
     proc: { label: 'Special Summon (Tribute Dark Magician)', cond: (g, c, p) => c.zone === 'hand' && E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Dark Magician')),
       cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Tribute which Dark Magician?', E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Dark Magician')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Dark Magician.`); } } },
     effs: [lockEff,
-      // after a Normal Spell resolves it leaves the field for the GY by rule (a negated and destroyed one leaves by effect)
+      // each Normal Spell whose activation resolves (Swords of Revealing Light, one destroyed first: pool wave 2, edison-m10)
       { type: 'trig', mand: true, label: '1000 damage',
-        on: (g, ev, c) => ev.type === 'move' && ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule' && isNormalSpell(ev.c),
+        on: (g, ev, c) => E.lib.spellCtrEv(g, ev, c) >= 0 && isNormalSpell(ev.sc),
         burn: true, res: function* (g, c, p) { damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
   'Dark General Freed': {
     // The normal draw is skipped when a Level 4 DARK is in the Deck; the choice to draw or search is offered at the
@@ -194,7 +197,7 @@ E.addScripts({
   'Dark Hunter': {
     self: { atk: (g, c) => { const n = g.p[c.ctrl].gy.filter(darkMon).length; return n <= 1 ? -400 : n <= 4 ? 400 : 0; } },
     effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Send it: destroy face-down monsters',
-      cond: (g, c, p) => g.p[p].gy.filter(darkMon).length >= 5 && monsOf(g, opp(p)).some(x => x.pos === 'set'),
+      cond: (g, c, p) => !negd(g, c) && g.p[p].gy.filter(darkMon).length >= 5 && monsOf(g, opp(p)).some(x => x.pos === 'set'),   // Skill Drain negates all of it (ruling 2)
       cost: function* (g, c) { move(g, c, 'gy', { reason: 'cost' }); log(g, 'Dark Hunter was sent to the GY.'); },
       res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)).filter(x => x.pos === 'set'), { by: p, src: c }); } }] },
   'Dark Jeroid': { effs: [{ type: 'trig', mand: true, label: 'A monster loses 800 ATK',
@@ -332,9 +335,10 @@ E.addScripts({
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Insect'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Insect gains 2 Levels?', monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Insect'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { L.lvAdd(g, t, 2, true); log(g, `${name(t)} is now Level ${lv(t)}.`); } } }] },
+  // "once per turn" by name: a second copy can't use it (pool wave 2, edison-m10)
   'Dark Strike Fighter': { effs: [{ type: 'ign', opt: true, label: 'Tribute a monster: Level x 200 damage',
-    tribPool: true, cond: (g, c, p) => g.phase === 'main1' && E.lib.tribPool(g, p).length > 0,
-    cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which monster?', E.lib.tribPool(g, p), 1, 1, 'cost'); if (!x) return; L2.data.n = lv(x); const nm = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); },
+    tribPool: true, cond: (g, c, p) => g.phase === 'main1' && (g.dsfTurn || [])[p] !== g.turnNo && E.lib.tribPool(g, p).length > 0,
+    cost: function* (g, c, p, L2) { (g.dsfTurn || (g.dsfTurn = []))[p] = g.turnNo; const [x] = yield* pick(g, p, 'Tribute which monster?', E.lib.tribPool(g, p), 1, 1, 'cost'); if (!x) return; L2.data.n = lv(x); const nm = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); },
     burn: true, res: function* (g, c, p, L2) { if (L2.data.n) damage(g, opp(p), L2.data.n * 200, { src: c, srcP: p }); } }] },
   'Dark Tinker': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Look at the top card',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy' && ev.prevCtrl === c.owner,
@@ -343,25 +347,30 @@ E.addScripts({
       const k = yield* choose(g, p, `The top card is ${D(top).n}. Where does it go?`, ['Top of the Deck', 'Bottom of the Deck']);
       if (k === 1) { d.pop(); d.unshift(top); log(g, `${PN(g, p)} put the top card on the bottom of the Deck.`); } else log(g, `${PN(g, p)} left the top card on top.`); } }] },
   'Dark Verger': { effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon from the GY',
-    on: (g, ev, c) => ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how) && ev.p === c.owner && ev.cs.some(x => race(x) === 'Plant' && D(x).tu),
+    on: (g, ev, c) => ev.type === 'summon' && ['normal', 'tribute'].includes(ev.how) && ev.p === c.owner && ev.cs.some(x => race(x) === 'Plant' && E.lib.isTunerNow(x.g, x)),
     cond: (g, c, p) => freeM(g, p) >= 0,
     res: function* (g, c, p) { if (c.zone === 'gy') ss(g, p, c, 'atk'); } }] },
   'Dark Voltanis': { effs: [{ type: 'trig', loc: 'hand', tags: { ss: 1, destroy: 1 }, label: 'Tribute a DARK: Special Summon',
     on: (g, ev, c) => ev.type === 'move' && ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule' && isTrap(ev.c) && D(ev.c).sub === 'Counter' && ev.prevCtrl === c.owner,
     tribPool: true, cond: (g, c, p) => c.zone === 'hand' && E.lib.tribPool(g, p, { known: true }).some(darkMon),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute a DARK monster', E.lib.tribPool(g, p, { known: true }).filter(darkMon), 1, 1, 'cost'); if (x) { const nm = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); } },
-    res: function* (g, c, p) { if (c.zone !== 'hand' || !ss(g, p, c)) return; const cs = allField(g); if (!cs.length) return;
-      const [x] = yield* pick(g, p, 'Destroy 1 card on the field', cs, 1, 1, 'bad'); if (x) destroy(g, [x], { by: p, src: c }); } }] },
+    res: function* (g, c, p) { if (c.zone !== 'hand') return; c.flags.voltSS = true; if (!ss(g, p, c)) delete c.flags.voltSS; } },
+    // "If Summoned this way, destroy 1 card": its own targeting trigger after the summon (EDOPro; pool wave 2, edison-m10)
+    { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy 1 card', on: (g, ev, c) => { if (!(evSummoned(ev, c) && c.flags.voltSS)) return false; delete c.flags.voltSS; return true; },
+      cond: g => allField(g).length > 0,
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy 1 card on the field', allField(g), 1, 1, 'bad'); },
+      res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } }] },
   'Dark Zebra': { effs: [{ type: 'trig', mand: true, label: 'Change to Defense Position',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.pos === 'atk' && monsOf(g, c.ctrl).length === 1,
     res: function* (g, c) { if (!onField(c) || c.pos !== 'atk' || monsOf(g, c.ctrl).length !== 1) return; c.pos = 'def'; c.posChanged = true; g.seq++; log(g, `${name(c)} changed to Defense Position.`); } }] },
   'Dark-Eyes Illusionist': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'A monster can’t attack',
     on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    cond: g => fieldMons(g).length > 0,
+    cond: (g, c) => fieldMons(g).length > 0 && !c.flags.battleDoomed,   // not when attacked face-down and destroyed (ruling 2)
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster can’t attack?', fieldMons(g), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !onField(c) || !faceUp(c)) return;
       const tok = g.seq + ':' + c.u; c.flags.eye = tok; t.flags.eyeT = tok; log(g, `${shown(g, t)} can’t attack while Dark-Eyes Illusionist is face-up.`);
-      addRule(g, (g2, a) => a.type === 'attack' && a.c === t && t.flags.eyeT === tok && onField(c) && faceUp(c) && c.flags.eye === tok); } }] },
+      // negated later (Royal Command, Skill Drain), the lock stops (ruling 3)
+      addRule(g, (g2, a) => a.type === 'attack' && a.c === t && t.flags.eyeT === tok && onField(c) && faceUp(c) && c.flags.eye === tok && !negd(g2, c)); } }] },
 
   /* ----- Spells ----- */
   // A Field Spell. PARTIAL: the 1000 ATK lasts through the whole Damage Step, not only damage calculation.
@@ -389,8 +398,8 @@ E.addScripts({
   'Dark Eruption': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.some(x => darkMon(x) && baseAtk(x) <= 1500),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which DARK monster to your hand?', g.p[p].gy.filter(x => darkMon(x) && baseAtk(x) <= 1500), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } }] },
-  'Dark Factory of Mass Production': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(x => D(x).k === 'normal').length >= 2,
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which 2 Normal Monsters to your hand?', g.p[p].gy.filter(x => D(x).k === 'normal'), 2, 2, 'good'); },
+  'Dark Factory of Mass Production': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(x => E.lib.isNormalMon(x)).length >= 2,
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which 2 Normal Monsters to your hand?', g.p[p].gy.filter(x => E.lib.isNormalMon(x)), 2, 2, 'good'); },
     res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.map(name).join(', ')} to the hand.`); } }] },
   // PARTIAL: the Fusion Monster can't be targeted by either player this turn (tgt() has no "only the opponent's effects").
   'Dark Fusion': { effs: [
@@ -401,8 +410,8 @@ E.addScripts({
   'Dark Hole': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => E.lib.someDestroyable(g, fieldMons(g)),
     res: function* (g, c, p) { destroy(g, fieldMons(g), { by: p, src: c }); } }] },
   'Dark Magic Attack': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Dark Magician')) && stOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Dark Magician')) && stOnField(g).some(x => x.ctrl === opp(p)),   // Trap Monsters too
+    res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   // ENGINE: Flip Summons can't be forbidden, so they aren't blocked after it.
   'Dark Magic Curtain': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => !g.summoned[p] && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Dark Magician')),
@@ -464,7 +473,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { L2.data.T = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { const T = L2.data.T; T.negBy = p; negate(g, T, true); } }] },
   'Dark Mirror Force': { effs: [{ type: 'act',
-    cond: (g, c, p) => (!!(g.aw && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }) && monsOf(g, opp(p)).some(x => x.pos !== 'atk'),
+    cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p) && monsOf(g, opp(p)).some(x => x.pos !== 'atk'),
     res: function* (g, c, p) { const xs = monsOf(g, opp(p)).filter(x => x.pos !== 'atk'); for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(', ')} ${xs.length > 1 ? 'were' : 'was'} banished.`); } }] },
   // The five face-up when it resolves may attack directly this turn, for 400 battle damage each when they do.
   'Dark Scorpion Combination': {

@@ -129,7 +129,7 @@ E.addScripts({
     proc: contactProc([x => name(x) === 'Gladiator Beast Spartacus', gbMon], 'Special Summon (shuffle Spartacus + 1 Gladiator Beast)', true),
     effs: [battledHook, tagOut('Gladiator Beast Gaiodiaz', 2, 'Gladiator Beast Spartacus'),
       { type: 'trig', mand: true, label: 'Damage equal to its DEF', on: (g, ev, c) => battleKill(ev, c),
-        burn: true, res: function* (g, c, p, L2) { damage(g, opp(p), num(D(L2.ev.c).def), { src: c, srcP: p }); } }] },
+        burn: true, res: function* (g, c, p, L2) { damage(g, opp(p), E.lib.leftOrig(g, L2.ev.c, 'def'), { src: c, srcP: p }); } }] },
   'Gladiator Beast Octavius': { effs: [battledHook,
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy a Set Spell/Trap', on: (g, ev, c) => byGB(ev, c),
       cond: g => stOnField(g).some(x => x.pos === 'set'),
@@ -138,7 +138,9 @@ E.addScripts({
     { type: 'trig', mand: true, label: 'Shuffle it or discard 1 card', on: (g, ev, c) => endBP(g, ev, c) && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return;
         const i = g.p[p].hand.length ? yield* choose(g, p, 'Gladiator Beast Octavius: shuffle it into the Deck or discard 1 card?', ['Shuffle Octavius into the Deck', 'Discard 1 card']) : 0;
-        if (i === 1) yield* discard1(g, p); else { move(g, c, 'deck', { reason: 'effect' }); log(g, `${PN(g, p)} shuffled Gladiator Beast Octavius into the Deck.`); } } }] },
+        // this discard is part of the effect, not a cost (Dark World cards count it; pool wave 2, edison-m19)
+        if (i === 1) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${nm(x)}.`); } }
+        else { move(g, c, 'deck', { reason: 'effect' }); log(g, `${PN(g, p)} shuffled Gladiator Beast Octavius into the Deck.`); } } }] },
   // Resolves even with 1 or no free zone: the monsters that don't fit are destroyed (rulings).
   'Gladiator Beast Secutor': { effs: [battledHook,
     { type: 'trig', mand: true, ownChain: true, tags: { ss: 1 }, label: 'Special Summon 2 Gladiator Beasts', on: (g, ev, c) => endBP(g, ev, c) && c.flags.gb,
@@ -241,7 +243,7 @@ E.addScripts({
       const x = h[Math.floor(g.rnd() * h.length)]; log(g, `${PN(g, opp(p))} picked ${nm(x)} at random.`);
       if (canBeSSFromHand(x) && freeM(g, p) >= 0 && !forbid(g, { type: 'ss', c: x, p, how: 'special' })) { ss(g, p, x, yield* posPick(g, p, x)); return; }
       move(g, x, 'gy', { reason: 'effect' }); log(g, `${nm(x)} was sent to the GY.`); } }] },
-  'A Major Upset': { effs: [{ type: 'act', tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x.pos === 'atk' && lv(x) <= 2),
+  'A Major Upset': { effs: [{ type: 'act', tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x.pos === 'atk' && lv(x) <= 2) && fieldMons(g).some(x => faceUp(x) && lv(x) >= 7 && wasSS(x)),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute an Attack Position Level 2 or lower monster', E.lib.tribPool(g, p, { known: true }).filter(x => x.pos === 'atk' && lv(x) <= 2), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${nm(x)}.`); },
     res: function* (g, c, p) { const xs = fieldMons(g).filter(x => faceUp(x) && lv(x) >= 7 && wasSS(x)); for (const x of xs) move(g, x, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(nm).join(', ')} returned to the hand.`); } }] },
   'A Man with Wdjat': { effs: [{ type: 'trig', mand: true, label: 'Look at a Set card',
@@ -254,9 +256,11 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which of their monsters?', oppFaceUp(g, p).filter(t => g.p[p].hand.some(x => canBeSSFromHand(x) && lv(x) === lv(t))), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || freeM(g, p) < 0) return; const cs = g.p[p].hand.filter(x => canBeSSFromHand(x) && lv(x) === lv(t)); if (!cs.length) return; const [x] = yield* pick(g, p, `Special Summon a Level ${lv(t)} monster from your hand`, cs, 1, 1, 'good'); if (x) ss(g, p, x, yield* posPick(g, p, x)); } }] },
   // The 2010 card text: "Return ..., and if you do, destroy ...", so the return is part of the effect, not a cost.
-  'A Wingbeat of Giant Dragon': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Dragon' && lv(x) >= 5),
-    res: function* (g, c, p) { const cs = monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Dragon' && lv(x) >= 5); if (!cs.length) return;
-      const [x] = yield* pick(g, p, 'Return which Dragon to the hand?', cs, 1, 1, 'cost'); if (!x) return; move(g, x, 'hand', { reason: 'effect', by: p }); log(g, `${nm(x)} returned to the ${L.isExtraD(D(x)) ? 'Extra Deck' : 'hand'}.`);
+  'A Wingbeat of Giant Dragon': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Dragon' && lv(x) >= 5 && E.lib.canTarget(g, x, { c, p })),
+    // it targets the Dragon; flipped face-down, gone or no longer a Dragon, the effect disappears (rulings, both formats; pool wave 2)
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Dragon to the hand?', monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Dragon' && lv(x) >= 5), 1, 1, 'cost'); },
+    res: function* (g, c, p, L2) { const x = live(L2)[0]; if (!x || !faceUp(x) || race(x) !== 'Dragon' || lv(x) < 5) return;
+      if (!move(g, x, 'hand', { reason: 'effect', by: p })) return; log(g, `${nm(x)} returned to the ${L.isExtraD(D(x)) ? 'Extra Deck' : 'hand'}.`);
       destroy(g, stOnField(g).filter(y => y !== c), { by: p, src: c }); } }] },
   'A-Team: Trap Disposal Unit': { effs: [{ type: 'quick', ds: true, label: 'Tribute: negate the Trap',
     cond: (g, c, p, x) => x.top && x.top.cardAct && isTrap(x.top.c) && x.top.p !== p && !x.top.negated,
@@ -277,14 +281,15 @@ E.addScripts({
     cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster loses 500 ATK?', oppFaceUp(g, p), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: -500, end: true }); log(g, `${name(t)} lost 500 ATK until the end of the turn.`); } } }] },
-  // PARTIAL: the engine keeps hand cards in their owner's hand, so the monster taken changes owner.
-  'Amazoness Chain Master': { effs: [{ type: 'trig', loc: 'gy', label: 'Pay 1500: take a monster from their hand',
+  // the engine keeps hand cards with their owner, so the taken card is marked: it goes back to its own owner once it leaves (move()).
+  // PARTIAL: Remove Brainwashing on the field doesn't hand it back.
+  'Amazoness Chain Master':{ effs: [{ type: 'trig', loc: 'gy', label: 'Pay 1500: take a monster from their hand',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
     cond: (g, c, p) => E.lib.canPay(g, p, 1500) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1500); },
     res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.map(nm).join(', ')}.`);
       const ms = h.filter(isMon); if (!ms.length) return; const [x] = yield* pick(g, p, 'Add which monster to your hand?', ms, 1, 1, 'bad'); if (!x) return;
-      h.splice(h.indexOf(x), 1); x.owner = p; x.ctrl = p; g.p[p].hand.push(x); g.seq++; log(g, `${PN(g, p)} added ${nm(x)} to the hand.`); } }] },
+      h.splice(h.indexOf(x), 1); if (x.trueOwner == null) x.trueOwner = x.owner; x.owner = p; x.ctrl = p; if (x.trueOwner === p) delete x.trueOwner; g.p[p].hand.push(x); g.seq++; log(g, `${PN(g, p)} added ${nm(x)} to the hand.`); } }] },
   'Amazoness Fighter': { self: { noBattleDamage: true }, effs: [] },
   'Amazoness Paladin': { self: { atk: (g, c) => 100 * monsOf(g, c.ctrl).filter(x => faceUp(x) && isAmz(x)).length }, effs: [] },
   'Amazoness Spellcaster': { effs: [
@@ -384,8 +389,8 @@ E.addScripts({
   'Ancient Leaf': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].lp >= 9000 && g.p[p].deck.length >= 2,
     cost: function* (g, c, p) { pay(g, p, 2000); },
     res: function* (g, c, p) { draw(g, p, 2); } }] },
-  'Ancient Rules': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => D(x).k === 'normal' && lv(x) >= 5),
-    res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => D(x).k === 'normal' && lv(x) >= 5); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon which Normal Monster?', cs, 1, 1, 'good'); if (x) ss(g, p, x, yield* posPick(g, p, x)); } }] },
+  'Ancient Rules': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => E.lib.isNormalMon(x) && lv(x) >= 5),
+    res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => E.lib.isNormalMon(x) && lv(x) >= 5); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon which Normal Monster?', cs, 1, 1, 'good'); if (x) ss(g, p, x, yield* posPick(g, p, x)); } }] },
   'Ancient Telescope': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].deck.length > 0,
     res: function* (g, c, p) { const d = g.p[opp(p)].deck; const top = d.slice(-5).reverse(); log(g, `${PN(g, p)} saw the top of ${PN(g, opp(p))}'s Deck: ${top.map(nm).join(', ')}.`); } }] },
   'Anti Raigeki': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p, x) => spellTrapAct(x.top) && x.top.p !== p && !x.top.negated && nm(x.top.c) === 'Raigeki',

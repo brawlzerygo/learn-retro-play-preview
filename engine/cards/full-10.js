@@ -133,12 +133,12 @@ E.addScripts({
     effs: [{ type: 'trig', when: true, tags: { destroy: 1 }, label: 'Banish FIRE monsters: destroy Spells/Traps',
       on: (g, ev, c) => evSummoned(ev, c, ['tribute']),
       cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'FIRE')) && stOnField(g).length > 0,
-      res: function* (g, c, p) {
-        const fires = g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'FIRE')); const sts = stOnField(g); if (!fires.length || !sts.length) return;
-        const xs = yield* pick(g, p, 'Banish up to 5 FIRE monsters from your GY', fires, 1, Math.min(5, fires.length, sts.length), 'cost');
-        for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${PN(g, p)} banished ${xs.map(x => D(x).n).join(', ')}.`);
-        const left = stOnField(g); if (!left.length) return;
-        const ds = yield* pick(g, p, `Destroy ${Math.min(xs.length, left.length)} Spell/Trap Card(s)`, left, Math.min(xs.length, left.length), Math.min(xs.length, left.length), 'bad');
+      // the banish is the cost, paid at activation (EDOPro; site and archive silent)
+      cost: function* (g, c, p, L2) { const fires = g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'FIRE'));
+        const xs = yield* pick(g, p, 'Banish up to 5 FIRE monsters from your GY', fires, 1, Math.min(5, fires.length, stOnField(g).length), 'cost');
+        for (const x of xs) move(g, x, 'ban', { reason: 'cost', by: p }); L2.data.n = xs.length; log(g, `${PN(g, p)} banished ${xs.map(x => D(x).n).join(', ')}.`); },
+      res: function* (g, c, p, L2) { const left = stOnField(g), n = Math.min(L2.data.n || 0, left.length); if (!n) return;
+        const ds = yield* pick(g, p, `Destroy ${n} Spell/Trap Card(s)`, left, n, n, 'bad');
         destroy(g, ds, { by: p, src: c }); } }] },
   // The Normal Summon is offered as its own summon rule (Tribute Summon, discarding the rest of the hand as the cost).
   // PARTIAL: it is logged as a Special Summon of type "tribute", it can't be Set this way, and the summon counts as the
@@ -163,9 +163,9 @@ E.addScripts({
   'Inferno Fire Blast': { effs: [{ type: 'act',
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isRedEyes(x)) && !monsOf(g, p).some(x => isRedEyes(x) && (x.attacks || x.declared)),
     target: function* (g, c, p, L2) { const [t] = yield* tgt(g, p, L2, 'Target which Red-Eyes B. Dragon?', monsOf(g, p).filter(x => faceUp(x) && isRedEyes(x)), 1, 1, 'good'); L2.data.n = t ? baseAtk(t) : 0; },
-    burn: true, res: function* (g, c, p, L2) {
-      addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && isRedEyes(a.c), { end: g.turnNo }); log(g, 'Red-Eyes B. Dragon can’t attack this turn.');
-      if (L2.data.n) damage(g, opp(p), L2.data.n, { src: c, srcP: p }); } }] },
+    // the attack lock belongs to the activation: Imperial Order (effect negated) keeps it, Magic Jammer lifts it (ruling 5)
+    after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p && isRedEyes(a.c), { end: g.turnNo }); log(g, 'Red-Eyes B. Dragon can’t attack this turn.'); },
+    burn: true, res: function* (g, c, p, L2) { if (L2.data.n) damage(g, opp(p), L2.data.n, { src: c, srcP: p }); } }] },
   'Inferno Hammer': { effs: [{ type: 'trig', when: true, label: 'Turn a monster face-down',
     on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
     cond: (g, c, p) => oppFaceUp(g, p).length > 0,
@@ -196,7 +196,9 @@ E.addScripts({
     cost: function* (g, c, p, L2) { const [m] = yield* pick(g, p, 'Tribute 1 monster', E.lib.tribPool(g, p, { known: true }).filter(m => g.p[p].deck.some(x => isMon(x) && race(x) === 'Insect' && lv(x) === lv(m) + 1)), 1, 1, 'cost');
       if (m) { L2.data.lv = lv(m); const nm = m.pos === 'set' ? 'a face-down monster' : name(m); move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${nm}.`); } },
     res: function* (g, c, p, L2) { const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Insect' && lv(x) === L2.data.lv + 1); if (!cs.length || freeM(g, p) < 0) { shuffleDeck(g, p); return; }
-      const [x] = yield* pick(g, p, `Special Summon a Level ${L2.data.lv + 1} Insect from your Deck`, cs, 1, 1, 'good'); if (x) ss(g, p, x, yield* pos2(g, p, x)); shuffleDeck(g, p); } }] },
+      const [x] = yield* pick(g, p, `Special Summon a Level ${L2.data.lv + 1} Insect from your Deck`, cs, 1, 1, 'good');
+      // Goat archive errata: face-up Attack or face-down Defense; Edison: face-up (EDOPro)
+      if (x) ss(g, p, x, E.format() !== 'goat' ? yield* pos2(g, p, x) : (yield* choose(g, p, `${name(x)}: which position?`, ['Attack Position', 'Face-down Defense Position'])) ? 'set' : 'atk'); shuffleDeck(g, p); } }] },
   'Insect Neglect': { effs: [{ type: 'act', res: noop },
     { type: 'trig', loc: 'st', when: true, label: 'Banish an Insect: negate the attack',
       on: (g, ev, c) => ev.type === 'attack' && ev.a.ctrl !== c.ctrl,
@@ -209,15 +211,17 @@ E.addScripts({
     { type: 'trig', res: noop, on: (g, ev, c) => { for (const m of monsOf(g, opp(c.ctrl))) if (m.pos === 'def' && race(m) === 'Insect') { m.pos = 'atk'; g.seq++; log(g, `${name(m)} was changed to Attack Position.`); } return false; } },
     { type: 'trig', mand: true, label: 'Gain 500 ATK', on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.snap && ev.snap.race === 'Insect',
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, own: true }); log(g, `${name(c)} gained 500 ATK.`); } } }] },
-  // Port of classic-3.js. One token in the End Phase if it destroyed an opponent's monster by battle this turn.
+  // Port of classic-3.js. In the End Phase, Tokens for the opponent's monsters it destroyed by battle this turn.
   'Insect Queen': {
     self: { ...tributeToAttack.self, atk: g => 200 * fieldMons(g).filter(x => faceUp(x) && race(x) === 'Insect').length },
     effs: [tributeToAttack.eff,
       { type: 'trig', mand: true, opt: true, tags: { ss: 1 }, label: 'Summon an Insect Monster Token',
-        on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.prevCtrl !== c.ctrl) c.flags.queenKill = g.turnNo;
-          return ev.type === 'phase' && ev.ph === 'end' && c.flags.queenKill === g.turnNo; },
+        on: (g, ev, c) => {
+          // one Token for each monster it destroyed that turn (site/archive ruling, over "Once per turn" alone)
+          if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.prevCtrl !== c.ctrl) { const k = `${ev.c.u}:${ev.c.moved}`; const q = c.flags.queenKill && c.flags.queenKill.t === g.turnNo ? c.flags.queenKill : (c.flags.queenKill = { t: g.turnNo, ks: [] }); if (!q.ks.includes(k)) q.ks.push(k); }
+          return ev.type === 'phase' && ev.ph === 'end' && !!c.flags.queenKill && c.flags.queenKill.t === g.turnNo; },
         cond: (g, c, p) => freeM(g, p) >= 0,
-        res: function* (g, c, p) { if (onField(c)) tokens(g, p, { n: 'Insect Monster Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, 1, 'atk'); } }] },
+        res: function* (g, c, p) { const n = onField(c) && c.flags.queenKill ? Math.min(c.flags.queenKill.ks.length, g.p[p].m.filter(z => !z).length) : 0; if (n > 0) tokens(g, p, { n: 'Insect Monster Token', a: 'EARTH', r: 'Insect', lv: 1, atk: 100, def: 100 }, n, 'atk'); } }] },
   'Insect Soldiers of the Sky': { self: { atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t && faceUp(g.battle.t) && E.lib.isAttr(g.battle.t, 'WIND') ? 1000 : 0 } },
 
   /* ----- Iron ----- */
@@ -360,9 +364,10 @@ E.addScripts({
       tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && named(x, 'Moja')) && !fieldMons(g).some(x => faceUp(x) && named(x, 'King of the Beasts')),
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 face-up Moja', E.lib.tribPool(g, p, { known: true }).filter(x => faceUp(x) && named(x, 'Moja')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Moja.`); } },
       res: function* (g, c, p) { if (c.zone === 'gy' && freeM(g, p) >= 0 && !fieldMons(g).some(x => faceUp(x) && named(x, 'King of the Beasts'))) ss(g, p, c, 'atk'); } }] },
-  // PARTIAL: the count is added to its ATK (its printed ATK is ?), so Megamorph style "original ATK" effects don't see it.
+  // its effect sets its original ATK (Megamorph doubles or halves it, ruling 1); negated, the printed "?" counts (pool wave 2, goat-m08)
   'King of the Skull Servants': {
-    self: { atk: (g, c) => 1000 * g.p[c.ctrl].gy.filter(x => named(x, 'King of the Skull Servants') || named(x, 'Skull Servant')).length },
+    self: { origAtk: c => { const g = c.g; if (!g || g._f10koss) return null; g._f10koss = true;
+      try { return negd(g, c) ? null : 1000 * g.p[c.ctrl].gy.filter(x => named(x, 'King of the Skull Servants') || named(x, 'Skull Servant')).length; } finally { g._f10koss = false; } } },
     effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Banish a Skull Servant: Special Summon this card',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
       cond: (g, c, p) => g.p[p].gy.some(x => x !== c && (named(x, 'King of the Skull Servants') || named(x, 'Skull Servant'))),
@@ -370,7 +375,7 @@ E.addScripts({
       res: function* (g, c, p) { if (c.zone === 'gy' && freeM(g, p) >= 0) ss(g, p, c, 'atk'); } }] },
   // ① (a substitute for any 1 listed Fusion Material) is the engine's Fusion material check (assignMats).
   'King of the Swamp': { effs: [{ type: 'ign', loc: 'hand', label: 'Discard: add Polymerization',
-    cond: (g, c, p) => g.p[p].deck.some(x => named(x, 'Polymerization')),
+    // usable with no Polymerization left in the Deck (ruling 2; pool wave 2, goat-m08)
     discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded King of the Swamp.`); },
     res: function* (g, c, p) { yield* search(g, p, x => named(x, 'Polymerization'), 'Add Polymerization from your Deck to your hand'); } }] },
   'King Pyron': { effs: [{ type: 'ign', opt: true, gemini: true, label: '1000 damage', burn: true, res: function* (g, c, p) { damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
@@ -434,10 +439,17 @@ E.addScripts({
           over(g, -1, 'Last Turn: no monster is alone on the field, so the duel is a draw');
         }
         return false; } }] },
-  // Port of goat-7.js. PARTIAL: the Special Summon happens when it resolves, not at a later moment of your choice.
+  // Rulings 1 to 4, 7: activated before or after a monster goes to your GY this turn, and the Summon is taken at any later moment of
+  // your turn (a Quick Effect from the GY; pool wave 2, edison-m25). Goat has its own script (goat-7.js).
   'Last Will': { effs: [
-    { type: 'trig', loc: 'any', on: (g, ev) => { if (ev.type === 'move' && ev.wasField && ev.to === 'gy' && ev.snap && ev.snap.mon && ev.prevCtrl === ev.c.owner) (g.lastWill || (g.lastWill = {}))[ev.c.owner] = g.turnNo; return false; }, res: noop },
-    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => g.lastWill && g.lastWill[p] === g.turnNo && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x) || L.lwToon(g, p, x)).some(lwFrom),
+    { type: 'trig', loc: 'any', on: (g, ev) => { if (ev.type === 'move' && ev.wasField && ev.to === 'gy' && ev.snap && ev.snap.mon && ev.prevCtrl === ev.c.owner) { (g.lastWill || (g.lastWill = {}))[ev.c.owner] = g.turnNo;
+      for (const s of Object.values(g.f10lw || {})) if (s.p === ev.c.owner && s.t === g.turnNo) s.hit = true; } return false; }, res: noop },
+    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => g.p[p].deck.some(lwFrom),
+      res: function* (g, c, p) { (g.f10lw || (g.f10lw = {}))[c.u] = { p, t: g.turnNo, hit: !!(g.lastWill && g.lastWill[p] === g.turnNo) };
+        log(g, `Last Will: ${PN(g, p)} may Special Summon a monster with 1500 or less ATK from the Deck later this turn, once a monster of theirs has gone to the GY.`); } },
+    { type: 'quick', loc: 'gy', ds: true, tags: { ss: 1 }, label: 'Last Will: Special Summon from the Deck',
+      cond: (g, c, p) => { const s = (g.f10lw || {})[c.u]; return !!s && s.p === p && s.t === g.turnNo && s.hit && g.tp === p && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x) || L.lwToon(g, p, x)).some(lwFrom); },
+      cost: function* (g, c) { delete g.f10lw[c.u]; },
       res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => lwFrom(x) && (!forbid(g, { type: 'ss', c: x, p, how: 'special' }) || L.lwToon(g, p, x)));
         if (g.resolvingL) g.resolvingL.ssProper = cs.filter(x => L.lwToon(g, p, x)).map(x => x.u);
         if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon a monster with 1500 or less ATK from your Deck', cs, 1, 1, 'good');
@@ -529,11 +541,13 @@ E.addScripts({
       if (!cs.length || freeM(g, p) < 0) { shuffleDeck(g, p); return; }
       const [x] = yield* pick(g, p, 'Special Summon which monster (ignoring its Summoning conditions)?', cs, 1, 1, 'good');
       if (x) { const fromDeck = x.zone === 'deck'; ss(g, p, x, 'atk'); if (fromDeck) shuffleDeck(g, p); } else shuffleDeck(g, p); } }] },
-  // PARTIAL: with no monsters on the field its Normal Summon is always as a Level 2 monster (no choice).
+  // "you can Normal Summon this card as a Level 2 monster": the player chooses (pool wave 2, edison-m25); no chain, Skill Drain doesn't stop it
   'Level Warrior': {
     proc: { label: 'Special Summon as a Level 4 monster', cond: (g, c, p) => monsOf(g, p).length === 0 && monsOf(g, opp(p)).length > 0,
       cost: function* (g, c) { c.flags.lv = 4; log(g, 'Level Warrior is Special Summoned as a Level 4 monster.'); } },
-    effs: [{ type: 'trig', res: noop, on: (g, ev, c) => { if (evSummoned(ev, c, ['normal']) && !fieldMons(g).some(x => x !== c)) { c.flags.lv = 2; log(g, 'Level Warrior was Normal Summoned as a Level 2 monster.'); } return false; } }] },
+    effs: [{ type: 'trig', mand: true, noChain: true, rule: true, label: 'Summon as Level 2?',
+      on: (g, ev, c) => evSummoned(ev, c, ['normal']) && !fieldMons(g).some(x => x !== c),
+      res: function* (g, c, p) { if (onField(c) && (yield* yn(g, p, 'Normal Summon Level Warrior as a Level 2 monster?'))) { c.flags.lv = 2; g.seq++; log(g, 'Level Warrior was Normal Summoned as a Level 2 monster.'); } } }] },
 });
 
 /* Goat-only cards in this batch */

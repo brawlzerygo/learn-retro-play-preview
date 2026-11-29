@@ -23,7 +23,7 @@ const resolving = (g, p, n) => stOf(g, p).some(x => faceUp(x) && named(x, n));
 // "Harpie Lady": the three numbered Harpie Ladies and Cyber Harpie Lady always, Harpie Queen on the field or in the GY.
 // ENGINE: name() can't be changed by a script, so cards in other files that ask for "Harpie Lady" don't see these.
 const HL = ['Harpie Lady', 'Harpie Lady 1', 'Harpie Lady 2', 'Harpie Lady 3', 'Cyber Harpie Lady'];
-const isHL = c => HL.includes(name(c)) || (named(c, 'Harpie Queen') && (onField(c) || c.zone === 'gy'));
+const isHL = c => HL.includes(name(c));   // Harpie Queen's name is the engine's
 const isHarpie = c => isMon(c) && /Harpie/.test(name(c));
 const isFlipMon = c => /Flip/.test(D(c).ab || '') || /^(?:①\s*)?FLIP:/m.test(D(c).tx || '');
 // Equip Spells
@@ -34,10 +34,10 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?')
 const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, def: (g, src, m) => src.equipTo === m.u ? d : 0 });
 const equipsOn = (g, m) => stOnField(g).filter(x => faceUp(x) && isSpell(x) && D(x).sub === 'Equip' && x.equipTo === m.u);
 // "Once per turn, you can flip this card into face-down Defense Position" (not the turn it was summoned or changed position)
-const flipDown = () => ({ type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && c.turnIn !== g.turnNo && !c.posChanged,
-  res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } });
+const flipDown = () => ({ type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
+  res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } });
 // A Trap that activates when something happens (classic-5.js trapTrig): the event is kept on the card.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -85,10 +85,13 @@ const lockInstall = { type: 'trig', loc: 'any', res: noop,
 const horusKill = { type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c) c.flags.horusKill = g.turnNo; return false; }, res: noop };
 const horusUp = next => ({ type: 'trig', tags: { ss: 1 }, label: `Send it: summon ${next}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.horusKill === g.turnNo,
-  cond: (g, c, p) => onField(c) && faceUp(c) && [...g.p[p].hand, ...g.p[p].deck].filter(x => E.lib.ssable(g, p, x)).some(x => named(x, `Horus the Black Flame Dragon ${next}`)),
+  // Goat LV4: it may be sent with no LV6 in hand or Deck; then the opponent checks the Deck (ruling 3; pool wave 2, goat-m08)
+  cond: (g, c, p) => onField(c) && faceUp(c) && ((next === 'LV6' && E.format() === 'goat') || [...g.p[p].hand, ...g.p[p].deck].filter(x => E.lib.ssable(g, p, x)).some(x => named(x, `Horus the Black Flame Dragon ${next}`))),
   cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${D(c).n} to the GY.`); },
   res: function* (g, c, p) {
-    const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, `Horus the Black Flame Dragon ${next}`)); if (!cs.length || freeM(g, p) < 0) return;
+    const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, `Horus the Black Flame Dragon ${next}`));
+    if (!cs.length) { log(g, `No Horus the Black Flame Dragon ${next}: ${PN(g, opp(p))} checks the Deck.`); yield* L.revealTo(g, opp(p), g.p[p].deck, `${PN(g, p)}'s Deck`); shuffleDeck(g, p); return; }
+    if (freeM(g, p) < 0) return;
     const [x] = yield* pick(g, p, `Special Summon Horus the Black Flame Dragon ${next}`, cs, 1, 1, 'good');
     if (x) { const fromDeck = x.zone === 'deck'; g.f09lv = x.u; try { ss(g, p, x); } finally { g.f09lv = null; } if (fromDeck) shuffleDeck(g, p); } } });
 
@@ -131,7 +134,8 @@ E.addScripts({
   "Gravekeeper's Guard": { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Return a monster to the hand', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which monster to the hand?', monsOf(g, opp(p)), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) { move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the hand.`); } } }] },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t) return; const n = t.pos === 'set' ? 'A face-down monster' : name(t);   // a hidden card stays unnamed
+      if (move(g, t, 'hand', { reason: 'effect', by: p })) log(g, `${n} returned to the hand.`); } }] },
   // While no Field Spell is face-up: Necrovalley's +500 for Gravekeeper's and all of its GY rules (batch-4.js nvRules).
   "Gravekeeper's Priestess": { cont: {
     atk: (g, src, c) => isGK(c) ? 200 + (noFieldSpell(g) ? 500 : 0) : 0,
@@ -147,7 +151,7 @@ E.addScripts({
   // PARTIAL: with a Gravekeeper's monster on your side it can be Tribute Summoned with 1 Tribute, but the engine lets any
   // monster be that Tribute. The destruction replacement discards the first Gravekeeper's monster in the hand (no prompt).
   "Gravekeeper's Visionary": { self: {
-    tributes: (g, c, p) => monsOf(g, p).some(isGK) ? 1 : null,
+    tributes: (g, c, p, set) => !set && monsOf(g, p).some(isGK) ? 1 : null, altTribOk: (g, c, t) => isGK(t),
     atk: (g, c) => 200 * g.p[c.ctrl].gy.filter(isGK).length,
     replaceAsk: L.replaceOther((g, c) => g.p[c.ctrl].hand.filter(isGK), "Discard a Gravekeeper's monster instead of %s being destroyed?", "Discard which Gravekeeper's monster?", 'discard') } },
   "Gravekeeper's Watcher": { effs: [{ type: 'quick', loc: 'hand', label: 'Negate a discard effect',
@@ -172,14 +176,14 @@ E.addScripts({
     return false; }, res: noop }] },
   'Great Moth': { effs: [lockInstall],
     proc: { label: 'Special Summon (Tribute Petit Moth in its Cocoon)',
-      cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 4)),
-      cost: function* (g, c, p, grp) { const ms = monsOf(g, p).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 4));
+      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 4)),
+      cost: function* (g, c, p, grp) { const ms = E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && named(m, 'Petit Moth') && stOnField(g).some(x => named(x, 'Cocoon of Evolution') && x.equipTo === m.u && x.flags.cocoon && x.flags.cocoonTurns >= 4));
         const [m] = yield* pick(g, p, 'Tribute which Petit Moth?', ms, 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Petit Moth.`); } c.f09nomi = true; } } },
-  // The declared name is picked from the opponent's own cards (hand, Deck, GY and Extra Deck).
+  // any card name (a list from their cards would show their Deck), then their hand is looked at (pool wave 2, edison-m20, goat-m07)
   'Great Phantom Thief': { effs: [{ type: 'trig', mand: true, label: 'Declare a card name', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl,
-    discards: 'opp', res: function* (g, c, p) { const P = g.p[opp(p)]; const names = [...new Set([...P.hand, ...P.deck, ...P.gy, ...P.extra].map(x => D(x).n))].sort(); if (!names.length) return;
-      const nm = names[yield* choose(g, p, 'Declare 1 card name', names)]; log(g, `${PN(g, p)} declared ${nm} and looked at ${PN(g, opp(p))}'s hand.`);
-      const xs = P.hand.filter(x => D(x).n === nm); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); log(g, xs.length ? `${PN(g, opp(p))} discarded ${xs.length} ${nm}.` : `${PN(g, opp(p))} had no ${nm} in hand.`); } }] },
+    discards: 'opp', res: function* (g, c, p) { const P = g.p[opp(p)];
+      const nm = yield* L.declareName(g, p, 'Declare 1 card name'); if (!nm) return; log(g, `${PN(g, p)} declared ${nm} and looked at ${PN(g, opp(p))}'s hand.`); yield* L.revealTo(g, p, P.hand, `${PN(g, opp(p))}'s hand`);
+      const xs = P.hand.filter(x => D(x).n === nm || E.lib.nameOff(x) === nm); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); log(g, xs.length ? `${PN(g, opp(p))} discarded ${xs.length} ${nm}.` : `${PN(g, opp(p))} had no ${nm} in hand.`); } }] },
   // the limit counts activations since Shien was face-up, a negated one not counted (rulings 3, 4: E.lib.cardActsSince)
   'Great Shogun Shien': {
     proc: { label: 'Special Summon (2 face-up Six Samurai)', cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && isSixSam(x)).length >= 2 },
@@ -207,7 +211,7 @@ E.addScripts({
   'Greed Quasar': { self: { atk: (g, c) => 300 * lv(c) - baseAtk(c), def: (g, c) => 300 * lv(c) - num(D(c).def) },
     effs: [{ type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && onField(c) && faceUp(c) && !negd(g, c)) { const n = ev.snap ? ev.snap.lv : lv(ev.c); if (n > 0) { c.flags.lv = lv(c) + n; g.seq++; log(g, `Greed Quasar is now Level ${c.flags.lv}.`); } } return false; }, res: noop }] },
   'Guardian Angel Joan': { effs: [{ type: 'trig', mand: true, label: 'Gain LP', on: (g, ev, c) => battleKill(ev, c),
-    res: function* (g, c, p, L2) { gain(g, p, num(D(L2.ev.c).atk)); } }] },
+    res: function* (g, c, p, L2) { gain(g, p, E.lib.leftOrig(g, L2.ev.c, 'atk')); } }] },
   // The monsters it destroys by battle are negated at the end of damage calculation (the engine's negKill: their Flip effects too).
   'Guardian Baou': { self: { negKill: (g, c, v) => isMon(v) }, effs: [lockInstall,
     { type: 'trig', mand: true, label: 'Gain 1000 ATK', on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
@@ -249,9 +253,11 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t) { move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the hand.`); } } }] },
   // The monster Tributed for its Tribute Summon is remembered on the card (c.tributes, set by the engine).
   'Guardian Tryce': { effs: [lockInstall, { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Special Summon its Tribute',
-    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy' && c.summonType === 'tribute' && (c.tributes || []).length > 0,
+    // a Tribute Set counts (ruling 7: c.tributes, cleared by any Special Summon); a properly Summoned Special Summon-only monster may come
+    // back (ruling 3; pool wave 2, edison-m21, goat-m07)
+    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy' && (c.tributes || []).length > 0,
     cond: (g, c, p) => freeM(g, p) >= 0,
-    res: function* (g, c, p) { const u = (c.tributes || [])[0]; const x = [...g.p[0].gy, ...g.p[1].gy].find(y => y.u === u); if (x && isMon(x) && !/Cannot be Special Summoned|Must (?:first )?be Special Summoned/i.test(txt(x))) ss(g, p, x); } }] },
+    res: function* (g, c, p) { const u = (c.tributes || [])[0]; const x = [...g.p[0].gy, ...g.p[1].gy].find(y => y.u === u); if (x && isMon(x) && E.lib.ssable(g, p, x)) ss(g, p, x); } }] },
   'Harpie Lady 1': { cont: { atk: (g, src, c) => faceUp(c) && E.lib.isAttr(c, 'WIND') ? 300 : 0 } },
   // Its battle with a Flip monster that will be destroyed: that monster's effects can't be activated this turn.
   'Harpie Lady 2': { effs: [{ type: 'trig', on: (g, ev, c) => {
@@ -267,7 +273,7 @@ E.addScripts({
     discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded Harpie Queen.`); },
     res: function* (g, c, p) { yield* search(g, p, x => named(x, "Harpies' Hunting Ground"), "Add Harpies' Hunting Ground"); } }] },
   "Harpie's Feather Duster": { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => stOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+    res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   "Harpie's Pet Baby Dragon": (() => {
     const n = (g, c) => monsOf(g, c.ctrl).filter(x => x !== c && faceUp(x) && isHarpie(x) && !named(x, "Harpie's Pet Baby Dragon")).length;
     return {
@@ -298,8 +304,8 @@ E.addScripts({
     return { cont: { loc: 'gy', lasting: true, grant: (g, src, m, flag) => flag === 'directAttack' && m.flags.f09flash === g.turnNo && faceUp(m) },
       effs: [{ type: 'act', cond: (g, c, p) => HERO.every(n => g.p[p].gy.some(x => named(x, n))),
         cost: function* (g, c, p) { const xs = HERO.map(n => g.p[p].gy.find(x => named(x, n))); for (const x of xs) move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished H, E, R and O.`); },
-        res: function* (g, c, p) { yield* ssFrom(g, p, x => isEH(x) && D(x).k === 'normal', 'Special Summon an Elemental HERO Normal Monster', ['deck']);
-          for (const m of monsOf(g, p)) if (faceUp(m) && isEH(m) && D(m).k === 'normal') m.flags.f09flash = g.turnNo; g.seq++; log(g, 'Elemental HERO Normal Monsters can attack directly this turn.'); } }] }; })(),
+        res: function* (g, c, p) { yield* ssFrom(g, p, x => isEH(x) && E.lib.isNormalMon(x), 'Special Summon an Elemental HERO Normal Monster', ['deck']);
+          for (const m of monsOf(g, p)) if (faceUp(m) && isEH(m) && E.lib.isNormalMon(m)) m.flags.f09flash = g.turnNo; g.seq++; log(g, 'Elemental HERO Normal Monsters can attack directly this turn.'); } }] }; })(),
   'Hero Heart': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isEHERO(x)),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which Elemental HERO?', monsOf(g, p).filter(x => faceUp(x) && isEHERO(x)), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const a = stat(g, t, 'atk'); addMod(g, t, { set: Math.floor(a / 2), which: 'atk', end: true }); t.flags.extraAttack = g.turnNo; log(g, `${name(t)}'s ATK was halved and it can attack twice this turn.`); } }] },
@@ -308,7 +314,7 @@ E.addScripts({
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Hero Kid')); const n = Math.min(cs.length, 5 - monsOf(g, p).length); if (n <= 0) return;
       const xs = yield* pick(g, p, 'Special Summon any number of Hero Kid from your Deck', cs, 1, n, 'good'); for (const x of xs) ss(g, p, x, 'def'); shuffleDeck(g, p); } }] },
   // "that target's name becomes the sent monster's name, until the End Phase": read by name() (flags.prismaName, as Prisma).
-  'Hero Mask': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp),
+  'Hero Mask': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp) && g.p[p].deck.some(isEH),   // a HERO to send (edison-m22)
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which face-up monster?', monsOf(g, p).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; const x = yield* search(g, p, isEH, 'Send an Elemental HERO from your Deck to the GY', 'gy'); if (x && t && faceUp(t)) { const was = name(t); E.lib.turnFlag(g, t, 'prismaName', name(x)); log(g, `${was}'s name became ${name(x)} until the End Phase.`); } } }] },
   'Hero Medal': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle it into the Deck and draw 1',

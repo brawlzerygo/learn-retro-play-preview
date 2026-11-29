@@ -18,7 +18,7 @@ const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const txt = c => D(c).tx || '';
 const isFlipMon = c => isMon(c) && (!!D(c).flip || /Flip/.test(D(c).ab || ''));
-const isNormalMon = c => isMon(c) && (D(c).k === 'normal' || isGemini(c));
+const isNormalMon = c => E.lib.isNormalMon(c);
 const baseDef = c => L.baseDef(c);   // the original DEF now (switched by Ojama Country, Laquari...)
 // a monster changes battle position by a card effect (logged and announced, no chain)
 function flipPos(g, c, to) {
@@ -51,7 +51,7 @@ const lvCost = function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p })
  a trigger that only fires while the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap
  Card activation at Spell Speed 2 (Solemn Judgment can negate it), and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed or Set, so these Traps act as optional triggers. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -123,7 +123,8 @@ E.addScripts({
   /* ----- Ryu ----- */
   // Port of goat-3.js. It still applies if Ryu Kokki itself was destroyed by the battle (ruling), so it looks from the GY too.
   'Ryu Kokki': { effs: [{ type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Warrior or Spellcaster',
-    on: (g, ev, c) => ev.type === 'dsEnd' && (ev.a === c || ev.t === c) && (c.zone === 'm' || c.zone === 'gy') && (() => { const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && faceUp(o) && ['Warrior', 'Spellcaster'].includes(race(o)); })(),
+    // also banished by that battle (Dark Magician of Chaos, ruling 1; pool wave 2, edison-m35)
+    on: (g, ev, c) => ev.type === 'dsEnd' && (ev.a === c || ev.t === c) && (c.zone === 'm' || c.zone === 'gy' || c.zone === 'ban' && g.events.some(e => e.type === 'move' && e.c === c && e.turn === g.turnNo && (e.battle || e.wasField && !!e.snap && !!e.snap.flags.battleDoomed))) && (() => { const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && faceUp(o) && ['Warrior', 'Spellcaster'].includes(race(o)); })(),
     res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o) && o.zone === 'm') destroy(g, [o], { by: p, src: c }); } }] },
   // Port of goat-4.js. The Spell negation is continuous (self.negTarget), the Normal Trap negation an optional Quick Effect.
   'Ryu Senshi': { self: { negTarget: negTargeting((g, c, t) => isSpell(t.c), true) }, effs: [
@@ -271,12 +272,10 @@ E.addScripts({
         on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.f14hit && c.flags.f14hit < g.turnNo)) return false; c.flags.f14hit = 0; return true; },
         cond: (g, c, p) => [...g.p[p].hand, ...g.p[p].deck].some(x => named(x, 'Silent Swordsman LV7')),
         cost: lvCost, res: function* (g, c, p) { yield* lvUp(g, c, p, 'Silent Swordsman LV7'); } }] },
-  // PARTIAL: Spell Cards and effects on the field can't be activated at all (the engine can't let a Spell resolve negated
-  // on its own); Spell effects that work from the GY are left alone. ENGINE: static effects of face-up Spells still apply.
+  // "Negate all Spell effects on the field": Spells can still be activated and resolve negated (pool wave 2, edison-m36, goat-m12)
   'Silent Swordsman LV7': {
     cont: {
-      negates: (g, src, c) => isSpell(c) && onField(c),
-      forbid: (g, src, a) => a.type === 'activate' && a.c && isSpell(a.c) && ['hand', 'st', 'fz'].includes(a.c.zone) },
+      negates: (g, src, c) => isSpell(c) && onField(c) },
     // its GY lock is a duel-long rule, installed by the first event the card sees
     effs: [{ type: 'trig', loc: 'any', res: noop, on: g => { if (!g.f14lv7) { g.f14lv7 = true; addRule(g, (g2, a) => a.type === 'ss' && a.c && a.c.zone === 'gy' && named(a.c, 'Silent Swordsman LV7')); } return false; } }] },
 
@@ -340,16 +339,18 @@ E.addScripts({
         for (const key of [k, k + ':end']) { const s = m[key]; delete m[key]; if (s) for (const q of [g.tp, opp(g.tp)]) if (s[q]) damage(g, q, 300 * s[q], { src: c, srcP: c.ctrl }); } } }] },
   'Skull Knight': { effs: [] },
   'Skull Knight 2': skullKnight2,
-  // A Spell Speed 2 effect of the face-up Trap; banishing the monsters is the cost.
+  // Edison: an Ignition effect, your Main Phase (site ruling); Goat: a Quick Effect (EDOPro). Banishing is the cost; the monster
+  // is picked at resolution, not targeted (pool wave 2, edison-m37)
   'Skull Lair': { effs: [{ type: 'act', res: noop },
-    { type: 'quick', loc: 'st', tags: { destroy: 1 }, label: 'Banish monsters: destroy a monster of that Level',
+    { type: 'ign', loc: 'st', tags: { destroy: 1 }, label: 'Banish monsters: destroy a monster of that Level',
+      destroys: (g, c, p, L2) => { const xs = fieldMons(g).filter(m => faceUp(m) && lv(m) === L2.data.k); return xs.length === 1 ? xs : Object.assign([], { maybe: xs, n: 1 }); },
       cond: (g, c, p) => { const n = g.p[p].gy.filter(isMon).length; return fieldMons(g).some(m => faceUp(m) && lv(m) >= 1 && lv(m) <= n); },
       cost: function* (g, c, p, L2) { const n = g.p[p].gy.filter(isMon).length; const lvs = [...new Set(fieldMons(g).filter(m => faceUp(m) && lv(m) >= 1 && lv(m) <= n).map(lv))].sort((a, b) => a - b);
         const i = lvs.length > 1 ? yield* choose(g, p, 'Banish how many monsters?', lvs.map(String)) : 0; const k = lvs[i];
         const xs = yield* pick(g, p, `Banish ${k} monster${k > 1 ? 's' : ''} from your GY`, g.p[p].gy.filter(isMon), k, k, 'cost');
         for (const x of xs) move(g, x, 'ban', { reason: 'cost', by: p }); log(g, `${PN(g, p)} banished ${xs.length} monster${xs.length > 1 ? 's' : ''}.`); L2.data.k = k; },
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Destroy which Level ${L2.data.k} monster?`, fieldMons(g).filter(m => faceUp(m) && lv(m) === L2.data.k), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { if (!onField(c)) return; destroy(g, live(L2).filter(m => faceUp(m) && lv(m) === L2.data.k), { by: p, src: c }); } }] },
+      res: function* (g, c, p, L2) { if (!onField(c)) return; const ms = fieldMons(g).filter(m => faceUp(m) && lv(m) === L2.data.k); if (!ms.length) return;
+        const [m] = yield* pick(g, p, `Destroy which Level ${L2.data.k} monster?`, ms, 1, 1, 'bad'); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   // Port of classic-3.js: from anywhere it is sent to the GY.
   'Skull-Mark Ladybug': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Gain 1000 LP',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',
@@ -369,7 +370,7 @@ E.addScripts({
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Reptile'); if (cs.length < 4) return;
       const xs = yield* pick(g, p, 'Send 4 Reptiles from your Deck to the GY', cs, 4, 4, 'good'); for (const x of xs) move(g, x, 'gy', { reason: 'effect' }); log(g, `${PN(g, p)} sent ${xs.map(name).join(', ')} to the GY.`); shuffleDeck(g, p); } }] },
   // Not in the Damage Step (ruling), so not after a battle.
-  'Snake Whistle': { effs: [trapTrig({ label: 'Special Summon a Reptile', tags: { ss: 1 },
+  'Snake Whistle': { effs: [trapTrig({ label: 'Special Summon a Reptile', tags: { ss: 1 }, when: true,
     on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !ev.battle && ev.wasField && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.mon && ev.snap.race === 'Reptile' && !g.inDS,
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.some(x => isMon(x) && race(x) === 'Reptile' && lv(x) <= 4),
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Reptile' && lv(x) <= 4 && !forbid(g, { type: 'ss', c: x, p, how: 'special' })); if (!cs.length || freeM(g, p) < 0) return;
@@ -414,7 +415,8 @@ E.addScripts({
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy this card',
       noChain: true, on: (g, ev, c) => { if (!(faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f14sb = (c.flags.f14sb || 0) + 1; return c.flags.f14sb >= 2; },
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
-  'Soul of Fire': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && race(x) === 'Pyro') && !monsOf(g, p).some(m => m.declared),
+  // not after you declared an attack, even with the attacker gone (pool wave 2, edison-m37)
+  'Soul of Fire': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && race(x) === 'Pyro') && !(g.atkTurn && g.atkTurn[p] === g.turnNo),
     after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p, { end: g.turnNo }); },
     burn: true, res: function* (g, c, p) { draw(g, opp(p), 1);
       const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Pyro'); if (!cs.length) return;
@@ -438,7 +440,7 @@ E.addScripts({
   'Soul Reversal': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.some(isFlipMon),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Flip monster to the top of your Deck?', g.p[p].gy.filter(isFlipMon), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'deckTop', { reason: 'effect', by: p }); log(g, `${name(t)} was put on top of the Deck.`); } } }] },
-  'Soul Rope': { effs: [trapTrig({ label: 'Pay 1000: Special Summon a Level 4 monster', tags: { ss: 1 },
+  'Soul Rope': { effs: [trapTrig({ label: 'Pay 1000: Special Summon a Level 4 monster', tags: { ss: 1 }, when: true,
     on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !ev.battle && ev.wasField && ev.to === 'gy' && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.mon && !g.inDS,
     cond: (g, c, p) => E.lib.canPay(g, p, 1000) && freeM(g, p) >= 0 && g.p[p].deck.some(x => lvFour(g, p, x)),
     cost: function* (g, c, p) { pay(g, p, 1000); },
@@ -454,6 +456,17 @@ E.addScripts({
 
 /* ----- Goat-only names ----- */
 E.addScripts({
+  // Goat: Skull Lair stays a Quick Effect (EDOPro); the monster is picked at resolution (pool wave 2)
+  'Skull Lair': { effs: [{ type: 'act', res: noop },
+    { type: 'quick', loc: 'st', tags: { destroy: 1 }, label: 'Banish monsters: destroy a monster of that Level',
+      destroys: (g, c, p, L2) => { const xs = fieldMons(g).filter(m => faceUp(m) && lv(m) === L2.data.k); return xs.length === 1 ? xs : Object.assign([], { maybe: xs, n: 1 }); },
+      cond: (g, c, p) => { const n = g.p[p].gy.filter(isMon).length; return fieldMons(g).some(m => faceUp(m) && lv(m) >= 1 && lv(m) <= n); },
+      cost: function* (g, c, p, L2) { const n = g.p[p].gy.filter(isMon).length; const lvs = [...new Set(fieldMons(g).filter(m => faceUp(m) && lv(m) >= 1 && lv(m) <= n).map(lv))].sort((a, b) => a - b);
+        const i = lvs.length > 1 ? yield* choose(g, p, 'Banish how many monsters?', lvs.map(String)) : 0; const k = lvs[i];
+        const xs = yield* pick(g, p, `Banish ${k} monster${k > 1 ? 's' : ''} from your GY`, g.p[p].gy.filter(isMon), k, k, 'cost');
+        for (const x of xs) move(g, x, 'ban', { reason: 'cost', by: p }); log(g, `${PN(g, p)} banished ${xs.length} monster${xs.length > 1 ? 's' : ''}.`); L2.data.k = k; },
+      res: function* (g, c, p, L2) { if (!onField(c)) return; const ms = fieldMons(g).filter(m => faceUp(m) && lv(m) === L2.data.k); if (!ms.length) return;
+        const [m] = yield* pick(g, p, `Destroy which Level ${L2.data.k} monster?`, ms, 1, 1, 'bad'); if (m) destroy(g, [m], { by: p, src: c }); } }] },
   'Sasuke Samurai #2': sasuke2,
   'Skull Knight #2': skullKnight2,
   'Shadow Tamer': shadowTamer,

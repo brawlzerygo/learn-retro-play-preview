@@ -239,7 +239,7 @@ E.addScripts({
   // damage equal to that monster's original ATK (mandatory).
   'Shinato, King of a Higher Plane': { effs: [{ type: 'trig', mand: true, label: 'Damage equal to the original ATK',
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.killer === c && ev.to === 'gy' && !!ev.snap && ev.snap.pos !== 'atk' && isMon(ev.c),
-    burn: true, res: function* (g, c, p, L2) { const n = D(L2.ev.c).k === 'token' ? 0 : num(D(L2.ev.c).atk); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L2) { const n = D(L2.ev.c).k === 'token' ? 0 : E.lib.leftOrig(g, L2.ev.c, 'atk'); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   "Shinato's Ark": { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Shinato, King of a Higher Plane') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Shinato, King of a Higher Plane') }); } }] },
@@ -264,7 +264,9 @@ E.addScripts({
   'Smoke Grenade of the Thief': { effs: [
     equipAct(() => true, 'Equip Smoke Grenade of the Thief to which monster?', { post: (g, c, p, L2, t) => { c.flags.smoke = t.u; } }),
     { type: 'trig', loc: 'any', mand: true, label: 'Discard from their hand',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.reason === 'effect' && !!(ev.snap && ev.snap.flags && ev.snap.flags.smoke),
+      // not under Imperial Order (ruling 4; pool wave 2, edison-m37)
+      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.reason === 'effect' && !!(ev.snap && ev.snap.flags && ev.snap.flags.smoke)
+        && !allField(g).some(x => faceUp(x) && name(x) === 'Imperial Order' && !L.negd(g, x)),
       discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
         const [x] = yield* pick(g, p, 'Discard which card from their hand?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)}.`); } } }] },
   // Control lasts while it stays equipped; the opponent gains 1000 LP in each of their Standby Phases.
@@ -354,7 +356,7 @@ E.addScripts({
   'Spiral Spear Strike': {
     cont: { grant: (g, src, c, flag) => flag === 'piercing' && c.zone === 'm' && c.ctrl === src.ctrl && ['Gaia The Fierce Knight', 'Swift Gaia the Fierce Knight', 'Gaia the Dragon Champion'].includes(name(c)) },
     effs: [actNoop, { type: 'trig', loc: 'st', mand: true, label: 'Draw 2, then discard 1',
-      on: (g, ev, c) => ev.type === 'damage' && ev.battle && !!ev.src && ev.src.ctrl === c.ctrl && ev.p !== c.ctrl && named(ev.src, 'Gaia the Dragon Champion') && !!g.battle && !!g.battle.t && g.battle.t.pos !== 'atk',
+      on: (g, ev, c) => ev.type === 'damage' && ev.battle && !!ev.src && ev.src.ctrl === c.ctrl && ev.p !== c.ctrl && named(ev.src, 'Gaia the Dragon Champion') && !!g.battle && g.battle.a === ev.src && !!g.battle.t && g.battle.t.pos !== 'atk',   // its own attack (pool wave 2, goat-m13)
       discards: 'self', res: function* (g, c, p) { draw(g, p, 2); const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } } }] },
   // Each time your Spirit monster returns from the field to your hand: 1 of the opponent's monsters returns to the hand.
   // Pay 500 in each of your Standby Phases, or destroy this card (your choice).
@@ -396,8 +398,8 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; g.f27sd = { p, u: t.u, turn: g.turnNo }; g.seq++; log(g, `This turn ${PN(g, opp(p))} can only attack ${name(t)}.`);
         const a = L2.data.a; if (g.aw && g.aw.a === a && g.aw.t !== t) { stopAttack(g); if (a.attacks > 0) a.attacks--; log(g, `${name(a)} can declare its attack again.`); } } }] },
   'Stealth Bird': { effs: [
-    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c) => c.turnIn !== g.turnNo && !c.posChanged,
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+    { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', mand: true, label: '1000 damage', on: (g, ev, c) => evSummoned(ev, c, ['flip']),
       burn: true, res: function* (g, c, p) { damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
   // A non-Machine monster that attacks this card is destroyed in the End Phase of its controller's 2nd turn after the attack

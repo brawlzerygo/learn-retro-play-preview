@@ -42,8 +42,9 @@ function venom(g, xs, n, by) {
     if (swampUp(g) && faceUp(x) && pre > 0 && atk(g, x) === 0) dead.push(x); }
   if (dead.length) destroy(g, dead, { by });
 }
+E.lib.venom = venom;
 const venomIgn = (n, noAtk) => ({ type: 'ign', opt: true, label: `Place ${n} Venom Counter${n > 1 ? 's' : ''}`,
-  cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
+  cond: (g, c, p) => monsOf(g, opp(p)).length > 0 && !(noAtk && c.declared),   // not after it attacked this turn
   cost: noAtk ? markNoAtk : undefined,
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Place ${n} Venom Counter${n > 1 ? 's' : ''} on which monster?`, monsOf(g, opp(p)), 1, 1, 'bad'); },
   res: function* (g, c, p, L2) { venom(g, live(L2), n, p); } });
@@ -56,7 +57,7 @@ function synMats(g, p, sx, o) {
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
     if (mats.reduce((s, c) => s + lv(c), 0) !== Lv) continue;
-    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => D(t).tu && o.tuner(t) && mats.filter(x => x !== t).every(x => !D(x).tu))) out.push(mats);
+    if (E.lib.synOk(g, sx, mats, { line: false }) && mats.some(t => E.lib.isTunerNow(t.g, t) && o.tuner(t) && mats.filter(x => x !== t).every(x => !E.lib.isTunerNow(x.g, x)))) out.push(mats);
   }
   return out;
 }
@@ -143,13 +144,17 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl === p) takeControl(g, opp(p), t, true); } }] },
   "The Six Samurai - Nisashi": { self: { maxAttacks: (g, c) => otherSam(g, c) ? 2 : (c.flags.extraAttack === g.turnNo ? 2 : 1), replaceAsk: samRepl }, effs: [] },
   "The Six Samurai - Yariza": { self: { directAttack: (g, c) => otherSam(g, c), replaceAsk: samRepl }, effs: [] },
-  // No chain: at the end of the Damage Step of the first battle of your Six Samurai each turn.
+  // No chain: at the end of the Damage Step of a battle of your Six Samurai, each one that hasn't gained from this card this turn gains
+  // (one summoned later gets it after the next battle: site ruling 4; pool wave 2, edison-m39)
   "Swift Samurai Storm!": { effs: [actNoop,
     { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-      if (ev.type !== 'dsEnd' || c.f34storm === g.turnNo) return false;
-      if (![ev.a, ev.t].some(x => x && onField(x) && x.ctrl === c.ctrl && isSixSam(x))) return false;
-      c.f34storm = g.turnNo; const xs = monsOf(g, c.ctrl).filter(x => faceUp(x) && isSixSam(x));
-      for (const x of xs) addMod(g, x, { atk: 300, end: true }); g.seq++;
+      // a Six Samurai destroyed in its battle still battled
+      if (ev.type === 'move' && ev.battle && ev.destroyed && ev.wasField && ev.prevCtrl === c.ctrl && ev.snap && ev.snap.mon && /Six Samurai/.test(ev.snap.name)) { c.flags.f34fell = g.turnNo; return false; }
+      if (ev.type !== 'dsEnd') return false;
+      const fell = c.flags.f34fell === g.turnNo; c.flags.f34fell = null;
+      if (!fell && ![ev.a, ev.t].some(x => x && onField(x) && x.ctrl === c.ctrl && isSixSam(x))) return false;
+      const xs = monsOf(g, c.ctrl).filter(x => faceUp(x) && isSixSam(x) && !(x.flags.f34storm && x.flags.f34storm.turn === g.turnNo && x.flags.f34storm.us.includes(c.u)));
+      for (const x of xs) { if (!x.flags.f34storm || x.flags.f34storm.turn !== g.turnNo) x.flags.f34storm = { turn: g.turnNo, us: [] }; x.flags.f34storm.us.push(c.u); addMod(g, x, { atk: 300, end: true }); } g.seq++;
       if (xs.length) log(g, `${PN(g, c.ctrl)}'s Six Samurai monsters gained 300 ATK (Swift Samurai Storm!).`); return false; } }] },
 
   /* ----- Elemental HERO ----- */
@@ -207,7 +212,8 @@ E.addScripts({
       if (ev.type !== 'summon' || !ev.cs.some(x => onField(x) && x.ctrl !== c.ctrl) || ev.cs.includes(c)) return false;
       if (c.f34sk === g.turnNo) return false; c.f34sk = g.turnNo; return true; },
       burn: true, res: function* (g, c, p) { c.f34ska = g.turnNo; damage(g, opp(p), 800, { src: c, srcP: p }); } },
-    { type: 'trig', label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.a.ctrl !== c.ctrl && c.f34ska === g.turnNo,
+    // once per turn: 1 attack (pool wave 2, edison-m39)
+    { type: 'trig', opt: true, label: 'Negate the attack', on: (g, ev, c) => ev.type === 'attack' && ev.a.ctrl !== c.ctrl && c.f34ska === g.turnNo && E.lib.canTarget(g, ev.a, { c, p: c.ctrl }),
       target: function* (g, c, p, L2) { L2.t = g.aw && g.aw.a ? [g.aw.a] : []; },
       res: function* (g, c, p, L2) { const a = live(L2)[0]; if (a && g.aw && g.aw.a === a) negateAttack(g); } },
     { type: 'ign', tags: { ss: 1 }, label: 'Send the 3 Reactors: Special Summon SKY FIRE',
@@ -295,7 +301,8 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = L2.ev.t; if (!onField(t) || t.pos !== 'atk') return; t.pos = 'def'; g.seq++; log(g, `${name(t)} was changed to Defense Position.`); emit(g, { type: 'pos', c: t, p: t.ctrl, from: 'atk' }); } },
     { type: 'trig', when: true, tags: { ss: 1 }, label: 'Special Summon a monster from your hand',
       on: (g, ev, c) => { if (!(ev.type === 'damage' && ev.battle && ev.p === c.ctrl && g.battle && g.battle.a === c)) return false; c.f34dmg = ev.n; return true; },
-      cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && D(x).k !== 'ritual' && baseAtk(x) <= (c.f34dmg || 0) && canSS(g, p, x)),
+      // not once destroyed by the battle (ruling; pool wave 2, edison-m42)
+      cond: (g, c, p) => onField(c) && faceUp(c) && !c.flags.battleDoomed && freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && D(x).k !== 'ritual' && baseAtk(x) <= (c.f34dmg || 0) && canSS(g, p, x)),
       res: function* (g, c, p) { yield* ssFrom(g, p, g.p[p].hand.filter(x => isMon(x) && D(x).k !== 'ritual' && baseAtk(x) <= (c.f34dmg || 0) && canSS(g, p, x)), 'Special Summon which monster from your hand?'); } }] },
 
   /* ----- Venom ----- */
@@ -308,9 +315,11 @@ E.addScripts({
   'Venom Serpent': { effs: [venomIgn(1, false)] },
   'Venom Shot': { effs: [{ type: 'act',
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && (/^Venom/.test(name(x)) || ['Vennominaga the Deity of Poisonous Snakes', 'Vennominon the King of Poisonous Snakes'].includes(name(x))))
-      && g.p[p].deck.some(x => isMon(x) && race(x) === 'Reptile') && oppFaceUp(g, p).length > 0,
-    res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && race(x) === 'Reptile', 'Send which Reptile from your Deck to the GY?', 'gy');
-      const xs = oppFaceUp(g, p); if (!xs.length) return; const [x] = yield* pick(g, p, 'Place 2 Venom Counters on which face-up monster?', xs, 1, 1, 'bad'); if (x) venom(g, [x], 2, p); } }] },
+      && g.p[p].deck.some(x => isMon(x) && race(x) === 'Reptile') && oppFaceUp(g, p).some(x => E.lib.canTarget(g, x, { c, p })),
+    // targets at activation (EDOPro; site silent)
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place 2 Venom Counters on which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
+    res: function* (g, c, p, L2) { const sent = g.p[p].gy.length; yield* search(g, p, x => isMon(x) && race(x) === 'Reptile', 'Send which Reptile from your Deck to the GY?', 'gy');
+      const x = live(L2)[0]; if (g.p[p].gy.length > sent && x && faceUp(x) && x.zone === 'm') venom(g, [x], 2, p); } }] },
   'Venom Snake': { self: noAtkSelf, effs: [venomIgn(1, true)] },
   'Venom Swamp': { cont: { atk: (g, src, m) => -500 * ctr(m, 'venom') },
     effs: [actNoop, { type: 'trig', loc: 'fz', mand: true, label: 'Place a Venom Counter on each face-up monster',
@@ -335,21 +344,27 @@ E.addScripts({
   'Volcanic Eruption': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => g.tp === p && g.phase === 'end' && stOf(g, p).some(x => faceUp(x) && named(x, 'Jurassic World')),
     res: function* (g, c, p) { destroy(g, allField(g).filter(x => x !== c), { by: p, src: c }); } }] },
+  // "this card can't attack during this turn": not after it already attacked (pool wave 2, edison-m44, EDOPro)
   'Volcanic Hammerer': { self: noAtkSelf, effs: [{ type: 'ign', opt: true, label: '200 damage per Volcanic in your GY', cost: markNoAtk,
-    cond: (g, c, p) => g.p[p].gy.some(isVolcanic),
+    cond: (g, c, p) => !c.declared && g.p[p].gy.some(isVolcanic),
     burn: true, res: function* (g, c, p) { const n = 200 * g.p[p].gy.filter(isVolcanic).length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // Special Summoned from the hand to the opponent's field by Tributing 1 of their monsters (as Lava Golem in full-10.js).
   'Volcanic Queen': {
-    proc: { label: 'Special Summon to their field (Tribute 1 of their monsters)', cond: (g, c, p) => monsOf(g, opp(p)).length >= 1 && g.ns[p] < 1 && markProc(g, c),
-      cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Tribute 1 monster your opponent controls', monsOf(g, opp(p)), 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); }
-        c.flags.f34to = opp(p); c.f34nomi = true; addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'set') && a.p === p, { end: g.turnNo }); } },
+    // straight to their field (proc.toOpp: your own zones can be full); the no Normal Summon/Set lock only once it is summoned this way;
+    // the End Phase Tribute comes from the Tribute pool, so Mask of Restrict leaves only the damage (pool wave 2, edison-m44)
+    proc: { toOpp: true, label: 'Special Summon to their field (Tribute 1 of their monsters)', cond: (g, c, p) => monsOf(g, opp(p)).filter(x => !E.lib.noTribOf(x) || E.lib.noTribOf(x) === 'summon').length >= 1 && g.ns[p] < 1 && markProc(g, c),
+      cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Tribute 1 monster your opponent controls', monsOf(g, opp(p)).filter(x => !E.lib.noTribOf(x) || E.lib.noTribOf(x) === 'summon'), 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); }
+        c.f34nomi = true; c.f34vq = { p, turn: g.turnNo }; } },
     effs: [REC,
-      { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c && ev.to === 'm' && c.flags.f34to != null) { const to = c.flags.f34to; c.flags.f34to = null; if (c.ctrl !== to) takeControl(g, to, c, false); } return false; } },
+      { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
+        if (ev.type === 'summon' && c.f34vq && ev.cs.includes(c)) { const s = c.f34vq; c.f34vq = null; if (s.turn === g.turnNo) addRule(g, (g2, a) => (a.type === 'ns' || a.type === 'set') && a.p === s.p, { end: g.turnNo }); }
+        else if (ev.type === 'move' && ev.c === c && ev.to !== 'm') c.f34vq = null;
+        return false; } },
       { type: 'ign', opt: true, label: 'Send a card: 1000 damage', cond: (g, c, p) => fieldOf(g, p).some(x => x !== c),
         cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which other card you control to the GY?', fieldOf(g, p).filter(x => x !== c), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
         burn: true, res: function* (g, c, p) { damage(g, opp(p), 1000, { src: c, srcP: p }); } },
-      { type: 'trig', mand: true, label: 'Tribute a monster or take 1000 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
-        burn: true, res: function* (g, c, p) { const xs = monsOf(g, p).filter(x => x !== c);
+      { type: 'trig', mand: true, tribPool: true, label: 'Tribute a monster or take 1000 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
+        burn: true, res: function* (g, c, p) { const xs = E.lib.tribPool(g, p).filter(x => x !== c);
           if (xs.length && (yield* choose(g, p, 'Volcanic Queen: Tribute 1 other monster or take 1000 damage?', ['Tribute 1 other monster', 'Take 1000 damage'])) === 0) {
             const [x] = yield* pick(g, p, 'Tribute which monster?', xs, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); return; } }
           damage(g, p, 1000, { src: c, srcP: p }); } }] },
@@ -366,7 +381,7 @@ E.addScripts({
       cost: function* (g, c, p) { const xs = yield* pick(g, p, 'Send 2 Volcanic Scattershot from your hand or Deck to the GY', [...g.p[p].hand, ...g.p[p].deck].filter(x => x !== c && named(x, 'Volcanic Scattershot')), 2, 2, 'cost');
         const deck = xs.some(x => x.zone === 'deck'); for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p }); if (deck) shuffleDeck(g, p); log(g, `${PN(g, p)} sent 2 Volcanic Scattershot to the GY.`); },
       res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p }); } }] },
-  'Volcanic Slicer': { self: noAtkSelf, effs: [{ type: 'ign', opt: true, label: 'Inflict 500 damage', cost: markNoAtk,
+  'Volcanic Slicer': { self: noAtkSelf, effs: [{ type: 'ign', opt: true, label: 'Inflict 500 damage', cost: markNoAtk, cond: (g, c) => !c.declared,
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
 
   /* ----- Worm ----- */
@@ -392,8 +407,9 @@ E.addScripts({
 
   /* ----- Yubel ----- */
   'Yubel': { self: yubelSelf, effs: [REC, yubelBurn,
-    { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Tribute 1 other monster or destroy Yubel', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
-      res: function* (g, c, p) { if (!onField(c)) return; const xs = monsOf(g, p).filter(x => x !== c);
+    // under Mask of Restrict there is nothing to Tribute, so Yubel is destroyed (pool wave 2, edison-m46)
+    { type: 'trig', mand: true, tribPool: true, tags: { destroy: 1 }, label: 'Tribute 1 other monster or destroy Yubel', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
+      res: function* (g, c, p) { if (!onField(c)) return; const xs = E.lib.tribPool(g, p).filter(x => x !== c);
         if (xs.length && (yield* choose(g, p, 'Yubel: Tribute 1 other monster or destroy Yubel?', ['Tribute 1 other monster', 'Destroy Yubel'])) === 0) {
           const [x] = yield* pick(g, p, 'Tribute which monster?', xs, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); return; } }
         c.f34selfd = true; try { destroy(g, [c], { by: p }); } finally { c.f34selfd = false; } } },
@@ -411,13 +427,18 @@ E.addScripts({
       res: function* (g, c, p) { yield* yubelNext(g, p, 'Yubel - The Ultimate Nightmare'); } }] },
   'Yubel - The Ultimate Nightmare': { self: yubelSelf, effs: [REC,
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Damage equal to its ATK, and destroy it',
-      on: (g, ev, c) => { if (ev.type !== 'dsEnd' || !(ev.a === c || ev.t === c) || c.pos !== 'atk') return false; const o = ev.a === c ? ev.t : ev.a; return !!o && o.owner !== c.ctrl; },
-      burn: true, res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o) return; const n = atk(g, o);
+      // the monster it battled by who controlled it in that battle, with the ATK it had there (pool wave 2, edison-m46)
+      on: (g, ev, c) => { if ((ev.type !== 'afterCalc' && ev.type !== 'dsEnd') || !(ev.a === c || ev.t === c)) return false; const o = ev.a === c ? ev.t : ev.a; if (!o) return false;
+        if (ev.type === 'afterCalc') { c.flags.f34yu = { u: o.u, p: o.ctrl, atk: atk(g, o), turn: g.turnNo }; return false; }
+        const s = c.flags.f34yu && c.flags.f34yu.u === o.u && c.flags.f34yu.turn === g.turnNo ? c.flags.f34yu : null;
+        return c.pos === 'atk' && (s ? s.p : o.ctrl) !== c.ctrl; },
+      burn: true, res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o) return; const s = c.flags.f34yu && c.flags.f34yu.u === o.u ? c.flags.f34yu : null;
+        const n = onField(o) && o.zone === 'm' ? atk(g, o) : s ? s.atk : atk(g, o);
         if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); if (onField(o) && o.zone === 'm') destroy(g, [o], { by: p }); } }] },
 
   /* ----- A ----- */
   'Abaki': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Both players take 500 damage', on: (g, ev, c) => sentByBattle(ev, c),
-    burn: true, res: function* (g, c, p) { damage(g, p, 500, { src: c, srcP: p }); damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { E.lib.damageMany(g, [[p, 500], [opp(p), 500]], { src: c, srcP: p }); } }] },
   // Once per turn, not destroyed by an effect that doesn't target it (no chain; the resolving link's targets are checked).
   'Abyssal Kingshark': { self: { replaceDestroy: (g, c, o) => {
     if (o.battle || o.rule || c.f34ks === g.turnNo) return false; const Lr = g.resolvingL; if (Lr && (Lr.t || []).includes(c)) return false;
@@ -452,8 +473,8 @@ E.addScripts({
   // Mandatory: when Tribute Summoned with a WIND Tribute, every Spell and Trap Card on the field returns to the hand.
   'Swift Birdman Joe': { effs: [{ type: 'trig', mand: true, label: 'Return all Spell and Trap Cards to the hand',
     on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => E.lib.was(t).attrs.includes('WIND')),
-    cond: g => allField(g).some(isST),
-    res: function* (g) { const xs = allField(g).filter(isST); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${xs.length} Spell and Trap Card${xs.length > 1 ? 's were' : ' was'} returned to the hand.`); } }] },
+    cond: g => stOnField(g).length > 0,   // a monster equipped as an Equip Card too
+    res: function* (g) { const xs = stOnField(g); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${xs.length} Spell and Trap Card${xs.length > 1 ? 's were' : ' was'} returned to the hand.`); } }] },
 });
 
 function cloudCands(g, p) { return [...g.p[p].hand, ...g.p[0].gy, ...g.p[1].gy].filter(x => isMon(x) && /^Cloudian/.test(D(x).n) && lv(x) <= 4 && canSS(g, p, x)); }

@@ -11,6 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
   freeM, freeST, nFreeM, shuffleDeck, log, PN, live, opp, stOnField, spellTrapAct, evSummoned, isGemini, stat, negd, emit } = L;
 
 const named = (c, n) => name(c) === n;
+const fwOk = (g, x) => faceUp(x) && !(!['Continuous', 'Equip', 'Field'].includes(D(x).sub) && !named(x, 'Swords of Revealing Light') && (x.pendLeave || g.chain.some(l => l.c === x)));
 // Edison text: the PSCT line when there is one, else the card text ("No Edison-Accurate PSCT" is a placeholder)
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
 // A monster changes battle position by a card effect (logged and announced, no chain).
@@ -60,15 +61,14 @@ E.addScripts({
     cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => !o.battle && g.monolith && g.monolith.some(m => m.p === p && m.grp === g.group) ? { gain: n } : undefined },
     effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && x.top.p !== p && dmgLink(x.top),
       res: function* (g, c, p) { (g.monolith || (g.monolith = [])).push({ p, grp: g.group + 1 }); if (g.monolith.length > 8) g.monolith.shift(); log(g, `${PN(g, p)} will gain LP instead of taking that damage.`); } }] },
-  // The call is a fair coin: right half the time.
+  // The call is a fair coin: right half the time. A mandatory trigger on each attack declaration of theirs, no target (EDOPro);
+  // Traps and Quick-Play Spells can't raise the zeroed ATK (ruling 2, engine addMod). Pool wave 2, edison-m16, goat-m05.
   'Fairy Box': { effs: [
     { type: 'act', res: function* () {} },
-    { type: 'quick', loc: 'st', label: 'Toss a coin',
-      cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p && g.aw.fairy !== c.u),
-      target: function* (g, c, p, L2) { g.aw.fairy = c.u; L2.t = [g.aw.a]; },
-      res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !faceUp(a)) return; const call = g.rnd() < 0.5; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`);
-        if ((yield* E.lib.flips(g, p))[0] === call) { addMod(g, a, { set: 0, which: 'atk', end: true, fairy: c.u }); log(g, `${name(a)}'s ATK became 0.`); } else log(g, 'The call was wrong.'); } },
-    { type: 'trig', loc: 'st', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd') for (const m of fieldMons(g)) m.mods = m.mods.filter(x => x.fairy !== c.u); return false; }, res: function* () {} },
+    { type: 'trig', loc: 'st', mand: true, label: 'Toss a coin', on: (g, ev, c) => ev.type === 'attack' && !!ev.a && ev.a.ctrl !== c.ctrl,
+      res: function* (g, c, p, L2) { const a = L2.ev.a; if (!a || !onField(a) || !faceUp(a)) return; const call = g.rnd() < 0.5; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`);
+        if ((yield* E.lib.flips(g, p))[0] === call) { addMod(g, a, { set: 0, which: 'atk', end: true, fairy: c.u }); a.flags.fairyZero = g.turnNo; g.seq++; log(g, `${name(a)}'s ATK became 0.`); } else log(g, 'The call was wrong.'); } },
+    { type: 'trig', loc: 'st', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd') for (const m of fieldMons(g)) if (m.mods.some(x => x.fairy === c.u)) { m.mods = m.mods.filter(x => x.fairy !== c.u); delete m.flags.fairyZero; g.seq++; } return false; }, res: function* () {} },
     { type: 'trig', loc: 'st', mand: true, label: 'Pay 500 LP or destroy this card', noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500) && (yield* yn(g, p, 'Pay 500 LP to keep Fairy Box?'))) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } }] },
   // PARTIAL: only Spells the engine marks as sent by the opponent count (destroyed or negated by their card; discards
@@ -86,8 +86,10 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Equip Spell to your hand?', g.p[p].gy.filter(x => isSpell(x) && D(x).sub === 'Equip'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const x = L2.t[0]; if (!x || x.zone !== 'gy') return; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`);
       addRule(g, (g2, a) => a.type === 'activate' && a.c === x && a.cardAct, { end: g.turnNo }); } }] },
-  'Fairy Wind': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c) => stOnField(g).some(x => x !== c && faceUp(x)),
-    burn: true, res: function* (g, c, p) { const n = destroy(g, stOnField(g).filter(x => x !== c && faceUp(x)), { by: p, src: c }).length; if (!n) return;
+  // a Normal/Quick-Play Spell or Normal/Counter Trap on the chain (Heavy Storm, Giant Trunade) is already leaving: not counted
+  // (ruling 6; pool wave 2, edison-m16)
+  'Fairy Wind': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c) => stOnField(g).some(x => x !== c && fwOk(g, x)),
+    burn: true, res: function* (g, c, p) { const n = destroy(g, stOnField(g).filter(x => x !== c && fwOk(g, x)), { by: p, src: c }).length; if (!n) return;
       const d = 300 * n; L.damageMany(g, [[p, d], [opp(p), d]], { src: c, srcP: p }); } }] },
   'Familiar Knight': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Each player can summon a Level 4',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
@@ -123,11 +125,11 @@ E.addScripts({
       res: function* (g, c) { c.flags.ascTurn = 0; for (const x of fieldMons(g).filter(x => x.flags.ascator === g.turnNo)) { move(g, x, 'gy', { reason: 'effect' }); log(g, `${D(x).n} was sent to the GY.`); } } }] },
   'Fire Darts': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.length === 0,
     burn: true, dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p, 3)).reduce((x, y) => x + y, 0); damage(g, opp(p), n * 100, { src: c, srcP: p }); } }] },
-  // A Continuous Effect (ruling): the damage happens with no chain link whenever its controller's LP has gone up.
-  // PARTIAL: LP is compared at each game event, so a gain and a loss between two events can be missed.
+  // A Continuous Effect (ruling): the damage happens with no chain link on each LP gain of its controller (the engine's lp event; a gain
+  // while negated never counts later, and a control change doesn't matter: pool wave 2, edison-m17, goat-m06)
   'Fire Princess': { effs: [{ type: 'trig', on: (g, ev, c) => {
-    const p = c.ctrl, cur = g.p[p].lp, prev = c.flags.fpLp; c.flags.fpLp = cur;
-    if (prev != null && cur > prev && g.p[opp(p)].lp > 0) { log(g, 'Fire Princess inflicts 500 damage.'); damage(g, opp(p), 500, { src: c, srcP: p }); }
+    const p = c.ctrl;
+    if (ev.type === 'lp' && ev.kind === 'gain' && ev.p === p && g.p[opp(p)].lp > 0) { log(g, 'Fire Princess inflicts 500 damage.'); damage(g, opp(p), 500, { src: c, srcP: p }); }
     return false; }, res: function* () {} }] },
   'Fire Sorcerer': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Banish 2 random cards: 800 damage', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     cond: (g, c, p) => g.p[p].hand.length >= 2,
@@ -231,8 +233,8 @@ E.addScripts({
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   'Gaia the Dragon Champion': { mats: [x => named(x, 'Gaia The Fierce Knight'), x => named(x, 'Curse of Dragon')], effs: [] },
   'Giant Axe Mummy': { effs: [
-    { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && c.turnIn !== g.turnNo && !c.posChanged,
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
+    { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },
     { type: 'trig', mand: true, faceDownOk: true, tags: { destroy: 1 }, label: 'Destroy the attacker',
       on: (g, ev, c) => ev.type === 'afterCalc' && ev.t === c && ev.flipped && ev.a && ev.a.ctrl !== c.ctrl && stat(g, ev.a, 'atk') < stat(g, c, 'def'),
       res: function* (g, c, p, L2) { const a = L2.ev.a; if (onField(a)) destroy(g, [a], { by: p }); } }] },
@@ -289,8 +291,9 @@ E.addScripts({
   'Goblin Thief': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); gain(g, p, 500); } }] },
   'Graceful Charity': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 3,
     discards: 'self', res: function* (g, c, p) { draw(g, p, 3); yield* discardPick(g, p, 2, 'Discard 2 cards'); } }] },
-  'Graceful Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).length > 0,
-    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of monsOf(g, p)) addMod(g, m, { atk: n, def: n, end: true }); if (monsOf(g, p).length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
+  // face-up monsters only (pool wave 2, edison-m20, goat-m06)
+  'Graceful Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(faceUp),
+    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100, ms = monsOf(g, p).filter(faceUp); for (const m of ms) addMod(g, m, { atk: n, def: n, end: true }); if (ms.length) log(g, `${PN(g, p)}'s monsters gained ${n} ATK and DEF.`); } }] },
   'Graceful Revival': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && lv(x) <= 2),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 2 or lower monster?', g.p[p].gy.filter(x => isMon(x) && lv(x) <= 2), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && onField(c) && ss(g, p, t, 'atk')) link(g, c, t); } }] },

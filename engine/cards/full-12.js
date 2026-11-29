@@ -80,7 +80,7 @@ function unionEffs(okTarget, text) {
 const unionCont = { replaceDestroy: (g, src, m, o) => E.lib.unionStandInBattle(g, src, m, o) };
 // A Trap that answers an event the engine opens no window for (the Standby Phase): offered as an optional trigger while Set
 // (same shape as full-02.js).
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -98,7 +98,10 @@ const noTrapsInBattle = { forbid: (g, src, a) => a.type === 'activate' && g.phas
 const swordDS = (more) => ({ type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy the face-down monster',
   on: (g, ev, c) => ev.type === 'dsStart' && ev.a === c && !!ev.t && ev.t.pos === 'set',
   res: more || function* (g, c, p, L2) { killFoe(g, c, p, L2.ev.t); } });
-const swordKill = { type: 'trig', on: (g, ev, c) => { if (battleKill(ev, c)) c.flags.msKill = g.turnNo; return false; }, res: noop };
+// The Set monster is destroyed before it is flipped, so the flip-triggered hand-off of Adhesive Explosive / Blast Sphere never starts
+// against it (Adhesive site ruling 1: it activates once flipped; Blast Sphere the same way; pool wave 2, edison-m01, m04)
+const swordStops = { forbid: (g, src, a) => a.type === 'activate' && !!a.c && !!g.battle && g.battle.a === src && g.battle.t === a.c && a.c.pos === 'set' && ['Adhesive Explosive', 'Blast Sphere'].includes(D(a.c).n) };
+const swordKill = { type: 'trig',on: (g, ev, c) => { if (battleKill(ev, c)) c.flags.msKill = g.turnNo; return false; }, res: noop };
 const swordUp = to => ({ type: 'trig', tags: { ss: 1 }, label: `Send it: summon ${to}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.msKill === g.turnNo,
   cond: (g, c, p) => handDeck(g, p, to).length > 0,
@@ -160,9 +163,10 @@ E.addScripts({
         target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad'); },
         res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
 
-  // ENGINE: "can't be banished while face-up" has no hook in move().
+  // "While face-up on the field, this card can't be banished": a destroyed one under Macro Cosmos is still banished (ruling; the
+  // destroy redirect carries a.destroyed; pool wave 2, edison-m28).
   // The counters are placed as the Dinosaurs land (no chain link), 2 per group of cards sent together.
-  'Miracle Jurassic Egg': { effs: [
+  'Miracle Jurassic Egg': { cont: { forbid: (g, src, a) => a.type === 'banish' && a.c === src && !a.destroyed && src.zone === 'm' && faceUp(src) }, effs: [
     { type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.to === 'gy' && ev.c !== c && ev.c.owner === c.ctrl && isMon(ev.c) && race(ev.c) === 'Dinosaur' && c.flags.eggGrp !== ev.group) { c.flags.eggGrp = ev.group; addCtr(g, c, 'egg', 2); log(g, `Miracle Jurassic Egg got 2 counters (${ctr(c, 'egg')}).`); } return false; }, res: noop },
     { type: 'ign', tags: { ss: 1 }, label: 'Tribute: summon a Dinosaur',
       cond: (g, c, p) => g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Dinosaur' && lv(x) <= ctr(c, 'egg')),
@@ -208,9 +212,10 @@ E.addScripts({
     { type: 'act', res: noop },
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Draw until you have 4 cards',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl,
-      res: function* (g, c, p) { if (!onField(c)) return; const n = Math.max(0, 4 - g.p[p].hand.length); if (!n) return; draw(g, p, n); c.flags.monDrew = n; c.flags.monTurn = g.turnNo; } },
+      res: function* (g, c, p) { if (!onField(c)) return; c.flags.monDrew = 0; const n = Math.max(0, 4 - g.p[p].hand.length); if (!n) return; draw(g, p, n); c.flags.monDrew = n; c.flags.monTurn = g.turnNo; } },
+    // only your next Standby Phase: a skipped or negated one means no discard (pool wave 2, goat-m10)
     { type: 'trig', loc: 'st', mand: true, label: 'Discard at random', discards: 'self',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.monDrew > 0 && c.flags.monTurn < g.turnNo,
+      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.monDrew > 0 && c.flags.monTurn === g.turnNo - 1,
       res: function* (g, c, p) { const n = c.flags.monDrew; c.flags.monDrew = 0; if (!onField(c)) return; const h = g.p[p].hand; const xs = [];
         while (xs.length < n && xs.length < h.length) { const x = h[Math.floor(g.rnd() * h.length)]; if (!xs.includes(x)) xs.push(x); }
         for (const x of xs) move(g, x, 'gy', { reason: 'discard' }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')} at random.`); } }] },
@@ -236,9 +241,10 @@ E.addScripts({
       g.attackNegated = false; } }] },
 
   // Only monsters Special Summoned from the opponent's Main Deck (seen in the same event group as the summon).
+  // only the opponent's monsters (pool wave 2, edison-m28)
   'Mirror of Oaths': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && fromDeckSS(g).some(x => onField(x)),
-    target: function* (g, c, p, L2) { L2.data.cs = fromDeckSS(g); },
+    cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && fromDeckSS(g).some(x => onField(x) && x.ctrl === opp(p)),
+    target: function* (g, c, p, L2) { L2.data.cs = fromDeckSS(g).filter(x => x.ctrl === opp(p)); },
     res: function* (g, c, p, L2) { const n = destroy(g, L2.data.cs.filter(x => onField(x) && x.zone === 'm'), { by: p, src: c }).length; if (n) draw(g, p, 1); } }] },
 
   // PARTIAL: the Spirit's return is always skipped while equipped (no prompt), read as its End Phase trigger that returns it.
@@ -256,7 +262,8 @@ E.addScripts({
     { type: 'trig', loc: 'st', mand: true, label: 'Pay 2000 LP or destroy it', noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 2000) && (yield* yn(g, p, 'Pay 2000 LP to keep Mirror Wall?'))) pay(g, p, 2000); else destroy(g, [c], { rule: true }); } }] },
 
-  'Monster Gate': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true, cond: (g, c, p) => L.tribPool(g, p).length > 0 && g.p[p].deck.length > 0,   // no summonable monster needed: then the Deck is only shuffled (pass2 goat-03)
+  // Goat: no summonable monster needed, then the Deck is only shuffled (pass2 goat-03). Edison: not without one in the Deck (site ruling 1).
+  'Monster Gate': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true, cond: (g, c, p) => L.tribPool(g, p).length > 0 && g.p[p].deck.length > 0 && (E.format() === 'goat' || g.p[p].deck.some(canNS)),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 monster', L.tribPool(g, p), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${x.pos === 'set' ? 'a face-down monster' : name(x)}.`); },
     // no monster found: the Deck is shuffled and nothing is sent (ruling; 2026-11-28 audit, E4b, goat-02)
     res: function* (g, c, p) { const [m, rest] = excavate(g, p); log(g, `${PN(g, p)} excavated ${rest.length + (m ? 1 : 0)} card${rest.length + (m ? 1 : 0) === 1 ? '' : 's'}.`);
@@ -268,22 +275,25 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which monster from either GY?', allCards(g, 'gy').filter(x => isMon(x) && !forbid(g, { type: 'ss', c: x, p, how: 'special' })), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t); } }] },
 
-  'Monster Recovery': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(m => m.owner === p) && g.p[p].hand.every(x => x.owner === p),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which of your monsters into the Deck?', monsOf(g, p).filter(m => m.owner === p), 1, 1, 'cost'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.zone !== 'm') return; const nm = D(t).n; move(g, t, 'deck', { reason: 'effect', by: p });
+  // any monster you control, an opponent-owned one too: it goes to their Deck (site ruling; Goat netrep)
+  'Monster Recovery': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).length > 0 && g.p[p].hand.every(x => x.owner === p),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which monster into the Deck?', monsOf(g, p), 1, 1, 'cost'); },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.zone !== 'm') return; const nm = D(t).n, o = t.owner; move(g, t, 'deck', { reason: 'effect', by: p }); if (o !== p) shuffleDeck(g, o);
       const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'deck', { reason: 'effect' }); shuffleDeck(g, p);
       log(g, `${PN(g, p)} shuffled ${nm} and ${h.length} card${h.length === 1 ? '' : 's'} from the hand into the Deck.`);
       if (h.length) draw(g, p, h.length); } }] },
 
   'Mysterious Guard': { effs: [{ type: 'trig', mand: true, label: 'Return monsters', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     cond: g => fieldMons(g).some(faceUp),
+    // real targets (not a monster that can't be targeted); "then": the second returns only if the first did (pool wave 2, edison-m29)
     target: function* (g, c, p, L2) { const all = fieldMons(g).filter(faceUp);
-      const [a] = yield* pick(g, p, 'Return which face-up monster to the top of the Deck?', all, 1, 1, 'bad'); L2.t = a ? [a] : []; L2.data.a = a;
+      const [a] = yield* tgt(g, p, L2, 'Return which face-up monster to the top of the Deck?', all, 1, 1, 'bad'); L2.data.a = a; let b = null;
       const warrior = monsOf(g, p).some(x => faceUp(x) && race(x) === 'Warrior');
-      const rest = all.filter(x => x !== a);
-      if (a && warrior && rest.length && (yield* yn(g, p, 'Target a second monster to return to the hand?'))) { const [b] = yield* pick(g, p, 'Return which monster to the hand?', rest, 1, 1, 'bad'); if (b) { L2.t.push(b); L2.data.b = b; } } },
+      const rest = all.filter(x => x !== a && E.lib.canTarget(g, x, { c, p }));
+      if (a && warrior && rest.length && (yield* yn(g, p, 'Target a second monster to return to the hand?'))) [b] = yield* tgt(g, p, L2, 'Return which monster to the hand?', rest, 1, 1, 'bad');
+      L2.t = [a, b].filter(Boolean); L2.data.b = b; },
     res: function* (g, c, p, L2) { const { a, b } = L2.data;
-      if (a && onField(a) && faceUp(a)) { move(g, a, 'deckTop', { reason: 'effect', by: p }); log(g, `${D(a).n} was put on top of the Deck.`); }
+      if (!(a && onField(a) && faceUp(a))) return; move(g, a, 'deckTop', { reason: 'effect', by: p }); if (onField(a)) return; log(g, `${D(a).n} was put on top of the Deck.`);
       if (b && onField(b) && faceUp(b) && monsOf(g, p).some(x => faceUp(x) && race(x) === 'Warrior')) { move(g, b, 'hand', { reason: 'effect', by: p }); log(g, `${D(b).n} returned to the hand.`); } } }] },
 
   'Mysterious Puppeteer': { effs: [{ type: 'trig', mand: true, label: 'Gain 500 LP', on: (g, ev) => ev.type === 'summon' && ['normal', 'tribute', 'flip'].includes(ev.how),
@@ -322,9 +332,9 @@ E.addScripts({
       const turn = g.turnNo; addRule(g, (g2, a) => a.type === 'activate' && g2.turnNo === turn && isSpell(a.c) && D(a.c).sub === 'Continuous', { end: turn });
       SC12(g).probe = turn; g.seq++; log(g, 'Continuous Spell Cards are negated this turn.'); } }] },
 
-  'Mystic Swordsman LV2': { effs: [swordDS(), swordKill, swordUp('Mystic Swordsman LV4')] },
-  'Mystic Swordsman LV4': { effs: [lockInstall, swordDS(), swordKill, swordUp('Mystic Swordsman LV6')] },
-  'Mystic Swordsman LV6': { effs: [lockInstall, swordDS(function* (g, c, p, L2) { const t = L2.ev.t; if (!t || !onField(t) || t.zone !== 'm') return;
+  'Mystic Swordsman LV2': { cont: swordStops, effs: [swordDS(), swordKill, swordUp('Mystic Swordsman LV4')] },
+  'Mystic Swordsman LV4': { cont: swordStops, effs: [lockInstall, swordDS(), swordKill, swordUp('Mystic Swordsman LV6')] },
+  'Mystic Swordsman LV6': { cont: swordStops, effs: [lockInstall, swordDS(function* (g, c, p, L2) { const t = L2.ev.t; if (!t || !onField(t) || t.zone !== 'm') return;
     const top = t.owner === opp(p) && !has(g, t, 'noEffectDestroy') && !L.toDeckBlocked(g, t) && (yield* yn(g, p, "Place it on top of your opponent's Deck instead of the GY?"));
     if (!top) { killFoe(g, c, p, t); return; }
     move(g, t, 'deckTop', { reason: 'effect', destroyed: true, by: p }); log(g, `${D(t).n} was destroyed and put on top of the Deck.`); })] },
@@ -479,7 +489,7 @@ E.addScripts({
 
   'Poison of the Old Man': { effs: [{ type: 'act',
     cost: function* (g, c, p, L2) { L2.data.i = yield* choose(g, p, 'Poison of the Old Man: choose', ['Gain 1200 LP', 'Inflict 800 damage']); },
-    burn: true, res: function* (g, c, p, L2) { if (L2.data.i) damage(g, opp(p), 800, { src: c, srcP: p }); else gain(g, p, 1200); } }] },
+    burn: (g, L2) => !!(L2 && L2.data && L2.data.i), res: function* (g, c, p, L2) { if (L2.data.i) damage(g, opp(p), 800, { src: c, srcP: p }); else gain(g, p, 1200); } }] },   // damage mode only (pool wave 2)
 
   // Banished after it resolves (a negated one goes to the GY). 1 per turn per player.
   'Pot of Benevolence': { effs: [{ type: 'act', cond: (g, c, p) => allCards(g, 'gy').length >= 2 && !(SC12(g).benev && SC12(g).benev[p] === g.turnNo),
@@ -498,8 +508,16 @@ E.addScripts({
 // Goat-only card with the same text
 E.addScripts({ 'Mystical Sheep #1': { effs: [] } }, 'goat'); // ENGINE: substitute Fusion Materials
 
+// Goat: banished if involved in damage calculation (Netrep), so a negated attack doesn't count (pool wave 2, goat-m10)
+E.addScripts({ 'Mirage Knight': {
+  self: { atk: (g, c) => { if (!E.lib.dcalc(g) || !g.battle) return 0; const { a, t } = g.battle; const o = a === c ? t : t === c ? a : null; return o && onField(o) ? baseAtk(o) : 0; } },
+  effs: [lockInstall,
+    { type: 'trig', on: (g, ev, c) => { if (ev.type === 'afterCalc' && (ev.a === c || ev.t === c)) c.flags.mkBattle = g.turnNo; return false; }, res: noop },
+    { type: 'trig', mand: true, label: 'Banish Mirage Knight', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.mkBattle === g.turnNo,
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { move(g, c, 'ban', { reason: 'effect' }); log(g, 'Mirage Knight was banished.'); } } }] } }, 'goat');
+
 function fromDeckSS(g) { if (!g.sw) return []; const grp = g.sw.group; return g.sw.cs.filter(x => g.events.some(e => e.type === 'move' && e.c === x && e.group === grp && e.from === 'deck' && e.to === 'm')); }
 function umiOf(g, p) { const f = g.p[p].fz; return f && faceUp(f) && L.isUmi(f) ? f : null; }
-function ctrTargets(g, c) { return allField(g).filter(x => x !== c && faceUp(x) && /Spell Counter/i.test(D(x).tx || '')); }
+function ctrTargets(g, c) { return allField(g).filter(x => x !== c && E.lib.spellRoom(g, x)); }
 function chains(g, p) { return monsOf(g, p).filter(x => faceUp(x) && /^Iron Chain/.test(name(x))).length; }
 })();

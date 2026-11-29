@@ -19,7 +19,7 @@ const mainPhase = g => g.phase === 'main1' || g.phase === 'main2';
 const byOpp = (g, ev, c) => ev.by != null && ev.by !== c.owner;   // the move's by (engine move: the resolving link's controller), never the turn player
 const effMove = ev => ev.reason !== 'cost' && ev.reason !== 'rule' && ev.reason !== 'draw' && !ev.battle;
 const isUnion = c => isMon(c) && /Union/.test(D(c).ab || '');
-const isNormalMon = c => D(c).k === 'normal' || !!c.flags.trapMon;
+const isNormalMon = c => E.lib.isNormalMon(c);
 const hasUnion = (g, m) => allField(g).some(x => x.zone === 'st' && x.equipTo === m.u && x.flags.union);
 const PIECES = ['Exodia the Forbidden One', 'Right Arm of the Forbidden One', 'Left Arm of the Forbidden One', 'Right Leg of the Forbidden One', 'Left Leg of the Forbidden One'];
 const ATTRS = ['DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND'];
@@ -32,7 +32,7 @@ const equipAct = (filter = () => true, text = 'Equip to which face-up monster?',
 const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, def: (g, src, m) => src.equipTo === m.u ? d : 0 });
 // Traps that answer a moment with no response window (a draw, a destruction): optional triggers while Set (as classic-5.js).
 // ENGINE: no response window after a card is destroyed or drawn outside a chain.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
@@ -81,8 +81,9 @@ E.addScripts({
   'Drillago': { self: { directAttack: (g, c) => { const f = [...monsOf(g, opp(c.ctrl)), ...stOf(g, opp(c.ctrl))]; return f.length > 0 && f.every(x => x.zone === 'm' && faceUp(x) && atk(g, x) >= 1600); } } },
   // Flip: the opponent picks the monster. Control stays switched (like Creature Swap).
   'Dummy Golem': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Switch control', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { const o = opp(p); if (!onField(c) || c.zone !== 'm' || c.ctrl !== p || !monsOf(g, o).length) return;
-      const [m] = yield* pick(g, o, 'Dummy Golem: which of your monsters do you give?', monsOf(g, o), 1, 1, 'cost'); if (m) swapCtrl(g, c, m); } }] },
+    // destroyed by this battle, nothing happens; a monster whose control can't switch can't be chosen (rulings 1, 3 and 4; pool wave 2)
+    res: function* (g, c, p) { const o = opp(p), ms = monsOf(g, o).filter(m => !E.lib.ctrlLocked(g, m)); if (!onField(c) || c.zone !== 'm' || c.flags.battleDoomed || c.ctrl !== p || !ms.length) return;
+      const [m] = yield* pick(g, o, 'Dummy Golem: which of your monsters do you give?', ms, 1, 1, 'cost'); if (m) swapCtrl(g, c, m); } }] },
   // A Continuous Effect as it is Normal Summoned: no Trap Card can be activated in response (Solemn on the summon still works).
   'Eagle Eye': { effs: [{ type: 'trig', res: noopG, on: (g, ev, c) => {
     if (evSummoned(ev, c, ['normal', 'tribute'])) { const u = c.u, grp = ev.group; addRule(g, (g2, a) => a.type === 'activate' && isTrap(a.c) && !!g2.sw && g2.sw.cs.some(x => x.u === u) && g2.sw.group === grp, { end: g.turnNo }); log(g, 'No Trap Cards can be activated.'); }
@@ -234,16 +235,20 @@ E.addScripts({
         const [m] = yield* pick(g, tp, 'Tribute which face-up monster (Ectoplasmer)?', cs, 1, 1, 'cost'); if (!m) return;
         const n = Math.floor(baseAtk(m) / 2); move(g, m, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, tp)} Tributed ${D(m).n}.`);
         if (n > 0) damage(g, opp(tp), n, { src: c, srcP: tp }); } }] },
-  // The count is the equipped monster's controller's End Phases after activation; a control change restarts it.
+  // The count is the equipped monster's controller's End Phases after activation; a control change or a move to another monster restarts
+  // it (ruling 2). It returns only if the monster was destroyed: with Heart of Clear Water it stays (netrep; pool wave 2, goat-m05).
   'Ekibyo Drakmord': {
     cont: { grant: (g, src, m, flag) => flag === 'cantAttack' && src.equipTo === m.u },
-    effs: [equipAct(() => true, 'Equip to which face-up monster?', { hint: 'bad', post: function* (g, c, p, L2, t) { c.flags.f21eki = { t: g.turnNo, ctrl: t.ctrl, n: 0 }; } }),
+    effs: [equipAct(() => true, 'Equip to which face-up monster?', { hint: 'bad', post: function* (g, c, p, L2, t) { c.flags.f21eki = { t: g.turnNo, ctrl: t.ctrl, u: t.u, n: 0 }; } }),
       { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy the equipped monster',
-        on: (g, ev, c) => { const s = c.flags.f21eki; if (!s || ev.type !== 'phase' || ev.ph !== 'end') return false; const m = fieldMons(g).find(x => x.u === c.equipTo); if (!m) return false;
-          if (m.ctrl !== s.ctrl) { s.ctrl = m.ctrl; s.n = 0; s.t = g.turnNo; return false; }
-          if (ev.tp !== m.ctrl || g.turnNo <= s.t) return false; s.n++; return s.n >= 2; },
-        res: function* (g, c, p) { const m = fieldMons(g).find(x => x.u === c.equipTo); if (!onField(c) || !m) return;
-          move(g, c, 'hand', { reason: 'effect' }); log(g, `Ekibyo Drakmord returned to ${PN(g, c.owner)}'s hand.`); destroy(g, [m], { by: p, src: c }); } }] },
+        on: (g, ev, c) => { const s = c.flags.f21eki; if (!s) return false; const m = fieldMons(g).find(x => x.u === c.equipTo); if (!m) return false;
+          if (m.ctrl !== s.ctrl || m.u !== s.u) { s.ctrl = m.ctrl; s.u = m.u; s.n = 0; s.t = g.turnNo; return false; }
+          if (ev.type !== 'phase' || ev.ph !== 'end' || ev.tp !== m.ctrl || g.turnNo <= s.t) return false; s.n++; return s.n >= 2; },
+        res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === c.equipTo); if (!onField(c) || !m) return;
+          L2.t = [m]; c.equipTo = null;   // the equipped monster is what the effect targets (Heart of Clear Water)
+          const gone = destroy(g, [m], { by: p, src: c }).includes(m);
+          if (!gone) { if (onField(m) && onField(c)) c.equipTo = m.u; g.seq++; return; }
+          if (onField(c)) { move(g, c, 'hand', { reason: 'effect' }); log(g, `Ekibyo Drakmord returned to ${PN(g, c.owner)}'s hand.`); } } }] },
   'Electro-Whip': { cont: eqBonus(300, 300), effs: [equipAct(m => race(m) === 'Thunder', 'Equip to which face-up Thunder monster?')] },
   // Ported from classic-4.js.
   'Elegant Egotist': { effs: [{ type: 'act', tags: { ss: 1 },
@@ -268,7 +273,7 @@ E.addScripts({
     cost: function* (g, c, p) { pay(g, p, 800); },
     res: function* (g, c, p) { const dk = g.p[p].deck; const top = dk.slice(-4).reverse(); if (!top.length) return;
       log(g, `${PN(g, p)} excavated ${top.map(name).join(', ')}.`);
-      let mons = top.filter(x => D(x).k === 'normal' && lv(x) <= 3);
+      let mons = top.filter(x => E.lib.isNormalMon(x) && lv(x) <= 3);
       const room = nFreeM(g, p);
       if (mons.length > room) { const keep = room ? yield* pick(g, p, `Special Summon which ${room} monster${room > 1 ? 's' : ''}?`, mons, room, room, 'good') : [];
         for (const x of mons.filter(x => !keep.includes(x))) move(g, x, 'gy', { reason: 'effect' }); mons = keep; }
@@ -330,13 +335,13 @@ E.addScripts({
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } })] },
   // Answers the opponent's normal draw in their Draw Phase.
   'Drop Off': { effs: [Object.assign(trapTrig({ label: 'Discard the card they drew',
-    on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && g.tp !== c.ctrl && ev.c.owner === opp(c.ctrl),
+    on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && !!ev.normal && g.tp !== c.ctrl && ev.c.owner === opp(c.ctrl),   // the normal draw only
     res: function* (g, c, p, L2) { const x = L2.ev && L2.ev.c; if (!x || x.zone !== 'hand') return; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } }), { discards: 'opp' })] },
   'Earthshaker': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L2) { const a = ATTRS[yield* choose(g, p, 'Earthshaker: choose the first Attribute', ATTRS)]; const rest = ATTRS.filter(x => x !== a);
       const b = rest[yield* choose(g, p, 'Earthshaker: choose the second Attribute', rest)]; L2.data.at = [a, b]; log(g, `${PN(g, p)} chose ${a} and ${b}.`); },
     res: function* (g, c, p, L2) { const at = L2.data.at; if (!at) return; const k = yield* choose(g, opp(p), 'Earthshaker: destroy all face-up monsters of which Attribute?', at);
-      log(g, `${PN(g, opp(p))} chose ${at[k]}.`); destroy(g, fieldMons(g).filter(m => faceUp(m) && attr(m) === at[k]), { by: p, src: c }); } }] },
+      log(g, `${PN(g, opp(p))} chose ${at[k]}.`); destroy(g, fieldMons(g).filter(m => faceUp(m) && E.lib.isAttr(m, at[k])), { by: p, src: c }); } }] },
   'Eatgaboon': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && ['normal', 'tribute', 'flip', 'gemini'].includes(g.sw.how) && g.sw.cs.some(x => onField(x) && faceUp(x) && atk(g, x) <= 500),
     target: function* (g, c, p, L2) { L2.data.cs = g.sw.cs.slice(); },
@@ -347,7 +352,7 @@ E.addScripts({
   'Embodiment of Apophis': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => mainPhase(g) && freeM(g, p) >= 0,
     res: function* (g, c, p) { if (!onField(c) || freeM(g, p) < 0) return; const i = yield* choose(g, p, 'Embodiment of Apophis: which position?', ['Attack Position', 'Defense Position']);
       L.trapMonster(g, c, p, { pos: i ? 'def' : 'atk' }); } }] },
-  'Enchanted Javelin': { effs: [{ type: 'act', cond: g => !!g.aw && !!g.aw.a && onField(g.aw.a),
+  'Enchanted Javelin': { effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && !!g.aw.a && onField(g.aw.a) && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) gain(g, p, atk(g, t)); } }] },
   // ENGINE: the hand limit of 6 is fixed in the engine's End Phase. PARTIAL: at the start of the opponent's End Phase
@@ -389,11 +394,11 @@ E.addScripts({
       log(g, `${PN(g, o)} skips their next Battle Phase.`); } },
     { type: 'trig', loc: 'any', res: noopG, on: (g, ev) => { if (ev.type === 'phase' && ev.ph === 'standby' && g.f21skip && g.f21skip[ev.tp]) { g.f21skip[ev.tp] = false; g.noBP[ev.tp] = true; } return false; } }] },
   'Fuh-Rin-Ka-Zan': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => ['WIND', 'WATER', 'FIRE', 'EARTH'].every(a => fieldMons(g).some(m => faceUp(m) && attr(m) === a)) && fuhOpts(g, c, p).length > 0,
+    cond: (g, c, p) => ['WIND', 'WATER', 'FIRE', 'EARTH'].every(a => fieldMons(g).some(m => faceUp(m) && E.lib.isAttr(m, a))) && fuhOpts(g, c, p).length > 0,
     target: function* (g, c, p, L2) { const os = fuhOpts(g, c, p); const k = os.length > 1 ? yield* choose(g, p, 'Fuh-Rin-Ka-Zan: apply which effect?', os) : 0; L2.data.k = os[k]; },
     discards: 'opp', res: function* (g, c, p, L2) { const o = opp(p), k = L2.data.k;
       if (k === FUH[0]) destroy(g, monsOf(g, o), { by: p, src: c });
-      else if (k === FUH[1]) destroy(g, stOf(g, o), { by: p, src: c });
+      else if (k === FUH[1]) destroy(g, stOnField(g).filter(x => x.ctrl === o), { by: p, src: c });
       else if (k === FUH[2]) { for (let i = 0; i < 2 && g.p[o].hand.length; i++) { const h = g.p[o].hand; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)} at random.`); } }
       else if (k === FUH[3]) draw(g, p, 2); } }] },
 });

@@ -25,7 +25,7 @@ const isFL = c => isMon(c) && /^Fortune Lady/.test(name(c));
 const isGB = c => /Gladiator Beast/.test(name(c));
 const isMorph = c => /Morphtronic/.test(name(c));
 // a Normal Monster: a Normal card, or a Gemini that hasn't been Gemini Summoned (treated as Normal on the field and in the GY)
-const isNormal = c => isMon(c) && (D(c).k === 'normal' || (isGemini(c) && !(onField(c) && c.flags.gemini)));
+const isNormal = c => E.lib.isNormalMon(c);
 // an Effect Monster (Inverse Universe): Effect cards (Geminis only once Gemini Summoned), Fusions/Synchros/Rituals with effect text
 const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Monster" helper (pool wave 1, P1a)
 // Special Summon 1 card from the listed zones
@@ -179,7 +179,10 @@ E.addScripts({
     res: function* (g) { const ms = fieldMons(g).filter(x => faceUp(x) && isEffMon(x));
       for (const m of ms) { const A = atk(g, m), Dv = def(g, m); addMod(g, m, { set: Dv, which: 'atk' }); addMod(g, m, { set: A, which: 'def' }); }
       g.seq++; if (ms.length) log(g, 'The ATK and DEF of every face-up Effect Monster were switched.'); } }] },
-  'Iris, the Earth Mother': { effs: [{ ...chain3, label: 'Draw 1 card', res: function* (g, c, p) { draw(g, p, 1); } }] },
+  // it must have been face-up on the field before the chain began (ruling 2): it arrived or flipped up before Link 1 was activated
+  'Iris, the Earth Mother': { effs: [{ ...chain3, label: 'Draw 1 card', on: (g, ev, c) => { if (!chain3.on(g, ev, c)) return false;
+      const base = (ev.chainEnd ? ev.chainLinks : g.chain)[0] || g.resolvingL; return !base || base.clk == null || E.lib.upT(c) <= base.clk; },
+    res: function* (g, c, p) { draw(g, p, 1); } }] },
   // "All face-up monsters your opponent controls become Plant during your turns only" (cont.race)
   'Ivy Shackles': { cont: { race: (g, src, c) => g.tp === src.ctrl && c.zone === 'm' && c.pos !== 'set' && c.ctrl !== src.ctrl ? 'Plant' : null }, effs: [actNoop,
     { type: 'trig', loc: 'gy', mand: true, label: 'Draw 1 card',
@@ -247,7 +250,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Junk Barrage to which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c)) equip(g, c, t); } },
     { type: 'trig', loc: 'st', mand: true, label: 'Deal half the destroyed monster\'s ATK',
-      on: (g, ev, c) => { if (!faceUp(c) || !c.equipTo) return false; const m = fieldMons(g).find(x => x.u === c.equipTo); return !!m && battleKill(ev, m); },
+      on: (g, ev, c) => { if (!faceUp(c) || !c.equipTo) return false; const m = fieldMons(g).find(x => x.u === c.equipTo); return !!m && battleKill(ev, m, c); },
       burn: true, res: function* (g, c, p, L2) { const t = L2.ev.c; const n = Math.floor(baseAtk(t) / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Junk Box': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isMon(x) && isMorph(x) && lv(x) <= 4 && canSS(g, p, x)),
@@ -373,7 +376,7 @@ E.addScripts({
   'Lightsworn Barrier': { effs: [actNoop,
     { type: 'quick', loc: 'st', label: 'Send the top 2 cards: negate the attack',
       // once per attack: it answers the attack being targeted, so it can't be chained to itself again and again
-      cond: (g, c, p) => (!!g.aw && !!g.aw.t && g.aw.t.ctrl === p && isLS(g.aw.t) && g.aw.a.ctrl !== p && g.p[p].deck.length >= 2 && !(g.aw.f40lb || []).includes(c.u)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
+      cond: (g, c, p) => (!!g.aw && !!g.aw.t && g.aw.t.ctrl === p && faceUp(g.aw.t) && isLS(g.aw.t)&& g.aw.a.ctrl !== p && g.p[p].deck.length >= 2 && !(g.aw.f40lb || []).includes(c.u)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
       cost: function* (g, c, p) { g.aw.f40lb = (g.aw.f40lb || []).concat(c.u); const xs = g.p[p].deck.slice(-2).reverse(); for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${xs.map(x => D(x).n).join(', ')} from the Deck to the GY.`); },
       target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
       res: function* (g, c, p, L2) { const a = L2.t[0]; if (g.aw && g.aw.a === a && onField(a)) negateAttack(g); } }] },
@@ -390,7 +393,7 @@ E.addScripts({
   // ENGINE: a card can't be made a Tuner (synCombos reads the printed Tuner flag), so this only logs the choice.
   'Lightwave Tuning': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && lv(m) === 4 && E.lib.isAttr(m, 'LIGHT')),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Level 4 LIGHT monster becomes a Tuner?', monsOf(g, p).filter(m => faceUp(m) && lv(m) === 4 && E.lib.isAttr(m, 'LIGHT')), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.f40tuner = true; log(g, `${name(t)} is treated as a Tuner.`); } } }] },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.isTuner = true; log(g, `${name(t)} is treated as a Tuner.`); } } }] },
   // PARTIAL: the Tokens can be Tributed for anything (the engine's no-Tribute flag would also stop Tribute Summons).
   'Limit Impulse': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => g.p[p].hand.filter(x => x !== c).length >= 2,
     cost: function* (g, c, p) { const xs = yield* pick(g, p, 'Send which 2 cards from your hand to the GY?', g.p[p].hand.filter(x => x !== c), 2, 2, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${xs.map(x => D(x).n).join(' and ')} to the GY.`); },
@@ -404,7 +407,8 @@ E.addScripts({
       noChain: true, on: (g, ev, c) => ev.type === 'pos' && !!c.linkTo && ev.c.u === c.linkTo && ev.c.pos !== 'atk',
       res: function* (g, c, p) { const t = fieldMons(g).find(x => x.u === c.linkTo); destroy(g, [t, c].filter(Boolean), { by: p }); } }] },
   // PARTIAL: by the listed text it has no effect when activated; it can be activated just to send itself to the GY.
-  'Limiter Overload': { effs: [actNoop,
+  // no activation of its own (EDOPro): it only answers being sent to the GY
+  'Limiter Overload': { effs: [
     { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Special Summon Speed Warrior',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',
       cond: (g, c, p) => freeM(g, p) >= 0 && ['hand', 'deck', 'gy'].some(z => g.p[p][z].some(x => named(x, 'Speed Warrior'))),
@@ -418,7 +422,7 @@ E.addScripts({
         const who = ev.battle ? (ev.killer ? ev.killer.ctrl : null) : ev.by; if (who != null && who !== ev.prevCtrl) (g.f40lin || (g.f40lin = {}))[who] = g.turnNo; }
       return false; } }] },
   'Linear Accelerator Cannon': { effs: [{ type: 'act', tags: {},
-    cond: (g, c, p) => monsOf(g, p).length > 0 && !allCards(g, 'gy').concat(allField(g), g.p[p].hand, g.p[p].deck, g.p[p].ban).some(x => x !== c && x.owner === p && isSpell(x) && Object.keys(x.used || {}).some(k => x.used[k] === g.turnNo && (L.effsOf(x)[+k] || {}).type === 'act')),
+    cond: (g, c, p) => monsOf(g, p).length > 0 && !E.lib.actsThisTurn(g, e => e.p === p && e.k === 'spell' && e.card && e.u !== c.u).length,
     cost: function* (g, c, p, L2) {
       addRule(g, (g2, a) => a.type === 'activate' && a.p === p && a.c && a.c !== c && isSpell(a.c) && a.cardAct, { end: g.turnNo });
       const [x] = yield* pick(g, p, 'Tribute which monster?', E.lib.tribPool(g, p), 1, 1, 'cost'); if (!x) return;

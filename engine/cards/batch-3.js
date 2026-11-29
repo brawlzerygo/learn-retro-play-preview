@@ -67,7 +67,7 @@ function contactProc(preds, label, fd) {
 /* Synchro Summon with a named Tuner (or Quickdraw Synchron in its place) + 1 or more non-Tuners. */
 function synSets(g, p, sx, tuners) {
   const mons = monsOf(g, p).filter(faceUp), Lv = num(D(sx).lv), out = [];
-  const tun = mons.filter(x => D(x).tu && tuners.includes(nm(x))), non = mons.filter(x => !D(x).tu);
+  const tun = mons.filter(x => E.lib.isTunerNow(x.g, x) && tuners.includes(nm(x))), non = mons.filter(x => !E.lib.isTunerNow(x.g, x));
   for (const t of tun) for (let mask = 1; mask < (1 << non.length); mask++) {
     const ms = non.filter((_, i) => mask & (1 << i));
     if (ms.reduce((s, x) => s + lv(x), lv(t)) === Lv && E.lib.synOk(g, sx, [t, ...ms], { line: false })) out.push([t, ...ms]);
@@ -96,7 +96,7 @@ E.addScripts({
   'Flip Flop Frog': { effs: [
     { type: 'ign', opt: true, label: 'Set this card',
       // Site: it "remembers" if it used this effect even after being Set (EDOPro: the use survives RESET_TURN_SET), so its own Set keeps the use.
-      res: function* (g, c) { if (onField(c) && faceUp(c)) { const used = { ...c.used }; setFaceDown(g, c); Object.assign(c.used, used); c.posChanged = true; } } },
+      res: function* (g, c) { if (onField(c) && faceUp(c)) { const used = { ...c.used }; setFaceDown(g, c); Object.assign(c.used, used); } } },
     // Printed text (archive, EDOPro): "return monsters your opponent controls ... up to the number of face-up "Frog" monsters you control,
     // except "Frog the Jam"" (the site's ps paraphrase says "from the field"; RULINGS_DECIDED, E4).
     { type: 'trig', when: true, label: 'Return monsters to the hand', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,

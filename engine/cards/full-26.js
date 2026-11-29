@@ -66,7 +66,7 @@ const matLabel = c => D(c).n + (c.zone === 'hand' ? ' (hand)' : c.pos === 'set' 
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2,
  and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed by battle, so Rope of Life acts as an optional trigger. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -281,7 +281,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', mand: true, label: 'Banish the equipped monster', noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.flags && ev.snap.flags.rf && !ev.snap.negd,   // as Premature Burial
       res: function* (g, c, p, L2) { const u = L2.ev.snap.flags.rf; const t = fieldMons(g).find(x => x.u === u);
         if (t) { move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${D(t).n} was banished.`); } } }] },
-  'Ready for Intercepting': { effs: [{ type: 'act', cond: g => fieldMons(g).some(m => faceUp(m) && ['Warrior', 'Spellcaster'].includes(race(m))),
+  'Ready for Intercepting': { effs: [{ type: 'act', cond: g => fieldMons(g).some(m => L.canFaceDown(m) && ['Warrior', 'Spellcaster'].includes(race(m))),   // not under Light of Intervention (ruling; pool wave 2)
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Turn which Warrior or Spellcaster face-down?', fieldMons(g).filter(m => L.canFaceDown(m) && ['Warrior', 'Spellcaster'].includes(race(m))), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.zone === 'm') setFaceDown(g, t); } }] },
   'Really Eternal Rest': { effs: [{ type: 'act', tags: { destroy: 1 },
@@ -295,7 +295,7 @@ E.addScripts({
   // The card's behavior (as in goat-2.js): the declared Level sends everything to the GY, any other Level Special Summons it.
   // The batch text reads the other way round ("if its Level isn't the declared number, send ... to the GY"), which is
   // not how Reasoning has ever played, so the printed behavior is kept.
-  'Reasoning': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.length > 0,   // no summonable monster needed: then the Deck is only shuffled (pass2 goat-03)
+  'Reasoning': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.length > 0 && (E.format() === 'goat' || g.p[p].deck.some(canNS)),   // Goat: no summonable monster needed (pass2 goat-03); Edison: one in the Deck (as Monster Gate)
     res: function* (g, c, p) { const o = opp(p); const i = yield* choose(g, o, 'Reasoning: declare a Level', Array.from({ length: 12 }, (_, k) => 'Level ' + (k + 1))); const lvD = i + 1; log(g, `${PN(g, o)} declared Level ${lvD}.`);
       const [m, rest] = excavate(g, p); log(g, `${PN(g, p)} revealed ${rest.length + (m ? 1 : 0)} card${rest.length + (m ? 1 : 0) === 1 ? '' : 's'}${m ? `, down to ${D(m).n}` : ''}.`);
       if (!m) { shuffleDeck(g, p); log(g, 'No monster was found: the Deck was shuffled.'); return; }   // ruling: the effect disappears (2026-11-28 audit, E4b)
@@ -353,7 +353,7 @@ E.addScripts({
   'Respect Play': { effs: [
     { type: 'act', res: function* (g, c) { log(g, `${PN(g, g.tp)} shows their hand: ${g.p[g.tp].hand.map(x => D(x).n).join(', ') || 'no cards'}.`); } },
     { type: 'trig', loc: 'st', res: noop, on: (g, ev) => { if (ev.type === 'phase' && ev.ph === 'standby') log(g, `${PN(g, ev.tp)} shows their hand: ${g.p[ev.tp].hand.map(x => D(x).n).join(', ') || 'no cards'}.`); return false; } }] },
-  'Restructer Revolution': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { const n = 200 * g.p[opp(p)].hand.length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+  'Restructer Revolution': { effs: [{ type: 'act', burn: true, cond: (g, c, p) => g.p[opp(p)].hand.length > 0, res: function* (g, c, p) { const n = 200 * g.p[opp(p)].hand.length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // Sending the hand and field to the GY is the cost (ruling), so it needs at least 1 card there.
   'Reversal Quiz': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length > 0 && (g.p[p].hand.some(x => x !== c) || fieldOf(g, p).some(x => x !== c)),
     cost: function* (g, c, p) { const cs = [...g.p[p].hand.filter(x => x !== c), ...fieldOf(g, p).filter(x => x !== c)]; for (const x of cs) if (x.zone === 'hand' || onField(x)) move(g, x, 'gy', { reason: 'cost', by: p });

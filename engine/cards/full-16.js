@@ -26,7 +26,7 @@ const tribute = (g, p, x, why) => { const nm = x.pos === 'set' ? 'a face-down mo
 function* discard1(g, p, not, text = 'Discard 1 card') { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return null; const [x] = yield* pick(g, p, text, h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard', by: g.resolvingL && !g.inCost ? g.resolvingL.p : p }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } return x; }
 // Effect Monsters (same reading as full-04.js): Effect, Flip and the rest, Fusions/Synchros with text past the materials, Rituals with text past their summon line
 const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Monster" helper (pool wave 1, P1a)
-const umiOn = g => [g.p[0].fz, g.p[1].fz].some(f => f && faceUp(f) && L.isUmi(f));
+const umiOn = g => E.lib.umiOn(g);
 const lordUp = g => fieldMons(g).some(m => faceUp(m) && named(m, 'Lord of D.'));
 const noNS = x => /Cannot be Normal Summoned/i.test(D(x).tx || '');
 // subsets of cards whose Levels add up to n
@@ -72,7 +72,7 @@ const holidayOff = which => (g, src, m) => {
 // A Trap that answers a moment with no response window in the engine (same as classic-5.js trapTrig): an optional trigger
 // while the card is Set (and wasn't Set this turn). It flips the card face-up as a Trap Card activation and goes to the GY after.
 // ENGINE: no response window after a monster is destroyed by battle.
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -80,6 +80,8 @@ const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // The First Sarcophagus: the Sarcophagi it placed (by unique id) live on the First card itself
 const sarcCards = (g, c) => (c.f16sarc || []).map(u => allField(g).find(x => x.u === u)).filter(Boolean);
+const SARC = ['The First Sarcophagus', 'The Second Sarcophagus', 'The Third Sarcophagus'];
+const sarcAll = (g, p) => allField(g).filter(x => x.ctrl === p && faceUp(x) && SARC.includes(name(x)));
 function sarcNext(g, c, p) {
   const have = sarcCards(g, c).map(x => D(x).n);
   const n = !have.includes('The Second Sarcophagus') ? 'The Second Sarcophagus' : !have.includes('The Third Sarcophagus') ? 'The Third Sarcophagus' : null;
@@ -143,26 +145,26 @@ E.addScripts({
         if (!onField(c) || !faceUp(c)) return; const x = sarcNext(g, c, p); if (!x) return;
         const fromDeck = x.zone === 'deck'; move(g, x, 'st', { ctrl: p, pos: 'up', reason: 'effect', by: p }); if (fromDeck) shuffleDeck(g, p);
         (c.f16sarc || (c.f16sarc = [])).push(x.u); log(g, `${PN(g, p)} placed ${name(x)} on the field.`);
-        const all = [c, ...sarcCards(g, c)];
-        if (all.length < 3) return;
-        const grp = g.group; for (const y of all) if (onField(y)) move(g, y, 'gy', { reason: 'effect', by: p, group: grp });
+        if (1 + sarcCards(g, c).length < 3) return;
+        const grp = g.group; for (const y of sarcAll(g, p)) if (onField(y)) move(g, y, 'gy', { reason: 'effect', by: p, group: grp });   // all of them (pool wave 2, goat-m14)
         log(g, `${PN(g, p)} sent all 3 Sarcophagus cards to the GY.`);
         const ph = [...g.p[p].hand, ...g.p[p].deck].filter(y => named(y, 'Spirit of the Pharaoh'));
         if (!ph.length || freeM(g, p) < 0) return;
         const [s] = yield* pick(g, p, 'Special Summon Spirit of the Pharaoh', ph, 1, 1, 'good'); const wasDeck = s && s.zone === 'deck';
         if (s) { g.f16pharaoh = true; try { ss(g, p, s, 'atk'); } finally { g.f16pharaoh = false; } if (wasDeck) shuffleDeck(g, p); } } },
+    // any Sarcophagus card leaving your side sends every one you control, other copies included (archive 2; pool wave 2, goat-m14)
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
-      if (ev.type !== 'move' || !ev.wasField || !c.f16sarc || !c.f16sarc.length) return false;
-      const mine = ev.c === c ? !!(ev.snap && ev.snap.faceUp) : c.f16sarc.includes(ev.c.u);
-      if (!mine) return false;
-      for (const y of [c, ...sarcCards(g, c)]) if (y !== ev.c && onField(y)) g.later.push(y);
+      if (ev.type !== 'move' || !ev.wasField || !ev.snap || !ev.snap.faceUp || !SARC.includes(ev.snap.name)) return false;
+      if (ev.c !== c && !(onField(c) && faceUp(c) && c.ctrl === ev.prevCtrl)) return false;
+      for (const y of sarcAll(g, ev.prevCtrl)) if (y !== ev.c) g.later.push(y);
       if (ev.c === c) c.f16sarc = [];
       return false; } }] },
   'The Second Sarcophagus': { cont: { loc: 'hand', forbid: (g, src, a) => a.type === 'setST' && a.c === src }, effs: [] },
   'The Third Sarcophagus': { cont: { loc: 'hand', forbid: (g, src, a) => a.type === 'setST' && a.c === src }, effs: [] },
   'The Flute of Summoning Dragon': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => lordUp(g) && freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && !noNS(x) && canSS(g, p, x)),
-    res: function* (g, c, p) { if (!lordUp(g)) return; const cs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && !noNS(x)); if (!cs.length || freeM(g, p) < 0) return;
+    // Dragons that can't be Normal Summoned but can be Special Summoned count (Rare Metal Dragon; pool wave 2, edison-m40)
+    cond: (g, c, p) => lordUp(g) && freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && canSS(g, p, x)),
+    res: function* (g, c, p) { if (!lordUp(g)) return; const cs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && canSS(g, p, x)); if (!cs.length || freeM(g, p) < 0) return;
       const xs = yield* pick(g, p, 'Special Summon up to 2 Dragons from your hand', cs, 1, Math.min(2, nFreeM(g, p)), 'good'); for (const x of xs) ss(g, p, x, 'atk'); } }] },
   'The Flute of Summoning Kuriboh': { effs: [{ type: 'act',
     cond: (g, c, p) => g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Kuriboh') || named(x, 'Winged Kuriboh')),
@@ -182,13 +184,17 @@ E.addScripts({
     res: function* (g, c, p, L2) { const xs = L2.t.filter(x => x.zone === 'gy'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.map(name).join(' and ')} to the hand.`); } }] },
   'The Gift of Greed': { effs: [{ type: 'act', res: function* (g, c, p) { draw(g, opp(p), 2); } }] },
   // "You and your opponent each select 1 monster ... Special Summon them in Defense Position", locked in position except by effects.
+  // Both select at activation, so both GYs need one (EDOPro; pool wave 2, edison-m40)
   'The Grave of Enkindling': { effs: [trapTrig({ label: 'Each player revives a monster', tags: { ss: 1 },
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.wasField && ev.prevCtrl === c.ctrl && isMon(ev.c),
-    cond: (g, c, p) => [p, opp(p)].some(q => freeM(g, q) >= 0 && g.p[q].gy.some(x => isMon(x) && canSS(g, q, x))),
-    res: function* (g, c, p) {
+    cond: (g, c, p) => [p, opp(p)].every(q => freeM(g, q) >= 0 && g.p[q].gy.some(x => isMon(x) && canSS(g, q, x))),
+    target: function* (g, c, p, L2) { const picks = [];
+      for (const q of [p, opp(p)]) { const ms = g.p[q].gy.filter(x => isMon(x) && canSS(g, q, x)); if (!ms.length) continue;
+        const [x] = yield* tgt(g, q, L2, 'Special Summon which monster from your GY in Defense Position?', ms, 1, 1, 'good'); if (x) picks.push([q, x]); }
+      L2.t = picks.map(e => e[1]); L2.data.picks = picks; },
+    res: function* (g, c, p, L2) {
       if (!g.f16enk) { g.f16enk = true; addRule(g, (g2, a) => a.type === 'pos' && a.c && !!a.c.flags.f16enk); }
-      for (const q of [p, opp(p)]) { const ms = g.p[q].gy.filter(x => isMon(x) && canSS(g, q, x)); if (!ms.length || freeM(g, q) < 0) continue;
-        const [x] = yield* pick(g, q, 'Special Summon which monster from your GY in Defense Position?', ms, 1, 1, 'good'); if (x && ss(g, q, x, 'def')) x.flags.f16enk = true; } } })] },
+      for (const [q, x] of L2.data.picks || []) if (x.zone === 'gy' && freeM(g, q) >= 0 && ss(g, q, x, 'def')) x.flags.f16enk = true; } })] },
   'The Graveyard in the Fourth Dimension': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(isLV).length >= 2,
     res: function* (g, c, p) { const ls = g.p[p].gy.filter(isLV); if (ls.length < 2) return; const xs = yield* pick(g, p, 'Return which 2 LV monsters to your Deck?', ls, 2, 2, 'cost');
       for (const x of xs) move(g, x, 'deck', { reason: 'effect', by: p }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${xs.map(name).join(' and ')} into the Deck.`); } }] },
@@ -197,14 +203,14 @@ E.addScripts({
       if (x) log(g, `${PN(g, p)} looked at a card in ${PN(g, opp(p))}'s hand: ${D(x).n}.`); } }] },
   // Activated only while 5 face-up Level 2 or lower Normal Monsters (Tokens too) are out; not checked again at resolution.
   'The Law of the Normal': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && ['normal', 'token'].includes(D(x).k) && lv(x) <= 2).length >= 5,
+    cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && E.lib.isNormalMon(x) && lv(x) <= 2).length >= 5,
     discards: 'both', res: function* (g, c, p) {
       for (const q of [p, opp(p)]) { const h = g.p[q].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard', by: p }); if (h.length) log(g, `${PN(g, q)} discarded ${h.length} card${h.length > 1 ? 's' : ''}.`); }
-      destroy(g, allField(g).filter(x => x !== c && !(isMon(x) && ['normal', 'token'].includes(D(x).k) && lv(x) <= 2)), { by: p, src: c }); } }] },
+      destroy(g, allField(g).filter(x => x !== c && !(isMon(x) && faceUp(x) && E.lib.isNormalMon(x) && lv(x) <= 2)), { by: p, src: c }); } }] },   // face-down ones go (EDOPro)
   // PARTIAL: cards "treated as" the same name (Harpie Lady 1 to 3) aren't matched; the name on the field is used.
   'The League of Uniform Nomenclature': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => freeM(g, p) >= 0 && monsOf(g, p).some(x => faceUp(x) && D(x).k === 'normal' && lv(x) <= 2),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which Normal Monster?', monsOf(g, p).filter(x => faceUp(x) && D(x).k === 'normal' && lv(x) <= 2), 1, 1, 'good'); },
+    cond: (g, c, p) => freeM(g, p) >= 0 && monsOf(g, p).some(x => faceUp(x) && E.lib.isNormalMon(x) && lv(x) <= 2),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which Normal Monster?', monsOf(g, p).filter(x => faceUp(x) && E.lib.isNormalMon(x) && lv(x) <= 2), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t) return; const n = onField(t) ? name(t) : D(t).n; const xs = g.p[p].deck.filter(x => D(x).n === n);
       let k = 0; for (const x of xs) { if (freeM(g, p) < 0) break; if (ss(g, p, x, 'atk')) k++; } shuffleDeck(g, p); if (!k) log(g, `${PN(g, p)} had no copies to summon.`); } }] },
   // PARTIAL: the Des Gardius half (an Equip Card that takes control) is up to Masked Beast Des Gardius's own script.
@@ -367,8 +373,8 @@ E.addScripts({
   // works even if it was destroyed face-down (rulings); a Special Summon-only monster can't be summoned
   'The Thing in the Crater': { effs: [{ type: 'trig', loc: 'gy', when: true, tags: { ss: 1 }, label: 'Special Summon a Pyro from your hand',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
-    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Pyro' && !noNS(x) && D(x).k !== 'ritual' && canSS(g, p, x)),
-    res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Pyro' && !noNS(x) && D(x).k !== 'ritual'); if (!cs.length || freeM(g, p) < 0) return;
+    cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Pyro' && D(x).k !== 'ritual' && canSS(g, p, x)),
+    res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Pyro' && D(x).k !== 'ritual' && canSS(g, p, x)); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Pyro from your hand?', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   'The Tricky': { proc: { label: 'Special Summon (discard 1 card)', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
     cost: function* (g, c, p) { yield* discard1(g, p, c); } } },
@@ -384,11 +390,13 @@ E.addScripts({
       }
       destroy(g, [c], { rule: true }); } }] },
   // In Attack Position it isn't destroyed by battle; a monster that battled it (damage calculation was reached) can't
-  // attack or change position by hand while she stays in Attack Position. Turning her face-down resets the list.
+  // attack or change position by hand while she stays in Attack Position. Turning her face-down resets it. The mark is on the
+  // attacker, so one that leaves and comes back is a new monster (pool wave 2, edison-m41).
   'The Unhappy Girl': { self: { noBattleDestroy: (g, c) => c.pos === 'atk' },
-    cont: { forbid: (g, src, a) => (a.type === 'attack' || a.type === 'pos') && a.c && src.pos === 'atk' && (src.flags.f16girl || []).includes(a.c.u) },
+    cont: { forbid: (g, src, a) => (a.type === 'attack' || a.type === 'pos') && a.c && src.pos === 'atk' && !!src.flags.f16mark && !!a.c.flags.f16girl && a.c.flags.f16girl[src.u] === src.flags.f16mark },
     effs: [{ type: 'trig', res: noop, on: (g, ev, c) => {
-      if (ev.type === 'afterCalc' && (ev.a === c || ev.t === c) && c.pos === 'atk') { const o = ev.a === c ? ev.t : ev.a; if (o) (c.flags.f16girl || (c.flags.f16girl = [])).push(o.u); }
+      if (ev.type === 'afterCalc' && (ev.a === c || ev.t === c) && c.pos === 'atk') { const o = ev.a === c ? ev.t : ev.a;
+        if (o && onField(o)) { if (!c.flags.f16mark) c.flags.f16mark = ++g.seq; (o.flags.f16girl = { ...o.flags.f16girl })[c.u] = c.flags.f16mark; } }
       return false; } }] },
   'The Unhappy Maiden': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'End the Battle Phase',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.to === 'gy',
@@ -403,11 +411,22 @@ E.addScripts({
   'The Wicked Dreadroot': { self: { tribExact: 3 }, cont: { atk: dreadHalf('atk'), def: dreadHalf('def') }, effs: [lockInstall] },
   'The Wicked Eraser': { self: { tribExact: 3, atk: (g, c) => 1000 * fieldOf(g, opp(c.ctrl)).length, def: (g, c) => 1000 * fieldOf(g, opp(c.ctrl)).length },
     effs: [lockInstall,
+      // destroyed anywhere, not only on the field (pool wave 2, edison-m41)
       { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Destroy all cards on the field',
-        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
+        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.to === 'gy',
         res: function* (g, c, p) { const xs = allField(g); if (xs.length) destroy(g, xs, { by: p }); } },
       { type: 'ign', tags: { destroy: 1 }, label: 'Destroy this card', res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   'The Wicked Worm Beast': { effs: [{ type: 'trig', mand: true, label: 'Return to the hand', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.ctrl,
     res: function* (g, c) { if (onField(c) && faceUp(c) && c.zone === 'm') { move(g, c, 'hand', { reason: 'effect' }); log(g, 'The Wicked Worm Beast returned to the hand.'); } } }] },
 });
+
+// Goat: The Forgiving Maiden needs a monster already destroyed by battle this turn, and only in a Main Phase (text; Netrep;
+// pool wave 2, goat-m14). Edison keeps "before or after" (its ruling).
+E.addScripts({
+  'The Forgiving Maiden': { effs: [{ type: 'ign', label: 'Tribute: return a monster destroyed by battle',
+    cond: (g, c, p) => maidenPrey(g, p).length > 0,
+    cost: function* (g, c, p) { tribute(g, p, c); },
+    res: function* (g, c, p) { const xs = maidenPrey(g, p); if (!xs.length) return;
+      const [x] = yield* pick(g, p, 'Return which monster to your hand?', xs, 1, 1, 'good'); if (x) { move(g, x, isExtraD(D(x)) ? 'extra' : 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} returned ${name(x)} to the hand.`); } } }] },
+}, 'goat');
 })();

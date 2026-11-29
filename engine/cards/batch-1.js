@@ -20,7 +20,7 @@ const ifOk = (g, p, fx) => D(fx).k === 'fusion' && L.num(D(fx).lv) <= 5 && !/can
 // Phoenix Wing Wind Blast (and other "return a card" targets): a face-up Normal/Quick-Play Spell or Normal/Counter Trap is resolving or waiting to leave
 // only one on the chain or waiting to leave after it; a face-up Normal Spell that stays (Swords of Revealing Light) is a target (pass2 edison-05)
 // a Normal Monster in the GY, Gemini monsters included (Hero Blast archive; pass2 edison-07)
-const heroNormal = x => isMon(x) && (D(x).k === 'normal' || (L.isGemini(x) && x.zone === 'gy'));
+const heroNormal = x => L.isNormalMon(x);
 const pwwbOk = (g, x) => !(isST(x) && faceUp(x) && !L.isTrapMon(x) && !['Continuous', 'Equip', 'Field'].includes(D(x).sub) && (x.pendLeave || g.chain.some(l => l.c === x)));
 const upNamed = (g, n) => allField(g).filter(x => faceUp(x) && D(x).n === n);
 // a face-up Trap applies unless its effects are negated (Royal Decree, Jinzo, Trap Stun: the engine's negd, 2026-11-28 audit: Mask of Restrict
@@ -149,7 +149,7 @@ const S = {
   "Vanity's Fiend": { hook: true, cont: { forbid: (g, src, a) => a.type === 'ss' }, effs: [] },
   'Mind Crush': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,   // both players need a card in hand (site ruling 1, archive)
     target: function* (g, c, p, L2) { const n = yield* L.declareName(g, p, 'Declare a card name', d => !['fusion', 'synchro'].includes(d.k)); if (!n) return; L2.data.n = n; log(g, `${PN(g, p)} declared ${n}.`); },   // any name in the pool (2026-11-28 audit)
-    discards: 'both', res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; const xs = g.p[o].hand.filter(x => D(x).n === n);
+    discards: 'both', res: function* (g, c, p, L2) { const o = opp(p), n = L2.data.n; const xs = g.p[o].hand.filter(x => D(x).n === n || E.lib.nameOff(x) === n);
       if (xs.length) { for (const x of xs) move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, o)} discarded ${xs.length} ${n}.`); }
       else { log(g, `${PN(g, o)} revealed the hand.`); const h = g.p[p].hand; if (h.length) { const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); } } } }] },
   /* ----- Hybrid ----- */
@@ -372,8 +372,8 @@ const S = {
     discards: 'both', res: function* (g, c, p) { const n = [0, 1].map(P => g.p[P].hand.length); const grp = g.group;
       for (const P of [0, 1]) { for (const x of g.p[P].hand.slice()) move(g, x, 'gy', { reason: 'discard', group: grp }); if (n[P]) log(g, `${PN(g, P)} discarded ${n[P]} card${n[P] > 1 ? 's' : ''}.`); }
       for (const P of [g.tp, 1 - g.tp]) if (n[P]) draw(g, P, n[P]); } }] },
-  'Cards of Consonance': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2 && g.p[p].hand.some(x => isDragon(x) && D(x).tu && baseAtk(x) <= 1000),
-    discardCost: true, cost: function* (g, c, p) { yield* discardN(g, p, 1, x => isDragon(x) && D(x).tu && baseAtk(x) <= 1000, 'Discard a Dragon Tuner with 1000 or less ATK'); },
+  'Cards of Consonance': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2 && g.p[p].hand.some(x => isDragon(x) && E.lib.isTunerNow(x.g, x) && baseAtk(x) <= 1000),
+    discardCost: true, cost: function* (g, c, p) { yield* discardN(g, p, 1, x => isDragon(x) && E.lib.isTunerNow(x.g, x) && baseAtk(x) <= 1000, 'Discard a Dragon Tuner with 1000 or less ATK'); },
     res: function* (g, c, p) { draw(g, p, 2); } }] },
   'Giant Trunade': { effs: [{ type: 'act', cond: (g, c) => stOnField(g).some(x => x !== c),
     res: function* (g, c, p) { const xs = stOnField(g).filter(x => x !== c && !x.pendLeave && !g.chain.some(l => l.c === x && !['Continuous', 'Equip', 'Field'].includes(D(x).sub)));   // a resolved chained card waiting to leave isn't returned (site ruling; 2026-11-28 audit)
@@ -434,8 +434,8 @@ const S = {
     { type: 'trig', mand: true, on: (g, ev, c) => evSummoned(ev, c, ['synchro']), res: function* (g, c) { if (onField(c)) { addCtr(g, c, 'spell', 1); log(g, 'Tempest Magician got a Spell Counter.'); } } },
     { type: 'ign', opt: true, label: 'Discard for Spell Counters', cond: (g, c, p) => g.p[p].hand.length > 0,
       discardCost: true, cost: function* (g, c, p, L2) { const n = yield* choose(g, p, 'Discard how many cards?', g.p[p].hand.map((_, i) => String(i + 1))); const xs = yield* discardN(g, p, n + 1); L2.data.n = xs.length; },
-      res: function* (g, c, p, L2) { const ok = monsOf(g, p).filter(x => faceUp(x) && /Spell Counter/.test(D(x).ps || D(x).tx || ''));
-        for (let i = 0; i < L2.data.n && ok.length; i++) { const [x] = ok.length > 1 ? yield* pick(g, p, `Place Spell Counter ${i + 1} of ${L2.data.n} on which monster?`, ok, 1, 1, 'good') : [ok[0]]; if (x && onField(x)) addCtr(g, x, 'spell', 1); }
+      res: function* (g, c, p, L2) { const ok = monsOf(g, p).filter(x => E.lib.spellRoom(g, x));
+        for (let i = 0; i < L2.data.n && ok.length; i++) { const [x] = ok.length > 1 ? yield* pick(g, p, `Place Spell Counter ${i + 1} of ${L2.data.n} on which monster?`, ok, 1, 1, 'good') : [ok[0]]; if (x && onField(x)) addCtr(g, x, 'spell', 1); for (let k = ok.length - 1; k >= 0; k--) if (!E.lib.spellRoom(g, ok[k])) ok.splice(k, 1); }
         log(g, `${PN(g, p)} placed ${L2.data.n} Spell Counter${L2.data.n > 1 ? 's' : ''}.`); } },
     { type: 'ign', label: 'Remove all Spell Counters: 500 damage each', cond: g => allField(g).some(x => ctr(x, 'spell') > 0),
       cost: function* (g, c, p, L2) { let n = 0; for (const x of allField(g)) { n += ctr(x, 'spell'); if (ctr(x, 'spell')) addCtr(g, x, 'spell', -ctr(x, 'spell')); } L2.data.n = n; log(g, `${PN(g, p)} removed ${n} Spell Counter${n > 1 ? 's' : ''}.`); },

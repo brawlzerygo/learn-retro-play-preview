@@ -86,7 +86,10 @@ function chainReturn(g, c, L2) {
   else if (L2.link >= 2) { move(g, c, 'deck', { reason: 'effect' }); log(g, `${name(c)} was shuffled into the Deck (Chain Link ${L2.link}).`); }
 }
 // all cards with a name in a player's hand and Deck (and Extra Deck for Fusion/Synchro names)
-const sameName = (g, q, n) => [...g.p[q].hand, ...g.p[q].deck, ...g.p[q].extra].filter(x => D(x).n === n);
+// by name, "always treated as" included (Harpie Lady 1/2/3 are all "Harpie Lady"); n is nameNow(target) (pool wave 2)
+const sameName = (g, q, n) => [...g.p[q].hand, ...g.p[q].deck, ...g.p[q].extra].filter(x => E.lib.nameOff(x) === n);
+// a monster's name now, as an "always treated as" name when it isn't a changed one
+const nameNow = c => name(c) === D(c).n ? E.lib.nameOff(c) : name(c);
 const chainEnergies = g => allField(g).filter(x => faceUp(x) && named(x, 'Chain Energy'));
 
 E.addScripts({
@@ -102,27 +105,27 @@ E.addScripts({
         const [d] = yield* pick(g, p, 'Banish a DARK monster from your GY', g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'DARK')), 1, 1, 'cost');
         for (const x of [l, d]) if (x) move(g, x, 'ban', { reason: 'cost', group: grp });
         log(g, `${PN(g, p)} banished ${[l, d].filter(Boolean).map(name).join(' and ')}.`); } },
-    self: { cantAttack: (g, c) => c.flags.envoyBanish === g.turnNo && !(c.flags.envoyL && c.flags.envoyL.actNegated) },   // no lock if the activation was negated (Divine Wrath)
-    effs: [summonRules,
-      { type: 'ign', label: 'Banish a monster',
+        effs: [summonRules,
+      // the no-attack part is a lingering rule set on activation: a Skill Drain (chained or already face-up) doesn't lift it, a negated
+      // activation does (site ruling; negAct: it can be activated under Skill Drain)
+      { type: 'ign', label: 'Banish a monster', negAct: true,
         cond: (g, c, p) => c.flags.envoyUsed !== g.turnNo && !c.declared && fieldMons(g).length > 0,
-        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish which monster?', fieldMons(g).filter(x => x !== c).length ? fieldMons(g).filter(x => x !== c) : [c], 1, 1, 'bad'); },
-        after: (g, c, p, L2) => { c.flags.envoyUsed = g.turnNo; c.flags.envoyBanish = g.turnNo; c.flags.envoyL = L2; },
+        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish which monster?', fieldMons(g), 1, 1, 'bad'); },   // itself too (ruling)
+        after: (g, c, p, L2) => { c.flags.envoyUsed = g.turnNo; const tok = {}; c.flags.envoyTok = tok;
+          addRule(g, (g2, a) => a.type === 'attack' && a.c === c && c.flags.envoyTok === tok, { end: g.turnNo }); },
         res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm') { const n = D(t).n; move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${n} was banished.`); } } },
       { type: 'trig', label: 'Attack again', on: (g, ev, c) => killedByBattle(ev, c) && !!g.battle && g.battle.a === c,
         cond: (g, c) => c.flags.envoyUsed !== g.turnNo && onField(c),
         after: (g, c) => { c.flags.envoyUsed = g.turnNo; },
-        res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.extraAttack = g.turnNo; log(g, `${name(c)} can make a second attack in a row.`); } } }] },
+        // in a row: no other monster attacks before it (ruling; pool wave 2, edison-m04)
+        res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; c.flags.extraAttack = g.turnNo; const tok = {}, n = c.attacks; c.flags.inRow = tok;
+          addRule(g, (g2, a) => a.type === 'attack' && a.c !== c && a.c.ctrl === c.ctrl && c.flags.inRow === tok && c.attacks === n && onField(c) && faceUp(c) && c.pos === 'atk' && g2.phase === 'battle', { end: g.turnNo });
+          log(g, `${name(c)} can make a second attack in a row.`); } }] },
   // "If any Spell or Trap Card(s) are Chained": a mandatory trigger after the chain, once per chain.
-  // PARTIAL: a chained S/T is seen when it is activated from the hand or when a Normal S/T leaves the field after resolving
-  // (the engine has no chain event); a Set Continuous or Equip card chained at Chain Link 2+ is missed.
+  // read from the chain's links once it has resolved: any Spell/Trap card activated at Chain Link 2+ while Asmodian was already
+  // face-up (pool wave 2, edison-m04)
   'Blast Asmodian': { effs: [{ type: 'trig', mand: true, label: '500 damage',
-    on: (g, ev, c) => {
-      const ch = ev.chainEnd ? ev.chainLinks : g.chain, L1 = ch[0]; if (!L1 || ev.type !== 'move' || !isST(ev.c)) return false;
-      // a resolved Spell/Trap leaves when the whole chain is done (engine): ev.link says which link it was
-      const chained = (ev.from === 'hand' && ev.reason === 'activate' && g.chain.length >= 1) || (ev.from === 'st' && ev.to === 'gy' && ev.reason === 'rule' && (ev.chainEnd ? ev.link >= 2 : g.chain.length >= 1));
-      if (!chained) return false;
-      L1.asmo = L1.asmo || []; if (L1.asmo.includes(c.u)) return false; L1.asmo.push(c.u); return true; },
+    on: (g, ev, c) => ev.type === 'chainDone' && ev.links.some((L2, i) => i > 0 && L2.cardAct && isST(L2.c) && (!L2.upAt || L2.upAt.includes(c.u))),
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Blast Held by a Tribute': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && g.aw.a.summonType === 'tribute',
@@ -179,19 +182,21 @@ E.addScripts({
       cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Tribute 2 monsters', E.lib.tribPool(g, p), 2, 2, 'cost');
         for (const x of xs) move(g, x, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed ${xs.map(x => x.pos === 'set' ? 'a face-down monster' : name(x)).join(' and ')}.`); } },
     self: {
-      cantAttack: (g, c) => c.turnIn === g.turnNo,
+      cantAttack: (g, c) => E.lib.summonedThisTurn(g, c),
       attackCost: () => 500,
       directAttack: (g, c) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)),
       attackOk: (g, c, t) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)) || (faceUp(t) && isToon(t)),
     },
     effs: [summonRules, { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
-      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World'),
       res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }] },
-  // The End Phase flip is a mandatory trigger of this card (from any zone), kept on g.eclipse.
+  // The End Phase flip doesn't start a Chain (ruling 1; noChain), kept on g.eclipse. Tokens can't be face-down: Attack Position
+  // Tokens switch to Defense (ruling 3; pool wave 2, edison-m05).
   'Book of Eclipse': { effs: [
-    { type: 'act', cond: g => fieldMons(g).some(faceUp),
-      res: function* (g, c, p) { const ms = fieldMons(g).filter(faceUp); for (const m of ms) setFaceDown(g, m); g.eclipse = g.eclipse || []; g.eclipse.push({ u: c.u, p, turn: g.turnNo }); } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Flip their monsters face-up',
+    { type: 'act', cond: g => fieldMons(g).some(m => faceUp(m) && (D(m).k !== 'token' || m.pos === 'atk')),
+      res: function* (g, c, p) { const ms = fieldMons(g).filter(faceUp); for (const m of ms) { if (D(m).k !== 'token') setFaceDown(g, m); else if (m.pos === 'atk' && !E.lib.unaffBy(g, m, c, p)) { m.pos = 'def'; g.seq++; emit(g, { type: 'pos', c: m, p }); log(g, `${name(m)} changed to Defense Position.`); } }
+        g.eclipse = g.eclipse || []; g.eclipse.push({ u: c.u, p, turn: g.turnNo }); } },
+    { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Flip their monsters face-up',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.eclipse && g.eclipse.some(e => e.u === c.u && e.turn === g.turnNo),
       res: function* (g, c) { const e = g.eclipse.find(x => x.u === c.u && x.turn === g.turnNo); g.eclipse = g.eclipse.filter(x => x !== e); if (!e) return;
         const o = opp(e.p), ms = monsOf(g, o).filter(m => m.pos === 'set'); for (const m of ms) flipUp(g, m, 'def');
@@ -304,9 +309,11 @@ E.addScripts({
     res: function* (g, c, p) { const ms = fieldMons(g).filter(x => faceUp(x) && isEHERO(x) && !named(x, 'Elemental HERO Burstinatrix'));
       for (const m of ms) move(g, m, 'hand', { reason: 'effect', by: p }); if (ms.length) log(g, `${ms.map(x => D(x).n).join(', ')} returned to the hand.`); } }] },
   'Burst Stream of Destruction': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Blue-Eyes White Dragon')) && monsOf(g, opp(p)).length > 0,
+    // not after your Blue-Eyes declared an attack (EDOPro); the lock is the Spell's effect, so a Blue-Eyes unaffected by Spells
+    // (Non-Spellcasting Area) still attacks (ruling; pool wave 2, edison-m05, goat-m02)
+    cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Blue-Eyes White Dragon')) && !monsOf(g, p).some(x => x.declared && named(x, 'Blue-Eyes White Dragon')) && monsOf(g, opp(p)).length > 0,
     res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p, src: c });
-      addRule(g, (g2, a) => a.type === 'attack' && a.c.ctrl === p && named(a.c, 'Blue-Eyes White Dragon'), { end: g.turnNo }); log(g, 'Blue-Eyes White Dragon can\'t attack this turn.'); } }] },
+      addRule(g, (g2, a) => a.type === 'attack' && a.c.ctrl === p && named(a.c, 'Blue-Eyes White Dragon') && !E.lib.unaffBy(g2, a.c, c, p), { end: g.turnNo }); log(g, 'Blue-Eyes White Dragon can\'t attack this turn.'); } }] },
   'Butterfly Dagger - Elma': { cont: eqBonus(300, 0), effs: [
     equipAct(() => true, 'Equip to which face-up monster?', { post: (g, c) => { c.flags.elma = true; } }),
     { type: 'trig', loc: 'gy', when: true, label: 'Return it to the hand',
@@ -382,7 +389,7 @@ E.addScripts({
       cond: (g, c, p) => g.p[p].deck.length > 0, res: function* (g, c, p) { if (onField(c)) draw(g, p, 1); } }] },
   // Ported from classic-4.js. Edison: banishing is the cost, and you need at least 1 other card on your field or in your hand.
   'Card of Sanctity': { effs: [{ type: 'act',
-    cond: (g, c, p) => fieldOf(g, p).some(x => x !== c) || g.p[p].hand.some(x => x !== c),
+    cond: (g, c, p) => fieldOf(g, p).some(x => x !== c) && g.p[p].hand.some(x => x !== c),   // "min. 1 from each" (site ruling 1; pool wave 2)
     cost: function* (g, c, p) { const out = [...fieldOf(g, p).filter(x => x !== c), ...g.p[p].hand.filter(x => x !== c)]; const grp = g.group; for (const x of out) move(g, x, 'ban', { reason: 'cost', by: p, group: grp });
       if (out.length) log(g, `${PN(g, p)} banished ${out.length} card${out.length > 1 ? 's' : ''}.`); },
     res: function* (g, c, p) { const n = 2 - g.p[p].hand.length; if (n > 0) draw(g, p, n); } }] },
@@ -398,14 +405,15 @@ E.addScripts({
   'Card Trader': { effs: [noop,
     { type: 'trig', loc: 'st', opt: true, label: 'Shuffle a card in: draw 1',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-      cond: (g, c, p) => g.p[p].hand.length > 0,
+      cond: (g, c, p) => g.p[p].hand.length > 0 && !E.lib.forbid(g, { type: 'draw', p }),   // Protector of the Sanctuary (ruling 4)
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Shuffle which card from your hand into the Deck?', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'deck', { reason: 'cost' }); log(g, `${PN(g, p)} shuffled a card into the Deck.`); } },
       res: function* (g, c, p) { draw(g, p, 1); } }] },
   'Castle Gate': { self: { noBattleDestroy: true },
     effs: [{ type: 'ign', opt: true, label: 'Tribute: damage equal to its ATK',
       tribPool: true, cond: (g, c, p) => c.pos === 'atk' && E.lib.tribPool(g, p, { known: true }).some(x => x !== c && lv(x) <= 5),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute a Level 5 or lower monster', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && lv(x) <= 5), 1, 1, 'cost'); if (!x) return;
-        L2.data.n = E.lib.baseAtk(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
+        // Edison site rulings: the "unaltered original ATK" (switched or halved by Fusilier's own effect: the printed one; "?" is 0)
+        L2.data.n = E.format() === 'edison' && D(x).k !== 'token' ? Math.max(0, parseInt(D(x).atk, 10) || 0) : E.lib.baseAtk(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
       burn: true, res: function* (g, c, p, L2) { if (L2.data.n > 0) damage(g, opp(p), L2.data.n, { src: c, srcP: p }); } }] },
   // Ported from classic-2.js. PARTIAL: the boost is on every face-up Zombie while this card is face-up, including Zombies that
   // arrive later.
@@ -433,7 +441,7 @@ E.addScripts({
       burn: true, res: function* (g, c) { const S = c.used.cb; const due = S ? S.due.splice(0) : []; for (const q of due) damage(g, q, 1000, { src: c, srcP: c.ctrl }); } }] },
   'Chain Destruction': { effs: [{ type: 'act',
     cond: (g, c, p) => !!g.sw && g.sw.cs.some(x => x.zone === 'm' && faceUp(x) && atk(g, x) <= 2000),
-    target: function* (g, c, p, L2) { const [t] = yield* tgt(g, p, L2, 'Target which summoned monster?', g.sw.cs.filter(x => x.zone === 'm' && faceUp(x) && atk(g, x) <= 2000), 1, 1, 'bad'); if (t) { L2.data.n = D(t).n; L2.data.q = t.ctrl; } },
+    target: function* (g, c, p, L2) { const [t] = yield* tgt(g, p, L2, 'Target which summoned monster?', g.sw.cs.filter(x => x.zone === 'm' && faceUp(x) && atk(g, x) <= 2000), 1, 1, 'bad'); if (t) { L2.data.n = nameNow(t); L2.data.q = t.ctrl; } },
     res: function* (g, c, p, L2) { const { n, q } = L2.data; if (!n) return; const xs = sameName(g, q, n); const grp = g.group;
       for (const x of xs) { const fromDeck = x.zone === 'deck'; move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p, group: grp }); if (fromDeck) shuffleDeck(g, q); }
       log(g, xs.length ? `${xs.length} cop${xs.length > 1 ? 'ies' : 'y'} of ${n} in ${PN(g, q)}'s hand and Deck ${xs.length > 1 ? 'were' : 'was'} destroyed.` : `${PN(g, q)} had no other ${n}.`); shuffleDeck(g, q); } }] },
@@ -443,7 +451,7 @@ E.addScripts({
     cond: (g, c, p) => !!g.sw && g.sw.cs.some(x => x.zone === 'm' && faceUp(x) && atk(g, x) <= 1000),
     target: function* (g, c, p, L2) { L2.data.cs = g.sw.cs.slice(); },
     res: function* (g, c, p, L2) { const ms = L2.data.cs.filter(x => x.zone === 'm' && faceUp(x) && atk(g, x) <= 1000); if (!ms.length) return;
-      const ns = [...new Set(ms.map(x => D(x).n))]; for (const m of ms) move(g, m, 'ban', { reason: 'effect', by: p }); log(g, `${ns.join(', ')} ${ms.length > 1 ? 'were' : 'was'} banished.`);
+      const ns = [...new Set(ms.map(x => nameNow(x)))]; for (const m of ms) move(g, m, 'ban', { reason: 'effect', by: p }); log(g, `${ns.join(', ')} ${ms.length > 1 ? 'were' : 'was'} banished.`);
       const o = opp(p); const xs = ns.flatMap(n => sameName(g, o, n)); for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p }); shuffleDeck(g, o);
       if (xs.length) log(g, `${PN(g, o)} banished ${xs.length} more card${xs.length > 1 ? 's' : ''} with the same name from the hand and Deck.`); } }] },
   // Ported from goat-7.js. PARTIAL: the 500 is paid as each card leaves the hand (not as a cost before it), and actions are
@@ -490,7 +498,7 @@ E.addScripts({
       g.ns[p] -= 2; log(g, `${PN(g, p)} can conduct up to 3 Normal Summons or Sets this turn.`); } }] },
   'Chain Thrasher': { effs: [], self: { maxAttacks: (g, c) => 1 + g.p[c.ctrl].gy.filter(x => named(x, 'Chain Thrasher')).length } },
   'Chaos Burst': { effs: [{ type: 'act', tags: { destroy: 1 },
-    tribPool: true, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.tribPool(g, p).length > 0,
+    tribPool: true, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.canTarget(g, g.aw.a, { c, p }) && E.lib.tribPool(g, p).length > 0,
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 monster', E.lib.tribPool(g, p), 1, 1, 'cost'); if (x) { const n = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${n}.`); } },
     target: function* (g, c, p, L2) { L2.t = g.aw ? [g.aw.a] : []; },
     burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm' && destroy(g, [t], { by: p, src: c }).length) damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },

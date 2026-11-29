@@ -39,7 +39,7 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 // "If this card is flipped face-up" style Flip effects (FLIP:)
 const flipOn = (g, ev, c) => ev.type === 'flip' && ev.c === c;
 // A Trap that responds to an event the engine opens no window for (classic-5.js trapTrig): offered as a trigger while Set
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
@@ -77,8 +77,8 @@ const spiritReturn = { type: 'trig', mand: true, label: 'Return to the hand',
     return ev.type === 'phase' && ev.ph === 'end' && c.flags.spirit === g.turnNo; },
   res: function* (g, c) { if (onField(c) && faceUp(c)) { move(g, c, 'hand', { reason: 'effect' }); log(g, `${name(c)} returned to the hand.`); } } };
 // "Once per turn, you can change this card to face-down Defense Position" (goat-5.js)
-const selfFaceDown = { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c) => c.turnIn !== g.turnNo && !c.posChanged,
-  res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } };
+const selfFaceDown = { type: 'ign', opt: true, label: 'Turn face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
+  res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } };
 // Union monsters (full-02.js): once per turn equip to a monster you control, or unequip and Special Summon in Attack Position;
 // a monster has at most 1 Union; "if the equipped monster would be destroyed, destroy this card instead".
 const hasUnion = (g, m) => allField(g).some(x => x.zone === 'st' && x.equipTo === m.u && x.flags.union);
@@ -157,10 +157,10 @@ E.addScripts({
   // (ruling 2: a Set one is 2800/2000 until flipped; ruling 5: Megamorph reads 1400). Its own effect: once negated it is 2800/2000 for good
   // (ruling 4: ownBaseAtk, dropped by the engine). Turned face-down, it gets them back (ruling 3: the flags reset). 2026-11-28 audit, goat-08.
   'Fusilier Dragon, the Dual-Mode Beast': {
-    self: { tributes: () => [0], def: (g, c) => c.flags.fusHalf && c.flags.ownBaseAtk ? -1000 : 0 },
+    self: { tributes: () => [0] },   // halved original ATK and DEF (flags.baseAtk / baseDef: Gaiodiaz reads 1000)
     effs: [{ type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => {
       if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'normal') || (ev.type === 'set' && ev.c === c)) && !(c.tributes || []).length) c.flags.fusHalf = true;
-      if (c.flags.fusHalf && !c.flags.ownBaseAtk && c.zone === 'm' && faceUp(c) && !negd(g, c)) { c.flags.baseAtk = 1400; c.flags.ownBaseAtk = true; }
+      if (c.flags.fusHalf && !c.flags.ownBaseAtk && c.zone === 'm' && faceUp(c) && !negd(g, c)) { c.flags.baseAtk = 1400; c.flags.baseDef = 1000; c.flags.ownBaseAtk = true; }
       return false; } }] },
   'Garuda the Wind Spirit': {
     proc: { label: 'Special Summon (banish a WIND monster)', cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'WIND')),
@@ -173,8 +173,8 @@ E.addScripts({
   // Tributes the three from your field (face-up or face-down).
   'Gate Guardian': {
     proc: { label: 'Special Summon (Tribute Sanga, Kazejin and Suijin)',
-      cond: (g, c, p) => ['Sanga of the Thunder', 'Kazejin', 'Suijin'].every(n => monsOf(g, p).some(m => named(m, n))),
-      cost: function* (g, c, p, grp) { const ts = ['Sanga of the Thunder', 'Kazejin', 'Suijin'].map(n => monsOf(g, p).find(m => named(m, n))).filter(Boolean);
+      cond: (g, c, p) => ['Sanga of the Thunder', 'Kazejin', 'Suijin'].every(n => E.lib.tribPool(g, p, { known: true }).some(m => named(m, n))),
+      cost: function* (g, c, p, grp) { const ts = ['Sanga of the Thunder', 'Kazejin', 'Suijin'].map(n => E.lib.tribPool(g, p, { known: true }).find(m => named(m, n))).filter(Boolean);
         for (const t of ts) move(g, t, 'gy', { reason: 'tribute', by: p, group: grp }); log(g, `${PN(g, p)} Tributed Sanga of the Thunder, Kazejin and Suijin.`); } },
     effs: [lockInstall, nomiMark] },
   // An Equip Spell's activation is the event watched (the equip itself announces nothing); the new equip is checked once the
@@ -245,8 +245,10 @@ E.addScripts({
     res: function* (g, c, p) { if (onField(c) && faceUp(c)) destroy(g, equipsOn(g, c), { by: p, src: c }); } }] },
   // At the end of the Damage Step, even if Getsu Fuhma itself was destroyed (ruling).
   'Getsu Fuhma': { effs: [{ type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the Fiend or Zombie',
-    on: (g, ev, c) => { if (ev.type === 'dsStart' && (ev.a === c || ev.t === c) && onField(c)) { const o = ev.a === c ? ev.t : ev.a; c.f22getsu = o && { o, turn: g.turnNo }; } return ev.type === 'dsEnd' && !!c.f22getsu && c.f22getsu.turn === g.turnNo && (ev.a === c || ev.t === c || ev.a === c.f22getsu.o || ev.t === c.f22getsu.o); },
-    res: function* (g, c, p) { const o = c.f22getsu && c.f22getsu.o; c.f22getsu = null; if (o && onField(o) && faceUp(o) && ['Fiend', 'Zombie'].includes(race(o))) destroy(g, [o], { by: p }); } }] },
+    // only when the monster it battled (damage calculation performed) is a Fiend or Zombie and still on the field (pool wave 2, edison-m18)
+    on: (g, ev, c) => { if (ev.type === 'afterCalc' && (ev.a === c || ev.t === c) && onField(c)) { const o = ev.a === c ? ev.t : ev.a; c.f22getsu = o && ['Fiend', 'Zombie'].includes(race(o)) ? { o, turn: g.turnNo } : null; return false; }
+      const s = c.f22getsu; if (ev.type !== 'dsEnd' || !s || s.turn !== g.turnNo || (ev.a !== s.o && ev.t !== s.o)) return false; if (onField(s.o)) return true; c.f22getsu = null; return false; },
+    res:function* (g, c, p) { const o = c.f22getsu && c.f22getsu.o; c.f22getsu = null; if (o && onField(o) && faceUp(o) && ['Fiend', 'Zombie'].includes(race(o))) destroy(g, [o], { by: p }); } }] },
   'Ghost Knight of Jackal': { effs: [{ type: 'trig', tags: { ss: 1 }, label: 'Special Summon the destroyed monster',
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.to === 'gy' && ev.prevCtrl !== c.ctrl && ev.c.owner !== c.ctrl,
     cond: (g, c, p, x) => freeM(g, p) >= 0 && x.ev.c.zone === 'gy' && !forbid(g, { type: 'ss', c: x.ev.c, p, how: 'special' }),
@@ -257,7 +259,6 @@ E.addScripts({
       else { addMod(g, c, { set: Math.floor(a / 2), which: 'atk', end: true, own: true }); log(g, `${name(c)}'s ATK was halved.`); } } }] },
   // ENGINE: no substitute Fusion Material hook; it can't stand in for a Fusion Material yet.
   'Goddess with the Third Eye': { effs: [] },
-  // PARTIAL: it can't turn itself face-down the turn it was summoned or changed position (the usual position-change limit).
   // its face-down effect is once per turn only, the summon turn included (RULING? decided by EDOPro's mechanics: 2026-11-28 audit, E4b, goat-05)
   'Golem Sentry': { effs: [{ ...selfFaceDown, cond: (g, c) => faceUp(c) && D(c).k !== 'token' },
     { type: 'trig', mand: true, label: 'Return a monster to the hand', on: (g, ev, c) => evSummoned(ev, c, ['flip']),
@@ -337,7 +338,7 @@ E.addScripts({
         for (let k = 0; k < 2 && free.length; k++) { const j = yield* choose(g, p, `Choose a Monster Zone to lock (${k + 1} of 2)`, free.map(z => `${z.p === p ? 'Your' : 'Their'} zone ${z.i + 1}`)); out.push(free.splice(j, 1)[0]); }
         c.flags.gcZones = out; g.seq++; log(g, `${out.map(z => `${PN(g, z.p)}'s zone ${z.i + 1}`).join(' and ')} can't be used.`); } }] },
   "Gryphon's Feather Duster": { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => stOf(g, p).some(x => x !== c),
-    res: function* (g, c, p) { const n = destroy(g, stOf(g, p).filter(x => x !== c), { by: p, src: c }).length; if (n) gain(g, p, 500 * n, { same: true }); } }] },
+    res: function* (g, c, p) { const n = destroy(g, stOnField(g).filter(x => x !== c && x.ctrl === p), { by: p, src: c }).length; if (n) gain(g, p, 500 * n, { same: true }); } }] },
   // ATK ties: the activating player chooses (ruling: chosen at resolution).
   'Hammer Shot': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(x => x.pos === 'atk'),
     res: function* (g, c, p) { const ms = fieldMons(g).filter(x => x.pos === 'atk' && faceUp(x)); if (!ms.length) return; const top = Math.max(...ms.map(x => atk(g, x)));
@@ -353,7 +354,7 @@ E.addScripts({
         res: function* (g, c, p, L2) { destroy(g, live(L2), { by: L2.data.q }); } }] },
   "Heart of the Underdog": { effs: [{ type: 'act', res: noop },
     { type: 'trig', loc: 'st', when: true, label: 'Reveal the Normal Monster: draw 1',
-      on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && ev.to === 'hand' && g.phase === 'draw' && g.tp === c.ctrl && ev.c.owner === c.ctrl && D(ev.c).k === 'normal',
+      on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && ev.to === 'hand' && g.phase === 'draw' && g.tp === c.ctrl && ev.c.owner === c.ctrl && E.lib.isNormalMon(ev.c),
       cond: (g, c, p) => g.p[p].deck.length > 0,
       res: function* (g, c, p, L2) { log(g, `${PN(g, p)} revealed ${name(L2.ev.c)}.`); draw(g, p, 1); } }] },
 
@@ -392,7 +393,7 @@ E.addScripts({
   'Gryphon Wing': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p, x) => !!x.top && x.top.cardAct && x.top.p !== p && !x.top.negated && named(x.top.c, "Harpie's Feather Duster"),
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; T.negBy = p; negate(g, T, false); destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+    res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; T.negBy = p; negate(g, T, false); destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   // No response window opens after a destruction, so it is offered as a trigger while Set (classic-5.js trapTrig).
   'Gust': { effs: [trapTrig({ label: 'Destroy a Spell/Trap', tags: { destroy: 1 },
     on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && isSpell(ev.c) && ev.prevCtrl === c.ctrl && ev.by === opp(c.ctrl),
@@ -413,4 +414,8 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which 2 Spells into your Deck?', g.p[p].gy.filter(isSpell), 2, 2, 'good'); },
     res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); for (const t of ts) move(g, t, 'deck', { reason: 'effect' }); if (ts.length) log(g, `${ts.map(x => D(x).n).join(' and ')} ${ts.length > 1 ? 'were' : 'was'} shuffled into the Deck.`); } }] },
 });
+// Goat: it may be activated with no Gather Your Mind left in the Deck (netrep; Edison keeps EDOPro's requirement; pool wave 2, goat-m06)
+E.addScripts({ 'Gather Your Mind': { effs: [{ type: 'act',
+  after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'activate' && a.p === p && !!a.c && named(a.c, 'Gather Your Mind'), { end: g.turnNo }); },
+  res: function* (g, c, p) { yield* search(g, p, x => named(x, 'Gather Your Mind'), 'Add Gather Your Mind from your Deck'); } }] } }, 'goat');
 })();

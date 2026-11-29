@@ -33,7 +33,7 @@ const startCount = c => { c.flags.f37cd = 0; };
 /* A Trap that answers a moment with no response window in the engine (same as full-26.js): a trigger that only fires while
  the card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation, and sends the
  card to the GY after it resolves. */
-const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
+const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label, tags: o.tags, when: o.when,
   on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
   cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
   cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = o.speed || 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
@@ -79,17 +79,7 @@ function unionEffs(okTarget, text) {
 const unionCont = { replaceDestroy: (g, src, m, o) => {
   return !glassOn(g) && E.lib.unionStandInBattle(g, src, m, o); } };
 
-// Eccentric Boy: a Synchro Monster whose recipe is any "1 Tuner + 1 or more non-Tuners"
-const plainRecipe = sx => /^(①\s*)?1 Tuner \+ (1\+|1 or more) non-Tuners?( monsters?)?\s*$/i.test(((D(sx).ps || D(sx).tx || '').split('\n')[0] || '').trim());
-function boyOpts(g, c, p) {
-  if (c.zone !== 'm' || !faceUp(c)) return [];
-  const out = [];
-  for (const h of g.p[p].hand) {
-    if (!isMon(h) || D(h).tu || isExtraD(D(h)) || D(h).k === 'token') continue;
-    for (const sx of g.p[p].extra) if (D(sx).k === 'synchro' && num(D(sx).lv) === lv(c) + lv(h) && plainRecipe(sx) && !forbid(g, { type: 'ss', c: sx, p, how: 'synchro' })) out.push([sx, h]);
-  }
-  return out;
-}
+// Eccentric Boy: was c sent as material of the summon in event group grp?
 const boyUsed = (g, c, grp) => g.events.some(e => e.group === grp && e.type === 'move' && e.c === c && e.reason === 'synchro');
 
 // Doom Shaman, Doomkaiser Dragon Assault Mode: monsters this card Special Summoned
@@ -218,14 +208,19 @@ E.addScripts({
     cost: function* (g, c, p) { pay(g, p, 2000); },
     res: function* (g, c, p) { destroy(g, allField(g).filter(x => x !== c), { by: p, src: c }); } }] },
   // Discarding is part of the effect, once per attack declaration. Destroyed in the opponent's 3rd End Phase after activation.
+  // It targets the attacking monster (ruling 6: Spirit Reaper; an untargetable attacker can't be negated). Flipping it and using it in
+  // the same chain link chooses the target as it is activated; the discard is part of the resolution (not a cost).
   'Depth Amulet': { effs: [
-    { type: 'act', res: function* (g, c, p) { startCount(c); if (g.aw && g.aw.a && g.aw.a.ctrl !== p && g.p[p].hand.length && c.flags.f37amSeq !== g.aw.group && !forbid(g, { type: 'activate', c, p, eff: { discardCost: true } }) && (yield* yn(g, p, 'Discard 1 card to negate the attack?'))) {
-      c.flags.f37amSeq = g.aw.group; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); negateAttack(g); } } } },
+    { type: 'act', target: function* (g, c, p, L2) { const a = g.aw && g.aw.a;
+        if (a && a.ctrl !== p && g.p[p].hand.length && c.flags.f37amSeq !== g.aw.group && E.lib.canTarget(g, a, { c, p }) && !forbid(g, { type: 'activate', c, p, eff: { discardCost: true } }) && (yield* yn(g, p, 'Discard 1 card to negate the attack?'))) { L2.t = [a]; L2.data.aw = g.aw.group; } },
+      res: function* (g, c, p, L2) { startCount(c); const a = L2.t[0]; if (a && g.aw && g.aw.a === a && g.aw.group === L2.data.aw && g.p[p].hand.length && c.flags.f37amSeq !== g.aw.group) {
+      c.flags.f37amSeq = g.aw.group; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); if (onField(a)) negateAttack(g); } } } },
     { type: 'trig', loc: 'st', when: true, discardCost: true, label: 'Discard 1 card to negate the attack',
       on: (g, ev, c) => ev.type === 'attack' && ev.p !== c.ctrl,
-      cond: (g, c, p, x) => g.p[p].hand.length > 0 && c.flags.f37amSeq !== x.ev.group,
+      cond: (g, c, p, x) => g.p[p].hand.length > 0 && c.flags.f37amSeq !== x.ev.group && E.lib.canTarget(g, x.ev.a, { c, p }),
+      target: function* (g, c, p, L2) { L2.t = [L2.ev.a]; },
       res: function* (g, c, p, L2) { if (!onField(c) || !g.p[p].hand.length) return; c.flags.f37amSeq = L2.ev.group; const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost');
-        if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); if (g.aw) negateAttack(g); } } },
+        if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); const a = L2.t[0]; if (g.aw && g.aw.a === a && onField(a)) negateAttack(g); } } },
     countdown('end', false, 3, 'Destroy Depth Amulet')] },
   // Its Level is lowered by 1 (a flag the engine reads), DEF 0, effects negated, and it can't change position. All of it ends
   // when the monster is turned face-down or leaves the field (its flags and modifiers are cleared).
@@ -269,7 +264,7 @@ E.addScripts({
       const xs = fieldOf(g, opp(p)); if (!n || !xs.length) return; const ts = yield* pick(g, p, `Destroy up to ${n} of your opponent's cards`, xs, 1, n, 'bad'); destroy(g, ts, { by: p, src: c }); } }] },
   'Detonator Circle A': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => faceUp(m) && ctr(m, 'A') > 0),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster with an A-Counter?', fieldMons(g).filter(m => faceUp(m) && ctr(m, 'A') > 0), 1, 1, 'bad'); },
-    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || ctr(t, 'A') < 1) return; if (destroy(g, [t], { by: p, src: c }).length) { damage(g, opp(p), 1000, { src: c, srcP: p }); damage(g, p, 1000, { src: c, srcP: p }); } } }] },
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || ctr(t, 'A') < 1) return; if (destroy(g, [t], { by: p, src: c }).length) E.lib.damageMany(g, [[opp(p), 1000], [p, 1000]], { src: c, srcP: p }); } }] },
   'Dharc the Dark Charmer': E.lib.charmer('DARK', false),
   // ENGINE: no hook for "can't be Tributed by card effects". PARTIAL: the engine has no window before the normal draw, so the look happens at the end of your own turn
   // (the same top card the opponent draws next), once per turn.
@@ -302,7 +297,7 @@ E.addScripts({
         for (let i = 0; i < n; i++) { const left = ATTRS.filter(a => !got.includes(a)); const k = yield* choose(g, p, `Declare an Attribute (${i + 1} of ${n})`, left); got.push(left[k]); }
         c.flags.f37attrs = got; if (got.length) log(g, `${PN(g, p)} declared ${got.join(', ')}.`); } },
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy the attacked monster',
-      on: (g, ev, c) => ev.type === 'dsStart' && ev.a === c && !!ev.t && faceUp(ev.t) && (c.flags.f37attrs || []).includes(attr(ev.t)),
+      on: (g, ev, c) => ev.type === 'dsStart' && ev.a === c && !!ev.t && faceUp(ev.t) && (c.flags.f37attrs || []).some(a => E.lib.isAttr(ev.t, a)),
       res: function* (g, c, p, L2) { const t = L2.ev.t; if (t && onField(t) && faceUp(t)) destroy(g, [t], { by: p }); } }] },
   // PARTIAL: sending it to the GY in the 3rd End Phase is a chain link (the ruling says no chain).
   'Discord': { cont: { forbid: (g, src, a) => a.type === 'ss' && a.how === 'synchro' },
@@ -372,6 +367,12 @@ E.addScripts({
   'Doppelganger': { effs: [actNoop,
     { type: 'trig', loc: 'st', mand: true, label: 'Inflict the same damage',
       on: (g, ev, c) => ev.type === 'damage' && !ev.battle && ev.p === c.ctrl && ev.srcP === opp(c.ctrl) && !!ev.src && isMon(ev.src),
+      burn: true, res: function* (g, c, p, L2) { if (onField(c)) damage(g, opp(p), L2.ev.n, { src: c, srcP: p }); } },
+    // flip it and use the effect in the same chain link, right after a monster effect damages you, not in the Damage Step (ruling 7)
+    { type: 'trig', loc: 'any', label: 'Flip it: inflict the same damage',
+      on: (g, ev, c) => E.lib.trapLive(g, c) && !g.inDS && ev.type === 'damage' && !ev.battle && ev.p === ctrlOf(c) && ev.srcP === opp(ctrlOf(c)) && !!ev.src && isMon(ev.src),
+      cond: (g, c) => c.zone === 'hand' || c.zone === 'st' && c.pos === 'set',
+      cost: function* (g, c, p, L2) { E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; },
       burn: true, res: function* (g, c, p, L2) { if (onField(c)) damage(g, opp(p), L2.ev.n, { src: c, srcP: p }); } }] },
   // ENGINE: no response window when cards are drawn or added, so it is an optional trigger while Set (at Spell Speed 3).
   'Drastic Drop Off': { effs: [Object.assign(trapTrig({ label: 'They discard 1 of the added cards', speed: 3,
@@ -395,7 +396,7 @@ E.addScripts({
   /* ----- E ----- */
   // PARTIAL: the engine offers a 1-Tribute Summon for a Level 7+ EARTH Normal Monster while you control it, but the one
   // Tribute can be any monster (ENGINE: no per-summon Tribute check).
-  'Earth Effigy': { self: { tribWorth: (g, t, c) => D(c).k === 'normal' && E.lib.isAttr(c, 'EARTH') ? 2 : 1 }, effs: [] },
+  'Earth Effigy': { self: { tribWorth: (g, t, c) => E.lib.isNormalMon(c) && E.lib.isAttr(c, 'EARTH') ? 2 : 1 }, effs: [] },
   'Ebon Arrow': { cont: { loc: 'gy', lasting: true, grant: (g, src, c, flag) => flag === 'piercing' && !!c.flags.f37ebon && c.flags.f37ebon.turn === g.turnNo },
     effs: [{ type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Choose a face-up monster you control', monsOf(g, p).filter(faceUp), 1, 1, 'good'); },
@@ -404,20 +405,13 @@ E.addScripts({
         log(g, `${name(t)} lost 500 ATK and inflicts piercing damage this turn.`); } },
     { type: 'trig', loc: 'gy', mand: true, label: "Damage equal to the destroyed monster's DEF",
       on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && !!ev.killer && !!ev.killer.flags.f37ebon && ev.killer.flags.f37ebon.turn === g.turnNo && ev.killer.flags.f37ebon.by.some(b => b.u === c.u),
-      burn: true, res: function* (g, c, p, L2) { damage(g, opp(p), num(D(L2.ev.c).def), { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p, L2) { damage(g, opp(p), E.lib.leftOrig(g, L2.ev.c, 'def'), { src: c, srcP: p }); } }] },
   'Ebon Magician Curran': { effs: [{ type: 'trig', mand: true, label: '300 damage per monster', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     burn: true, res: function* (g, c, p) { const n = monsOf(g, opp(p)).length; if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); } }] },
-  // PARTIAL: Synchro Summoning with a monster in your hand is offered as this card's effect (it is a summon condition, not
-  // an effect, and gets no summon negation window), for Synchro Monsters with a plain "1 Tuner + 1 or more non-Tuners" recipe.
-  // ENGINE: no per-material Synchro check, so the engine still lets it be used with a monster on the field; that Synchro gets
-  // the same penalty. The Synchro Monster's effects are negated and it is banished when it leaves the field.
-  'Eccentric Boy': { effs: [
-    { type: 'ign', label: 'Synchro Summon with a monster in your hand', tags: { ss: 1 },
-      cond: (g, c, p) => boyOpts(g, c, p).length > 0,
-      res: function* (g, c, p) { const os = boyOpts(g, c, p); if (!os.length) return;
-        const i = os.length > 1 ? yield* choose(g, p, 'Synchro Summon which monster?', os.map(([sx, h]) => `${D(sx).n} (with ${D(h).n})`)) : 0; const [sx, h] = os[i];
-        const grp = g.group; move(g, c, 'gy', { reason: 'synchro', by: p, group: grp }); move(g, h, 'gy', { reason: 'synchro', by: p, group: grp });
-        log(g, `${PN(g, p)} sent Eccentric Boy + ${D(h).n} to the GY for a Synchro Summon.`); ss(g, p, sx, 'atk', { how: 'synchro', group: grp }); } },
+  // "The other Synchro Material Monster is 1 monster in your hand" is a summon condition (handMat: the engine's Synchro Summon pairs
+  // it with a hand monster, no chain, any recipe it meets; pool wave 2). The Synchro Monster's effects are negated and it is banished
+  // when it leaves the field.
+  'Eccentric Boy': { handMat: true, effs: [
     { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
       if (ev.type === 'summon' && ev.how === 'synchro' && boyUsed(g, c, ev.group)) for (const x of ev.cs) if (x && onField(x)) { x.flags.negated = true; x.flags.banishOnLeave = true; g.seq++; }
       return false; } }] },
@@ -441,26 +435,28 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Level 4 monster?', g.p[p].gy.filter(x => isMon(x) && lv(x) === 4 && x.f37ea === g.turnNo && canSS(g, p, x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk'); } },
     { type: 'trig', loc: 'any', res: noop, on: (g, ev) => { if (ev.type === 'move' && ev.c) { if (ev.to === 'gy' && ev.destroyed && !ev.battle) ev.c.f37ea = g.turnNo; else if (ev.c.f37ea) ev.c.f37ea = null; } return false; } }] },
+  // Each player targets 1 card in their GY as it is activated (ruling); you must, your opponent may. Not applied if control moved.
   'Emperor Sem': { effs: [{ type: 'trig', label: 'Return a card from the GY to the top of the Deck',
     on: (g, ev, c) => ev.type === 'summon' && ev.how === 'tribute' && ev.p === c.ctrl && !ev.cs.includes(c),
-    cond: (g, c, p) => g.p[p].gy.length > 0,
-    res: function* (g, c, p) {
-      if (g.p[p].gy.length) { const [x] = yield* pick(g, p, 'Return which card from your GY to the top of your Deck?', g.p[p].gy, 1, 1, 'good'); if (x) { move(g, x, 'deckTop', { reason: 'effect' }); log(g, `${PN(g, p)} put ${name(x)} on top of the Deck.`); } }
-      const q = opp(p); if (g.p[q].gy.length && (yield* yn(g, q, 'Emperor Sem: return a card from your GY to the top of your Deck?'))) { const [y] = yield* pick(g, q, 'Return which card to the top of your Deck?', g.p[q].gy, 1, 1, 'good'); if (y) { move(g, y, 'deckTop', { reason: 'effect' }); log(g, `${PN(g, q)} put ${name(y)} on top of the Deck.`); } } } }] },
+    cond: (g, c, p) => g.p[p].gy.some(x => E.lib.canTarget(g, x, { c, p })),
+    target: function* (g, c, p, L2) {
+      const xs = yield* pick(g, p, 'Return which card from your GY to the top of your Deck?', g.p[p].gy.filter(x => E.lib.canTarget(g, x, { c, p })), 1, 1, 'good');
+      const q = opp(p), qs = g.p[q].gy.filter(x => E.lib.canTarget(g, x, { c, p: q }));
+      let ys = []; if (qs.length && (yield* yn(g, q, 'Emperor Sem: return a card from your GY to the top of your Deck?'))) ys = yield* pick(g, q, 'Return which card to the top of your Deck?', qs, 1, 1, 'good');
+      L2.t = [...xs, ...ys]; },
+    res: function* (g, c, p, L2) {
+      if (onField(c) && c.ctrl !== p) return;
+      for (const x of L2.t) if (x.zone === 'gy') { move(g, x, 'deckTop', { reason: 'effect' }); log(g, `${PN(g, x.owner)} put ${name(x)} on top of the Deck.`); } } }] },
   'End of the World': ritualSpell(x => named(x, 'Ruin, Queen of Oblivion') || named(x, 'Demise, King of Armageddon'), true),
-  // PARTIAL: the summon from the GY is offered as an effect of the card in the GY (a chain link), since inherent summons
-  // are only offered from the hand.
+  // One summon procedure from the hand or the GY (no chain; EDOPro). "If Summoned this way" is mandatory; f37endyG marks the summon
+  // (a negated one emits no summon event).
   'Endymion, the Master Magician': {
-    proc: { label: 'Special Summon (remove 6 Spell Counters)', cond: (g, c, p) => !!g.p[p].fz && faceUp(g.p[p].fz) && named(g.p[p].fz, 'Magical Citadel of Endymion') && ctr(g.p[p].fz, 'spell') >= 6,
-      cost: function* (g, c, p) { addCtr(g, g.p[p].fz, 'spell', -6); log(g, `${PN(g, p)} removed 6 Spell Counters from Magical Citadel of Endymion.`); c.flags.f37endy = true; } },
+    proc: { from: ['hand', 'gy'], label: 'Special Summon (remove 6 Spell Counters)', cond: (g, c, p) => !!g.p[p].fz && faceUp(g.p[p].fz) && named(g.p[p].fz, 'Magical Citadel of Endymion') && ctr(g.p[p].fz, 'spell') >= 6,
+      cost: function* (g, c, p, grp) { addCtr(g, g.p[p].fz, 'spell', -6); log(g, `${PN(g, p)} removed 6 Spell Counters from Magical Citadel of Endymion.`); c.f37endyG = grp; } },
     effs: [
-      { type: 'ign', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon (remove 6 Spell Counters)',
-        cond: (g, c, p) => freeM(g, p) >= 0 && !!g.p[p].fz && faceUp(g.p[p].fz) && named(g.p[p].fz, 'Magical Citadel of Endymion') && ctr(g.p[p].fz, 'spell') >= 6 && !forbid(g, { type: 'ss', c, p, how: 'special' }),
-        cost: function* (g, c, p) { addCtr(g, g.p[p].fz, 'spell', -6); log(g, `${PN(g, p)} removed 6 Spell Counters from Magical Citadel of Endymion.`); },
-        res: function* (g, c, p) { if (c.zone !== 'gy') return; c.flags.f37endy = true; if (!ss(g, p, c, 'atk')) c.flags.f37endy = false; } },
-      { type: 'trig', label: 'Add a Spell from your GY', on: (g, ev, c) => evSummoned(ev, c) && !!c.flags.f37endy,
-        cond: (g, c, p) => g.p[p].gy.some(isSpell),
-        target: function* (g, c, p, L2) { c.flags.f37endy = false; yield* tgt(g, p, L2, 'Add which Spell to your hand?', g.p[p].gy.filter(isSpell), 1, 1, 'good'); },
+      { type: 'trig', mand: true, label: 'Add a Spell from your GY', on: (g, ev, c) => evSummoned(ev, c) && c.f37endyG != null && c.f37endyG === ev.group,
+        cond: (g, c, p) => g.p[p].gy.some(x => isSpell(x) && E.lib.canTarget(g, x, { c, p })),
+        target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Spell to your hand?', g.p[p].gy.filter(x => isSpell(x) && E.lib.canTarget(g, x, { c, p })), 1, 1, 'good'); },
         res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } },
       { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard a Spell: destroy a card',
         cond: (g, c, p) => g.p[p].hand.some(isSpell) && allField(g).length > 0,

@@ -173,7 +173,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
   'Earthbound Whirlwind': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && isEI(m)) && stOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { destroy(g, stOf(g, opp(p)), { by: p, src: c }); } }] },
+    res: function* (g, c, p) { destroy(g, stOnField(g).filter(x => x.ctrl === opp(p)), { by: p, src: c }); } }] },
   'Hardened Armed Dragon': { proc: { label: 'Special Summon (send a Level 8+ monster)',
       cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x) && lv(x) >= 8),
       cost: function* (g, c, p, grp) { const [x] = yield* pick(g, p, 'Send a Level 8 or higher monster from your hand to the GY', g.p[p].hand.filter(x => x !== c && isMon(x) && lv(x) >= 8), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} sent ${name(x)} to the GY.`); } },

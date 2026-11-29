@@ -31,7 +31,7 @@ const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 
 /* Contact Fusions (the Neos Fusions): shuffle the named face-up monsters you control into the Deck. */
 function contactSets(g, p, preds) {
-  const pool = monsOf(g, p).filter(x => faceUp(x) && !L.matBlocked(g, x, 'fusion')), out = [];   // Prohibition
+  const pool = monsOf(g, p).filter(x => !L.matBlocked(g, x, 'fusion')), out = [];   // Prohibition; face-down ones too (pool wave 2, edison-m14)
   const rec = (i, used) => { if (out.length > 6) return; if (i === preds.length) { out.push(used.slice()); return; } for (const x of pool) if (!used.includes(x) && preds[i](x)) { used.push(x); rec(i + 1, used); used.pop(); } };
   rec(0, []);
   const seen = new Set(); return out.filter(m => { const k = m.map(x => x.u).sort().join(','); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -116,8 +116,6 @@ function hub(g, ev) {
   if (ev.type === 'attack' && ev.a) for (const x of fieldMons(g)) if (x !== ev.a && x.flags.f07kill != null) x.flags.f07kill = null;
   // Elemental HERO Wildedge: the monsters it attacked this turn
   if (ev.type === 'attack' && ev.a && D(ev.a).n === 'Elemental HERO Wildedge' && ev.t) { const w = ev.a; if (!w.flags.f07wild || w.flags.f07wild.turn !== g.turnNo) w.flags.f07wild = { turn: g.turnNo, us: [] }; w.flags.f07wild.us.push(ev.t.u); }
-  // Elemental HERO Chaos Neos (2 Heads): the negation lasts for the rest of the turn
-  if (ev.type === 'phase' && ev.ph === 'end') for (const x of fieldMons(g)) if (x.flags.f07chaos != null) { x.flags.f07chaos = null; x.flags.negated = false; g.seq++; }
 }
 const HOOK = { type: 'trig', loc: 'any', on: (g, ev) => { hub(g, ev); return false; }, res: function* () {} };
 
@@ -176,7 +174,7 @@ const S = {
       const ts = fieldMons(g).filter(x => faceUp(x) && def(g, x) <= 800);
       const m = ts.length ? yield* choose(g, p, "Dragon's Gunfire: choose an effect", ['Inflict 800 damage', 'Destroy a monster with 800 or less DEF']) : 0;
       L2.data.mode = m; if (m === 1) { L2.tags = { destroy: 1 }; yield* tgt(g, p, L2, 'Destroy which monster with 800 or less DEF?', ts, 1, 1, 'bad'); } },
-    burn: true, res: function* (g, c, p, L2) { if (!L2.data.mode) { damage(g, opp(p), 800, { src: c, srcP: p }); return; } const t = live(L2)[0]; if (t && faceUp(t) && def(g, t) <= 800) destroy(g, [t], { by: p, src: c }); } }] },
+    burn: (g, L2) => !L2.data.mode, res: function* (g, c, p, L2) { if (!L2.data.mode) { damage(g, opp(p), 800, { src: c, srcP: p }); return; } const t = live(L2)[0]; if (t && faceUp(t) && def(g, t) <= 800) destroy(g, [t], { by: p, src: c }); } }] },
   // Doesn't target; materials are picked and banished on resolution.
   "Dragon's Mirror": { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => (freeM(g, p) >= 0 || monsOf(g, p).length > 0) && canFusion(g, p, { from: ['m', 'gy'], banish: true, filter: fx => race(fx) === 'Dragon' }),
@@ -188,8 +186,9 @@ const S = {
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Dragonic Attack to which Warrior?', fieldMons(g).filter(x => faceUp(x) && race(x) === 'Warrior'), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && race(t) === 'Warrior') equip(g, c, t); } }] },
   'Dragonic Guard': { effs: [
-    { type: 'trig', mand: true, label: 'Place a Dragonic Counter',
-      on: (g, ev, c) => (ev.type === 'summon' && ['normal', 'tribute', 'gemini'].includes(ev.how)) || (ev.type === 'set' && ev.c && isMon(ev.c)),
+    // continuous, no chain, and not its own summon (pool wave 2, edison-m13)
+    { type: 'trig', mand: true, noChain: true, label: 'Place a Dragonic Counter',
+      on: (g, ev, c) => (ev.type === 'summon' && ['normal', 'tribute', 'gemini'].includes(ev.how) && !ev.cs.includes(c)) || (ev.type === 'set' && ev.c && ev.c !== c && isMon(ev.c)),
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addCtr(g, c, 'dragonic', 1); log(g, `Dragonic Guard has ${ctr(c, 'dragonic')} Dragonic Counter${ctr(c, 'dragonic') > 1 ? 's' : ''}.`); } } },
     { type: 'ign', tags: { ss: 1 }, label: 'Send to the GY: summon a Dragon',
       cond: (g, c, p) => faceUp(c) && ctr(c, 'dragonic') > 0 && g.p[p].deck.some(x => isMon(x) && race(x) === 'Dragon' && lv(x) <= ctr(c, 'dragonic') && canSS(g, p, x)),
@@ -211,7 +210,7 @@ const S = {
   'Element Soldier': element({ water: true, earth: true }),
   'Element Valkyrie': element({ fire: true, water: true }),
   // Banishing the monster is part of the effect, not a cost.
-  'Elemental Absorber': { cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && src.flags.f07abs && attr(a.c) === src.flags.f07abs },
+  'Elemental Absorber': { cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && src.flags.f07abs && E.lib.isAttr(a.c, src.flags.f07abs) },
     effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(isMon),
       res: function* (g, c, p) { const ms = g.p[p].hand.filter(isMon); if (!ms.length) return; const [x] = yield* pick(g, p, 'Banish which monster from your hand?', ms, 1, 1, 'cost'); if (!x) return;
         move(g, x, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished ${name(x)}.`); if (onField(c)) { c.flags.f07abs = attr(x); g.seq++; log(g, `${attr(x)} monsters ${PN(g, opp(p))} controls can't declare an attack.`); } } }] },
@@ -235,13 +234,14 @@ const S = {
     { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Toss a coin 3 times', cond: g => g.phase === 'main1',
       res: function* (g, c, p) { const h = (yield* E.lib.flips(g, p, 3)).filter(Boolean).length; log(g, `${h} Head${h === 1 ? '' : 's'}.`);
         if (h === 3) destroy(g, monsOf(g, opp(p)), { by: p });
-        else if (h === 2) { for (const x of monsOf(g, opp(p)).filter(faceUp)) { x.flags.negated = true; x.flags.f07chaos = g.turnNo; } g.seq++; log(g, `The effects of ${PN(g, opp(p))}'s face-up monsters are negated this turn.`); }
+        // for the rest of this turn; a negation from another source stays (pool wave 2, edison-m14)
+        else if (h === 2) { for (const x of monsOf(g, opp(p)).filter(faceUp)) if (!x.flags.negated) L.turnFlag(g, x, 'negated', true); g.seq++; log(g, `The effects of ${PN(g, opp(p))}'s face-up monsters are negated this turn.`); }
         else if (h === 1) { const ms = monsOf(g, p); for (const x of ms) move(g, x, 'hand', { reason: 'effect', by: p }); if (ms.length) log(g, `${ms.map(nm).join(', ')} returned to the hand.`); } } }] },
   'Elemental HERO Dark Neos': { mats: NO_POLY, proc: contactProc([NEOS, 'Neo-Spacian Dark Panther']),
     cont: { negates: (g, src, x) => src.flags.f07dn === x.u },
     effs: [{ type: 'ign', label: "Negate a monster's effect",
-      cond: (g, c, p) => !(c.flags.f07dn && fieldMons(g).some(x => x.u === c.flags.f07dn)) && fieldMons(g).some(x => x !== c && faceUp(x) && !['normal', 'token'].includes(D(x).k)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Negate the effect of which monster?', fieldMons(g).filter(x => x !== c && faceUp(x) && !['normal', 'token'].includes(D(x).k)), 1, 1, 'bad'); },
+      cond: (g, c, p) => !(c.flags.f07dn && fieldMons(g).some(x => x.u === c.flags.f07dn)) && fieldMons(g).some(x => x !== c && faceUp(x) && L.isEffectMon(x)),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Negate the effect of which monster?', fieldMons(g).filter(x => x !== c && faceUp(x) && L.isEffectMon(x)), 1, 1, 'bad'); },   // Effect Monsters only
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c) && faceUp(c)) { c.flags.f07dn = t.u; g.seq++; log(g, `${name(t)}'s effect is negated while ${PN(g, p)} controls Elemental HERO Dark Neos.`); } } },
     endShuffle()] },
   'Elemental HERO Darkbright': { self: { piercing: true },
@@ -378,12 +378,12 @@ const S = {
     res: function* (g, c, p) { gain(g, p, 1000 * monsOf(g, p).filter(x => faceUp(x) && isEHERO(x)).length); } }] },
   // 1 Tribute is allowed; then it is Level 5 with 1300/900 original stats (set in hub()). Can't be Special Summoned.
   // PARTIAL: Setting it with 1 Tribute is also offered (the ruling says it can't be Set that way); turned face-down, it keeps the halved stats.
-  'Emissary from Pandemonium': { self: { tributes: () => [1], def: (g, c) => c.flags.f07half ? -900 : 0 }, effs: [] },
+  'Emissary from Pandemonium': { self: { tributes: (g, c, p, set) => set ? [] : [1], def: (g, c) => c.flags.f07half ? -900 : 0 }, effs: [] },
   // Ported from goat-5.js: mandatory, each player picks from their own Deck.
   'Emissary of the Afterlife': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Each player adds a Normal Monster',
     on: (g, ev, c) => fromFieldToGY(ev, c),
     res: function* (g, c, p) { for (const q of [p, opp(p)]) { if (forbid(g, { type: 'search', p: q })) continue;
-      yield* search(g, q, x => isMon(x) && D(x).k === 'normal' && lv(x) <= 3, 'Add a Level 3 or lower Normal Monster from your Deck to your hand'); } } }] },
+      yield* search(g, q, x => isMon(x) && E.lib.isNormalMon(x) && lv(x) <= 3, 'Add a Level 3 or lower Normal Monster from your Deck to your hand'); } } }] },
   'Emissary of the Oasis': {
     self: { noAttackTarget: (g, c) => monsOf(g, c.ctrl).some(x => x !== c && faceUp(x) && lowNormal(x)) },
     cont: { dmg: (g, src, p, n, o) => o.battle && p === src.ctrl && g.battle && [g.battle.a, g.battle.t].some(x => x && onField(x) && faceUp(x) && lowNormal(x)) ? 0 : undefined } },
@@ -391,7 +391,7 @@ const S = {
 function isNeosX(x) { return (/Neos/.test(nm(x)) && !/^Neo-Spacian/.test(nm(x))) || /Neo Space/.test(nm(x)); }
 function isNSp(x) { return /^Neo-Spacian/.test(nm(x)); }
 function isHEROm(x) { return /HERO/.test(nm(x)); }
-function lowNormal(x) { return ['normal', 'token'].includes(D(x).k) && lv(x) <= 3; }
+function lowNormal(x) { return E.lib.isNormalMon(x) && lv(x) <= 3; }
 // Elemental Burst: one WIND, WATER, FIRE and EARTH monster you control (Doriado can be one of them).
 function burstSets(g, p) {
   const ms = monsOf(g, p), out = [];

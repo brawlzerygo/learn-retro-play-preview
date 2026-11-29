@@ -20,7 +20,7 @@ const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, lab
 const setPos = (g, c, pos) => { if (!onField(c) || c.zone !== 'm' || c.pos === pos) return; const from = c.pos; c.pos = pos; g.seq++; log(g, `${name(c)} was changed to ${pos === 'atk' ? 'Attack' : 'Defense'} Position.`); emit(g, { type: 'pos', c, p: c.ctrl, from }); };
 const fieldSpellUp = g => g.p.some(P => P.fz && faceUp(P.fz));
 const sanctuary = g => allField(g).some(x => faceUp(x) && named(x, 'The Sanctuary in the Sky'));
-const isTuner = c => !!(D(c).tu || c.flags.f41tuner);
+const isTuner = c => E.lib.isTunerNow(c.g, c);
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?') => ({ type: 'act',
   cond: g => fieldMons(g).some(m => faceUp(m) && filter(m)),
   target: function* (g, c, p, L2) { yield* tgt(g, p, L2, text, fieldMons(g).filter(m => faceUp(m) && filter(m)), 1, 1, 'good'); },
@@ -65,6 +65,9 @@ const synProc = tunerOk => ({ extra: true, how: 'synchro', label: 'Synchro Summo
     for (const m of mats) move(g, m, 'gy', { reason: 'synchro', by: p, group: grp });
     log(g, `${PN(g, p)} sent ${mats.map(m => D(m).n).join(' + ')} to the GY for a Synchro Summon.`); } });
 
+// Makiu: your face-up Summoned Skull or Thunder with at least one face-up opposing monster it would destroy (EDOPro; pool wave 2)
+const makiuCands = (g, p) => monsOf(g, p).filter(m => faceUp(m) && (named(m, 'Summoned Skull (Archfiend)') || name(m) === 'Summoned Skull' || race(m) === 'Thunder')
+  && monsOf(g, opp(p)).some(x => faceUp(x) && def(g, x) <= atk(g, m)));
 // Spell resolutions a face-up monster sees (Mythical Beast Cerberus): 1 for each resolved Spell Card activation.
 function spellsResolved(g, ev, c) { return L.spellCtrEv(g, ev, c) >= 0 ? 1 : 0; }   // the engine's spellResolved event (2026-11-27 audit)
 
@@ -79,11 +82,12 @@ E.addScripts({
 
   // Main Phase 1 only (ruling); the Battle Phase lock applies on activation
   'Makiu, the Magical Mist': { effs: [{ type: 'act', tags: { destroy: 1 },
-    cond: (g, c, p) => g.phase === 'main1' && monsOf(g, p).some(m => faceUp(m) && (named(m, 'Summoned Skull (Archfiend)') || name(m) === 'Summoned Skull' || race(m) === 'Thunder')),
+    cond: (g, c, p) => g.phase === 'main1' && makiuCands(g, p).length > 0,
     after: (g, c, p) => { E.lib.lockBP(g, p); log(g, `${PN(g, p)} can't conduct the Battle Phase this turn.`); },
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which Summoned Skull or Thunder monster?', monsOf(g, p).filter(m => faceUp(m) && (named(m, 'Summoned Skull (Archfiend)') || name(m) === 'Summoned Skull' || race(m) === 'Thunder')), 1, 1, 'good'); },
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which Summoned Skull or Thunder monster?', makiuCands(g, p), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = atk(g, t);
-      const xs = monsOf(g, opp(p)).filter(m => def(g, m) <= n); if (xs.length) destroy(g, xs, { by: p, src: c }); } }] },
+      // face-down monsters' DEF can't be checked (site ruling 3; EDOPro destroys face-up only; pool wave 2, edison-m26)
+      const xs = monsOf(g, opp(p)).filter(m => faceUp(m) && def(g, m) <= n); if (xs.length) destroy(g, xs, { by: p, src: c }); } }] },
 
   'Malefic Blue-Eyes White Dragon': {
     proc: { label: 'Special Summon (banish Blue-Eyes White Dragon from the Deck)',
@@ -151,13 +155,13 @@ E.addScripts({
   // Its halved ATK/DEF and Level 2 last until its controller's next Standby Phase (no chain)
   'Max Warrior': { self: {
       atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t ? 400 : 0,
-      def: (g, c) => c.flags.f41def != null ? c.flags.f41def - num(D(c).def) : 0 },
+      },
     effs: [{ type: 'trig', mand: true, label: 'Halve original ATK/DEF, Level 2',
       on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.killer === c && ev.wasField && ev.snap && ev.snap.ctrl !== c.ctrl,
       res: function* (g, c) { if (!onField(c) || !faceUp(c)) return;
-        c.flags.baseAtk = Math.floor(baseAtk(c) / 2); c.flags.f41def = Math.floor((c.flags.f41def != null ? c.flags.f41def : num(D(c).def)) / 2); c.flags.lv = 2; c.flags.f41max = true;
+        c.flags.baseAtk = Math.floor(baseAtk(c) / 2); c.flags.baseDef = Math.floor(E.lib.baseDef(c) / 2); c.flags.lv = 2; c.flags.f41max = true;
         log(g, `Max Warrior became Level 2 with ${c.flags.baseAtk} original ATK.`); } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.f41max) { c.flags.baseAtk = null; c.flags.f41def = null; c.flags.lv = null; c.flags.f41max = false; log(g, 'Max Warrior returned to normal.'); } return false; } }] },
+    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.f41max) { c.flags.baseAtk = null; c.flags.baseDef = null; c.flags.lv = null; c.flags.f41max = false; log(g, 'Max Warrior returned to normal.'); } return false; } }] },
 
   'Maximum Six': { effs: [{ type: 'trig', mand: true, label: 'Roll a die: gain ATK',
     on: (g, ev, c) => evSummoned(ev, c, ['tribute']),
@@ -234,7 +238,8 @@ E.addScripts({
         move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added Meteor Flare to the hand instead of drawing.`); } }] },
 
   'Minefieldriller': { effs: [{ type: 'trig', loc: 'any', when: true, label: 'Add a Field Spell from the GY',
-    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner && ['hand', 'gy', 'ban'].includes(ev.to),
+    // not when it was face-down until this battle flipped it (site ruling 5; pool wave 2, edison-m28)
+    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && ev.prevCtrl === c.owner && ['hand', 'gy', 'ban'].includes(ev.to) && !(g.battle && g.battle.flipped === c),
     cond: (g, c, p) => g.p[p].gy.some(x => isSpell(x) && D(x).sub === 'Field'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which Field Spell to your hand?', g.p[p].gy.filter(x => isSpell(x) && D(x).sub === 'Field'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${PN(g, p)} added ${D(t).n} to the hand.`); } } }] },
@@ -253,9 +258,9 @@ E.addScripts({
         return false; } }] },
 
   'Minoan Centaur': { effs: [lockInstall, { type: 'ign', tags: { ss: 1 }, label: 'Tribute: summon 2 Beast-Warrior Normal Monsters',
-    cond: (g, c, p) => nFreeM(g, p) + 1 >= 2 && g.p[p].deck.filter(x => D(x).k === 'normal' && race(x) === 'Beast-Warrior' && lv(x) === 4).length >= 2,
+    cond: (g, c, p) => nFreeM(g, p) + 1 >= 2 && g.p[p].deck.filter(x => E.lib.isNormalMon(x) && race(x) === 'Beast-Warrior' && lv(x) === 4).length >= 2,
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Minoan Centaur.`); },
-    res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => D(x).k === 'normal' && race(x) === 'Beast-Warrior' && lv(x) === 4 && canSS(g, p, x)); const n = Math.min(2, cs.length, nFreeM(g, p)); if (!n) return;
+    res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => E.lib.isNormalMon(x) && race(x) === 'Beast-Warrior' && lv(x) === 4 && canSS(g, p, x)); const n = Math.min(2, cs.length, nFreeM(g, p)); if (!n) return;
       const xs = yield* pick(g, p, `Special Summon ${n} Level 4 Beast-Warrior Normal Monster${n > 1 ? 's' : ''}`, cs, n, n, 'good'); for (const x of xs) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
 
   'Miraculous Descent': { effs: [{ type: 'act', tags: { ss: 1 },
@@ -293,7 +298,8 @@ E.addScripts({
         on: (g, ev, c) => ev.type === 'dsEnd' && !!c.flags.f41pend,
         res: function* (g, c) { c.flags.f41pend = false; if (!onField(c) || !equippedTo(g, c)) return; c.flags.f41n = (c.flags.f41n || 0) + 1; log(g, `${name(equippedTo(g, c))} gained 300 ATK.`); } }] },
 
-  'Montage Dragon': { self: { atk: (g, c) => c.flags.f41mont || 0 },
+  // once negated its ATK stays 0, even after the negation ends (site ruling 4; pool wave 2, edison-m28)
+  'Montage Dragon': { self: { atk: (g, c) => c.flags.f41mont || 0, onNegated: (g, c) => { if (c.flags.f41mont) { c.flags.f41mont = 0; g.seq++; } } },
     proc: { label: 'Special Summon (send 3 monsters from your hand)',
       cond: (g, c, p) => g.p[p].hand.filter(x => x !== c && isMon(x)).length >= 3,
       cost: function* (g, c, p, grp) { const xs = yield* pick(g, p, 'Send which 3 monsters from your hand to the GY?', g.p[p].hand.filter(x => x !== c && isMon(x)), 3, 3, 'cost');
@@ -317,11 +323,12 @@ E.addScripts({
       L2.data.n = atk(g, x); move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n} (${L2.data.n} ATK).`); },
     res: function* (g, c, p, L2) { const xs = fieldMons(g).filter(m => faceUp(m) && def(g, m) <= L2.data.n); if (xs.length) destroy(g, xs, { by: p }); } }] },
 
-  // Port of full-25.js's Goat "Morphing Jar #2". This card stays on the field and does not count (Edison rulings). Tokens vanish, Fusions and Synchros go to the Extra Deck, and neither counts.
+  // Port of full-25.js's Goat "Morphing Jar #2". It is shuffled too unless destroyed by this battle (ruling 6). Tokens vanish, Fusions and
+  // Synchros go to the Extra Deck, and neither counts; Trap Monsters are shuffled but not counted (pool wave 2, edison-m28)
   'Morphing Jar 2': { effs: [flip('Shuffle every monster into the Deck', {
     res: function* (g, c, p) {
       const n = [0, 0]; const grp = g.group;
-      for (const m of fieldMons(g)) { if (m === c) continue; const tok = D(m).k === 'token', ex = isExtraD(D(m)); const o = m.owner; move(g, m, 'deck', { reason: 'effect', by: p, group: grp }); if (!tok && !ex) n[o]++; }
+      for (const m of fieldMons(g)) { if (m.flags.battleDoomed) continue; const tok = D(m).k === 'token', ex = isExtraD(D(m)), trap = D(m).k === 'trap' || D(m).k === 'spell'; const o = m.owner; move(g, m, 'deck', { reason: 'effect', by: p, group: grp }); if (m.zone !== 'm' && !tok && !ex && !trap) n[o]++; }   // one that couldn't leave (G.B. Hunter) isn't counted
       for (const q of [0, 1]) shuffleDeck(g, q);
       log(g, 'Every monster on the field was shuffled into the Deck.');
       for (const q of [g.tp, opp(g.tp)]) {
@@ -338,12 +345,20 @@ E.addScripts({
     target: function* (g, c, p, L2) { L2.t = [g.aw.a, g.aw.t]; },
     res: function* (g, c, p, L2) { const [a, t] = L2.t; negateAttack(g); if (a && onField(a) && t && onField(t) && t.ctrl === p) setPos(g, t, t.pos === 'atk' ? 'def' : 'atk'); } }] },
 
-  'Mosaic Manticore': { effs: [{ type: 'trig', mand: true, tags: { ss: 1 }, label: 'Special Summon its Tributes',
-    on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.summonType === 'tribute' && c.turnIn !== g.turnNo && !c.flags.f41mm && (c.tributes || []).length > 0,
-    res: function* (g, c, p) { c.flags.f41mm = true;
-      let cs = allCards(g, 'gy').filter(x => (c.tributes || []).includes(x.u) && canSS(g, p, x)); const n = Math.min(cs.length, nFreeM(g, p)); if (!n) return;
-      if (cs.length > n) cs = yield* pick(g, p, `Special Summon which ${n === 1 ? 'monster' : n + ' monsters'}?`, cs, n, n, 'good');
-      for (const x of cs) if (ss(g, p, x, 'atk', { negate: true })) x.flags.cantAttack = true; } }] },
+  // Tribute Summoned or Tribute Set (flipped up in time, rulings), and only in your next Standby Phase after that (control lost then, face-down
+  // or negated: it's gone); a Tribute that left the GY since isn't summoned (site rulings; pool wave 2, edison-m29)
+  'Mosaic Manticore': { effs: [
+    { type: 'trig', loc: 'any', res: noop, on: (g, ev, c) => {
+      if (((ev.type === 'summon' && ev.how === 'tribute' && ev.cs.includes(c)) || (ev.type === 'set' && ev.c === c)) && (c.tributes || []).length) {
+        const gy = allCards(g, 'gy'); c.f41mm = { mv: c.moved, p: c.ctrl, turn: g.turnNo, at: null, ts: gy.filter(x => c.tributes.includes(x.u)).map(x => [x.u, x.moved]) };
+      } else { const r = c.f41mm; if (r && r.at == null && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === r.p && g.turnNo > r.turn) r.at = g.turnNo; }
+      return false; } },
+    { type: 'trig', mand: true, tags: { ss: 1 }, label: 'Special Summon its Tributes',
+      on: (g, ev, c) => { const r = c.f41mm; return !!r && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === r.p && c.ctrl === r.p && r.mv === c.moved && g.turnNo > r.turn && (r.at == null || r.at === g.turnNo); },
+      res: function* (g, c, p) { const r = c.f41mm; if (!r) return;
+        let cs = allCards(g, 'gy').filter(x => r.ts.some(([u, mv]) => x.u === u && x.moved === mv) && canSS(g, p, x)); const n = Math.min(cs.length, nFreeM(g, p)); if (!n) return;
+        if (cs.length > n) cs = yield* pick(g, p, `Special Summon which ${n === 1 ? 'monster' : n + ' monsters'}?`, cs, n, n, 'good');
+        for (const x of cs) if (ss(g, p, x, 'atk', { negate: true })) x.flags.cantAttack = true; } }] },
 
   // "Only Insect monsters in your GY": an empty GY counts as none that aren't
   'Mother Spider': { proc: { label: 'Special Summon (send 2 of their Defense Position monsters)',
@@ -397,9 +412,9 @@ E.addScripts({
   // ENGINE: Synchro Summons read Tuners from the card data; the engine's own Synchro check ignores Natural Tune (scripts that
   // check c.flags.f41tuner, like this file's, see it). PARTIAL until the engine has a "treated as a Tuner" flag.
   'Natural Tune': { effs: [{ type: 'act',
-    cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && D(m).k === 'normal' && lv(m) <= 4),
-    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Normal Monster becomes a Tuner?', monsOf(g, p).filter(m => faceUp(m) && D(m).k === 'normal' && lv(m) <= 4), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.f41tuner = true; log(g, `${name(t)} is treated as a Tuner.`); } } }] },
+    cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && E.lib.isNormalMon(m) && lv(m) <= 4),
+    target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Normal Monster becomes a Tuner?', monsOf(g, p).filter(m => faceUp(m) && E.lib.isNormalMon(m) && lv(m) <= 4), 1, 1, 'good'); },
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.isTuner = true; log(g, `${name(t)} is treated as a Tuner.`); } } }] },
 
   // ENGINE: no hook to reflect effect damage. Closest version: on the turn it resolved (a lasting effect, cont.lasting), effect damage
   // the opponent's effects would deal its activator is dealt to the opponent instead.
@@ -430,14 +445,14 @@ E.addScripts({
     res: function* (g, c, p, L2) { const T = L2.data.L; if (!T) return; T.negBy = p; negate(g, T, true); } }] },
 
   // Port of classic-5.js, targeting the attacker
-  'Negate Attack': { effs: [{ type: 'act', cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p),
+  'Negate Attack': { effs: [{ type: 'act', cond: (g, c, p) => !!(g.aw && g.aw.a.ctrl !== p) && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
     res: function* (g) { endBattle(g); } }] },
 
   'Neos Force': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 800 : 0 },
     effs: [equipAct(m => named(m, 'Elemental HERO Neos'), 'Equip to which Elemental HERO Neos?'),
       { type: 'trig', loc: 'st', mand: true, label: 'Damage: the destroyed monster\'s original ATK',
-        on: (g, ev, c) => { const m = equippedTo(g, c); return !!m && battleKill(ev, m); },
+        on: (g, ev, c) => { const m = equippedTo(g, c); return !!m && battleKill(ev, m, c); },
         burn: true, res: function* (g, c, p, L2) { const x = L2.ev.c; if (x && x.zone === 'gy') { const n = baseAtk(x); if (n) damage(g, opp(p), n, { src: c, srcP: p }); } } },
       { type: 'trig', loc: 'st', mand: true, label: 'Shuffle into the Deck',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end',
