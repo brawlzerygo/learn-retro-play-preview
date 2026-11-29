@@ -200,11 +200,21 @@
 #stage .bpick{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.09),transparent 70%),#100c0a}
 
 /* an info icon with a tooltip beside a setting's name (Link my duels: what the data is for; Zack, 2026-11-29) */
-#stage .vrow .vtip{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;margin-left:12px;border-radius:50%;border:2px solid currentColor;font:700 17px/1 'Space Mono',monospace;vertical-align:middle;cursor:help}
+#stage .vrow .vtip{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;margin-left:12px;border-radius:50%;border:2px solid currentColor;font:700 17px/1 'Space Mono',monospace;vertical-align:middle;cursor:pointer}
 #stage .vrow .vtip:focus{outline:none}
 #stage .vrow .vtipbox{position:absolute;left:-12px;bottom:100%;width:560px;padding:14px 16px;margin-bottom:12px;border-radius:6px;background:#17120f;color:#f3ead9;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807;font:400 22px/1.45 'Space Grotesk',sans-serif;letter-spacing:0;text-align:left;white-space:normal;cursor:default;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;z-index:20}
 #stage .vrow .vtipbox::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px}   /* a bridge, so the pointer can reach the link */
-#stage .vrow .vtip:hover .vtipbox,#stage .vrow .vtip:focus .vtipbox,#stage .vrow .vtip:focus-within .vtipbox{opacity:1;visibility:visible}
+#stage .vrow .vtip.open .vtipbox{opacity:1;visibility:visible}   /* opens on click only */
 #stage .vtipbox a,#stage #setDesc a{color:#ff7a45;text-decoration:underline;text-underline-offset:3px}
 #stage.m .vrow .vtip{width:20px;height:20px;font-size:12px;margin-left:8px}
-#stage.m .vrow .vtipbox{display:none}   /* phones: tapping the icon selects the row, and the box below explains it */
+#stage.m .vrow.on,#stage.m .vrow{position:relative}#stage.m .vrow .vtip{position:static}#stage.m .vrow .vtipbox{left:8px;right:8px;width:auto;font-size:14px;padding:10px 12px;margin-bottom:6px}   /* phones: the tooltip spans the row so it never runs off screen */
+
+/* The title logo follows the website's logo rule (Zack, 2026-11-29, build/rewind/rewind.css): LEARNRETRO in capitals, Space Grotesk
+   700 at .008em, RETRO in #ff5b1f; the mark is 1.02em of the wordmark, .26em before the L, centred on the capitals. --w is the
+   wordmark size; PLAY lines up under the L. */
+#stage #s-title .ttl-logo{--w:66px;gap:0}
+#stage.m #s-title .ttl-logo{--w:30px}
+#stage #s-title .ttl-word{display:flex;align-items:center;font-size:var(--w)!important;line-height:1!important;text-transform:uppercase;letter-spacing:.008em!important}
+#stage #s-title .ttl-word span{color:#ff5b1f}
+#stage #s-title .ttl-word img{width:1.02em!important;height:1.02em!important;margin-right:.26em;flex:none}
+#stage #s-title .ttl-sub{margin-left:calc(var(--w) * 1.28)}
