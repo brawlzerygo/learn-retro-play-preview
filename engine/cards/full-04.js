@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const ownOrCtrl = c => onField(c) ? c.ctrl : c.owner;
 // cards of the zones a player can see in a duel
@@ -43,28 +43,21 @@ const dmgHook = (g, src, p, n, o) => {
   const z = g.f04zero || {};
   if (z[p] === g.turnNo) { log(g, `${PN(g, p)} took no effect damage.`); r = 0; }
   else {
-    const cf = (g.f04crimson || []).find(e => e.p === p && e.turn === g.turnNo && !g.chain.includes(e.L) && (o.src ? o.src.u === e.u : onField(e.c)));
+    const cf = (g.f04crimson || []).find(e => e.p === p && e.turn === g.turnNo && g.resolvingL === e.L && (o.src ? o.src.u === e.u : onField(e.c)));   // that activation's damage only (pool wave 1, P2a, edison-h05)
     if (cf) { o._f04 = { k, r: 0 }; log(g, `Crimson Fire turned the damage back on ${PN(g, opp(p))}.`); damage(g, opp(p), 2 * n, { src: cf.fire, srcP: p }); r = 0; }
   }
   o._f04 = { k, r }; return r;
 };
 // Effect Monsters (Curse of Anubis): Effect, Flip, Union and the rest, Fusions and Synchros with text after the materials,
 // Rituals with text past their summon line, and Trap Monsters
-function isEffMon(c) {
-  const d = D(c), tx = d.tx || '';
-  if (d.k === 'trap') return true;
-  if (d.k === 'effect') return true;
-  if (d.k === 'fusion' || d.k === 'synchro') return tx.split(/\r?\n/).filter(s => s.trim()).length > 1;
-  if (d.k === 'ritual') return tx.replace(/^You can Ritual Summon this card with "[^"]+"\.\s*/i, '').replace(/^This card can only be Ritual Summoned[^.]*\.\s*/i, '').trim().length > 0;
-  return false;
-}
+const isEffMon = c => L.isEffectMon(c);   // the engine's one "is an Effect Monster" helper (pool wave 1, P1a)
 const ritualEffs = rn => [{ type: 'act', tags: { ss: 1 },
   cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, rn) }),
   res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, rn) }); } }];
 // "Cyber Dragon" for the Cyber Fusions here: Proto-Cyber Dragon on the field, Cyber Dragon Zwei in the GY or after its effect.
 // ENGINE: name() can't be changed by a script, so other cards that ask for "Cyber Dragon" don't see Zwei or Proto.
 const cyberDragon = x => named(x, 'Cyber Dragon') || name(x) === 'Cyber Dragon' || (named(x, 'Proto-Cyber Dragon') && onField(x)) || (named(x, 'Cyber Dragon Zwei') && (x.zone === 'gy' || (onField(x) && !!x.flags.f04zwei)));
-const isChrysalis = x => isMon(x) && /^Chrysalis/.test(D(x).n);
+const isChrysalis = x => isMon(x) && /^Chrysalis/.test(name(x));
 const nsOf = x => { const m = (D(x).tx || '').match(/"(Neo-Spacian [^"]+)"/); return m ? m[1] : null; };
 // Neo-Spacian names in a GY (Marine Dolphin and Twinkle Moss also carry the names of Aqua Dolphin and Glow Moss)
 function nsNames(g, p) {
@@ -102,7 +95,7 @@ E.addScripts({
         cond: (g, c, p) => E.lib.canPay(g, p, 1000) && !actedThisTurn(g, p),
         cost: function* (g, c, p) { pay(g, p, 1000); },
         after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'activate' && a.p === p, { end: g.turnNo }); log(g, `${PN(g, p)} can't activate other cards or effects this turn.`); },
-        res: function* (g, c, p) {
+        burn: true, res: function* (g, c, p) {
           const all = [...g.p[0].hand, ...g.p[1].hand, ...allField(g)]; const grp = g.group; let n = 0;
           for (const x of all) { if (x.zone === 'gone') continue; move(g, x, 'gy', { reason: 'effect', by: p, group: grp, noLater: true }); }
           for (const x of all) if (x.zone === 'gy') n++;
@@ -128,13 +121,13 @@ E.addScripts({
   // Continuous Spell: the Tribute is the cost, any number of times (ruling: used like an Ignition Effect)
   'Cocoon Rebirth': { effs: [{ type: 'act', res: noop },
     { type: 'ign', loc: 'st', tags: { ss: 1 }, label: 'Tribute a Chrysalis: summon its Neo-Spacian',
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && isChrysalis(x) && nsOf(x) && allCards(g, 'gy').some(y => named(y, nsOf(x)) && !forbid(g, { type: 'ss', c: y, p, how: 'special' }))),
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && isChrysalis(x) && nsOf(x) && allCards(g, 'gy').some(y => named(y, nsOf(x)) && !forbid(g, { type: 'ss', c: y, p, how: 'special' }))),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute which Chrysalis monster?', E.lib.tribPool(g, p, { known: true }).filter(x => faceUp(x) && isChrysalis(x) && nsOf(x) && allCards(g, 'gy').some(y => named(y, nsOf(x)))), 1, 1, 'cost');
         L2.data.ns = nsOf(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },
       res: function* (g, c, p, L2) { const cands = allCards(g, 'gy').filter(y => named(y, L2.data.ns)); if (!cands.length || freeM(g, p) < 0) return;
         const [x] = yield* pick(g, p, `Special Summon ${L2.data.ns} from either GY`, cands, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   // The Tribute is part of the effect (ruling), the damage lock and the Special Summon are separate parts.
-  'Cocoon Veil': { cont: { loc: 'gy', dmg: dmgHook },
+  'Cocoon Veil': { cont: { loc: 'gy', lasting: true, dmg: dmgHook },
     effs: [{ type: 'act', tags: { ss: 1 },
       cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isChrysalis(x) && nsOf(x) && [...g.p[p].hand, ...g.p[p].deck, ...allCards(g, 'gy')].some(y => named(y, nsOf(x)) && !forbid(g, { type: 'ss', c: y, p, how: 'special' }))),
       res: function* (g, c, p) {
@@ -158,9 +151,9 @@ E.addScripts({
 
   /* ----- Crimson ----- */
   // Counter Trap. PARTIAL: "would inflict damage to you" is read from the card's text (it mentions damage).
-  'Crimson Fire': { cont: { loc: 'gy', dmg: dmgHook },
+  'Crimson Fire': { cont: { loc: 'gy', lasting: true, dmg: dmgHook },
     effs: [{ type: 'act',
-      cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && /damage/i.test(D(x.top.c).tx || '') && monsOf(g, p).some(m => faceUp(m) && name(m) === 'Red Dragon Archfiend'),
+      cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && E.lib.burns(x.top) && monsOf(g, p).some(m => faceUp(m) && name(m) === 'Red Dragon Archfiend'),
       target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
       res: function* (g, c, p, L2) { const T = L2.data.L; if (!T) return; g.f04crimson = (g.f04crimson || []).filter(e => e.turn === g.turnNo); g.f04crimson.push({ p, u: T.c.u, c: T.c, L: T, turn: g.turnNo, fire: c }); log(g, `${PN(g, opp(p))} will take the damage from ${name(T.c)} twice over.`); } }] },
   'Crimson Ninja': { effs: [{ type: 'trig', mand: true, faceDownOk: true, tags: { destroy: 1 }, label: 'Destroy a Trap', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
@@ -186,7 +179,7 @@ E.addScripts({
 
   /* ----- Curses ----- */
   'Curse of Aging': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => g.p[p].hand.length > 0,
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
+    discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     res: function* (g, c, p) { const ms = oppFaceUp(g, p); for (const m of ms) addMod(g, m, { atk: -500, def: -500, end: true }); if (ms.length) log(g, `${PN(g, opp(p))}'s face-up monsters lost 500 ATK and DEF.`); } }] },
   'Curse of Anubis': { effs: [{ type: 'act',
     res: function* (g, c, p) {
@@ -222,12 +215,13 @@ E.addScripts({
       g.seq++; if (changed.length) log(g, 'Every monster switched its battle position.');
       const us = new Set(changed.map(m => m.u)); addRule(g, (g2, a) => a.type === 'pos' && a.c && us.has(a.c.u), { end: g.turnNo });
       if (onField(c)) move(g, c, 'gy', { reason: 'rule' }); } }] },
-  // Counter Trap against a Spell/Trap that destroys exactly 1 Spell/Trap: it targets one (MST, Dust Tornado) or negates one
-  // and destroys it (Magic Jammer, Seven Tools, Solemn, Curse of Royal). Heavy Storm and Feather Duster don't qualify.
+  // Counter Trap against a Spell/Trap that would destroy exactly 1 Spell/Trap (MST, Dust Tornado, or a negate-and-destroy card like
+  // Solemn Judgment, rulings 1 and 2); never a "destroy all" card (ruling 3). Read from what the link does (engine wouldDestroy), not its
+  // words (pool wave 1, P1b, goat-h02 and edison-h05).
   'Curse of Royal': { effs: [{ type: 'act',
     cond: (g, c, p, x) => { const T = x.top; if (!spellTrapAct(T) || T.negated) return false;
-      if (T.tags && T.tags.destroy && T.t.length === 1 && isST(T.t[0]) && onField(T.t[0])) return true;
-      const below = g.chain[g.chain.length - 2]; return /negate the activation/i.test(D(T.c).tx || '') && /destroy it/i.test(D(T.c).tx || '') && spellTrapAct(below); },
+      if (/destroy (?:all|every)/i.test(D(T.c).tx || '')) return false;
+      const r = E.lib.wouldDestroy(g, T); return r.length === 1 && !r.maybe && isST(r[0]); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { L2.data.L.negBy = p; negate(g, L2.data.L, true); } }] },
 
@@ -250,7 +244,8 @@ E.addScripts({
     self: {
       noBattleDestroy: (g, c) => monsOf(g, opp(c.ctrl)).length === 1,
       atk: (g, c) => { if (c._f04g || monsOf(g, opp(c.ctrl)).length !== 2) return 0; c._f04g = true; try { return stat(g, c, 'atk'); } finally { c._f04g = false; } } },
-    cont: { negates: (g, src, c) => c.ctrl !== src.ctrl && c.zone === 'm' && monsOf(g, opp(src.ctrl)).length === 3 },
+    // Spell and Trap Cards too, and costed effects can still be activated, checked again at resolution (rulings; pool wave 1, P2a)
+    cont: { actOk: true, negates: (g, src, c) => c.ctrl !== src.ctrl && onField(c) && monsOf(g, opp(src.ctrl)).length === 3 },
     effs: [] },
   'Cyber Dinosaur': { effs: [{ type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Special Summon this card',
     on: (g, ev, c) => ev.type === 'summon' && ev.p !== c.owner && !g.inDS && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how)
@@ -282,7 +277,7 @@ E.addScripts({
   'Cyber Esper': { effs: [{ type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'move' && ev.reason === 'draw' && ev.c.owner !== c.ctrl && c.pos === 'atk') log(g, `Cyber Esper: ${PN(g, ev.c.owner)} drew ${D(ev.c).n}.`); return false; } }] },
   'Cyber Gymnast': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard: destroy an Attack Position monster',
     cond: (g, c, p) => g.p[p].hand.length > 0 && monsOf(g, opp(p)).some(x => x.pos === 'atk'),
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
+    discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Attack Position monster?', monsOf(g, opp(p)).filter(x => x.pos === 'atk'), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(x => x.pos === 'atk'), { by: p }); } }] },
   // ENGINE: "This card's name is always treated as Harpie Lady" needs a name() override (classic-2.js's Harpie list knows it).
@@ -296,15 +291,17 @@ E.addScripts({
       for (const q of [g.tp, opp(g.tp)]) for (const x of tops[q]) {
         if (x.zone !== 'deck') continue;
         const elig = isMon(x) && lv(x) <= 4 && !['ritual', 'token'].includes(D(x).k) && !isExtraD(D(x)) && !noSSText(x);
-        if (elig && freeM(g, q) >= 0 && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' })) {
-          const i = yield* choose(g, q, `${name(x)}: which position?`, ['Face-up Attack Position', 'Face-down Defense Position']);
-          if (ss(g, q, x, i ? 'set' : 'atk')) continue;
+        const up = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special' }), down = elig && !forbid(g, { type: 'ss', c: x, p: q, how: 'special', pos: 'set' });
+        if ((up || down) && freeM(g, q) >= 0) {
+          const opts = [...(up ? [['atk', 'Face-up Attack Position']] : []), ...(down ? [['set', 'Face-down Defense Position']] : [])];
+          const i = yield* choose(g, q, `${name(x)}: which position?`, opts.map(o => o[1]));
+          if (ss(g, q, x, opts[i][0])) continue;
         }
         // a monster it would summon that a summon lock stops (the Scapegoat turn) goes to the GY (Scapegoat ruling 2; 2026-11-28 audit, E4b)
-        if (elig && forbid(g, { type: 'ss', c: x, p: q, how: 'special' })) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${name(x)} was sent to the GY.`); continue; }
+        if (elig && !up && !down) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${name(x)} was sent to the GY.`); continue; }
         move(g, x, 'hand', { reason: 'effect' });
       } } }] },
-  'Cyber Kirin': { cont: { loc: 'gy', dmg: dmgHook },
+  'Cyber Kirin': { cont: { loc: 'gy', lasting: true, dmg: dmgHook },
     effs: [{ type: 'ign', label: 'Tribute: no effect damage this turn',
       cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Cyber Kirin.`); },
       res: function* (g, c, p) { g.f04zero = g.f04zero || {}; g.f04zero[p] = g.turnNo; log(g, `Effect damage to ${PN(g, p)} is 0 this turn.`); } }] },
@@ -319,7 +316,7 @@ E.addScripts({
     self: { atk: (g, c) => c.flags.f04ogre ? 2000 : 0 },
     effs: [{ type: 'quick', loc: 'hand', label: 'Discard: negate the battle, +2000 ATK',
       cond: (g, c, p) => g.aw && !g.inDS && [g.aw.a, g.aw.t].some(x => x && x.ctrl === p && onField(x) && faceUp(x) && named(x, 'Cyber Ogre')),
-      cost: function* (g, c, p, L2) { L2.data.m = [g.aw.a, g.aw.t].find(x => x && x.ctrl === p && onField(x) && faceUp(x) && named(x, 'Cyber Ogre')); move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Cyber Ogre.`); },
+      discardCost: true, cost: function* (g, c, p, L2) { L2.data.m = [g.aw.a, g.aw.t].find(x => x && x.ctrl === p && onField(x) && faceUp(x) && named(x, 'Cyber Ogre')); move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Cyber Ogre.`); },
       res: function* (g, c, p, L2) { if (g.aw) negateAttack(g); const m = L2.data.m; if (m && onField(m) && faceUp(m)) { m.flags.f04ogre = true; m.flags.f04ogreSeq = g.seq; g.seq++; log(g, 'Cyber Ogre gains 2000 ATK until the end of its next battle.'); } } },
       { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'dsEnd' && (ev.a === c || ev.t === c) && c.flags.f04ogre) { c.flags.f04ogre = false; g.seq++; } return false; } }] },
   // PARTIAL: the half ATK is added for the whole Damage Step it attacks in (the engine has no damage calculation window).
@@ -363,7 +360,7 @@ E.addScripts({
   'Cyber Shark': { self: { tributes: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && E.lib.isAttr(x, 'WATER')) ? [0] : [] }, effs: [] },
   'Cyber Summon Blaster': { effs: [{ type: 'act', res: noop },
     { type: 'trig', loc: 'st', mand: true, label: '300 damage', on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && ev.cs.some(x => race(x) === 'Machine'),
-      res: function* (g, c, p) { if (onField(c) && faceUp(c)) damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
+      burn: true, res: function* (g, c, p) { if (onField(c) && faceUp(c)) damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
   'Cyber Tutu': { self: { directAttack: (g, c) => { const ms = monsOf(g, opp(c.ctrl)); return ms.length > 0 && ms.every(x => faceUp(x) && atk(g, x) > atk(g, c)); } }, effs: [] },
   'Cyber Twin Dragon': { mats: [cyberDragon, cyberDragon], self: { maxAttacks: () => 2 }, effs: [] },
   // Port of goat-6.js
@@ -383,15 +380,10 @@ E.addScripts({
       if (onField(c) || c.zone === 'gy') { move(g, c, 'ban', { reason: 'effect', by: p }); log(g, 'D.D. Assailant was banished.'); } } }] },
   // PARTIAL: "can't conduct the Battle Phase" removes the Battle Phase option when an event shows the condition, and
   // attacks are forbidden as a fallback (a Set D.D. Borderline flipped up makes no event).
+  // "neither player can conduct their Battle Phase": a live lock, gone with the card or a Spell in your GY (pool wave 1, P2a, edison-h05)
   'D.D. Borderline': {
-    cont: { forbid: (g, src, a) => a.type === 'attack' && !g.p[src.ctrl].gy.some(isSpell) },
-    effs: [{ type: 'act', res: noop },
-      { type: 'trig', loc: 'st', res: noop, on: (g, ev, c) => {
-        if (!['main1', 'main2'].includes(g.phase)) return false;
-        const lock = !g.p[c.ctrl].gy.some(isSpell);
-        if (lock && !g.noBP[g.tp]) { g.noBP[g.tp] = true; g.f04bord = g.turnNo; }
-        else if (!lock && g.f04bord === g.turnNo) { g.noBP[g.tp] = false; g.f04bord = null; }
-        return false; } }] },
+    cont: { forbid: (g, src, a) => a.type === 'attack' && !g.p[src.ctrl].gy.some(isSpell), bpLock: (g, src) => !g.p[src.ctrl].gy.some(isSpell) },
+    effs: [{ type: 'act', res: noop }] },
   // The monster it destroys by battle is banished instead of going to the GY (not when both are destroyed, ruling).
   'D.D. Crazy Beast': {
     cont: { replaceDestroy: (g, src, v, o) => {
@@ -407,7 +399,7 @@ E.addScripts({
       if (x) { move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${n} was banished from ${PN(g, o)}'s hand.`); return; }
       const h = g.p[p].hand; if (!h.length) return; const y = h[Math.floor(g.rnd() * h.length)]; move(g, y, 'ban', { reason: 'effect', by: p }); log(g, `${n || 'The card'} wasn't there, so ${PN(g, p)} banished ${name(y)} at random.`); } }] },
   'D.D. Dynamite': { effs: [{ type: 'act',
-    res: function* (g, c, p) { const n = g.p[opp(p)].ban.length; if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); else log(g, `${PN(g, opp(p))} has no banished cards.`); } }] },
+    burn: true, res: function* (g, c, p) { const n = g.p[opp(p)].ban.length; if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); else log(g, `${PN(g, opp(p))} has no banished cards.`); } }] },
   'D.D. Guide': { effs: [
     { type: 'trig', mand: true, label: 'Give control to the opponent', on: (g, ev, c) => evSummoned(ev, c, ['normal']),
       res: function* (g, c, p) { if (!onField(c) || c.ctrl !== p) return; if (freeM(g, opp(p)) < 0) { destroy(g, [c], { by: p }); return; } takeControl(g, opp(p), c, false); } },

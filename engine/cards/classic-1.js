@@ -10,7 +10,7 @@ const { pick, tgt, yn, move, destroy, ss, damage, pay, search, takeControl, addM
   live, opp, tributeCands, winDuel, evSummoned, fromFieldToGY } = L;
 const atk = L.atk;
 
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 function* tributeN(g, p, n, text, not) {
   const cs = monsOf(g, p).filter(x => x !== not);
   const xs = yield* pick(g, p, text, cs, n, n, 'cost');
@@ -35,7 +35,7 @@ function toon(n) {
       directAttack: (g, c) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)),
       attackOk: (g, c, t) => !monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x)) || (faceUp(t) && isToon(t)),
     },
-    effs: [{ type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
+    effs: [{ type: 'trig', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
       on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
       res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }],
   };
@@ -57,7 +57,7 @@ const godLock = {
 };
 // "Once per turn, during the End Phase, if this card was Special Summoned: Send it to the GY."
 const godReturn = { type: 'trig', mand: true, opt: true, label: 'Send it to the GY',
-  on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !['normal', 'tribute'].includes(c.summonType),
+  on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ['special', 'synchro', 'fusion', 'ritual'].includes(c.summonType),
   res: function* (g, c) { if (onField(c)) { move(g, c, 'gy', { reason: 'effect' }); log(g, `${name(c)} was sent to the GY.`); } } };
 
 /* ----- Destiny Board ----- */
@@ -73,7 +73,7 @@ const spiritMessage = { cont: { loc: 'hand', forbid: (g, src, a) => a.type === '
 
 /* ----- Ritual Spells ----- */
 const ritualSpell = rn => ({ effs: [{ type: 'act', tags: { ss: 1 },
-  cond: (g, c, p) => freeM(g, p) >= 0 || monsOf(g, p).length > 0 ? canRitual(g, p, { monster: x => named(x, rn) }) : false,
+  cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, rn) }),
   res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, rn) }); } }] });
 
 E.addScripts({
@@ -93,8 +93,8 @@ E.addScripts({
     self: { tribExact: 3, cantBeTargeted: true, cantAttack: (g, c) => c.flags.obeliskUsed === g.turnNo },
     effs: [godRules, godReturn,
       { type: 'ign', tags: { destroy: 1 }, label: 'Tribute 2: destroy their monsters',
-        cond: (g, c, p) => monsOf(g, p).filter(x => x !== c).length >= 2 && monsOf(g, opp(p)).length > 0,
-        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters', c); },
+        cond: (g, c, p) => monsOf(g, p).length >= 2 && monsOf(g, opp(p)).length > 0,   // itself too (site ruling)
+        cost: function* (g, c, p) { yield* tributeN(g, p, 2, 'Tribute 2 monsters'); },
         after: (g, c) => { c.flags.obeliskUsed = g.turnNo; },
         res: function* (g, c, p) { destroy(g, monsOf(g, opp(p)), { by: p }); } }] },
   // ATK/DEF "?" (stored as -1): the +1 brings the base to 0 before 1000 for each card in the hand.
@@ -187,8 +187,8 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which face-up Spell Card?', allField(g).filter(x => x !== c && faceUp(x) && isSpell(x)), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!onField(c)) return; if (!t || !faceUp(t)) { move(g, c, 'gy', { reason: 'rule' }); return; } c.flags.dispel = t.u; log(g, `Mask of Dispel selected ${name(t)}.`); } },
     { type: 'trig', loc: 'st', mand: true, label: '500 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && !!c.flags.dispel,
-      res: function* (g, c, p) { const t = allField(g).find(x => x.u === c.flags.dispel); if (t && onField(c)) damage(g, t.ctrl, 500, { src: c, srcP: p }); } },
-    { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Mask of Dispel', on: (g, ev, c) => ev.type === 'move' && ev.wasField && c.flags.dispel === ev.c.u && ev.to !== 'm' && ev.to !== 'st',
+      burn: true, res: function* (g, c, p) { const t = allField(g).find(x => x.u === c.flags.dispel); if (t && onField(c)) damage(g, t.ctrl, 500, { src: c, srcP: p }); } },
+    { type: 'trig', loc: 'st', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroy Mask of Dispel', on: (g, ev, c) => ev.type === 'move' && ev.wasField && c.flags.dispel === ev.c.u && ev.to !== 'm' && ev.to !== 'st',
       res: function* (g, c) { if (onField(c)) destroy(g, [c], { rule: true }); } }] },
   'Mask of the Accursed': {
     cont: { grant: (g, src, m, flag) => flag === 'cantAttack' && src.equipTo === m.u },
@@ -197,7 +197,7 @@ E.addScripts({
         target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip Mask of the Accursed to which monster?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
         res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c)) L.equip(g, c, t); } },
       { type: 'trig', loc: 'st', mand: true, label: '500 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && !!c.equipTo,
-        res: function* (g, c, p) { const t = fieldMons(g).find(x => x.u === c.equipTo); if (t && onField(c)) damage(g, t.ctrl, 500, { src: c, srcP: p }); } }] },
+        burn: true, res: function* (g, c, p) { const t = fieldMons(g).find(x => x.u === c.equipTo); if (t && onField(c)) damage(g, t.ctrl, 500, { src: c, srcP: p }); } }] },
   'Mask of Weakness': { effs: [{ type: 'act', ds: true, label: 'Attacker loses 700 ATK',
     cond: (g, c, p) => (!!(g.aw && g.aw.a && g.aw.a.ctrl !== p)) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
@@ -222,7 +222,7 @@ E.addScripts({
       } },
     // "When any Spirit Message card or Destiny Board you control leaves the field, send all of them to the GY."
     { type: 'trig', loc: 'any', mand: true, label: 'Send the Board and Messages to the GY',
-      on: (g, ev, c) => ev.type === 'move' && ev.wasField && !ev.dboard && isBoardPart(ev.c) && ev.to !== 'st' &&
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && !ev.dboard && isBoardPart(ev.c) && ev.to !== 'st' &&
         (ev.c === c || (onField(c) && ev.prevCtrl === c.ctrl)),
       res: function* (g, c, p) {
         const who = onField(c) ? c.ctrl : p;

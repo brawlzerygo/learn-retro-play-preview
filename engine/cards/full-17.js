@@ -13,7 +13,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, neg
 const atk = L.atk, def = L.def;
 
 /* ----- helpers for this batch ----- */
-const named = (c, ...ns) => ns.includes(D(c).n);
+const named = (c, ...ns) => ns.includes(name(c));
 const noop = function* () {};
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
 const sanctuary = (g, p) => stOf(g, p).some(x => faceUp(x) && named(x, 'The Sanctuary in the Sky'));
@@ -26,7 +26,6 @@ function* tributeOne(g, p, text, cands) { const [x] = yield* pick(g, p, text, ca
 // where a monster last came to the field from
 function cameFrom(g, x) { for (let i = g.events.length - 1; i >= 0; i--) { const e = g.events[i]; if (e.type === 'move' && e.c === x && e.to === 'm') return e.from; } return null; }
 // Does this card's effect inflict effect damage? (read from its text; battle damage doesn't count)
-const dmgText = c => /inflict[^.]*damage|damage[^.]*(?:to your opponent|to you\b|to each player|to both players|to its controller|to the controller)|takes? [^.]*damage/i.test(txt(c).replace(/(?:piercing )?battle damage/gi, ''));
 // A plain monster nothing special restricts, to test general Special Summon locks without a card's own conditions.
 const PLAIN = 'Mystical Shine Ball';
 // Special Summon "ignoring its Summoning conditions": the summon locks on the player still count, the card's own don't.
@@ -72,9 +71,9 @@ function battleNegator(test, gyToo) {
  Trap Card activation at Spell Speed 2, and sends the card to the GY after it resolves (as classic-5.js).
  ENGINE: no response window after a battle destruction or in the Standby Phase. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
@@ -82,7 +81,7 @@ const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
 const isToon = c => /Toon/.test(D(c).ab || '') || /treated as a "Toon" card/.test(D(c).tx || '');
 const toonWorld = (g, p) => stOf(g, p).some(x => faceUp(x) && named(x, 'Toon World'));
 const oppToon = (g, c) => monsOf(g, opp(c.ctrl)).some(x => faceUp(x) && isToon(x));
-const toonDies = { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
+const toonDies = { type: 'trig', mand: true, noChain: true, tags: { destroy: 1 }, label: 'Destroyed with Toon World',
   on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && named(ev.c, 'Toon World') && ev.prevCtrl === c.ctrl,
   res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } };
 // Special Summon Toons (Toon Mermaid style): from the hand by Tributing n monsters while you control Toon World;
@@ -182,7 +181,7 @@ const insectAura = (from, n, both) => ({
 /* ----- Ultimate Tyranno ----- */
 const tyrHit = (g, c) => new Set(c.flags.tyrT === g.turnNo ? c.flags.tyrHit || [] : []);
 const tyrMax = (g, c) => { const hit = tyrHit(g, c); const rest = monsOf(g, opp(c.ctrl)).filter(m => !hit.has(m.u)).length; return c.attacks + (rest || (c.attacks ? 0 : 1)); };
-const tyrCanAttack = (g, c) => onField(c) && faceUp(c) && c.zone === 'm' && c.pos === 'atk' && !negd(g, c) && !has(g, c, 'cantAttack') && c.attacks < tyrMax(g, c);
+const tyrCanAttack = (g, c) => onField(c) && faceUp(c) && c.zone === 'm' && c.pos === 'atk' && !negd(g, c) && !has(g, c, 'cantAttack') && !L.forbid(g, { type: 'attack', c }) && c.attacks < tyrMax(g, c);
 
 E.addScripts({
   /* ----- the Agents ----- */
@@ -195,7 +194,6 @@ E.addScripts({
       const pos = (yield* choose(g, p, 'Mystical Shine Ball: which position?', ['Attack Position', 'Defense Position'])) ? 'def' : 'atk';
       const fromDeck = x.zone === 'deck'; ss(g, p, x, pos); if (fromDeck) shuffleDeck(g, p);
     } }] },
-  // ENGINE: "unaffected by any Spell Cards" only covers destruction (the engine's unaffectedSpells flag).
   'The Agent of Force - Mars': { self: { unaffectedSpells: true,
     atk: (g, c) => sanctuary(g, c.ctrl) && lpDiff(g, c.ctrl) > 0 ? lpDiff(g, c.ctrl) : 0,
     def: (g, c) => sanctuary(g, c.ctrl) && lpDiff(g, c.ctrl) > 0 ? lpDiff(g, c.ctrl) : 0 } },
@@ -203,7 +201,7 @@ E.addScripts({
   'The Agent of Judgment - Saturn': { effs: [{ type: 'ign', label: 'Tribute: damage equal to the LP difference',
     cond: (g, c, p) => g.phase === 'main1' && lpDiff(g, p) > 0,
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed The Agent of Judgment - Saturn.`); g.noBP[p] = true; },
-    res: function* (g, c, p) { if (!sanctuary(g, p)) { log(g, 'There is no face-up The Sanctuary in the Sky, so nothing happens.'); return; } const n = lpDiff(g, p); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { if (!sanctuary(g, p)) { log(g, 'There is no face-up The Sanctuary in the Sky, so nothing happens.'); return; } const n = lpDiff(g, p); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // The hand size "at the end of the opponent's End Phase" is read at the first event of your turn (before that turn's
   // draw or anything else adds to the hand). PARTIAL: a card added during the opponent's End Phase window after its
   // last action is counted correctly, but a card added to your hand at the very start of your turn by something other
@@ -232,7 +230,7 @@ E.addScripts({
         (g.f17energy = g.f17energy || []).push({ u: c.u, p, turn: g.turnNo });
       } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy your Level 2 Normal Monsters',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.f17energy && g.f17energy.some(e => e.u === c.u && e.turn === g.turnNo),
+      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.f17energy && g.f17energy.some(e => e.u === c.u && e.turn === g.turnNo),
       res: function* (g, c) { const es = g.f17energy.filter(e => e.u === c.u && e.turn === g.turnNo); g.f17energy = g.f17energy.filter(e => !es.includes(e));
         for (const e of es) destroy(g, monsOf(g, e.p).filter(x => faceUp(x) && isNormalMon(x) && lv(x) === 2), { by: e.p, src: c }); } }] },
   // Dark Magician only needs to be face-up on your field (rulings: even as an Equip Card).
@@ -259,11 +257,11 @@ E.addScripts({
 
   /* ----- Thunder ----- */
   'Thunder Crash': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).length > 0,
-    res: function* (g, c, p) { const out = destroy(g, monsOf(g, p), { by: p, src: c }); if (out.length) damage(g, opp(p), 300 * out.length, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const out = destroy(g, monsOf(g, p), { by: p, src: c }); if (out.length) damage(g, opp(p), 300 * out.length, { src: c, srcP: p }); } }] },
   // Ported from goat-1.js. Discarding it is the cost.
   'Thunder Dragon': { effs: [{ type: 'ign', loc: 'hand', label: 'Discard: add 2 Thunder Dragon',
     cond: (g, c, p) => g.p[p].deck.some(x => named(x, 'Thunder Dragon')) && !forbid(g, { type: 'search', p }),
-    cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Thunder Dragon.`); },
+    discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Thunder Dragon.`); },
     res: function* (g, c, p) { if (forbid(g, { type: 'search', p })) return; const cs = g.p[p].deck.filter(x => named(x, 'Thunder Dragon')); if (!cs.length) return;
       const xs = yield* pick(g, p, 'Add up to 2 Thunder Dragon to your hand', cs, 1, 2, 'good'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' });
       if (xs.length) log(g, `${PN(g, p)} added ${xs.length} Thunder Dragon to the hand.`); shuffleDeck(g, p); } }] },
@@ -299,7 +297,7 @@ E.addScripts({
   'Time Wizard': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Toss a coin',
     res: function* (g, c, p) {
       const call = yield* choose(g, p, 'Call the coin toss', ['Heads', 'Tails']); log(g, `${PN(g, p)} called ${call ? 'Tails' : 'Heads'}.`);
-      if (coin(g, p) === (call === 0)) {
+      if ((yield* E.lib.flips(g, p))[0] === (call === 0)) {
         log(g, `${PN(g, p)} called it right.`); destroy(g, monsOf(g, opp(p)), { by: p });
         const dm = monsOf(g, p).filter(m => faceUp(m) && named(m, 'Dark Magician'));
         const sages = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, 'Dark Sage'));
@@ -316,9 +314,9 @@ E.addScripts({
 
   /* ----- Toons ----- */
   // Ported from goat-6.js, with the Edison Toon rules. Tributing 1 monster (itself included) is the cost.
-  'Toon Cannon Soldier': toonN({ effs: [{ type: 'ign', label: 'Tribute: 500 damage', cond: (g, c, p) => L.tribPool(g, p).length > 0,
+  'Toon Cannon Soldier': toonN({ effs: [{ type: 'ign', label: 'Tribute: 500 damage', tribPool: true, cond: (g, c, p) => L.tribPool(g, p).length > 0,
     cost: function* (g, c, p) { yield* tributeOne(g, p, 'Tribute 1 monster'); },
-    res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] }),
+    burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] }),
   // Its text has no "can't attack that turn" and no attack cost.
   'Toon Dark Magician Girl': toonSS(1, { noWait: true, noCost: true,
     self: { atk: (g, c) => 300 * [...g.p[0].gy, ...g.p[1].gy].filter(x => named(x, 'Dark Magician', 'Magician of Black Chaos')).length } }),
@@ -326,7 +324,7 @@ E.addScripts({
   // negated and the attacker's ATK is dealt to you as direct battle damage. PARTIAL: no Damage Step for that attack.
   'Toon Defense': (() => {
     const ok = (g, p) => !!(g.aw && g.aw.a && g.aw.a.ctrl !== p && g.aw.t && g.aw.t.ctrl === p && faceUp(g.aw.t) && isToon(g.aw.t) && lv(g.aw.t) <= 4 && !g.aw.toonDef);
-    function* redirect(g, c, p, L2) { const a = L2.data.a; if (!a || !onField(a) || !faceUp(a) || !g.aw || g.aw.a !== a) return; g.aw.toonDef = true; negateAttack(g); log(g, `${name(a)}'s attack became a direct attack.`); damage(g, p, atk(g, a), { battle: true, src: a, srcP: a.ctrl, direct: true }); }
+    function* redirect(g, c, p, L2) { const a = L2.data.a; if (!a || !onField(a) || !faceUp(a) || !g.aw || g.aw.a !== a) return; g.aw.toonDef = true; L.redirectAttack(g, 'd'); }
     return { effs: [
       { type: 'act', target: function* (g, c, p, L2) { if (ok(g, p) && (yield* yn(g, p, 'Make the attack a direct attack?'))) L2.data.a = g.aw.a; },
         res: function* (g, c, p, L2) { yield* redirect(g, c, p, L2); } },
@@ -335,7 +333,7 @@ E.addScripts({
         res: function* (g, c, p, L2) { yield* redirect(g, c, p, L2); } }] };
   })(),
   'Toon Gemini Elf': toonN({ effs: [{ type: 'trig', mand: true, label: 'Discard 1 random card', on: (g, ev, c) => battleDmgTo(ev, c),
-    res: function* (g, c, p) { discardRandom(g, opp(p)); } }] }),
+    discards: 'opp', res: function* (g, c, p) { discardRandom(g, opp(p)); } }] }),
   'Toon Goblin Attack Force': goblinLock(toonN()),
   'Toon Masked Sorcerer': toonN({ effs: [{ type: 'trig', mand: true, label: 'Draw 1 card', on: (g, ev, c) => battleDmgTo(ev, c),
     res: function* (g, c, p) { draw(g, p, 1); } }] }),
@@ -366,7 +364,7 @@ E.addScripts({
     const umiUp = g => allField(g).some(x => faceUp(x) && L.isUmi(x));
     return { cont: { dmg: (g, src, p, n, o) => (o && o.battle && p === src.ctrl && umiUp(g) && g.battle && g.battle.a && g.battle.a.ctrl !== p) ? 0 : n },
       effs: [{ type: 'act', cond: g => umiUp(g), res: noop },
-        { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroyed when Umi leaves', on: (g, ev, c) => faceUp(c) && ev.type === 'move' && ev.wasField && UMIS.includes(D(ev.c).n) && !umiUp(g),
+        { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroyed when Umi leaves', noChain: true, on: (g, ev, c) => faceUp(c) && ev.type === 'move' && ev.wasField && UMIS.includes(D(ev.c).n) && !umiUp(g),
           res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] };
   })(),
 
@@ -390,9 +388,10 @@ E.addScripts({
   // Energy-Absorbing Monolith), then the opponent discards 1 card. PARTIAL: "an effect that inflicts damage" is read from
   // the card's text.
   'Trap of Board Eraser': {
-    cont: { loc: 'gy', dmg: (g, src, p, n, o) => !o.battle && g.f17eraser && g.f17eraser.some(m => m.p === p && m.grp === g.group) ? 0 : undefined },
-    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && dmgText(x.top.c) && g.p[opp(p)].hand.length > 0,
-      res: function* (g, c, p) { (g.f17eraser = g.f17eraser || []).push({ p, grp: g.group + 1 }); if (g.f17eraser.length > 8) g.f17eraser.shift(); log(g, `${PN(g, p)} will take no damage from that effect.`);
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => !o.battle && g.f17eraser && g.f17eraser.some(m => m.p === p && m.grp === g.group) ? 0 : undefined },
+    // only against damage to your own LP (ruling 2, "see Barrel Behind the Door"; pool wave 1, P2c, goat-h08 F)
+    effs: [{ type: 'act', cond: (g, c, p, x) => !!x.top && !x.top.negated && (E.lib.burns(x.top) || L.turnedGain(g, x.top, p)) && L.damagesPlayer(g, x.top, p) && g.p[opp(p)].hand.length > 0,
+      discards: 'opp', res: function* (g, c, p) { (g.f17eraser = g.f17eraser || []).push({ p, grp: g.group + 1 }); if (g.f17eraser.length > 8) g.f17eraser.shift(); log(g, `${PN(g, p)} will take no damage from that effect.`);
         yield* discardPick(g, opp(p), 1, 'Discard 1 card'); } }] },
   // Copies a Normal Trap's activated effect from your GY (its costs aren't paid; its targets are chosen now), then
   // banishes it. PARTIAL: the copied Trap must be activatable right now by its own condition; equip effects aren't
@@ -424,11 +423,11 @@ E.addScripts({
   'Trap Reactor Y FI': { effs: [{ type: 'quick', opt: true, tags: { destroy: 1 }, label: 'Destroy that Trap: 800 damage',
     cond: (g, c, p, x) => !!x.top && x.top.p !== p && spellTrapAct(x.top) && isTrap(x.top.c) && onField(x.top.c),
     target: function* (g, c, p, L2) { L2.data.t = g.chain[g.chain.length - 1].c; },
-    res: function* (g, c, p, L2) { const t = L2.data.t; if (t && onField(t) && destroy(g, [t], { by: p }).length) damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L2) { const t = L2.data.t; if (t && onField(t) && destroy(g, [t], { by: p }).length) damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
   // Discarding is the cost. The first time that Trap goes to the GY it returns to its owner's hand.
   'Trap Reclamation': { effs: [
     { type: 'act', cond: (g, c, p, x) => !!x.top && x.top.p === p && spellTrapAct(x.top) && isTrap(x.top.c) && ['Normal', 'Continuous'].includes(D(x.top.c).sub) && g.p[p].hand.filter(h => h !== c).length > 0,
-      cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
+      discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
       target: function* (g, c, p, L2) { L2.data.u = g.chain[g.chain.length - 1].c.u; },
       res: function* (g, c, p, L2) { (g.f17recl = g.f17recl || []).push({ u: L2.data.u, by: c.u }); log(g, `${PN(g, p)}'s Trap will return to the hand when it goes to the GY.`); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Return that Trap to the hand',
@@ -439,7 +438,7 @@ E.addScripts({
   'Twin-Barrel Dragon': { effs: [{ type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Toss a coin twice',
     on: (g, ev, c) => evSummoned(ev, c), cond: (g, c, p) => fieldOf(g, opp(p)).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which of their cards?', fieldOf(g, opp(p)), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const a = coin(g, p), b = coin(g, p); if (a && b) destroy(g, live(L2), { by: p }); else log(g, 'Not 2 Heads, so nothing happens.'); } }] },
+    res: function* (g, c, p, L2) { const [a, b] = yield* E.lib.flips(g, p, 2); if (a && b) destroy(g, live(L2), { by: p }); else log(g, 'Not 2 Heads, so nothing happens.'); } }] },
   // Once per Duel for each player. PARTIAL: its ATK becomes 1000 as its original ATK; the DEF is set to 1000 as a
   // current value (the engine has no original DEF override).
   'Twin-Headed Behemoth': { effs: [{ type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Special Summon it with 1000 ATK/DEF',
@@ -485,7 +484,7 @@ E.addScripts({
   'Ultimate Ancient Gear Golem': { self: { piercing: true },
     // Once it attacks, the opponent can't activate Spell/Trap Cards until the end of the Damage Step (face-up cards'
     // effects can still be used).
-    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.eff && a.eff.type === 'act' && a.c && isST(a.c) && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
+    cont: { forbid: (g, src, a) => a.type === 'activate' && a.p !== src.ctrl && a.cardAct && a.c && isST(a.c) && !src.flags.battleDoomed && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) },
     effs: [lockEff, { type: 'trig', loc: 'any', tags: { ss: 1 }, label: 'Special Summon Ancient Gear Golem from the GY',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField,
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => named(x, 'Ancient Gear Golem')),
@@ -494,14 +493,13 @@ E.addScripts({
   'Ultimate Baseball Kid': { self: { atk: (g, c) => 1000 * fieldMons(g).filter(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'FIRE')).length },
     effs: [{ type: 'ign', label: 'Send a FIRE monster: 500 damage', cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'FIRE')),
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which face-up FIRE monster to the GY?', monsOf(g, p).filter(x => x !== c && faceUp(x) && E.lib.isAttr(x, 'FIRE')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
-      res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
-  // ENGINE: "unaffected by Spell Cards" only covers destruction (the engine's unaffectedSpells flag).
+      burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   'Ultimate Insect LV1': { self: { unaffectedSpells: true }, effs: [insectUp('Ultimate Insect LV1', 'Ultimate Insect LV3')] },
   'Ultimate Insect LV3': { cont: insectAura('Ultimate Insect LV1', 300), effs: [insectUp('Ultimate Insect LV3', 'Ultimate Insect LV5')] },
   'Ultimate Insect LV5': { cont: insectAura('Ultimate Insect LV3', 500), effs: [insectUp('Ultimate Insect LV5', 'Ultimate Insect LV7')] },
   'Ultimate Insect LV7': { cont: insectAura('Ultimate Insect LV5', 700, true) },
   'Ultimate Obedient Fiend': { self: { cantAttack: (g, c) => fieldOf(g, c.ctrl).length !== 1 || g.p[c.ctrl].hand.length > 0 },
-    effs: [battleNegator((g, c, o) => /Effect/.test(D(o).ab || '') && D(o).k === 'effect', true)] },
+    effs: [battleNegator((g, c, o) => L.isEffectMon(o), true)] },
   // Attacks each opponent's monster once (Asura Priest hooks). While one can still attack, your other monsters can't.
   'Ultimate Tyranno': {
     self: { maxAttacks: tyrMax, attackOk: (g, c, t) => !tyrHit(g, c).has(t.u) },

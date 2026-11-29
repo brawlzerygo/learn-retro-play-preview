@@ -12,7 +12,7 @@ const E = window.EdisonEngine, L = E.lib;
 const { pick, tgt, move, destroy, damage, name, D, isMon, onField, faceUp, attr, monsOf, allField, fieldMons, freeST,
   shuffleDeck, log, PN, live, opp, forbid, stat, addRule } = L;
 
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 // "If this card destroys an opponent's monster by battle" (no "and sends it to the GY")
 const killedByBattle = (ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && ev.prevCtrl !== c.ctrl;
 // Chaos Sorcerer style summon: banish 1 LIGHT and 1 DARK monster from your GY.
@@ -33,7 +33,7 @@ const { absorb, absorbSelf } = E.lib;
 const reflect = [
   { type: 'trig', res: function* () {}, on: (g, ev, c) => { if (ev.type === 'damage' && ev.battle && ev.p === c.ctrl && g.battle && (g.battle.a === c || g.battle.t === c)) c.flags.relDmg = { b: g.battle, n: ev.n }; return false; } },
   { type: 'trig', mand: true, label: 'Inflict the same damage to the opponent', on: (g, ev, c) => ev.type === 'move' && ev.destroyed && !!c.flags.relRefl && ev.c.u === c.flags.relRefl.u,
-    res: function* (g, c, p) { const r = c.flags.relRefl; c.flags.relRefl = null; if (r && r.n > 0) damage(g, opp(p), r.n, { src: c, srcP: p }); } }];
+    burn: true, res: function* (g, c, p) { const r = c.flags.relRefl; c.flags.relRefl = null; if (r && r.n > 0) damage(g, opp(p), r.n, { src: c, srcP: p }); } }];
 
 E.addScripts({
   /* ----- monsters ----- */
@@ -58,7 +58,7 @@ E.addScripts({
   // Kept: Netrep "may be discarded to search for 0" (full-17.js needs one in the Deck): a LIGHT in the GY for the Chaos monsters.
   'Thunder Dragon': { effs: [{ type: 'ign', loc: 'hand', label: 'Discard: add 2 Thunder Dragon',
     cond: (g, c, p) => !forbid(g, { type: 'search', p }),
-    cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Thunder Dragon.`); },
+    discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Thunder Dragon.`); },
     res: function* (g, c, p) { if (forbid(g, { type: 'search', p })) return; const cs = g.p[p].deck.filter(x => named(x, 'Thunder Dragon')); const xs = yield* pick(g, p, 'Add up to 2 Thunder Dragon to your hand', cs, 0, 2, 'good'); for (const x of xs) move(g, x, 'hand', { reason: 'effect' }); if (xs.length) log(g, `${PN(g, p)} added ${xs.length} Thunder Dragon to the hand.`); shuffleDeck(g, p); } }] },
   // Kept: a Flip Summon is a position change too (ruling: positions "may not be manually changed"); full-17.js doesn't stop it.
   'Thousand-Eyes Restrict': { self: absorbSelf(false),
@@ -73,7 +73,7 @@ E.addScripts({
   // its current ATK (full-13.js is Edison's text: the opponent's turn and monster, once per turn). Not in the Damage Step (engine).
   'Ring of Destruction': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = stat(g, t, 'atk');
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = stat(g, t, 'atk');
       if (!destroy(g, [t], { by: p, src: c }).length || n <= 0) return;
       L.damageMany(g, [[opp(p), n], [p, n]], { src: c, srcP: p }); } }] },   // both at once, through the damage statics (Des Wombat)
 }, 'goat');

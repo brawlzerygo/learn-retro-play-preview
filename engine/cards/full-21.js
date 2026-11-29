@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
 const atk = L.atk, def = L.def;
 
 /* ----- helpers for this batch ----- */
-const named = (c, ...ns) => ns.includes(D(c).n);
+const named = (c, ...ns) => ns.includes(name(c));
 const noopG = function* () {};
 const noop = { type: 'act', res: noopG };
 const mainPhase = g => g.phase === 'main1' || g.phase === 'main2';
@@ -33,31 +33,22 @@ const eqBonus = (a, d) => ({ atk: (g, src, m) => src.equipTo === m.u ? a : 0, de
 // Traps that answer a moment with no response window (a draw, a destruction): optional triggers while Set (as classic-5.js).
 // ENGINE: no response window after a card is destroyed or drawn outside a chain.
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // a Spell/Trap is resolving now (a face-up Normal Spell, Quick-Play or Normal Trap still on the field), for effects that
 // don't say what destroyed a card (destroy() called without src)
 const stResolving = g => stOnField(g).some(x => faceUp(x) && !['Continuous', 'Equip', 'Field'].includes(D(x).sub));
-const spellSrc = (g, o) => o.src ? (isSpell(o.src) ? o.src : null) : (stOnField(g).find(x => faceUp(x) && isSpell(x) && D(x).sub !== 'Continuous' && D(x).sub !== 'Equip' && D(x).sub !== 'Field' && (o.by == null || x.ctrl === o.by)) || null);
-// switch control of two monsters (Creature Swap style, it lasts)
+// switch control of two monsters (Creature Swap style, it lasts): the engine's swap
 function swapCtrl(g, a, b) {
-  if (!a || !b || !onField(a) || !onField(b) || a.zone !== 'm' || b.zone !== 'm' || a.ctrl === b.ctrl) return false;
-  const pa = a.ctrl, pb = b.ctrl, ia = g.p[pa].m.indexOf(a), ib = g.p[pb].m.indexOf(b);
-  g.p[pa].m[ia] = b; g.p[pb].m[ib] = a; a.ctrl = pb; b.ctrl = pa; g.seq++;
-  for (const x of [a, b]) { x.flags.ctrlUntil = null; x.flags.ctrlFrom = null; }
-  log(g, `${PN(g, pa)} and ${PN(g, pb)} switched control of ${L.shown(g, a)} and ${L.shown(g, b)}.`); return true;
+  if (!a || !b) return false; const pa = a.ctrl, was = [L.shown(g, a), L.shown(g, b)];
+  if (!L.swapControl(g, a, b, { quiet: true })) return false;
+  log(g, `${PN(g, pa)} and ${PN(g, 1 - pa)} switched control of ${was[0]} and ${was[1]}.`); return true;
 }
-// give a taken monster back (Eria, Falling Down)
-function giveBack(g, t, to) { if (!t || !onField(t) || t.ctrl === to) return; if (freeM(g, to) >= 0) takeControl(g, to, t, false); else move(g, t, 'gy', { reason: 'rule' }); }
-// Spell Speed 3 answer to a Spell that targets one of your monsters (Freed, Frontier Wiseman).
-// ENGINE: no automatic negation hook, so it is an optional Spell Speed 3 response. PARTIAL: the player may decline.
-const spellGuard = (protects, label) => ({ type: 'quick', speed: 3, ds: true, label,
-  cond: (g, c, p, x) => { const t = x.top; return !!(t && isSpell(t.c) && !t.negated && t.t && t.t.some(m => onField(m) && faceUp(m) && m.zone === 'm' && protects(g, c, p, m))); },
-  target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-  res: function* (g, c, p, L2) { negLink(g, L2.data.L, p, true); } });
+// the face-up Spells equipped or linked to c (Freed the Matchless General)
+const spellsOn = (g, c) => allField(g).filter(x => x.zone === 'st' && faceUp(x) && isSpell(x) && (x.equipTo === c.u || x.linkTo === c.u));
 // redirect a Spell's single target (Fairy's / Fiend's Hand Mirror). PARTIAL: "appropriate target" is the same kind of card
 // (a monster for a monster, a Spell/Trap for a Spell/Trap) with the same face-up or face-down state.
 const mirror = (isKind, extra) => ({ type: 'act',
@@ -111,20 +102,13 @@ E.addScripts({
     res: function* (g, c, p) { gain(g, p, 2000); } }] },
   'Elephant Statue of Disaster': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: '2000 damage',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.from === 'hand' && ev.to === 'gy' && effMove(ev) && byOpp(g, ev, c),
-    res: function* (g, c, p) { damage(g, opp(p), 2000, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { damage(g, opp(p), 2000, { src: c, srcP: p }); } }] },
   'Emes the Infinity': { effs: [{ type: 'trig', mand: true, label: '+700 ATK', on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
     res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 700, own: true }); log(g, 'Emes the Infinity gained 700 ATK.'); } } }] },
   'Empress Judge': { effs: [] },
   'Enraged Muka Muka': { self: { atk: (g, c) => 400 * g.p[c.ctrl].hand.length, def: (g, c) => 400 * g.p[c.ctrl].hand.length } },
   // Flip: control lasts while Eria is face-up on the field (checked at every game event).
-  'Eria the Water Charmer': { effs: [
-    { type: 'trig', mand: true, faceDownOk: true, label: 'Take control of a WATER monster', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-      target: function* (g, c, p, L2) { const cs = oppFaceUp(g, p).filter(m => E.lib.isAttr(m, 'WATER')); if (cs.length) yield* tgt(g, p, L2, 'Take control of which face-up WATER monster?', cs, 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || E.lib.notAttr(t, 'WATER') || t.ctrl === p || !onField(c) || !faceUp(c)) return;
-        const from = t.ctrl; if (takeControl(g, p, t, false)) c.f21charm = { u: t.u, from }; } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Control returns',
-      on: (g, ev, c) => !!c.f21charm && (!onField(c) || !faceUp(c) || c.zone !== 'm'),
-      res: function* (g, c) { const s = c.f21charm; c.f21charm = null; if (!s) return; const t = fieldMons(g).find(x => x.u === s.u); if (t) giveBack(g, t, s.from); } }] },
+  'Eria the Water Charmer': E.lib.charmer('WATER'),
   // Ported from goat-3.js (Edison: "Tribute this card to target 1 monster on the field; destroy that target").
   'Exiled Force': { effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Tribute: destroy a monster',
     cond: (g, c) => fieldMons(g).some(x => x !== c),
@@ -140,7 +124,7 @@ E.addScripts({
       { type: 'trig', mand: true, opt: true, label: '+500 ATK', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
         res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, own: true }); log(g, 'Exodia Necross gained 500 ATK.'); } } },
       { type: 'trig', mand: true, label: 'Destroyed (Exodia pieces missing)',
-        on: (g, ev, c) => onField(c) && faceUp(c) && !PIECES.every(n => g.p[c.ctrl].gy.some(x => named(x, n))),
+        noChain: true, on: (g, ev, c) => onField(c) && faceUp(c) && !PIECES.every(n => g.p[c.ctrl].gy.some(x => named(x, n))),
         res: function* (g, c) { if (onField(c) && faceUp(c) && !PIECES.every(n => g.p[c.ctrl].gy.some(x => named(x, n)))) destroy(g, [c], { rule: true }); } }] },
   // Ported from classic-1.js.
   'Exodia the Forbidden One': { effs: [], self: { handWin: (g, c, p) => PIECES.slice(1).every(n => g.p[p].hand.some(x => named(x, n))) } },
@@ -191,11 +175,11 @@ E.addScripts({
   // The draw is skipped when a Level 4 or lower Warrior is in the Deck; the choice to search or draw is offered at the
   // start of the Standby Phase (as full-05.js Dark General Freed). PARTIAL: the choice comes one step late.
   'Freed the Matchless General': {
-    cont: { forbid: (g, src, a) => {
+    cont: { negates: (g, src, x) => isSpell(x) && x.zone === 'st' && (x.equipTo === src.u || x.linkTo === src.u), forbid: (g, src, a) => {
       if (a.type !== 'draw' || g.phase !== 'draw' || a.p !== src.ctrl || g.tp !== src.ctrl || src.zone !== 'm' || negd(g, src)) return false;
-      if (g.f21freed && g.f21freed.t === g.turnNo) return false;
+      if (g.drawRepl === g.turnNo) return false;   // the normal draw is already replaced (Freed, Flying Saucer Muusik'i)
       if (!g.p[a.p].deck.some(x => isMon(x) && race(x) === 'Warrior' && lv(x) <= 4)) return false;
-      g.f21freed = { t: g.turnNo, u: src.u }; return true; } },
+      g.drawRepl = g.turnNo; g.f21freed = { t: g.turnNo, u: src.u }; return true; } },
     effs: [
       { type: 'trig', loc: 'any', mand: true, label: 'Draw or add a Warrior',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && g.f21freed && g.f21freed.t === g.turnNo && g.f21freed.u === c.u,
@@ -203,10 +187,14 @@ E.addScripts({
           const okk = onField(c) && faceUp(c) && g.p[p].deck.some(x => isMon(x) && race(x) === 'Warrior' && lv(x) <= 4);
           const k = okk ? yield* choose(g, p, 'Freed the Matchless General: instead of your normal draw?', ['Add a Level 4 or lower Warrior', 'Draw normally']) : 1;
           if (k === 0) yield* search(g, p, x => isMon(x) && race(x) === 'Warrior' && lv(x) <= 4, 'Add which Level 4 or lower Warrior?'); else draw(g, p, 1); } },
-      spellGuard((g, c, p, m) => m === c, 'Negate the Spell targeting Freed')] },
+      { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Destroy the Spell on Freed', on: (g, ev, c) => onField(c) && faceUp(c) && !negd(g, c) && spellsOn(g, c).length > 0,
+        res: function* (g, c) { if (onField(c) && faceUp(c) && !negd(g, c)) { const xs = spellsOn(g, c); if (xs.length) destroy(g, xs, { by: c.ctrl, src: c }); } } }],
+    // "Negate any Spell effects that target this card, and if you do, destroy that Spell Card": continuous (rulings: not optional; a Spell
+    // that revived it, Premature Burial, is negated and destroyed, so Freed stays; pool wave 1, P1c)
+    self: { negTarget: (g, c, L) => isSpell(L.c) && (L.t || []).includes(c) && 'destroy' } },
   // Union with Burning Beast (as full-03.js Burning Beast).
   'Freezing Beast': {
-    cont: { replaceDestroy: (g, src, m, o) => { if (!o.battle || !src.flags.union || src.equipTo !== m.u || src.zone !== 'st') return false; log(g, `Freezing Beast was destroyed instead of ${name(m)}.`); destroy(g, [src], { quietLog: true }); return true; } },
+    cont: { replaceDestroy: (g, src, m, o) => E.lib.unionStandInBattle(g, src, m, o) },
     effs: [
       { type: 'ign', label: 'Equip to Burning Beast',
         cond: (g, c, p) => c.used.union !== g.turnNo && freeST(g, p) >= 0 && monsOf(g, p).some(x => x !== c && faceUp(x) && named(x, 'Burning Beast') && !hasUnion(g, x)),
@@ -222,16 +210,16 @@ E.addScripts({
         cond: g => stOnField(g).some(x => !faceUp(x)),
         target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-down Spell/Trap?', stOnField(g).filter(x => !faceUp(x)), 1, 1, 'bad'); },
         res: function* (g, c, p, L2) { destroy(g, live(L2).filter(x => !faceUp(x)), { by: p }); } }] },
-  'Frontier Wiseman': { effs: [spellGuard((g, c, p, m) => m.ctrl === p && race(m) === 'Warrior', 'Negate the Spell targeting your Warrior')] },
+  // "Negate any Spell effects that target a Warrior monster you control, and if you do, destroy that card": continuous (negLink)
+  'Frontier Wiseman': { cont: { negLink: (g, src, L) => isSpell(L.c) && (L.t || []).some(m => m && onField(m) && m.zone === 'm' && faceUp(m) && m.ctrl === src.ctrl && race(m) === 'Warrior') && 'destroy' }, effs: [] },
 
   /* ----- Spells ----- */
-  // PARTIAL: "unaffected" covers destruction only (no hook for other effects), and a destruction with no named source
-  // counts as a Spell when one of that player's Spells is resolving.
+  // "Unaffected by your opponent's Spell Cards" (cont.unaffected, the engine's unaffBy: every effect, destruction included).
   'Dust Barrier': {
-    cont: { replaceDestroy: (g, src, m, o) => { if (o.battle || o.rule || m.zone !== 'm' || !faceUp(m) || !isNormalMon(m)) return false; const s = spellSrc(g, o); return !!s && s.ctrl !== src.ctrl; } },
+    cont: { unaffected: (g, src, m, x, by) => isSpell(x) && by !== src.ctrl && m.zone === 'm' && faceUp(m) && isNormalMon(m) },
     effs: [{ type: 'act', res: function* (g, c) { c.flags.f21sb = 0; } },
       { type: 'trig', loc: 'st', mand: true, label: 'Destroyed (second Standby Phase)',
-        on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f21sb = (c.flags.f21sb || 0) + 1; return c.flags.f21sb >= 2; },
+        noChain: true, rule: true, on: (g, ev, c) => { if (!(ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f21sb = (c.flags.f21sb || 0) + 1; return c.flags.f21sb >= 2; },
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { rule: true }); } }] },
   'Earth Chant': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => canRitual(g, p, { monster: x => E.lib.isAttr(x, 'EARTH'), exact: true }),
@@ -242,7 +230,7 @@ E.addScripts({
   'Ectoplasmer': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Tribute a monster for damage',
       on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: g => monsOf(g, g.tp).some(faceUp),
-      res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
+      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
         const [m] = yield* pick(g, tp, 'Tribute which face-up monster (Ectoplasmer)?', cs, 1, 1, 'cost'); if (!m) return;
         const n = Math.floor(baseAtk(m) / 2); move(g, m, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, tp)} Tributed ${D(m).n}.`);
         if (n > 0) damage(g, opp(tp), n, { src: c, srcP: tp }); } }] },
@@ -301,30 +289,27 @@ E.addScripts({
   // Ported from classic-4.js.
   'Exile of the Wicked': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(m => faceUp(m) && race(m) === 'Fiend'),
     res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => faceUp(m) && race(m) === 'Fiend'), { by: p, src: c }); } }] },
-  // Taken control lasts while this card is equipped; it is destroyed while you control no "Archfiend" card (checked as a
-  // mandatory trigger at the next game event). The 800 damage comes in each of your opponent's Standby Phases.
-  'Falling Down': { effs: [
+  // Taken control lasts while this card is equipped; it is destroyed at once, mid-chain included, while you control no "Archfiend" card
+  // (self.destroyWhen; ruling 1; pool wave 1, P2d, goat-h03). The 800 damage comes in each of your opponent's Standby Phases.
+  'Falling Down': { self: { destroyWhen: (g, c) => !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && E.lib.isArchfiendCard(x)) },
+    cont: { setCtrl: (g, src) => { const t = L.equippedTo(g, src); return t ? { t, p: src.ctrl } : null; } }, effs: [
     { type: 'act', cond: (g, c, p) => oppFaceUp(g, p).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Take control of which monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!onField(c)) return;
-        if (!allField(g).some(x => x.ctrl === p && faceUp(x) && /Archfiend/.test(name(x)))) { destroy(g, [c], { rule: true }); return; }
-        if (!t || !faceUp(t) || t.ctrl === p) return; const from = t.ctrl; if (!takeControl(g, p, t, false)) return;
-        c.equipTo = t.u; c.flags.f21fall = { u: t.u, from }; log(g, `Falling Down was equipped to ${name(t)}.`);
-        if (!allField(g).some(x => x.ctrl === p && faceUp(x) && /Archfiend/.test(name(x)))) destroy(g, [c], { rule: true }); } },
-    { type: 'trig', loc: 'st', mand: true, label: 'Destroyed (no Archfiend)',
-      on: (g, ev, c) => !!c.equipTo && !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && /Archfiend/.test(name(x))),
-      res: function* (g, c) { if (onField(c) && !allField(g).some(x => x.ctrl === c.ctrl && faceUp(x) && /Archfiend/.test(name(x)))) destroy(g, [c], { rule: true }); } },
+        if (!allField(g).some(x => x.ctrl === p && faceUp(x) && E.lib.isArchfiendCard(x))) { destroy(g, [c], { rule: true }); return; }
+        if (!t || !faceUp(t) || t.ctrl === p) return; const from = t.flags.ctrlUntil != null ? t.flags.ctrlFrom : t.flags.ctrlBase != null ? t.flags.ctrlBase : t.ctrl; if (!takeControl(g, p, t, false, { cont: true })) return;
+        t.flags.ctrlBase = from; c.equipTo = t.u; log(g, `Falling Down was equipped to ${name(t)}.`);
+        if (!allField(g).some(x => x.ctrl === p && faceUp(x) && E.lib.isArchfiendCard(x))) destroy(g, [c], { rule: true }); } },
+    { type: 'trig', loc: 'st', on: () => false, res: function* () {} },   // (kept so the effect indexes don't move)
     { type: 'trig', loc: 'st', mand: true, label: '800 damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl && !!c.equipTo,
-      res: function* (g, c, p) { damage(g, p, 800, { src: c, srcP: p }); } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Control returns', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.flags && ev.snap.flags.f21fall,
-      res: function* (g, c, p, L2) { const s = L2.ev.snap.flags.f21fall; const t = fieldMons(g).find(x => x.u === s.u); if (t) giveBack(g, t, s.from); } }] },
+      burn: true, res: function* (g, c, p) { damage(g, p, 800, { src: c, srcP: p }); } }] },
   // Ported from goat-4.js.
   'Fengsheng Mirror': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length > 0,
-    res: function* (g, c, p) { const h = g.p[opp(p)].hand; log(g, `${PN(g, opp(p))}'s hand: ${h.map(name).join(', ') || 'no cards'}.`);
+    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; log(g, `${PN(g, opp(p))}'s hand: ${h.map(name).join(', ') || 'no cards'}.`);
       const sp = h.filter(x => isMon(x) && /Spirit/.test(D(x).ab || '')); if (!sp.length) return;
       const [x] = yield* pick(g, p, 'Discard which Spirit monster?', sp, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } } }] },
   // The monster is chosen as this card resolves.
-  'Fissure': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
+  'Fissure': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => E.lib.someDestroyable(g, oppFaceUp(g, p)),
     res: function* (g, c, p) { const ms = oppFaceUp(g, p); if (!ms.length) return; const lo = Math.min(...ms.map(m => atk(g, m)));
       const tied = ms.filter(m => atk(g, m) === lo); const [x] = tied.length > 1 ? yield* pick(g, p, 'Destroy which monster with the lowest ATK?', tied, 1, 1, 'bad') : tied;
       if (x) destroy(g, [x], { by: p, src: c }); } }] },
@@ -344,9 +329,9 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell/Trap?', stOnField(g).filter(x => x !== c), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } })] },
   // Answers the opponent's normal draw in their Draw Phase.
-  'Drop Off': { effs: [trapTrig({ label: 'Discard the card they drew',
+  'Drop Off': { effs: [Object.assign(trapTrig({ label: 'Discard the card they drew',
     on: (g, ev, c) => ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && g.tp !== c.ctrl && ev.c.owner === opp(c.ctrl),
-    res: function* (g, c, p, L2) { const x = L2.ev && L2.ev.c; if (!x || x.zone !== 'hand') return; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } })] },
+    res: function* (g, c, p, L2) { const x = L2.ev && L2.ev.c; if (!x || x.zone !== 'hand') return; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } }), { discards: 'opp' })] },
   'Earthshaker': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L2) { const a = ATTRS[yield* choose(g, p, 'Earthshaker: choose the first Attribute', ATTRS)]; const rest = ATTRS.filter(x => x !== a);
       const b = rest[yield* choose(g, p, 'Earthshaker: choose the second Attribute', rest)]; L2.data.at = [a, b]; log(g, `${PN(g, p)} chose ${a} and ${b}.`); },
@@ -380,7 +365,7 @@ E.addScripts({
   'Fatal Abacus': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, label: '500 damage per monster',
       on: (g, ev, c) => { if (ev.type !== 'move' || ev.from !== 'm' || ev.to !== 'gy' || !ev.wasField) return false; const s = c.flags.f21ab || (c.flags.f21ab = [0, 0]); s[ev.c.owner]++; return true; },
-      res: function* (g, c) { const s = c.flags.f21ab || [0, 0]; c.flags.f21ab = [0, 0]; for (const q of [g.tp, opp(g.tp)]) if (s[q]) damage(g, q, 500 * s[q], { src: c, srcP: c.ctrl }); } }] },
+      burn: true, res: function* (g, c) { const s = c.flags.f21ab || [0, 0]; c.flags.f21ab = [0, 0]; for (const q of [g.tp, opp(g.tp)]) if (s[q]) damage(g, q, 500 * s[q], { src: c, srcP: c.ctrl }); } }] },
   "Fiend's Hand Mirror": { effs: [mirror(x => x.zone === 'st' || x.zone === 'fz')] },
   // PARTIAL: the Union equip goes to a monster named in the Union's own text ("equip it to your ..."), or any monster you
   // control when the text names none.
@@ -393,7 +378,7 @@ E.addScripts({
         const ts = fuTargets(g, p, u); const [t] = yield* pick(g, p, `Equip ${name(u)} to which monster?`, ts, 1, 1, 'good'); if (!t || freeST(g, p) < 0) return;
         move(g, u, 'st', { ctrl: p, pos: 'up', reason: 'equip' }); u.equipTo = t.u; u.flags.union = true; log(g, `${D(u).n} was equipped to ${name(t)}.`); }
       else { const us = fuUnequip(g, p); if (!us.length || freeM(g, p) < 0) return; const [u] = yield* pick(g, p, 'Unequip which Union monster?', us, 1, 1, 'good'); if (!u) return;
-        u.equipTo = null; u.flags.union = false; ss(g, p, u, 'atk'); } } }] },
+        u.equipTo = null; u.flags.union = false; u.flags.f28rider = false; ss(g, p, u, 'atk'); } } }] },
   'Fruits of Kozaky\'s Studies': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length > 0,
     res: function* (g, c, p) { const dk = g.p[p].deck; const top = dk.splice(Math.max(0, dk.length - 3)); const order = [];
       while (top.length) { const [x] = top.length === 1 ? [top[0]] : yield* pick(g, p, `Which card goes ${order.length ? 'next' : 'on top'}?`, top, 1, 1, 'good'); order.push(x); top.splice(top.indexOf(x), 1); }
@@ -406,7 +391,7 @@ E.addScripts({
   'Fuh-Rin-Ka-Zan': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => ['WIND', 'WATER', 'FIRE', 'EARTH'].every(a => fieldMons(g).some(m => faceUp(m) && attr(m) === a)) && fuhOpts(g, c, p).length > 0,
     target: function* (g, c, p, L2) { const os = fuhOpts(g, c, p); const k = os.length > 1 ? yield* choose(g, p, 'Fuh-Rin-Ka-Zan: apply which effect?', os) : 0; L2.data.k = os[k]; },
-    res: function* (g, c, p, L2) { const o = opp(p), k = L2.data.k;
+    discards: 'opp', res: function* (g, c, p, L2) { const o = opp(p), k = L2.data.k;
       if (k === FUH[0]) destroy(g, monsOf(g, o), { by: p, src: c });
       else if (k === FUH[1]) destroy(g, stOf(g, o), { by: p, src: c });
       else if (k === FUH[2]) { for (let i = 0; i < 2 && g.p[o].hand.length; i++) { const h = g.p[o].hand; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)} at random.`); } }
@@ -419,5 +404,6 @@ function fuhOpts(g, c, p) { const o = opp(p); const out = [];
 function fuTargets(g, p, u) { const m = (D(u).tx || '').match(/equip it to (?:your |a |an |1 )?"([^"]+)"(?: or "([^"]+)")?/i); const ns = m ? [m[1], m[2]].filter(Boolean) : null;
   return monsOf(g, p).filter(x => x !== u && faceUp(x) && !hasUnion(g, x) && (!ns || ns.includes(name(x)))); }
 const fuEquip = (g, p) => freeST(g, p) < 0 ? [] : monsOf(g, p).filter(u => faceUp(u) && isUnion(u) && fuTargets(g, p, u).length > 0);
-const fuUnequip = (g, p) => stOf(g, p).filter(x => x.zone === 'st' && isUnion(x) && x.equipTo && x.flags.union);
+// also one equipped by Union Rider (its ruling 3: Formation Union Special Summons it to Rider's controller's side; pool wave 1, P2c)
+const fuUnequip = (g, p) => stOf(g, p).filter(x => x.zone === 'st' && isUnion(x) && x.equipTo && (x.flags.union || x.flags.f28rider));
 })();

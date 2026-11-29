@@ -8,7 +8,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, move, ss, damage, addMod, name, onField, faceUp, freeM, opp, log, PN } = L;
+const { pick, move, ss, damage, destroy, stOnField, addMod, name, onField, faceUp, freeM, opp, log, PN } = L;
 
 E.addScripts({
   /* ----- Economics FTK, Library FTK ----- */
@@ -26,6 +26,19 @@ E.addScripts({
     },
     cond: (g, c) => freeM(g, c.owner) >= 0,
     res: function* (g, c) { if (c.zone === 'ban') ss(g, c.owner, c, 'atk'); } }] },
+
+  /* ----- Sacred Phoenix (pool wave 1, pass 2) ----- */
+  // Goat archive: the Spell/Trap destruction is a separate effect that can be chained to (Card of Safe Return draws before it is destroyed),
+  // and it applies on the field, so Skill Drain negates it. Divine Wrath on the revival leaves it in the GY for good.
+  'Sacred Phoenix of Nephthys': { effs: [
+    { type: 'trig', loc: 'any', res: function* () {}, on: (g, ev, c) => { if (ev.type === 'move' && ev.c === c) c.f26phx = ev.to === 'gy' && ev.destroyed && !ev.battle && ev.reason !== 'rule' && ev.from !== 'st' ? (g.phase === 'draw' && g.tp === c.owner ? g.turnNo - 1 : g.turnNo) : null; return false; } },
+    { type: 'trig', loc: 'gy', mand: true, opt: true, tags: { ss: 1 }, label: 'Special Summon itself',
+      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner && c.f26phx != null && g.turnNo > c.f26phx,
+      after: (g, c) => { c.f26phx = null; },
+      res: function* (g, c, p) { if (c.zone !== 'gy' || freeM(g, p) < 0) return; c.f26phxSS = g.turnNo; ss(g, p, c, 'atk'); } },
+    { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy all Spells and Traps',
+      on: (g, ev, c) => { if (ev.type !== 'summon' || !ev.cs.includes(c) || c.f26phxSS !== g.turnNo) return false; c.f26phxSS = null; return true; },
+      res: function* (g, c, p) { destroy(g, stOnField(g), { by: p, src: c }); } }] },
 
   /* ----- Zombie Turbo ----- */
   // Goat archive: "When a monster's ATK or DEF are changed by its own effect, like Slate Warrior ..., and Skill Drain is activated,

@@ -10,7 +10,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ----- local helpers ----- */
-const isLS = c => /Lightsworn/.test(D(c).n);
+const isLS = c => /Lightsworn/.test(name(c));
 const isPlant = c => isMon(c) && race(c) === 'Plant';
 const isFairy = c => isMon(c) && race(c) === 'Fairy';
 const isMachine = c => isMon(c) && race(c) === 'Machine';
@@ -31,7 +31,7 @@ const lsEnd = n => ({ type: 'trig', mand: true, ownChain: true, on: (g, ev, c) =
   res: function* (g, c, p) { if (onField(c) && faceUp(c)) lsMill(g, p, n, c); } });
 /* Synchro Summons with material restrictions the engine's reader doesn't know. */
 function synMats(g, p, sx, o) {
-  const mons = monsOf(g, p).filter(c => faceUp(c) && !(D(c).n === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
+  const mons = monsOf(g, p).filter(c => faceUp(c) && !(L.effName(c) === 'Blackwing - Vayu the Emblem of Honor' && !negd(g, c)));
   const Lv = lv(sx), out = [], n = mons.length;
   for (let mask = 1; mask < (1 << n) && out.length < 12; mask++) {
     const mats = mons.filter((_, i) => mask & (1 << i)); if (mats.length < 2) continue;
@@ -64,7 +64,7 @@ E.addScripts({
     cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && isLS(c) && isMon(c) },
     effs: [lsEnd(2)] },
   'Celestia, Lightsworn Angel': { effs: [{ type: 'trig', when: true, tags: { destroy: 1 }, label: 'Send 4, destroy up to 2 cards',
-    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(isLS),
+    on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && (ev.tribs || []).some(t => /Lightsworn/.test(E.lib.was(t).name)),
     cond: (g, c, p) => g.p[p].deck.length >= 4 && fieldOf(g, opp(p)).length > 0,
     cost: function* (g, c, p) { millCost(g, p, 4); },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy up to 2 cards your opponent controls', fieldOf(g, opp(p)), 1, 2, 'bad'); },
@@ -88,7 +88,7 @@ E.addScripts({
     lsEnd(4)] },
   'Lumina, Lightsworn Summoner': { effs: [{ type: 'ign', opt: true, tags: { ss: 1 }, label: 'Discard: revive a Lightsworn',
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.length > 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && isLS(x) && lv(x) <= 4),
-      cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand); },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand); },
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon a Level 4 or lower Lightsworn from your GY', g.p[p].gy.filter(x => isMon(x) && isLS(x) && lv(x) <= 4), 1, 1, 'good'); },
       res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') ssx(g, p, t); } },
     lsEnd(3)] },
@@ -120,12 +120,12 @@ E.addScripts({
     // ruling 1: the discarded monster can be the target, so a monster in the hand is enough (then the discard must be a monster)
     // (a discarded monster that Dimensional Fissure or Macro Cosmos would banish never reaches the GY: pass2 edison-08)
     cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && (g.p[p].gy.some(isMon) || g.p[p].hand.some(x => x !== c && isMon(x) && !E.lib.gyBanBy(g, x))),
-    cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c && (g.p[p].gy.some(isMon) || (isMon(x) && !E.lib.gyBanBy(g, x))))); },
+    discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c && (g.p[p].gy.some(isMon) || (isMon(x) && !E.lib.gyBanBy(g, x))))); },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Add which monster from your GY to your hand?', g.p[p].gy.filter(isMon), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') { move(g, t, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(t)} to the hand.`); } } }] },
   'Solar Recharge': { effs: [{ type: 'act',
     cond: (g, c, p) => g.p[p].deck.length >= 4 && g.p[p].hand.some(x => x !== c && isMon(x) && isLS(x)),
-    cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c && isMon(x) && isLS(x)), 'Discard a Lightsworn monster'); },
+    discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c && isMon(x) && isLS(x)), 'Discard a Lightsworn monster'); },
     res: function* (g, c, p) { draw(g, p, 2); mill(g, p, 2); } }] },
 
   /* ----- Machina ----- */
@@ -179,9 +179,9 @@ E.addScripts({
       res: function* (g, c, p, L) { const t = live(L)[0]; if (t && faceUp(t)) { t.pos = t.pos === 'atk' ? 'def' : 'atk'; log(g, `${name(t)} changed to ${t.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); } } }] },
   'XX-Saber Gottoms': { noSynchro: true, proc: synProc({ tuner: () => true, non: c => E.lib.isAttr(c, 'EARTH'), tunerAsNon: true }),
     effs: [{ type: 'ign', label: 'Tribute an X-Saber: random discard',
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => isXSaber(x)) && g.p[opp(p)].hand.length > 0,
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => isXSaber(x)) && g.p[opp(p)].hand.length > 0,
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute an X-Saber monster', E.lib.tribPool(g, p, { known: true }).filter(x => isXSaber(x)), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
-      res: function* (g, c, p) { randomDiscard(g, opp(p)); } }] },
+      discards: 'opp', res: function* (g, c, p) { randomDiscard(g, opp(p)); } }] },
 
   /* ----- Amaryllis / Plants ----- */
   'Botanical Lion': {
@@ -191,7 +191,7 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',   // archive: it always activates; with under 2 free zones it summons nothing
     res: function* (g, c, p) { if (nFreeM(g, p) >= 2) { tokens(g, p, { n: 'Fluff Token', a: 'WIND', r: 'Plant', lv: 1, atk: 0, def: 0 }, 2, 'def', { noTribute: 'summon' }); if (g.inDS) { g.sw = null; if (g.ssBatch) g.ssBatch.noSw = true; } } } }] },
   'Lonefire Blossom': { effs: [{ type: 'ign', opt: true, tags: { ss: 1 }, label: 'Tribute a Plant: summon a Plant',
-    cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && race(x) === 'Plant') && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isPlant(x) && !noSS(x)),
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && race(x) === 'Plant') && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isPlant(x) && !noSS(x)),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute a face-up Plant', E.lib.tribPool(g, p, { known: true }).filter(x => faceUp(x) && race(x) === 'Plant'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
     res: function* (g, c, p) { if (freeM(g, p) >= 0) yield* ssFromDeck(g, p, isPlant, 'Special Summon a Plant from your Deck'); } }] },
   'Lord Poison': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 },
@@ -200,7 +200,7 @@ E.addScripts({
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon which Plant from your GY?', g.p[p].gy.filter(x => isPlant(x) && D(x).n !== 'Lord Poison'), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (t && t.zone === 'gy') ssx(g, p, t); } }] },
   'Morphing Jar': { effs: [{ type: 'trig', mand: true, on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { for (const q of [p, opp(p)]) { const h = g.p[q].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard' }); if (h.length) log(g, `${PN(g, q)} discarded ${h.length} card(s).`); } for (const q of [p, opp(p)]) draw(g, q, 5); } }] },
+    discards: 'both', res: function* (g, c, p) { for (const q of [p, opp(p)]) { const h = g.p[q].hand.slice(); for (const x of h) move(g, x, 'gy', { reason: 'discard' }); if (h.length) log(g, `${PN(g, q)} discarded ${h.length} card(s).`); } for (const q of [p, opp(p)]) draw(g, q, 5); } }] },
   'Phoenixian Cluster Amaryllis': {
     // PARTIAL: "can't be Special Summoned except by its own effect" is checked while it is in the GY (and Lonefire skips it); from the hand other Special Summons aren't blocked.
     cont: { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src && g.amaOwn !== src.u },
@@ -209,19 +209,19 @@ E.addScripts({
       { type: 'trig', mand: true, noChain: true, tags: { destroy: 1 }, on: (g, ev, c) => ev.type === 'afterCalc' && ev.a === c,
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } },
       { type: 'trig', loc: 'gy', mand: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.wasField && ev.to === 'gy' && ev.prevCtrl === c.owner,
-        res: function* (g, c, p) { damage(g, opp(p), 800, { src: c, srcP: p }); } },
+        burn: true, res: function* (g, c, p) { damage(g, opp(p), 800, { src: c, srcP: p }); } },
       { type: 'trig', loc: 'gy', tags: { ss: 1 }, label: 'Banish a Plant: Special Summon this card',
         on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && ev.tp === c.owner,
         cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => x !== c && isPlant(x)),
         cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Banish a Plant from your GY', g.p[p].gy.filter(x => x !== c && isPlant(x)), 1, 1, 'cost'); if (x) { move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${name(x)}.`); } },
         res: function* (g, c, p) { if (c.zone !== 'gy') return; g.amaOwn = c.u; try { ssx(g, p, c, 'def'); } finally { g.amaOwn = null; } } }] },
   'Tytannial, Princess of Camellias': { effs: [{ type: 'quick', ds: true, label: 'Tribute a Plant: negate',
-    cond: (g, c, p, x) => x.top && !x.top.negated && (x.top.t || []).some(t => t && onField(t)) && E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && race(m) === 'Plant'),
+    tribPool: true, cond: (g, c, p, x) => x.top && !x.top.negated && (x.top.t || []).some(t => t && onField(t)) && E.lib.tribPool(g, p, { known: true }).some(m => faceUp(m) && race(m) === 'Plant'),
     cost: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; const [x] = yield* pick(g, p, 'Tribute a face-up Plant', E.lib.tribPool(g, p, { known: true }).filter(m => faceUp(m) && race(m) === 'Plant'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
     res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); } }] },
-  'D.D.R. - Different Dimension Reincarnation': { effs: [{ type: 'act', tags: { ss: 1 },
+  'D.D.R. - Different Dimension Reincarnation': { boundEquip: true, effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(x => x !== c) && g.p[p].ban.filter(x => E.lib.ssable(g, p, x)).some(isMon),
-    cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c)); },
+    discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c)); },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Special Summon which banished monster?', g.p[p].ban.filter(isMon), 1, 1, 'good'); },
     res: function* (g, c, p, L) { const t = L.t[0]; if (!t || t.zone !== 'ban' || !onField(c)) return; if (ssx(g, p, t, 'atk') && equip(g, c, t)) link(g, c, t); } }] },
   'Hidden Armory': { effs: [{ type: 'act',
@@ -255,7 +255,7 @@ E.addScripts({
         else if (g.qTrib && g.qTrib[c.u] != null && ev.c && ev.c.u === g.qTrib[c.u]) { delete g.qTrib[c.u]; if (ev.from === 'hand' && ev.to === 'm' && ev.reason === 'summon' && isMon(ev.c) && race(ev.c) !== 'Plant') pay(g, ev.c.ctrl, 1000); }
         return false; }, res: function* () {} }] },
   'Volcanic Counter': { effs: [{ type: 'trig', loc: 'gy', mand: true, on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.p === c.owner,
-    res: function* (g, c, p, L) { if (c.zone !== 'gy') return; move(g, c, 'ban', { reason: 'effect' }); log(g, 'Volcanic Counter was banished.'); if (g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'FIRE') && D(x).n !== 'Volcanic Counter')) damage(g, opp(p), L.ev.n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L) { if (c.zone !== 'gy') return; move(g, c, 'ban', { reason: 'effect' }); log(g, 'Volcanic Counter was banished.'); if (g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'FIRE') && D(x).n !== 'Volcanic Counter')) damage(g, opp(p), L.ev.n, { src: c, srcP: p }); } }] },
   'Fiend Comedian': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= g.p[opp(p)].gy.length,
     res: function* (g, c, p) { const call = yield* choose(g, p, 'Call the coin toss', ['Heads', 'Tails']); const coin = g.rnd() < 0.5 ? 0 : 1; log(g, `The coin landed on ${coin ? 'Tails' : 'Heads'}.`);
       if (call === coin) { const gy = g.p[opp(p)].gy.slice(); for (const x of gy) move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${gy.length} card(s) in ${PN(g, opp(p))}'s GY were banished.`); }
@@ -263,7 +263,7 @@ E.addScripts({
   // targets the attacker; nothing happens once it is no longer attacking (Scrubbed Raid ended the Battle Phase, Book of Moon: archive)
   'Magic Cylinder': { effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L) { yield* E.lib.tgt(g, p, L, 'Target the attacking monster', [g.aw.a], 1, 1, 'bad'); },
-    res: function* (g, c, p, L) { const t = live(L)[0]; if (!E.lib.attackingNow(g, t)) return; negateAttack(g); damage(g, t.ctrl, atk(g, t), { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L) { const t = live(L)[0]; if (!E.lib.attackingNow(g, t)) return; if (!negateAttack(g)) return; damage(g, t.ctrl, atk(g, t), { src: c, srcP: p }); } }] },   // an attacker unaffected by Traps: no damage (Wildheart ruling 2)
   'Skill Drain': {
     // actOk: monsters can still activate their effects (and pay costs) under it (Edison ruling 4; engine negActAllowed)
     cont: { actOk: true, negates: (g, src, c) => !trapStunned(g) && isMon(c) && c.zone === 'm' && faceUp(c) },
@@ -276,7 +276,7 @@ E.addScripts({
       res: function* (g, c) { if (onField(c) && c.pos === 'atk') { c.pos = 'def'; log(g, `${name(c)} changed to Defense Position.`); } } },
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Discard a Spell: summon a Level 4',
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.some(isSpell) && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && lv(x) === 4 && !noSS(x)),
-      cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(isSpell), 'Discard a Spell'); },
+      discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(isSpell), 'Discard a Spell'); },
       res: function* (g, c, p) { const x = yield* ssFromDeck(g, p, x => lv(x) === 4, 'Special Summon a Level 4 monster from your Deck'); if (x) addRule(g, (g2, a) => a.type === 'attack' && a.c === x, { end: g.turnNo }); } }] },
   'Rescue Cat': { effs: [
     { type: 'ign', tags: { ss: 1 }, label: 'Send to GY: summon 2 Beasts',
@@ -292,7 +292,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', mand: true, noChain: true, tags: { destroy: 1 }, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.rescueEnd === g.turnNo && x.flags.rescueBy === c.u),   // the Beasts this Cat summoned, whoever controls them (goat-07)
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.flags.rescueEnd === g.turnNo && x.flags.rescueBy === c.u), { by: p }); } }] },
   'X-Saber Airbellum': { effs: [{ type: 'trig', mand: true, on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.direct && ev.src === c,
-    res: function* (g, c, p) { randomDiscard(g, opp(p)); } }] },
+    discards: 'opp', res: function* (g, c, p) { randomDiscard(g, opp(p)); } }] },
   'Chaos Sorcerer': { proc: { label: 'Special Summon (banish a LIGHT and a DARK)', cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'LIGHT')) && g.p[p].gy.some(x => isMon(x) && E.lib.isAttr(x, 'DARK')),
       cost: function* (g, c, p, grp) { const [l] = yield* pick(g, p, 'Banish a LIGHT monster from your GY', g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'LIGHT')), 1, 1, 'cost'); const [d] = yield* pick(g, p, 'Banish a DARK monster from your GY', g.p[p].gy.filter(x => isMon(x) && E.lib.isAttr(x, 'DARK')), 1, 1, 'cost'); for (const x of [l, d]) if (x) move(g, x, 'ban', { reason: 'cost', group: grp }); log(g, `${PN(g, p)} banished ${[l, d].filter(Boolean).map(name).join(' and ')}.`); } },
     effs: [{ type: 'ign', opt: true, label: 'Banish a face-up monster',
@@ -402,7 +402,7 @@ const FORCE3 = ['Machina Soldier', 'Machina Sniper', 'Machina Defender'];
 function novaOk(g, x) {
   if (!isMon(x) || noSS(x)) return false;
   const sanct = allField(g).some(f => faceUp(f) && D(f).n === 'The Sanctuary in the Sky');
-  return (race(x) === 'Fairy' && E.lib.isAttr(x, 'LIGHT') && baseAtk(x) <= 1500) || (sanct && D(x).n === 'Airknight Parshath');
+  return (race(x) === 'Fairy' && E.lib.isAttr(x, 'LIGHT') && baseAtk(x) <= 1500) || (sanct && name(x) === 'Airknight Parshath');
 }
 
 /* Fluff Tokens can't be Tributed for a Tribute Summon the turn they arrive: lift the block on a later turn. */

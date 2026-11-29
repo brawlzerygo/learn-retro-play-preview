@@ -11,8 +11,8 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def, num = L.num, isFrog = L.isFrog, isEHERO = L.isEHERO;
 
 /* ---------- shared helpers ---------- */
-const nm = x => D(x).n;
-const isGB = x => /^Gladiator Beast/.test(nm(x));
+const nm = x => name(x);   // the name now (Prisma, Phantom of Chaos...)
+const isGB = x => /^Gladiator Beast/.test(name(x));
 const gbMon = x => isMon(x) && isGB(x);
 const isGK = x => isMon(x) && /^Gravekeeper's/.test(nm(x));
 const isAG = x => isMon(x) && /Ancient Gear/.test(nm(x));   // Ultimate Ancient Gear Golem is an Ancient Gear monster too
@@ -86,12 +86,12 @@ function synProc(tuners) {
 }
 const cantSSFromGY = { loc: 'gy', forbid: (g, src, a) => a.type === 'ss' && a.c === src }; // PARTIAL: only blocks a Special Summon from the GY
 const skyUp = g => [g.p[0].fz, g.p[1].fz].some(f => f && f.pos !== 'set' && nm(f) === 'Skyscraper');
-const atkLock = { forbid: (g, src, a) => a.type === 'activate' && a.eff.type === 'act' && isST(a.c) && a.p !== src.ctrl && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) };
+const atkLock = { forbid: (g, src, a) => a.type === 'activate' && a.cardAct && isST(a.c) && a.p !== src.ctrl && ((g.aw && g.aw.a === src) || (g.battle && g.battle.a === src)) };
 E.addScripts({
   /* ===== Fish OTK ===== */
   'Fishborg Blaster': { effs: [{ type: 'ign', loc: 'gy', tags: { ss: 1 }, label: 'Discard: Special Summon from the GY',
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.length > 0 && monsOf(g, p).some(x => faceUp(x) && E.lib.isAttr(x, 'WATER') && lv(x) <= 3),
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`); },
+    discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`); },
     res: function* (g, c, p) { if (c.zone === 'gy') ss(g, p, c); } }] },
   'Flip Flop Frog': { effs: [
     { type: 'ign', opt: true, label: 'Set this card',
@@ -115,14 +115,14 @@ E.addScripts({
   'Superancient Deepsea King Coelacanth': { effs: [
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Discard: summon Fish from the Deck',
       cond: (g, c, p) => g.p[p].hand.length > 0 && freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isFish(x) && lv(x) <= 4),
-      cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`); },
+      discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`); },
       res: function* (g, c, p) {
         let cands = g.p[p].deck.filter(x => isFish(x) && lv(x) <= 4); const n = Math.min(cands.length, nFreeM(g, p)); if (!n) return;
         if (cands.length > n) cands = yield* pick(g, p, `Special Summon ${n} Fish from your Deck`, cands, n, n, 'good');
         for (const x of cands) if (ss(g, p, x, 'atk', { negate: true })) x.flags.cantAttack = true;
         shuffleDeck(g, p); } },
     { type: 'quick', ds: true, label: 'Tribute a Fish: negate', tags: { destroy: 1 },
-      cond: (g, c, p, x) => x.top && !x.top.negated && x.top.p !== undefined && x.top.t && x.top.t.includes(c) && E.lib.tribPool(g, p, { known: true }).some(y => y !== c && isFish(y)),
+      tribPool: true, cond: (g, c, p, x) => x.top && !x.top.negated && x.top.p !== undefined && x.top.t && x.top.t.includes(c) && E.lib.tribPool(g, p, { known: true }).some(y => y !== c && isFish(y)),
       cost: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; const [y] = yield* pick(g, p, 'Tribute a Fish', E.lib.tribPool(g, p, { known: true }).filter(y => y !== c && isFish(y)), 1, 1, 'cost'); move(g, y, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${nm(y)}.`); },
       res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); } }] },
   'Moray of Greed': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 3 && g.p[p].hand.filter(x => isMon(x) && E.lib.isAttr(x, 'WATER')).length >= 2,
@@ -177,7 +177,7 @@ E.addScripts({
         for (const x of cs) if (ss(g, p, x)) { x.flags.rekindleBy = c.u; x.flags.rekindleTurn = g.turnNo; } } },
     // the End Phase banish, tied to the summoned monsters (rekindleBy), from wherever Rekindling is (2026-11-28 audit, E4b: banished by Macro
     // Cosmos, D.D. Crow or Retiari it still applies)
-    { type: 'trig', loc: 'any', mand: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.rekindleBy === c.u && x.flags.rekindleTurn === g.turnNo),
+    { type: 'trig', loc: 'any', mand: true, noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.rekindleBy === c.u && x.flags.rekindleTurn === g.turnNo),
       res: function* (g, c) { const xs = fieldMons(g).filter(x => x.flags.rekindleBy === c.u && x.flags.rekindleTurn === g.turnNo); for (const x of xs) move(g, x, 'ban', { reason: 'effect' }); if (xs.length) log(g, `${xs.map(nm).join(', ')} ${xs.length > 1 ? 'were' : 'was'} banished (Rekindling).`); } }] },
 
   /* ===== Gladiator Beast ===== */
@@ -243,16 +243,16 @@ E.addScripts({
     target: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); } }] },
   'Gladiator Beast Gyzarus': {
-    proc: contactProc([x => nm(x) === 'Gladiator Beast Bestiari', gbMon], 'Special Summon (shuffle Bestiari + 1 Gladiator Beast)', true),
+    proc: contactProc([x => name(x) === 'Gladiator Beast Bestiari', gbMon], 'Special Summon (shuffle Bestiari + 1 Gladiator Beast)', true),
     effs: [battledHook, tagOut('Gladiator Beast Gyzarus', 2, 'Gladiator Beast Bestiari'),
       { type: 'trig', when: true, tags: { destroy: 1 }, label: 'Destroy up to 2 cards', on: (g, ev, c) => evSummoned(ev, c), cond: g => allField(g).length > 1,
         target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy up to 2 cards', allField(g).filter(x => x !== c), 1, 2, 'bad'); },
         res: function* (g, c, p, L) { destroy(g, live(L), { by: p }); } }] },
   'Gladiator Beast Heraklinos': {
-    proc: contactProc([x => nm(x) === 'Gladiator Beast Laquari', gbMon, gbMon], 'Special Summon (shuffle Laquari + 2 Gladiator Beasts)', true),
+    proc: contactProc([x => name(x) === 'Gladiator Beast Laquari', gbMon, gbMon], 'Special Summon (shuffle Laquari + 2 Gladiator Beasts)', true),
     effs: [{ type: 'quick', ds: true, label: 'Discard: negate a Spell/Trap',
       cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && g.p[p].hand.length > 0,
-      cost: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; const [y] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, y, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(y)}.`); },
+      discardCost: true, cost: function* (g, c, p, L) { L.data.L = g.chain[g.chain.length - 1]; const [y] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, y, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${nm(y)}.`); },
       res: function* (g, c, p, L) { L.data.L.negBy = p; negate(g, L.data.L, true); } }] },
   'Elemental HERO Grand Neos': {
     proc: contactProc([x => name(x) === 'Elemental HERO Neos', x => name(x) === 'Neo-Spacian Grand Mole'], 'Special Summon (shuffle Neos + Grand Mole)'),
@@ -289,9 +289,9 @@ E.addScripts({
   // PARTIAL: the ② self-destruction is a mandatory trigger checked after events, not an instant rule.
   'Elemental HERO Captain Gold': { effs: [
     { type: 'ign', loc: 'hand', label: 'Discard: add Skyscraper', cond: (g, c, p) => g.p[p].deck.some(x => nm(x) === 'Skyscraper'),
-      cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded Elemental HERO Captain Gold.`); },
+      discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded Elemental HERO Captain Gold.`); },
       res: function* (g, c, p) { yield* search(g, p, x => nm(x) === 'Skyscraper', 'Add Skyscraper'); } },
-    { type: 'trig', mand: true, tags: { destroy: 1 }, on: (g, ev, c) => ['move', 'summon', 'phase'].includes(ev.type) && !skyUp(g), cond: (g, c) => !skyUp(g) && onField(c) && faceUp(c),
+    { type: 'trig', mand: true, tags: { destroy: 1 }, noChain: true, on: (g, ev, c) => ['move', 'summon', 'phase'].includes(ev.type) && !skyUp(g), cond: (g, c) => !skyUp(g) && onField(c) && faceUp(c),
       res: function* (g, c, p) { if (onField(c) && faceUp(c) && !skyUp(g)) destroy(g, [c], { by: p }); } }] },
   'Skyscraper': { effs: [{ type: 'act', res: function* () {} }],
     cont: { atk: (g, src, c) => { const b = g.battle; if (!L.dcalc(g) || !b || b.a !== c || !b.t || !isEHERO(c) || g._sky) return 0; g._sky = true; try { return atk(g, b.t) > atk(g, c) ? 1000 : 0; } finally { g._sky = false; } } } },
@@ -346,7 +346,7 @@ E.addScripts({
       { type: 'ign', opt: true, label: 'Halve ATK: attack directly', cond: g => g.phase === 'main1',
         res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; const A = atk(g, c); addMod(g, c, { set: Math.ceil(A / 2), which: 'atk', own: true }); c.flags.drillDirect = g.turnNo; log(g, 'Drill Warrior halved its ATK and can attack directly this turn.'); } },
       { type: 'ign', opt: true, label: 'Discard: banish until your next Standby Phase', cond: (g, c, p) => g.p[p].hand.length > 0,
-        res: function* (g, c, p) { if (!g.p[p].hand.length) return; const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`);
+        discards: 'self', res: function* (g, c, p) { if (!g.p[p].hand.length) return; const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${nm(x)}.`);
           if (onField(c)) { move(g, c, 'ban', { reason: 'effect' }); c.flags.drillRet = { p: c.owner, turn: g.turnNo }; log(g, 'Drill Warrior was banished.'); } } },
       { type: 'trig', loc: 'ban', mand: true, tags: { ss: 1 }, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && c.flags.drillRet && ev.tp === c.flags.drillRet.p && g.turnNo > c.flags.drillRet.turn,
         res: function* (g, c, p) { if (c.zone !== 'ban') return; delete c.flags.drillRet; const o = c.owner;
@@ -355,8 +355,7 @@ E.addScripts({
   'Junk Archer': { noSynchro: true, proc: synProc(['Junk Synchron', 'Quickdraw Synchron']),
     effs: [{ type: 'ign', opt: true, label: 'Banish a monster until the End Phase', cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Banish which monster until the End Phase?', monsOf(g, opp(p)), 1, 1, 'bad'); },
-      res: function* (g, c, p, L) { const t = live(L)[0]; if (!t) return; const pos = t.pos, ctrl = t.ctrl; move(g, t, 'ban', { reason: 'effect', by: p });
-        if (t.zone === 'ban') { t.flags.archerBy = c.u; t.flags.archerTurn = g.turnNo; t.flags.archerPos = pos; t.flags.archerCtrl = ctrl; } log(g, `${D(t).n} was banished until the End Phase.`); } },
+      res: function* (g, c, p, L) { const t = live(L)[0]; if (!t) return; const pos = t.pos, ctrl = t.ctrl; if (E.lib.banishTemp(g, t, { reason: 'effect', by: p })) { t.flags.archerBy = c.u; t.flags.archerTurn = g.turnNo; t.flags.archerPos = pos; t.flags.archerCtrl = ctrl; } log(g, `${D(t).n} was banished until the End Phase.`); } },
     // "The target returns without starting a Chain", even if Junk Archer is flipped face-down, negated or gone (archive): engine noChain
     { type: 'trig', loc: 'any', mand: true, noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && allCards(g, 'ban').some(x => x.flags.archerBy === c.u && x.flags.archerTurn === g.turnNo),
       res: function* (g, c) { for (const x of allCards(g, 'ban').filter(x => x.flags.archerBy === c.u && x.flags.archerTurn === g.turnNo)) { const f = x.flags; x.flags = {};
@@ -417,9 +416,9 @@ E.addScripts({
   'Ancient Gear Gadjiltron Dragon': { cont: atkLock,
     self: { piercing: (g, c) => !!c.flags.green },
     effs: [
-      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = nm(t); if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
-      { type: 'trig', mand: true, on: (g, ev, c) => c.flags.red && ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl, res: function* (g, c, p) { damage(g, opp(p), 400, { src: c, srcP: p }); } },
-      { type: 'trig', mand: true, on: (g, ev, c) => c.flags.yellow && battleKill(ev, c) && ev.prevCtrl !== c.ctrl, res: function* (g, c, p) { damage(g, opp(p), 600, { src: c, srcP: p }); } }] },
+      { type: 'trig', on: (g, ev, c) => { if (evSummoned(ev, c, ['tribute']) && ev.tribs) for (const t of ev.tribs) { const n = E.lib.was(t).name; if (n === 'Green Gadget') c.flags.green = true; if (n === 'Red Gadget') c.flags.red = true; if (n === 'Yellow Gadget') c.flags.yellow = true; } return false; }, res: function* () {} },
+      { type: 'trig', mand: true, on: (g, ev, c) => c.flags.red && ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 400, { src: c, srcP: p }); } },
+      { type: 'trig', mand: true, on: (g, ev, c) => c.flags.yellow && battleKill(ev, c) && ev.prevCtrl !== c.ctrl, burn: true, res: function* (g, c, p) { damage(g, opp(p), 600, { src: c, srcP: p }); } }] },
   // "Cannot be Special Summoned": the engine's summoning-condition check (forbid, 2026-11-27) applies its text everywhere. "Negate the effects
   // of a monster destroyed by battle with this card": a negation of the monster doomed in its battle that lasts for its visit to the GY
   // (engine cont.negVisit, like Blade Knight), so its GY triggers activate and resolve negated (archive: "Effects that activate in Substep 7
@@ -445,7 +444,7 @@ E.addScripts({
     { type: 'act', ds: true, cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Machine'),
       res: function* (g, c, p) { const ms = monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Machine'); for (const m of ms) { addMod(g, m, { set: 2 * atk(g, m), which: 'atk', end: true }); /* doubling sets the value, like halving (2026-11-28 audit) */ m.flags.limiterBy = c.u; m.flags.limiterTurn = g.turnNo; } if (ms.length) log(g, `${ms.map(name).join(', ')} doubled ATK.`); } },
     // the End Phase destruction is a lasting effect of the resolved card: it happens wherever Limiter Removal is now (goat-08)
-    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.limiterBy === c.u && x.flags.limiterTurn === g.turnNo),
+    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && fieldMons(g).some(x => x.flags.limiterBy === c.u && x.flags.limiterTurn === g.turnNo),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(x => x.flags.limiterBy === c.u && x.flags.limiterTurn === g.turnNo), { by: p }); } }] },
   // "Any card that would be sent to the GY is banished instead": a replacement in move() (cont.gyBan)
   'Banisher of the Radiance': { cont: { gyBan: 'all' } },

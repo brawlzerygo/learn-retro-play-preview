@@ -12,10 +12,10 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, searc
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const isRitualMon = c => isMon(c) && D(c).k === 'ritual';
-const isCB = c => isMon(c) && /^Crystal Beast/.test(D(c).n);
+const isCB = c => isMon(c) && /^Crystal Beast/.test(name(c));
 const isUC = c => isMon(c) && (named(c, 'Rainbow Dragon') || named(c, 'Rainbow Dark Dragon') || /always treated as an "Ultimate Crystal"/.test(D(c).tx || ''));
 const isREBD = c => ['Red-Eyes Black Dragon', 'Red-Eyes B. Dragon'].includes(name(c));
 const isFlipMon = c => isMon(c) && (/Flip/.test(D(c).ab || '') || /^FLIP:/.test(D(c).tx || ''));
@@ -23,9 +23,7 @@ const toDeck = (g, x, p) => move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reas
 // "Crystal Beast" cards with different names on your field and/or GY (Rainbow Dragon, Rainbow Gravity)
 const cbNames = (g, p) => new Set([...fieldOf(g, p).filter(faceUp), ...g.p[p].gy].filter(isCB).map(x => D(x).n));
 // a monster that can be Special Summoned from the hand by an effect
-const ssable = c => isMon(c) && !['ritual', 'fusion', 'synchro', 'token'].includes(D(c).k) && !/Cannot be (Normal|Special) Summoned|Must be Special Summoned/i.test(D(c).tx || '');
 // does this card's effect inflict effect damage? (read from its text; battle damage doesn't count)
-const dmgText = c => /inflict[^.]*damage|damage[^.]*(?:to your opponent|to you\b|to each player|to both players|to its controller|to the controller)|takes? [^.]*damage/i.test((D(c).tx || '').replace(/(?:piercing )?battle damage/gi, ''));
 function* discardPick(g, p, n, text, not, filter = () => true) { const h = g.p[p].hand.filter(x => x !== not && filter(x)); if (!h.length) return []; const xs = yield* pick(g, p, text, h, Math.min(n, h.length), Math.min(n, h.length), 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard' }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
 // Equip Spells
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?', o = {}) => {
@@ -87,7 +85,7 @@ const spellCounter = max => ({ type: 'trig', res: noop, on: (g, ev, c) => {
   return false; } });
 
 const ritualEffs = rn => ({ type: 'act', tags: { ss: 1 },
-  cond: (g, c, p) => freeM(g, p) >= 0 && canRitual(g, p, { monster: x => named(x, rn) }),
+  cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, rn) }),
   res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, rn) }); } });
 
 E.addScripts({
@@ -98,7 +96,7 @@ E.addScripts({
       res: function* (g, c, p) { const fx = yield* fusionSummon(g, p, { from: ['hand', 'm'], filter: fx => race(fx) === 'Machine' }); if (!fx || !onField(fx)) return;
         const n = baseAtk(fx); addMod(g, fx, { atk: n }); log(g, `${name(fx)} gained ${n} ATK.`); c.f13pb = { turn: g.turnNo, n, p }; } },
     { type: 'trig', loc: 'any', mand: true, label: 'Take the Power Bond damage', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f13pb && c.f13pb.turn === g.turnNo,
-      res: function* (g, c) { const r = c.f13pb; c.f13pb = null; if (r && r.n > 0) damage(g, r.p, r.n, { src: c, srcP: r.p }); } }] },
+      burn: true, res: function* (g, c) { const r = c.f13pb; c.f13pb = null; if (r && r.n > 0) damage(g, r.p, r.n, { src: c, srcP: r.p }); } }] },
   // The effect is picked at resolution (ruling). The Option Token copies Victory Viper's stats as they are now.
   // PARTIAL: the token's stats don't follow later changes, and it is destroyed (not just removed) when Victory Viper leaves.
   'Power Capsule': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && name(m) === 'Victory Viper XX03'),
@@ -137,9 +135,9 @@ E.addScripts({
 
   /* ----- Princesses ----- */
   'Princess Curran': { effs: [lockEff, markProper, { type: 'trig', mand: true, label: '600 damage for each of their monsters', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-    res: function* (g, c, p) { const n = 600 * monsOf(g, opp(p)).length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const n = 600 * monsOf(g, opp(p)).length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Princess of Tsurugi': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: '500 damage for each of their Spells/Traps', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { const n = 500 * stOf(g, opp(p)).length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const n = 500 * stOf(g, opp(p)).length; if (n) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Princess Pikeru': { effs: [lockEff, markProper, { type: 'trig', mand: true, label: 'Gain 800 LP for each of your monsters', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     res: function* (g, c, p) { gain(g, p, 800 * monsOf(g, p).length); } }] },
 
@@ -148,7 +146,7 @@ E.addScripts({
   // PARTIAL: "can't be changed to Defense Position by a card effect" isn't enforced (card-effect position changes don't check forbid).
   'Raging Cloudian': { effs: [{ type: 'trig', loc: 'any', speed: 2, tags: { ss: 1 }, label: 'Activate Raging Cloudian',
     on: (g, ev, c) => { if (!setTrap(c) || c.turnIn === g.turnNo || ev.type !== 'move') return false;
-      if (!(ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.prevCtrl === c.ctrl && /^Cloudian/.test(D(ev.c).n) && ev.snap && ev.snap.faceUp && ev.snap.pos === 'def')) return false;
+      if (!(ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.prevCtrl === c.ctrl && /^Cloudian/.test(ev.snap ? ev.snap.name : D(ev.c).n) && ev.snap && ev.snap.faceUp && ev.snap.pos === 'def')) return false;
       c.flags.f13rc = [...(c.flags.f13rc || []).filter(u => g.p[c.ctrl].gy.some(x => x.u === u)), ev.c.u]; return true; },
     cond: (g, c, p) => setTrap(c) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => (c.flags.f13rc || []).includes(x.u)),
     cost: flipUpCost,
@@ -160,13 +158,13 @@ E.addScripts({
   // The summoned monster is destroyed if this card leaves the field while face-up (not if either was turned face-down).
   'Raging Eria': { effs: [
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Tribute a WATER: Special Summon a WATER',
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && E.lib.isAttr(x, 'WATER')) && g.p[p].hand.some(x => ssable(x) && E.lib.isAttr(x, 'WATER')),
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => x !== c && E.lib.isAttr(x, 'WATER')) && g.p[p].hand.some(x => E.lib.ssable(g, p, x) && !E.lib.rawRitual(x) && E.lib.isAttr(x, 'WATER')),
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which WATER monster?', E.lib.tribPool(g, p, { known: true }).filter(x => x !== c && E.lib.isAttr(x, 'WATER')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); } },
-      res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => ssable(x) && E.lib.isAttr(x, 'WATER')); if (!cs.length || freeM(g, p) < 0) return;
+      res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => E.lib.ssable(g, p, x) && !E.lib.rawRitual(x) && E.lib.isAttr(x, 'WATER')); if (!cs.length || freeM(g, p) < 0) return;
         const [x] = yield* pick(g, p, 'Special Summon which WATER monster?', cs, 1, 1, 'good');
         if (x && ss(g, p, x, 'atk') && onField(c) && faceUp(c)) { x.flags.f13eria = c.u; c.flags.f13eriaKids = [...(c.flags.f13eriaKids || []), x.u]; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned monster',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && (ev.snap.flags.f13eriaKids || []).length > 0 && fieldMons(g).some(m => m.flags.f13eria === c.u && faceUp(m)),
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && (ev.snap.flags.f13eriaKids || []).length > 0 && fieldMons(g).some(m => m.flags.f13eria === c.u && faceUp(m)),
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(m => m.flags.f13eria === c.u && faceUp(m)), { by: p }); } }] },
   // A Continuous Effect (ruling): the ATK is gained with no chain link.
   'Raging Flame Sprite': { self: { directAttack: true }, effs: [{ type: 'trig', res: noop,
@@ -176,7 +174,7 @@ E.addScripts({
     { type: 'act', ds: true, cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && race(x) === 'Plant'),
       res: function* (g, c, p) { const n = 300 * g.p[p].gy.filter(x => isMon(x) && race(x) === 'Plant').length; const ms = monsOf(g, p).filter(m => faceUp(m) && race(m) === 'Plant');
         for (const m of ms) addMod(g, m, { atk: n, end: true }); if (ms.length && n) log(g, `${PN(g, p)}'s Plant monsters gained ${n} ATK.`); c.f13mad = { turn: g.turnNo, p }; } },
-    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy your Plant monsters', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f13mad && c.f13mad.turn === g.turnNo,
+    { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy your Plant monsters', noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!c.f13mad && c.f13mad.turn === g.turnNo,
       res: function* (g, c) { const p = c.f13mad.p; c.f13mad = null; destroy(g, monsOf(g, p).filter(m => faceUp(m) && race(m) === 'Plant'), { by: p }); } }] },
 
   /* ----- Rainbow ----- */
@@ -210,11 +208,11 @@ E.addScripts({
     res: function* (g, c, p) { const cs = [...g.p[p].deck, ...g.p[p].gy.filter(x => x.f13proper)].filter(isUC); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which "Ultimate Crystal" monster?', cs, 1, 1, 'good'); if (!x) return; const fromDeck = x.zone === 'deck';
       g.f13ign = x.u; try { ss(g, p, x, 'atk'); } finally { g.f13ign = null; } if (fromDeck) shuffleDeck(g, p); } }] },
-  // ENGINE: replacing damage. Done with a damage hook on this card in the GY. PARTIAL: it stops if this card leaves the GY that turn.
+  // Replacing damage: a lasting damage hook (cont.lasting) that holds this turn wherever this card is.
   'Rainbow Life': {
-    cont: { loc: 'gy', dmg: (g, src, p, n) => g.f13rl && g.f13rl[p] === g.turnNo ? { gain: n } : undefined },
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n) => g.f13rl && g.f13rl[p] === g.turnNo ? { gain: n } : undefined, dmgGain: (g, src, p) => !!g.f13rl && g.f13rl[p] === g.turnNo },
     effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
-      cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
+      discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
       res: function* (g, c, p) { (g.f13rl || (g.f13rl = {}))[p] = g.turnNo; log(g, `${PN(g, p)} gains LP instead of taking damage this turn.`); } }] },
   'Rainbow Neos': { mats: [x => name(x) === 'Elemental HERO Neos' || named(x, 'Elemental HERO Neos'), isUC],
     effs: [lockEff,
@@ -257,7 +255,7 @@ E.addScripts({
   // Sending the cards is the cost; the same number of cards on the field are targeted.
   'Red Ogre': { effs: [{ type: 'trig', when: true, label: 'Discard to return cards to the hand', on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),
     cond: (g, c, p) => g.p[p].hand.length > 0 && allField(g).length > 0,
-    cost: function* (g, c, p, L2) { const k = Math.min(g.p[p].hand.length, allField(g).length); const i = k > 1 ? yield* choose(g, p, 'Send how many cards from your hand?', [...Array(k).keys()].map(i => String(i + 1))) : 0;
+    discardCost: true, cost: function* (g, c, p, L2) { const k = Math.min(g.p[p].hand.length, allField(g).length); const i = k > 1 ? yield* choose(g, p, 'Send how many cards from your hand?', [...Array(k).keys()].map(i => String(i + 1))) : 0;
       const xs = yield* discardPick(g, p, i + 1, `Send ${i + 1} card${i ? 's' : ''} from your hand to the GY`); L2.data.n = xs.length; },
     target: function* (g, c, p, L2) { if (L2.data.n) yield* tgt(g, p, L2, `Return ${L2.data.n} card${L2.data.n > 1 ? 's' : ''} on the field to the hand`, allField(g), L2.data.n, L2.data.n, 'bad'); },
     res: function* (g, c, p, L2) { const xs = live(L2); for (const t of xs) move(g, t, 'hand', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.map(x => D(x).n).join(', ')} returned to the hand.`); } }] },
@@ -278,7 +276,7 @@ E.addScripts({
   'Release from Stone': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].ban.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && race(x) === 'Rock' && !x.flags.faceDownBan),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which banished Rock monster?', g.p[p].ban.filter(x => isMon(x) && race(x) === 'Rock' && !x.flags.faceDownBan), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'ban' && onField(c) && ss(g, p, t, 'atk')) link(g, c, t); } }] },
-  'Release Restraint': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => named(m, 'Gearfried the Iron Knight')),
+  'Release Restraint': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(m => named(m, 'Gearfried the Iron Knight')),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which Gearfried the Iron Knight?', E.lib.tribPool(g, p, { known: true }).filter(m => named(m, 'Gearfried the Iron Knight')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Gearfried the Iron Knight.`); } },
     res: function* (g, c, p) { const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, 'Gearfried the Swordmaster')); if (!cs.length || freeM(g, p) < 0) { log(g, `${PN(g, p)} has no Gearfried the Swordmaster to summon.`); shuffleDeck(g, p); return; }
       const [x] = yield* pick(g, p, 'Special Summon which Gearfried the Swordmaster?', cs, 1, 1, 'good'); const fromDeck = x && x.zone === 'deck'; if (x) ss(g, p, x, 'atk'); if (fromDeck) shuffleDeck(g, p); } }] },
@@ -289,7 +287,7 @@ E.addScripts({
   // Port of classic-5.js.
   'Return of the Doomed': { effs: [
     { type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c && isMon(x)),
-      cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 Monster Card', c, isMon); },
+      discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 Monster Card', c, isMon); },
       res: function* (g, c, p) { (g.rotd || (g.rotd = [])).push({ by: c.u, p, turn: g.turnNo }); log(g, `${PN(g, p)} will get back a monster destroyed by battle at the end of the turn.`); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Return a monster to the hand',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.rotd && g.rotd.some(e => e.by === c.u && e.turn === g.turnNo),
@@ -300,11 +298,11 @@ E.addScripts({
         g.rotd = g.rotd.filter(e => e.by !== c.u); } }] },
   // PARTIAL: the End Phase destruction uses a chain link (the ruling says it doesn't start a Chain).
   'Return of the Six Samurai': { effs: [
-    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && /Six Samurai/.test(D(x).n)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which "Six Samurai" monster?', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(D(x).n)), 1, 1, 'good'); },
+    { type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && /Six Samurai/.test(name(x))),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which "Six Samurai" monster?', g.p[p].gy.filter(x => isMon(x) && /Six Samurai/.test(name(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy' && ss(g, p, t, 'atk')) { t.flags.f13rss = g.turnNo; c.f13rss = g.turnNo; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned monster',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rss === g.turnNo && fieldMons(g).some(m => m.flags.f13rss === g.turnNo),
+      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rss === g.turnNo && fieldMons(g).some(m => m.flags.f13rss === g.turnNo),
       res: function* (g, c, p) { c.f13rss = null; destroy(g, fieldMons(g).filter(m => m.flags.f13rss === g.turnNo), { by: p }); } }] },
   // Monsters destroyed this turn are marked as they go to the GY (this card watches from wherever it is).
   'Return Soul': { effs: [
@@ -318,10 +316,10 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].hand.length === 0 && E.lib.canPay(g, p, 500),
     cost: function* (g, c, p) { pay(g, p, 500); },
     res: function* (g, c, p) { if (c.zone === 'gy' && g.p[p].hand.length === 0) { move(g, c, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added Return Zombie to the hand.`); } } }] },
-  'Revival Gift': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => nFreeM(g, opp(p)) >= 2 && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && D(x).tu),
+  'Revival Gift': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.canTokens(g, opp(p), 2, { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }) && freeM(g, p) >= 0 && g.p[p].gy.filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && D(x).tu),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Tuner from your GY?', g.p[p].gy.filter(x => isMon(x) && D(x).tu), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'gy') ss(g, p, t, 'atk', { negate: true });
-      if (nFreeM(g, opp(p)) >= 2) tokens(g, opp(p), { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }, 2, 'def'); } }] },
+      if (E.lib.canTokens(g, opp(p), 2, { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 })) tokens(g, opp(p), { n: 'Gift Fiend Token', a: 'DARK', r: 'Fiend', lv: 3, atk: 1500, def: 1500 }, 2, 'def'); } }] },
   // Port of classic-3.js.
   'Revival Jam': { effs: [
     { type: 'trig', loc: 'gy', when: true, label: 'Pay 1000: revive next Standby Phase',
@@ -337,8 +335,8 @@ E.addScripts({
   /* ----- Ring ----- */
   // The Trap's link runs with its damage made 0 (a damage hook on this card in the GY, for the time that link resolves).
   'Ring of Defense': {
-    cont: { loc: 'gy', dmg: (g, src, p, n, o) => g.f13rod > 0 && !o.battle ? 0 : undefined },
-    effs: [{ type: 'act', ds: true, cond: (g, c, p, x) => !!x.top && !x.top.negated && isTrap(x.top.c) && dmgText(x.top.c),
+    cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => g.f13rod > 0 && !o.battle ? 0 : undefined },
+    effs: [{ type: 'act', ds: true, cond: (g, c, p, x) => !!x.top && !x.top.negated && isTrap(x.top.c) && E.lib.burns(x.top),
       target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
       res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated || T.f13rod) return; T.f13rod = true; const orig = T.eff;
         T.eff = { ...orig, res: function* (g2, c2, p2, L3) { g2.f13rod = (g2.f13rod || 0) + 1; try { yield* orig.res(g2, c2, p2, L3); } finally { g2.f13rod--; } } };
@@ -349,16 +347,16 @@ E.addScripts({
     cond: (g, c, p) => g.tp !== p && !g.inDS && !(g.f13ring && g.f13ring[p] === g.turnNo) && oppFaceUp(g, p).some(m => atk(g, m) <= g.p[opp(p)].lp),
     after: (g, c, p) => { (g.f13ring || (g.f13ring = {}))[p] = g.turnNo; },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', oppFaceUp(g, p).filter(m => atk(g, m) <= g.p[opp(p)].lp), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = atk(g, t);
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = atk(g, t);
       if (!destroy(g, [t], { by: p, src: c }).length || n <= 0) return;
       L.damageMany(g, [[opp(p), n], [p, n]], { src: c, srcP: p }); } }] },   // both at once, through the damage statics (Des Wombat)
-  // Port of classic-4.js. PARTIAL: monsters that can attack directly still can (the engine has no "must attack this" rule).
-  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), grant: (g, src, m, flag) => flag === 'noAttackTarget' && !!src.equipTo && m.ctrl === src.ctrl && m.u !== src.equipTo && fieldMons(g).some(x => x.u === src.equipTo && x.ctrl === src.ctrl) },
+  // Port of classic-4.js (cont.attackOnly).
+  'Ring of Magnetism': { cont: { ...eqBonus(-500, -500), attackOnly: (g, src, a) => { const m = src.equipTo ? fieldMons(g).find(x => x.u === src.equipTo) : null; return m && m.ctrl !== a.ctrl ? m : null; } },
     effs: [equipAct(() => true, 'Equip to which of your face-up monsters?', { own: true, hint: 'cost' })] },
 
   /* ----- Ritual ----- */
   'Ritual Buster': { effs: [{ type: 'act', cond: g => !!g.sw && g.sw.how === 'ritual' && g.sw.cs.some(onField),
-    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && isST(a.c), { startOf: p }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards until ${PN(g, p)}'s next turn.`); } }] },
+    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && isST(a.c), { sbOf: p }); log(g, `${PN(g, o)} can't activate Spell or Trap Cards until ${PN(g, p)}'s next Standby Phase.`); } }] },
   // PARTIAL: "can't be targeted by monster effects" isn't applied (tgt() has no source check), and "destroyed by monster
   // effects" only catches effects that pass their card to destroy().
   'Ritual Cage': { effs: [{ type: 'act', res: noop }],
@@ -371,16 +369,15 @@ E.addScripts({
       res: function* (g, c, p) { const cs = g.p[p].hand.filter(isRitualMon); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon which Ritual Monster?', cs, 1, 1, 'good');
         if (x && ss(g, p, x, 'atk')) { x.flags.cantAttack = true; x.flags.f13rf = g.turnNo; c.f13rf = g.turnNo; } } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the summoned Ritual Monster',
-      on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rf === g.turnNo && fieldMons(g).some(m => m.flags.f13rf === g.turnNo),
-      res: function* (g, c, p) { c.f13rf = null; destroy(g, fieldMons(g).filter(m => m.flags.f13rf === g.turnNo), { by: p }); } }] },
-  // PARTIAL: the battle-destroyed monster reaches the GY first, then goes to the top of the Deck (a chain link, not a replacement).
-  'Ritual of Destruction': { effs: [ritualEffs('Garlandolf, King of Destruction'),
+      noChain: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.f13rf === g.turnNo && fieldMons(g).some(m => m.flags.f13rf === g.turnNo),
+      res: function* (g, c, p) { c.f13rf = null; destroy(g, fieldMons(g).filter(m => m.flags.f13rf === g.turnNo), { by: p, noUnaff: true }); } }] },   // even under Non-Spellcasting Area (ruling 2)
+  // the "instead of the GY" half is move()'s battle redirect (pool wave 1, P1b, edison-h18: no GY, no chain); recorded on g, so it applies
+  // from the banished pile (cont.lasting)
+  'Ritual of Destruction': { cont: { lasting: true, battleRedirect: (g, src, c, o) => (g.f13rod || []).some(r => r.u === src.u && r.turn === g.turnNo && o.killer && isRitualMon(o.killer) && o.killer.ctrl === r.p) ? 'deckTop' : null },
+    effs: [ritualEffs('Garlandolf, King of Destruction'),
     { type: 'ign', loc: 'gy', label: 'Banish: battle-destroyed monsters go to the Deck this turn',
       cost: function* (g, c, p) { move(g, c, 'ban', { reason: 'cost', by: p }); log(g, `${PN(g, p)} banished Ritual of Destruction from the GY.`); },
-      res: function* (g, c, p) { c.f13rodT = g.turnNo; c.f13rodP = p; log(g, `This turn, monsters destroyed by battle with ${PN(g, p)}'s Ritual Monsters go to the top of the Deck.`); } },
-    { type: 'trig', loc: 'any', mand: true, label: 'Return the destroyed monster to the top of the Deck',
-      on: (g, ev, c) => c.f13rodT === g.turnNo && ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && !!ev.killer && isRitualMon(ev.killer) && (ev.killer.ctrl === c.f13rodP || ev.killer.owner === c.f13rodP),
-      res: function* (g, c, p, L2) { const x = L2.ev.c; if (x.zone !== 'gy') return; if (isExtraD(D(x))) move(g, x, 'extra', { reason: 'effect' }); else move(g, x, 'deckTop', { reason: 'effect' }); log(g, `${D(x).n} went to the top of the Deck.`); } }] },
+      res: function* (g, c, p) { (g.f13rod || (g.f13rod = [])).push({ u: c.u, p, turn: g.turnNo }); log(g, `This turn, monsters destroyed by battle with ${PN(g, p)}'s Ritual Monsters go to the top of the Deck.`); } }] },
   'Ritual of Grace': { effs: [ritualEffs('Divine Grace - Northwemko'),
     { type: 'ign', loc: 'gy', label: 'Banish: a Ritual Monster can’t be targeted this turn',
       cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && isRitualMon(m)),
@@ -427,8 +424,8 @@ E.addScripts({
   'Royal Knight': { effs: [{ type: 'trig', mand: true, label: 'Gain LP equal to its DEF', on: (g, ev, c) => battleKill(ev, c),
     res: function* (g, c, p, L2) { const n = L2.ev.snap ? L2.ev.snap.def : 0; if (n) gain(g, p, n); } }] },
   'Royal Magical Library': { effs: [spellCounter(3),
-    { type: 'ign', label: 'Remove 3 Spell Counters: draw 1', cond: (g, c, p) => ctr(c, 'spell') >= 3 && g.p[p].deck.length > 0,
-      cost: function* (g, c) { addCtr(g, c, 'spell', -3); log(g, 'Royal Magical Library removed 3 Spell Counters.'); },
+    { type: 'ign', label: 'Remove 3 Spell Counters: draw 1', cond: (g, c, p) => E.lib.canSpellCost(g, c, 3, p) && g.p[p].deck.length > 0,
+      cost: function* (g, c, p) { yield* E.lib.spellCost(g, p, c, 3); },
       res: function* (g, c, p) { draw(g, p, 1); } }] },
   'Royal Surrender': { effs: [{ type: 'act', cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isTrap(x.top.c) && D(x.top.c).sub === 'Continuous',
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
@@ -448,7 +445,7 @@ E.addScripts({
       return false; } },
     { type: 'trig', loc: 'any', mand: true, label: 'Royal Writ of Taxation: 1000 damage',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.f13writ && g.f13writ.some(r => r.u === c.u && g.turnNo >= r.end && ev.tp === r.p),
-      res: function* (g, c) { const rs = g.f13writ.filter(r => r.u === c.u && g.turnNo >= r.end); g.f13writ = g.f13writ.filter(r => !rs.includes(r));
+      burn: true, res: function* (g, c) { const rs = g.f13writ.filter(r => r.u === c.u && g.turnNo >= r.end); g.f13writ = g.f13writ.filter(r => !rs.includes(r));
         for (const r of rs) { const all = []; for (const P of g.p) for (const z of ['hand', 'deck', 'gy', 'ban', 'extra']) all.push(...P[z]); all.push(...allField(g));
           const used = all.some(x => x.owner === r.o && D(x).n === r.n && Object.values(x.used || {}).some(t => typeof t === 'number' && t >= r.start && t <= r.end));
           if (r.hit || used) { log(g, `${r.n} was used, so ${PN(g, r.p)} takes 1000 damage.`); damage(g, r.p, 1000, { src: c, srcP: r.p }); }

@@ -12,11 +12,11 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeC
   oppFaceUp, evSummoned, emit, forbid, stat, negd } = L;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const actNoop = { type: 'act', res: noop };
 const tx = c => D(c).ps || D(c).tx || '';
-const canSS = (g, p, x) => isMon(x) && !forbid(g, { type: 'ss', c: x, p, how: 'special' });
+const canSS = (g, p, x) => E.lib.ssOk(g, p, x);
 const killFoe = (g, c, p, t) => { if (t && onField(t) && t.zone === 'm') destroy(g, [t], { by: p, src: c }); };
 // Flip effect shape (classic-2.js)
 const flip = (label, more) => ({ type: 'trig', mand: true, faceDownOk: true, label, on: (g, ev, c) => ev.type === 'flip' && ev.c === c, ...more });
@@ -40,8 +40,7 @@ const spiritReturn = { type: 'trig', mand: true, label: 'Return to the hand',
   res: function* (g, c) { if (onField(c) && faceUp(c)) { move(g, c, 'hand', { reason: 'effect' }); log(g, `${name(c)} returned to the hand.`); } } };
 const kycooOn = (g, p) => monsOf(g, opp(p)).some(x => faceUp(x) && named(x, 'Kycoo the Ghost Destroyer') && !negd(g, x));
 // "Archfiend" monsters (as full-02.js: Summoned Skull and Fiend Skull Dragon are Archfiends by their OCG names)
-const isArchName = n => /Archfiend/.test(n) || ['Summoned Skull', 'Fiend Skull Dragon'].includes(n);
-const isArchfiend = c => isMon(c) && isArchName(name(c));
+const isArchfiend = c => E.lib.isArchfiend(c);
 const isNinja = c => /Ninja/.test(name(c));
 const isNormalMon = c => D(c).k === 'normal';
 const randomOf = (g, arr) => arr[Math.floor(g.rnd() * arr.length)];
@@ -70,9 +69,9 @@ function battleDmgTo(g, q) {
  card is Set (and wasn't Set this turn). It flips the card face-up, counts as a Trap Card activation at Spell Speed 2, and
  sends the card to the GY after it resolves. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 // Tribute a monster you control as a cost
@@ -145,15 +144,15 @@ E.addScripts({
   // Cards drawn while the targeted draw effect resolves (the next resolution after this one) go straight to the GY (classic-5.js).
   'Muko': { effs: [
     { type: 'act', ds: true, cond: (g, c, p, x) => !!(x.top && !x.top.negated && x.top.c !== c && /\bdraws? (\d|a card|one|two|three|cards?)\b|\bdraw until\b/i.test(tx(x.top.c)) && !/Draw Phase/i.test(tx(x.top.c).replace(/draw \d/ig, ''))),
-      res: function* (g) { g.muko = { group: g.group + 1, turn: g.turnNo }; } },
+      discards: 'opp', res: function* (g) { g.muko = { group: g.group + 1, turn: g.turnNo }; } },
     { type: 'trig', loc: 'any', on: (g, ev) => {
       if (ev.type === 'move' && ev.reason === 'draw' && g.muko && g.muko.turn === g.turnNo && ev.group === g.muko.group && ev.c.zone === 'hand') { log(g, `${PN(g, ev.c.owner)} drew ${D(ev.c).n}, and Muko sent it to the GY.`); move(g, ev.c, 'gy', { reason: 'discard' }); }
       return false; }, res: noop }] },
   // Tribute 1 Insect (face-down too) as the cost; the Tokens can't be Tributed for a Tribute Summon.
   'Multiplication of Ants': { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => { const ins = E.lib.tribPool(g, p, { known: true }).filter(x => race(x) === 'Insect'); return ins.length > 0 && nFreeM(g, p) + 1 >= 2; },
+    tribPool: true, cond: (g, c, p) => { const ins = E.lib.tribPool(g, p, { known: true }).filter(x => race(x) === 'Insect'); return ins.length > 0 && E.lib.canTokens(g, p, 2, { n: 'Army Ant Token', a: 'EARTH', r: 'Insect', lv: 4, atk: 500, def: 1200 }, { freed: 1 }); },
     cost: function* (g, c, p) { yield* tributeCost(g, p, E.lib.tribPool(g, p, { known: true }).filter(x => race(x) === 'Insect'), 'Tribute 1 Insect monster'); },
-    res: function* (g, c, p) { if (nFreeM(g, p) < 2) return; tokens(g, p, { n: 'Army Ant Token', a: 'EARTH', r: 'Insect', lv: 4, atk: 500, def: 1200 }, 2, 'def', { noTribute: 'summon' }); } }] },
+    res: function* (g, c, p) { if (!E.lib.canTokens(g, p, 2, { n: 'Army Ant Token', a: 'EARTH', r: 'Insect', lv: 4, atk: 500, def: 1200 })) return; tokens(g, p, { n: 'Army Ant Token', a: 'EARTH', r: 'Insect', lv: 4, atk: 500, def: 1200 }, 2, 'def', { noTribute: 'summon' }); } }] },
   // Any number of differently named "Dark Scorpion" monsters from the hand (it resolves even if Don Zaloog is gone).
   'Mustering of the Dark Scorpions': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && named(x, 'Don Zaloog')) && freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && /Dark Scorpion/.test(D(x).n) && canSS(g, p, x)),
@@ -188,7 +187,7 @@ E.addScripts({
     { type: 'trig', loc: 'gy', when: true, label: 'Draw 1 or a random discard',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'st' && ev.to === 'gy' && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f25eq
         && g.events.some(e => e.type === 'move' && e.group === ev.group && e.c.u === ev.snap.flags.f25eq && e.battle && e.destroyed && e.to === 'gy' && e.prevCtrl === ev.prevCtrl),
-      res: function* (g, c, p) {
+      discards: 'opp', res: function* (g, c, p) {
         const o = opp(p), opts = ['Draw 1 card', 'Discard 1 random card from their hand'];
         const i = g.p[o].hand.length ? yield* choose(g, p, 'Necklace of Command: which effect?', opts) : 0;
         if (i === 0) draw(g, p, 1);
@@ -215,13 +214,15 @@ E.addScripts({
     res: function* (g, c, p, L2) { killFoe(g, c, p, L2.ev.t); } }] },
   // The target is marked; the mark is lost if it leaves the field or is turned face-down, and the Trap stays (rulings).
   'Ninjitsu Art of Decoy': {
+    // negated (Royal Decree), it isn't re-applied when the negation ends (ruling 3; pool wave 1, P2d, goat-h06)
+    self: { onNegated: (g, c) => { for (const x of fieldMons(g)) if (x.flags.f25decoy === c.u) { delete x.flags.f25decoy; g.seq++; } } },
     cont: { grant: (g, src, c, flag) => flag === 'noBattleDestroy' && c.zone === 'm' && faceUp(c) && c.flags.f25decoy === src.u },
     effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isNinja(x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Ninja can’t be destroyed by battle?', monsOf(g, p).filter(x => faceUp(x) && isNinja(x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && onField(c)) { t.flags.f25decoy = c.u; g.seq++; log(g, `${name(t)} can't be destroyed by battle.`); } } }] },
   // Tribute a face-up Ninja (cost); its Level on the field +3 is the limit. When this card leaves the field, the monster is destroyed.
   'Ninjitsu Art of Transformation': { effs: [{ type: 'act', tags: { ss: 1 },
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(n => faceUp(n) && isNinja(n) && [...g.p[p].hand, ...g.p[p].deck].filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && ['Beast', 'Winged Beast', 'Insect'].includes(race(x)) && D(x).k !== 'ritual' && lv(x) <= lv(n) + 3)),
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(n => faceUp(n) && isNinja(n) && [...g.p[p].hand, ...g.p[p].deck].filter(x => E.lib.ssable(g, p, x)).some(x => isMon(x) && ['Beast', 'Winged Beast', 'Insect'].includes(race(x)) && D(x).k !== 'ritual' && lv(x) <= lv(n) + 3)),
       cost: function* (g, c, p, L2) { const s = yield* tributeCost(g, p, E.lib.tribPool(g, p, { known: true }).filter(n => faceUp(n) && isNinja(n)), 'Tribute 1 face-up Ninja monster'); L2.data.lv = s ? s.lv : 0; },
       res: function* (g, c, p, L2) {
         if (!onField(c) || freeM(g, p) < 0) return;
@@ -230,7 +231,7 @@ E.addScripts({
         if (!x) return; const fromDeck = x.zone === 'deck';
         if (ss(g, p, x, 'atk')) c.flags.f25m = x.u; if (fromDeck) shuffleDeck(g, p); } },
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the monster',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f25m && fieldMons(g).some(m => m.u === ev.snap.flags.f25m),
+      noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && !!ev.snap && !!ev.snap.flags && !!ev.snap.flags.f25m && fieldMons(g).some(m => m.u === ev.snap.flags.f25m),
       res: function* (g, c, p, L2) { const m = fieldMons(g).find(x => x.u === L2.ev.snap.flags.f25m); if (m) destroy(g, [m], { by: p }); } }] },
   // Damage equal to the monster's original ATK. It is destroyed when the monster isn't on the opponent's side anymore.
   'Nitro Unit': { effs: [{ type: 'act',
@@ -239,7 +240,7 @@ E.addScripts({
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t) && t.ctrl !== p && onField(c) && equip(g, c, t)) c.flags.f25eq = t.u; } },
     { type: 'trig', loc: 'any', mand: true, label: 'Damage equal to its ATK',
       on: (g, ev, c) => ev.type === 'move' && !!c.flags.f25eq && ev.c.u === c.flags.f25eq && ev.battle && ev.destroyed && ev.to === 'gy',
-      res: function* (g, c, p, L2) { const m = L2.ev.c; damage(g, L2.ev.prevCtrl === p ? opp(p) : L2.ev.prevCtrl, baseAtk(m), { src: c, srcP: p }); } },
+      burn: true, res: function* (g, c, p, L2) { const m = L2.ev.c; damage(g, L2.ev.prevCtrl === p ? opp(p) : L2.ev.prevCtrl, baseAtk(m), { src: c, srcP: p }); } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Nitro Unit',
       on: (g, ev, c) => { if (!c.equipTo || c.flags.f25nd) return false; const m = fieldMons(g).find(x => x.u === c.equipTo); if (m && m.ctrl === c.ctrl) { c.flags.f25nd = true; return true; } return false; },
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
@@ -248,7 +249,7 @@ E.addScripts({
     cond: g => fieldMons(g).length > 0,
     target: function* (g, c, p, L2) { const ms = fieldMons(g), n = Math.min(2, ms.length); yield* tgt(g, p, L2, 'Destroy which 2 monsters?', ms, n, n, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } })] },
-  "Novox's Prayer": { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && canRitual(g, p, { monster: x => named(x, 'Skull Guardian') }),
+  "Novox's Prayer": { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Skull Guardian') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Skull Guardian') }); } }] },
   // "If ..., you can": targets a Continuous Spell in your GY (ruling).
   'Nubian Guard': { effs: [{ type: 'trig', label: 'Return a Continuous Spell to the top of the Deck',
@@ -288,18 +289,18 @@ E.addScripts({
         log(g, `${PN(g, p)} called ${KINDS[i]}. The card was ${D(x).n}.`);
         if (i === kindOf(x)) damage(g, o, 700, { src: c, srcP: p }); else log(g, 'The call was wrong.'); } }] },
   'Ooguchi': { self: { directAttack: true } },
-  'Ookazi': { effs: [{ type: 'act', res: function* (g, c, p) { damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
+  'Ookazi': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 800, { src: c, srcP: p }); } }] },
   'Opti-Camouflage Armor': { cont: { grant: (g, src, m, flag) => flag === 'directAttack' && src.equipTo === m.u },
     effs: [equipAct(m => lv(m) === 1, 'Equip to which face-up Level 1 monster?')] },
   // The Tribute is the cost (face-down too); the destroy targets.
   'Orca Mega-Fortress of Darkness': { effs: [
     { type: 'ign', label: 'Tribute Torpedo Fish: destroy a monster', tags: { destroy: 1 },
-      cond: (g, c, p) => { const tf = E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Torpedo Fish')); return tf.length > 0 && fieldMons(g).some(x => !tf.includes(x) || tf.length > 1); },   // a target is left after the Tribute
+      tribPool: true, cond: (g, c, p) => { const tf = E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Torpedo Fish')); return tf.length > 0 && fieldMons(g).some(x => !tf.includes(x) || tf.length > 1); },   // a target is left after the Tribute
       cost: function* (g, c, p) { yield* tributeCost(g, p, E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Torpedo Fish')), 'Tribute 1 Torpedo Fish'); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster?', fieldMons(g), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } },
     { type: 'ign', label: 'Tribute Cannonball Spear Shellfish: destroy a Spell or Trap', tags: { destroy: 1 },
-      cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Cannonball Spear Shellfish')) && [...stOf(g, 0), ...stOf(g, 1)].length > 0,
+      tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Cannonball Spear Shellfish')) && [...stOf(g, 0), ...stOf(g, 1)].length > 0,
       cost: function* (g, c, p) { yield* tributeCost(g, p, E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Cannonball Spear Shellfish')), 'Tribute 1 Cannonball Spear Shellfish'); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell or Trap Card?', [...stOf(g, opp(p)), ...stOf(g, p)], 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } }] },
@@ -357,22 +358,21 @@ E.addScripts({
         if (freeM(g, p) < 0) return; const xs = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, 'Blue-Eyes White Dragon') && canSS(g, p, x));
         const [x] = yield* pick(g, p, 'Special Summon Blue-Eyes White Dragon from your hand or Deck', xs, 1, 1, 'good'); if (!x) return;
         const fromDeck = x.zone === 'deck'; ss(g, p, x, 'atk'); if (fromDeck) shuffleDeck(g, p); } }] },
-  // No Standby Phase LP payment for Archfiends: their payment triggers ("Pay N LP") are blocked while it is face-up.
+  // No Standby Phase LP payment for Archfiends (cont.freeUpkeep, read by the engine's upkeep step).
   // The search: once per group of Archfiends destroyed together (not by battle), Level lower than the highest of them; the
   // owner of the destroyed Archfiend searches (ruling).
-  // PARTIAL: payments are recognized by their effect label ("Pay ... LP"); a script that pays without such a label still pays.
   'Pandemonium': {
-    cont: { forbid: (g, src, a) => a.type === 'activate' && !!a.eff && a.eff.type === 'trig' && g.phase === 'standby' && isArchfiend(a.c) && /\bpay\b/i.test(a.eff.label || '') },
+    cont: { freeUpkeep: (g, src, c) => isArchfiend(c) },
     effs: [actNoop,
       { type: 'trig', loc: 'fz', mand: true, label: 'Add a lower Level Archfiend',
         on: (g, ev, c) => {
-          if (!(ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.snap && ev.snap.mon && isArchName(ev.snap.name))) return false;
+          if (!(ev.type === 'move' && ev.wasField && ev.from === 'm' && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.snap && ev.snap.mon && E.lib.isArchfiendCard(ev.c))) return false;
           const k = ev.group + ':' + ev.c.owner; if (c.flags.f25pg && c.flags.f25pg.includes(k)) return false;
           (c.flags.f25pg || (c.flags.f25pg = [])).push(k); if (c.flags.f25pg.length > 20) c.flags.f25pg.shift(); return true; },
         res: function* (g, c, p, L2) {
           const q = L2.ev.c.owner, grp = L2.ev.group;
-          const L0 = Math.max(...g.events.filter(e => e.type === 'move' && e.group === grp && e.destroyed && !e.battle && e.c.owner === q && e.snap && e.snap.mon && isArchName(e.snap.name)).map(e => e.snap.lv), L2.ev.snap.lv);
-          const f = x => isMon(x) && isArchName(D(x).n) && !isExtraD(D(x)) && lv(x) < L0;
+          const L0 = Math.max(...g.events.filter(e => e.type === 'move' && e.group === grp && e.destroyed && !e.battle && e.c.owner === q && e.snap && e.snap.mon && E.lib.isArchfiendCard(e.c)).map(e => e.snap.lv), L2.ev.snap.lv);
+          const f = x => E.lib.isArchfiend(x) && !isExtraD(D(x)) && lv(x) < L0;
           if (!g.p[q].deck.some(f)) return;
           if (!(yield* yn(g, q, `Pandemonium: add an Archfiend lower than Level ${L0} from your Deck to your hand?`))) return;
           yield* search(g, q, f, `Add 1 Archfiend lower than Level ${L0} from your Deck`); } }] },
@@ -394,14 +394,15 @@ E.addScripts({
       } }),
     { type: 'trig', loc: 'hand', mand: true, label: 'Infest the drawer',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.reason === 'draw' && c.flags.para,
-      res: function* (g, c, p) {
+      burn: true, res: function* (g, c, p) {
         c.flags.para = false; if (c.zone !== 'hand') return;
         const back = c.paraFrom;
         if (ss(g, p, c, 'def') && back != null) { c.owner = back; c.paraFrom = null; }
         damage(g, p, 1000, { src: c, srcP: opp(p) });
       } }] },
   // ENGINE: attack redirects (attack() keeps its target local), so the controller can't choose the opponent's attack targets.
-  'Patrician of Darkness': { effs: [] },
+  // "You choose the attack targets for your opponent's attacks" (engine targetChooser): among the legal targets, at declaration and on a replay
+  'Patrician of Darkness': { cont: { picksTarget: () => true }, effs: [] },
   'Patrol Robo': { effs: [{ type: 'trig', label: 'Look at a Set card',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     cond: (g, c, p) => fieldOf(g, opp(p)).some(x => x.pos === 'set'),
@@ -411,7 +412,7 @@ E.addScripts({
   'Penalty Game!': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length === 4,
     cost: function* (g, c, p, L2) { L2.data.i = yield* choose(g, p, 'Penalty Game!: which effect?', ['They can’t draw in their next Draw Phase', 'They can’t activate Spell/Trap Cards this turn']); },
     res: function* (g, c, p, L2) { const q = opp(p);
-      if (L2.data.i === 1) { const T = g.turnNo; addRule(g, (g2, a) => a.type === 'activate' && a.p === q && a.eff && a.eff.type === 'act' && a.c && isST(a.c) && g2.turnNo === T, { end: T }); log(g, `${PN(g, q)} can't activate Spell or Trap Cards this turn.`); }
+      if (L2.data.i === 1) { const T = g.turnNo; addRule(g, (g2, a) => a.type === 'activate' && a.p === q && a.cardAct && a.c && isST(a.c) && g2.turnNo === T, { end: T }); log(g, `${PN(g, q)} can't activate Spell or Trap Cards this turn.`); }
       else { skipDraw(g, q); log(g, `${PN(g, q)} can't draw in the next Draw Phase.`); } } }] },
   // Sent from the Deck to the GY by an opponent's card effect (classic-2.js).
   'Penguin Knight': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle the GY into the Deck',

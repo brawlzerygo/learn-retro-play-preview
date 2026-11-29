@@ -11,7 +11,7 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, addMo
   monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp,
   stOnField, evSummoned, battleKill, stat, negd, emit, num } = L;
 
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = { type: 'act', res: function* () {} };
 const ATK = (g, c) => stat(g, c, 'atk');
 // "Cannot be Special Summoned". ENGINE: only enforced from the GY (no generic flag; build/ENGINE_TODO.md).
@@ -29,7 +29,7 @@ const inBattle = (g, c) => !!(g.battle && (g.battle.a === c || g.battle.t === c)
 const discardRandom = (g, p) => { const h = g.p[p].hand; if (!h.length) return null; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); return x; };
 const isSpecial = c => D(c).k === 'token' || (c.summonType && !['normal', 'tribute', 'flip', 'gemini'].includes(c.summonType));
 // A coin call: the call is a fair guess, right half the time.
-const callCoin = (g, p) => { const call = g.rnd() < 0.5; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`); const right = coin(g, p) === call; log(g, right ? 'The call was right.' : 'The call was wrong.'); return right; };
+const callCoin = function* (g, p) { const call = g.rnd() < 0.5; log(g, `${PN(g, p)} called ${call ? 'Heads' : 'Tails'}.`); const right = (yield* E.lib.flips(g, p))[0] === call; log(g, right ? 'The call was right.' : 'The call was wrong.'); return right; };
 // Equip Spells (full-08.js)
 const equipAct = (filter = () => true, text = 'Equip to which face-up monster?') => ({ type: 'act',
   cond: g => fieldMons(g).some(m => faceUp(m) && filter(m)),
@@ -62,34 +62,11 @@ function miniBattle(g, a, t) {
     if (flipped && onField(t)) emit(g, { type: 'flip', c: t, p: t.ctrl, battle: true });
     const vs = []; if (killT) vs.push([t, a]); if (killA) vs.push([a, t]);
     for (const [v, k] of vs) if (onField(v)) destroy(g, [v], { battle: true, killer: k });
+    emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   } finally { g.battle = keep; }
 }
 const stopAttack = g => { negateAttack(g); g.aw = null; };
 
-// Imperial Order and Infernalqueen Archfiend work on chain links as they are built. Both run this scan from every game
-// event (a watcher in any zone) and from the response menus (a hidden Spell Speed 3 effect whose cond never offers it).
-// ENGINE: no hook when a link is added or resolves; spell links are marked negated while a face-up Imperial Order applies
-// (and unmarked if it leaves the field before they resolve).
-function chainScan(g) {
-  if (!g.chain || !g.chain.length) return;
-  const io = stOnField(g).some(x => named(x, 'Imperial Order') && x.zone === 'st' && faceUp(x) && !negd(g, x));
-  for (const L2 of g.chain) {
-    if (!isSpell(L2.c) || L2.eff.loc === 'gy' || L2.eff.loc === 'hand') continue;
-    if (io && !L2.negated) { L2.negated = true; L2.ioNeg = true; log(g, `Imperial Order negates the effect of ${name(L2.c)}.`); }
-    else if (!io && L2.ioNeg) { L2.negated = false; L2.ioNeg = false; }
-  }
-  // PARTIAL: the Archfiend die is rolled when the targeting link is added, not as it resolves.
-  for (const L2 of g.chain) {
-    if (L2.negated || L2.ifq || !L2.t || !L2.t.length) continue;
-    const q = L2.t.find(t => t && onField(t) && t.zone === 'm' && faceUp(t) && named(t, 'Infernalqueen Archfiend') && t.ctrl !== L2.p && !negd(g, t));
-    if (!q) continue; L2.ifq = true;
-    const n = dice(g, q.ctrl);
-    if (n === 2 || n === 5) { L2.negated = true; log(g, `Infernalqueen Archfiend negates ${name(L2.c)}'s effect.`); if (onField(L2.c)) destroy(g, [L2.c], { by: q.ctrl }); }
-  }
-}
-const scanWatch = { type: 'trig', loc: 'any', on: g => { chainScan(g); return false; }, res: function* () {} };
-const scanMenu = loc => ({ type: 'quick', loc, anyPlayer: loc !== 'm', speed: 3, ds: true, negSummon: true, label: 'Check the chain',
-  cond: g => { chainScan(g); return false; }, res: function* () {} });
 
 // Hino-Kagu-Tsuchi: the hand discard waits for the opponent's next Draw Phase (or their Standby Phase if it is skipped).
 // PARTIAL: the discard is a chain link right after the draw (the drawn card is kept out of it).
@@ -111,7 +88,7 @@ const unionOn = (g, m) => allField(g).some(x => x.equipTo === m.u && isMon(x));
 const unionEq = (src, m) => src.zone === 'st' && !!src.flags.union && src.equipTo === m.u;
 const union = (me, host, o = {}) => ({
   cont: { ...(o.cont || {}),
-    replaceDestroy: (g, src, c, x) => { if (!x.battle || !src.flags.union || src.equipTo !== c.u || src.zone !== 'st') return false; log(g, `${me} was destroyed instead of ${name(c)}.`); destroy(g, [src], { quietLog: true }); return true; } },
+    replaceDestroy: (g, src, c, x) => E.lib.unionStandInBattle(g, src, c, x) },
   effs: [
     { type: 'ign', label: `Equip to ${host}`,
       cond: (g, c, p) => c.used.union !== g.turnNo && freeST(g, p) >= 0 && monsOf(g, p).some(x => x !== c && faceUp(x) && named(x, host) && !unionOn(g, x)),
@@ -138,37 +115,26 @@ E.addScripts({
     cost: function* (g, c, p) { pay(g, p, 1000); },
     res: function* (g, c, p) { g.p[p].handLimit = 7; log(g, `${PN(g, p)}'s hand size limit is now 7.`); } }] },
   // Control lasts while Hiita is face-up on the field and the monster is still FIRE (a watcher gives it back).
-  'Hiita the Fire Charmer': { effs: [
-    flip('Take control of a FIRE monster', {
-      target: function* (g, c, p, L2) { const cs = oppFaceUp(g, p).filter(x => E.lib.isAttr(x, 'FIRE')); if (cs.length) yield* tgt(g, p, L2, 'Take control of which face-up FIRE monster?', cs, 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || E.lib.notAttr(t, 'FIRE') || t.ctrl === p || !onField(c) || !faceUp(c) || c.ctrl !== p) return;
-        const from = t.ctrl; if (takeControl(g, p, t, false)) (g.f23charm || (g.f23charm = [])).push({ c: c.u, t: t.u, from }); } }),
-    { type: 'trig', loc: 'any', on: (g, ev, c) => {
-      if (!g.f23charm || !g.f23charm.some(e => e.c === c.u)) return false;
-      g.f23charm = g.f23charm.filter(e => { if (e.c !== c.u) return true; const t = fieldMons(g).find(x => x.u === e.t); if (!t) return false;
-        if (onField(c) && faceUp(c) && E.lib.isAttr(t, 'FIRE')) return true;
-        if (t.ctrl !== e.from && t.flags.ctrlUntil == null) { if (freeM(g, e.from) >= 0) { takeControl(g, e.from, t, false); g.seq++; } else { move(g, t, 'gy', { reason: 'rule' }); log(g, `${D(t).n} was sent to the GY.`); } }
-        return false; });
-      return false; }, res: function* () {} }] },
+  'Hiita the Fire Charmer': E.lib.charmer('FIRE'),
   'Hino-Kagu-Tsuchi': { cont: noSSFromGY, effs: [spiritReturn,
     { type: 'trig', on: (g, ev, c) => { if (ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl && onField(c)) { (g.f23hino || (g.f23hino = [])).push({ src: c.u, p: ev.p, turn: g.turnNo }); log(g, `${PN(g, ev.p)} will discard their hand in their next Draw Phase.`); } return false; }, res: function* () {} },
     { type: 'trig', loc: 'any', mand: true, label: 'The opponent discards their hand',
       on: (g, ev, c) => { if (!g.f23hino) return false;
         const due = (ev.type === 'move' && ev.reason === 'draw' && g.phase === 'draw' && ev.c.owner === g.tp && hinoDue(g, c, g.tp)) || (ev.type === 'phase' && ev.ph === 'standby' && hinoDue(g, c, ev.tp));
         if (!due) return false; g.f23hino = g.f23hino.filter(e => e !== due); return true; },
-      res: function* (g, c, p, L2) { const q = L2.ev.type === 'move' ? L2.ev.c.owner : L2.ev.tp; const keep = L2.ev.type === 'move' ? L2.ev.c : null;
+      discards: 'opp', res: function* (g, c, p, L2) { const q = L2.ev.type === 'move' ? L2.ev.c.owner : L2.ev.tp; const keep = L2.ev.type === 'move' ? L2.ev.c : null;
         const xs = g.p[q].hand.filter(x => x !== keep); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by: p }); if (xs.length) log(g, `${PN(g, q)} discarded ${xs.map(name).join(', ')}.`); } }] },
-  'Hinotama': { effs: [{ type: 'act', res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
+  'Hinotama': { effs: [{ type: 'act', burn: true, res: function* (g, c, p) { damage(g, opp(p), 500, { src: c, srcP: p }); } }] },
   "Hiro's Shadow Scout": { effs: [flip('Your opponent draws 3 cards', {
-    res: function* (g, c, p) { const o = opp(p), before = g.p[o].hand.slice(); draw(g, o, 3); const got = g.p[o].hand.filter(x => !before.includes(x));
+    discards: 'opp', res: function* (g, c, p) { const o = opp(p), before = g.p[o].hand.slice(); draw(g, o, 3); const got = g.p[o].hand.filter(x => !before.includes(x));
       if (!got.length) return; log(g, `${PN(g, o)} drew ${got.map(name).join(', ')}.`);
       const sp = got.filter(isSpell); for (const x of sp) move(g, x, 'gy', { reason: 'discard', by: p }); if (sp.length) log(g, `${PN(g, o)} discarded ${sp.map(name).join(', ')}.`); } })] },
-  // ENGINE: no Attribute override; the chosen Attribute is only logged.
+  // the chosen Attribute stays while it is face-up (flags.attrTo, read by attr())
   'Homunculus the Alchemic Being': { effs: [{ type: 'ign', opt: true, label: 'Change its Attribute',
-    res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const as = ['LIGHT', 'DARK', 'EARTH', 'WATER', 'FIRE', 'WIND'].filter(a => a !== (c.flags.f23attr || attr(c)));
-      const i = yield* choose(g, p, 'Change its Attribute to', as); c.flags.f23attr = as[i]; log(g, `${name(c)}'s Attribute became ${as[i]}.`); } }] },
+    res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const as = ['LIGHT', 'DARK', 'EARTH', 'WATER', 'FIRE', 'WIND'].filter(a => a !== attr(c));
+      const i = yield* choose(g, p, 'Change its Attribute to', as); c.flags.attrTo = as[i]; g.seq++; log(g, `${name(c)}'s Attribute became ${as[i]}.`); } }] },
   // PARTIAL: neither player can target them (cantBeTargeted can't tell who is targeting; goat-5.js King Dragun has the same gap).
-  "Horus' Servant": { cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && c.zone === 'm' && faceUp(c) && /^Horus the Black Flame Dragon/.test(D(c).n) } },
+  "Horus' Servant": { cont: { grant: (g, src, c, flag) => flag === 'cantBeTargeted' && c.zone === 'm' && faceUp(c) && /^Horus the Black Flame Dragon/.test(name(c)) } },
   'Hoshiningen': { cont: { atk: (g, src, c) => !faceUp(c) ? 0 : E.lib.isAttr(c, 'LIGHT') ? 500 : E.lib.isAttr(c, 'DARK') ? -400 : 0 } },
   'House of Adhesive Tape': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => !!g.sw && E.lib.swOf(g, 1 - p).length > 0 && ['normal', 'tribute', 'flip'].includes(g.sw.how) && g.sw.cs.some(x => onField(x) && faceUp(x) && stat(g, x, 'def') <= 500),
@@ -198,7 +164,7 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Hyena')),
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => named(x, 'Hyena')); const n = Math.min(cs.length, nFreeM(g, p)); if (!n) return;
       const xs = yield* pick(g, p, 'Special Summon any number of Hyena from your Deck', cs, 1, n, 'good'); for (const x of xs) ss(g, p, x, 'atk'); shuffleDeck(g, p); } }] },
-  'Hysteric Fairy': { effs: [{ type: 'ign', label: 'Tribute 2 monsters: gain 1000 LP', cond: (g, c, p) => L.tribPool(g, p).length >= 2,
+  'Hysteric Fairy': { effs: [{ type: 'ign', label: 'Tribute 2 monsters: gain 1000 LP', tribPool: true, cond: (g, c, p) => L.tribPool(g, p).length >= 2,
     cost: function* (g, c, p) { const xs = yield* pick(g, p, 'Tribute 2 monsters', L.tribPool(g, p), 2, 2, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${xs.map(x => D(x).n).join(' and ')}.`); },
     res: function* (g, c, p) { gain(g, p, 1000); } }] },
   'Impenetrable Formation': {
@@ -207,28 +173,26 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which of your monsters?', monsOf(g, p), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!onField(c)) return; if (!t || t.ctrl !== p) { move(g, c, 'gy', { reason: 'rule' }); return; } c.flags.f23sel = t.u; g.seq++; log(g, `Impenetrable Formation selected ${name(t)}.`); } },
       { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy Impenetrable Formation',
-        on: (g, ev, c) => ev.type === 'move' && ev.wasField && !!c.flags.f23sel && ev.c.u === c.flags.f23sel && ev.to !== 'm',
+        noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.wasField && !!c.flags.f23sel && ev.c.u === c.flags.f23sel && ev.to !== 'm',
         res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
-  // ENGINE: a face-up Spell's continuous effects (cont) still apply; Spell activations and Spell effect links are negated.
+  // Spell activations and effects are negated as they resolve (the engine reads negates for every Spell link).
   'Imperial Order': {
-    cont: { negates: (g, src, c) => isSpell(c) && onField(c) },
-    effs: [noop, scanMenu('st'), scanWatch,
+    cont: { negates: (g, src, c) => E.lib.isSpellCard(c) && onField(c) },
+    effs: [noop,
       // Edison text: "during the Standby Phase, you must pay 700 LP (this is not optional)", either player's Standby Phase. Goat (2005 errata
       // "during each of your Standby Phases"; Netrep Q&A 2003: "This card does not have mandatory payments", and no payment to 0 LP):
       // its controller's own Standby Phases, and they may choose not to pay (2026-11-28 audit, E4).
-      { type: 'trig', loc: 'st', mand: true, label: 'Pay 700 LP or destroy this card', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && (E.format() !== 'goat' || ev.tp === c.ctrl),
+      { type: 'trig', loc: 'st', mand: true, label: 'Pay 700 LP or destroy this card', noChain: true, rule: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && (E.format() !== 'goat' || ev.tp === c.ctrl),
         res: function* (g, c, p) { if (!onField(c)) return; const ok = E.lib.canPay(g, p, 700) && (E.format() !== 'goat' || (yield* E.lib.yn(g, p, 'Pay 700 LP to keep Imperial Order?')));
           if (ok) pay(g, p, 700); else destroy(g, [c], { by: p, rule: true }); } }] },   // maintenance: a rule destroy, not an effect (Imperial Custom ruling 3)
-  'Inaba White Rabbit': { cont: noSSFromGY, self: { directAttack: true, attackOk: () => false }, effs: [spiritReturn] },
-  'Incandescent Ordeal': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && canRitual(g, p, { monster: x => named(x, 'Legendary Flame Lord') }),
+  'Inaba White Rabbit': { cont: noSSFromGY, self: { directAttack: true, directOnly: () => true }, effs: [spiritReturn] },
+  'Incandescent Ordeal': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Legendary Flame Lord') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Legendary Flame Lord') }); } }] },
-  // PARTIAL: the Standby Phase cost is a chain link; the die roll is done by chainScan (above).
-  'Infernalqueen Archfiend': { effs: [scanMenu('m'), scanWatch,
-    { type: 'trig', mand: true, label: 'Pay 500 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-      res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500)) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } },
+  'Infernalqueen Archfiend': { cont: { dieNeg: (g, src, L) => (L.t || []).includes(src) && faceUp(src) ? [2, 5] : null }, effs: [
+    E.lib.upkeepLP(500),
     { type: 'trig', mand: true, label: 'An Archfiend gains 1000 ATK', on: (g, ev) => ev.type === 'phase' && ev.ph === 'standby',
-      cond: g => fieldMons(g).some(x => faceUp(x) && /Archfiend/.test(D(x).n)),
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Archfiend monster gains 1000 ATK?', fieldMons(g).filter(x => faceUp(x) && /Archfiend/.test(D(x).n)), 1, 1, 'good'); },
+      cond: (g, c) => monsOf(g, c.ctrl).some(x => faceUp(x) && E.lib.isArchfiend(x)),
+      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Archfiend monster gains 1000 ATK?', monsOf(g, c.ctrl).filter(x => faceUp(x) && E.lib.isArchfiend(x)), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: 1000, end: true }); log(g, `${name(t)} gained 1000 ATK.`); } } }] },
   // ENGINE: the hand size limit is fixed at 6.
   'Infinite Cards': { effs: [noop] },
@@ -256,23 +220,21 @@ E.addScripts({
     { type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish which of your face-up monsters until the End Phase?', monsOf(g, p).filter(faceUp), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t) || t.ctrl !== p) return; const pos = t.pos, u = t.u;
-        move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${D(t).n} was banished until the End Phase.`);
-        if (t.zone === 'ban') (g.f23imt || (g.f23imt = [])).push({ src: c.u, u, pos }); } },
+        const back = E.lib.banishTemp(g, t, { reason: 'effect', by: p }); log(g, `${D(t).n} was banished${back ? ' until the End Phase' : ''}.`);
+        if (back) (g.f23imt || (g.f23imt = [])).push({ src: c.u, u, pos }); } },
     { type: 'trig', loc: 'any', mand: true, label: 'The banished monster returns',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && !!g.f23imt && g.f23imt.some(e => e.src === c.u),
       res: function* (g, c) { const es = g.f23imt.filter(e => e.src === c.u); g.f23imt = g.f23imt.filter(e => e.src !== c.u);
         for (const e of es) { const x = allCards(g, 'ban').find(y => y.u === e.u); if (!x) continue;
           if (freeM(g, x.owner) >= 0) { move(g, x, 'm', { ctrl: x.owner, pos: e.pos, reason: 'effect' }); log(g, `${D(x).n} returned to the field.`); }
           else { move(g, x, 'gy', { reason: 'rule' }); log(g, `${D(x).n} was sent to the GY.`); } } } }] },
-  'Invader of Darkness': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && a.p !== src.ctrl && isSpell(a.c) && D(a.c).sub === 'Quick-Play' && a.eff && a.eff.type === 'act' } },
+  'Invader of Darkness': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && a.p !== src.ctrl && isSpell(a.c) && D(a.c).sub === 'Quick-Play' && a.cardAct } },
   'Invader of the Throne': { effs: [flip('Switch control with an opponent’s monster', {
     cond: g => g.phase !== 'battle',
     target: function* (g, c, p, L2) { if (monsOf(g, opp(p)).length) yield* tgt(g, p, L2, 'Switch control with which monster?', monsOf(g, opp(p)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0], o = opp(p); if (!t || t.ctrl !== o || !onField(c) || c.ctrl !== p) return;
-      const ia = g.p[p].m.indexOf(c), ib = g.p[o].m.indexOf(t); g.p[p].m[ia] = t; g.p[o].m[ib] = c; c.ctrl = o; t.ctrl = p;
-      for (const x of [c, t]) { x.flags.ctrlUntil = null; x.flags.ctrlFrom = null; } g.seq++;
-      log(g, `${name(c)} and ${t.pos === 'set' ? 'a face-down monster' : name(t)} switched control.`); } })] },
-  'Invasion of Flames': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c) && a.eff && a.eff.type === 'act' && !!g.sw && g.sw.cs.includes(src) && ['normal', 'tribute'].includes(g.sw.how) } },
+      L.swapControl(g, c, t); } })] },
+  'Invasion of Flames': { cont: { forbid: (g, src, a) => a.type === 'activate' && a.c && isTrap(a.c) && a.cardAct && !!g.sw && g.sw.cs.includes(src) && ['normal', 'tribute'].includes(g.sw.how) } },
   'Invigoration': { cont: eqBonus(400, -200), effs: [equipAct(m => E.lib.isAttr(m, 'EARTH'), 'Equip to which face-up EARTH monster?')] },
   'Invitation to a Dark Sleep': {
     cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && !!src.flags.f23sleep && a.c.u === src.flags.f23sleep },
@@ -286,7 +248,7 @@ E.addScripts({
       const [x] = yield* pick(g, o, 'Put which Insect monster on top of your Deck?', cs, 1, 1, 'cost'); if (!x) return;
       d.splice(d.indexOf(x), 1); shuffleDeck(g, o); d.push(x); log(g, `${PN(g, o)} shuffled the Deck and put ${name(x)} on top.`); } }] },
   // PARTIAL (as classic-4.js): Flip Summons aren't stopped (forbid has no Flip Summon action).
-  'Jam Breeding Machine': { cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'ss') && a.p === src.ctrl && a.c && D(a.c) && D(a.c).n !== 'Slime Token' },
+  'Jam Breeding Machine': { cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'flip' || a.type === 'ss') && a.p === src.ctrl && a.c && D(a.c) && D(a.c).n !== 'Slime Token' },
     effs: [noop, { type: 'trig', loc: 'st', mand: true, tags: { ss: 1 }, label: 'Summon a Slime Token', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       cond: (g, c, p) => freeM(g, p) >= 0,
       res: function* (g, c, p) { if (freeM(g, p) >= 0) tokens(g, p, { n: 'Slime Token', a: 'WATER', r: 'Aqua', lv: 1, atk: 500, def: 500 }, 1, 'atk'); } }] },
@@ -302,23 +264,23 @@ E.addScripts({
   'Jigen Bakudan': { effs: [flip('Arm the bomb', { res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.jigen = true; log(g, 'Jigen Bakudan is armed.'); } } }),
     { type: 'trig', tags: { destroy: 1 }, label: 'Tribute it: destroy your monsters, burn', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.jigen,
       cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Jigen Bakudan.`); },
-      res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : 0]));
+      burn: true, res: function* (g, c, p) { const ms = monsOf(g, p); const at = new Map(ms.map(m => [m, faceUp(m) ? ATK(g, m) : 0]));
         const gone = destroy(g, ms, { by: p }); const n = Math.floor(gone.reduce((s, m) => s + (at.get(m) || 0), 0) / 2); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   // the coin toss is the attack's cost (Netrep), not a chain link (self.attackCostFn; 2026-11-28 audit, E4b, goat-10); "lose half" rounds as
   // EDOPro's Goat script (7999 leaves 3999)
-  'Jirai Gumo': { self: { attackCostFn: function* (g, c, p) { if (callCoin(g, p)) return; const n = Math.ceil(g.p[p].lp / 2); g.p[p].lp -= n; g.seq++; log(g, `${PN(g, p)} lost ${n} LP.`); } }, effs: [] },
+  'Jirai Gumo': { self: { attackCostFn: function* (g, c, p) { if ((yield* callCoin(g, p))) return; const n = Math.ceil(g.p[p].lp / 2); g.p[p].lp -= n; g.seq++; log(g, `${PN(g, p)} lost ${n} LP.`); } }, effs: [] },
   'Jowgen the Spiritualist': { cont: { forbid: (g, src, a) => a.type === 'ss' },
     effs: [{ type: 'ign', tags: { destroy: 1 }, label: 'Random discard: destroy Special Summoned monsters',
       cond: (g, c, p) => g.p[p].hand.length > 0 && fieldMons(g).some(isSpecial),
-      cost: function* (g, c, p) { discardRandom(g, p); },
+      discardCost: true, cost: function* (g, c, p) { discardRandom(g, p); },
       res: function* (g, c, p) { destroy(g, fieldMons(g).filter(isSpecial), { by: p }); } }] },
   'Jowls of Dark Demise': { effs: [tmpWatch, flip('Take control of a monster this turn', {
     target: function* (g, c, p, L2) { if (monsOf(g, opp(p)).length && freeM(g, p) >= 0) yield* tgt(g, p, L2, 'Take control of which monster?', monsOf(g, opp(p)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl === p) return; if (takeControl(g, p, t, true)) tmpFlag(g, t, 'directAttack'); } })] },
   'Just Desserts': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { const n = monsOf(g, opp(p)).length; if (n) damage(g, opp(p), 500 * n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { const n = monsOf(g, opp(p)).length; if (n) damage(g, opp(p), 500 * n, { src: c, srcP: p }); } }] },
   'KA-2 Des Scissors': { effs: [{ type: 'trig', mand: true, label: 'Damage equal to its Level x 500', on: (g, ev, c) => battleKill(ev, c),
-    res: function* (g, c, p, L2) { const n = 500 * num(D(L2.ev.c).lv || 0); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L2) { const n = 500 * num(D(L2.ev.c).lv || 0); if (n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
   'Kaibaman': { effs: [{ type: 'ign', tags: { ss: 1 }, label: 'Tribute: Special Summon Blue-Eyes White Dragon',
     cond: (g, c, p) => g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Blue-Eyes White Dragon')),
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Kaibaman.`); },
@@ -381,7 +343,7 @@ E.addScripts({
     if (flag !== 'noBattleDestroy' || c.ctrl !== src.ctrl || !g.battle || !inBattle(g, c)) return false;
     const o = g.battle.a === c ? g.battle.t : g.battle.a; return !!o && onField(o) && ATK(g, o) === ATK(g, c); } } },
   "Knight's Title": { effs: [{ type: 'act', tags: { ss: 1 },
-    cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && named(x, 'Dark Magician')) && [...g.p[p].hand, ...g.p[p].deck, ...g.p[p].gy].filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Dark Magician Knight')),
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => faceUp(x) && named(x, 'Dark Magician')) && [...g.p[p].hand, ...g.p[p].deck, ...g.p[p].gy].filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Dark Magician Knight')),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 face-up Dark Magician', E.lib.tribPool(g, p, { known: true }).filter(x => faceUp(x) && named(x, 'Dark Magician')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed Dark Magician.`); } },
     res: function* (g, c, p) { const cs = [...g.p[p].hand, ...g.p[p].deck, ...g.p[p].gy].filter(x => named(x, 'Dark Magician Knight')); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Dark Magician Knight?', cs, 1, 1, 'good'); if (!x) return; const fromDeck = x.zone === 'deck'; ss(g, p, x, 'atk'); if (fromDeck) shuffleDeck(g, p); } }] },
@@ -389,22 +351,22 @@ E.addScripts({
     cont: { atk: (g, src, m) => unionEq(src, m) ? 3000 : 0, grant: (g, src, m, flag) => flag === 'piercing' && unionEq(src, m) } }),
   // PARTIAL: the destruction is a chain link (a Continuous Effect, no chain, in the rulings).
   'Kotodama': { effs: [{ type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy monsters with the same name',
-    on: (g, ev, c) => { if (!onField(c) || !faceUp(c)) return false; const vs = kotoVictims(g, c); if (!vs.length) return false;
+    noChain: true, on: (g, ev, c) => { if (!onField(c) || !faceUp(c)) return false; const vs = kotoVictims(g, c); if (!vs.length) return false;
       return !g.pend.some(t => t.c === c) && !g.chain.some(L2 => L2.c === c); },
     res: function* (g, c, p) { if (!onField(c) || !faceUp(c)) return; const vs = kotoVictims(g, c); if (vs.length) destroy(g, vs, { by: p }); } }] },
   // Can't be activated; when it is destroyed while Set, the player who destroyed it takes 1000.
   "Kozaky's Self-Destruct Button": { effs: [{ type: 'trig', loc: 'gy', mand: true, label: '1000 damage to the player who destroyed it',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.snap && ev.snap.pos === 'set' && ev.by != null,
-    res: function* (g, c, p, L2) { damage(g, L2.ev.by, 1000, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L2) { damage(g, L2.ev.by, 1000, { src: c, srcP: p }); } }] },
   'Kryuel': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, label: 'Toss a coin: destroy a monster',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.battle && ev.to === 'gy',
     cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { if (!callCoin(g, p)) return; const ms = monsOf(g, opp(p)); if (!ms.length) return;
+    res: function* (g, c, p) { if (!(yield* callCoin(g, p))) return; const ms = monsOf(g, opp(p)); if (!ms.length) return;
       const [x] = yield* pick(g, p, 'Destroy which monster?', ms, 1, 1, 'bad'); if (x) destroy(g, [x], { by: p, src: c }); } }] },
-  'Kuriboh': { cont: { loc: 'gy', dmg: (g, src, p, n, o) => o.battle && p === src.owner && g.battle && g.battle.kuriboh && g.battle.kuriboh.includes(p) ? 0 : n },
+  'Kuriboh': { cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => o.battle && p === src.owner && g.battle && g.battle.kuriboh && g.battle.kuriboh.includes(p) ? 0 : n },
     effs: [{ type: 'quick', loc: 'hand', ds: true, dcalc: true, label: 'Discard: no battle damage',   // during damage calculation (Doomcaliber ruling 5)
       cond: (g, c, p) => g.inDS && !!g.battle && g.battle.a.ctrl !== p && !(g.battle.kuriboh && g.battle.kuriboh.includes(p)),
-      cost: function* (g, c, p, L2) { L2.data.b = g.battle; move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Kuriboh.`); },
+      discardCost: true, cost: function* (g, c, p, L2) { L2.data.b = g.battle; move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Kuriboh.`); },
       res: function* (g, c, p, L2) { const b = L2.data.b; if (b && g.battle === b) { (b.kuriboh || (b.kuriboh = [])).push(p); log(g, `${PN(g, p)} will take no battle damage from this battle.`); } } }] },
   'Kwagar Hercules': { effs: [] },
 });

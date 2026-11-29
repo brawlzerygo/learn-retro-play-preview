@@ -8,7 +8,7 @@ const { pick, tgt, yn, move, destroy, ss, damage, gain, pay, search, takeControl
   name, D, isMon, isTrap, onField, faceUp, attr, race, lv, monsOf, allField, fieldMons, freeM, freeST, nFreeM,
   shuffleDeck, log, PN, live, opp, oppFaceUp, battleKill, fromFieldToGY, emit, forbid, stat } = L;
 
-const named = (c, n) => D(c).n.toLowerCase() === n.toLowerCase();
+const named = (c, n) => name(c).toLowerCase() === n.toLowerCase();
 const atkOf = (g, c) => stat(g, c, 'atk');
 // "Cannot declare an attack unless you Tribute 1 monster" (Panther Warrior, Insect Queen).
 // PARTIAL: the engine has no attack cost that can prompt, so the Tribute is a mandatory trigger at the attack declaration
@@ -36,6 +36,7 @@ E.addScripts({
   'Dark Magician Girl': { self: { atk: (g, c) => 300 * [...g.p[0].gy, ...g.p[1].gy].filter(x => named(x, 'Dark Magician') || named(x, 'Magician of Black Chaos')).length } },
 
   'Dark Necrofear': {
+    // "While equipped by this effect, take control of that monster": a continuous effect of the Equip (pool wave 1, P1c; goat-h02)
     proc: { label: 'Special Summon (banish 3 Fiends from your GY)',
       cond: (g, c, p) => c.zone === 'hand' && g.p[p].gy.filter(x => isMon(x) && race(x) === 'Fiend').length >= 3,
       cost: function* (g, c, p, grp) {
@@ -43,11 +44,11 @@ E.addScripts({
         for (const x of xs) move(g, x, 'ban', { reason: 'cost', group: grp });
         log(g, `${PN(g, p)} banished ${xs.map(name).join(', ')}.`); c.nomiOk = true;
       } },
-    cont: nomiGY,
+    cont: { setCtrl: (g, src) => { const t = src.flags.necroEq && L.equippedTo(g, src); return t ? { t, p: src.ctrl } : null; } },
     effs: [
       { type: 'trig', loc: 'gy', mand: true, label: 'Equip to and take control of a monster',
         on: (g, ev, c) => {
-          if (ev.type === 'move' && ev.c === c && ev.from === 'm' && ev.to === 'gy' && ev.destroyed && ev.prevCtrl === c.owner) {
+          if (ev.type === 'move' && ev.c === c && (ev.from === 'm' || ev.negSummon) && ev.to === 'gy' && ev.destroyed && ev.prevCtrl === c.owner) {
             const byOpp = ev.battle ? ev.killer && ev.killer.ctrl !== c.owner : ev.by != null && ev.by !== c.owner;
             if (byOpp) c.flags.necro = g.turnNo;
           }
@@ -60,14 +61,9 @@ E.addScripts({
           const t = live(L2)[0]; if (!t || !faceUp(t) || t.ctrl === p || c.zone !== 'gy' || freeST(g, p) < 0 || freeM(g, p) < 0) return;
           const from = t.ctrl;
           move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p });
-          c.equipTo = t.u; c.flags.necroEq = { u: t.u, from }; c.flags.negated = true;
+          c.equipTo = t.u; c.flags.necroEq = { u: t.u, from }; g.seq++;
           log(g, `Dark Necrofear was equipped to ${name(t)}.`);
-          takeControl(g, p, t, false);
-        } },
-      { type: 'trig', loc: 'any', mand: true, label: 'Control returns',
-        on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.from === 'st' && ev.snap && ev.snap.flags && ev.snap.flags.necroEq,
-        res: function* (g, c, p, L2) { const s = L2.ev.snap.flags.necroEq; const t = fieldMons(g).find(x => x.u === s.u); if (!t || t.ctrl === s.from) return;
-          if (freeM(g, s.from) >= 0) takeControl(g, s.from, t, false); else move(g, t, 'gy', { reason: 'rule' }); } }] },
+        } }] },
 
   'Dark Zebra': { effs: [{ type: 'trig', mand: true, label: 'Change to Defense Position',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.pos === 'atk' && monsOf(g, c.ctrl).length === 1,
@@ -99,8 +95,8 @@ E.addScripts({
     { type: 'trig', mand: true, label: 'Place a Spell Counter', on: (g, ev, c) => L.evSummoned(ev, c, ['normal', 'tribute']),
       res: function* (g, c) { if (onField(c) && ctr(c, 'spell') < 1) { addCtr(g, c, 'spell', 1); log(g, `${name(c)} got a Spell Counter.`); } } },
     { type: 'ign', tags: { destroy: 1 }, label: 'Remove a counter: destroy a Trap',
-      cond: (g, c) => ctr(c, 'spell') >= 1 && allField(g).some(x => x.zone === 'st' && isTrap(x) && faceUp(x)),
-      cost: function* (g, c) { addCtr(g, c, 'spell', -1); log(g, `${name(c)} removed its Spell Counter.`); },
+      cond: (g, c, p) => E.lib.canSpellCost(g, c, 1, p) && allField(g).some(x => x.zone === 'st' && isTrap(x) && faceUp(x)),
+      cost: function* (g, c, p) { yield* E.lib.spellCost(g, p, c, 1); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up Trap?', allField(g).filter(x => x.zone === 'st' && isTrap(x) && faceUp(x)), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p, src: c }); } }] },
 
@@ -146,14 +142,6 @@ E.addScripts({
 
   'Insect Soldiers of the Sky': { self: { atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t && faceUp(g.battle.t) && E.lib.isAttr(g.battle.t, 'WIND') ? 1000 : 0 } },
 
-  'Kaiser Glider': {
-    self: { noBattleDestroy: (g, c) => { const b = g.battle; if (!b || (b.a !== c && b.t !== c)) return false; const o = b.a === c ? b.t : b.a; return !!o && onField(o) && faceUp(o) && atkOf(g, o) === atkOf(g, c); } },
-    effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Return a monster to the hand',
-      on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && ev.to === 'gy',
-      cond: g => fieldMons(g).length > 0,
-      target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which monster to the hand?', fieldMons(g), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm') { const n = t.pos === 'set' ? 'A face-down monster' : name(t); move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${n} returned to the hand.`); } } }] },
-
   'Kelbek': { effs: [bounceAttacker] },
 
   'Keldo': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle 2 cards into their Deck',
@@ -175,23 +163,12 @@ E.addScripts({
   'Leghul': { self: { directAttack: true } },
 
   'Legion the Fiend Jester': { effs: [
-    // PARTIAL: the extra Tribute Summon is an Ignition effect here, so it uses a chain link and gets no summon negation window.
+    // PARTIAL: the extra Tribute Summon is an Ignition effect here, so it uses a chain link (the Summon itself is the engine's).
     { type: 'ign', opt: true, label: 'Extra Tribute Summon a Spellcaster',
-      cond: (g, c, p) => !g.noSummon[p] && g.p[p].hand.some(x => legionOk(g, p, x)),
+      cond: (g, c, p) => g.p[p].hand.some(x => legionOk(g, p, x)),
       res: function* (g, c, p) {
         const cs = g.p[p].hand.filter(x => legionOk(g, p, x)); if (!cs.length) return;
-        const [m] = yield* pick(g, p, 'Tribute Summon which Spellcaster?', cs, 1, 1, 'good'); if (!m) return;
-        const need = lv(m) >= 7 ? 2 : 1;
-        const tribs = yield* pick(g, p, `Choose ${need} monster${need > 1 ? 's' : ''} to Tribute`, legionTribs(g, p), need, need, 'cost');
-        if (tribs.length < need) return;
-        const grp = g.group;
-        for (const t of tribs) move(g, t, 'gy', { reason: 'tribute', by: p, group: grp, tributeFor: m.u });
-        log(g, `${PN(g, p)} Tributed ${tribs.map(x => x.snapName || D(x).n).join(', ')}.`);
-        if (freeM(g, p) < 0) return;
-        move(g, m, 'm', { ctrl: p, pos: 'atk', reason: 'summon', group: grp }); m.summonType = 'tribute'; m.tributes = tribs.map(t => t.u); m.attacks = 0;
-        log(g, `${PN(g, p)} Tribute Summoned ${name(m)}.`);
-        const ev = emit(g, { type: 'summon', cs: [m], how: 'tribute', p, tribs }, grp);
-        g.sw = { cs: [m], p, how: 'tribute', group: ev.group };
+        const [m] = yield* pick(g, p, 'Tribute Summon which Spellcaster?', cs, 1, 1, 'good'); if (m) yield* E.lib.effectNS(g, p, m, {});
       } },
     { type: 'trig', loc: 'gy', opt: true, label: 'Add a Spellcaster Normal Monster',
       on: (g, ev, c) => fromFieldToGY(ev, c),
@@ -211,13 +188,11 @@ E.addScripts({
   // ENGINE: a Trap can't be activated from the hand. PARTIAL: the effect Sets 1 Trap from your hand, and it can be activated this turn.
   // Original 2005 text: "When this card is destroyed and sent to the Graveyard, you can activate Trap Cards from your hand
   // during the turn it was destroyed." So: only when destroyed, any number of Traps, no once-per-turn (all later errata).
-  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', label: 'Ready Traps from the hand',
-    on: (g, ev, c) => fromFieldToGY(ev, c) && ev.from === 'm' && !!ev.destroyed,
-    cond: (g, c, p) => freeST(g, p) >= 0 && g.p[p].hand.some(isTrap),
-    res: function* (g, c, p) { const n = 5 - g.p[p].st.filter(Boolean).length; if (n <= 0) return;
-      const xs = yield* pick(g, p, 'Which Traps do you want to be able to activate this turn?', g.p[p].hand.filter(isTrap), 1, Math.min(n, g.p[p].hand.filter(isTrap).length), 'good');
-      let k = 0; for (const x of xs) { if (freeST(g, p) < 0) break; move(g, x, 'st', { ctrl: p, pos: 'set', reason: 'set' }); x.turnIn = g.turnNo - 1; k++; }
-      if (k) log(g, `${PN(g, p)} Set ${k === 1 ? 'a Trap' : k + ' Traps'} from the hand. They can be activated this turn.`); } }] },
+  // Goat: sent to the GY from anywhere (archive errata). A continuous effect, no chain (site ruling): its owner can activate Traps from the hand for the rest of this turn
+  // (any number; pool wave 1, P2b, edison-h14)
+  'Makyura the Destructor': { effs: [{ type: 'trig', loc: 'gy', mand: true, noChain: true, label: 'Traps from the hand',
+    on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy',
+    res: function* (g, c) { (g.handTraps || (g.handTraps = []))[c.owner] = g.turnNo; log(g, `${PN(g, c.owner)} can activate Trap Cards from the hand this turn.`); } }] },
 
   'Mudora': { self: { atk: (g, c) => 200 * g.p[c.ctrl].gy.filter(x => isMon(x) && race(x) === 'Fairy').length } },
 
@@ -236,7 +211,7 @@ E.addScripts({
       } },
     { type: 'trig', loc: 'hand', mand: true, label: 'Infest the drawer',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.reason === 'draw' && c.flags.para,
-      res: function* (g, c, p) {
+      burn: true, res: function* (g, c, p) {
         c.flags.para = false; if (c.zone !== 'hand') return;
         const back = c.paraFrom;
         if (ss(g, p, c, 'def') && back != null) { c.owner = back; c.paraFrom = null; }
@@ -283,9 +258,9 @@ E.addScripts({
 
   'The Fiend Megacyber': { proc: { label: 'Special Summon (they control 2 more monsters)', cond: (g, c, p) => monsOf(g, opp(p)).length >= monsOf(g, p).length + 2 } },
 
-  'The Legendary Fisherman': { self: { unaffectedSpells: g => umiOn(g), noAttackTarget: g => umiOn(g) } }, // PARTIAL: "unaffected by Spells" covers destruction only (the engine's unaffectedSpells flag)
+  'The Legendary Fisherman': { self: { unaffectedSpells: g => umiOn(g), noAttackTarget: g => umiOn(g), openDirect: g => umiOn(g) } },
 
-  'The Unfriendly Amazon': { effs: [{ type: 'trig', mand: true, label: 'Tribute 1 monster or be destroyed',
+  'The Unfriendly Amazon': { effs: [{ type: 'trig', mand: true, noChain: true, rule: true, label: 'Tribute 1 monster or be destroyed',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     res: function* (g, c, p) {
       if (!onField(c)) return;
@@ -321,12 +296,6 @@ E.addScripts({
 }, 'goat');
 
 function holdTarget(g, c) { const u = c.flags.hold; if (!u) return null; return fieldMons(g).find(x => x.u === u && faceUp(x)) || null; }
-function legionTribs(g, p) { return monsOf(g, p).filter(x => D(x).n !== 'Sheep Token' && !x.flags.noTribute); }
-function legionOk(g, p, x) {
-  if (!isMon(x) || race(x) !== 'Spellcaster' || lv(x) < 5 || ['ritual', 'fusion', 'synchro', 'token'].includes(D(x).k)) return false;
-  if (/Cannot be Normal Summoned/i.test(D(x).tx || '')) return false;
-  if (forbid(g, { type: 'ns', c: x, p })) return false;
-  return legionTribs(g, p).length >= (lv(x) >= 7 ? 2 : 1);
-}
+function legionOk(g, p, x) { return isMon(x) && race(x) === 'Spellcaster' && lv(x) >= 5 && E.lib.canEffectNS(g, p, x); }
 function legionAdd(x) { return D(x).k === 'normal' && race(x) === 'Spellcaster'; }
 })();

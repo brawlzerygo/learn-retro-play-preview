@@ -381,11 +381,14 @@ function weakFlip(g, u) {
  the end of the turn (finishTurn), expose counts the damage an open field lets through next turn (exposure), sanity
  swings when the direct attacks on board are lethal. The old names still work: easy = Beginner, normal = Intermediate, hard = Advanced, experienced = Tournament.
  Goat, tier A decks, each level against the one below (2026-11-24, build/test_levels.js): Intermediate won 77% of 60 games,
- Advanced 65% of 60, Tournament 60% of 80 (and 62 to 64% in earlier runs of 60). */
+ Advanced 65% of 60, Tournament 60% of 80 (and 62 to 64% in earlier runs of 60).
+ Retuned 2026-11-28 for the role-aware computer (Zack): Beginner slips more and Advanced a little more, so the steps are
+ clear again. 80 games each (build/test_levels.js): Edison Intermediate 88% over Beginner, Advanced 81% over
+ Intermediate, Tournament 61% over Advanced; Goat 80%, 85%, 66%. A longer Tournament budget wasn't kept (too slow on phones). */
 const LEVELS = {
-  beginner:     { slip: 0.5, missResponse: 0.65, noise: 1000, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.3, trapRisk: 0 },
+  beginner:     { slip: 0.6, missResponse: 0.75, noise: 1000, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.3, trapRisk: 0 },
   intermediate: { slip: 0.16, missResponse: 0.35, noise: 350, depth: 0, width: 14, careful: 0.4, samples: 1, beam: 0, know: 0.65, trapRisk: 0.4 },
-  advanced:     { slip: 0.05, missResponse: 0.1, noise: 120, depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 600, quiesce: 1, expose: 1, sanity: 1 },
+  advanced:     { slip: 0.09, missResponse: 0.16, noise: 220, depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 600, quiesce: 1, expose: 1, sanity: 1 },
   tournament:   { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 6, know: 1, trapRisk: 1, trapSamples: 2, trapTop: 4, budget: 1200, quiesce: 1, expose: 1, sanity: 1 },
 };
 // four levels since 2026-11-24 (Zack cut Experienced); old names still work
@@ -396,7 +399,7 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
 /* Edison's Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27): scoring every line at the end of
  the turn made each line dearer, and 3 kept the thinking time within about 1.5x of before while it still won more. */
-const FORMAT_LEVELS = { edison: { advanced: { slip: 0.05, missResponse: 0.12, noise: 110, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } } };
+const FORMAT_LEVELS = { edison: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } } };
 const levelOf = name => {
   const key = LEVELS[ALIAS[name] || name] ? ALIAS[name] || name : 'intermediate';
   const f = FORMAT_LEVELS[E().format ? E().format() : 'edison'], o = f && f[key];

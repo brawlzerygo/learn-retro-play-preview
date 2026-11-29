@@ -14,12 +14,12 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = function* () {};
 const txt = c => D(c).tx || '';
 const isFlipMon = c => isMon(c) && (!!D(c).flip || /Flip/.test(D(c).ab || ''));
 const isNormalMon = c => isMon(c) && (D(c).k === 'normal' || isGemini(c));
-const baseDef = c => num(D(c).def);
+const baseDef = c => L.baseDef(c);   // the original DEF now (switched by Ojama Country, Laquari...)
 // a monster changes battle position by a card effect (logged and announced, no chain)
 function flipPos(g, c, to) {
   if (!onField(c) || c.zone !== 'm' || !faceUp(c)) return;
@@ -36,10 +36,9 @@ function negLink(g, T, p, destroyIt) { if (!T || T.negated) return; T.negated = 
 // 2026-11-28 audit, E4b: Ryu Senshi ruling 1, the negation is not optional). Returns the self field.
 const negTargeting = (pred, destroyIt) => (g, c, L) => !!((L.t || []).includes(c) && pred(g, c, L)) && (destroyIt ? 'destroy' : true);
 // "Unaffected by your opponent's Spell effects": their Spells can't target it.
-// Spells that don't target (Dark Hole, Raigeki): the engine's unaffectedSpells destruction check, read against the chain
-// link resolving now (g.resolvingL), so only the opponent's Spells pass it by. PARTIAL: covers targeting and destruction.
+// Every other effect of the opponent's Spells (Dark Hole, Swords of Revealing Light, Shrink...): self.unaffected, the engine's unaffBy.
 const noOppSpells = { cantBeTargeted: true, targetFilter: (g, x, L2) => !!L2 && !!L2.c && isSpell(L2.c) && L2.p !== x.ctrl,
-  unaffectedSpells: (g, c) => !!g.resolvingL && g.resolvingL.p !== c.ctrl };
+  unaffected: (g, c, x, by) => isSpell(x) && by !== c.ctrl };
 // LV monsters: send this face-up card to the GY; Special Summon the next LV from the hand or Deck
 function* lvUp(g, c, p, next) {
   const cs = [...g.p[p].hand, ...g.p[p].deck].filter(x => named(x, next)); if (!cs.length || freeM(g, p) < 0) return;
@@ -53,15 +52,15 @@ const lvCost = function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p })
  Card activation at Spell Speed 2 (Solemn Judgment can negate it), and sends the card to the GY after it resolves.
  ENGINE: no response window after a monster is destroyed or Set, so these Traps act as optional triggers. */
 const trapTrig = o => ({ type: 'trig', loc: 'any', label: o.label,
-  on: (g, ev, c) => { if (!(c.zone === 'st' && c.pos === 'set' && c.turnIn !== g.turnNo && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
-  cond: (g, c, p, x) => c.zone === 'st' && c.pos === 'set' && (!o.cond || o.cond(g, c, p, x)),
-  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; c.pos = 'up'; g.seq++; L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
+  on: (g, ev, c) => { if (!(E.lib.trapLive(g, c) && o.on(g, ev, c))) return false; if (!c.flags.tev || c.flags.tev.group !== ev.group) c.flags.tev = ev; return true; },
+  cond: (g, c, p, x) => (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set') && (!o.cond || o.cond(g, c, p, x)),
+  cost: function* (g, c, p, L2) { L2.ev = L2.ev || c.flags.tev; E.lib.trapFlip(g, c); L2.cardAct = true; L2.speed = 2; L2.tags = o.tags || {}; if (o.cost) yield* o.cost(g, c, p, L2); },
   target: o.target,
   res: function* (g, c, p, L2) { if (onField(c)) yield* o.res(g, c, p, L2); if (onField(c) && c.zone === 'st') move(g, c, 'gy', { reason: 'rule' }); } });
 
 // Spell/Trap continuous lock on one monster (Shadow Spell), from classic-5.js: the held monster's u is c.flags.hold.
 const holdLock = { forbid: (g, src, a) => (a.type === 'attack' || a.type === 'pos') && a.c && a.c.u === src.flags.hold };
-const holdGone = { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 },
+const holdGone = { type: 'trig', loc: 'st', mand: true, noChain: true, tags: { destroy: 1 },
   on: (g, ev, c) => faceUp(c) && c.flags.hold && ev.type === 'move' && ev.c.u === c.flags.hold && ev.wasField && ev.to !== 'm',
   res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } };
 
@@ -101,7 +100,7 @@ const lvFour = (g, p, x) => isMon(x) && lv(x) === 4 && !isExtraD(D(x)) && !['rit
 const sasuke2 = { effs: [{ type: 'ign', opt: true, label: 'Pay 800: no Spells or Traps this turn',
   cond: (g, c, p) => E.lib.canPay(g, p, 800),
   cost: function* (g, c, p) { pay(g, p, 800); },
-  res: function* (g, c, p) { addRule(g, (g2, a) => a.type === 'activate' && a.c && isST(a.c), { end: g.turnNo }); log(g, 'Spell and Trap Cards can’t be activated until the End Phase.'); } }] };
+  res: function* (g, c, p) { addRule(g, (g2, a) => g2.phase !== 'end' && a.type === 'activate' && a.c && isST(a.c), { end: g.turnNo }); log(g, 'Spell and Trap Cards can’t be activated until the End Phase.'); } }] };
 // "If you Tribute Summon (or Tribute Set) a Fiend by Tributing this monster": the player who Tributed it Summons another
 // copy from their Deck. A monster Tributed from the opponent's side (Soul Exchange) doesn't count (ruling 2).
 const tribEvent = (g, c) => g.events.slice().reverse().find(e => e.type === 'move' && e.c === c && e.reason === 'tribute');
@@ -152,23 +151,22 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'dsStart' && (ev.a === c || ev.t === c) && !!ev.t,
     res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (!o || !onField(o)) return;
       const call = yield* choose(g, p, 'Call the coin toss', ['Heads', 'Tails']); log(g, `${PN(g, p)} called ${call ? 'Tails' : 'Heads'}.`);
-      const heads = coin(g, p); if (heads === (call === 0)) destroy(g, [o], { by: p, src: c }); else log(g, 'The call was wrong.'); } }] },
+      const heads = (yield* E.lib.flips(g, p))[0]; if (heads === (call === 0)) destroy(g, [o], { by: p, src: c }); else log(g, 'The call was wrong.'); } }] },
 
   /* ----- Secret ----- */
   // Port of goat-2.js: counted when it resolves, so a card chained to it still counts.
   'Secret Barrel': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length + fieldOf(g, opp(p)).length > 0,
-    res: function* (g, c, p) { const n = g.p[opp(p)].hand.length + fieldOf(g, opp(p)).length; if (n) damage(g, opp(p), 200 * n, { src: c, srcP: p }); } }] },
-  // The direct attack is allowed only while the monster has 1000 or less ATK. PARTIAL: it works from the GY, so the
-  // effect stops if Secret Pass leaves the GY that turn.
+    burn: true, res: function* (g, c, p) { const n = g.p[opp(p)].hand.length + fieldOf(g, opp(p)).length; if (n) damage(g, opp(p), 200 * n, { src: c, srcP: p }); } }] },
+  // The direct attack is allowed only while the monster has 1000 or less ATK. It is a lasting effect (cont.lasting).
   'Secret Pass to the Treasures': {
-    cont: { loc: 'gy', grant: (g, src, c, flag) => flag === 'directAttack' && onField(c) && c.flags.f14pass === g.turnNo && passAtkOk(g, c) },
+    cont: { loc: 'gy', lasting: true, grant: (g, src, c, flag) => flag === 'directAttack' && onField(c) && c.flags.f14pass === g.turnNo && passAtkOk(g, c) },
     effs: [{ type: 'act', cond: (g, c, p) => g.phase === 'main1' && g.turnNo > 1 && monsOf(g, p).some(x => faceUp(x) && atk(g, x) <= 1000),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster can attack directly?', monsOf(g, p).filter(x => faceUp(x) && atk(g, x) <= 1000), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { t.flags.f14pass = g.turnNo; log(g, `${name(t)} can attack directly this turn.`); } } }] },
   // Spell Card activations only (ruling: Spell effects like Magical Blast's still work). Face-up Spellcasters count.
   'Secret Village of the Spellcasters': {
     cont: { forbid: (g, src, a) => {
-      if (a.type !== 'activate' || !a.c || !isSpell(a.c) || !a.eff || a.eff.type !== 'act') return false;
+      if (a.type !== 'activate' || !a.c || !isSpell(a.c) || !a.cardAct) return false;
       const sc = q => monsOf(g, q).some(m => faceUp(m) && race(m) === 'Spellcaster'), me = src.ctrl;
       if (a.p === opp(me) && sc(me) && !sc(opp(me))) return true;
       if (a.p === me && !sc(me)) return true;
@@ -239,7 +237,7 @@ E.addScripts({
   'Silent Insect': {
     cont: {
       negates: (g, src, c) => isST(c) && onField(c) && faceUp(c) && D(c).sub === 'Continuous',
-      forbid: (g, src, a) => a.type === 'activate' && a.c && isST(a.c) && onField(a.c) && faceUp(a.c) && D(a.c).sub === 'Continuous' && a.eff && a.eff.type !== 'act' },
+      forbid: (g, src, a) => a.type === 'activate' && a.c && isST(a.c) && onField(a.c) && faceUp(a.c) && D(a.c).sub === 'Continuous' && !a.cardAct },
     effs: [{ type: 'trig', mand: true, label: 'Change to Defense Position',
       on: (g, ev, c) => evSummoned(ev, c, ['normal', 'flip']) && faceUp(c),
       res: function* (g, c) { if (onField(c)) flipPos(g, c, 'def'); } }] },
@@ -300,15 +298,9 @@ E.addScripts({
     res: function* (g, c, p, L2) { destroy(g, live(L2).filter(faceUp), { by: p, src: c }); } }] },
 
   /* ----- Skull ----- */
-  // PARTIAL: the die roll is an optional Spell Speed 3 response to the opponent's link that targets it (ENGINE: no hook
-  // before a link resolves).
-  'Skull Archfiend of Lightning': { effs: [
-    { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Pay 500 LP or destroy this card', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-      res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500)) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } },
-    { type: 'quick', speed: 3, ds: true, label: 'Roll a die',
-      cond: (g, c, p, x) => { const t = x.top; return !!(t && !t.negated && t.p !== p && t.c !== c && (t.t || []).includes(c) && faceUp(c) && !(t.data && t.data.f14die)); },
-      target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; L2.data.L.data.f14die = true; },
-      res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; const n = (yield* L.roll(g, p)); if ([1, 3, 6].includes(n)) negLink(g, L2.data.L, p, true); } }] },
+  // the die is rolled as an opponent's effect targeting it resolves (cont.dieNeg; rulings 3, 5, 6)
+  'Skull Archfiend of Lightning': { cont: { dieNeg: (g, src, L) => (L.t || []).includes(src) && faceUp(src) ? [1, 3, 6] : null }, effs: [
+    E.lib.upkeepLP(500)] },
   // The self-destruction also happens in the opponent's Battle Phase (ruling).
   'Skull Conductor': { effs: [
     { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy this card', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'bpEnd' && faceUp(c),
@@ -321,7 +313,7 @@ E.addScripts({
         for (const x of sets[i]) if (x.zone === 'hand') ss(g, p, x, 'atk'); } }] },
   // Port of classic-5.js
   'Skull Dice': { effs: [{ type: 'act', ds: true, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
-    res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of oppFaceUp(g, p)) addMod(g, m, { atk: -n, def: -n, end: true }); log(g, `${PN(g, opp(p))}'s monsters lost ${n} ATK and DEF.`); } }] },
+    dice: true, res: function* (g, c, p) { const n = (yield* L.roll(g, p)) * 100; for (const m of oppFaceUp(g, p)) addMod(g, m, { atk: -n, def: -n, end: true }); log(g, `${PN(g, opp(p))}'s monsters lost ${n} ATK and DEF.`); } }] },
   // PARTIAL: "instead of a normal draw" is done after the draw: the drawn card goes back on top of the Deck and
   // Burning Skull Head comes from the GY (ENGINE: no draw replacement hook).
   'Skull Flame': { effs: [
@@ -344,7 +336,7 @@ E.addScripts({
       // counted per event group, each group its own application (Graceful Charity ruling 2: 600 for the 2 discards; the resolved Spell
       // leaving at the end of the chain is a second application after them (ruling: "then you lose 600"); 2026-11-28 audit, pass2 goat-01)
       on: (g, ev, c) => { if (!faceUp(c) || ev.type !== 'move' || ev.to !== 'gy' || ev.c === c) return false; const m = c.flags.skull && !Array.isArray(c.flags.skull) ? c.flags.skull : (c.flags.skull = {}); const k = ev.group + (ev.chainEnd ? ':end' : ''); const s = m[k] || (m[k] = [0, 0]); s[ev.c.owner]++; return true; },
-      res: function* (g, c, p, L2) { const m = c.flags.skull || {}, k = L2 && L2.ev ? L2.ev.group : null; if (k == null) return;
+      burn: true, res: function* (g, c, p, L2) { const m = c.flags.skull || {}, k = L2 && L2.ev ? L2.ev.group : null; if (k == null) return;
         for (const key of [k, k + ':end']) { const s = m[key]; delete m[key]; if (s) for (const q of [g.tp, opp(g.tp)]) if (s[q]) damage(g, q, 300 * s[q], { src: c, srcP: c.ctrl }); } } }] },
   'Skull Knight': { effs: [] },
   'Skull Knight 2': skullKnight2,
@@ -373,7 +365,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster loses 500 DEF?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { def: -500, end: true }); log(g, `${name(t)} lost 500 DEF.`); } } }] },
   'Snake Rain': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[p].deck.filter(x => isMon(x) && race(x) === 'Reptile').length >= 4,
-    cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand.filter(x => x !== c), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
+    discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand.filter(x => x !== c), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     res: function* (g, c, p) { const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Reptile'); if (cs.length < 4) return;
       const xs = yield* pick(g, p, 'Send 4 Reptiles from your Deck to the GY', cs, 4, 4, 'good'); for (const x of xs) move(g, x, 'gy', { reason: 'effect' }); log(g, `${PN(g, p)} sent ${xs.map(name).join(', ')} to the GY.`); shuffleDeck(g, p); } }] },
   // Not in the Damage Step (ruling), so not after a battle.
@@ -390,7 +382,7 @@ E.addScripts({
   'Sonic Chick': { self: { noBattleDestroy: (g, c) => { const b = g.battle; if (!b) return false; const o = b.a === c ? b.t : b.t === c ? b.a : null; return !!o && atk(g, o) >= 1900; } } },
   // Until the end of the End Phase of the next turn: Spell Card activations only (ruling).
   'Sonic Jammer': { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Opponent can’t activate Spells', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
-    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && a.c && isSpell(a.c) && a.eff && a.eff.type === 'act', { end: g.turnNo + 1 }); log(g, `${PN(g, o)} can't activate Spell Cards until the end of the next turn.`); } }] },
+    res: function* (g, c, p) { const o = opp(p); addRule(g, (g2, a) => a.type === 'activate' && a.p === o && a.c && isSpell(a.c) && a.cardAct, { end: g.turnNo + 1 }); log(g, `${PN(g, o)} can't activate Spell Cards until the end of the next turn.`); } }] },
   'Sonic Shooter': {
     self: { directAttack: (g, c) => !g.p[opp(c.ctrl)].st.some(Boolean) },
     cont: { dmg: (g, src, p, n, o) => o && o.battle && o.direct && o.src === src && p !== src.ctrl && !g.p[p].st.some(Boolean) ? baseAtk(src) : undefined } },
@@ -420,11 +412,11 @@ E.addScripts({
       res: function* (g, c, p, L2) { const o = L2.ev.p, when = g.tp === o ? g.turnNo + 2 : g.turnNo + 1;
         addRule(g, (g2, a) => a.type === 'draw' && a.p === o && g2.phase === 'draw' && g2.turnNo === when, { end: when }); log(g, `${PN(g, o)} skips the next Draw Phase.`); } },
     { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy this card',
-      on: (g, ev, c) => { if (!(faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f14sb = (c.flags.f14sb || 0) + 1; return c.flags.f14sb >= 2; },
+      noChain: true, on: (g, ev, c) => { if (!(faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl)) return false; c.flags.f14sb = (c.flags.f14sb || 0) + 1; return c.flags.f14sb >= 2; },
       res: function* (g, c, p) { if (onField(c)) destroy(g, [c], { by: p }); } }] },
   'Soul of Fire': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && race(x) === 'Pyro') && !monsOf(g, p).some(m => m.declared),
     after: (g, c, p) => { addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p, { end: g.turnNo }); },
-    res: function* (g, c, p) { draw(g, opp(p), 1);
+    burn: true, res: function* (g, c, p) { draw(g, opp(p), 1);
       const cs = g.p[p].deck.filter(x => isMon(x) && race(x) === 'Pyro'); if (!cs.length) return;
       const [x] = yield* pick(g, p, 'Banish which Pyro monster from your Deck?', cs, 1, 1, 'good'); if (!x) return;
       move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${PN(g, p)} banished ${name(x)}.`); shuffleDeck(g, p);
@@ -455,7 +447,8 @@ E.addScripts({
   'Soul-Absorbing Bone Tower': {
     self: { noAttackTarget: (g, c) => monsOf(g, c.ctrl).some(x => x !== c && faceUp(x) && race(x) === 'Zombie') },
     effs: [{ type: 'trig', mand: true, label: 'Send the top 2 cards of their Deck to the GY',
-      on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && ev.cs.some(x => onField(x) && faceUp(x) && race(x) === 'Zombie'),
+      // not its own Special Summon, even with other Zombies (rulings 9 and 10; pool wave 1, P2c, edison-h19)
+      on: (g, ev, c) => ev.type === 'summon' && !['normal', 'tribute', 'flip', 'gemini'].includes(ev.how) && !ev.cs.includes(c) && ev.cs.some(x => onField(x) && faceUp(x) && race(x) === 'Zombie'),
       res: function* (g, c, p) { mill(g, opp(p), 2); } }] },
 });
 

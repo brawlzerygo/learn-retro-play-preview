@@ -13,10 +13,10 @@ const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill,
 const atk = L.atk, def = L.def;
 
 /* ----- helpers ----- */
-const named = (c, n) => D(c).n === n;
+const named = (c, n) => name(c) === n;
 const noop = { type: 'act', res: function* () {} };
 const txt = c => { const d = D(c); return d.ps && !/^No (?:Edison|rulings)/.test(d.ps) ? d.ps : d.tx || ''; };
-const isArchfiend = c => isMon(c) && /Archfiend/.test(name(c));
+const isArchfiend = c => E.lib.isArchfiend(c);
 const discardRandom = (g, p, by) => { const h = g.p[p].hand; if (!h.length) return null; const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by }); log(g, `${PN(g, p)} discarded ${name(x)} at random.`); return x; };
 function* discardPick(g, p, n, text, not, by) { const h = g.p[p].hand.filter(x => x !== not); if (!h.length) return []; const k = Math.min(n, h.length); const xs = yield* pick(g, p, text, h, k, k, 'cost'); for (const x of xs) move(g, x, 'gy', { reason: 'discard', by }); if (xs.length) log(g, `${PN(g, p)} discarded ${xs.map(name).join(', ')}.`); return xs; }
 function* discardOne(g, p, filter, text) { const [x] = yield* pick(g, p, text, g.p[p].hand.filter(filter), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } return x; }
@@ -55,16 +55,12 @@ function miniBattle(g, a, t) {
     if (A > Dv) destroy(g, [t], { battle: true, killer: a });
     else if (A < Dv) damage(g, owner, Dv - A, { battle: true, src: t, srcP: t.ctrl });
   }
+  emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
 }
 // Archfiend dice: "when it is targeted by the effect of a card your opponent controls, when resolving, roll a die".
 // ENGINE: no "as a targeting effect resolves" hook, so the roll is an optional Spell Speed 3 response to the targeting link.
-const archDice = (who, hits, label) => ({ type: 'quick', speed: 3, ds: true, label,
-  cond: (g, c, p, x) => { const T = x.top; return !!T && !T.negated && T.p !== p && !(T.f20dice || []).includes(c.u) && T.t.some(m => onField(m) && m.zone === 'm' && faceUp(m) && m.ctrl === p && who(g, c, m)); },
-  target: function* (g, c, p, L2) { const T = g.chain[g.chain.length - 1]; (T.f20dice || (T.f20dice = [])).push(c.u); L2.data.L = T; },
-  res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; const n = (yield* L.roll(g, p)); if (hits.includes(n)) { T.negBy = p; negate(g, T, true); } else log(g, 'Nothing happened.'); } });
-const archCost = { type: 'trig', mand: true, label: 'Pay 500 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-  // PARTIAL: with 500 LP or less the card is destroyed instead of paying (the text gives no rule for it).
-  res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500)) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } };
+const dieOn = hits => ({ dieNeg: (g, src, L) => (L.t || []).includes(src) && faceUp(src) ? hits : null });   // "when this card is targeted ... when resolving the effect, roll"
+const archCost = L.upkeepLP(500);   // the engine's upkeep step (no chain; Pandemonium waives it)
 // Cobra Jar's token remembers its Jar (the token is gone once it leaves the field)
 const cobraOf = (ev, c) => ev.type === 'move' && ev.snap && ev.snap.flags && ev.snap.flags.f20jar === c.u && ev.battle && ev.destroyed;
 
@@ -80,21 +76,21 @@ E.addScripts({
       addMod(g, c, { atk: n, f20gus: g.turnNo + 1, own: true }); log(g, `${name(c)} gained ${n} ATK until the end of the next turn.`); } }] },
   // Until the End Phase, read from the Charm in the GY. PARTIAL: it ends early if the Charm leaves the GY.
   'Charm of Shabti': {
-    cont: { loc: 'gy', grant: (g, src, c, flag) => flag === 'noBattleDestroy' && !!g.f20shabti && g.f20shabti[c.ctrl] === g.turnNo && onField(c) && /^Gravekeeper's/.test(name(c)) },
+    cont: { loc: 'gy', lasting: true, grant: (g, src, c, flag) => flag === 'noBattleDestroy' && !!g.f20shabti && g.f20shabti[c.ctrl] === g.turnNo && onField(c) && /^Gravekeeper's/.test(name(c)) },
     effs: [{ type: 'quick', loc: 'hand', ds: true, label: 'Discard: Gravekeepers survive battle',
       cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && /^Gravekeeper's/.test(name(m))),
-      cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded Charm of Shabti.`); },
+      discardCost: true, cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded Charm of Shabti.`); },
       res: function* (g, c, p) { (g.f20shabti || (g.f20shabti = {}))[p] = g.turnNo; g.seq++; log(g, `${PN(g, p)}'s Gravekeeper's monsters can't be destroyed by battle this turn.`); } }] },
   'Charubin the Fire Knight': { effs: [] },
   'Checkmate': { effs: [cleanup, { type: 'act',
-    cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => isArchfiend(x) && monsOf(g, p).some(t => t !== x && faceUp(t) && named(t, 'Terrorking Archfiend'))),
+    tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => isArchfiend(x) && monsOf(g, p).some(t => t !== x && faceUp(t) && named(t, 'Terrorking Archfiend'))),
     cost: function* (g, c, p) { const ms = monsOf(g, p); const [x] = yield* pick(g, p, 'Tribute 1 Archfiend monster', E.lib.tribPool(g, p, { known: true }).filter(x => isArchfiend(x) && ms.some(t => t !== x && named(t, 'Terrorking Archfiend'))), 1, 1, 'cost');
       if (x) { const n = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${n}.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which Terrorking Archfiend can attack directly?', monsOf(g, p).filter(t => faceUp(t) && named(t, 'Terrorking Archfiend')), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { turnDirect(g, t); log(g, `${name(t)} can attack directly this turn.`); } } }] },
   'Chiron the Mage': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Discard a Spell: destroy a Spell/Trap',
     cond: (g, c, p) => g.p[p].hand.some(isSpell) && stOf(g, opp(p)).length > 0,
-    cost: function* (g, c, p) { yield* discardOne(g, p, isSpell, 'Discard 1 Spell Card'); },
+    discardCost: true, cost: function* (g, c, p) { yield* discardOne(g, p, isSpell, 'Discard 1 Spell Card'); },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Spell/Trap?', stOf(g, opp(p)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   // PARTIAL: Equip Spells with their own "equip only to" rule are left out of the choice.
@@ -127,7 +123,7 @@ E.addScripts({
       res: function* (g, c, p) { if (freeM(g, p) < 0) return; const i = yield* choose(g, p, 'Poisonous Snake Token: which position?', ['Attack Position', 'Defense Position']);
         const [t] = tokens(g, p, { n: 'Poisonous Snake Token', a: 'EARTH', r: 'Reptile', lv: 3, atk: 1200, def: 1200 }, 1, i ? 'def' : 'atk'); if (t) { t.flags.f20jar = c.u; t.flags.f20jarP = p; } } },
     { type: 'trig', loc: 'any', mand: true, label: '500 damage', on: (g, ev, c) => cobraOf(ev, c),
-      res: function* (g, c, p, L2) { const q = L2.ev.snap.flags.f20jarP; damage(g, opp(q), 500, { src: c, srcP: q }); } }] },
+      burn: true, res: function* (g, c, p, L2) { const q = L2.ev.snap.flags.f20jarP; damage(g, opp(q), 500, { src: c, srcP: q }); } }] },
   'Cobraman Sakuzy': { effs: [
     { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && c.turnIn !== g.turnNo && !c.posChanged,
       res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); c.posChanged = true; } } },
@@ -139,12 +135,12 @@ E.addScripts({
   // Once per event group: monsters sent at the same time count as 1 time.
   'Coffin Seller': { effs: [noop, { type: 'trig', loc: 'st', mand: true, label: '300 damage',
     on: (g, ev, c) => { if (ev.type !== 'move' || ev.to !== 'gy' || !isMon(ev.c) || ev.c.owner === c.ctrl || c.flags.f20cofG === ev.group) return false; c.flags.f20cofG = ev.group; return true; },
-    res: function* (g, c, p) { damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p) { damage(g, opp(p), 300, { src: c, srcP: p }); } }] },
   // PARTIAL: an Equip Card that becomes equipped to an incorrect monster is only destroyed when it is a Monster Card (Unions and the like).
   'Collected Power': { effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp) && allField(g).some(x => x.zone === 'st' && x.equipTo),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Equip all Equip Cards to which face-up monster?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const eqs = allField(g).filter(x => x.zone === 'st' && x.equipTo && x.equipTo !== t.u);
-      const bad = []; for (const x of eqs) { const from = fieldMons(g).find(m => m.u === x.equipTo); x.equipTo = t.u; if (isMon(x) && !(from && D(from).n === D(t).n)) bad.push(x); }
+      const bad = []; for (const x of eqs) { const from = fieldMons(g).find(m => m.u === x.equipTo); x.equipTo = t.u; if (isMon(x) && !(from && name(from) === name(t))) bad.push(x); }
       g.seq++; if (eqs.length) log(g, `${eqs.map(name).join(', ')} ${eqs.length > 1 ? 'were' : 'was'} equipped to ${name(t)}.`);
       if (bad.length) destroy(g, bad, { by: p, src: c }); } }] },
   'Combination Attack': (() => {
@@ -154,11 +150,11 @@ E.addScripts({
       res: function* (g, c, p, L2) { const m = live(L2)[0]; if (!m || !faceUp(m)) return; const u = unionOn(g, m); if (!u || freeM(g, u.ctrl) < 0) return;
         const q = u.ctrl, i = yield* choose(g, q, `${name(u)}: which position?`, ['Attack Position', 'Defense Position']); u.equipTo = null;
         if (ss(g, q, u, i ? 'def' : 'atk')) { m.flags.extraAttack = g.turnNo; g.seq++; log(g, `${name(m)} can attack again this turn.`); } } }] }; })(),
-  'Commencement Dance': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && canRitual(g, p, { monster: x => named(x, 'Performance of Sword') }),
+  'Commencement Dance': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Performance of Sword') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Performance of Sword') }); } }] },
   'Confiscation': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
-    res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, opp(p))}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
+    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, opp(p))}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
       const [x] = yield* pick(g, p, 'Discard which card from their hand?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } } }] },
   // PARTIAL: destroying the attacker uses a chain link right after damage calculation (it is a Continuous Effect).
   'Continuous Destruction Punch': { effs: [noop, { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy the attacker',
@@ -169,7 +165,7 @@ E.addScripts({
     res: function* (g) { for (const q of [0, 1]) { const t = g.p[q].deck[g.p[q].deck.length - 1]; if (t) log(g, `${PN(g, q)}'s top card is ${name(t)}.`); } } }] },
   // Levels are lowered on the cards themselves (kept when they are Summoned this turn), and reset in the End Phase.
   'Cost Down': { effs: [cleanup, { type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
-    cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
+    discardCost: true, cost: function* (g, c, p) { yield* discardPick(g, p, 1, 'Discard 1 card', c); },
     res: function* (g, c, p) { const ms = g.p[p].hand.filter(isMon); for (const x of ms) {
         if (x.flags.f20cdT !== g.turnNo) { clearCD(x); x.flags.f20cdBase = lv(x); x.flags.f20cdN = 0; }
         x.flags.f20cdN++; x.flags.f20cdT = g.turnNo; x.flags.lv = Math.max(1, x.flags.f20cdBase - 2 * x.flags.f20cdN); x.flags.lvUntil = true; }
@@ -187,14 +183,14 @@ E.addScripts({
       if (x) { const n = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'hand', { reason: 'effect', by: p }); log(g, `${n} returned to the hand.`); } } }] },
   // A Continuous Effect: while its Normal Summon is being answered, no Trap can be activated (by either player).
   'Creeping Doom Manta': { effs: [{ type: 'trig', res: function* () {}, on: (g, ev, c) => {
-    if (evSummoned(ev, c, ['normal', 'tribute'])) { const u = c.u; addRule(g, (g2, a) => a.type === 'activate' && a.eff && a.eff.type === 'act' && isTrap(a.c) && !!g2.sw && g2.sw.cs.some(x => x.u === u), { end: g.turnNo }); }
+    if (evSummoned(ev, c, ['normal', 'tribute'])) { const u = c.u; addRule(g, (g2, a) => a.type === 'activate' && a.cardAct && isTrap(a.c) && !!g2.sw && g2.sw.cs.some(x => x.u === u), { end: g.turnNo }); }
     return false; } }] },
   'Criosphinx': { effs: [{ type: 'trig', mand: true, label: 'The owner sends a card from the hand to the GY',
     on: (g, ev, c) => { if (ev.type !== 'move' || !ev.wasField || ev.to !== 'hand' || !ev.snap || !ev.snap.mon || ev.c === c || c.flags.f20crG === ev.group) return false; c.flags.f20crG = ev.group; return true; },
     res: function* (g, c, p, L2) { const grp = L2.ev.group; const owners = [...new Set(g.events.filter(e => e.type === 'move' && e.group === grp && e.wasField && e.to === 'hand' && e.snap && e.snap.mon).map(e => e.c.owner))];
       for (const q of owners) { const h = g.p[q].hand; if (!h.length) continue; const [x] = yield* pick(g, q, 'Send 1 card from your hand to the GY', h, 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, q)} sent ${name(x)} to the GY.`); } } } }] },
   // The doubling is read from this card in the GY for this one battle. PARTIAL: destroying the attacker uses a chain link.
-  'Cross Counter': { cont: { loc: 'gy', dmg: (g, src, p, n, o) => o.battle && g.f20cc && g.f20cc.u === src.u && p !== g.f20cc.p && g.battle && g.battle.a && g.battle.a.u === g.f20cc.a ? n * 2 : undefined },
+  'Cross Counter': { cont: { loc: 'gy', lasting: true, dmg: (g, src, p, n, o) => o.battle && g.f20cc && g.f20cc.u === src.u && p !== g.f20cc.p && g.battle && g.battle.a && g.battle.a.u === g.f20cc.a ? n * 2 : undefined },
     effs: [{ type: 'act', ds: true,
       cond: (g, c, p) => !!(g.inDS && g.battle && g.battle.t && g.battle.t.ctrl === p && g.battle.a.ctrl !== p && g.battle.t.pos === 'def' && def(g, g.battle.t) > atk(g, g.battle.a)),
       target: function* (g, c, p, L2) { L2.data.a = g.battle.a; },
@@ -206,7 +202,7 @@ E.addScripts({
     res: function* (g, c, p) { if (onField(c) && faceUp(c)) gain(g, p, 800); } }] },
   'Cursed Seal of the Forbidden Spell': { effs: [{ type: 'act',
     cond: (g, c, p, x) => { const t = x.top; return !!(t && t.cardAct && isSpell(t.c) && !t.negated) && g.p[p].hand.some(isSpell); },
-    cost: function* (g, c, p) { yield* discardOne(g, p, isSpell, 'Discard 1 Spell Card'); },
+    discardCost: true, cost: function* (g, c, p) { yield* discardOne(g, p, isSpell, 'Discard 1 Spell Card'); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
     res: function* (g, c, p, L2) { const T = L2.data.L; if (!T || T.negated) return; const nm = D(T.c).n, o = opp(p);
       T.negBy = p; negate(g, T, true);
@@ -214,12 +210,12 @@ E.addScripts({
       log(g, `${PN(g, o)} can't activate ${nm} for the rest of the Duel.`); } }] },
   'Cyclon Laser': { cont: { atk: (g, src, m) => src.equipTo === m.u ? 300 : 0, grant: (g, src, m, flag) => flag === 'piercing' && src.equipTo === m.u },
     effs: [equipAct(m => named(m, 'Gradius'), 'Equip to which Gradius?')] },
-  // ENGINE: Type changes (race() reads the card data only), so this card has no effect yet.
+  // PARTIAL: DNA Surgery already face-up still wins over D. Tribe (ruling: the one resolved last should).
   'D. Tribe': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(faceUp),
-    res: function* (g, c, p) { log(g, `${PN(g, p)}'s monsters are treated as Dragons this turn (not applied by the engine yet).`); } }] },
+    res: function* (g, c, p) { for (const m of monsOf(g, p)) if (faceUp(m)) E.lib.turnFlag(g, m, 'raceTo', 'Dragon'); log(g, `${PN(g, p)}'s monsters are treated as Dragons until the End Phase.`); } }] },
   'Dancing Fairy': { effs: [{ type: 'trig', mand: true, label: 'Gain 1000 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.pos === 'def',
     res: function* (g, c, p) { if (onField(c) && c.pos === 'def') gain(g, p, 1000); } }] },
-  'Darkbishop Archfiend': { effs: [archCost, archDice((g, c, m) => isArchfiend(m), [1, 3, 6], 'Roll a die (1, 3 or 6 negates)')] },
+  'Darkbishop Archfiend': { cont: { dieNeg: (g, src, L) => (L.t || []).some(m => m && onField(m) && faceUp(m) && m.ctrl === src.ctrl && isArchfiend(m)) ? [1, 3, 6] : null }, effs: [archCost] },
   'Darklord Marie': { effs: [{ type: 'trig', loc: 'gy', opt: true, mand: true, label: 'Gain 200 LP', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.owner,
     res: function* (g, c, p) { if (c.zone === 'gy') gain(g, p, 200); } }] },
   'Deal of Phantom': { effs: [{ type: 'act', ds: true, cond: g => fieldMons(g).some(faceUp),
@@ -230,16 +226,16 @@ E.addScripts({
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].hand.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Zombie Tiger')),
       res: function* (g, c, p) { const cs = g.p[p].hand.filter(x => named(x, 'Zombie Tiger')); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon which Zombie Tiger?', cs, 1, 1, 'good'); if (x) ss(g, p, x); } },
     { type: 'trig', mand: true, label: 'Discard a random card', on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.direct && ev.src === c && ev.p !== c.ctrl,
-      res: function* (g, c, p) { discardRandom(g, opp(p), p); } }] },
+      discards: 'opp', res: function* (g, c, p) { discardRandom(g, opp(p), p); } }] },
   'Dedication through Light and Darkness': (() => { const dmoc = (g, p) => [...g.p[p].hand, ...g.p[p].deck, ...g.p[p].gy].filter(x => named(x, 'Dark Magician of Chaos'));
-    return { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Dark Magician')) && dmoc(g, p).length > 0,
+    return { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Dark Magician')) && dmoc(g, p).length > 0,
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 Dark Magician', E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Dark Magician')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Dark Magician.`); } },
       res: function* (g, c, p) { const cs = dmoc(g, p); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon which Dark Magician of Chaos?', cs, 1, 1, 'good'); if (!x) return;
         const fromDeck = x.zone === 'deck'; ss(g, p, x); if (fromDeck) shuffleDeck(g, p); } }] }; })(),
   'Delinquent Duo': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
-    res: function* (g, c, p) { const o = opp(p); discardRandom(g, o, p); if (g.p[o].hand.length) yield* discardPick(g, o, 1, 'Discard 1 card of your choice', null, p); } }] },
-  'Delta Attacker': (() => { const trio = (g, p) => { const by = {}; for (const m of monsOf(g, p)) if (faceUp(m) && D(m).k === 'normal') (by[D(m).n] || (by[D(m).n] = [])).push(m); return Object.values(by).find(a => a.length >= 3) || null; };
+    discards: 'opp', res: function* (g, c, p) { const o = opp(p); discardRandom(g, o, p); if (g.p[o].hand.length) yield* discardPick(g, o, 1, 'Discard 1 card of your choice', null, p); } }] },
+  'Delta Attacker': (() => { const trio = (g, p) => { const by = {}; for (const m of monsOf(g, p)) if (faceUp(m) && D(m).k === 'normal') (by[name(m)] || (by[name(m)] = [])).push(m); return Object.values(by).find(a => a.length >= 3) || null; };
     return { effs: [cleanup, { type: 'act', cond: (g, c, p) => !!trio(g, p),
       res: function* (g, c, p) { const t = trio(g, p); if (!t) return; const ms = t.slice(0, 3); for (const m of ms) turnDirect(g, m); log(g, `${ms.map(name).join(', ')} can attack directly this turn.`); } }] }; })(),
   // Levels are kept on the monster (the engine's lv() has no hook for ongoing changes); restored when Demotion leaves.
@@ -259,7 +255,7 @@ E.addScripts({
   'Despair from the Dark': { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss: 1 }, label: 'Special Summon itself',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && ['hand', 'deck'].includes(ev.from) && ['effect', 'discard'].includes(ev.reason) && (ev.by != null && ev.by !== c.owner),
     cond: (g, c, p) => freeM(g, p) >= 0, res: function* (g, c, p) { if (c.zone === 'gy') ss(g, p, c, 'atk'); } }] },
-  'Desrook Archfiend': { effs: [archCost, archDice((g, c, m) => m === c, [3], 'Roll a die (3 negates)'),
+  'Desrook Archfiend': { cont: dieOn([3]), effs: [archCost,
     { type: 'trig', loc: 'hand', when: true, tags: { ss: 1 }, label: 'Send this card: revive Terrorking Archfiend',
       on: (g, ev, c) => ev.type === 'move' && ev.wasField && ev.destroyed && ev.to === 'gy' && named(ev.c, 'Terrorking Archfiend') && ev.prevCtrl === c.owner,
       cond: (g, c, p, x) => x.ev.c.zone === 'gy',
@@ -280,8 +276,8 @@ E.addScripts({
   'Dimensionhole': { effs: [
     { type: 'act', cond: (g, c, p) => monsOf(g, p).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish which of your monsters until your next Standby Phase?', monsOf(g, p), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return; const pos = t.pos; move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${D(t).n} was banished until ${PN(g, p)}'s next Standby Phase.`);
-        (g.f20dh || (g.f20dh = [])).push({ u: c.u, c: t, p, pos, turn: g.turnNo }); } },
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return; const pos = t.pos; const back = E.lib.banishTemp(g, t, { reason: 'effect', by: p }); log(g, `${D(t).n} was banished${back ? ` until ${PN(g, p)}'s next Standby Phase` : ''}.`);
+        if (back) (g.f20dh || (g.f20dh = [])).push({ u: c.u, c: t, p, pos, turn: g.turnNo }); } },
     { type: 'trig', loc: 'any', mand: true, label: 'Return the banished monster',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && !!g.f20dh && g.f20dh.some(e => e.u === c.u && e.p === ev.tp && g.turnNo > e.turn),
       res: function* (g, c) { const due = g.f20dh.filter(e => e.u === c.u && e.p === g.tp && g.turnNo > e.turn); g.f20dh = g.f20dh.filter(e => !due.includes(e));
@@ -313,7 +309,7 @@ E.addScripts({
       if (g.p[o].deck.length) opts.push('Send the top 2 cards of their Deck to the GY');
       const i = opts.length > 1 ? yield* choose(g, p, 'Don Zaloog: which effect?', opts) : 0; L2.data.mode = /random/.test(opts[i] || '') ? 'discard' : 'mill';
       log(g, `Don Zaloog: ${L2.data.mode === 'discard' ? 'discard 1 random card' : 'send the top 2 cards of the Deck to the GY'}.`); },
-    res: function* (g, c, p, L2) { const o = opp(p); if (L2.data.mode === 'discard') { if (g.p[o].hand.length) discardRandom(g, o, p); } else mill(g, o, 2); } }] },
+    discards: 'opp', res: function* (g, c, p, L2) { const o = opp(p); if (L2.data.mode === 'discard') { if (g.p[o].hand.length) discardRandom(g, o, p); } else mill(g, o, 2); } }] },
   // The first Normal Summon of the next turn counts, whatever its Level.
   'Dora of Fate': { effs: [
     { type: 'act', cond: (g, c, p) => g.tp !== p && oppFaceUp(g, p).length > 0,
@@ -326,10 +322,10 @@ E.addScripts({
       on: (g, ev, c) => { if (ev.type !== 'summon' || !['normal', 'tribute'].includes(ev.how) || !g.f20dora) return false;
         for (const e of g.f20dora) if (e.u === c.u && !e.used && e.p === ev.p && e.turn === g.turnNo) { e.used = true; if (lv(ev.cs[0]) === e.lv - 1) { log(g, 'Dora of Fate inflicts damage.'); damage(g, opp(e.p), e.lv * 500, { src: c, srcP: e.p }); } }
         g.f20dora = g.f20dora.filter(e => !e.used && e.turn >= g.turnNo); return false; } }] },
-  "Doriado's Blessing": { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 && canRitual(g, p, { monster: x => named(x, 'Elemental Mistress Doriado') }),
+  "Doriado's Blessing": { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => canRitual(g, p, { monster: x => named(x, 'Elemental Mistress Doriado') }),
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Elemental Mistress Doriado') }); } }] },
   'Dragged Down into the Grave': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c) && g.p[opp(p)].hand.length > 0,
-    res: function* (g, c, p) { const o = opp(p); const hp = g.p[p].hand, ho = g.p[o].hand; if (!hp.length && !ho.length) return;
+    discards: 'both', res: function* (g, c, p) { const o = opp(p); const hp = g.p[p].hand, ho = g.p[o].hand; if (!hp.length && !ho.length) return;
       log(g, `${PN(g, p)}'s hand: ${hp.map(x => D(x).n).join(', ') || 'empty'}. ${PN(g, o)}'s hand: ${ho.map(x => D(x).n).join(', ') || 'empty'}.`);
       const first = g.tp, second = opp(g.tp), chosen = [];
       for (const q of [first, second]) { const h = g.p[opp(q)].hand; if (!h.length) continue; const [x] = yield* pick(g, q, 'Choose 1 card from your opponent’s hand to discard', h, 1, 1, 'bad'); if (x) chosen.push(x); }
