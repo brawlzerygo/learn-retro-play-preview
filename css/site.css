@@ -334,3 +334,4 @@
 #stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 56px)!important;padding-bottom:0!important}#stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:0!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 69px)!important}
+#stage .pickpop.cleared .ck{background:#4a3c31}#stage .pickpop.cleared i{color:#a89c8d}#stage .pickpop.cleared b{color:#a89c8d;text-decoration:line-through;text-decoration-thickness:2px}
