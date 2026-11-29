@@ -2561,9 +2561,10 @@ function* turn(g) {
   for (const gs of g.goldSarc.filter(x => x.p === tp)) { gs.n++; if (gs.n >= 2 && gs.c.zone === 'ban') { move(g, gs.c, 'hand', { reason: 'effect' }); log(g, `${PN(g, tp)} added ${name(gs.c)} to the hand (Gold Sarcophagus).`); gs.done = true; } }
   g.goldSarc = g.goldSarc.filter(x => !x.done);
   emit(g, { type: 'phase', ph: 'standby', tp }); yield* processTriggers(g);
-  // both players may activate cards in the Standby Phase (Trap Dustshoot, MST, Call of the Haunted on the opponent's turn;
-  // a player 2026-11-29). openWindow asks only a player who has something to activate, so most turns show no prompt.
-  yield* openWindow(g, 1 - tp, { text: 'Standby Phase. Activate a card or effect?' });
+  // Both players may activate cards in the Standby Phase (Trap Dustshoot, MST, Call of the Haunted in the opponent's Standby Phase;
+  // a player 2026-11-29, Zack: "yes add it"). openWindow only asks a player who has something to activate, so most turns show
+  // no prompt. Asked in the play game (cfg.standbyWin, set with askPos in play/js/worker.js); scripted tests keep the old flow (guard PH1).
+  if (g.cfg.standbyWin) yield* openWindow(g, 1 - tp, { text: 'Standby Phase. Activate a card or effect?' });
   g.bpCount = 0; g.phase = 'main1'; g.mainStart = true; yield* mainPhase(g);
   while (g.goBattle) { g.goBattle = false; if (g.bpCount) for (const c of fieldMons(g)) { c.attacks = 0; c.declared = false; c.negAtk = 0; } g.bpCount++;
     yield* battlePhase(g); g.phase = 'main2'; g.mainStart = false; yield* mainPhase(g); }
