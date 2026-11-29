@@ -359,3 +359,19 @@
    specificity of the earlier rules, which had kept a 16px right inset and the screen's own side margin) */
 #stage.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{margin-left:0!important;margin-right:0!important;padding-left:96px!important;padding-right:96px!important;width:100%!important;box-sizing:border-box!important;text-align:center!important}
 #stage.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{font-size:27px!important}
+/* phones: the Decks screen header follows the design language (Zack, 2026-11-29: "decks screen looks off... compactness, spacing,
+   centering"): one top line with Back on the left, the deck's name centred on the screen, a small Save key on the right; then one
+   compact stats line (format, Main, Fusion/Extra, monsters·spells·traps); then the action keys. */
+#stage.m:not(.ml)[data-scr=build] .gback{width:auto!important;padding:0 10px 0 7px!important;font-size:11px!important}
+#stage.m:not(.ml) .board{position:relative;padding:calc(var(--sat) + 14px) 0 0!important;justify-content:center;align-items:center;gap:0!important}
+#stage.m:not(.ml) .board .cell.name{order:1;flex:1 1 100%!important;padding:2px 96px 0!important;min-height:36px;display:flex;align-items:center;justify-content:center}
+#stage.m:not(.ml) .board .cell.name .k{display:none!important}
+#stage.m:not(.ml) .board .name input{width:100%;text-align:center;font:700 24px/1.1 'Space Grotesk',sans-serif!important;text-transform:uppercase;letter-spacing:-.01em!important;padding:2px 0;border-radius:6px;background:transparent;border:1px solid transparent}
+#stage.m:not(.ml) .board .name input:focus{border-color:#4a3c31;background:#221b16;outline:none}
+#stage.m:not(.ml) .board .savebtn{top:calc(var(--sat) + 16px)!important;right:14px!important;height:32px!important;padding:0 12px!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.08em!important;border-radius:5px!important}
+#stage.m:not(.ml) .board .cell:not(.name){order:2;flex:none!important;display:flex;align-items:baseline;gap:5px;padding:8px 9px 6px!important}
+#stage.m:not(.ml) .board .cell:not(.name) .k{font-size:9.5px!important;margin:0}
+#stage.m:not(.ml) .board .cell:not(.name) .v{font-size:15px!important;line-height:1}
+#stage.m:not(.ml) .board .act{order:3;padding:6px 14px 10px!important;justify-content:flex-start}
+#stage.m:not(.ml) .board .act .gb{height:32px!important;font-size:11.5px!important;padding:0 10px!important;border-radius:5px}
+#stage.m:not(.ml) .board .cell:not(.name){display:flex!important;flex-direction:row!important;align-items:baseline!important;gap:5px!important;padding:6px 8px 4px!important}#stage.m:not(.ml) .board .cell:not(.name) .k{display:inline!important}
