@@ -3600,7 +3600,8 @@ E.lib.umiOn = g => allField(g).some(x => faceUp(x) && isUmi(x)) || (![0, 1].some
 const ROOM_RE = /(?:place|put|placing)[^.]*Spell Counters?[^.]*on (?:this card|it)\b/i;
 E.lib.spellRoom = (g, c) => { if (!c || !faceUp(c) || (isMon(c) && c.zone === 'm' && negd(g, c))) return false; const d = D(c), t = `${d.ps || ''} ${d.tx || ''}`;
   if (!ROOM_RE.test(t)) return false; const m = t.match(/\(max(?:imum)?\.?\s*(\d+)\)|maximum (?:of )?(\d+)/i); return !m || ctr(c, 'spell') < +(m[1] || m[2]); };
-E.lib.heldByBattle = heldByBattle; E.lib.isNormalMon = isNormalMon; E.lib.isNonTokenNormal = c => isNormalMon(c) && D(c).k !== 'token';   // "(except Tokens)" texts E.lib.protectedST = protectedST;
+E.lib.heldByBattle = heldByBattle; E.lib.isNormalMon = isNormalMon; E.lib.isNonTokenNormal = c => isNormalMon(c) && D(c).k !== 'token';   // "(except Tokens)" texts
+E.lib.protectedST = protectedST;
 // actsThisTurn(g, f): the activations this turn ({p, n: name, k: kind, card: a card activation, u, L}); a negated activation counts unless f says
 E.lib.actsThisTurn = (g, f = () => true) => (g.acts || []).filter(e => e.turn === g.turnNo && f(e));
 // the original ATK/DEF of a monster now, or as it was on the field when it left it (Gladiator Beast Gaiodiaz, Guardian Angel Joan)

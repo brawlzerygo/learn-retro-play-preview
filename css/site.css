@@ -230,3 +230,6 @@
 #stage.m #mainMenu .mi::before,#stage.m .a2hs::before{transform:none!important}
 /* seven settings fit above the description box on web (Undo and Link my duels added, 2026-11-29) */
 #stage:not(.m) #setList .vrow{height:80px}
+
+/* the card menu fits whole attack labels in the website type ("Attack Goblin Attack Force") */
+#stage:not(.m) .amenu,#stage:not(.m) .amenu.respond{width:max-content!important;min-width:360px;max-width:680px}   /* every menu grows to its longest label (attack targets, effects) */
