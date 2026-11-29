@@ -254,3 +254,43 @@
 #stage.m .a2hs span{font:700 15px/1.2 'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:#f3ead9}
 #stage.m .a2hs small{font:400 11px/1.3 'Space Mono',monospace!important;letter-spacing:.04em!important;text-transform:none!important;color:#a89c8d;margin-top:2px}
 #stage.m .a2hs svg{width:30px;height:30px;padding:5px}
+
+/* ===== Phone home, option A (Zack, 2026-11-29: "i love A"; mock-ups in mockups/mobile-home/) =====
+   Logo, a Duel hero on today's monster art with Play now, a Continue row (your last setup, one tap), a 2x2 grid with icons,
+   the Add to home screen row, and the work-in-progress note as a slim strip in the space above the bottom bar. No cards. */
+#stage:not(.m) .mhero,#stage:not(.m) .mcont,#stage:not(.m) .mic,#stage:not(.m) .wip .wabbr{display:none!important}
+#stage.m .wip .wfull{display:none}
+#stage.m #s-title .heroes,#stage.m #s-title #mainMenu .mi[data-go=mode]{display:none!important}
+#stage.m #s-title .mhero{order:2;position:relative;flex:none;height:clamp(220px,36vh,310px);margin:12px 0 0;border-radius:12px;overflow:hidden;border:1px solid #4a3c31;background:#221b16}
+#stage.m #s-title .mhero .art{position:absolute;inset:0;background:center 28%/cover}
+#stage.m #s-title .mhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,18,15,.05) 30%,rgba(23,18,15,.95) 88%)}
+#stage.m #s-title .mhero .in{position:absolute;left:14px;right:14px;bottom:14px;z-index:2}
+#stage.m #s-title .mhero .t{font:700 32px/1 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#f3ead9}
+#stage.m #s-title .mhero .s{font:400 13px 'Space Grotesk',sans-serif;color:#d6cbbb;margin:5px 0 12px}
+#stage.m #s-title .mplay{display:block;width:100%;height:56px;border:0;border-radius:8px;background:#e8561c;color:#fff;box-shadow:0 6px 0 #7c2a08;font:700 18px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#stage.m #s-title .mplay:active{transform:translateY(3px);box-shadow:0 3px 0 #7c2a08}
+#stage.m #s-title .mcont{order:2;display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:9px 10px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;color:#f3ead9;text-align:left;cursor:pointer}
+#stage.m #s-title .mcont[hidden]{display:none}
+#stage.m #s-title .mcont .th{width:42px;height:42px;flex:none;border-radius:6px;background:center 28%/cover #17120f}
+#stage.m #s-title .mcont .tx{flex:1;min-width:0}
+#stage.m #s-title .mcont b{display:block;font:700 14px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.m #s-title .mcont i{display:block;font:400 10.5px 'Space Mono',monospace;font-style:normal;color:#a89c8d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.m #s-title .mcont .rm{flex:none;font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:7px 9px;border-radius:5px;background:#e8561c;color:#fff}
+#stage.m #s-title #mainMenu{order:3;margin-top:14px;gap:12px!important}
+#stage.m #mainMenu .mi{justify-content:flex-start!important;padding:0 14px!important;height:60px!important;gap:10px!important;font-size:15px!important}
+#stage.m #mainMenu .mic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage.m #s-title .a2hs{order:3;height:auto!important;min-height:56px;margin-top:14px!important;padding:10px 12px!important;border:1px dashed rgba(255,91,31,.6)!important;border-radius:8px!important;background:rgba(255,91,31,.06)!important}
+#stage.m #s-title .a2hs::before{display:none!important}
+#stage.m #s-title .a2hs svg{border-radius:6px!important;background:#e8561c!important;stroke:#fff!important}
+#stage.m #s-title .a2hs span{flex:1;text-align:left}
+/* the work-in-progress note: one slim line in the space above the bottom bar; closing it leaves the space empty */
+#stage.m .wip{flex-direction:row!important;align-items:center!important;text-align:left!important;gap:8px!important;left:16px;right:16px;bottom:calc(var(--sab) + 70px);padding:7px 38px 7px 8px!important;border-radius:6px!important;background:#221b16!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+#stage.m .wip b{flex:none;font-size:9.5px!important;padding:3px 7px!important}
+#stage.m .wip span{font-size:12px!important;line-height:1.3!important}
+#stage.m .wip .wlong{display:none!important}#stage.m .wip .wshort{display:inline!important}
+#stage.m .wipx{top:50%!important;transform:translateY(-50%);width:24px!important;height:24px!important}
+#stage.m #s-title{padding-bottom:calc(var(--sab) + 124px)!important}
+#stage.m #s-title .ttl-logo{--w:22px!important;margin-top:4px}
+#stage.m #s-title .ttl-sub{display:none!important}
+#stage.m #s-title .mhero{height:clamp(200px,31vh,300px)!important;margin-top:10px!important}
+#stage.m #s-title .mcont,#stage.m #s-title .mhero,#stage.m #s-title .a2hs{position:relative;z-index:2}
