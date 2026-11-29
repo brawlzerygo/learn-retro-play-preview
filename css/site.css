@@ -53,12 +53,12 @@
 #stage .vrow .blocks i{transform:none!important;border-radius:2px}
 #stage .vdesc{border-left:0!important;border-radius:6px;background:#221b16!important;box-shadow:inset 0 0 0 1px #45372d}
 /* phone home: the menu as tape keys */
-#stage.m #mainMenu .mi{font-family:'Space Mono',monospace!important;font-weight:400!important;font-size:18px!important;letter-spacing:.06em!important;color:#f3ead9!important}
+#stage.m #mainMenu .mi{font-family:'Space Mono',monospace!important;font-weight:700!important;font-size:18px!important;letter-spacing:.06em!important;color:#f3ead9!important}
 #stage.m #mainMenu .mi::before{transform:none!important;border-radius:6px!important;background:#221b16!important;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807!important}
 #stage.m #mainMenu .mi[data-go=mode]{font-size:24px!important;color:#fff!important}
 #stage.m #mainMenu .mi[data-go=mode]::before{background:#e8561c!important;border-color:#e8561c;box-shadow:0 5px 0 #7c2a08!important}
 #stage.m #mainMenu .mi.lock{color:rgba(243,234,217,.45)!important}
-#stage.m #mainMenu .mi .soon{font-family:'Space Mono',monospace!important;font-size:10px!important}
+#stage.m #mainMenu .mi .soon{position:absolute;top:5px;right:7px;font-family:'Space Mono',monospace!important;font-weight:700;font-size:7.5px!important;letter-spacing:.08em!important;line-height:1;padding:2px 4px;border-radius:3px;background:rgba(245,158,11,.16);color:#f59e0b!important;white-space:nowrap}   /* a small corner badge, so the label stays centred (Zack, 2026-11-29) */
 #stage.m .heroes .card,#stage.m .mhero .card{box-shadow:0 0 0 3px #f3ead9,0 20px 40px rgba(0,0,0,.8)!important}
 /* deck builder top bar (Zack, 2026-11-29: "this nav bar needs to be entirely clean and comfortable"): one calm row, small
    labels on one line, modest numbers, and Save as a key the size of the others, in orange */
@@ -243,3 +243,14 @@
 #stage .cf-seal{font-size:0}   /* the holo ring stays; the new logo sits inside it */
 #stage .cf-seal::after{content:"";position:absolute;inset:4px;border-radius:50%;background:url(../assets/icon-d3-180.png) center/cover;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 #stage .cfb .cf-logo .cf-mark{content:url(../assets/icon-d3-180.png);border-radius:22%}   /* on the orange band, the mark on its dark tile */
+/* the work-in-progress note on phones (Zack, 2026-11-29: "work in progress text centered on the top, and wording underneath it") */
+#stage.m .wip{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 40px 12px;border-radius:8px;background:#17120f;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807}
+#stage.m .wip b{margin:0;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;padding:3px 10px;border-radius:4px;background:#e8561c;color:#fff}
+#stage.m .wip span{font:400 13.5px/1.4 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage.m .wip .wlong{display:inline}#stage.m .wip .wshort{display:none}
+#stage.m .wip a{color:#ff7a45}
+#stage.m .wipx{position:absolute;top:7px;right:7px;width:28px;height:28px;background:rgba(243,234,217,.08)}
+/* "Add to home screen" on phones: plain sentence case at a comfortable size (Zack, 2026-11-29: "looks really big and not comfortable") */
+#stage.m .a2hs span{font:700 15px/1.2 'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:#f3ead9}
+#stage.m .a2hs small{font:400 11px/1.3 'Space Mono',monospace!important;letter-spacing:.04em!important;text-transform:none!important;color:#a89c8d;margin-top:2px}
+#stage.m .a2hs svg{width:30px;height:30px;padding:5px}

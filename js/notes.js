@@ -2,6 +2,9 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 182, date: 'Nov 29, 2026', items: [
+    'Phones: a cleaner home screen menu, a tidier work in progress note, and the new app icon when you add Learn Retro Play to your home screen.',
+  ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
     'Duels where you use Undo no longer count toward your stats.',
