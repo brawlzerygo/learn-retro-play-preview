@@ -3,7 +3,7 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
   { v: 181, date: 'Nov 29, 2026', items: [
-    'Booster boxes and packs in the new Learn Retro look.',
+    'The new Learn Retro logo on booster boxes and packs.',
     'Duels where you use Undo no longer count toward your stats.',
   ] },
   { v: 180, date: 'Nov 29, 2026', items: [
