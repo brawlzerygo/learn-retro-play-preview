@@ -228,3 +228,5 @@
 #stage .bpuse.inuse:hover{transform:none!important}
 #stage.m :is(.mbtabs button,.a2hs svg){transform:none!important}
 #stage.m #mainMenu .mi::before,#stage.m .a2hs::before{transform:none!important}
+/* seven settings fit above the description box on web (Undo and Link my duels added, 2026-11-29) */
+#stage:not(.m) #setList .vrow{height:80px}
