@@ -342,3 +342,12 @@
 /* phones: headings on the screens below Back start clear of it, with the same gap as the deck screen (Draft, Sealed, Random, ...) */
 #stage.m:not(.ml):has(#gBack.on) .screen.on:not(#s-deck) > .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage,#stage.m .screen{background-color:#100c0a!important}   /* the page below the first screen matches the menus background, so no line where it ends */
+
+/* phones: screen titles share the top line with Back, to keep dead space down (Zack, 2026-11-29: "put the mode header on the same line as the back button. its all dead space up there") */
+#stage.m:not(.ml):has(#gBack.on) .screen.on:not(#s-deck) > .htitle{padding:calc(var(--sat) + 19px) 16px 10px 98px!important;font-size:24px!important;line-height:1.05!important;min-height:calc(var(--sat) + 56px);position:relative;z-index:41}
+#stage.m:not(.ml) .gbackbar{display:none!important}   /* titles share the Back line, so no dark band over them */
+/* phones: a smaller Back key to sit with the titles beside it (Zack, 2026-11-29: "back button seems too big in comparison now") */
+#stage.m:not(.ml) .gback{height:32px!important;padding:0 10px 0 7px!important;gap:4px!important;font-size:11px!important;border-radius:5px!important;top:calc(var(--sat) + 16px)!important}
+#stage.m:not(.ml) .gback svg{width:13px;height:13px}
+#stage.m:not(.ml) .gback::after{inset:-6px}
+#stage.m:not(.ml) #s-deck .htitle{padding-left:98px!important;font-size:24px!important;padding-top:calc(var(--sat) + 17px)!important;min-height:calc(var(--sat) + 62px)!important}
