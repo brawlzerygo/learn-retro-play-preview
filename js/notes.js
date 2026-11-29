@@ -7,6 +7,7 @@ export const NOTES = [
     'Phones: the new app icon when you add Learn Retro Play to your home screen, and a slimmer work in progress note.',
     'Picking a deck now shows a check with the deck and whose it is, and tapping a picked deck again unselects it.',
     'On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
+    'You can now activate cards in the Draw Phase, like Trap Dustshoot.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
