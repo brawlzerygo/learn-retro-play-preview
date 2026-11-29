@@ -322,3 +322,9 @@
 #stage.m:not(.ml) .gback svg{width:16px;height:16px}
 #stage.m:not(.ml) .gback::after{content:"";position:absolute;inset:-4px}
 #stage.m:not(.ml) #s-deck .htitle{padding-left:62px!important}
+/* phones: Back says "Back" again, as a short key (Zack, 2026-11-29: "it should be longer and say 'back'") */
+#stage.m:not(.ml) .gback{width:auto!important;height:36px!important;padding:0 12px 0 9px!important;gap:6px!important;font:700 12.5px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase}
+#stage.m:not(.ml) .gback svg{width:15px;height:15px}
+/* the deck screen: the heading starts after the Back key, and the Your deck / Opponent tabs sit clear below it */
+#stage.m:not(.ml) #s-deck .htitle{padding-left:112px!important;padding-top:calc(var(--sat) + 9px)!important;font-size:26px!important;min-height:calc(var(--sat) + 52px)}
+#stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:8px!important}
