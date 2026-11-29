@@ -2,6 +2,10 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 177, date: 'Nov 29, 2026', items: [
+    'New: Report a problem, in the duel menu and on the results screen.',
+    'Card combinations fixed, like Skill Drain, Summon Limit, banishing cards and battle locks.',
+  ] },
   { v: 176, date: 'Nov 29, 2026', items: [
     'Card and rules fixes for hundreds more cards, including attack responses, Toons, Rituals and Tributes.',
     'Hidden information stays hidden when cards look at your hand or Deck.',
