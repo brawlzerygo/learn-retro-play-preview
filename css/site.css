@@ -94,3 +94,43 @@
 #stage.m .roster .lbl{font-size:22px!important}
 #stage.m .roster .dropme b{font-size:22px!important}
 #stage.m .bstat{font-size:13px!important}
+/* table picker ("Choose your table") in the site look (Zack, 2026-11-29) */
+#stage .bpick{background:radial-gradient(900px 560px at 85% 8%,rgba(226,96,42,.20),transparent 70%),radial-gradient(800px 520px at 5% 85%,rgba(160,120,80,.13),transparent 70%),#17120f}
+#stage .bpick::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:2;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+#stage .bptitle{font:700 64px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f3ead9}
+#stage .bptitle small{font:400 20px 'Space Grotesk',sans-serif!important;color:#bcb0a0;margin-top:10px}
+#stage .bpimg{outline:1px solid #45372d;border-radius:6px;overflow:hidden}
+#stage .bptag{border-radius:4px;font:400 14px 'Space Mono',monospace!important;letter-spacing:.1em!important;color:#f3ead9;background:rgba(23,18,15,.85);border:1px solid #4a3c31}
+#stage .bpnm{font:700 54px/1 'Space Grotesk',sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important;color:#f3ead9}
+#stage .bpds{font-family:'Space Grotesk',sans-serif!important;color:#e6dccd}
+#stage .bpuse{transform:none!important;height:56px;padding:0 30px;border-radius:6px;border:1px solid #e8561c;background:#e8561c;color:#fff;box-shadow:0 5px 0 #7c2a08;
+  font:400 18px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase}
+#stage .bpuse span{transform:none!important}
+#stage .bpuse:hover{filter:none;background:#f0642a;transform:none!important}
+#stage .bpuse:active{transform:translateY(3px)!important;box-shadow:0 2px 0 #7c2a08}
+#stage .bpuse.inuse{background:#f3ead9;border-color:#f3ead9;color:#17120f;box-shadow:0 2px 0 #0b0807;transform:translateY(3px)!important}
+#stage .bplbl{font:400 15px 'Space Mono',monospace!important;letter-spacing:.1em!important;color:#f59e0b}
+#stage .bpt{outline:1px solid #45372d;border-radius:5px;overflow:hidden}
+#stage .bpt.on{outline:3px solid #ff5b1f;box-shadow:none}
+#stage .bpt b{font:700 18px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9}
+#stage .bpt .ck{background:#ff5b1f}
+#stage .bpt .ck svg{stroke:#fff}
+#stage .bpkeys{background:#17120f;border-top:0;box-shadow:inset 0 3px 0 #2e251f;font:400 14px 'Space Mono',monospace!important;letter-spacing:.06em!important;color:#bcb0a0}
+#stage .bpkeys kbd{border-radius:4px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 2px 0 #0b0807;font:400 13px 'Space Mono',monospace!important;color:#f3ead9}
+#stage.m .bptitle{font-size:32px!important}
+#stage.m .bptitle small{font-size:14px!important}
+#stage.m .bpnm{font-size:30px!important}
+#stage.m .bpt b{font-size:13px!important}
+#stage.m .bpuse{height:52px;justify-content:center;font-size:16px!important}
+#stage.m .bplbl{font-size:12px!important}
+/* Settings: the Table row's Change button and preview, as keys */
+#stage .bchg{transform:none!important;border-radius:6px;background:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08;font:400 15px 'Space Mono',monospace!important;letter-spacing:.08em!important;text-transform:uppercase}
+#stage .bchg *{transform:none!important}
+#stage .vrow:hover .bchg,#stage .vrow.on .bchg{box-shadow:0 4px 0 #7c2a08,0 0 0 2px #17120f}
+#stage.m .bchg{font-size:13px!important}
+#stage .vrow .bthumb{outline:1px solid #4a3c31;border-radius:5px}
+#stage .vrow .bthumb:hover{outline-color:#ff5b1f;transform:scale(1.04)!important}
+#stage .vrow .bthumb b{font:400 12px 'Space Mono',monospace!important;letter-spacing:.06em!important}
+/* What's new */
+#stage .rnhead b{font:700 24px 'Space Grotesk',sans-serif!important;letter-spacing:-.01em!important;color:#ff7a3d}
+#stage .rnhead i{font-family:'Space Mono',monospace;border-radius:4px}
