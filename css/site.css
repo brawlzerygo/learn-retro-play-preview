@@ -376,3 +376,13 @@
 #stage.m:not(.ml) .board .act .gb{height:32px!important;font-size:11.5px!important;padding:0 10px!important;border-radius:5px}
 #stage.m:not(.ml) .board .cell:not(.name){display:flex!important;flex-direction:row!important;align-items:baseline!important;gap:5px!important;padding:6px 8px 4px!important}#stage.m:not(.ml) .board .cell:not(.name) .k{display:inline!important}
 #stage.m .mbtabs button{letter-spacing:.04em!important;white-space:nowrap}#stage.m .mbtabs button #mbN{margin-left:2px}
+#stage.m:not(.ml):has(#gBack.on) .screen.on:not(#x):not(#s-deck) > .htitle{padding-bottom:18px!important}   /* a little more room between the Back line and the first tile (Zack, 2026-11-29) */
+/* the installed app (no browser bar; the page runs under the status bar): the stripes sit just below the status bar like they sit
+   under Safari's bar, and the space under the Back line matches Safari (Zack, 2026-11-29: "its not the same on pwa") */
+#stage.pwa::before{top:var(--sat,0px)!important}
+#stage.pwa.m:not(.ml):has(#gBack.on) .screen.on:not(#x):not(#s-deck) > .htitle{padding-bottom:26px!important}
+#stage.pwa.m #s-title{padding-top:calc(var(--sat) + 24px)!important}   /* the logo clears the stripes under the status bar */
+#stage.pwa.m:not(.ml) .gback{top:calc(var(--sat) + 26px)!important}
+#stage.pwa.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{padding-top:calc(var(--sat) + 28px)!important}
+#stage.pwa.m:not(.ml) .board{padding-top:calc(var(--sat) + 24px)!important}
+#stage.pwa.m:not(.ml) .board .savebtn{top:calc(var(--sat) + 26px)!important}
