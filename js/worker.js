@@ -5,7 +5,7 @@
       {type:'start', format, you, cpu, level, seed, first}       -> updates until it is your decision
       {type:'act', keys, pz}                                     -> updates
       {type:'hint'}                                              -> {type:'hint', key, label}
-      {type:'report'}                                            -> {type:'report', data} (what the bug report sends: enough to replay)
+      {type:'report', for}                                       -> {type:'report', for, data} (enough to replay: the bug report, or for:'save' a finished duel)
  out: {type:'update', events:[...], view, prompt|null, over|null, log:[lines]}
 */
 self.window = self;
@@ -18,6 +18,7 @@ importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tok
 const E = self.EdisonEngine, AI = self.EdisonAI;
 
 let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
+let rp = null; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
 const CARDS = f => self.FORMATS[f].cards;
 
 function readiness(f) {
@@ -102,12 +103,17 @@ function post() {
   const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
-  self.postMessage({ type: 'update', events: buf, view: view(), prompt: over ? null : promptFor0(), over, log: newLog() });
+  self.postMessage({ type: 'update', events: buf, view: view(), prompt: over || rp ? null : promptFor0(), over, log: newLog() });
   buf = [];
+  if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
+    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm),
+      next: rp.i < rp.h.length && pr ? { p: pr.p, text: pr.text || pr.type, pick: rp.h[rp.i].map(k => { const o = pr.opts.find(x => x.key === k) || { label: k }; const c = o.u != null ? g.p.flatMap(P => [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.extra, ...P.ban]).find(x => x && x.u === o.u) : null; return o.label + (c && !o.label.includes(E.name(c)) ? ' ' + E.name(c) : ''); }).join(', ') } : null, over: !!over });
+    return; }
   if (over) finishReview(); else if (g.prompt && g.prompt.p === 0) reviewSoon();
 }
 // the computer answers its own prompts, one update per answer so the game can animate each
 function runComputer() {
+  if (rp) return;
   let guard = 0;
   while (g.prompt && g.prompt.p === 1 && g.winner == null && guard++ < 400) {
     let k;
@@ -202,12 +208,17 @@ self.onmessage = ({ data: m }) => {
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0;
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null };
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
+    } else if (m.type === 'step') {
+      if (!rp || !g) return;
+      for (let n = 0; n < (m.n || 1) && rp.i < rp.h.length && g.prompt; n++) { try { E.act(g, rp.h[rp.i], rp.pz[rp.i] || undefined); } catch (e) { self.postMessage({ type: 'error', message: 'replay stopped at move ' + rp.i + ': ' + e.message }); rp.i = rp.h.length; break; } rp.i++; if (!m.quiet) post(); }
+      if (m.quiet) post();
     } else if (m.type === 'act') {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // remember your choice for the review (free actions and responses with more than one option)
@@ -223,7 +234,7 @@ self.onmessage = ({ data: m }) => {
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;
-      self.postMessage({ type: 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
+      self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
     } else if (m.type === 'giveup') {
       if (g && g.winner == null) { g.winner = 1; g.why = 'You gave up.'; finishReview(); }
     }
