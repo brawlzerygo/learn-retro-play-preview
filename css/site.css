@@ -167,3 +167,8 @@
 #stage.m .draft .rndrow .fmt h3,#stage.m .draft .tscroll .rndrow .fmt h3{font-size:17px!important}
 #stage.m .fmt p{margin-top:8px!important}
 #stage.m .fmt .tg{font-size:10px!important;padding:4px 7px!important}
+/* bigger monsters (Zack, 2026-11-29: "make them bigger so they take up most of the screen like they are on the hub") */
+#stage:not(.m) .rwm{width:1060px;top:10px;opacity:.24}
+#stage:not(.m) .rwm0{left:14%}#stage:not(.m) .rwm1{left:50%}#stage:not(.m) .rwm2{left:86%}
+#stage.m .rwm{width:150%;left:50%;opacity:.24}
+#stage.m .rwm0{top:0}#stage.m .rwm1{top:auto;bottom:-10%}
