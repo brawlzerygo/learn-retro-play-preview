@@ -157,7 +157,7 @@ E.addScripts({
   // (ruling 2: a Set one is 2800/2000 until flipped; ruling 5: Megamorph reads 1400). Its own effect: once negated it is 2800/2000 for good
   // (ruling 4: ownBaseAtk, dropped by the engine). Turned face-down, it gets them back (ruling 3: the flags reset). 2026-11-28 audit, goat-08.
   'Fusilier Dragon, the Dual-Mode Beast': {
-    self: { tributes: () => [0] },   // halved original ATK and DEF (flags.baseAtk / baseDef: Gaiodiaz reads 1000)
+    self: { tributes: () => [0], onNegated: (g, c) => { c.flags.fusHalf = false; } },   // halved original ATK and DEF (flags.baseAtk / baseDef: Gaiodiaz reads 1000); lost for good once negated
     effs: [{ type: 'trig', faceDownOk: true, res: noop, on: (g, ev, c) => {
       if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'normal') || (ev.type === 'set' && ev.c === c)) && !(c.tributes || []).length) c.flags.fusHalf = true;
       if (c.flags.fusHalf && !c.flags.ownBaseAtk && c.zone === 'm' && faceUp(c) && !negd(g, c)) { c.flags.baseAtk = 1400; c.flags.baseDef = 1000; c.flags.ownBaseAtk = true; }
@@ -370,7 +370,7 @@ E.addScripts({
     res: function* (g, c, p) { const n = 1 + g.p[p].gy.filter(x => named(x, 'Good Goblin Housekeeping')).length; draw(g, p, n);
       const h = g.p[p].hand; if (!h.length) return; const [x] = yield* pick(g, p, 'Return which card to the bottom of your Deck?', h, 1, 1, 'cost'); if (x) { toBottom(g, x); log(g, `${PN(g, p)} put a card on the bottom of the Deck.`); } } }] },
   // The negation lasts the turn (kept on the game; the GY copy carries it). PARTIAL: it ends early if this card leaves the GY.
-  "Gorgon's Eye": { cont: { loc: 'gy', lasting: true, negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') },
+  "Gorgon's Eye": { cont: { loc: 'gy', lasting: true, negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') && !(g.negL && g.negL.c === c && g.negL.actPos === 'atk') },   // activated in Attack Position: still applies
     effs: [{ type: 'act', res: function* (g) { g.gorgonEye = g.turnNo; g.seq++; log(g, 'Effects of Defense Position monsters are negated this turn.'); } }] },
   // PARTIAL (classic-5.js): the Spell is Set in your Spell/Trap Zone to use this turn like a card in your hand (a Quick-Play
   // can't be activated the turn it is Set); still Set at the End Phase, it goes back to its owner's GY. Using it costs 2000

@@ -82,7 +82,7 @@ const lockInstall = { type: 'trig', loc: 'any', res: noop,
   on: g => { if (!g.f09lock) { g.f09lock = true; addRule(g, (g2, a) => { if (!a.c || !['ns', 'set', 'ss', 'flip'].includes(a.type)) return false; const f = LOCKS[D(a.c).n]; return !!f && f(g2, a); }); } return false; } };
 
 /* ----- Horus ----- */
-const horusKill = { type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c) c.flags.horusKill = g.turnNo; return false; }, res: noop };
+const horusKill = { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c) c.flags.horusKill = g.turnNo; return false; }, res: noop };
 const horusUp = next => ({ type: 'trig', tags: { ss: 1 }, label: `Send it: summon ${next}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.horusKill === g.turnNo,
   // Goat LV4: it may be sent with no LV6 in hand or Deck; then the opponent checks the Deck (ruling 3; pool wave 2, goat-m08)
@@ -302,7 +302,7 @@ E.addScripts({
   'Hero Flash!!': (() => {
     const HERO = ['H - Heated Heart', 'E - Emergency Call', 'R - Righteous Justice', 'O - Oversoul'];
     return { cont: { loc: 'gy', lasting: true, grant: (g, src, m, flag) => flag === 'directAttack' && m.flags.f09flash === g.turnNo && faceUp(m) },
-      effs: [{ type: 'act', cond: (g, c, p) => HERO.every(n => g.p[p].gy.some(x => named(x, n))),
+      effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => HERO.every(n => g.p[p].gy.some(x => named(x, n))),
         cost: function* (g, c, p) { const xs = HERO.map(n => g.p[p].gy.find(x => named(x, n))); for (const x of xs) move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished H, E, R and O.`); },
         res: function* (g, c, p) { yield* ssFrom(g, p, x => isEH(x) && E.lib.isNormalMon(x), 'Special Summon an Elemental HERO Normal Monster', ['deck']);
           for (const m of monsOf(g, p)) if (faceUp(m) && isEH(m) && E.lib.isNormalMon(m)) m.flags.f09flash = g.turnNo; g.seq++; log(g, 'Elemental HERO Normal Monsters can attack directly this turn.'); } }] }; })(),

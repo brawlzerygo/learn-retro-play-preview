@@ -475,7 +475,7 @@ E.addScripts({
   // Fusion Summon by banishing materials from the field, hand, Deck or GY; that monster is destroyed in the End Phase.
   // You can't attack this turn either way.
   'Chain Material': { effs: [
-    { type: 'act', cond: (g, c, p) => g.tp === p && g.phase === 'main1',
+    { type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => g.tp === p && g.phase === 'main1',
       res: function* (g, c, p) {
         addRule(g, (g2, a) => a.type === 'attack' && a.c.ctrl === p, { end: g.turnNo }); g.chainMaterial = { p, turn: g.turnNo };
         log(g, `${PN(g, p)} can't attack this turn and may banish Fusion Materials from the field, hand, Deck or GY.`);

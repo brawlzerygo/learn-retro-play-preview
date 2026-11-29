@@ -166,7 +166,7 @@ E.addScripts({
     cond: (g, c, p) => lordUp(g) && freeM(g, p) >= 0 && g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && canSS(g, p, x)),
     res: function* (g, c, p) { if (!lordUp(g)) return; const cs = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon' && D(x).k !== 'ritual' && canSS(g, p, x)); if (!cs.length || freeM(g, p) < 0) return;
       const xs = yield* pick(g, p, 'Special Summon up to 2 Dragons from your hand', cs, 1, Math.min(2, nFreeM(g, p)), 'good'); for (const x of xs) ss(g, p, x, 'atk'); } }] },
-  'The Flute of Summoning Kuriboh': { effs: [{ type: 'act',
+  'The Flute of Summoning Kuriboh': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 },
     cond: (g, c, p) => g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Kuriboh') || named(x, 'Winged Kuriboh')),
     res: function* (g, c, p) {
       const cs = g.p[p].deck.filter(x => named(x, 'Kuriboh') || named(x, 'Winged Kuriboh')); if (!cs.length) return;

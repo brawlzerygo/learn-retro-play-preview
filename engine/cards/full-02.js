@@ -143,7 +143,7 @@ E.addScripts({
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Send 1 monster from your hand to the GY', g.p[p].hand.filter(x => isMon(x) && oppFaceUp(g, p).some(t => atk(g, t) <= baseAtk(x))), 1, 1, 'cost'); L2.data.a = baseAtk(x); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} sent ${name(x)} to the GY.`); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Destroy which monster with ${L2.data.a} or less ATK?`, oppFaceUp(g, p).filter(t => atk(g, t) <= L2.data.a), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { destroy(g, live(L2).filter(faceUp), { by: p, src: c }); } },
-    { type: 'trig', on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && onField(c)) c.flags.lvKill = g.turnNo; return false; }, res: function* () {} },
+    { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'move' && ev.battle && ev.destroyed && ev.killer === c && onField(c)) c.flags.lvKill = g.turnNo; return false; }, res: function* () {} },
     { type: 'trig', tags: { ss: 1 }, label: 'Level up to LV7',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.lvKill === g.turnNo,
       cond: (g, c, p) => [...g.p[p].hand, ...g.p[p].deck].some(x => named(x, 'Armed Dragon LV7')),
@@ -351,7 +351,7 @@ E.addScripts({
   'Beast Fangs': { cont: eqBonus(300, 300), effs: [equipAct(m => race(m) === 'Beast', 'Equip Beast Fangs to which Beast?')] },
   // PARTIAL: Setting it with 3 Tributes isn't blocked (the Tribute count is chosen after Set is picked).
   // its ORIGINAL ATK becomes 1900 (Shrink halves 1900; pool wave 2, edison-m03), not while negated
-  'Beast King Barbaros': { self: { tributes: (g, c, p, set) => set ? [0] : [0, 3], origAtk: c => c.flags.barb1900 && !(c.g && E.lib.negd(c.g, c)) ? 1900 : null },
+  'Beast King Barbaros': { self: { onNegated: (g, c) => { c.flags.barb1900 = false; }, tributes: (g, c, p, set) => set ? [0] : [0, 3], origAtk: c => c.flags.barb1900 && !(c.g && E.lib.negd(c.g, c)) ? 1900 : null },
     effs: [{ type: 'trig', on: (g, ev, c) => { if (((ev.type === 'summon' && ev.cs.includes(c) && ev.how === 'normal') || (ev.type === 'set' && ev.c === c)) && !(c.tributes && c.tributes.length)) c.flags.barb1900 = true; return false; }, faceDownOk: true, res: function* () {} },
       { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy all their cards', on: (g, ev, c) => evSummoned(ev, c, ['tribute']) && !!ev.tribs && ev.tribs.length === 3,
         res: function* (g, c, p) { destroy(g, fieldOf(g, opp(p)), { by: p, src: c }); } }] },

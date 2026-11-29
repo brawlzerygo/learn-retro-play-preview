@@ -101,7 +101,7 @@ const swordDS = (more) => ({ type: 'trig', mand: true, tags: { destroy: 1 }, lab
 // The Set monster is destroyed before it is flipped, so the flip-triggered hand-off of Adhesive Explosive / Blast Sphere never starts
 // against it (Adhesive site ruling 1: it activates once flipped; Blast Sphere the same way; pool wave 2, edison-m01, m04)
 const swordStops = { forbid: (g, src, a) => a.type === 'activate' && !!a.c && !!g.battle && g.battle.a === src && g.battle.t === a.c && a.c.pos === 'set' && ['Adhesive Explosive', 'Blast Sphere'].includes(D(a.c).n) };
-const swordKill = { type: 'trig',on: (g, ev, c) => { if (battleKill(ev, c)) c.flags.msKill = g.turnNo; return false; }, res: noop };
+const swordKill = { type: 'trig', rule: true, on: (g, ev, c) => { if (battleKill(ev, c)) c.flags.msKill = g.turnNo; return false; }, res: noop };
 const swordUp = to => ({ type: 'trig', tags: { ss: 1 }, label: `Send it: summon ${to}`,
   on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && c.flags.msKill === g.turnNo,
   cond: (g, c, p) => handDeck(g, p, to).length > 0,
@@ -300,7 +300,7 @@ E.addScripts({
     res: function* (g, c, p) { gain(g, p, 500); } }] },
 
   'Mysterious Triangle': { effs: [
-    { type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(x => ctr(x, 'A') > 0),
+    { type: 'act', tags: { ss: 1, ssOpt: 1, destroy: 1 }, cond: g => fieldMons(g).some(x => ctr(x, 'A') > 0),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster with an A-Counter?', fieldMons(g).filter(x => ctr(x, 'A') > 0), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || ctr(t, 'A') < 1 || !destroy(g, [t], { by: p, src: c }).length) return;
         const cs = g.p[p].deck.filter(x => isMon(x) && /^Alien/.test(D(x).n) && lv(x) === 4); if (!cs.length || freeM(g, p) < 0) return;

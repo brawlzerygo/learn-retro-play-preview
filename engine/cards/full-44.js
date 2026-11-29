@@ -328,7 +328,7 @@ E.addScripts({
     { type: 'quick', opt: true, label: 'Double its ATK',
       cond: (g, c, p) => g.phase === 'battle' && g.tp === p && !g.inDS && c.summonType === 'normal' && c.turnIn === g.turnNo,
       res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { set: 2 * baseAtk(c), which: 'atk', end: true, f44sw: true, own: true }); log(g, `${name(c)}'s ATK became ${2 * baseAtk(c)}.`); } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd' && c.mods.some(m => m.f44sw)) { c.mods = c.mods.filter(m => !m.f44sw); g.seq++; } return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd' && c.mods.some(m => m.f44sw)) { c.mods = c.mods.filter(m => !m.f44sw); g.seq++; } return false; } }] },
   // also LIGHT while face-up on the field (self.alsoAttr)
   'Sphere of Chaos': { self: { ...oncePerTurnBattle, alsoAttr: 'LIGHT' },
     effs: [{ type: 'trig', when: true, label: 'Add a Level 3 monster', on: (g, ev, c) => evSummoned(ev, c, ['tribute']),

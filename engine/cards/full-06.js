@@ -140,7 +140,7 @@ E.addScripts({
 
   /* ----- De- cards ----- */
   // Port of classic-4.js: the Fusion Materials are found from the summon (matHook) or Polymerization's note.
-  'De-Fusion': { effs: [{ type: 'act', cond: (g, c, p) => fieldMons(g).some(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m) && L.canTarget(g, m, { c, p, eff: { type: 'act' }, cardAct: true })),   // a target it can target (King Dragun: pass2 goat-05)   // G.B. Hunter ruling 1
+  'De-Fusion': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => fieldMons(g).some(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m) && L.canTarget(g, m, { c, p, eff: { type: 'act' }, cardAct: true })),   // a target it can target (King Dragun: pass2 goat-05)   // G.B. Hunter ruling 1
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Fusion Monster to the Extra Deck?', fieldMons(g).filter(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) yield* returnAndRevive(g, p, t, 'Fusion'); } }, matHook] },
   // Port of classic-4.js.

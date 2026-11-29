@@ -311,10 +311,10 @@ E.addScripts({
   'Forbidden Chalice': { effs: [{ type: 'act', ds: true, cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster gains 400 ATK and loses its effects?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; addMod(g, t, { atk: 400, end: true });
-      if (t.flags.f38chalT == null) t.flags.f38chalPrev = !!t.flags.negated; t.flags.negated = true; t.flags.f38chalT = g.turnNo; g.seq++;
+      if (t.flags.f38chalT == null) t.flags.f38chalPrev = !!t.flags.negated; t.flags.negated = true; t.flags.negCostOk = true; t.flags.f38chalT = g.turnNo; g.seq++;
       log(g, `${name(t)} gained 400 ATK and its effects are negated this turn.`); } },
     { type: 'trig', loc: 'any', res: noop, on: (g, ev) => {
-      for (const m of fieldMons(g)) if (m.flags.f38chalT != null && (m.flags.f38chalT !== g.turnNo || (ev.type === 'phase' && ev.ph === 'end'))) { m.flags.negated = m.flags.f38chalPrev; m.flags.f38chalT = null; m.flags.f38chalPrev = null; g.seq++; }
+      for (const m of fieldMons(g)) if (m.flags.f38chalT != null && (m.flags.f38chalT !== g.turnNo || (ev.type === 'phase' && ev.ph === 'end'))) { m.flags.negated = m.flags.f38chalPrev; m.flags.negCostOk = null; m.flags.f38chalT = null; m.flags.f38chalPrev = null; g.seq++; }
       return false; } }] },
   'Fortune Lady Earth': { self: { atk: (g, c) => lv(c) * 400, def: (g, c) => lv(c) * 400 },
     effs: [{ type: 'trig', mand: true, label: 'Level up', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && faceUp(c) && lv(c) < 12,

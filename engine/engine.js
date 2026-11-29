@@ -148,7 +148,8 @@ const isEHERO = c => /^Elemental HERO/.test(name(c));
 let TYPEDEPTH = 0;
 function typeOver(c, k) {
   const g = c && c.g; if (!g || TYPEDEPTH || !c.id || !isMonD(D(c)) && !isTrapMon(c)) return null;
-  TYPEDEPTH++; try { let v = null; for (const [s, ct] of statics(g)) if (ct[k]) { const r = ct[k](g, s, c); if (r) v = r; } return v; } finally { TYPEDEPTH--; }
+  // timestamp order, not board order (combination sweep; Netrep on DNA Surgery: the most recently resolved applies)
+  TYPEDEPTH++; try { let v = null, t = -1; for (const [s, ct] of statics(g)) if (ct[k]) { const r = ct[k](g, s, c); if (r && upT(s) >= t) { v = r; t = upT(s); } } return v; } finally { TYPEDEPTH--; }
 }
 const attr = c => typeOver(c, 'attr') || (c && c.flags && c.flags.attrTo) || (isTrapMon(c) && c.flags.trapMon.a) || D(c).a || '';
 /* Attributes a monster has now (2026-11-28 audit, E4b): its own, plus "while face-up on the field, this card is also X" (self.alsoAttr:
@@ -215,7 +216,7 @@ function statics(g) {
   const summoning = c => !!g.attempt && g.attempt.cs.includes(c) && !(SC(c) && SC(c).cont && SC(c).cont.duringSummon);
   // a Continuous/Equip/Field card's lasting effects start once its activation has resolved (2026-11-28 audit, Rainbow Ruins site ruling 5:
   // "This card's effects are not applied until its activation is resolved"; Skill Drain or Gravity Bind with a chained MST)
-  const onChain = c => g.chain.some(L => L.c === c && L.cardAct);
+  const onChain = c => g.activating === c || g.chain.some(L => L.c === c && L.cardAct);
   for (const c of allField(g)) { if (!faceUp(c) || summoning(c)) continue; const sc = SC(c); if (sc && sc.cont && (!sc.cont.loc || (sc.cont.loc === 'gy' && c.pendLeave)) && !(isMon(c) && c.flags.negated) && !(!sc.cont.loc && onChain(c))) out.push([c, sc.cont]); }
   for (const P of g.p) for (const z of ['gy', 'hand']) for (const c of P[z]) { const sc = SC(c); if (sc && sc.cont && sc.cont.loc === z) out.push([c, sc.cont]); }
   // lasting effects created when a card's effect resolved (cont.lasting, noteLasting): they apply wherever the card is now, banished under
@@ -322,9 +323,10 @@ function negActAllowed(g, c, eff) {
   // E3b). "Does not start a chain" self-rules (Cloudians) are the continuous effect itself, which Skill Drain stops.
   const mandTrig = eff && eff.type === 'trig' && eff.mand && !eff.noChain && !eff.rule && (eff.loc || 'm') === 'm';
   // eff.negAct: a cost-less effect its own rulings say is activated under Skill Drain (Silverwind ruling 2, BLS - Envoy Goat ruling 4)
-  if (!eff || (!eff.cost && !mandTrig && !eff.negAct) || hardNeg(g, c) || POSFX_RE.test(D(c).ps || D(c).tx || '')) return false;
-  let any = false; for (const [s, ct] of statics(g)) if (negsOn(g, s, ct, c)) { if (!ct.actOk) return false; any = true; }
-  return any;
+  // (combination sweep: Forbidden Chalice, Fiendish Chain, Plasma, Alien Mars "negate the effects" too; the Chalice ruling lets Lonefire pay)
+  if (!eff || (!eff.cost && !mandTrig && !eff.negAct) || ruleNeg(g, c) || (c.flags.negated && !c.flags.negCostOk && !c.flags.negActOk) || POSFX_RE.test(D(c).ps || D(c).tx || '')) return false;
+  let any = false; for (const [s, ct] of statics(g)) if (negsOn(g, s, ct, c)) { if (ct.noAct) return false; any = true; }
+  return any || !!c.flags.negCostOk;
 }
 let NEGDEPTH = 0;
 /* A negator doesn't reach a face-up monster that was already unaffected by its kind when it started applying: "Skill Drain, but only if
@@ -412,6 +414,7 @@ function uniqSweep(g) {
 }
 function forbid(g, a) {
   if (a.type === 'activate' && a.cardAct == null && a.c && a.eff) a = { ...a, cardAct: isCardAct(a.c, a.eff) };   // the one Spell/Trap Card activation test (isCardAct), whoever asks
+  if (a.type === 'setST' && g.coldWave) return true;   // Cold Wave: nobody can play or Set Spells/Traps (Toy Magician, Spell Calling)
   if (a.type === 'ss' && ssLimited(g, a)) return true;
   if (a.type === 'ss' && a.c && a.c.id && D(a.c) && !a.proc) { const sc = SC(a.c); if (sc && sc.self && sc.self.ssCond && !sc.self.ssCond(g, a.c, a.p, a)) return true; }
   if (uniqBlocked(g, a)) return true;
@@ -540,7 +543,7 @@ function move(g, c, to, o = {}) {
   c.left = s && { name: s.name, race: s.race, attr: s.attr, attrs: s.attrs, batk: s.batk, bdef: s.bdef };   // read by was()
   // an effect can't move a face-up monster unaffected by it (bounce, banish, send: Deepsea Warrior rulings, Wildheart and Return from the
   // Different Dimension; pool wave 1, P1a). Destructions passed destroy()'s own check; costs, rules and battle aren't effects.
-  if (o.reason === 'effect' && !o.destroyed && !o.rule && from === 'm' && faceUp(c) && (o.src ? unaffBy(g, c, o.src, o.by) : unaffNow(g, c))) { log(g, `${name(c)} is unaffected.`); return null; }
+  if (o.reason === 'effect' && !o.destroyed && !o.rule && from === 'm' && faceUp(c) && (o.src ? unaffBy(g, c, o.src, o.by) : unaffNow(g, c))) { log(g, `${name(c)} is unaffected.`); if (to === 'ban') notMoved(g, c, 'ban'); return null; }
   // a resolved Normal/Quick-Play Spell or Normal/Counter Trap waiting to leave at the end of the chain (pendLeave) is already treated as
   // gone: only a destruction (or its own leave) moves it (2026-11-28 audit: Giant Trunade "non-continuous cards chained to this are not
   // returned to the hand", Raiza site ruling 1; Heavy Storm and Dust Tornado still destroy it)
@@ -574,11 +577,11 @@ function move(g, c, to, o = {}) {
     if (br) { o = { ...o, insteadOf: 'gy' }; to = br.to; log(g, `${D(c).n} ${br.to === 'deckTop' ? 'is put on top of the Deck' : 'is shuffled into the Deck'} instead (${D(br.src).n}).`); }
     else if (inBattle && (o.battleBanish || c.flags.bkBanish) && !banBlocked(g, c, from, o)) { o = { ...o, insteadOf: 'gy' }; to = 'ban'; }
     else if (wasField && faceUp(c) && !o.negSummon && selfFn(g, c, 'gyToDeckTop') && !negd(g, c) && !toDeckBlocked(g, c)) { o = { ...o, insteadOf: 'gy' }; to = 'deckTop'; log(g, `${D(c).n} is returned to the top of the Deck instead.`); }
-    else if (gbOn) { o = { ...o, insteadOf: 'gy', banBy: gb.u }; to = 'ban'; }
+    else if (gbOn) { o = { ...o, insteadOf: 'gy', banBy: gb.u }; to = 'ban'; notMoved(g, c, 'gy'); }
   }
   // "Monster Cards that would be returned from the field to the hand are removed from play instead" (Degenerate Circuit, static
   // cont.bounceRedirect): the card never reaches the hand (it was a chain link after it had)
-  if (to === 'hand' && wasField && isMon(c) && !banBlocked(g, c, from, o)) for (const [s2, ct] of statics(g)) if (ct.bounceRedirect && ct.bounceRedirect(g, s2, c, o)) { o = { ...o, insteadOf: 'hand' }; to = 'ban'; log(g, `${D(c).n} is banished instead (${D(s2).n}).`); break; }
+  if (to === 'hand' && wasField && isMon(c) && !banBlocked(g, c, from, o)) for (const [s2, ct] of statics(g)) if (ct.bounceRedirect && ct.bounceRedirect(g, s2, c, o)) { o = { ...o, insteadOf: 'hand' }; to = 'ban'; log(g, `${D(c).n} is banished instead (${D(s2).n}).`); notMoved(g, c, 'hand'); break; }
   // an Extra Deck monster that would go to the hand or Deck goes back to the Extra Deck, from any zone (A Feather of the Phoenix archive:
   // "it is returned to the Fusion Deck"; Raiza, Brionac and every return from the GY or banished pile)
   if (isExtraD(D(c)) && ['hand', 'deck', 'deckTop'].includes(to)) to = 'extra';
@@ -588,10 +591,10 @@ function move(g, c, to, o = {}) {
   // "Neither player can banish cards" (Imperial Iron Wall), "from the GY" (Necrovalley, Kycoo): a banish that can't happen. A destroy-and-banish
   // (Nobleman of Crossout, Bottomless Trap Hole) still destroys, and the card goes to the GY (Imperial Iron Wall site ruling); anything else
   // stays where it is (Caius, Allure of Darkness: "reveal it, but it isn't banished")
-  if (to === 'ban' && banBlocked(g, c, from, o)) { if (o.destroyed || (o.insteadOf && o.insteadOf !== 'ban')) to = o.insteadOf && o.insteadOf !== 'ban' ? o.insteadOf : 'gy'; else { log(g, `${D(c).n} can't be banished.`); return null; } }
+  if (to === 'ban' && banBlocked(g, c, from, o)) { notMoved(g, c, 'ban'); if (o.destroyed || (o.insteadOf && o.insteadOf !== 'ban')) to = o.insteadOf && o.insteadOf !== 'ban' ? o.insteadOf : 'gy'; else { log(g, `${D(c).n} can't be banished.`); return null; } }
   if (from === 'gy' && to !== 'gy') resetUsed(c);   // a soft once-per-turn GY effect can be used again after the card leaves the GY (Volcanic Shell, 2026-11-28 audit)
   const linkNeg = wasField && c.linkTo ? negd(g, c) : false;   // a negated Call of the Haunted (Jinzo) leaves its monster
-  detach(g, c);
+  detach(g, c); g.seq++;   // fresh statics: the card that left negates nothing now (Jinzo revived by Call of the Haunted)
   // a card taken from the opponent's hand (Amazoness Chain Master) goes to its own owner when it later leaves that hand or the field
   // (its rulings 2 and 4); a temporary banish from the hand keeps it (Lightforce Sword ruling); pool wave 2, edison-m01
   if (c.trueOwner != null && (['gy', 'deck', 'deckTop', 'extra'].includes(to) || (wasField && (to === 'hand' || to === 'ban')))) { c.owner = c.trueOwner; delete c.trueOwner; }
@@ -616,6 +619,7 @@ function move(g, c, to, o = {}) {
     if (!['st', 'fz'].includes(to)) resetUsed(c);
   }
   if (inField && o.pos === 'set' && o.reason === 'set' && g.resolvingL && !canSetBy(g, g.resolvingL.p, c)) { log(g, `${D(c).n} can't be Set.`); return null; }
+  if ((to === 'st' || to === 'fz') && o.pos === 'set' && o.reason !== 'rule' && g.coldWave && isST(c)) { log(g, `${D(c).n} can't be Set (Cold Wave).`); return null; }
   if (c.tempMarks) { if (from === 'ban' && to === 'm' && c.tempMarks.at === c.moved) Object.assign(c.flags, c.tempMarks.flags); c.tempMarks = null; }   // back from its temporary banish
   if (to === 'm' || to === 'st' || to === 'fz') {
     const P = g.p[o.ctrl != null ? o.ctrl : c.owner]; c.ctrl = o.ctrl != null ? o.ctrl : c.owner;
@@ -699,7 +703,7 @@ const upkeepLP = n => ({ type: 'trig', mand: true, noChain: true, rule: true, la
  doesn't reach itself (Macro Cosmos destroyed goes to the GY). gyLock(g, kind) answers for a cost whose cards aren't known yet. */
 function gyBanBy(g, c, o = {}) {
   for (const [s, ct] of statics(g)) {
-    if (!ct.gyBan || s === c) continue;
+    if (!ct.gyBan || s === c || (o.leaving && o.leaving.has(s))) continue;   // destroyed together with it (Banisher of the Light ruling)
     // a card in the Spell & Trap Zone isn't a monster there: an equipped Union (pass2 edison-06), a Crystal Beast as a Continuous Spell
     // (Amethyst Cat ruling 13; pool wave 1, P2a)
     const v = typeof ct.gyBan === 'function' ? ct.gyBan(g, s, c, o) : ct.gyBan === 'all' || (ct.gyBan === 'mon' && isMon(c) && !(c.zone === 'st' && !isTrapMon(c)));
@@ -708,6 +712,8 @@ function gyBanBy(g, c, o = {}) {
   return null;
 }
 function gyLock(g, kind) {   // kind: 'mon' a monster, 'deck' unknown cards (could be monsters), 'st' Spells/Traps, 'any' cards the player picks
+  // Imperial Iron Wall trumps Macro Cosmos / Dimensional Fissure (site ruling): the cards really go to the GY, so the cost can be paid
+  if (forbid(g, { type: 'banish', from: 'any', inCond: true })) return false;
   for (const [, ct] of statics(g)) { const k = ct.gyBan; if (!k) continue; if (k === 'all') return true; if (k === 'mon' && (kind === 'mon' || kind === 'deck')) return true; }
   return false;
 }
@@ -773,7 +779,7 @@ function flushLater(g, group) {
 function shuffleDeck(g, p) { const a = g.p[p].deck; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(g.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 
 /* ---------- events and triggers ---------- */
-function beginOp(g) { g.group++; g.sw = null; }
+function beginOp(g) { g.group++; g.sw = null; g.unmoved = null; }
 /* A monster's ATK/DEF changes from its own effect (addMod with own: true, and c.flags.ownBaseAtk) are lost for good once its effects are
  negated (Card Trooper ruling: "Even if Skill Drain leaves play, the increase in ATK will not return"; Chimeratech Fortress Dragon:
  "its ATK becomes 0 (permanently)"). stat() skips them while negated; this sweep, run on every event, makes it permanent. */
@@ -841,10 +847,24 @@ function equipReq(c) {
     if (mm && (mm[1] || mm[2] || (mm[3] && EQ_TYPES.includes(mm[3])))) { const [, at, arch, ty] = mm; f = x => (!at || isAttr(x, at)) && (!arch || name(x).includes(arch)) && (!ty || race(x) === ty); } }
   eqReqMemo.set(d.n, f); return f;
 }
+// what a Union monster can be equipped to, from its text: quoted names, or a Type ("Machine monster"); "face-up monster" has none
+const unionReqMemo = new Map();
+function unionReq(c) {
+  const d = D(c); if (unionReqMemo.has(d.n)) return unionReqMemo.get(d.n);
+  let f = null; const m = /equip (?:this card|it) to (?:a |an |your |that |1 )?(.{0,90}?)(?: you control| on your side| as an Equip|, OR|; equip|\. |$)/i.exec(String(d.tx || '').replace(/-Type\b/g, ''));
+  const tm = /Target 1 (?:face-up )?(.{0,60}?) (?:monster )?you control; equip this card/i.exec(String(d.tx || '').replace(/-Type\b/g, ''));
+  const s = (tm ? tm[1] : m ? m[1] : '').trim();
+  const qs = [...s.matchAll(/"([^"]+)"/g)].map(x => x[1]), ty = EQ_TYPES.find(t => new RegExp('(^|\\s)' + t + '(\\s|$)').test(s.replace(/"[^"]*"/g, '')));
+  const full = String(d.tx || '');
+  if (qs.length && qs.every(q => full.includes(`"${q}" monster`))) f = x => qs.some(q => name(x).includes(q));   // an archetype ("Six Samurai" monster)
+  else if (qs.length) f = x => qs.includes(name(x)) || (D(x).k === 'fusion' && qs.some(q => (D(x).tx || '').includes(`"${q}"`)));
+  else if (ty) f = x => race(x) === ty;
+  unionReqMemo.set(d.n, f); return f;
+}
 function equipSweep(g) {
   if (g.eqBusy) return; g.eqBusy = true;
   try { for (const P of g.p) for (const x of P.st) { if (!x || !x.equipTo || !faceUp(x)) continue; const own = SC(x) && SC(x).self && SC(x).self.equipReq;   // self.equipReq(m): Plant Food Chain
-    const req = own || (isSpell(x) && D(x).sub === 'Equip' ? equipReq(x) : null); if (!req) continue;
+    const req = own || (isSpell(x) && D(x).sub === 'Equip' ? equipReq(x) : x.flags.union ? unionReq(x) : null); if (!req) continue;
     const m = fieldMons(g).find(y => y.u === x.equipTo); if (m && faceUp(m) && !req(m)) { log(g, `${D(x).n} can't stay equipped to ${name(m)}.`); destroy(g, [x], { rule: true }); } } }
   finally { g.eqBusy = false; }
 }
@@ -874,6 +894,8 @@ function emit(g, ev, group) {
         if (eff.type !== 'trig') return;
         const loc = eff.loc || 'm';
         if (loc === 'any' ? false : loc === 'm' ? c.zone !== 'm' || !faceUp(c) && !eff.faceDownOk : loc !== c.zone || ((loc === 'st' || loc === 'fz') && !faceUp(c))) return;
+        // a Continuous/Equip/Field card whose activation is still on the chain does nothing yet (Level Limit - Area B under Solemn Judgment)
+        if ((loc === 'st' || loc === 'fz') && isST(c) && ['Continuous', 'Equip', 'Field'].includes(D(c).sub) && (g.activating === c || g.chain.some(L => L.c === c && L.cardAct))) return;
         // eff.rule: not an effect at all (a maintenance cost: Koa'ki Meiru, Iron Core Specimen Lab; Skill Drain ruling "Maintenance costs
         // must still be paid"), so negation doesn't stop it (2026-11-28 audit, edison-18)
         if (loc === 'm' && negd(g, c) && !negActAllowed(g, c, eff) && !eff.rule) return;
@@ -891,7 +913,15 @@ function emit(g, ev, group) {
 const lastGroup = g => g.events.length ? g.events[g.events.length - 1].group : -1;
 
 /* ---------- logging ---------- */
-function log(g, t) { if (g.quiet) return; g.log.push(t); if (g.log.length > 300) g.log.splice(0, 100); }
+/* The log tells what happened, not what a script meant to do (combination sweep: "X can't be banished." followed by "X was banished.").
+ move() notes each card that didn't go where asked; a later line of the same action that claims it did is corrected here, for every script. */
+function log(g, t) { if (g.quiet) return;
+  if (g.unmoved) for (const u of g.unmoved) { if (!t.includes(u.n) || /can\u2019t|can't|instead|isn't|unaffected|kept/.test(t)) continue;
+    if (u.kind === 'gy') { if (/\bsent\b[^.]*\bto the (?:GY|Graveyard)|\b(?:sent|discarded) to the (?:GY|Graveyard)/.test(t)) t += ` (Banished instead: ${u.n}.)`; }
+    else if (u.kind === 'hand') { if (/to (?:the|its owner\u2019s|its owner's|their) hand/.test(t)) return; }
+    else if (/\bbanish(?:ed|es)\b|removed from play/i.test(t)) { const rest = t.replace(u.n + ', ', '').replace(new RegExp(',? (?:and )?' + u.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), ''); if (rest === t || !/, | and /.test(t)) return; t = rest; } }
+  g.log.push(t); if (g.log.length > 300) g.log.splice(0, 100); }
+const notMoved = (g, c, kind) => (g.unmoved || (g.unmoved = [])).push({ n: D(c).n, kind });
 const PN = (g, p) => g.cfg.names ? g.cfg.names[p] : 'Player ' + (p + 1);
 const shown = (g, c) => (c.zone === 'm' || c.zone === 'st') && c.pos === 'set' ? 'a face-down card' : name(c);
 
@@ -1047,7 +1077,8 @@ function draw(g, p, n = 1, o = {}) {
     if (n) log(g, `${PN(g, p)} drew ${n === 1 ? 'a card' : n + ' cards'}.`);
   } finally { if (drawn.length && DRAW_HOOKS.length && g.winner == null) { if (g.resolvingL) (g.drawPend || (g.drawPend = [])).push(...drawn); else drawnCheck(g, drawn); } }
 }
-function mill(g, p, n, o = {}) { const out = []; for (let i = 0; i < n && g.p[p].deck.length; i++) { const c = g.p[p].deck[g.p[p].deck.length - 1]; move(g, c, 'gy', { reason: o.reason || 'effect' }); out.push(c); } if (out.length) log(g, `${PN(g, p)} sent ${out.map(name).join(', ')} from the Deck to the GY.`); return out; }
+function mill(g, p, n, o = {}) { const out = []; for (let i = 0; i < n && g.p[p].deck.length; i++) { const c = g.p[p].deck[g.p[p].deck.length - 1]; move(g, c, 'gy', { reason: o.reason || 'effect' }); out.push(c); } const gy = out.filter(c => c.zone === 'gy'), bn = out.filter(c => c.zone === 'ban');
+  if (gy.length) log(g, `${PN(g, p)} sent ${gy.map(name).join(', ')} from the Deck to the GY.`); if (bn.length) log(g, `${bn.map(name).join(', ')} ${bn.length > 1 ? 'were' : 'was'} banished from the Deck instead.`); return out; }
 function* search(g, p, filter, text, to = 'hand') {
   if (to === 'hand' && forbid(g, { type: 'search', p })) { log(g, 'Cards can\u2019t be added from the Deck right now.'); return null; }
   const cands = g.p[p].deck.filter(filter); if (!cands.length) { shuffleDeck(g, p); return null; }
@@ -1078,7 +1109,8 @@ function destroy(g, cards, o = {}) {
   }
   // cards destroyed together leave together: every protection is checked first, while all of them are still on the field
   // (2026-11-26: a Dark Hole that removed The Lady in Wight or Orichalcos Shunoros first also destroyed what they protect)
-  for (const c of out) move(g, c, o.banish ? 'ban' : 'gy', { reason: o.battle ? 'battle' : 'effect', destroyed: true, battle: !!o.battle, killer: o.killer, by, group, noLater: true, ...(src && !o.battle ? { src } : null), ...(o.rule ? { rule: true } : null), ...(o.linkDestroy ? { linkDestroy: true } : null) });
+  const leaving = new Set(out);
+  for (const c of out) move(g, c, o.banish ? 'ban' : 'gy', { leaving, reason: o.battle ? 'battle' : 'effect', destroyed: true, battle: !!o.battle, killer: o.killer, by, group, noLater: true, ...(src && !o.battle ? { src } : null), ...(o.rule ? { rule: true } : null), ...(o.linkDestroy ? { linkDestroy: true } : null) });
   if (!o.noFlush) flushLater(g, group);
   if (out.length && !o.quietLog) log(g, `${out.map(x => x.snapName || name(x)).join(', ')} ${out.length > 1 ? 'were' : 'was'} destroyed${o.banish ? ' and banished' : ''}.`);
   return moved.length ? [...out, ...moved] : out;   // a card destroyed that went elsewhere instead of the GY still counts as destroyed
@@ -1287,7 +1319,11 @@ const someDestroyable = (g, ms) => ms.some(m => !(faceUp(m) && has(g, m, 'nonTar
 const oneKindTribs = c => (lv(c) >= 7 ? 2 : lv(c) >= 5 ? 1 : 0);
 function oneKindForbid(g, a, key) {
   if (!['ns', 'ss', 'flip'].includes(a.type) || !a.c || !a.c.id || !isMon(a.c) || a.probe || (a.type === 'ss' && a.pos === 'set')) return false;
-  const p = a.p != null ? a.p : a.c.ctrl; const mine = monsOf(g, p).filter(x => faceUp(x) && x !== a.c); const ks = new Set(mine.map(key));
+  // the field it arrives on (Lava Golem's procedure: the opponent's); monsters arriving with it in one Summon don't count, all are
+  // Summoned and then sent down to one (site ruling; combination sweep)
+  const sc0 = a.type === 'ss' && a.proc && SC(a.c), who = a.p != null ? a.p : a.c.ctrl, p = sc0 && sc0.proc && sc0.proc.toOpp ? 1 - who : who;
+  const together = g.ssBatch && g.resolvingL === g.ssBatch.L ? g.ssBatch.cs : [];
+  const mine = monsOf(g, p).filter(x => faceUp(x) && x !== a.c && !together.includes(x)); const ks = new Set(mine.map(key));
   const asField = a.c.zone === 'm' && faceUp(a.c) ? a.c : Object.assign(Object.create(a.c), { zone: 'm', pos: 'atk', ctrl: p });
   if (ks.size !== 1 || ks.has(key(asField))) return false;
   return !(a.type === 'ns' && oneKindTribs(a.c) >= mine.length);
@@ -1600,6 +1636,7 @@ function setFaceDown(g, c) {
   if (c.flags.negKilled) { keep.negKilled = true; keep.negated = true; }   // negated as it is destroyed by battle (negKill)   // already destroyed by battle: turning it face-down doesn't save it (2026-11-28 audit, Tsukuyomi ruling)
   c.flags = keep; resetUsed(c);
   for (const x of allField(g)) if (x.linkTo === c.u) x.linkTo = null;
+  for (const x of allField(g)) if (x.flags.chainT === c.u) x.flags.chainT = null;   // Fiendish Chain loses its target too (EDOPro's card target)
   log(g, `${D(c).n} was turned face-down.`);
   for (const P of g.p) for (const x of P.st) if (x && x.equipTo === c.u) { x.equipTo = null; move(g, x, 'gy', { reason: 'rule', lostTarget: true }); }
   if (was && c.zone === 'm') emit(g, { type: 'faceDown', c, p: c.ctrl, from: was });   // Morphtronic Map: a battle position change
@@ -1833,8 +1870,8 @@ const tribFits = (g, c, cands, n) => tribTotal(g, altCands(g, c, cands, n), c) >
 const tribOkFor = (g, c, cands) => { const f = SC(c) && SC(c).self && SC(c).self.tribOk; return f ? cands.filter(t => f(g, c, t)) : cands; };
 function tributeCands(g, p) {
   if (forbid(g, { type: 'tribute', p, summon: true })) return [];   // Mask of Restrict: "Monsters can't be Tributed"
-  const own = monsOf(g, p).filter(c => D(c).n !== 'Sheep Token' && (!noTribOf(c) || noTribOf(c) === 'cost'));   // 'cost': Tribute Summons only (Level Eater)
-  return [...own, ...soulExOf(g, p)];
+  const can = c => D(c).n !== 'Sheep Token' && (!noTribOf(c) || noTribOf(c) === 'cost');   // 'cost': Tribute Summons only (Level Eater)
+  return [...monsOf(g, p).filter(can), ...soulExOf(g, p).filter(can)];   // Soul Exchange doesn't lift "can't be Tributed" (Sheep, Ojama Tokens)
 }
 /* Tributes (2026-11-28 audit, findings edison-05/08/12..21, goat-03..11). c.flags.noTribute is true for "can't be Tributed" (Mind Control,
  Summoner Monk, Archfiend's Roar) and 'summon' for "can't be Tributed for a Tribute Summon" (Fluff, Ojama, Metabo, Kuriboh, Seed,
@@ -1893,6 +1930,8 @@ const SEARCH_TXT = /\badd\b[^.;]{0,120}\bfrom (?:your|their|his) Deck to (?:your
 // eff.search: true (its job is the Deck search, even with a later optional step: Preparation of Rites ruling 1) or false (the search is an
 // optional extra) says it outright; otherwise the effect is read: it searches (search()/searchN/addFromDeck, or a pick from the Deck moved
 // to the hand: Ojama Blue) and offers no other choice (pass2 edison-19/20, fixer E4d)
+// "from your Deck or GY to your hand": only the GY while cards can't be added from the Deck (Thunder King Rai-Oh)
+const deckGy = (g, p) => [...(forbid(g, { type: 'search', p }) ? [] : g.p[p].deck), ...g.p[p].gy];
 function searchLocked(g, p, c, eff) {
   if (!eff || eff.search === false) return false;
   if (eff.search !== true) {
@@ -1995,9 +2034,10 @@ function actLabel(g, a) { const sc = SC(a.c); const lab = a.eff.label || (a.eff.
 /* ---------- activation, chains ---------- */
 function* activate(g, p, c, eff, ei, ev) {
   const d = D(c);
-  const L = { c, eff, ei, p, speed: speedOf(c, eff), t: [], data: {}, negated: false, cardAct: isCardAct(c, eff), tags: eff.tags || {}, link: g.chain.length + 1, actZone: c.zone, ev, clk: g.clk || 0 };   // clk: when it was activated (Iris)   // ev: a trigger's event, readable in its cost and target too   // actZone: where it was activated (Light-Imprisoning Mirror)
+  const L = { c, eff, ei, p, speed: speedOf(c, eff), t: [], data: {}, negated: false, cardAct: isCardAct(c, eff), tags: eff.tags || {}, link: g.chain.length + 1, actZone: c.zone, ev, clk: g.clk || 0, actPos: c.zone === 'm' ? c.pos : null };   // actPos: its position at activation (Gorgon's Eye)   // clk: when it was activated (Iris)   // ev: a trigger's event, readable in its cost and target too   // actZone: where it was activated (Light-Imprisoning Mirror)
   if (eff.type === 'act' && (d.k === 'spell' || d.k === 'trap')) L.upAt = allField(g).filter(faceUp).map(x => x.u);   // who saw it activated (spellCtrEv, Blast Asmodian)
   if (L.cardAct) g.cardActs = [...(g.cardActs || []).filter(e => e.turn === g.turnNo), { p, L, turn: g.turnNo, clk: tick(g) }];   // cardActsSince
+  const prevAct = g.activating; if (L.cardAct) g.activating = c;   // until its link is on the chain (Level Limit - Area B)
   if (eff.type === 'act') {
     if (c.zone === 'hand') { if (d.sub === 'Field') { if (g.p[p].fz) { destroy(g, [g.p[p].fz], { rule: true, by: p }); const sw = g.sw; beginOp(g); g.sw = sw; } move(g, c, 'fz', { ctrl: p, pos: 'up', reason: 'activate' }); } else move(g, c, 'st', { ctrl: p, pos: 'up', reason: 'activate' }); }
     else { c.pos = 'up'; g.seq++; }
@@ -2031,7 +2071,7 @@ function* activate(g, p, c, eff, ei, ev) {
   L.tGY = L.t.filter(x => x && x.zone === 'gy');   // targets in a GY when it was activated (Necrovalley)
   L.gyAt = new Set([...g.p[0].gy, ...g.p[1].gy].map(x => x.u));   // what was in the GYs then (Goat Necrovalley: gyHold)
   if (isST(c) && onField(c) && (eff.loc || c.zone) === c.zone) L.negSrc = negSource(g, c);   // negated as it was activated (resolveChain)
-  g.chain.push(L); g.seq++;   // statics() reads the chain (a card's lasting effects wait for its activation)
+  g.chain.push(L); g.activating = prevAct; g.seq++;   // statics() reads the chain (a card's lasting effects wait for its activation)
   if (g.hooks) g.hooks.note(g, { type: 'chain', L });
   if (eff.after) { g.afterL = L; try { eff.after(g, c, p, L); } finally { g.afterL = null; } }
   return L;
@@ -2095,6 +2135,7 @@ function* resolveChain(g) {
   while (g.chain.length) {
     const L = g.chain.pop(); g.seq++; beginOp(g);
     if (g.hooks) g.hooks.note(g, { type: 'resolve', L });
+    g.negL = L;   // negators may read the link resolving (Gorgon's Eye: Book of Moon chained doesn't make it a Defense Position effect)
     // "Before resolving an opponent's monster effect that targets this face-up card" (self.preTargeted(g, c, L): Machina Fortress ②, fixer M):
     // a continuous effect, not a chain link; it still applies when the effect resolves negated, not when its activation was negated (site
     // rulings), and only while the card is still the opponent's target (ruling 8: not after Enemy Controller took it); each copy (ruling 9)
@@ -2141,14 +2182,17 @@ function* resolveChain(g) {
       // (2026-11-28 audit, edison-12: Ultimate Offering and Mausoleum of the Emperor after a chained MST)
       const stillThere = L.eff.type !== 'act' ? !(['st', 'fz'].includes(L.eff.loc) && !onField(L.c) && !L.offAtAct) : onField(L.c) || !['Continuous', 'Equip', 'Field'].includes(d.sub);
       const monGone = isMonD(d) && L.eff.type !== 'trig' && L.eff.needsSelf && !onField(L.c);
-      if (stillThere && !monGone && !(isMonD(d) && onField(L.c) && negd(g, L.c) && L.eff.loc !== 'gy' && L.eff.loc !== 'hand')) { const prevPlan = g.replPlan, wd = wouldDestroy(g, L); g.replPlan = (wd.length || (wd.maybe && wd.maybe.length)) ? yield* askReplace(g, [...wd, ...(wd.maybe || [])], { by: L.p, src: L.c, batch: [...wd], banish: DESBAN_RE.test(String(D(L.c).ps || D(L.c).tx || '')) }) : null; const prevR = g.resolvingL, prevW = g.flipWatch, downs = fieldMons(g).filter(x => x.pos === 'set'), posAt = fieldMons(g).filter(x => x.pos !== 'set').map(x => [x, x.pos, x.moved]), prevP = g.posWatch; g.flipWatch = []; g.posWatch = []; g.resolvingL = L; const prevB = g.ssBatch, bat = g.ssBatch = { L, parts: [], cs: [], group: null }; const wasNeg = !g.attempt || g.attempt.negated; try { yield* L.eff.res(g, L.c, L.p, L); } finally { g.ssBatch = prevB; }
+      if (stillThere && !monGone && !(isMonD(d) && onField(L.c) && negd(g, L.c) && L.eff.loc !== 'gy' && L.eff.loc !== 'hand')) { g.negL = L; const prevPlan = g.replPlan, wd = wouldDestroy(g, L); g.replPlan = (wd.length || (wd.maybe && wd.maybe.length)) ? yield* askReplace(g, [...wd, ...(wd.maybe || [])], { by: L.p, src: L.c, batch: [...wd], banish: DESBAN_RE.test(String(D(L.c).ps || D(L.c).tx || '')) }) : null; const prevR = g.resolvingL, prevW = g.flipWatch, downs = fieldMons(g).filter(x => x.pos === 'set'), posAt = fieldMons(g).filter(x => x.pos !== 'set').map(x => [x, x.pos, x.moved]), prevP = g.posWatch; g.flipWatch = []; g.posWatch = []; g.resolvingL = L; const prevB = g.ssBatch, bat = g.ssBatch = { L, parts: [], cs: [], group: null }; const wasNeg = !g.attempt || g.attempt.negated; try { yield* L.eff.res(g, L.c, L.p, L); } finally { g.ssBatch = prevB; }
         // who destroys a monster whose Summon this link negated: the negating card's controller (Royal Oppression ruling 8: your own Oppression
         // used by your opponent isn't "destroyed by an opponent's card" for Dark Necrofear)
         if (!wasNeg && g.attempt && g.attempt.negated) g.attempt.negBy = L.c.ctrl; ssBatchFlush(g, bat); g.replPlan = prevPlan; g.resolvingL = prevR; if (!prevR && g.hwPend) { const ps = [...new Set(g.hwPend)]; g.hwPend = null; handWins(g, ps); } if (!prevR && g.drawPend) { const ds = g.drawPend; g.drawPend = null; drawnCheck(g, ds); } const seen = g.flipWatch; g.flipWatch = prevW; flipsByEffect(g, L, downs, seen); const pw = g.posWatch; g.posWatch = prevP; posByEffect(g, posAt, pw, L); yield* askPositions(g); }
     }
+    g.negL = null;
     // an Equip the link put on Gearfried the Iron Knight is destroyed as the link finishes, inside the chain (Netrep Trap Hole Q&A: Blast with
     // Chain chained to Trap Hole is destroyed before Trap Hole resolves; pass2 goat-09), not at the next event
     eqKillSweep(g);
+    // a resolution that only changes state (DNA Surgery, Skill Drain) emits no event: the continuous checks run now
+    g.seq++; dropOwnWhenNegated(g); trapMonSweep(g); equipSweep(g); defSweep(g); stateDestroySweep(g);
     // a Spell Card activation has resolved (its effect may have been negated, its activation wasn't): Spell Counter cards and the like read
     // this event (spellCtrEv), Continuous/Equip/Field Spells and Set Spells flipped up included (2026-11-27 audit, Skilled White Magician ruling)
     if (L.cardAct && isSpell(L.c) && !L.actNegated) { const pr = g.resolvingL; g.resolvingL = L; try { emit(g, { type: 'spellResolved', sc: L.c, p: L.p, L }); } finally { g.resolvingL = pr; } }   // seen as part of the link
@@ -2314,6 +2358,7 @@ function* summonAttempt(g, p, cs, how, matGroup) {
   yield* openWindow(g, 1 - p, { text: `${PN(g, p)} is summoning ${cs.map(name).join(', ')}. Negate it?` });
   const neg = g.attempt.negated, negBy = g.attempt.negBy; g.attempt = null;
   if (neg) {
+    emit(g, { type: 'summonNegated', cs, how, p }, g.group);   // Summon Limit counts it
     dropMatTrigs(g, matGroup);
     // the Summon never happened, so the monster wasn't on the field: "sent from the field" and "leaves the field" effects don't activate
     // (2026-11-27 audit, Sangan ruling: "If the Summon of this card is negated with Horn of Heaven or Solemn Judgment you do not get its
@@ -2429,7 +2474,7 @@ function* specialProc(g, p, c, how, cost, pos = 'atk', toP = p) { // inherent Sp
   const group = g.group;
   if (cost) { const pc = g.inCost, pp = g.costP, pe = g.costEff; g.inCost = true; g.costP = p; g.costEff = { c, eff: 'proc' }; try { yield* cost(group); } finally { g.inCost = pc; g.costP = pp; g.costEff = pe; } }
   const zi = freeM(g, toP); if (zi < 0) return;
-  move(g, c, 'm', { ctrl: toP, pos, reason: 'summon', group }); c.summonType = how; c.attacks = 0; c.tributes = [];
+  move(g, c, 'm', { ctrl: toP, pos, reason: 'summon', group, summonBy: p }); c.summonType = how; c.attacks = 0; c.tributes = [];
   log(g, `${PN(g, p)} ${how === 'synchro' ? 'Synchro' : how === 'fusion' ? 'Fusion' : 'Special'} Summoned ${name(c)}${pos === 'def' ? ' in Defense Position' : ''}.`);
   if (!(yield* summonAttempt(g, p, [c], how, group))) { yield* processTriggers(g); return; }
   c.proper = true;   // its own procedure (or a Synchro / contact Fusion Summon): it can be revived later where its text allows
@@ -2670,6 +2715,10 @@ function canAttack(g, c) {
   if (g.onlyAttacker[g.tp] && g.onlyAttacker[g.tp] !== c.u) return false;
   return true;
 }
+/* "Cannot attack" (EFFECT_CANNOT_ATTACK: Gravity Bind, Wall of Revealing Light, Paralyzing Potion; cont.attackStops, or a cantAttack
+ grant) also stops an attack already declared; "cannot declare an attack" (Messenger of Peace, Swords of Revealing Light) doesn't. */
+// (a card's own cantAttack isn't one: Panther Warrior's Tribute at the declaration leaves it alone, and its attack goes on)
+const attackBanned = (g, c) => statics(g).some(([s, ct]) => s !== c && !unaffBy(g, c, s, s.ctrl) && ((ct.grant && ct.grant(g, s, c, 'cantAttack')) || (ct.attackStops && ct.forbid && ct.forbid(g, s, { type: 'attack', c }))));
 // is the direct attack this monster just declared still allowed? (read as of before the declaration, which already counted it)
 function directStill(g, a) { a.attacks--; try { return attackTargets(g, a).includes('d'); } finally { a.attacks++; } }
 function attackTargets(g, c) {
@@ -2771,7 +2820,9 @@ function* attack(g, a, t) {
     else if (tg.length) t = tg[0] === 'd' ? null : fieldMons(g).find(m => m.u === tg[0]); }
     a.attacks++; a.declared = true; g.attackStopped = false;
     log(g, `${name(a)} attacks ${t ? (t.pos === 'set' ? 'a face-down monster' : name(t)) : 'directly'}.`);
-    const before = monsOf(g, op).length; beginOp(g);
+    // which monsters are there, not how many (combination sweep: Compulsory + Call of the Haunted swapped one for another, no replay)
+    const monKey = () => monsOf(g, op).map(m => m.u + ':' + m.moved).sort().join();
+    const before = monKey(), banned0 = attackBanned(g, a); beginOp(g);
     (g.atkTurn || (g.atkTurn = {}))[tp] = g.turnNo;   // the player declared an attack this turn (Blaze Accelerator's lock; g.events is trimmed)
     const ev = emit(g, { type: 'attack', a, t, p: tp, direct: !t });
     g.aw = { a, t, group: ev.group, ctrl: tp, open: true, tpOpen: true };   // the attack declaration's own moment, per side (see attackMoment)
@@ -2785,7 +2836,9 @@ function* attack(g, a, t) {
     if (g.attackNegated) { g.attackNegated = false; g.attackStopped = false; a.negAtk = (a.negAtk || 0) + 1; log(g, 'The attack was negated.'); return; }
     if (g.attackStopped) { g.attackStopped = false; log(g, 'The attack stopped.'); return; }   // "can't attack" applied mid-attack: stopped, not negated (Gravity Bind)
     if ((g.bpEnd && g.keepAtk !== a) || !onField(a) || a.ctrl !== tp || a.pos !== 'atk') return;
-    const now = monsOf(g, op).length;
+    // a "can't attack" that started applying after the declaration stops it (A Legendary Ocean destroyed under Gravity Bind)
+    if (!banned0 && attackBanned(g, a)) { log(g, 'The attack stopped.'); return; }
+    const now = monKey();
     // "a conditional extra attack ... is negated" once its condition is gone (Nisashi ruling 1)
     if (a.attacks > maxAttacksOf(g, a)) { a.negAtk = (a.negAtk || 0) + 1; log(g, `${name(a)} can't make this attack anymore: it is negated.`); return; }
     // a replay when the monsters changed, the target is gone, or a direct attack is no longer allowed (Yariza ruling 3); a changed attack
@@ -2805,6 +2858,9 @@ function* attack(g, a, t) {
   }
   yield* damageStep(g, a, t);
 }
+// does this attacker inflict piercing damage, and does player p take no battle damage from a battle of c1 and c2? (damageStep, Defense Draw)
+const piercesNow = (g, c) => (!negd(g, c) && ['Blackwing - Bora the Spear', 'Blackwing Armed Wing', 'Flamvell Uruquizas', 'Evil HERO Malicious Edge'].includes(effName(c))) || has(g, c, 'piercing');
+const noBattleDmg = (g, p, c1, c2) => [c1, c2].some(c => c && c.ctrl === p && faceUp(c) && ((effName(c) === 'Blackwing Armor Master' && !negd(g, c)) || has(g, c, 'noBattleDamage'))) || g.p[p].noBattleDamage === g.turnNo;
 function* damageStep(g, a, t) {
   const tp = g.tp, op = 1 - tp;
   g.inDS = true; g.dsCalcDone = false; g.calcNow = false; g.dsReap = null; g.battle = { a, t }; beginOp(g);
@@ -2836,8 +2892,7 @@ function* damageStep(g, a, t) {
   g.seq++; emit(g, { type: 'calcStart', a, t });
   const pre = g.battle.pre, tPos = t && !onField(t) ? pre.tpos : t && t.pos;
   const A = (onField(a) ? stat(g, a, 'atk') : pre.A) + (onField(a) && t && t.pos !== 'atk' && effName(a) === 'Blackwing Armed Wing' && !negd(g, a) ? 500 : 0);
-  const pierce = c => (!negd(g, c) && ['Blackwing - Bora the Spear', 'Blackwing Armed Wing', 'Flamvell Uruquizas', 'Evil HERO Malicious Edge'].includes(effName(c))) || has(g, c, 'piercing');
-  const noDmg = (p, c1, c2) => [c1, c2].some(c => c && c.ctrl === p && faceUp(c) && ((effName(c) === 'Blackwing Armor Master' && !negd(g, c)) || has(g, c, 'noBattleDamage'))) || g.p[p].noBattleDamage === g.turnNo;
+  const pierce = c => piercesNow(g, c), noDmg = (p, c1, c2) => noBattleDmg(g, p, c1, c2);
   let killA = false, killT = false, dmgTo = null, dmg = 0, pierceBy = null;
   const tDef = t && tPos !== 'atk';
   if (!t) { dmgTo = op; dmg = A; }
@@ -2877,7 +2932,8 @@ function* damageStep(g, a, t) {
   if (nkPlan) g.replPlan = { ...nkPlan, ...(g.replPlan || {}) };   // each victim's killer (Storm Caller's replacement reads it)
   // the killer's ATK at the battle, for effects that read it after it left (Zoma the Spirit; 2026-11-28 audit, edison-21)
   const kAtk = new Map(victims.map(([v, k]) => [v, k && onField(k) ? stat(g, k, 'atk') : null]));
-  for (const [v, k] of victims) if (onField(v) && v.flags.battleDoomed) { v.flags.battleDoomed = false; if (replaced(g, v, { battle: true, killer: k, batch: vs })) { unNegKill(g, v); continue; } move(g, v, 'gy', { reason: 'battle', destroyed: true, battle: true, killer: k, killerAtk: kAtk.get(v), ...(banV.includes(v) ? { battleBanish: true } : null), group: grp, noLater: true }); log(g, `${D(v).n} was destroyed by battle${v.zone === 'ban' ? ' and banished' : ''}.`); }
+  const leaving = new Set(victims.map(([v]) => v).filter(v => onField(v) && v.flags.battleDoomed));
+  for (const [v, k] of victims) if (onField(v) && v.flags.battleDoomed) { v.flags.battleDoomed = false; if (replaced(g, v, { battle: true, killer: k, batch: vs })) { unNegKill(g, v); continue; } move(g, v, 'gy', { leaving, reason: 'battle', destroyed: true, battle: true, killer: k, killerAtk: kAtk.get(v), ...(banV.includes(v) ? { battleBanish: true } : null), group: grp, noLater: true }); log(g, `${D(v).n} was destroyed by battle${v.zone === 'ban' ? ' and banished' : ''}.`); }
   g.replPlan = prevPlan; flushLater(g, grp);
   emit(g, { type: 'dsEnd', a, t, attackedMonster: !!t });
   yield* processTriggers(g);
@@ -3130,11 +3186,21 @@ const SCRIPTS = {
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which Spell/Trap?', stOf(g, opp(p)), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { if (!destroy(g, live(L), { by: p }).length) return;   // you may Set only if this destroyed it (site and archive)
       const st = g.p[p].hand.filter(isST); if (st.length && freeST(g, p) >= 0 && (yield* yn(g, p, 'Set a Spell/Trap from your hand?'))) { const [x] = yield* pick(g, p, 'Set which card?', st, 1, 1, 'good'); move(g, x, 'st', { ctrl: p, pos: 'set', reason: 'set' }); log(g, `${PN(g, p)} Set a card.`); } } }] },
-  'Royal Oppression': { effs: [{ type: 'act', res: function* () {} },
+  // Edison (site ruling): "You can activate this card's effect the moment it is activated (flipped face-up)": flipping it can pay 800
+  // and negate at once (combination sweep). Goat forbids that (its archive), so there the flip only turns it face-up.
+  'Royal Oppression': (() => {
+    const target = (g, x) => (!x.top && g.attempt && !['normal', 'tribute', 'flip'].includes(g.attempt.how)) || !!(x.top && x.top.tags && x.top.tags.ss && !x.top.negated);
+    const aim = function* (g, c, p, L) { pay(g, p, 800); L.data.mode = g.chain.length ? 'link' : 'summon'; L.data.L = g.chain[g.chain.length - 1]; };
+    const negateIt = function* (g, c, p, L) { if (L.data.mode === 'summon') { if (g.attempt) { g.attempt.negated = true; log(g, 'The Special Summon was negated.'); } } else if (L.data.mode) { L.data.L.negBy = p; negate(g, L.data.L, true); } };
+    return { effs: [{ type: 'act', negSummon: true,
+      cond: (g, c, p, x) => !g.attempt || !!x.top || (FMT !== 'goat' && canPay(g, p, 800) && target(g, x)),
+      cost: function* (g, c, p, L) { const x = { top: g.chain[g.chain.length - 1] }; if (FMT === 'goat' || !canPay(g, p, 800) || !target(g, x)) return;
+        if (x.top && !(yield* yn(g, p, `Royal Oppression: pay 800 LP to negate ${name(x.top.c)}?`))) return; yield* aim(g, c, p, L); },
+      res: negateIt },
     { type: 'quick', loc: 'st', anyPlayer: true, negSummon: true, label: 'Pay 800: negate the Special Summon',
-      cond: (g, c, p, x) => canPay(g, p, 800) && !g.chain.some(L => L.c === c && L.eff.type === 'act') && ((!x.top && g.attempt && !['normal', 'tribute', 'flip'].includes(g.attempt.how)) || (x.top && x.top.tags && x.top.tags.ss && !x.top.negated)),
-      cost: function* (g, c, p, L) { pay(g, p, 800); L.data.mode = g.chain.length ? 'link' : 'summon'; L.data.L = g.chain[g.chain.length - 1]; },
-      res: function* (g, c, p, L) { if (L.data.mode === 'summon') { if (g.attempt) { g.attempt.negated = true; log(g, 'The Special Summon was negated.'); } } else { L.data.L.negBy = p; negate(g, L.data.L, true); } } }] },
+      cond: (g, c, p, x) => canPay(g, p, 800) && !g.chain.some(L => L.c === c && L.eff.type === 'act') && target(g, x),
+      cost: aim, res: negateIt }] };
+  })(),
   'Compulsory Evacuation Device': { effs: [{ type: 'act', cond: (g) => fieldMons(g).some(m => !(isExtraD(D(m)) && toDeckBlocked(g, m))),   // G.B. Hunter ruling 1: not an Extra Deck monster
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Return which monster to the hand?', fieldMons(g).filter(m => !(isExtraD(D(m)) && toDeckBlocked(g, m))), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { const t = live(L)[0]; if (t) { move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the ${isExtraD(D(t)) ? 'Extra Deck' : 'hand'}.`); } } }] },
@@ -3148,8 +3214,8 @@ const SCRIPTS = {
     res: function* (g, c, p) { if (c.zone === 'hand' && ss(g, p, c, 'def', { banishOnLeave: true })) { g.bpEnd = true; g.aw = null; log(g, 'The Battle Phase ended.'); } } }] },
   /* ----- Frogs and HEROes ----- */
   'Dupe Frog': { effs: [{ type: 'trig', loc: 'gy', when: true, on: (g, ev, c) => fromFieldToGY(ev, c),
-    cond: (g, c, p) => [...g.p[p].deck, ...g.p[p].gy].some(x => isMon(x) && /frog/i.test(D(x).n) && D(x).n !== 'Dupe Frog'),
-    res: function* (g, c, p) { const cands = [...g.p[p].deck, ...g.p[p].gy].filter(x => isMon(x) && /frog/i.test(D(x).n) && D(x).n !== 'Dupe Frog'); const [x] = yield* pick(g, p, 'Add a Frog from your Deck or GY to your hand', cands, 1, 1, 'good'); if (x) { const fromDeck = x.zone === 'deck'; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); if (fromDeck) shuffleDeck(g, p); } } }] },
+    cond: (g, c, p) => deckGy(g, p).some(x => isMon(x) && /frog/i.test(D(x).n) && D(x).n !== 'Dupe Frog'),
+    res: function* (g, c, p) { const cands = deckGy(g, p).filter(x => isMon(x) && /frog/i.test(D(x).n) && D(x).n !== 'Dupe Frog'); if (!cands.length) return; const [x] = yield* pick(g, p, 'Add a Frog from your Deck or GY to your hand', cands, 1, 1, 'good'); if (x) { const fromDeck = x.zone === 'deck'; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); if (fromDeck) shuffleDeck(g, p); } } }] },
   'Elemental HERO Ocean': { effs: [{ type: 'trig', opt: true, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
     cond: (g, c, p) => [...monsOf(g, p).filter(faceUp), ...g.p[p].gy].some(x => isMon(x) && isHERO(x)),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Return which HERO to your hand?', [...monsOf(g, p).filter(faceUp), ...g.p[p].gy].filter(x => isMon(x) && isHERO(x)), 1, 1, 'good'); },
@@ -3157,9 +3223,10 @@ const SCRIPTS = {
   // the effect is declared on activation (site ruling, archive); "destroy" needs another face-up HERO then, counts them on resolution and may
   // destroy 0; it picks on resolution, so nothing is certain to be destroyed (Starlight Road and Stardust can't answer it: site)
   'Elemental HERO Stratos': { effs: [{ type: 'trig', when: true, on: (g, ev, c) => evSummoned(ev, c) && ev.how !== 'flip',
-    cond: (g, c, p) => monsOf(g, p).some(x => x !== c && faceUp(x) && isHERO(x)) || g.p[p].deck.some(x => isMon(x) && isHERO(x)),
+    cond: (g, c, p) => { const canD = monsOf(g, p).some(x => x !== c && faceUp(x) && isHERO(x));
+      return forbid(g, { type: 'search', p }) ? canD && stOnField(g).length > 0 : canD || g.p[p].deck.some(x => isMon(x) && isHERO(x)); },   // Rai-Oh: no add choice
     destroys: () => [],
-    target: function* (g, c, p, L) { const canD = monsOf(g, p).some(x => x !== c && faceUp(x) && isHERO(x)), canS = g.p[p].deck.some(x => isMon(x) && isHERO(x));
+    target: function* (g, c, p, L) { const canD = monsOf(g, p).some(x => x !== c && faceUp(x) && isHERO(x)), canS = g.p[p].deck.some(x => isMon(x) && isHERO(x)) && !forbid(g, { type: 'search', p });
       L.data.mode = canD && canS ? yield* choose(g, p, 'Stratos: choose an effect', ['Destroy Spells/Traps', 'Add a HERO from your Deck']) : canD ? 0 : 1; log(g, `Stratos: ${L.data.mode ? 'add a HERO' : 'destroy Spells/Traps'}.`); },
     res: function* (g, c, p, L) { if (L.data.mode === 0) { const heroes = monsOf(g, p).filter(x => x !== c && faceUp(x) && isHERO(x)).length; const st = stOnField(g); if (!heroes || !st.length) return; const ts = yield* pick(g, p, `Destroy up to ${heroes} Spell/Trap card(s)`, st, 0, Math.min(heroes, st.length), 'bad'); if (ts.length) destroy(g, ts, { by: p }); }
       else yield* search(g, p, x => isMon(x) && isHERO(x), 'Add a HERO from your Deck'); } }] },
@@ -3201,7 +3268,7 @@ const SCRIPTS = {
     res: function* (g, c, p) { if (c.zone === 'gy' && stOf(g, p).length === 0 && !monsOf(g, p).some(x => faceUp(x) && name(x) === 'Treeborn Frog')) ss(g, p, c); } }] },
   'E - Emergency Call': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.some(x => isMon(x) && /^Elemental HERO/.test(D(x).n)),
     res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && /^Elemental HERO/.test(D(x).n), 'Add an Elemental HERO'); } }] },
-  'Enemy Controller': { effs: [{ type: 'act', cond: (g, c, p) => oppFaceUp(g, p).length > 0,
+  'Enemy Controller': { effs: [{ type: 'act', tribPool: true, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     cost: function* (g, c, p, L) { const canTake = tribPool(g, p).length > 0; L.data.mode = canTake ? yield* choose(g, p, 'Enemy Controller: choose', ['Change its battle position', 'Tribute a monster and take control']) : 0;
       if (L.data.mode === 1) { const [x] = yield* pick(g, p, 'Tribute a monster', tribPool(g, p), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost', by: p }); } },
     target: function* (g, c, p, L) { yield* tgt(g, p, L, L.data.mode ? 'Take control of which monster?' : 'Change the position of which monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
@@ -3446,9 +3513,13 @@ function ritualCombos(g, p, rm, o = {}) {
   };
   rec(0, [], 0); return out.sort((x, y) => x.length - y.length);
 }
-function canRitual(g, p, o) { return g.p[p].hand.some(c => isMon(c) && D(c).k === 'ritual' && o.monster(c) && ritualCombos(g, p, c, o).length); }
+// a Ritual Monster that a lock stops from being Summoned (Gozen Match, Rivalry: before any Tribute leaves; combination sweep) isn't summonable
+// (another card's lock only: the monster's own "Ritual Summon with X" condition is what this summon meets)
+const ritualLocked = (g, p, c) => statics(g).some(([s, ct]) => s !== c && ct.forbid && ct.forbid(g, s, { type: 'ss', c, p, how: 'ritual' }));
+const ritualOk = (g, p, c, o) => isMon(c) && D(c).k === 'ritual' && o.monster(c) && !ritualLocked(g, p, c) && ritualCombos(g, p, c, o).length;
+function canRitual(g, p, o) { return g.p[p].hand.some(c => ritualOk(g, p, c, o)); }
 function* ritualSummon(g, p, o) {
-  const rms = g.p[p].hand.filter(c => isMon(c) && D(c).k === 'ritual' && o.monster(c) && ritualCombos(g, p, c, o).length); if (!rms.length) return null;
+  const rms = g.p[p].hand.filter(c => ritualOk(g, p, c, o)); if (!rms.length) return null;
   const [rm] = yield* pick(g, p, 'Ritual Summon which monster?', rms, 1, 1, 'good');
   const cs = ritualCombos(g, p, rm, o); let trib = cs[0];
   if (cs.length > 1) { const i = yield* choose(g, p, 'Tribute which monsters?', cs.map(m => m.map(c => `${D(c).n} (Lv ${lv(c)})${c.zone === 'gy' ? ' (banished from the GY)' : ''}`).join(' + '))); trib = cs[i]; }
@@ -3460,6 +3531,7 @@ E.lib = {
   trapMonster, isTrapMon, replAsks, askReplace, replaceOther, unionStandIn, unionStandInBattle, cbReplace, gyBanBy, gyLock, banBlocked, banishesOnLeave, banishTemp, battleRedirect, upkeepFree, upkeepLP, burns, rollsDie, discardsBy, laterDestroy: laterDestroyBy, cardActsSince, handTrapOk, trapLive, trapFlip, upT, gyCostBlocked, nameOff, nameIs, isUmi, NO_FLIP_RE, negSource, negActAllowed, hardNeg,
   stopAttack, ask, pick, yn, choose, tgt: null, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, fusionRecipe, ritualSummon, canRitual,
+  piercesNow, noBattleDmg, deckGy, ritualLocked,
   damageMany, origStat, dmgBecomesGain, stat, atk: (g, c) => stat(g, c, 'atk'), def: (g, c) => stat(g, c, 'def'), name, D, isMon, isMonD, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, forbid, negd, num, shown, emit, beginOp,
   noTribOf, effName, was, canSS, ssOk, rawRitual, canTokens, holdControl, swapControl, canFaceDown, lockBP, bpLocked, ssCond, wouldDestroy, destroysSome, someDestroyable, oneKindCard, attackEach, attackingNow, attackWent, canTarget, banishesFromGY, winDuel, coin, flips, dice, roll, spellLPFree, canPay, lpPayable, isBW, isFrog, isHERO, isEHERO, isGemini, evSummoned, fromFieldToGY, battleKill, oppFaceUp, stOnField, spellTrapAct, live, opp, tributeCands, tribPool, cantBattleDestroy, synCombos, swOf, synOk, synReq, matLine, ssable, costTributes, noTribCost,

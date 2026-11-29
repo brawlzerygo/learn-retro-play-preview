@@ -280,7 +280,7 @@ E.addScripts({
       cond: (g, c, p) => g.tp === p && g.phase === 'battle' && !g.inDS && !!g.aw && (g.aw.a === c || g.aw.t === c) && g.p[p].hand.some(x => isMon(x) && race(x) === 'Dragon'),
       discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard 1 Dragon monster', g.p[p].hand.filter(x => isMon(x) && race(x) === 'Dragon'), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
       res: function* (g, c) { if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 1000, def: 1000, end: true, ryu: true, own: true }); log(g, `${name(c)} gained 1000 ATK and DEF.`); } } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd') c.mods = c.mods.filter(m => !m.ryu); return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd') c.mods = c.mods.filter(m => !m.ryu); return false; } }] },
   // Spirit monsters' End Phase returns (each one's own mandatory trigger) are stopped while this card is face-up.
   // PARTIAL: the return is spotted as a Spirit monster's mandatory trigger in the End Phase of the turn it was summoned or
   // flipped (c.flags.spirit) or one labeled as a return to the hand.

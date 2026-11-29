@@ -229,7 +229,7 @@ E.addScripts({
   "Queen's Double": { self: { directAttack: true } },
   // The opponent calls a name from the monsters in your GY (listed in alphabetical order); the bottom monster is the one
   // that went to the GY first. Right: banished. Wrong: Special Summoned, if it can be.
-  'Question': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.some(isMon),
+  'Question': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => g.p[p].gy.some(isMon),
     res: function* (g, c, p) { const bottom = g.p[p].gy.find(isMon); if (!bottom) return;
       const names = [...new Set(g.p[p].gy.filter(isMon).map(x => D(x).n))].sort();
       const i = names.length > 1 ? yield* choose(g, opp(p), 'Question: call the name of the bottom monster of their GY', names) : 0;

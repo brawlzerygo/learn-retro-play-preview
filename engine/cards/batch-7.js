@@ -253,7 +253,7 @@ E.addScripts({
     cost: function* (g, c, p, L) { const b = g.battle; c.flags.cmd = `${g.turnNo}:${b.a.u}:${b.a.attacks}`; L.data.o = [b.a, b.t].find(x => x.ctrl !== p); L.t = [L.data.o];
       const max = Math.min(5, Math.floor(E.lib.lpPayable(g, p) / 100)); const i = yield* choose(g, p, 'Pay how much LP?', [...Array(max).keys()].map(k => String((k + 1) * 100))); L.data.n = (i + 1) * 100; pay(g, p, L.data.n); },
     res: function* (g, c, p, L) { const o = L.data.o; if (o && onField(o) && faceUp(o)) { addMod(g, o, { atk: -L.data.n, def: -L.data.n, end: true }); log(g, `${name(o)} lost ${L.data.n} ATK and DEF.`); } } }] },
-  'Mind Protector': { cont: { forbid: (g, src, a) => a.type === 'attack' && atk(g, a.c) <= 2000 && race(a.c) !== 'Psychic' },
+  'Mind Protector': { cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && atk(g, a.c) <= 2000 && race(a.c) !== 'Psychic' },
     // a maintenance cost (site ruling): no chain link, paid under Skill Drain too, and not paying destroys it by rule (pass2 edison-19)
     effs: [{ type: 'trig', mand: true, noChain: true, rule: true, label: 'Maintenance cost', on: (g, ev, c) => faceUp(c) && ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
       res: function* (g, c, p) { if (!onField(c)) return; if (E.lib.canPay(g, p, 500) && (yield* yn(g, p, 'Pay 500 LP to keep Mind Protector?'))) pay(g, p, 500); else destroy(g, [c], { by: p, rule: true }); } }] },
@@ -315,7 +315,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].deck.some(x => D(x).k === 'ritual' || isRitualSpell(x)),
     res: function* (g, c, p) { yield* search(g, p, x => D(x).k === 'ritual' || isRitualSpell(x), 'Add a Ritual Monster or Ritual Spell'); } }] },
   'Black Illusion Ritual': { effs: [{ type: 'act', tags: { ss: 1 }, tribPool: true,
-      cond: (g, c, p) => g.p[p].hand.some(x => D(x).n === 'Relinquished') && birPool(g, p).length > 0 && (freeM(g, p) >= 0 || monsOf(g, p).length > 0),
+      cond: (g, c, p) => g.p[p].hand.some(x => D(x).n === 'Relinquished' && !E.lib.ritualLocked(g, p, x)) && birPool(g, p).length > 0 && (freeM(g, p) >= 0 || monsOf(g, p).length > 0),
       res: function* (g, c, p) {
         const rms = g.p[p].hand.filter(x => D(x).n === 'Relinquished'), ps = birPool(g, p); if (!rms.length || !ps.length) return;
         const [t] = yield* pick(g, p, 'Tribute a monster for Relinquished (Djinn in the GY is banished)', ps, 1, 1, 'cost'); if (!t) return; const rm = rms.find(x => x !== t);
@@ -369,7 +369,7 @@ E.addScripts({
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Which monster gains 500 ATK?', fieldMons(g).filter(x => faceUp(x) && (sixSam(x) || isShienEff(x))), 1, 1, 'good'); },
       res: function* (g, c, p, L) { const t = live(L)[0]; if (t && faceUp(t) && onField(c)) { addMod(g, t, { atk: 500, end: true }); log(g, `${name(t)} gained 500 ATK.`); } } },
     { type: 'ign', loc: 'st', label: '4 counters: add a Six Samurai',
-      cond: (g, c, p) => bushido(g, p) >= 4 && [...g.p[p].deck, ...g.p[p].gy].some(sixSam),
+      cond: (g, c, p) => bushido(g, p) >= 4 && E.lib.deckGy(g, p).some(sixSam),
       cost: function* (g, c, p) { removeBushido(g, p, 4); },
       res: function* (g, c, p) { if (!onField(c)) return; const cs = [...g.p[p].deck, ...g.p[p].gy].filter(sixSam).filter(x => x.zone === 'gy' || !L.forbid(g, { type: 'search', p })); if (!cs.length) return;
         const [x] = yield* pick(g, p, 'Add a Six Samurai from your Deck or GY', cs, 1, 1, 'good'); const fromDeck = x.zone === 'deck'; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} to the hand.`); if (fromDeck) shuffleDeck(g, p); } },
@@ -444,7 +444,7 @@ E.addScripts({
     res: function* (g, c, p, L) { const t = live(L)[0]; if (t && faceUp(t)) equip(g, c, t); } }],
     cont: { atk: (g, src, m) => src.equipTo === m.u ? 500 * stOf(g, src.ctrl).length : 0, def: (g, src, m) => src.equipTo === m.u ? 500 * stOf(g, src.ctrl).length : 0 } },
   'Gravity Bind': { effs: [{ type: 'act', res: function* (g) { if (g.aw && g.aw.a && lv(g.aw.a) >= 4) L.stopAttack(g); } }],
-    cont: { forbid: (g, src, a) => a.type === 'attack' && lv(a.c) >= 4 } },
+    cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && lv(a.c) >= 4 } },
   'Metal Reflect Slime': { // PARTIAL: as a monster it has no Type/Attribute and its Spell/Trap Zone is freed
     self: { cantAttack: true },
     effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0,

@@ -465,7 +465,7 @@ E.addScripts({
       { type: 'trig', mand: true, tags: { destroy: 1 }, label: 'Destroy their face-down Spells and Traps',
         on: (g, ev, c) => ev.type === 'damage' && ev.battle && ev.src === c && ev.p !== c.ctrl,
         res: function* (g, c, p) { destroy(g, stOf(g, opp(p)).filter(x => x.pos === 'set'), { by: p, src: c }); } }] },
-  'Evil Thorn': { effs: [{ type: 'ign', label: 'Tribute: 300 damage',
+  'Evil Thorn': { effs: [{ type: 'ign', tags: { ss: 1, ssOpt: 1 }, label: 'Tribute: 300 damage',
     cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Evil Thorn.`); },
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 300, { src: c, srcP: p });
       const cs = () => g.p[p].deck.filter(x => named(x, 'Evil Thorn') && canSS(g, p, x)); const n = Math.min(2, nFreeM(g, p), cs().length);

@@ -260,7 +260,7 @@ E.addScripts({
     effs: [{ type: 'ign', opt: true, label: 'Reveal a Spell: become Cyber Dragon', cond: (g, c, p) => g.p[p].hand.some(isSpell) && !c.flags.f04zwei,
       cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Reveal which Spell?', g.p[p].hand.filter(isSpell), 1, 1, 'cost'); if (x) log(g, `${PN(g, p)} revealed ${name(x)}.`); },
       res: function* (g, c) { if (onField(c) && faceUp(c)) { c.flags.f04zwei = true; g.seq++; log(g, 'Cyber Dragon Zwei is treated as Cyber Dragon until the End Phase.'); } } },
-      { type: 'trig', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.f04zwei) c.flags.f04zwei = false; return false; }, res: noop }] },
+      { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.f04zwei) c.flags.f04zwei = false; return false; }, res: noop }] },
   'Cyber Eltanin': {
     proc: { label: 'Special Summon (banish all LIGHT Machines)',
       cond: (g, c, p) => [...monsOf(g, p).filter(faceUp), ...g.p[p].gy].some(x => isMon(x) && E.lib.isAttr(x, 'LIGHT') && race(x) === 'Machine' || (onField(x) && D(x).k === 'token' && E.lib.isAttr(x, 'LIGHT') && race(x) === 'Machine')),
@@ -319,7 +319,7 @@ E.addScripts({
       cond: (g, c, p) => g.aw && !g.inDS && [g.aw.a, g.aw.t].some(x => x && x.ctrl === p && onField(x) && faceUp(x) && named(x, 'Cyber Ogre')),
       discardCost: true, cost: function* (g, c, p, L2) { L2.data.m = [g.aw.a, g.aw.t].find(x => x && x.ctrl === p && onField(x) && faceUp(x) && named(x, 'Cyber Ogre')); move(g, c, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded Cyber Ogre.`); },
       res: function* (g, c, p, L2) { if (g.aw) negateAttack(g); const m = L2.data.m; if (m && onField(m) && faceUp(m)) { m.flags.f04ogre = true; m.flags.f04ogreSeq = g.seq; g.seq++; log(g, 'Cyber Ogre gains 2000 ATK until the end of its next battle.'); } } },
-      { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'dsEnd' && (ev.a === c || ev.t === c) && c.flags.f04ogre) { c.flags.f04ogre = false; g.seq++; } return false; } }] },
+      { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'dsEnd' && (ev.a === c || ev.t === c) && c.flags.f04ogre) { c.flags.f04ogre = false; g.seq++; } return false; } }] },
   // PARTIAL: the half ATK is added for the whole Damage Step it attacks in (the engine has no damage calculation window).
   'Cyber Ogre 2': {
     self: { atk: (g, c) => E.lib.dcalc(g) && g.battle && g.battle.a === c && g.battle.t && onField(g.battle.t) && faceUp(g.battle.t) ? Math.floor(atk(g, g.battle.t) / 2) : 0 }, effs: [] },

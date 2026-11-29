@@ -445,7 +445,7 @@ E.addScripts({
       cond: (g, c, p) => g.p[p].gy.some(isNormal),
       cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Banish a Normal Monster from your GY', g.p[p].gy.filter(isNormal), 1, 1, 'cost'); L2.data.n = x ? baseAtk(x) : 0; if (x) { move(g, x, 'ban', { reason: 'cost', by: p }); log(g, `${PN(g, p)} banished ${D(x).n}.`); } },
       res: function* (g, c, p, L2) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { atk: L2.data.n, f36cu: true, own: true }); log(g, `Cu Chulainn the Awakened gained ${L2.data.n} ATK.`); } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.mods.some(m => m.f36cu && m.turn < g.turnNo)) { c.mods = c.mods.filter(m => !(m.f36cu && m.turn < g.turnNo)); g.seq++; } return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.mods.some(m => m.f36cu && m.turn < g.turnNo)) { c.mods = c.mods.filter(m => !(m.f36cu && m.turn < g.turnNo)); g.seq++; } return false; } }] },
   // The sent monster is a cost; the target is a "Six Samurai" monster in either GY (it can be the one just sent).
   'Cunning of the Six Samurai': { effs: [{ type: 'act', tags: { ss: 1 },
     cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && isSixSam(x)) && allCards(g, 'gy').filter(x => E.lib.ssable(g, p, x)).some(isSixSam),

@@ -3,6 +3,7 @@
  batch file, played by Goat-era rules. */
 (function () {
 'use strict';
+const ectoCands = (g, tp, c) => window.EdisonEngine.lib.tribPool(g, tp).filter(m => window.EdisonEngine.lib.faceUp(m) && !window.EdisonEngine.lib.unaffBy(g, m, c, c.ctrl));
 const E = window.EdisonEngine, L = E.lib;
 const { pick, tgt, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, addRule,
   tokens, fusionSummon, canFusion, negateAttack, name, D, isMon, isSpell, isTrap, isST, onField, faceUp, attr, race,
@@ -212,7 +213,7 @@ E.addScripts({
     cond: (g, c, p, x) => g.phase === 'battle' && !x.top && !g.aw && !g.inDS && !fieldMons(g).some(m => m.declared),
     after: (g, c, p, L2) => { addRule(g, (g2, a) => a.type === 'activate' && g2.chain.includes(L2), { end: g.turnNo }); },
     res: function* (g, c, p) { addRule(g, (g2, a) => a.type === 'activate' && a.c && isST(a.c), { end: g.turnNo }); log(g, 'Spell and Trap Cards can’t be activated for the rest of this turn.'); } }] },
-  'De-Fusion': { effs: [{ type: 'act', cond: (g, c, p) => fieldMons(g).some(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m) && L.canTarget(g, m, { c, p, eff: { type: 'act' }, cardAct: true })),   // a target it can target (King Dragun: pass2 goat-05)   // G.B. Hunter ruling 1
+  'De-Fusion': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => fieldMons(g).some(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m) && L.canTarget(g, m, { c, p, eff: { type: 'act' }, cardAct: true })),   // a target it can target (King Dragun: pass2 goat-05)   // G.B. Hunter ruling 1
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Fusion Monster to the Extra Deck?', fieldMons(g).filter(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const us = t.flags.fusionMats || [];
       move(g, t, 'extra', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the Extra Deck.`);
@@ -233,10 +234,11 @@ E.addScripts({
     { type: 'trig', loc: 'st', when: true, label: 'Draw 1 card',
       on: (g, ev, c) => ev.type === 'summon' && ev.how !== 'normal' && ev.how !== 'tribute' && ev.how !== 'flip' && ev.cs.some(x => x.owner === c.ctrl && fromGY(g, x)),
       cond: (g, c, p) => g.p[p].deck.length > 0, res: function* (g, c, p) { if (onField(c)) draw(g, p, 1); } }] },
+  // can't Tribute a "can't be Tributed" monster (Mind Control, Mask of Restrict) or one unaffected by it; Soul Exchange's target can be
   'Ectoplasmer': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Tribute a monster for damage',
-      on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: g => monsOf(g, g.tp).some(faceUp),
-      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
+      on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: (g, c) => ectoCands(g, g.tp, c).length > 0,
+      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = ectoCands(g, tp, c); if (!cs.length) return;
         const [m] = yield* pick(g, tp, 'Tribute which face-up monster (Ectoplasmer)?', cs, 1, 1, 'cost'); if (!m) return;
         const n = Math.floor(baseAtk(m) / 2); move(g, m, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, tp)} Tributed ${D(m).n}.`);
         if (n > 0) damage(g, opp(tp), n, { src: c, srcP: tp }); } }] },

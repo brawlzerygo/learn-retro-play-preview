@@ -51,11 +51,12 @@ const nvSafe = (g, q) => q != null && monsOf(g, q).some(x => faceUp(x) && nm(x) 
 // Goat: a card that can target either GY may target the Chief owner's (ruling 3: the opponent can use Monster Reborn on the Chief owner's GY)
 const nvChiefTarget = (g, a) => a.p != null && nvSafe(g, 1 - a.p) && g.p[1 - a.p].gy.length > 0 && /\b(?:either|any|your opponent's|their)\s*(?:player's )?(?:Graveyards?|GYs?)\b/i.test(D(a.c).ps || D(a.c).tx || '');
 L.nvRules = (on = () => true) => ({
-  forbid: (g, src, a) => on(g, src) && (((a.type === 'banish' && a.from === 'gy') && !(a.c && nvSafe(g, a.c.owner)))
+  forbid: (g, src, a) => on(g, src) && (((a.type === 'banish' && a.from === 'gy') && !(a.c && nvSafe(g, a.c.owner)) && !(!a.c && a.inCond && nvSafe(g, a.p)))
     // Goat: an effect that targets the GY can't even be activated (archive: "neither player may activate Book of Life"; Netrep: it "will
     // negate and prevent the activation of any effects that target the Graveyard"); read from the text and the script's target step
     || (E.format() === 'goat' && a.type === 'activate' && !!a.c && !!a.eff && !nvImmune(a.c) && nvTargetsGY(a.c, a.eff) && (NV_EACH_RE.test(D(a.c).ps || D(a.c).tx || '') ? !(nvSafe(g, 0) && nvSafe(g, 1)) : !nvSafe(g, a.p) && !nvChiefTarget(g, a)))
-    || (a.type === 'activate' && GY_BANISH(a) && !nvSafe(g, a.p))
+    // Gravekeeper's Chief: "Your GY is unaffected": the opponent can still banish from it (D.D. Crow, Disappear, Soul Release)
+    || (a.type === 'activate' && GY_BANISH(a) && !nvSafe(g, a.p) && !nvChiefTarget(g, a))
     || (a.type === 'ss' && a.proc && !!a.c && L.banishesFromGY(a.c, 'proc') && !nvSafe(g, a.p))),
   gyNegate: (g, src, Lk) => on(g, src) && !nvImmune(Lk.c) && ((Lk.tGY || []).some(x => !nvSafe(g, x.owner)) || (E.format() !== 'goat' && NV_ALSO.includes(nm(Lk.c)))
     // Goat: Fiber Jar resolves only with a Chief on both sides, else its whole effect disappears (ruling; pool wave 1, P2d, goat-h04)
@@ -114,6 +115,12 @@ const effIs = (a, n, i) => nm(a.c) === n && SC(n) && SC(n).effs && SC(n).effs[i]
 const BANISHERS = ['Dark Armed Dragon', 'Allure of Darkness', 'Bottomless Trap Hole', 'Dimensional Prison', 'Blackwing - Vayu the Emblem of Honor',
   'Miracle Fusion', 'Gold Sarcophagus', 'Cyber Valley', 'Nobleman of Extermination', 'Macro Cosmos', 'D.D. Crow', 'Nobleman of Crossout', 'Book of Life'];
 const GY_BANISH = a => !!a.c && !!a.eff && L.banishesFromGY(a.c, a.eff);   // read from the card's text (engine), not a list of names
+/* Imperial Iron Wall: "Cards CANNOT activate if their cost / effect would remove a card(s) from play" (site ruling; combination sweep).
+ Cards whose (non-mandatory) effect banishes as its own action; only the effects of theirs that banish. Kept out: mandatory ones (Caius
+ still activates), Rekindling and the Appointer of the Red Lotus (their rulings), later "banish it when it leaves" riders. */
+const BANFX = new Set(['Blackwing - Vayu the Emblem of Honor', 'Gold Sarcophagus', 'D.D. Crow', 'Soul Release', 'Disappear', 'D.D. Designator', 'Karma Cut', 'Chain Disappearance', 'Chaos Sorcerer', 'Black Luster Soldier - Envoy of the Beginning', 'Drill Warrior', 'Dimensional Alchemist', 'Sky Scourge Enrise', 'Phantom of Chaos', 'D.D. Warrior Lady', 'Kycoo the Ghost Destroyer', 'Gravedigger Ghoul', 'Big Burn', 'Inferno Tempest', 'Dark Mirror Force', 'Fiend Comedian', 'Different Dimension Capsule', 'Iron Chain Dragon', 'Junk Archer', 'Gladiator Beast Retiari', 'System Down', 'Cyber Valley', 'Card Ejector', 'D.D. Trap Hole', 'Dark Blade the Dragon Knight', 'Dark Core', 'Different Dimension Gate', 'Ancient Gear Factory', 'Power Pickaxe', 'Soul Demolition', 'Soul of Fire', 'Spell Chronicle', 'The Puppet Magic of Dark Ruler', 'Chaosrider Gustaph', 'Interdimensional Matter Transporter', 'Lightforce Sword', 'Arcana Call', 'Cybernetic Zone', 'Destiny HERO - Doom Lord', 'Evil HERO Infernal Gainer', 'Psychic Trigger', 'Night\'s End Sorcerer', 'Common Charity', 'Diskblade Rider', 'Factory of 100 Machines', 'VWXYZ-Dragon Catapult Cannon', 'Slip of Fortune', 'Bending Destiny', 'Trap of Darkness', 'Morphtronic Remoten', 'Forgotten Temple of the Deep', 'Dimensionhole', 'Elemental Absorber', 'Nobleman of Extermination']);
+const banFx = a => !!a.eff && !a.eff.mand && !a.eff.rule && BANFX.has(nm(a.c))
+  && /['"]ban['"]|banish(?:Temp)?\s*[(:]/i.test(['cost', 'target', 'res'].map(k => String(a.eff[k] || '')).join('\n').replace(/zone\s*[!=]==?\s*'ban'/g, ''));   // reading banished cards isn't banishing
 
 E.addScripts({
   /* ----- Diva FLIP ----- */
@@ -209,7 +216,7 @@ E.addScripts({
   // Every banish checks this forbid in move() (2026-11-28 audit: Caius, Allure of Darkness and Nobleman of Crossout with it chained);
   // activations of the known banishing cards are blocked while it applies (site ruling; list above).
   'Imperial Iron Wall': { effs: [{ type: 'act', res: function* (g) { touch(g); } }],
-    cont: { forbid: (g, src, a) => a.type === 'banish' || (a.type === 'activate' && (BANISHERS.includes(nm(a.c)) || effIs(a, 'Black Rose Dragon', 1))) } },
+    cont: { forbid: (g, src, a) => a.type === 'banish' || (a.type === 'activate' && !!a.c && (BANISHERS.includes(nm(a.c)) || effIs(a, 'Black Rose Dragon', 1) || banFx(a))) } },
   'Scrap-Iron Scarecrow': { effs: [{ type: 'act', cond: (g, c, p) => (g.aw && g.aw.a.ctrl !== p) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
     target: function* (g, c, p, L) { L.t = [g.aw.a]; },
     res: function* (g, c, p, L) { negateAttack(g); if (onField(c) && E.lib.canSetBy(g, p, c)) { L.keep = true; c.pos = 'set'; c.turnIn = g.turnNo; log(g, 'Scrap-Iron Scarecrow was Set again.'); } } }] },   // under Dark Simorgh it goes to the GY
@@ -348,7 +355,7 @@ E.addScripts({
 
   /* ----- Quickdraw Volcanic ----- */
   'Volcanic Rocket': { effs: [{ type: 'trig', when: true, label: 'Add a Blaze Accelerator card',
-    on: (g, ev, c) => evSummoned(ev, c), cond: (g, c, p) => [...g.p[p].deck, ...g.p[p].gy].some(x => /Blaze Accelerator/.test(nm(x))),
+    on: (g, ev, c) => evSummoned(ev, c), cond: (g, c, p) => L.deckGy(g, p).some(x => /Blaze Accelerator/.test(nm(x))),
     res: function* (g, c, p) { const fromDeckOk = !forbid(g, { type: 'search', p }); const cs = [...(fromDeckOk ? g.p[p].deck : []), ...g.p[p].gy].filter(x => /Blaze Accelerator/.test(nm(x))); const [x] = yield* pick(g, p, 'Add a "Blaze Accelerator" card from your Deck or GY', cs, 1, 1, 'good');
       if (x) { const fromDeck = x.zone === 'deck'; move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${D(x).n} to the hand.`); if (fromDeck) shuffleDeck(g, p); } } }] },
   'Volcanic Shell': { effs: [{ type: 'ign', loc: 'gy', opt: true, label: 'Pay 500: add Volcanic Shell',

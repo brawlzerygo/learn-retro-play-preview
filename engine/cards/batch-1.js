@@ -106,8 +106,8 @@ function hub(g, ev) {
       g.b1.rej.n[who]++;
     }
   }
-  // Mind Control: the monster can be Tributed again once its turn ends
-  if (ev.type === 'phase' && ev.ph === 'end') for (const x of fieldMons(g)) if (x.flags.b1mc != null && x.flags.b1mc <= g.turnNo) { x.flags.b1mc = null; x.flags.noTribute = false; }
+  // Mind Control: the monster can be Tributed again once its turn has ended (not at the End Phase: Ectoplasmer resolves in it)
+  for (const x of fieldMons(g)) if (x.flags.b1mc != null && x.flags.b1mc < g.turnNo) { x.flags.b1mc = null; x.flags.noTribute = false; }
 }
 const HOOK = { type: 'trig', loc: 'any', on: (g, ev) => { hub(g, ev); return false; }, res: function* () {} };
 

@@ -385,7 +385,7 @@ E.addScripts({
       c.flags.lv = lv(x); c.flags.lvUntil = true; E.lib.turnFlag(g, c, 'prismaName', name(x)); E.lib.turnFlag(g, c, 'attrTo', attr(x)); c.flags.banishOnLeave = true; c.flags.f43scan = g.turnNo;
       addMod(g, c, { set: baseAtk(x), which: 'atk', end: true, own: true }); addMod(g, c, { set: num(D(x).def), which: 'def', end: true, own: true }); g.seq++;
       log(g, `Scanner copied ${name(x)}.`); } },
-    { type: 'trig', mand: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.f43scan != null) { c.flags.banishOnLeave = false; c.flags.f43scan = null; } return false; } }] },
+    { type: 'trig', mand: true, rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.f43scan != null) { c.flags.banishOnLeave = false; c.flags.f43scan = null; } return false; } }] },
   'Scarr, Scout of Dark World': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Add a Dark World monster',
     on: (g, ev, c) => fromFieldToGY(ev, c) && ev.battle,
     res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && lv(x) <= 4 && /Dark World/.test(D(x).n), 'Add which Level 4 or lower Dark World monster?'); } }] },

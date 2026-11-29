@@ -417,7 +417,7 @@ E.addScripts({
   // Port of goat-6.js. The resolution ends after the cards are sent; the summon and battle are a later step (L.STEPS.lastTurn).
   // The attack is a real special Battle Phase (E.lib.specialBattle, rulings 4 to 7; fixer M). The End Phase check ends the duel: a player with monsters wins if the other has none, else a draw.
   'Last Turn': { effs: [
-    { type: 'act', cond: (g, c, p) => g.tp !== p && g.p[p].lp <= 1000 && monsOf(g, p).length > 0,
+    { type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => g.tp !== p && g.p[p].lp <= 1000 && monsOf(g, p).length > 0,
       res: function* (g, c, p) {
         const o = opp(p); const [m] = yield* pick(g, p, 'Select 1 monster you control', monsOf(g, p), 1, 1, 'good');
         const rest = allField(g).filter(x => x !== m && x !== c);

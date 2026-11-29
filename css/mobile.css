@@ -941,3 +941,9 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .updbar span{font-size:14px;flex:1}
 #stage.m .updbar .gb{height:44px}
 #stage.m .updx{position:absolute;top:4px;right:6px}
+
+/* report a problem (2026-11-29) */
+#stage.m .dlg.report label{font-size:16px;margin:10px 0 6px}
+#stage.m .dlg.report textarea{font-size:16px}
+#stage.m .dlg.report .repcard{width:64px;font-size:11px}
+#stage.m .dlg.report .err{font-size:14px}

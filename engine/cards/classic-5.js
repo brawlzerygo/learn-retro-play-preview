@@ -80,7 +80,7 @@ E.addScripts({
       { type: 'trig', loc: 'st', on: (g, ev, c) => { if (faceUp(c)) for (const m of fieldMons(g)) if (m.pos === 'atk' && race(m) === 'Dragon') toDef(g, m); return false; }, res: function* () {} }] },
   'Gift of The Mystical Elf': { effs: [{ type: 'act', res: function* (g, c, p) { gain(g, p, 300 * fieldMons(g).length); } }] },
   // The negation lasts the turn (kept on the game; a lasting effect, wherever this card is).
-  "Gorgon's Eye": { cont: { loc: 'gy', lasting: true, negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') },
+  "Gorgon's Eye": { cont: { loc: 'gy', lasting: true, negates: (g, src, c) => g.gorgonEye === g.turnNo && c.zone === 'm' && (c.pos === 'def' || c.pos === 'set') && !(g.negL && g.negL.c === c && g.negL.actPos === 'atk') },   // activated in Attack Position: still applies
     effs: [{ type: 'act', res: function* (g) { g.gorgonEye = g.turnNo; g.seq++; log(g, 'Effects of Defense Position monsters are negated this turn.'); } }] },
   // PARTIAL: the Spell is Set in your Spell/Trap Zone (you can activate it this turn like a card in your hand, but a
   // Quick-Play can't be activated the turn it is Set); if it is still Set at the End Phase it goes back to its owner's GY.

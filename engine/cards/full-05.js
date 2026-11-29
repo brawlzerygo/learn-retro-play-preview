@@ -370,7 +370,8 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !onField(c) || !faceUp(c)) return;
       const tok = g.seq + ':' + c.u; c.flags.eye = tok; t.flags.eyeT = tok; log(g, `${shown(g, t)} can’t attack while Dark-Eyes Illusionist is face-up.`);
       // negated later (Royal Command, Skill Drain), the lock stops (ruling 3)
-      addRule(g, (g2, a) => a.type === 'attack' && a.c === t && t.flags.eyeT === tok && onField(c) && faceUp(c) && c.flags.eye === tok && !negd(g2, c)); } }] },
+      addRule(g, (g2, a) => a.type === 'attack' && a.c === t && t.flags.eyeT === tok && onField(c) && faceUp(c) && c.flags.eye === tok && !negd(g2, c));
+      if (g.aw && g.aw.a === t) E.lib.stopAttack(g); } }] },
 
   /* ----- Spells ----- */
   // A Field Spell. PARTIAL: the 1000 ATK lasts through the whole Damage Step, not only damage calculation.

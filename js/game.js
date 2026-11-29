@@ -195,7 +195,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 const W = new Worker('js/worker.js?v=197');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'report') reportForm(m.data); else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
 
 /* ---------- screens ---------- */
 let cur = 'title';
@@ -819,7 +819,7 @@ async function startDuel() {
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
   await sleep(1100);
   // reset the duel
-  D = { fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [8000, 8000], turn: 0, phase: '', tp: first,
+  D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [8000, 8000], turn: 0, phase: '', tp: first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null };
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null);
   table.setPile(1, 'deck', youDeck.main.length, null); table.setPile(-1, 'deck', cpuDeck.main.length, null); if (table.board) table.board.reset();
@@ -837,7 +837,7 @@ async function startDuel() {
 }
 
 /* ---------- updates from the host, one at a time ---------- */
-function duelUpdate(m) { if (!D) return; D.q.push(m); if (!D.busy) pump(); }
+function duelUpdate(m) { if (!D) return; for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } D.q.push(m); if (!D.busy) pump(); }
 async function pump() {
   D.busy = true;
   while (D.q.length) {
@@ -1414,6 +1414,7 @@ function duelMenu() {
   const main = () => { dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
+      ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
   const settings = () => { dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button></div>`; };
@@ -1423,6 +1424,7 @@ function duelMenu() {
     if (ar && row) { changeSetting(+row.dataset.i, +ar.dataset.d); return settings(); }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'resume') return closeDuelMenu();
+    if (a === 'report') { closeDuelMenu(); return openReport(); }
     if (a === 'settings') { S.play('click'); return settings(); }
     if (a === 'back') { S.play('click'); return main(); }
     const live = D && !D.over;
@@ -1433,6 +1435,52 @@ function duelMenu() {
 }
 function closeDuelMenu() { const a = $('#pauseMenu'), b = $('#pauseVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); return true; } return false; }
 $('#tMenu').onclick = duelMenu;
+
+/* ---------- report a problem (Zack, 2026-11-29) ----------
+   Sends the duel itself (decks, seed, every move) so it can be replayed exactly, plus a note and an optional card. The receiver
+   is play/server/report-worker.js on Cloudflare; with no address set, the buttons stay hidden. */
+const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://learn-retro-report.brawlzerygo.workers.dev';
+{ const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
+function openReport() { if (!D || !REPORT_URL) return; S.play('click'); W.postMessage({ type: 'report' }); }
+function seenCards() {
+  const ids = [...D.seen];
+  if (D.view) for (const P of D.view.p) for (const c of [...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.hand]) if (c && c.id != null && /^\d+$/.test(String(c.id))) ids.push(+c.id);
+  return [...new Set(ids.reverse())].filter(id => rec(D.fmt, id)).slice(0, 24);
+}
+function reportClose() { const v = $('#reportVeil'), p = $('#reportDlg'); if (v) v.remove(); if (p) p.remove(); }
+function reportForm(data) {
+  if (!D || $('#reportDlg')) return;
+  const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
+  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report'; dl.id = 'reportDlg';
+  const cards = seenCards();
+  dl.innerHTML = `<h3 class="disp">Report a problem</h3>
+    <label for="repText">What went wrong?</label>
+    <textarea id="repText" maxlength="600" rows="3" placeholder="Example: Mirror Force didn't destroy their attacking monster"></textarea>
+    ${cards.length ? `<label>Which card? <span class="opt">(optional)</span></label><div class="repcards">${cards.map(id => { const r = rec(D.fmt, id); return `<button class="repcard" data-card="${esc(r.n)}" title="${esc(r.n)}"><i style="background-image:url(${artUrl(id)})"></i><span>${esc(r.n)}</span></button>`; }).join('')}</div>` : ''}
+    <p class="sub">Sends this duel's moves so we can replay it. No name or personal info.</p>
+    <p class="err" hidden></p>
+    <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div>`;
+  const where = cur === 'duel' ? $('#layer') : stage; where.append(v, dl);
+  const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
+  if (!PHONE) setTimeout(() => ta.focus(), 60);
+  v.onclick = reportClose;
+  let card = '';
+  dl.onclick = async e => {
+    const c = e.target.closest('[data-card]');
+    if (c) { card = card === c.dataset.card ? '' : c.dataset.card; dl.querySelectorAll('[data-card]').forEach(x => x.classList.toggle('on', x.dataset.card === card)); return S.play('click'); }
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
+    const text = ta.value.trim(), err = dl.querySelector('.err');
+    if (!text && !card) { err.hidden = false; err.textContent = 'Write a few words or pick the card first.'; return; }
+    S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
+    try {
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, text, card, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
+      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
+      dl.innerHTML = `<h3 class="disp">Report sent</h3><p>Thanks, we'll replay this duel and look at it.</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
+        <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
+    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
+  };
+}
 $('#banMe').onclick = () => pileView(0, 'ban'); $('#banOp').onclick = () => pileView(1, 'ban');
 
 /* ---------- phone duel input (the phone layout) ----------

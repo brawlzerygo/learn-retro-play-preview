@@ -210,7 +210,7 @@ const S = {
   'Element Soldier': element({ water: true, earth: true }),
   'Element Valkyrie': element({ fire: true, water: true }),
   // Banishing the monster is part of the effect, not a cost.
-  'Elemental Absorber': { cont: { forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && src.flags.f07abs && E.lib.isAttr(a.c, src.flags.f07abs) },
+  'Elemental Absorber': { cont: { attackStops: true, forbid: (g, src, a) => a.type === 'attack' && a.c && a.c.ctrl !== src.ctrl && src.flags.f07abs && E.lib.isAttr(a.c, src.flags.f07abs) },
     effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(isMon),
       res: function* (g, c, p) { const ms = g.p[p].hand.filter(isMon); if (!ms.length) return; const [x] = yield* pick(g, p, 'Banish which monster from your hand?', ms, 1, 1, 'cost'); if (!x) return;
         move(g, x, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished ${name(x)}.`); if (onField(c)) { c.flags.f07abs = attr(x); g.seq++; log(g, `${attr(x)} monsters ${PN(g, opp(p))} controls can't declare an attack.`); } } }] },
@@ -367,7 +367,7 @@ const S = {
   // An optional trigger in your Standby Phase.
   'Elemental HERO Woodsman': { effs: [{ type: 'trig', opt: true, label: 'Add Polymerization',
     on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl,
-    cond: (g, c, p) => [...g.p[p].deck, ...g.p[p].gy].some(is('Polymerization')),
+    cond: (g, c, p) => E.lib.deckGy(g, p).some(is('Polymerization')),
     res: function* (g, c, p) { const inGy = g.p[p].gy.filter(is('Polymerization')), inDeck = g.p[p].deck.some(is('Polymerization')) && !forbid(g, { type: 'search', p });
       let fromGy = inGy.length && !inDeck; if (inGy.length && inDeck) fromGy = (yield* choose(g, p, 'Add Polymerization from where?', ['Deck', 'GY'])) === 1;
       if (fromGy) { move(g, inGy[0], 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added Polymerization from the GY to the hand.`); }

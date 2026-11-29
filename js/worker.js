@@ -5,6 +5,7 @@
       {type:'start', format, you, cpu, level, seed, first}       -> updates until it is your decision
       {type:'act', keys, pz}                                     -> updates
       {type:'hint'}                                              -> {type:'hint', key, label}
+      {type:'report'}                                            -> {type:'report', data} (what the bug report sends: enough to replay)
  out: {type:'update', events:[...], view, prompt|null, over|null, log:[lines]}
 */
 self.window = self;
@@ -16,7 +17,7 @@ importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
 importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
 const E = self.EdisonEngine, AI = self.EdisonAI;
 
-let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0;
+let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
 const CARDS = f => self.FORMATS[f].cards;
 
 function readiness(f) {
@@ -202,6 +203,7 @@ self.onmessage = ({ data: m }) => {
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null };
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
@@ -218,6 +220,10 @@ self.onmessage = ({ data: m }) => {
       const o = g.prompt.opts.find(x => x.key === best.k[0]);
       let why = []; try { if (scores[1]) why = whyBetter(g, best.k, scores[1].k); } catch (e) { /* no reason */ }
       self.postMessage({ type: 'hint', keys: best.k, label: o ? o.label : '', words: optWords(g, best.k), why, next: scores[1] ? optWords(g, scores[1].k) : null, u: o && o.u != null ? o.u : null });
+    } else if (m.type === 'report') {
+      if (!g || !setup) return;
+      const pr = g.prompt;
+      self.postMessage({ type: 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
     } else if (m.type === 'giveup') {
       if (g && g.winner == null) { g.winner = 1; g.why = 'You gave up.'; finishReview(); }
     }

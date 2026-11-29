@@ -172,7 +172,7 @@ E.addScripts({
       } },
     { type: 'trig', loc: 'gy', opt: true, label: 'Add a Spellcaster Normal Monster',
       on: (g, ev, c) => fromFieldToGY(ev, c),
-      cond: (g, c, p) => [...g.p[p].deck, ...g.p[p].gy].some(legionAdd),
+      cond: (g, c, p) => E.lib.deckGy(g, p).some(legionAdd),
       res: function* (g, c, p) {
         const noSearch = forbid(g, { type: 'search', p });
         const cs = [...(noSearch ? [] : g.p[p].deck), ...g.p[p].gy].filter(legionAdd); if (!cs.length) return;

@@ -237,7 +237,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', mand: true, label: 'Stop the attack on a face-down monster',
       on: (g, ev, c) => ev.type === 'attack' && g._feint === g.turnNo && ev.t && ev.t.pos === 'set' && c.zone === 'gy' && !(g._feintBy && g._feintBy[g.turnNo] && g._feintBy[g.turnNo] !== c.u) && ((g._feintBy = g._feintBy || {})[g.turnNo] = c.u),
       res: function* (g, c, p, L2) { const a = L2.ev.a; if (!g.aw || g.aw.a !== a) return; negateAttack(g); log(g, 'Face-down monsters can\'t be attacked this turn.'); if (a.flags.feintBack !== g.turnNo) { a.flags.feintBack = g.turnNo; a.attacks = Math.max(0, a.attacks - 1); a.declared = false; } } }] },
-  'A Hero Emerges': { effs: [{ type: 'act', cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && g.p[p].hand.some(x => x !== c),
+  'A Hero Emerges': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && g.p[p].hand.some(x => x !== c),
     res: function* (g, c, p) {
       const h = g.p[p].hand; if (!h.length) return;
       const x = h[Math.floor(g.rnd() * h.length)]; log(g, `${PN(g, opp(p))} picked ${nm(x)} at random.`);

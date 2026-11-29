@@ -154,6 +154,8 @@ E.addScripts({
 
   // Its halved ATK/DEF and Level 2 last until its controller's next Standby Phase (no chain)
   'Max Warrior': { self: {
+      // its halving is its own effect: negation ends it (combination sweep: Skill Drain kept it at 900 after leaving)
+      onNegated: (g, c) => { if (c.flags.f41max) { c.flags.baseAtk = null; c.flags.baseDef = null; c.flags.lv = null; c.flags.f41max = false; } },
       atk: (g, c) => g.inDS && g.battle && g.battle.a === c && g.battle.t ? 400 : 0,
       },
     effs: [{ type: 'trig', mand: true, label: 'Halve original ATK/DEF, Level 2',
@@ -161,7 +163,7 @@ E.addScripts({
       res: function* (g, c) { if (!onField(c) || !faceUp(c)) return;
         c.flags.baseAtk = Math.floor(baseAtk(c) / 2); c.flags.baseDef = Math.floor(E.lib.baseDef(c) / 2); c.flags.lv = 2; c.flags.f41max = true;
         log(g, `Max Warrior became Level 2 with ${c.flags.baseAtk} original ATK.`); } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.f41max) { c.flags.baseAtk = null; c.flags.baseDef = null; c.flags.lv = null; c.flags.f41max = false; log(g, 'Max Warrior returned to normal.'); } return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'standby' && ev.tp === c.ctrl && c.flags.f41max) { c.flags.baseAtk = null; c.flags.baseDef = null; c.flags.lv = null; c.flags.f41max = false; log(g, 'Max Warrior returned to normal.'); } return false; } }] },
 
   'Maximum Six': { effs: [{ type: 'trig', mand: true, label: 'Roll a die: gain ATK',
     on: (g, ev, c) => evSummoned(ev, c, ['tribute']),

@@ -95,18 +95,22 @@ function record(g, ev) {
   const addSum = (p, grp) => { const s = g.f34sl.s[p]; if (!s.includes(grp)) s.push(grp); };
   if (ev.type === 'move') {
     if (ev.to === 'gy') ev.c.f34hc = !!(ev.battle && ev.destroyed && /^Elemental HERO/.test(ev.snap ? ev.snap.name : D(ev.c).n));
-    if (ev.to === 'm' && ev.reason === 'summon') addSum(ev.ctrl != null ? ev.ctrl : ev.c.ctrl, ev.group);
+    if (ev.to === 'm' && ev.reason === 'summon') addSum(summoner(g, ev.ctrl != null ? ev.ctrl : ev.c.ctrl, ev.summonBy), ev.group);
     if (ev.reason === 'synchro') g.f34sm = g.f34sm && g.f34sm.group === ev.group ? { group: ev.group, n: g.f34sm.n + 1 } : { group: ev.group, n: 1 };
   }
   if (ev.type === 'summon') {
-    if (ev.how === 'flip') addSum(ev.p, ev.group);
+    if (ev.how === 'flip' || ev.how === 'gemini') addSum(ev.p, ev.group);
     if (ev.how === 'synchro' && g.f34sm && g.f34sm.group === ev.group) for (const x of ev.cs) if (onField(x)) x.flags.f34mats = g.f34sm.n;
     if (ev.how === 'normal' || ev.how === 'tribute') { g.f34ns = g.f34ns || [-1, -1]; g.f34ns[ev.p] = g.turnNo; }
   }
+  if (ev.type === 'summonNegated') addSum(ev.p, ev.group);
   if (ev.type === 'afterCalc' && ev.t) { ev.a.f34bt = { turn: g.turnNo, vs: ev.t.ctrl }; ev.t.f34bt = { turn: g.turnNo, vs: ev.a.ctrl }; }
   if (ev.type === 'attack' && ev.t) { const h = ev.a.f34hit; if (h && h.turn === g.turnNo) h.us.push(ev.t.u); else ev.a.f34hit = { turn: g.turnNo, us: [ev.t.u] }; }
   if (ev.type === 'phase' && ev.ph === 'end') for (const m of fieldMons(g)) { const s = m.flags.f34sc; if (s && s.turn === g.turnNo) { m.flags.ctrlUntil = g.turnNo; m.flags.ctrlFrom = s.back; m.flags.f34sc = null; } }
 }
+// who Summons: the procedure's player (Lava Golem), or a card that puts monsters on the opponent's field (Ojama Trio), not the receiver
+const TO_OPP_RE = /\b(?:to|on) your opponent['\u2019]s (?:side of the )?field\b/i;
+const summoner = (g, recv, by) => by != null ? by : g.resolvingL && TO_OPP_RE.test(String(D(g.resolvingL.c).ps || '') + ' ' + String(D(g.resolvingL.c).tx || '')) ? g.resolvingL.p : recv;
 const REC = { type: 'trig', loc: 'any', res: noop, on: (g, ev) => { record(g, ev); return false; } };
 const sumCount = (g, p) => g.f34sl && g.f34sl.turn === g.turnNo ? g.f34sl.s[p] : [];
 
@@ -191,7 +195,7 @@ E.addScripts({
     effs: [{ type: 'trig', label: 'Gain 800 ATK and attack again', on: (g, ev, c) => battleKill(ev, c) && ev.prevCtrl !== c.ctrl,
       res: function* (g, c) { if (!onField(c) || !faceUp(c)) return; addMod(g, c, { atk: 800, end: true, f34sg: true, own: true }); c.flags.maxAttacks = c.attacks + 1; c.flags.maxAttacksTurn = g.turnNo; g.seq++;
         log(g, 'Stygian Sergeants gained 800 ATK and can attack again.'); } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd' && c.mods.some(m => m.f34sg)) { c.mods = c.mods.filter(m => !m.f34sg); g.seq++; } return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'bpEnd' && c.mods.some(m => m.f34sg)) { c.mods = c.mods.filter(m => !m.f34sg); g.seq++; } return false; } }] },
 
   /* ----- Summon cards ----- */
   // Doesn't target; from the GY it destroys itself after the summon.
@@ -204,7 +208,9 @@ E.addScripts({
   // Counts every Summon this turn (one per summon event; negated Normal/Special Summons count).
   // ENGINE: Flip Summons can't be forbidden, so a third Flip Summon still happens (it is counted).
   'Summon Limit': { effs: [actNoop, REC],
-    cont: { forbid: (g, src, a) => (a.type === 'ns' || a.type === 'flip' || a.type === 'ss') && a.p != null && sumCount(g, a.p).length >= 2 && !sumCount(g, a.p).includes(g.group) } },
+    // only the Summon happening now is exempt (its other monsters); at the open state g.group is still the last Summon's (combination sweep)
+    cont: { forbid: (g, src, a) => { if (!(a.type === 'ns' || a.type === 'flip' || a.type === 'ss') || a.p == null) return false; const s = sumCount(g, a.type === 'ss' && !a.proc ? summoner(g, a.p) : a.p);
+      return s.length >= 2 && !((g.resolvingL || g.inCost) && s.includes(g.group)); } } },
   // ① first Summon to the opponent's field each turn: 800. ② after ① this turn: negate an opponent's attack.
   // ③ PARTIAL: Flying Fortress SKY FIRE from the GY is refused by its own lock (full-38.js).
   'Summon Reactor SK': { effs: [

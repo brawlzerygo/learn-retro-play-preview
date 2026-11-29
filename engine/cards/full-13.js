@@ -92,7 +92,7 @@ E.addScripts({
       burn: true, res: function* (g, c) { const r = c.f13pb; c.f13pb = null; if (r && r.n > 0) damage(g, r.p, r.n, { src: c, srcP: r.p }); } }] },
   // The effect is picked at resolution (ruling). The Option Token copies Victory Viper's stats as they are now.
   // PARTIAL: the token's stats don't follow later changes, and it is destroyed (not just removed) when Victory Viper leaves.
-  'Power Capsule': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && name(m) === 'Victory Viper XX03'),
+  'Power Capsule': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => monsOf(g, p).some(m => faceUp(m) && name(m) === 'Victory Viper XX03'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which Victory Viper XX03?', monsOf(g, p).filter(m => faceUp(m) && name(m) === 'Victory Viper XX03'), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const v = live(L2)[0]; if (!v || !faceUp(v)) return;
       const sts = stOnField(g).filter(x => x !== c && faceUp(x));

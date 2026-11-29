@@ -3,6 +3,7 @@
  cards that also have a goat-only script (classic-*.js, goat-*.js) keep it in Goat. */
 (function () {
 'use strict';
+const ectoCands = (g, tp, c) => window.EdisonEngine.lib.tribPool(g, tp).filter(m => window.EdisonEngine.lib.faceUp(m) && !window.EdisonEngine.lib.unaffBy(g, m, c, c.ctrl));
 const E = window.EdisonEngine, L = E.lib;
 const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, ctr,
   addRule, ritualSummon, canRitual, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk,
@@ -228,10 +229,11 @@ E.addScripts({
   'Earthquake': { effs: [{ type: 'act', cond: g => fieldMons(g).some(m => m.pos === 'atk'),
     res: function* (g) { const ms = fieldMons(g).filter(m => m.pos === 'atk'); for (const m of ms) { m.pos = 'def'; g.seq++; } if (ms.length) log(g, `${ms.map(name).join(', ')} changed to Defense Position.`); for (const m of ms) emit(g, { type: 'pos', c: m, p: m.ctrl }); } }] },
   // Ported from classic-4.js.
+  // can't Tribute a "can't be Tributed" monster (Mind Control, Mask of Restrict) or one unaffected by it; Soul Exchange's target can be
   'Ectoplasmer': { effs: [noop,
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Tribute a monster for damage',
-      on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: g => monsOf(g, g.tp).some(faceUp),
-      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = monsOf(g, tp).filter(faceUp); if (!cs.length) return;
+      on: (g, ev) => ev.type === 'phase' && ev.ph === 'end', cond: (g, c) => ectoCands(g, g.tp, c).length > 0,
+      burn: true, res: function* (g, c, p, L2) { const tp = L2.ev.tp; const cs = ectoCands(g, tp, c); if (!cs.length) return;
         const [m] = yield* pick(g, tp, 'Tribute which face-up monster (Ectoplasmer)?', cs, 1, 1, 'cost'); if (!m) return;
         const n = Math.floor(baseAtk(m) / 2); move(g, m, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, tp)} Tributed ${D(m).n}.`);
         if (n > 0) damage(g, opp(tp), n, { src: c, srcP: tp }); } }] },
@@ -258,7 +260,7 @@ E.addScripts({
       if (x) { const fromDeck = x.zone === 'deck'; ss(g, p, x); if (fromDeck) shuffleDeck(g, p); } } }] },
   // Ported from classic-4.js.
   "Elf's Light": { cont: eqBonus(400, -200), effs: [equipAct(m => E.lib.isAttr(m, 'LIGHT'), 'Equip to which face-up LIGHT monster?')] },
-  'Emblem of Dragon Destroyer': { effs: [{ type: 'act', cond: (g, c, p) => [...g.p[p].deck, ...g.p[p].gy].some(x => named(x, 'Buster Blader')),
+  'Emblem of Dragon Destroyer': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.deckGy(g, p).some(x => named(x, 'Buster Blader')),
     res: function* (g, c, p) { const cs = [...g.p[p].deck, ...g.p[p].gy].filter(x => named(x, 'Buster Blader')); if (!cs.length) return;
       if (cs.every(x => x.zone === 'deck') && L.forbid(g, { type: 'search', p })) return;
       const [x] = yield* pick(g, p, 'Add Buster Blader from your Deck or GY', cs, 1, 1, 'good'); if (!x) return;
@@ -374,7 +376,7 @@ E.addScripts({
   "Fiend's Hand Mirror": { effs: [mirror(x => x.zone === 'st' || x.zone === 'fz')] },
   // PARTIAL: the Union equip goes to a monster named in the Union's own text ("equip it to your ..."), or any monster you
   // control when the text names none.
-  'Formation Union': { effs: [{ type: 'act',
+  'Formation Union': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 },
     cond: (g, c, p) => fuEquip(g, p).length > 0 || (freeM(g, p) >= 0 && fuUnequip(g, p).length > 0),
     target: function* (g, c, p, L2) { const opts = []; if (fuEquip(g, p).length) opts.push('Equip a Union monster'); if (freeM(g, p) >= 0 && fuUnequip(g, p).length) opts.push('Unequip a Union monster and Special Summon it');
       const k = opts.length > 1 ? yield* choose(g, p, 'Formation Union: which effect?', opts) : 0; L2.data.mode = opts[k].startsWith('Equip') ? 'eq' : 'un'; },

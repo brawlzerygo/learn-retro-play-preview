@@ -146,7 +146,7 @@ E.addScripts({
       cond: (g, c, p, x) => x.top && !x.top.negated && (spellTrapAct(x.top) || (!x.top.cardAct && isMon(x.top.c))) && !g.chain.some(l => l.c === c),   // it always activates; with under 500 ATK or DEF it negates nothing (rulings)
       cost: function* (g, c, p, L) { L.data.L = g.mqTop || g.chain[g.chain.length - 1]; },
       res: function* (g, c, p, L) { if (L.data.L.link !== L.link - 1 || !onField(c) || !faceUp(c) || atk(g, c) < 500 || def(g, c) < 500) return; addMod(g, c, { atk: -500, def: -500, own: true }); log(g, 'Light and Darkness Dragon lost 500 ATK and DEF.'); L.data.L.negBy = p; negate(g, L.data.L, false); } },
-    { type: 'trig', loc: 'gy', mand: true, tags: { destroy: 1 }, // any zone, a negated summon included (site: "even if ... summon was negated by a card like Solemn Judgment"; ruling: hand, Deck, field, equipped)
+    { type: 'trig', loc: 'gy', mand: true, tags: { ss: 1, ssOpt: 1, destroy: 1 }, // any zone, a negated summon included (site: "even if ... summon was negated by a card like Solemn Judgment"; ruling: hand, Deck, field, equipped)
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.destroyed && ev.to === 'gy',
       target: function* (g, c, p, L) { const cs = g.p[p].gy.filter(x => x !== c && isMon(x)); if (cs.length) yield* tgt(g, p, L, 'Special Summon which monster from your GY?', cs, 1, 1, 'good'); },
       res: function* (g, c, p, L) { destroy(g, fieldOf(g, p), { by: p }); const t = L.t[0]; if (t && t.zone === 'gy') ss(g, p, t); } }] },
@@ -229,8 +229,8 @@ E.addScripts({
       const fs = g.p[p].extra.filter(f => D(f).k === 'fusion' && fusionNames(f).some(n => g.p[p].deck.some(x => isMon(x) && nm(x) === n))); if (!fs.length) return;
       const [f] = yield* pick(g, p, 'Reveal which Fusion Monster?', fs, 1, 1, 'good'); log(g, `${PN(g, p)} revealed ${nm(f)}.`);
       const names = fusionNames(f); const x = yield* search(g, p, x => isMon(x) && names.includes(nm(x)), 'Send which listed monster to the GY?', 'gy');
-      if (x && onField(c)) { c.flags.prismaName = nm(x); c.flags.prismaTurn = g.turnNo; log(g, `Elemental HERO Prisma's name became ${nm(x)} until the End Phase.`); } } },
-    { type: 'trig', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.prismaName) { delete c.flags.prismaName; delete c.flags.prismaTurn; } return false; }, res: function* () {} }] },
+      if (x && onField(c)) { c.flags.prismaName = nm(x); c.flags.prismaTurn = g.turnNo; g.seq++; log(g, `Elemental HERO Prisma's name became ${nm(x)} until the End Phase.`); } } },
+    { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.prismaName) { delete c.flags.prismaName; delete c.flags.prismaTurn; g.seq++; } return false; }, res: function* () {} }] },
   // Shrink: the original ATK becomes half, then other changes apply on top. A second Shrink does nothing more.
   'Shrink': { effs: [{ type: 'act', ds: true, cond: g => fieldMons(g).some(faceUp),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Halve the original ATK of which monster?', fieldMons(g).filter(faceUp), 1, 1, 'bad'); },
@@ -322,8 +322,10 @@ E.addScripts({
       cond: (g, c, p) => g.p[p].gy.some(x => E.lib.isEffectMon(x) && !isGemini(x)),
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Banish which Effect Monster to copy?', g.p[p].gy.filter(x => E.lib.isEffectMon(x) && !isGemini(x)), 1, 1, 'good'); },
       res: function* (g, c, p, L) { const t = L.t[0]; if (!t || t.zone !== 'gy' || !onField(c) || !faceUp(c)) return; move(g, t, 'ban', { reason: 'effect' });
-        c.flags.baseAtk = baseAtk(t); c.flags.poc = g.turnNo; c.flags.pocName = nm(t); c.flags.copyEffs = D(t).n; /* its effects too (E.lib.effsOf) */ log(g, `Phantom of Chaos copied ${nm(t)} (${baseAtk(t)} ATK) until the End Phase.`); } },
-    { type: 'trig', on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.poc) { delete c.flags.baseAtk; delete c.flags.poc; delete c.flags.pocName; delete c.flags.copyEffs; } return false; }, res: function* () {} }] },
+        // a new original ATK in timestamp order with Shrink and the like (combination sweep: Shrink, then copy, gave 0)
+        const a0 = baseAtk(t); E.lib.addMod(g, c, { base: a0, which: 'atk', end: true, poc: true });
+        c.flags.poc = g.turnNo; c.flags.pocName = nm(t); c.flags.copyEffs = D(t).n; /* its effects too (E.lib.effsOf) */ g.seq++; log(g, `Phantom of Chaos copied ${nm(t)} (${baseAtk(t)} ATK) until the End Phase.`); } },
+    { type: 'trig', rule: true, on: (g, ev, c) => { if (ev.type === 'phase' && ev.ph === 'end' && c.flags.poc) { c.mods = c.mods.filter(m => !m.poc); delete c.flags.poc; delete c.flags.pocName; delete c.flags.copyEffs; g.seq++; } return false; }, res: function* () {} }] },
 
   /* ===== Quickdraw Plant ===== */
   'Night Assailant': { effs: [

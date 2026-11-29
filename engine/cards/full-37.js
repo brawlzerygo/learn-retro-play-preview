@@ -92,10 +92,11 @@ const summonedBy = (g, k, u) => fieldMons(g).filter(m => m.flags[k] === u);
 function takesDamage(g, p) {
   const b = g.battle; if (!b || !b.a || !onField(b.a) || b.a.ctrl === p) return false;
   const A = stat(g, b.a, 'atk'), t = b.t;
+  if (E.lib.noBattleDmg(g, p, b.a, t)) return false;   // Waboku, Kuriboh...: nothing to draw for (site ruling)
   if (!t) return A > 0;
   if (!onField(t) || t.ctrl !== p) return false;
   if (t.pos === 'atk') return A > stat(g, t, 'atk');
-  return A > stat(g, t, 'def') && has(g, b.a, 'piercing');
+  return A > stat(g, t, 'def') && E.lib.piercesNow(g, b.a);   // Bora, Armed Wing... pierce by name
 }
 // A battle worked out in the card (as full-03.js battleInstead): the engine's attack() keeps its target local.
 // ENGINE: attack redirect. PARTIAL: no Damage Step windows in this battle. Both monsters must be face-up.
@@ -314,7 +315,7 @@ E.addScripts({
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Banish which Normal Trap from your GY?', g.p[p].gy.filter(x => isTrap(x) && D(x).sub === 'Normal'), 1, 1, 'cost'); },
       res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; move(g, t, 'ban', { reason: 'effect' }); log(g, `${D(t).n} was banished.`);
         if (onField(c) && faceUp(c)) { addMod(g, c, { atk: 500, f37disk: true, own: true }); log(g, `${name(c)} gained 500 ATK.`); } } },
-    { type: 'trig', res: noop, on: (g, ev, c) => { if (c.mods.some(m => m.f37disk && g.turnNo >= m.turn + 2)) c.mods = c.mods.filter(m => !(m.f37disk && g.turnNo >= m.turn + 2)); return false; } }] },
+    { type: 'trig', rule: true, res: noop, on: (g, ev, c) => { if (c.mods.some(m => m.f37disk && g.turnNo >= m.turn + 2)) c.mods = c.mods.filter(m => !(m.f37disk && g.turnNo >= m.turn + 2)); return false; } }] },
   'Doctor Cranium': { effs: [{ type: 'trig', loc: 'gy', when: true, label: 'Pay 800: add a Psychic',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
     cond: (g, c, p) => E.lib.canPay(g, p, 800) && g.p[p].deck.some(x => isMon(x) && race(x) === 'Psychic'),

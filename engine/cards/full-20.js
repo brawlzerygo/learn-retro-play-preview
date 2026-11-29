@@ -152,7 +152,7 @@ E.addScripts({
       if (bad.length) destroy(g, bad, { by: p, src: c }); } }] },
   'Combination Attack': (() => {
     const unionOn = (g, m) => stOnField(g).find(x => isMon(x) && x.equipTo === m.u) || null;
-    return { effs: [{ type: 'act', cond: (g, c, p) => g.phase === 'battle' && fieldMons(g).some(m => faceUp(m) && m.attacks > 0 && unionOn(g, m) && freeM(g, unionOn(g, m).ctrl) >= 0),
+    return { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => g.phase === 'battle' && fieldMons(g).some(m => faceUp(m) && m.attacks > 0 && unionOn(g, m) && freeM(g, unionOn(g, m).ctrl) >= 0),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which monster that attacked separates its Union?', fieldMons(g).filter(m => faceUp(m) && m.attacks > 0 && unionOn(g, m) && freeM(g, unionOn(g, m).ctrl) >= 0), 1, 1, 'good'); },
       res: function* (g, c, p, L2) { const m = live(L2)[0]; if (!m || !faceUp(m)) return; const u = unionOn(g, m); if (!u || freeM(g, u.ctrl) < 0) return;
         const q = u.ctrl, i = yield* choose(g, q, `${name(u)}: which position?`, ['Attack Position', 'Defense Position']); u.equipTo = null;

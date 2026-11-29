@@ -418,7 +418,7 @@ E.addScripts({
     { type: 'trig', loc: 'any', mand: true, tags: { destroy: 1 }, label: 'Destroy the selected monsters',
       noChain: true, on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !!c.f46dud,
       res: function* (g, c, p) { const rs = c.f46dud || []; c.f46dud = null; const ts = fieldMons(g).filter(x => rs.some(r => r.u === x.u && r.turnIn === x.turnIn)); if (ts.length) destroy(g, ts, { by: p, src: c }); } }] },
-  'Wild Fire': { effs: [{ type: 'act', tags: { destroy: 1 },
+  'Wild Fire': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1, destroy: 1 },
     cond: (g, c, p) => E.lib.canPay(g, p, 500, c) && stOf(g, p).some(x => x !== c && faceUp(x) && /Blaze Accelerator/.test(name(x))) && fieldMons(g).length > 0 && !forbid(g, { type: 'ss', c: { id: null, owner: p, flags: {}, zone: 'tok' }, p, how: 'special' }),
     cost: function* (g, c, p) { pay(g, p, 500); },
     target: function* (g, c, p, L2) { const bs = stOf(g, p).filter(x => x !== c && faceUp(x) && /Blaze Accelerator/.test(name(x))); L2.t = bs.length > 1 ? yield* pick(g, p, 'Destroy which Blaze Accelerator card?', bs, 1, 1, 'cost') : bs; },
