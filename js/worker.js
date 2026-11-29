@@ -19,10 +19,11 @@ const E = self.EdisonEngine, AI = self.EdisonAI;
 
 let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
 let rp = null;
-// undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length at each of your choices, so a duel can be rebuilt
-// from its recorded moves up to your previous choice. undos counts them (saved with the duel, so learning can tell)
+// undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
+// you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
+// play. undos counts them (saved with the duel, so learning can tell)
 let marks = [], undos = 0;
-const canUndo = () => !rp && g && g.winner == null && marks.some(h => h < g.history.length); // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
+const canUndo = () => !rp && g && g.winner == null && marks.length > 0; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
 const CARDS = f => self.FORMATS[f].cards;
 
 function readiness(f) {
@@ -107,7 +108,6 @@ function post() {
   const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
-  if (!over && !rp && g.prompt && g.prompt.p === 0 && (g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1 && marks[marks.length - 1] !== g.history.length) marks.push(g.history.length);
   self.postMessage({ type: 'update', events: buf, view: view(), prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo() });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
@@ -224,12 +224,12 @@ self.onmessage = ({ data: m }) => {
       post(); runComputer();
     } else if (m.type === 'undo') {
       if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
-      const H = g.history.length, target = marks.filter(h => h < H).pop();
+      const target = marks.pop();
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, board: setup.board || undefined });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
-      marks = marks.filter(h => h <= target); pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
       undos++; setup.undos = undos;
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: ['You took back your last play.'], reset: true, undo: canUndo() });
     } else if (m.type === 'step') {
@@ -240,6 +240,7 @@ self.onmessage = ({ data: m }) => {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // remember your choice for the review (free actions and responses with more than one option)
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
+      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) marks.push(g.history.length);   // the start of a play, for undo
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
     } else if (m.type === 'hint') {
       // the best play by Tournament-level checking, and why it beats the next best

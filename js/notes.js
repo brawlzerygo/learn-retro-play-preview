@@ -4,6 +4,8 @@
 export const NOTES = [
   { v: 180, date: 'Nov 29, 2026', items: [
     'New: Undo. Turn it on in Settings to take back your last play against the computer and try a different line.',
+    'The rest of the game now matches the Learn Retro website: the same type and straight buttons everywhere, including in duels.',
+    'New cards on the home screen every day, from Goat and Edison favorites.',
   ] },
   { v: 179, date: 'Nov 29, 2026', items: [
     'Finished duels are sent to Learn Retro, without your name, only to help make the computer smarter. Settings: Link my duels adds a random ID, and you can turn it off.',

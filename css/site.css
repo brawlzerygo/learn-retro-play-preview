@@ -218,3 +218,13 @@
 #stage #s-title .ttl-word span{color:#ff5b1f}
 #stage #s-title .ttl-word img{width:1.02em!important;height:1.02em!important;margin-right:.26em;flex:none}
 #stage #s-title .ttl-sub{margin-left:calc(var(--w) * 1.28)}
+
+/* Straight shapes everywhere, like the website's keys and panels (Zack, 2026-11-29: "some of the game ui and text still matches our
+   old branding"): the old broadcast look slanted plates, buttons, tabs, badges and bars with skewX. */
+#stage :is(.gb .shine,.tg,.vrow .blocks i,.ct,.gyv .gytabs button,.dprog i,.lp .bar i,.bar2,.vrow .bthumb,.bchg,.bpuse,.bpuse span){transform:none!important}
+#stage .gb::before,#stage .ph::before,#stage .bmenu .mi::after,#stage .bmenu .mi.on::after,#stage .dial::before,#stage .turnm::before,#stage .prompt::before,#stage .toast::before{transform:none!important}
+#stage .vrow .bthumb:hover{transform:scale(1.05)!important}
+#stage .bpuse:hover{transform:scale(1.03)!important}
+#stage .bpuse.inuse:hover{transform:none!important}
+#stage.m :is(.mbtabs button,.a2hs svg){transform:none!important}
+#stage.m #mainMenu .mi::before,#stage.m .a2hs::before{transform:none!important}
