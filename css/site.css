@@ -386,3 +386,8 @@
 #stage.pwa.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{padding-top:calc(var(--sat) + 28px)!important}
 #stage.pwa.m:not(.ml) .board{padding-top:calc(var(--sat) + 24px)!important}
 #stage.pwa.m:not(.ml) .board .savebtn{top:calc(var(--sat) + 26px)!important}
+/* phone home grid order, in the browser and the installed app (Zack, 2026-11-29): Decks top left, Lessons top right, Practice bottom left, Online bottom right */
+#stage.m #mainMenu .mi[data-go=build]{order:1!important}
+#stage.m #mainMenu .mi[data-href]{order:2!important}
+#stage.m #mainMenu .mi[data-practice]{order:3!important}
+#stage.m #mainMenu .mi.lock:not([data-practice]){order:4!important}
