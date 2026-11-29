@@ -317,3 +317,8 @@
 #stage .pickpop.out{opacity:0;transform:translateX(-50%) translateY(-8px);transition:opacity .35s,transform .35s}
 @keyframes ppIn{from{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
 #stage .pickpop i{white-space:nowrap}
+/* phones: a smaller Back key (Zack, 2026-11-29: "back button in the mode screens needs to be smaller"); the tap area stays 44px */
+#stage.m:not(.ml) .gback{width:36px!important;height:36px!important;border-radius:6px!important;box-shadow:0 3px 0 #0b0807!important;top:calc(var(--sat) + 8px)!important;left:14px!important}
+#stage.m:not(.ml) .gback svg{width:16px;height:16px}
+#stage.m:not(.ml) .gback::after{content:"";position:absolute;inset:-4px}
+#stage.m:not(.ml) #s-deck .htitle{padding-left:62px!important}

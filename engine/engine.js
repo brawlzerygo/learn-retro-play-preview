@@ -2555,6 +2555,9 @@ function* turn(g) {
   for (const c of fieldMons(g)) { c.attacks = 0; c.posChanged = false; c.declared = false; c.negAtk = 0; }
   log(g, `— Turn ${g.turnNo}: ${PN(g, tp)} —`);
   g.phase = 'draw'; beginOp(g); draw(g, tp, 1, { normal: true }); yield* processTriggers(g);
+  // Draw Phase window (a player's report, Facebook 2026-11-29: Trap Dustshoot could not be activated in the Draw Phase): the same as the Standby one,
+  // its own flag so duels saved with only the Standby window replay as played (cfg.drawWin, play/js/worker.js; guard PH2).
+  if (g.cfg.drawWin) yield* openWindow(g, 1 - tp, { text: 'Draw Phase. Activate a card or effect?' });
   g.phase = 'standby'; beginOp(g);
   g.rules = g.rules.filter(r => r.sbOf !== tp);   // "until your next Standby Phase"
   // Gold Sarcophagus: the card comes to the hand in the activator's second Standby Phase
