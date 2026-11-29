@@ -355,3 +355,7 @@
    inset as the left so the centre is the screen's centre */
 #stage.m:not(.ml):has(#gBack.on) .screen.on > .htitle{text-align:center!important;padding-left:98px!important;padding-right:98px!important;font-size:27px!important;white-space:nowrap}
 #stage.m:not(.ml):has(#gBack.on) .screen.on > .htitle{padding-top:calc(var(--sat) + 18px)!important}
+/* phones: centre the Back-line title on the screen itself: full-width box, the same inset on both sides (the :not(#x) matches the
+   specificity of the earlier rules, which had kept a 16px right inset and the screen's own side margin) */
+#stage.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{margin-left:0!important;margin-right:0!important;padding-left:96px!important;padding-right:96px!important;width:100%!important;box-sizing:border-box!important;text-align:center!important}
+#stage.m:not(.ml):has(#gBack.on) .screen.on:not(#x) > .htitle{font-size:27px!important}
