@@ -5,6 +5,7 @@ export const NOTES = [
   { v: 182, date: 'Nov 29, 2026', items: [
     'Phones: a new home screen with a big Duel button on the day\'s monster art, and Continue to rematch your last setup in one tap.',
     'Phones: the new app icon when you add Learn Retro Play to your home screen, and a slimmer work in progress note.',
+    'Picking a deck now shows a check with the deck and whose it is. On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',

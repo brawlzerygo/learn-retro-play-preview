@@ -294,3 +294,26 @@
 #stage.m #s-title .ttl-sub{display:none!important}
 #stage.m #s-title .mhero{height:clamp(200px,31vh,300px)!important;margin-top:10px!important}
 #stage.m #s-title .mcont,#stage.m #s-title .mhero,#stage.m #s-title .a2hs{position:relative;z-index:2}
+/* phones: Back is a compact arrow key on every screen, so it never runs into a heading (Zack, 2026-11-29: "the back button on deck
+   selector in duel is overlapping the your deck text and deck selection options"); headings beside it start after it */
+#stage.m:not(.ml) .gback{width:44px!important;height:44px!important;padding:0!important;justify-content:center;font-size:0!important;gap:0!important}
+#stage.m:not(.ml) .gback svg{width:20px;height:20px;margin:0}
+#stage.m:not(.ml) #s-deck .htitle{padding-left:68px!important}
+/* the computer level picked: the website's orange, not the old blue */
+#stage.m .mdfoot .lvls button{border-radius:6px;background:#221b16;border:1px solid #4a3c31;color:#f3ead9;font-family:'Space Mono',monospace}
+#stage.m .mdfoot .lvls button.on{background:#e8561c;border-color:#e8561c;color:#fff}
+#stage.m[data-scr=deck] .gbackbar{display:none!important}   /* the heading sits beside Back here, so no dark band over it */
+#stage.m #s-deck .keybar .sp{display:none!important}#stage.m #s-deck #duelGo{width:100%;flex:1 1 100%}   /* phones: Duel spans the bottom, centred (Zack, 2026-11-29) */
+
+/* the deck picked popup: a check, Your deck / Opponent's deck, and the name (Zack, 2026-11-29) */
+#stage .pickpop{position:absolute;left:50%;top:calc(var(--sat,0px) + 90px);transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:10px;background:#17120f;border:1px solid #4a3c31;box-shadow:0 6px 0 #0b0807,0 18px 40px rgba(0,0,0,.6);animation:ppIn .22s cubic-bezier(.2,.8,.2,1) both;pointer-events:none;max-width:90%}
+#stage .pickpop .ck{width:34px;height:34px;flex:none;border-radius:50%;background:#e8561c;display:grid;place-items:center}
+#stage .pickpop.opp .ck{background:#6aa8e8}
+#stage .pickpop .ck svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .pickpop i{display:block;font:700 11px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#ff7a45}
+#stage .pickpop.opp i{color:#8fc1f0}
+#stage .pickpop b{display:block;font:700 19px 'Space Grotesk',sans-serif;color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage:not(.m) .pickpop{top:120px;padding:16px 26px 16px 16px}#stage:not(.m) .pickpop b{font-size:26px}#stage:not(.m) .pickpop i{font-size:13px}#stage:not(.m) .pickpop .ck{width:44px;height:44px}
+#stage .pickpop.out{opacity:0;transform:translateX(-50%) translateY(-8px);transition:opacity .35s,transform .35s}
+@keyframes ppIn{from{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
+#stage .pickpop i{white-space:nowrap}
