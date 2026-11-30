@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=309';
-import * as S from './sfx.js?v=309';
-import * as FX from './fx.js?v=309';
-import { Board, layoutOf, matChoice } from './boards.js?v=309';
-import { NOTES, verLabel } from './notes.js?v=309';
-import { paintMenuBg } from './menubg.js?v=309';
+import { Table } from './table.js?v=320';
+import * as S from './sfx.js?v=320';
+import * as FX from './fx.js?v=320';
+import { Board, layoutOf, matChoice } from './boards.js?v=320';
+import { NOTES, verLabel } from './notes.js?v=320';
+import { paintMenuBg } from './menubg.js?v=320';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,7 +198,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=309');
+const W = new Worker('js/worker.js?v=320');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -606,12 +606,23 @@ function poolCards() {
 // a card's copy cap: the banlist, and in sealed the copies you pulled
 function cardCap(r) { return B.sealed ? Math.min(limitIn(B.sealed.pool, r), B.sealed.own.get(String(r.id)) || 0) : limitIn(B.deck && (B.deck.pool || B.deck.draft), r); }
 function inDeck(id) { return [...B.deck.main, ...B.deck.extra].filter(x => String(x) === String(id)).length; }
+// phones: a tap that only stops a moving list (or lands right as it stops) isn't a pick (Zack, 2026-11-29: "when scrolling,
+// sometimes it catches a card like you clicked the screen")
+let scrolledAt = 0, touchStopped = false;
+const tapAfterScroll = () => TOUCH && (touchStopped || performance.now() - scrolledAt < 250);
+// the card pool comes in pages (Zack, 2026-11-29: "makes more sense... to do pages, rather than loading so many cards on one
+// screen... most players will search for a card they want or filter"); a new search, filter, format or sealed pool starts on page 1
+const POOL_PAGE = () => MOBILE ? 40 : 42;   // full rows: 4 across on phones, 7 on the web
 function renderPool() {
-  const cs = poolCards();
+  const all = poolCards(), per = POOL_PAGE(), pages = Math.max(1, Math.ceil(all.length / per)), key = [B.fmt, B.q, B.type, !!B.sealed].join('|');
+  const fresh = B.pgKey !== key; if (fresh) { B.pgKey = key; B.pg = 0; } B.pg = Math.min(B.pg || 0, pages - 1);
+  const cs = all.slice(B.pg * per, B.pg * per + per);
+  const pager = pages > 1 ? `<div class="ppager"><button class="gb sm" data-pg="-1" ${B.pg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg><span class="shine"></span></button><span><b>${B.pg + 1}</b> / ${pages}<i>${all.length} cards</i></span><button class="gb sm" data-pg="1" ${B.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>` : '';
   $('#bPool').innerHTML = cs.map(c => { const k = inDeck(c.id), lim = cardCap(c);
-    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" alt="" draggable="false" src="${artUrl(c.id)}">${c.b ? `<span class="lim ${c.b}">${c.b}</span>` : ''}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? `<span class="in">${k}</span>` : ''}</div>`; }).join('') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
+    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${artUrl(c.id)}">${c.b ? `<span class="lim ${c.b}">${c.b}</span>` : ''}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? `<span class="in">${k}</span>` : ''}</div>`; }).join('') + pager || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
-  pool.onclick = e => { const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'add'); };
+  if (fresh) pool.scrollTop = 0;
+  pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'add'); };
   pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) removeCard(t.dataset.id); };
 }
 function builderPeek(e) {
@@ -675,7 +686,7 @@ function renderDeckSide() {
   $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || (b.dataset.bv === 'lists') === (B.view === 'lists')) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle('pri', x === b)); };
   $('#bCopy').onclick = () => pickDialog('Start from a deck', FM[f].decks, x => { B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra] }; B.dirty = true; renderBuilder(); });
   }
-  const dk = $('#bDeck'); dk.onclick = e => { const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'remove'); };
+  const dk = $('#bDeck'); dk.onclick = e => { if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'remove'); };
   dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id); };
 }
 
@@ -718,21 +729,25 @@ function closeCardZoom() { const z = $('#czoom'); if (z) { z.remove(); return tr
    for a moment picks it up (a quick swipe still scrolls the list), it follows your finger, and letting go over the other
    pane adds or removes it, the same as a mouse drag. */
 (function builderTouchDrag() {
+  scrolledAt = 0;
   const pool = $('#bPool'), deck = $('#bDeck'); let hold = null, drag = null;
   const paneAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && (el.closest('#bPool') || el.closest('#bDeck')); };
-  const cancel = () => { if (hold) clearTimeout(hold.t); hold = null; if (drag) { drag.g.remove(); drag.src.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over'); } drag = null; };
+  const block = e => { if (drag) e.preventDefault(); };   // only while dragging: otherwise scrolling never waits on us (Zack, 2026-11-29: "scrolling is choppy")
+  const cancel = () => { if (hold) clearTimeout(hold.t); hold = null; document.removeEventListener('touchmove', block); if (drag) { drag.g.remove(); drag.src.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over'); } drag = null; };
   const startHold = from => e => {
     if (e.touches.length !== 1) return cancel(); const t = e.target.closest('[data-id]'); if (!t) return;
+    if (performance.now() - scrolledAt < 250) { touchStopped = true; return; } touchStopped = false;
     const p0 = e.touches[0]; hold = { x: p0.clientX, y: p0.clientY, t: setTimeout(() => {
       closeCardZoom(); const g = document.createElement('div'); g.className = 'tdrag'; g.style.backgroundImage = `url(${artUrl(t.dataset.id)})`;
       const s = toStage({ clientX: hold.x, clientY: hold.y }); g.style.left = s.x + 'px'; g.style.top = s.y + 'px'; stage.appendChild(g);
       drag = { id: t.dataset.id, from, g, src: t }; t.classList.add('dragging'); (from === 'pool' ? deck : pool).classList.add('droppable');
+      document.addEventListener('touchmove', block, { passive: false });
       S.play('hover'); if (navigator.vibrate) navigator.vibrate(15); }, 260) };
   };
   const move = e => {
     if (!hold && !drag) return; const p = e.touches[0];
     if (!drag) { if (Math.hypot(p.clientX - hold.x, p.clientY - hold.y) > 10) cancel(); return; }
-    e.preventDefault(); const s = toStage(p); drag.g.style.left = s.x + 'px'; drag.g.style.top = s.y + 'px';
+    const s = toStage(p); drag.g.style.left = s.x + 'px'; drag.g.style.top = s.y + 'px';
     const target = drag.from === 'pool' ? deck : pool; target.classList.toggle('over', paneAt(p.clientX, p.clientY) === target);
   };
   const end = e => {
@@ -741,7 +756,7 @@ function closeCardZoom() { const z = $('#czoom'); if (z) { z.remove(); return tr
     e.preventDefault();
   };
   for (const [el, from] of [[pool, 'pool'], [deck, 'deck']]) {
-    el.addEventListener('touchstart', startHold(from), { passive: true }); el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchstart', startHold(from), { passive: true }); el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('scroll', () => { scrolledAt = performance.now(); if (!drag) cancel(); }, { passive: true });
     el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', cancel);
   }
   // a long press would also bring up the browser's own menu or a right-click: neither belongs here
@@ -2577,7 +2592,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=309 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=320 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;

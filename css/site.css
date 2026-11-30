@@ -465,3 +465,32 @@
 #stage.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:60;pointer-events:none;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
 #stage.pwa.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{top:var(--sat,0px)}
 #stage.m #s-title .a2hs{height:auto!important;flex-shrink:0!important;padding-top:9px!important;padding-bottom:3px!important}   /* the title clear of the Recommended tag (Zack, 2026-11-29) */
+/* phones: the Deck Builder's lists scroll on their own layer, and off-screen cards skip layout and painting (Zack, 2026-11-29: "scrolling is choppy") */
+#stage.m #bPool,#stage.m #bDeck{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;will-change:scroll-position}
+#stage.m #bPool .pc{content-visibility:auto;contain-intrinsic-size:auto 96px}
+#stage.m #bPool .pc .card,#stage.m #bDeck .card{transition:none!important}
+/* phones: the Deck Builder's five type filters share one row (the fifth, Fusion/Extra, wrapped under the card grid) */
+#stage.m .bbar #bType{flex-wrap:nowrap!important;gap:5px!important;overflow:visible!important}
+#stage.m .bbar #bType button{flex:1 1 auto!important;min-width:0!important;padding:0 6px!important;font-size:12px!important;letter-spacing:.04em!important;white-space:nowrap}
+/* Deck Builder pages: one bar pinned to the bottom of the card pool */
+#stage #bPool .ppager{grid-column:1/-1;position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 8px;margin-top:4px;background:#17120f;border:1px solid #4a3c31;border-radius:8px;box-shadow:0 -10px 20px rgba(11,8,7,.7)}
+#stage #bPool .ppager span{min-width:150px;text-align:center;font:700 20px 'Space Mono',monospace;color:#a89c8d}
+#stage #bPool .ppager span b{color:#f3ead9}
+#stage #bPool .ppager span i{display:block;font:400 13px 'Space Mono',monospace;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#a89c8d;margin-top:2px}
+#stage #bPool .ppager .gb{width:64px;height:52px;display:grid;place-items:center;padding:0}
+#stage #bPool .ppager .gb svg{width:22px;height:22px}
+#stage #bPool .ppager .gb[disabled]{opacity:.35;pointer-events:none}
+#stage.m #bPool .ppager{gap:12px;padding:6px}
+#stage.m #bPool .ppager span{min-width:110px;font-size:15px}#stage.m #bPool .ppager span i{font-size:10px}
+#stage.m #bPool .ppager .gb{width:56px;height:44px}
+#stage.m #bPool .ppager .gb svg{width:16px;height:16px}
+#stage.m #bPool .ppager{bottom:10px;margin-bottom:10px;padding:5px 6px}#stage.m #bPool .ppager .gb{height:40px}
+/* the page bar sits in the list after the last row, like part of the page (Zack, 2026-11-29: "a bit bulky, and looks like an overlay") */
+#stage #bPool .ppager{position:static!important;background:none!important;border:0!important;box-shadow:none!important;border-top:1px solid #2e2620!important;border-radius:0!important;margin:6px 0 0!important;padding:12px 0 6px!important;gap:14px!important}
+#stage #bPool .ppager span{min-width:0!important;font-size:15px!important}#stage #bPool .ppager span i{display:inline!important;margin:0 0 0 8px!important;font-size:12px!important}
+#stage #bPool .ppager .gb{width:48px!important;height:40px!important}
+#stage.m #bPool .ppager{padding:10px 0 4px!important;gap:10px!important}
+#stage.m #bPool .ppager span{font-size:13px!important}#stage.m #bPool .ppager span i{font-size:10px!important}
+#stage.m #bPool .ppager .gb{width:44px!important;height:36px!important}
+#stage:not(.m) #bPool .ppager span{font-size:22px!important}#stage:not(.m) #bPool .ppager span i{font-size:15px!important}#stage:not(.m) #bPool .ppager .gb{width:60px!important;height:50px!important}#stage:not(.m) #bPool .ppager{gap:20px!important;padding:16px 0 8px!important}
+#stage.m .bbar #bType button{justify-content:center!important;text-align:center!important}
