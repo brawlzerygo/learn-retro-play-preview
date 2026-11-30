@@ -459,3 +459,9 @@
 #stage.m .qmenu .qit .gb{font:700 12px 'Space Mono',monospace!important;letter-spacing:.06em;padding:0 12px;height:38px}
 #stage.m .qmenu .qit{padding:6px}
 #stage.m .qmenu .qit .card{width:36px}
+/* phones: the stripes belong to the page and scroll away with it (Zack, 2026-11-29: "they need to move with the page when
+   scrolling down"); the duel, the Deck Builder and loading don't scroll, so they keep the stage's stripes */
+#stage.m:has(.screen.on:not(#s-duel):not(#s-build):not(#s-load))::before{display:none}
+#stage.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:60;pointer-events:none;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+#stage.pwa.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{top:var(--sat,0px)}
+#stage.m #s-title .a2hs{height:auto!important;flex-shrink:0!important;padding-top:9px!important;padding-bottom:3px!important}   /* the title clear of the Recommended tag (Zack, 2026-11-29) */
