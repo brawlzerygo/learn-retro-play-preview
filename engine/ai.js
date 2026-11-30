@@ -365,7 +365,39 @@ function weakFlip(g, u) {
   const c = findCard(g, u), d = c && E().data(c); if (!d) return false;
   const A = parseInt(d.atk, 10) || 0, Df = parseInt(d.def, 10) || 0;
   if (isFlipMon(d) && A < FLIP_SET_ATK) return true;
+  if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
+}
+/* Learned from players (2026-11-30, Zack: "log this into the cpu decision making to improve its skill, so structurally the
+ cpu will learn the game"). play/tools/learn.mjs replays every saved duel, finds the choices most players make the same
+ way in the same kind of spot (at least 30 spots from at least 10 players, one answer 80% of the time or more; the bar in
+ play/AI_PLAN.md Part 5) and writes them into the block below. Never edit the block by hand; rerun the tool.
+ summon: a monster's share of Sets when its owner could Set it or Normal Summon it face-up (Gravekeeper's Spy, Dekoichi).
+ respond: a card players use almost every time it's open in one kind of response window (windowKind: attack,
+ negate-summon, after-summon, activation, phase); a rarely used card isn't learned (that means "at the right moment", the
+ lookahead's job). A pattern tilts the matching choice by up to LEARN_W (about a card's worth), so the lookahead still
+ wins when a line is clearly better; a Set share of LEARN_HARD or more takes the face-up summon away (weakFlip), at every level.
+ The learned choices ship with the next game release (Zack, 2026-11-30). */
+// LEARNED:BEGIN
+const LEARNED = {"updated":"2026-11-30","duels":756,"players":191,"summon":{"Asura Priest":{"set":0.04,"n":98,"players":23},"Blackwing - Shura the Blue Flame":{"set":0,"n":39,"players":11},"Blade Knight":{"set":0.03,"n":39,"players":22},"Breaker the Magical Warrior":{"set":0.01,"n":94,"players":53},"Cyber Jar":{"set":1,"n":32,"players":17},"Dekoichi the Battlechanted Locomotive":{"set":0.81,"n":89,"players":34},"Des Koala":{"set":0.87,"n":46,"players":15},"Gravekeeper's Spy":{"set":0.91,"n":98,"players":35},"Kycoo the Ghost Destroyer":{"set":0.06,"n":62,"players":38},"Magician of Faith":{"set":0.97,"n":87,"players":42},"Morphing Jar":{"set":0.94,"n":36,"players":24},"Night Assailant":{"set":0.95,"n":40,"players":19},"Ryko, Lightsworn Hunter":{"set":1,"n":46,"players":23},"Spirit Reaper":{"set":0.83,"n":30,"players":21}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.81,"n":53,"players":28},"Thousand-Eyes Restrict@after-summon":{"use":0.93,"n":46,"players":23}}};
+// LEARNED:END
+const LEARN_W = 400, LEARN_HARD = 0.9;
+function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /Negate it\?/.test(t) ? 'negate-summon' : /summon/i.test(t) ? 'after-summon' : /was activated/.test(t) ? 'activation' : 'phase'; }
+AI.windowKind = windowKind; AI.learned = () => LEARNED;
+function learnedSet(n) { const x = LEARNED.summon[n]; return x ? x.set : -1; }
+function learnedBias(g, me, k) {
+  const pr = g.prompt, [a, b] = k[0].split(':');
+  const tilt = s => LEARN_W * (2 * s - 1); // +W at 100%, 0 at 50%, -W at 0%
+  if (pr.type === 'idle' && (a === 'set' || a === 'ns')) {
+    const c = findCard(g, +b), s = c ? learnedSet(E().data(c).n) : -1; if (s < 0) return 0;
+    if (!pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; // only when both were open
+    return a === 'set' ? tilt(s) : -tilt(s);
+  }
+  if (pr.type === 'respond' && a === 'a') {
+    const c = findCard(g, +b), x = c && LEARNED.respond[E().data(c).n + '@' + windowKind(pr.text)];
+    return x ? tilt(x.use) : 0;
+  }
+  return 0;
 }
 /* Four levels (Zack, 2026-11-24, for Learn Retro Play): Beginner, Intermediate, Advanced, Tournament.
  slip: how often it makes a plain mistake (a random play, or missing a response it had); noise: how much its judgment of a
@@ -463,14 +495,43 @@ function scoreAll(g, me, L, cands) {
     }
   }
   DEADLINE = Infinity;
+  for (const s of scored) s.v += learnedBias(g, me, s.k); // what players do in this kind of spot (LEARNED)
   return scored;
 }
+/* Must-do plays (2026-11-30, Zack: "make sure the cpu is using anything that can stop a lethal attack... that is also a
+ decision that every player at every difficulty level makes - these are the type of decision making frameworks we need to be
+ thinking about"). Some choices aren't judgment, every player makes them every time, so they come before slips, missed
+ responses, noise and the lookahead, at every level, Beginner included:
+  1. Stay alive: in a response window (or a yes/no to activate something) where passing loses the duel, play a response that
+     doesn't lose (the best-scored one when there are several). Passing is played forward with my later windows passed.
+     Checked only when their monsters plus a burn margin (MUST_BURN) could reach my LP, to keep it fast.
+  2. Take the win: in my Battle Phase with lethal in direct attacks, attack, biggest first (sanity; was Advanced and up only).
+ A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
+const MUST_BURN = 2500;
+function losesAfter(g, me, k) {
+  try { const h = play(g, me, [k]); rollout(h, me, true); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
+}
+function mustDo(g, me, cands, L) {
+  const pr = g.prompt; if (pr.p !== me) return null;
+  if (pr.type === 'respond' || pr.type === 'yesno') {
+    const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
+    const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
+    if (g.p[me].lp > threat || !losesAfter(g, me, [no])) return null;
+    const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
+    if (outs.length <= 1) return outs[0] || null;
+    const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+  }
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) return s; }
+  return null;
+}
+AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level);
   setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
   const pr = g.prompt;
   const cands = candidates(g, pr);
   if (cands.length === 1) return cands[0];
+  const must = mustDo(g, me, cands, L); if (must) return must; // every level, before any slip (Must-do plays)
   // a plain mistake
   if (Math.random() < L.slip) {
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
