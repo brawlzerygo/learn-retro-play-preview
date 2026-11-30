@@ -640,3 +640,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #reportDlg .ideacat{font-size:15px;padding:10px 14px;white-space:nowrap}
 #stage:not(.m) #reportDlg .btns{display:flex;justify-content:flex-end;gap:14px;margin-top:22px}
 #stage:not(.m) #reportDlg .btns .gb{flex:none;min-width:190px;height:58px;font-size:21px!important}
+/* the Roadmap link beside What's new (Zack, 2026-11-30); opens learnretro.com/roadmap in a new tab */
+#verRoad{text-decoration:none}#verRoad:hover{text-decoration:underline;text-underline-offset:4px}
