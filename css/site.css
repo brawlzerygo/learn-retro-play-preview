@@ -392,3 +392,4 @@
 #stage.m #mainMenu .mi[data-practice]{order:3!important}
 #stage.m #mainMenu .mi.lock:not([data-practice]){order:4!important}
 #stage.m #s-title .mhero .art{background-image:var(--hero)}   /* painted as soon as the page is (the pick and download start in the head) */
+#stage.pwa.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 80px)!important}   /* installed app: Back sits lower, so the deck tabs start lower too, with the same gap as in Safari */
