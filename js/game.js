@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=326';
-import * as S from './sfx.js?v=326';
-import * as FX from './fx.js?v=326';
-import { Board, layoutOf, matChoice } from './boards.js?v=326';
-import { NOTES, verLabel } from './notes.js?v=326';
-import { paintMenuBg } from './menubg.js?v=326';
+import { Table } from './table.js?v=329';
+import * as S from './sfx.js?v=329';
+import * as FX from './fx.js?v=329';
+import { Board, layoutOf, matChoice } from './boards.js?v=329';
+import { NOTES, verLabel } from './notes.js?v=329';
+import { paintMenuBg } from './menubg.js?v=329';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,7 +200,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=326');
+const W = new Worker('js/worker.js?v=329');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -704,14 +704,17 @@ function cardZoom(id, mode) {
       <div class="cnt">${lim === 0 ? 'Forbidden under this banlist' : `In your deck: <b>${k}</b> of ${lim}${r.b ? ` (${r.b === 'L' ? 'Limited' : 'Semi-Limited'})` : ''}`}</div>
       <div class="btns"><button class="gb pri" data-z="go" ${full ? 'disabled' : ''}>${mode === 'add' ? 'Add to deck' : 'Remove from deck'}<span class="shine"></span></button>
       <button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`; };
-  paint(); $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom);
+  paint();
+  // phones: the card and text scroll in .zs and the buttons stay in their own row at the bottom (Zack, 2026-11-29)
+  if (MOBILE) { const zs = document.createElement('div'); zs.className = 'zs'; const btns = z.querySelector('.btns'); [...z.children].filter(c => !c.classList.contains('grab')).forEach(c => zs.appendChild(c)); z.appendChild(zs); if (btns) z.appendChild(btns); }
+  $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom);
   z.onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; if (b.dataset.z === 'x') return closeCardZoom(); if (mode === 'add') addCard(id); else removeCard(id); closeCardZoom(); };  // one add or remove, then back to the list (Zack, 2026-11-24)
 }
 // phones: a sheet with a grab bar slides down to close (Zack, 2026-11-29: "the line at the top that allows it to be slid
 // down to close"). A drag starts from the bar, or anywhere while the sheet is scrolled to its top; past 90 px (or a quick flick) it closes.
 function sheetSwipe(z, close) {
   let y0 = 0, dy = 0, t0 = 0, on = false;
-  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab'); if (!fromBar && (z.scrollTop > 0 || e.target.closest('button'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
+  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab'); const sc = z.querySelector('.zs') || z; if (!fromBar && (sc.scrollTop > 0 || e.target.closest('button'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
   z.addEventListener('touchmove', e => { if (!on) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0 && e.cancelable) e.preventDefault(); z.style.transform = `translateY(${dy}px)`; }, { passive: false });
   const end = () => { if (!on) return; on = false; const fast = dy > 40 && dy / (performance.now() - t0) > 0.6; z.style.transition = 'transform .2s ease';
     // already off screen: skip the pop-out leave animation, which ran from 110% back up to 10px and flashed the card up the screen (Zack, 2026-11-29)
@@ -2605,7 +2608,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=326 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=329 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
