@@ -563,26 +563,45 @@ function chainOrLose(g, me, cands, L) {
   return sc[0].k[0] === 'pass' ? null : sc[0].k;
 }
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
-AI.decide = function (g, me, level = 'intermediate') {
-  const L = levelOf(level);
+/* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
+ AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the
+ Hint, the review). Every must-do play, candidate rule and last check lives in them, so a new rule reaches the computer and the
+ Hint at once. Keep new rules out of decide's middle part, which holds only the deliberate mistakes. */
+function prepare(g, me, L) {
   setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
-  const pr = g.prompt;
-  const cands = candidates(g, pr);
-  if (cands.length === 1) return cands[0];
-  const must = mustDo(g, me, cands, L); if (must) return must; // every level, before any slip (Must-do plays)
-  // a plain mistake
+  const pr = g.prompt, cands = candidates(g, pr);
+  if (cands.length === 1) return { cands, fixed: cands[0] };
+  const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)
+  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
+  return { cands, fixed: null };
+}
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); return best || defaultAnswer(g, g.prompt); }
+AI.decide = function (g, me, level = 'intermediate') {
+  const L = levelOf(level), pr = g.prompt;
+  const { cands, fixed } = prepare(g, me, L); if (fixed) return fixed;
+  // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
     if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return act[Math.floor(Math.random() * act.length)]; }
     return cands[Math.floor(Math.random() * cands.length)];
   }
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) return ['pass']; // didn't see the response
-  if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return defaultAnswer(g, pr);
   const scored = scoreAll(g, me, L, cands);
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
-  if (L.sanity) best = sanity(g, me, best);
-  return best || defaultAnswer(g, pr);
+  return finish(g, me, L, best);
+};
+/* The strongest move at a level with no slips or noise, for the Hint and the post-match review (play/js/worker.js):
+ { keys, scores: [{k, v}] best first, must }. keys is what decide would play without its mistakes (must-do plays, candidate
+ rules and the last check included); scores rank every candidate for explaining it (null when there was only one). */
+AI.best = function (g, me, level = 'tournament') {
+  const L = levelOf(level);
+  const { cands, fixed, must } = prepare(g, me, L);
+  if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
+  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v);
+  const keys = fixed || finish(g, me, L, sc[0] ? sc[0].k : null);
+  const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
+  return { keys, scores: sc, must: !!must };
 };
 /* A last check on the pick (2026-11-27, Advanced and Tournament): with lethal on board in the Battle Phase (direct
  attacks whose ATK adds up to their LP), it swings, biggest first, whatever the lookahead made of it. */
@@ -597,8 +616,12 @@ function sanity(g, me, pick) {
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.
  Keep these two signatures: play/js/worker.js uses them. */
 AI.scoreMoves = function (g, me, level = 'tournament') {
-  const L = levelOf(level); setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
-  const cands = candidates(g, g.prompt); const sc = scoreAll(g, me, L, cands);
+  // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
+  // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake
+  const L = levelOf(level); const { cands, fixed } = prepare(g, me, L);
+  const sc = scoreAll(g, me, L, cands);
+  const top = sc.reduce((a, b) => (b.v > a.v ? b : a), sc[0]), pick = fixed || finish(g, me, L, top ? top.k : null);
+  for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };
 AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = SEEN.get(g) || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };

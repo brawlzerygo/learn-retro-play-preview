@@ -592,3 +592,36 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #reportVeil{z-index:68!important}#reportDlg{z-index:69!important}   /* the report form above the phone tab bar (home screen) */
 #stage #reportDlg .sub{font-family:'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;line-height:1.45;color:#a89c8d}#stage.m #reportDlg .sub{font-size:14px!important}   /* a sentence, not a label: reading type (DESIGN_LANGUAGE.md) */
 #stage.m #mTabs{background:#0a0b0e!important}   /* solid: no page text showing through the tab bar (Zack, 2026-11-30) */
+/* Suggest a feature (Zack, 2026-11-30, option A): an amber key beside Report a problem, and its form's category chips */
+#s-title .cf-acts{display:flex;gap:14px;margin-left:auto}
+#s-title .cf-acts .cf-rep{margin-left:0}
+#s-title .cf-rep.cf-idea{background:#f59e0b;color:#17120f;box-shadow:0 6px 0 #7a4b06}
+#stage.m #s-title .cf-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 0}
+#stage.m #s-title .cf-acts .cf-rep{margin:0;width:100%}
+#stage.m #s-title .cf-rep.cf-idea{box-shadow:0 4px 0 #7a4b06}
+#reportDlg .ideacats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}
+#reportDlg .ideacat{font:700 17px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;border-radius:8px;border:1px solid #4a3c31;background:transparent;color:#d8cdbd;cursor:pointer}
+#reportDlg .ideacat.on{background:#f3ead9;color:#17120f;border-color:#f3ead9}
+#stage.m #reportDlg .ideacats{gap:7px;margin:10px 0 0}
+#stage.m #reportDlg .ideacat{font-size:12px;padding:0 10px;min-height:40px}
+#stage #reportDlg.idea .gb.pri{color:#17120f!important;text-shadow:none}
+#stage #reportDlg.idea .gb.pri::before{background:#f59e0b!important;border-color:#f59e0b;box-shadow:0 5px 0 #7a4b06!important}
+#stage #reportDlg.idea .gb.pri:hover::before{background:#fbb02e!important}
+
+/* two keys on the desktop row: a little tighter so the row fits the 1920 stage */
+#stage:not(.m) #s-title .cf-row{gap:14px;padding-right:44px;padding-left:44px}
+#stage:not(.m) #s-title .cf-k{padding:0 16px;font-size:20px}#stage:not(.m) #s-title .cf-links{gap:10px}
+#stage:not(.m) #s-title .cf-acts{gap:10px}#stage:not(.m) #s-title .cf-rep{padding:0 18px;font-size:21px}
+/* report and idea forms (Zack, 2026-11-30: "smaller, cleaner text/font and match the rest of the button/tab language"): the form keys
+   look like the home footer keys, Space Grotesk in sentence case on a flat plate, instead of the big mono caps; the idea's category
+   chips sit above the text box */
+#stage #reportDlg .btns{display:flex;gap:12px;margin-top:16px}
+#stage #reportDlg .btns .gb{flex:1;justify-content:center;height:54px;padding:0 18px;font:700 20px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#stage #reportDlg .btns .gb .lbl{font:inherit!important;letter-spacing:0!important;text-transform:none!important}
+#stage #reportDlg .btns .gb::before{border-radius:8px!important}
+#stage.m #reportDlg .btns{gap:8px;margin-top:12px}
+#stage.m #reportDlg .btns .gb{height:46px;font-size:15px!important;padding:0 12px}
+#stage.m #reportDlg .btns .gb::before{box-shadow:0 4px 0 #0b0807!important}
+#stage.m #reportDlg .btns .gb.pri::before{box-shadow:0 4px 0 #7c2a08!important}
+#stage.m #reportDlg.idea .btns .gb.pri::before{box-shadow:0 4px 0 #7a4b06!important}
+#stage #reportDlg .ideacats{margin:6px 0 4px}

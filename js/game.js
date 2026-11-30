@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=365';
-import * as S from './sfx.js?v=365';
-import * as FX from './fx.js?v=365';
-import { Board, layoutOf, matChoice } from './boards.js?v=365';
-import { NOTES, verLabel } from './notes.js?v=365';
-import { BUGFIXES } from './bugfixes.js?v=365';
-import { paintMenuBg } from './menubg.js?v=365';
+import { Table } from './table.js?v=373';
+import * as S from './sfx.js?v=373';
+import * as FX from './fx.js?v=373';
+import { Board, layoutOf, matChoice } from './boards.js?v=373';
+import { NOTES, verLabel } from './notes.js?v=373';
+import { BUGFIXES } from './bugfixes.js?v=373';
+import { paintMenuBg } from './menubg.js?v=373';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=365');
+const W = new Worker('js/worker.js?v=373');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1743,6 +1743,42 @@ function reportForm(data, general) {
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
 }
+/* Suggest a feature (Zack, 2026-11-30: option A, "alongside the new bug report, we should add a feature request option ... sent to
+   cloudflare and we monitor it in sweeps, and log/add to roadmap"): the home screen's second key. The idea goes to the same Worker as
+   reports (kind 'idea', the category in the card column); the bug-fixes sweeps read them and log them for the roadmap. */
+const IDEA_CATS = ['Cards & decks', 'Duels', 'Game modes', 'Look & feel', 'Other'];
+function ideaForm() {
+  if ($('#reportDlg')) return;
+  const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
+  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report idea'; dl.id = 'reportDlg';
+  dl.innerHTML = `<h3 class="disp">Suggest a feature</h3>
+    <div class="ideacats">${IDEA_CATS.map(c => `<button class="ideacat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <label for="repText">What would you like to see?</label>
+    <textarea id="repText" maxlength="600" rows="3" placeholder="Example: let me save a deck's side deck for best-of-three"></textarea>
+    <p class="sub">Describe the idea and why it would help. We read every one, and popular ideas go on the roadmap.</p>
+    <p class="err" hidden></p>
+    <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send idea</span><span class="shine"></span></button></div>`;
+  stage.append(v, dl);
+  const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
+  if (!PHONE) setTimeout(() => ta.focus(), 60);
+  v.onclick = reportClose;
+  let cat = '';
+  dl.onclick = async e => {
+    const c = e.target.closest('[data-cat]');
+    if (c) { cat = cat === c.dataset.cat ? '' : c.dataset.cat; dl.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === cat)); return S.play('click'); }
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
+    const text = ta.value.trim(), err = dl.querySelector('.err');
+    if (!text) { err.hidden = false; err.textContent = 'Write a few words first.'; return; }
+    S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
+    try {
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
+      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
+      dl.innerHTML = `<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}. Mention it if you message us.</p>
+        <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">Done</span><span class="shine"></span></button></div>`;
+    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send idea'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
+  };
+}
 $('#banMe').onclick = () => pileView(0, 'ban'); $('#banOp').onclick = () => pileView(1, 'ban');
 
 /* ---------- phone duel input (the phone layout) ----------
@@ -2670,7 +2706,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=365 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=373 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
@@ -2695,6 +2731,7 @@ function infoPanel(title, html, btns) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
 $('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a></p>');
+$('#cfIdea').onclick = () => { S.play('click'); ideaForm(); };
 $('#cfReport').onclick = () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true);
 
 // menu background mock-ups (?menubg=rewind|vault|shadow|arena|circuit|holo; js/menubg.js): painted once, after the fonts load, into a

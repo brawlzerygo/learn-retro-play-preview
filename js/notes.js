@@ -2,6 +2,16 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 183, date: 'Nov 30, 2026', items: [
+    'New: Suggest a feature on the home screen. Send us an idea, pick what it\'s about, and popular ideas go on the roadmap.',
+    'Report a problem now opens a form you can type into and sends it straight to us, from the home screen or during a duel.',
+    'A new home footer with our YouTube, Instagram, TikTok, Facebook and X, and a Bug fixes tab in What\'s new that lists every fix and the cards it touched.',
+    'The CPU plays smarter: it learns from how players play, always tries to stop a finishing blow and takes the win when it has it, uses Set cards before they are destroyed, keeps weak monsters in Defense Position and doesn\'t throw away cards it could use.',
+    'Hints now suggest exactly the play the Tournament CPU would make, and the review after a duel judges your plays the same way.',
+    'Card and rules fixes from your reports, including effect timing, Fusion and Synchro Summons, and looking at your opponent\'s hand.',
+    'The new Learn Retro logo and app icon, and the app is now called LearnRetro on your home screen.',
+    'Phones: smoother card views, card search by name, the installed app keeps its layout after you reopen it, and the Hint panel stays open until you close it.',
+  ] },
   { v: 182, date: 'Nov 29, 2026', items: [
     'Phones: a new home screen with a big Duel button on the day\'s monster art, and Continue to rematch your last setup in one tap.',
     'Phones: the new app icon when you add Learn Retro Play to your home screen, and a slimmer work in progress note.',

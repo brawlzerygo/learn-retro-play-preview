@@ -257,13 +257,15 @@ self.onmessage = ({ data: m }) => {
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) marks.push(g.history.length);   // the start of a play, for undo
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
     } else if (m.type === 'hint') {
-      // the best play by Tournament-level checking, and why it beats the next best
+      // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
+      // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the
+      // Hint too (Zack, 2026-11-30: "make sure the hint engine is being updated as the cpu gets smarter"; guard AI11)
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // tests can ask for a cheaper level (tools/test_worker.js quick mode); the game always uses Tournament
-      const scores = AI.scoreMoves(g, 0, m.level || 'tournament').sort((a, b) => b.v - a.v); const best = scores[0];
-      const o = g.prompt.opts.find(x => x.key === best.k[0]);
-      let why = []; try { if (scores[1]) why = whyBetter(g, best.k, scores[1].k); } catch (e) { /* no reason */ }
-      self.postMessage({ type: 'hint', keys: best.k, label: o ? o.label : '', words: optWords(g, best.k), why, next: scores[1] ? optWords(g, scores[1].k) : null, u: o && o.u != null ? o.u : null });
+      const b = AI.best(g, 0, m.level || 'tournament'), keys = b.keys, alt = b.scores && b.scores[1] ? b.scores[1].k : null;
+      const o = g.prompt.opts.find(x => x.key === keys[0]);
+      let why = []; try { if (alt) why = whyBetter(g, keys, alt); } catch (e) { /* no reason */ }
+      self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt ? optWords(g, alt) : null, u: o && o.u != null ? o.u : null });
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;
