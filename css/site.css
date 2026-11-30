@@ -573,3 +573,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phones and the installed app: a short disclaimer line; the trademark wording and the save note's detail are in Full legal (Zack, 2026-11-30: "the disclaimer text is too long on mobile") */
 #s-title .cf-short{display:none}
 #stage.m #s-title .cf-long{display:none}#stage.m #s-title .cf-short{display:inline}
+#s-title .cf-save{display:block;margin-top:2px}   /* the save note on its own line, no dot before it (Zack, 2026-11-30) */

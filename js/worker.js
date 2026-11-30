@@ -106,17 +106,28 @@ function promptFor0() {
     declare: !!pr.declare, suggested: pr.suggested || 0,
     reveal: pr.reveal ? pr.reveal.map(u => byU.get(u)).filter(Boolean).map(cid) : null };
 }
+// tokens the game has no record of (anything but Sheep, Gorz's and Fluff): send each token's facts once, so the game can draw a plain
+// token card and show its stats (a player's report, 2026-11-30: Insect Queen's token showed as a black card)
+let tokSent = new Set();
+function tokenDefs(vw, evs) {
+  const ids = new Set((JSON.stringify(vw) + JSON.stringify(evs)).match(/tok-[a-z0-9-]+/g) || []), out = {};
+  for (const id of ids) { if (tokSent.has(id)) continue; const d = E.data({ id }); if (!d) continue; tokSent.add(id);
+    out[id] = { n: d.n, k: 'token', a: d.a, r: d.r, lv: d.lv, atk: String(d.atk), def: String(d.def), tx: 'A token made by a card effect.' }; }
+  return Object.keys(out).length ? out : null;
+}
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
 function post() {
   const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
-  self.postMessage({ type: 'update', events: buf, view: view(), prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo() });
+  const vw = view(), toks = tokenDefs(vw, buf);
+  self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
     self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm),
       next: rp.i < rp.h.length && pr ? { p: pr.p, text: pr.text || pr.type, pick: rp.h[rp.i].map(k => { const o = pr.opts.find(x => x.key === k) || { label: k }; const c = o.u != null ? g.p.flatMap(P => [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.extra, ...P.ban]).find(x => x && x.u === o.u) : null; return o.label + (c && !o.label.includes(E.name(c)) ? ' ' + E.name(c) : ''); }).join(', ') } : null, over: !!over });
     return; }
+  if (noReview) return;   // quick tests skip the post-match review
   if (over) finishReview(); else if (g.prompt && g.prompt.p === 0) reviewSoon();
 }
 // the computer answers its own prompts, one update per answer so the game can animate each
@@ -133,7 +144,7 @@ function runComputer() {
 
 /* ---------- the review: your choices checked in the background, turns summarised, for hints and the post-match summary ---------- */
 const MISTAKE = 900;          // a clear mistake costs at least about one card's worth on the computer's scale (Zack: clear mistakes only)
-let lite = false;            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
+let lite = false, noReview = false;            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
 let pending = [], reviewed = [], turnLog = new Map(), curve = [], acts0 = 0, reviewBusy = false;
 const keyEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function optWords(h, keys) { // a plain description of an answer: "Normal Summon Sangan", "Breaker the Magical Warrior attacks Dupe Frog"
@@ -211,11 +222,11 @@ self.onmessage = ({ data: m }) => {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
-      fmt = m.format; level = m.level || 'intermediate'; lite = !!m.lite;
+      fmt = m.format; level = m.level || 'intermediate'; lite = !!m.lite; noReview = !!m.noReview;
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
-      buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0;
+      buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0;
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
@@ -248,7 +259,8 @@ self.onmessage = ({ data: m }) => {
     } else if (m.type === 'hint') {
       // the best play by Tournament-level checking, and why it beats the next best
       if (!g || !g.prompt || g.prompt.p !== 0) return;
-      const scores = AI.scoreMoves(g, 0, 'tournament').sort((a, b) => b.v - a.v); const best = scores[0];
+      // tests can ask for a cheaper level (tools/test_worker.js quick mode); the game always uses Tournament
+      const scores = AI.scoreMoves(g, 0, m.level || 'tournament').sort((a, b) => b.v - a.v); const best = scores[0];
       const o = g.prompt.opts.find(x => x.key === best.k[0]);
       let why = []; try { if (scores[1]) why = whyBetter(g, best.k, scores[1].k); } catch (e) { /* no reason */ }
       self.postMessage({ type: 'hint', keys: best.k, label: o ? o.label : '', words: optWords(g, best.k), why, next: scores[1] ? optWords(g, scores[1].k) : null, u: o && o.u != null ? o.u : null });

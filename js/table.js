@@ -10,7 +10,7 @@ const ease = { out: k => 1 - Math.pow(1 - k, 3), inOut: k => k < .5 ? 4 * k * k 
 
 export class Table {
   constructor(canvas, cam, opts = {}) {
-    this.cam = cam; this.speed = 1; this.tokenArt = opts.tokenArt || {}; this.layout = opts.layout || null;   // a board's own zone layout (boards.js)
+    this.cam = cam; this.speed = 1; this.tokenArt = opts.tokenArt || {}; this.tokenTile = opts.tokenTile || null; this.layout = opts.layout || null;   // a board's own zone layout (boards.js)
     // the view: the canvas's size on the stage and where it sits (desktop 1920x1080 at 0,0; the phone layout draws the upright
     // render at the phone's width and moves it up on short phones). project() and pointer picks work in stage pixels.
     this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
@@ -69,7 +69,7 @@ export class Table {
   }
 
   /* ---------- textures and meshes ---------- */
-  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; return `img/${id}.webp`; }
+  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
   faceMat(id) {
     if (this.tex.has(id)) return this.tex.get(id);
     const t = this.loader.load(this.url(id)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();

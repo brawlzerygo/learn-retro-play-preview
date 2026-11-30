@@ -506,6 +506,10 @@ function scoreAll(g, me, L, cands) {
      doesn't lose (the best-scored one when there are several). Passing is played forward with my later windows passed.
      Checked only when their monsters plus a burn margin (MUST_BURN) could reach my LP, to keep it fast.
   2. Take the win: in my Battle Phase with lethal in direct attacks, attack, biggest first (sanity; was Advanced and up only).
+  3. Chain it or lose it (2026-11-30, a player's report R-1015: Gladiator Beast Gyzarus's effect targeted the computer's Set
+     Bottomless Trap Hole, which could answer Gyzarus right then, and Intermediate passed and lost it): when passing a
+     response window would take one of my Set Spells or Traps off the field unused, and it can be activated now, activate it,
+     unless that scores worse than losing it.
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
@@ -516,13 +520,25 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'respond' || pr.type === 'yesno') {
     const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
     const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
-    if (g.p[me].lp > threat || !losesAfter(g, me, [no])) return null;
-    const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
-    if (outs.length <= 1) return outs[0] || null;
-    const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+    if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
+      const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
+      if (outs.length <= 1) return outs[0] || null;
+      const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+    }
+    if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) return c; }
   }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) return s; }
   return null;
+}
+function chainOrLose(g, me, cands, L) {
+  const mineSet = cands.filter(k => k[0].startsWith('a:')).map(k => ({ k, c: findCard(g, +k[0].split(':')[1]) }))
+    .filter(x => x.c && x.c.zone === 'st' && x.c.pos === 'set' && x.c.ctrl === me);
+  if (!mineSet.length) return null;
+  let h; try { h = play(g, me, [['pass']]); rollout(h, me, true); } catch (e) { return null; }
+  const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
+  if (!doomed.length) return null;
+  const sc = scoreAll(g, me, { ...L, budget: 300 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
+  return sc[0].k[0] === 'pass' ? null : sc[0].k;
 }
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 AI.decide = function (g, me, level = 'intermediate') {

@@ -12,6 +12,7 @@ export const NOTES = [
     'Quick edit: tap a card in your deck list to swap or remove it (saved as your own copy), and Add to home screen is now marked as recommended on phones. The Deck Builder\'s card list now comes in pages and scrolls smoothly on phones.',
     'Card and rules fixes from your reports: effect timing, looking at your opponent\'s hand, and monsters coming back from the Graveyard.',
     'The computer plays a little smarter: it Sets Flip monsters the way players do, and attacks for the win when it can, and uses a card to stop a finishing blow when it has one.',
+    'Tokens without their own art now show as a token card with their stats, and the computer uses a Set card that is about to be destroyed.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
