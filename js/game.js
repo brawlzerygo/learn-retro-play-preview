@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=360';
-import * as S from './sfx.js?v=360';
-import * as FX from './fx.js?v=360';
-import { Board, layoutOf, matChoice } from './boards.js?v=360';
-import { NOTES, verLabel } from './notes.js?v=360';
-import { BUGFIXES } from './bugfixes.js?v=360';
-import { paintMenuBg } from './menubg.js?v=360';
+import { Table } from './table.js?v=361';
+import * as S from './sfx.js?v=361';
+import * as FX from './fx.js?v=361';
+import { Board, layoutOf, matChoice } from './boards.js?v=361';
+import { NOTES, verLabel } from './notes.js?v=361';
+import { BUGFIXES } from './bugfixes.js?v=361';
+import { paintMenuBg } from './menubg.js?v=361';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -94,8 +94,20 @@ function fit() {
   stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6); }
 addEventListener('resize', fit); fit();
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
-for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => { fit(); setTimeout(fit, 250); setTimeout(fit, 800); });
+for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+// phones: the stage is pinned to the screen, so the window itself must never scroll. iOS can leave the installed app's window scrolled
+// after it was closed and reopened (Zack, 2026-11-30: "the top lines don't stick and the bottom of the page gets too high"), and coming
+// back from the background fires no pageshow: snap the window back to the top and measure again whenever the app is shown or focused
+// (not while typing: iOS scrolls the window on purpose to keep a text box above the keyboard; it is put back when the typing ends)
+const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
+function unscroll() { if (PHONE && !typing() && (scrollX || scrollY || (document.scrollingElement && document.scrollingElement.scrollTop))) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; } }
+addEventListener('scroll', unscroll, { passive: true });
+const refit = () => { unscroll(); fit(); setTimeout(() => { unscroll(); fit(); }, 250); setTimeout(() => { unscroll(); fit(); }, 800); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
+document.addEventListener('focusout', () => setTimeout(unscroll, 120));
+addEventListener('focus', refit);
+if (window.visualViewport) visualViewport.addEventListener('scroll', unscroll);
 const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
 
 /* ---------- settings ---------- */
@@ -222,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=360');
+const W = new Worker('js/worker.js?v=361');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -2657,7 +2669,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=360 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=361 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
