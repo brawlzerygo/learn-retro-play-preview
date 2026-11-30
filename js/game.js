@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=363';
-import * as S from './sfx.js?v=363';
-import * as FX from './fx.js?v=363';
-import { Board, layoutOf, matChoice } from './boards.js?v=363';
-import { NOTES, verLabel } from './notes.js?v=363';
-import { BUGFIXES } from './bugfixes.js?v=363';
-import { paintMenuBg } from './menubg.js?v=363';
+import { Table } from './table.js?v=364';
+import * as S from './sfx.js?v=364';
+import * as FX from './fx.js?v=364';
+import { Board, layoutOf, matChoice } from './boards.js?v=364';
+import { NOTES, verLabel } from './notes.js?v=364';
+import { BUGFIXES } from './bugfixes.js?v=364';
+import { paintMenuBg } from './menubg.js?v=364';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=363');
+const W = new Worker('js/worker.js?v=364');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -2400,7 +2400,7 @@ function dealPulls(row, pkR, n) {
 function packHTML(P, pt, anim, n) { return `<div class="pack ${anim && !REDUCED ? 'in' : ''}" id="sPack">${packFace(P, pt, n)}</div>`; }
 function packFace(P, pt, n, small) {
   const kind = pt.k === 'core' ? 'Core pack' : pt.sub, name = pt.k === 'core' ? P.name : pt.name;
-  return `<div class="cfp" style="--pc:${pt.col}"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-crimp t"></div><div class="cf-tear">Tear here</div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t3.png" alt="">Learn<b>Retro</b></div>
+  return `<div class="cfp" style="--pc:${pt.col}"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-crimp t"></div><div class="cf-tear">Tear here</div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<b>Retro</b></div>
     <div class="cf-win">${pt.art ? `<div class="art" style="background-image:url(${artSrc(pt.art, small)})"></div>` : '<div class="art mys">?</div>'}<i class="rv tl"></i><i class="rv tr"></i><i class="rv bl"></i><i class="rv br"></i></div><div class="cf-seal">LR</div>
     <div class="cf-burst">${n || '?'}<br>cards</div><div class="cf-plate"><h3>${esc(name)}</h3><div>${esc(kind)} · ${esc(P.name)}</div></div>
     <div class="cf-foot"><span>${pt.art && pt.k !== 'mystery' ? packCode(P, pt) : 'LR-????'}</span><span>${esc(P.name)}</span></div><div class="cf-crimp b"></div></div>`;
@@ -2409,9 +2409,9 @@ function boxHTML(P, anim, b) { return `<div class="bbox ${anim && !REDUCED ? 'in
 function boxFace(P, b, small) {
   b = b || { name: 'Booster box', art: P.art, col: '#ff6a1f' };
   const cards = b.cards ? `${SEALED_PACKS} packs · ${b.cards} cards` : `${SEALED_PACKS} packs`;
-  return `<div class="cfb" style="--pc:${b.col}"><div class="bx-shadow"></div><div class="bx-top"><i></i><b><img class="cf-mark" src="assets/logo-t3.png" alt="">Learn<em>Retro</em></b></div><div class="bx-side"><span>Booster box · ${SEALED_PACKS} packs</span></div>
+  return `<div class="cfb" style="--pc:${b.col}"><div class="bx-shadow"></div><div class="bx-top"><i></i><b><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<em>Retro</em></b></div><div class="bx-side"><span>Booster box · ${SEALED_PACKS} packs</span></div>
     <div class="bx-front"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-win">${b.art ? `<div class="art" style="background-image:url(${artSrc(b.art, small)})"></div>` : '<div class="art mys">?</div>'}<i class="rv tl"></i><i class="rv tr"></i><i class="rv bl"></i><i class="rv br"></i></div><div class="cf-seal">LR</div>
-      <div class="bx-lid"></div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t3.png" alt="">Learn<b>Retro</b></div><div class="bx-label${b.name.replace(/ box$/, '').length > 9 ? ' long' : ''}">${esc(b.name).replace(/ box$/, '<br>box')}</div>
+      <div class="bx-lid"></div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<b>Retro</b></div><div class="bx-label${b.name.replace(/ box$/, '').length > 9 ? ' long' : ''}">${esc(b.name).replace(/ box$/, '<br>box')}</div>
       <div class="cf-plate"><h3>${esc(P.name)}</h3><div>${cards}</div></div><div class="cf-burst">10<br>packs</div></div></div>`;
 }
 // a box up close (Zack, 2026-11-25: "if you click on it, it enlarges it and gives you a description, and then an addtl option to pick 'select'"):
@@ -2669,7 +2669,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=363 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=364 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,

@@ -94,7 +94,7 @@
     f.setAttribute('autocomplete', 'on');
     f.innerHTML =
       '<div class="lg-box"><div class="lg-stripes"></div><div class="lg-in">' +
-      '<div class="lg-logo"><img src="/img/icon-t4-512.png" alt="" onerror="this.remove()"><b>LEARN<span>RETRO</span></b></div>' +
+      '<div class="lg-logo"><img src="assets/logo-t4.png" alt="" onerror="this.remove()"><b>LEARN<span>RETRO</span></b></div>' +
       '<div class="lg-tag">Preview</div>' +
       '<p>This is the preview site, where new work is checked before it goes live. Enter the password to open it.</p>' +
       '<label for="lrgate-pw">Password</label>' +

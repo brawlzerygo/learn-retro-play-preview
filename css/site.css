@@ -241,8 +241,8 @@
 #stage .cf-mark{width:1.02em;height:1.02em;flex:none;margin-right:.26em}
 #stage .cfb .bx-top b{display:flex;align-items:center;gap:0;letter-spacing:.008em}
 #stage .cf-seal{font-size:0}   /* the holo ring stays; the new logo sits inside it */
-#stage .cf-seal::after{content:"";position:absolute;inset:4px;border-radius:50%;background:url(../assets/icon-d3-180.png) center/cover;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
-#stage .cfb .cf-logo .cf-mark{content:url(../assets/icon-d3-180.png);border-radius:22%}   /* on the orange band, the mark on its dark tile */
+#stage .cf-seal::after{content:"";position:absolute;inset:4px;border-radius:50%;background:url(../assets/icon-d4-180.png) center/cover;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#stage .cfb .cf-logo .cf-mark{content:url(../assets/icon-d4-180.png);border-radius:22%}   /* on the orange band, the mark on its dark tile */
 /* the work-in-progress note on phones (Zack, 2026-11-29: "work in progress text centered on the top, and wording underneath it") */
 #stage.m .wip{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 40px 12px;border-radius:8px;background:#17120f;border:1px solid #4a3c31;box-shadow:0 5px 0 #0b0807}
 #stage.m .wip b{margin:0;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;padding:3px 10px;border-radius:4px;background:#e8561c;color:#fff}
