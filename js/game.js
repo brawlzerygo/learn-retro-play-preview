@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=290';
-import * as S from './sfx.js?v=290';
-import * as FX from './fx.js?v=290';
-import { Board, layoutOf, matChoice } from './boards.js?v=290';
-import { NOTES, verLabel } from './notes.js?v=290';
-import { paintMenuBg } from './menubg.js?v=290';
+import { Table } from './table.js?v=298';
+import * as S from './sfx.js?v=298';
+import * as FX from './fx.js?v=298';
+import { Board, layoutOf, matChoice } from './boards.js?v=298';
+import { NOTES, verLabel } from './notes.js?v=298';
+import { paintMenuBg } from './menubg.js?v=298';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,7 +198,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=290');
+const W = new Worker('js/worker.js?v=298');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -343,12 +343,12 @@ async function renderDecks() {
     const cur2 = pickingOpp ? cpu : you;
     const chosen = PK[pickingOpp ? 'cpu' : 'you'];
     $('#mdTools').innerHTML = `<button class="gb sm" id="mdList" ${chosen ? '' : 'disabled'}><svg><use href="#i-list"/></svg>See ${pickingOpp ? "the computer's" : 'your'} deck list<span class="shine"></span></button>${pickingOpp ? `<button class="gb sm" id="mdRand">Random<span class="shine"></span></button>` : ''}`;
-    $('#mdList').onclick = () => deckList(f, cur2, pickingOpp ? "The computer's deck" : 'Your deck');
+    $('#mdList').onclick = () => pickingOpp ? deckList(f, cur2, "The computer's deck") : qeStart(f, s.you);
     if ($('#mdRand')) $('#mdRand').onclick = () => $('#oppRand').click();
     $('#mdFoot').innerHTML = `<div class="lvls">${LEVELS.map(([k, n]) => `<button class="${SEL.level === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div>`;
     $('#mdFoot').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
   }
-  $('#seeList').onclick = () => deckList(f, you, 'Your deck');
+  $('#seeList').onclick = () => qeStart(f, s.you);
   $('#seeOpp').onclick = () => deckList(f, cpu, "The computer's deck");
   $('#oppPick').onclick = () => { pickingOpp = !pickingOpp; S.play('click'); renderDecks(); };
   $('#oppRand').onclick = () => { const o = ok.filter(n => n !== s.you); s.cpu = o[Math.floor(Math.random() * o.length)] || s.you; pickingOpp = false; PK.cpu = true; if (MOBILE) SEL.mtab = 'opp'; saveSel(); S.play('shuffle'); renderDecks(); pickPop(true, (deckByKey(f, s.cpu) || {}).name || ''); };
@@ -357,24 +357,97 @@ async function renderDecks() {
 $('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu)) { S.play('error'); toast(!PK.you ? 'Choose your deck first.' : "Choose the computer's deck first."); return; } startDuel(); };
 // the whole list of a deck: Main Deck by card type, then the Extra (Fusion) Deck, with counts; hover a card to read it
 function deckList(f, d, title, opts = {}) {
-  closeDeckList(); S.play('click');
+  // a quick-edit redraw swaps the list in place (no close sound, no pop-in, same scroll) and keeps QE
+  const old = opts.qe && $('#dlist'), sc = old ? old.querySelector('.body').scrollTop : 0;
+  if (old) { old.remove(); const ov = $('#dlVeil'); if (ov) ov.remove(); } else { closeDeckList(); S.play('click'); }
   const main = sortDeck(f, d.main), extra = sortDeck(f, d.extra);
   const W = 1576, H = extra.length ? 560 : 740, m = fitCards(main.length, W, H, 8), wm = Math.min(m.w, 150);
   const e = extra.length ? fitCards(extra.length, W - 40, 150, 8) : null, we = e ? Math.min(e.w, wm, 103) : 0;
-  const tile = (id, w) => { const r = rec(f, id); return `<div class="dl" data-id="${id}" style="width:${w}px"><div class="card" style="background-image:url(${artUrl(id)});width:${w}px;height:${w * 614 / 421}px" title="${esc(r ? r.n : '')}"></div></div>`; };
+  const fresh = opts.qe ? [...QE.added] : [];   // quick edit: cards swapped or added in, marked NEW (one tile per added copy)
+  const tile = (id, w) => { const r = rec(f, id); const nw = fresh.indexOf(+id) >= 0 ? (fresh.splice(fresh.indexOf(+id), 1), ' qnew') : ''; return `<div class="dl${nw}" data-id="${id}" style="width:${w}px"><div class="card" style="background-image:url(${artUrl(id)});width:${w}px;height:${w * 614 / 421}px" title="${esc(r ? r.n : '')}"></div></div>`; };
   const nMon = main.filter(id => typeOrder(f, id) === 0).length, nSp = main.filter(id => typeOrder(f, id) === 2).length, nTr = main.filter(id => typeOrder(f, id) === 3).length;
   const v = document.createElement('div'); v.className = 'veil'; v.id = 'dlVeil'; v.style.zIndex = 59;
   const p = document.createElement('div'); p.className = 'pn dlist'; p.id = 'dlist';
   p.innerHTML = `<div class="head"><h3 class="disp" style="font-size:52px">${esc(title)}: ${esc(d.name)}</h3><span class="tg hot">${main.length} cards</span><span class="tg">${nMon} mon · ${nSp} spell · ${nTr} trap</span>${opts.copy ? `<button class="gb sm pri" id="dlCopy"><svg><use href="#i-cards"/></svg>Copy to Deck Builder<span class="shine"></span></button>` : ''}<button class="gb sm" id="dlClose"><svg><use href="#i-x"/></svg>Close<span class="key">Esc</span><span class="shine"></span></button></div>
     <div class="body"><div class="sec2">Main Deck</div><div class="fitgrid" style="grid-template-columns:repeat(${m.cols},${wm}px)">${main.map(id => tile(id, wm)).join('')}</div>
     ${extra.length ? `<div class="sec2" style="margin-top:14px">${f === 'goat' ? 'Fusion Deck' : 'Extra Deck'} · ${extra.length}</div><div class="fitgrid" style="grid-template-columns:repeat(${Math.max(e.cols, 1)},${we}px)">${extra.map(id => tile(id, we)).join('')}</div>${d.extraNote ? `<div class="mute" style="font-size:14px;margin-top:6px">${esc(d.extraNote)}.</div>` : ''}` : ''}</div>
-    <div class="pn peek hidden" id="dlPeek"></div>`;
+    <div class="pn peek hidden" id="dlPeek"></div>${opts.qe ? qeFoot() : ''}`;
   stage.append(v, p);
+  if (opts.qe) { p.classList.add('qedit'); p.querySelector('.head').insertAdjacentHTML('afterend', `<div class="qhint">${TOUCH ? 'Tap' : 'Click'} a card to swap or remove it${QE.changes ? ` · ${QE.changes} change${QE.changes > 1 ? 's' : ''}` : ''}</div>`); }
   v.onclick = closeDeckList; p.querySelector('#dlClose').onclick = closeDeckList; if (opts.copy) p.querySelector('#dlCopy').onclick = () => { closeDeckList(); opts.copy(); };
+  if (opts.qe) { if (old) { p.style.animation = 'none'; v.style.animation = 'none'; p.querySelector('.body').scrollTop = sc; } qeWire(p); return; }
   if (!MOBILE) p.addEventListener('click', e2 => peekOver(e2, p, f));
   if (MOBILE) p.querySelector('.body').onclick = e => { const t = e.target.closest('[data-id]'); if (t) cardSheet(t.dataset.id); };
 }
-function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); return true; } return false; }
+function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); if (QE) { if (QE.changes && qeProbs().length && SEL[QE.f].you === QE.key) PK.you = false; QE = null; if (cur === 'deck') renderDecks(); } return true; } return false; }
+
+/* ---------- quick edit in the deck list (Zack, 2026-11-29: "if player opens decklist, they can quickly swap cards in and out by clicking
+   them and having a delete/swap option. this would be on mobile and web"; mock-up mockups/quick-edit/). A card opens a menu: copies -/+,
+   Remove, Swap; Swap lists suggestions (cards of the same kind, most played in this format's decks first) and a search. A prebuilt deck
+   is never changed: the first edit saves "<name> (edit)" to My decks and picks it; your own deck is edited in place. Undo steps back. ---------- */
+let QE = null;
+function qeStart(f, key) { const d = deckByKey(f, key); if (!d) return; QE = { f, key, src: d, mine: key.startsWith('my:') ? key.slice(3) : null, main: d.main.map(Number), extra: d.extra.map(Number), hist: [], added: [], changes: 0 }; qeDraw(); }
+function qeDraw() { const name = QE.mine ? (MY().find(x => x.id === QE.mine) || QE.src).name : QE.src.name; deckList(QE.f, { name, main: QE.main, extra: QE.extra }, 'Your deck', { qe: true }); }
+const qeZone = id => isExtraK(rec(QE.f, id)) ? 'extra' : 'main';
+const qeCount = id => QE[qeZone(id)].filter(x => x === +id).length;
+const qeLimit = id => limitIn(QE.src.pool || QE.src.draft, rec(QE.f, id));
+const qeProbs = () => deckProblems(QE.f, { main: QE.main, extra: QE.extra, pool: QE.src.pool, draft: QE.src.draft });
+function qeFoot() { const probs = qeProbs();
+  return `<div class="qfoot"><span class="qn ${probs.length ? 'bad' : ''}"><b>${QE.main.length}</b> / 40–60 · ${probs.length ? esc(probs[0]) : 'ready'}</span><button class="gb sm" id="qeUndo" ${QE.hist.length ? '' : 'disabled'}>Undo<span class="shine"></span></button><button class="gb sm pri" id="qeDone">Done<span class="shine"></span></button></div>`; }
+function qeWire(p) {
+  p.querySelector('.body').onclick = e => { const t = e.target.closest('[data-id]'); if (t) qeMenu(+t.dataset.id, t); };
+  p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); qeMenu(+t.dataset.id, t); } });
+  const u = p.querySelector('#qeUndo'); if (u) u.onclick = () => { const h = QE.hist.pop(); if (!h) return; QE.main = h.main; QE.extra = h.extra; QE.added = h.added; QE.changes = Math.max(0, QE.changes - 1); qeSave(); S.play('click'); qeDraw(); };
+  const dn = p.querySelector('#qeDone'); if (dn) dn.onclick = () => { const pr = qeProbs(); if (pr.length) { toast(pr[0]); return; } closeDeckList(); };
+}
+// one change to the deck: remember the state before it, apply, save
+function qeChange(fn) { QE.hist.push({ main: [...QE.main], extra: [...QE.extra], added: [...QE.added] }); fn(); QE.changes++; qeSave(); qeDraw(); }
+function qeSave() {
+  const f = QE.f, all = MY();
+  if (!QE.mine) { const id = Date.now().toString(36), name = `${QE.src.name} (edit)`.slice(0, 40);
+    all.unshift({ id, fmt: f, name, main: [...QE.main], extra: [...QE.extra], ...(QE.src.draft ? { draft: QE.src.draft } : {}), ...(QE.src.pool ? { pool: QE.src.pool } : {}), ...(QE.src.kind ? { kind: QE.src.kind } : {}), updated: Date.now() });
+    saveMY(all); QE.mine = id; QE.key = 'my:' + id; SEL[f].you = QE.key; PK.you = true; saveSel(); qePop(name); return; }
+  const d = all.find(x => x.id === QE.mine); if (d) { d.main = [...QE.main]; d.extra = [...QE.extra]; d.updated = Date.now(); saveMY(all); }
+}
+function qePop(name) { const old = $('#pickPop'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'pickPop'; d.className = 'pickpop';
+  d.innerHTML = `<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tx"><i>Saved to My decks</i><b>${esc(name)}</b></span>`; stage.appendChild(d); setTimeout(() => d.classList.add('out'), 1800); setTimeout(() => d.remove(), 2200); }
+// web: beside the card, flipped to its left near the right edge, kept inside the list (sizes read after it's drawn)
+function qePlace(m, p, l, r, t, k) { const pr = p.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; let x = (r - pr.left) / k + 12; if (x + w > p.offsetWidth - 10) x = (l - pr.left) / k - w - 12; m.style.left = Math.max(10, x) + 'px'; m.style.top = Math.max(10, Math.min((t - pr.top) / k, p.offsetHeight - h - 10)) + 'px'; m.dataset.l = l; m.dataset.r = r; m.dataset.t = t; m.dataset.k = k; }
+function qeClose() { const m = $('#qeMenu'); if (m) m.remove(); const v = $('#qeVeil'); if (v) v.remove(); $$('#dlist .dl.qsel').forEach(x => x.classList.remove('qsel')); }
+function qeMenu(id, el) {
+  qeClose(); S.play('click'); const r = rec(QE.f, id); if (!r) return; const n = qeCount(id), lim = qeLimit(id), z = qeZone(id), full = z === 'main' ? QE.main.length >= 60 : QE.extra.length >= 15;
+  $$('#dlist .dl[data-id="' + id + '"]').forEach(x => x.classList.add('qsel'));
+  const p = $('#dlist'), m = document.createElement('div'); m.id = 'qeMenu'; m.className = 'qmenu';
+  m.innerHTML = `<div class="qtop"><div class="card"${MOBILE ? ' data-q="read" role="button" aria-label="Read the card"' : ''} style="background-image:url(${artUrl(id)})"></div><div><b>${esc(r.n)}</b><span>${n} in this deck${lim < 3 ? ` · ${lim === 1 ? 'Limited' : lim === 2 ? 'Semi-Limited' : 'Forbidden'}` : ''}</span></div><button class="qx" data-q="x" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+    <div class="qstep"><button class="gb sm" data-q="minus">−<span class="shine"></span></button><span>${n} cop${n === 1 ? 'y' : 'ies'}</span><button class="gb sm" data-q="plus" ${n >= lim || full ? 'disabled' : ''}>+<span class="shine"></span></button></div>
+    <div class="qbtns"><button class="gb sm qrm" data-q="rm">Remove<span class="shine"></span></button><button class="gb sm pri" data-q="swap">Swap<span class="shine"></span></button></div>`;
+  if (MOBILE) { const v = document.createElement('div'); v.id = 'qeVeil'; v.className = 'qveil'; v.onclick = qeClose; p.appendChild(v); }
+  p.appendChild(m);
+  if (!MOBILE) { const pr = p.getBoundingClientRect(), er = el.getBoundingClientRect(), k = pr.width / p.offsetWidth; qePlace(m, p, er.left, er.right, er.top, k); }
+  m.onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const a = b.dataset.q;
+    if (a === 'x') return qeClose();
+    if (a === 'read') { qeClose(); return MOBILE ? cardSheet(id) : null; }
+    if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') arr.splice(arr.indexOf(id), 1); else QE[z] = arr.filter(x => x !== id); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
+    if (a === 'plus') return qeChange(() => { QE[z].push(id); QE.added.push(id); });
+    if (a === 'swap') return qeSwap(id); };
+}
+// the picker: same-kind cards that this format's decks play most, then the rest; a search filters every playable card
+function qePool(f) { qePool.c = qePool.c || {}; if (qePool.c[f]) return qePool.c[f]; const use = new Map(); for (const d of FM[f].decks) for (const x of new Set([...d.main, ...d.extra].map(Number))) use.set(x, (use.get(x) || 0) + 1);
+  const ids = [...CARD[f].keys()].map(Number).filter(x => playable(f, x) && rec(f, x) && rec(f, x).k !== 'token'); ids.sort((a, b) => (use.get(b) || 0) - (use.get(a) || 0) || rec(f, a).n.localeCompare(rec(f, b).n)); return (qePool.c[f] = ids); }
+const qeKind = r => isExtraK(r) ? 'extra' : r.k === 'spell' ? 'spell' : r.k === 'trap' ? 'trap' : 'mon';
+function qeSwap(id) {
+  const f = QE.f, r = rec(f, id), kind = qeKind(r), m = $('#qeMenu'); if (!m) return; m.classList.add('qswap');
+  const can = x => x !== id && qeCount(x) < qeLimit(x);
+  const draw = q => { const ql = q.trim().toLowerCase(); const list = qePool(f).filter(x => can(x) && (ql ? rec(f, x).n.toLowerCase().includes(ql) : qeKind(rec(f, x)) === kind)).slice(0, ql ? 40 : 12);
+    m.querySelector('.qlist').innerHTML = list.length ? list.map(x => { const c = rec(f, x), l = qeLimit(x); return `<div class="qit" data-s="${x}"><div class="card" style="background-image:url(${artUrl(x)})"></div><b>${esc(c.n)}</b>${l < 3 ? `<i>${l === 1 ? 'Limited' : 'Semi'}</i>` : ''}<button class="gb sm pri" data-s="${x}">Swap in<span class="shine"></span></button></div>`; }).join('') : '<div class="mute" style="padding:10px 2px">No cards match.</div>'; };
+  m.innerHTML = `<div class="qtop"><button class="qx" data-q="back" aria-label="Back"><svg><use href="#i-tl"/></svg></button><div><b>Swap ${esc(r.n)}</b><span>${ql0()}</span></div><button class="qx" data-q="x" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+    <input class="qsearch" type="search" placeholder="Search ${f === 'goat' ? 'Goat' : 'Edison'} cards…" autocomplete="off"><div class="qlbl">Suggested</div><div class="qlist"></div>`;
+  function ql0() { return qeCount(id) > 1 ? `1 of ${qeCount(id)}` : 'the only copy'; }
+  if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k);
+  const inp = m.querySelector('.qsearch'); inp.oninput = () => { m.querySelector('.qlbl').textContent = inp.value.trim() ? 'Results' : 'Suggested'; draw(inp.value); }; draw(''); if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k); if (!TOUCH) inp.focus();
+  m.onclick = e => { const b = e.target.closest('[data-q],[data-s]'); if (!b) return; if (b.dataset.q === 'x') return qeClose(); if (b.dataset.q === 'back') return qeMenu(id, $('#dlist .dl[data-id="' + id + '"]'));
+    if (b.dataset.s) { const nid = +b.dataset.s, z1 = qeZone(id), z2 = qeZone(nid); qeChange(() => { QE[z1].splice(QE[z1].indexOf(id), 1); QE[z2].push(nid); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); QE.added.push(nid); }); S.play('summon'); } };
+}
 
 /* ---------- card detail text, shared by every card list ---------- */
 function cardMeta(r) {
@@ -2504,7 +2577,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=290 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=298 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
