@@ -511,3 +511,9 @@
 #stage.m #s-build .czoom .zs::-webkit-scrollbar{display:none}
 #stage.m #s-build .czoom .zs .cnt{margin-bottom:6px}
 #stage.m #s-build .czoom:not(.read):not(.boxzoom) > .btns{flex:none;width:100%;margin-top:0;padding:12px 0 16px;position:relative;z-index:2;background:#0e0f13;box-shadow:0 -14px 14px -4px #0e0f13}
+/* learnretro.com's cookie banner (consent.js) in the game: the game's fonts, above the phone tab bar (--lrcb from placeConsent in game.js),
+   and hidden in a duel or the Deck Builder so it never covers a control; it shows again on the next menu screen (Zack, 2026-11-29) */
+#lr-consent{bottom:var(--lrcb,8px)!important;font-family:'Space Grotesk',sans-serif!important;background:#17120f!important;border-color:#4a3c31!important}
+#lr-consent button{font-family:'Space Mono',monospace!important;text-transform:uppercase;letter-spacing:.06em;min-height:44px!important}
+#lr-consent button.y{background:#e8561c!important;border-color:#e8561c!important}
+html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=load] #lr-consent{display:none!important}
