@@ -265,8 +265,16 @@ const S = {
       cond: (g, c, p) => g.p[p].extra.some(fx => D(fx).k === 'fusion' && fusionRecipe(fx) && assign(fusionRecipe(fx), g.p[p].deck) && !L.forbid(g, { type: 'ss', c: fx, p, how: 'fusion' })),
       res: function* (g, c, p) { const fs = g.p[p].extra.filter(fx => D(fx).k === 'fusion' && fusionRecipe(fx) && assign(fusionRecipe(fx), g.p[p].deck) && !L.forbid(g, { type: 'ss', c: fx, p, how: 'fusion' })); if (!fs.length) return;
         const [fx] = yield* pick(g, p, 'Reveal which Fusion Monster?', fs, 1, 1, 'good'); if (!fx) return; log(g, `${PN(g, p)} revealed ${D(fx).n}.`);
-        const cs = allAssign(fusionRecipe(fx), g.p[p].deck); let mats = cs[0];
-        if (cs.length > 1) { const i = yield* choose(g, p, 'Send which Fusion Materials from your Deck?', cs.map(m => m.map(x => D(x).n).join(' + '))); mats = cs[i]; }
+        // the player picks the materials one card at a time, not from a list of combinations (a player's report, 2026-11-30: "let us
+        // select each one individually"); same-name copies in the Deck are interchangeable, so each name shows once
+        let cs = allAssign(fusionRecipe(fx), g.p[p].deck, 200); const need = cs[0].length, chosen = [];
+        while (cs.length > 1 && chosen.length < need) {
+          const byName = new Map(); for (const m of cs) for (const x of m) if (!chosen.includes(x) && !byName.has(D(x).n)) byName.set(D(x).n, x);
+          const opts = [...byName.values()];
+          const [x] = opts.length === 1 ? opts : yield* pick(g, p, `Send which Fusion Material from your Deck? (${chosen.length + 1} of ${need})`, opts, 1, 1, 'good');
+          if (!x) break; chosen.push(x); cs = cs.filter(m => chosen.every(y => m.includes(y)));
+        }
+        let mats = cs[0];
         mats = yield* L.moreMats(g, p, fx, mats, g.p[p].deck);   // "1 or more" (Chimeratech Overdragon): pick how many, as Polymerization does (R-1013)
         for (const m of mats) move(g, m, 'gy', { reason: 'effect' }); log(g, `${PN(g, p)} sent ${mats.map(x => D(x).n).join(', ')} from the Deck to the GY.`); shuffleDeck(g, p);
         if (onField(c)) c.flags.b1ff = { name: D(fx).n, n: 0 }; } },
@@ -399,7 +407,11 @@ const S = {
       for (const x of L2.t) move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled 5 monsters into the Deck.`); then(g); draw(g, p, 2); } }] },
   // PARTIAL: the End Phase draw is a trigger on the chain (it should resolve without starting a chain).
   'Super Rejuvenation': { hook: true, effs: [
-    { type: 'act', res: function* (g, c, p) { g.b1rejQ = g.b1rejQ || []; g.b1rejQ.push({ u: c.u, p, turn: g.turnNo }); log(g, 'Dragons discarded or Tributed this turn will be counted in the End Phase.'); } },
+    // activated during the End Phase (after the phase began, e.g. a copy drawn by the first one): it still applies in this End Phase,
+    // so it draws as it resolves (site ruling 2: "activate at any time outside the Damage Step, and the effect will be applied during the
+    // End Phase"; copies are cumulative; a player's report, 2026-11-30)
+    { type: 'act', res: function* (g, c, p) { if (g.phase === 'end') { const n = g.b1 && g.b1.rej.turn === g.turnNo ? g.b1.rej.n[p] : 0; if (n) draw(g, p, n); else log(g, 'Super Rejuvenation: no Dragons were discarded or Tributed.'); return; }
+      g.b1rejQ = g.b1rejQ || []; g.b1rejQ.push({ u: c.u, p, turn: g.turnNo }); log(g, 'Dragons discarded or Tributed this turn will be counted in the End Phase.'); } },
     // the End Phase draw doesn't start a chain (its site rulings; pass2 edison-07)
     { type: 'trig', loc: 'any', mand: true, noChain: true, label: 'Draw for each Dragon', on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'end' && (g.b1rejQ || []).some(r => r.u === c.u && r.turn === g.turnNo),
       res: function* (g, c) { const rs = g.b1rejQ.filter(r => r.u === c.u && r.turn === g.turnNo); g.b1rejQ = g.b1rejQ.filter(r => !rs.includes(r));

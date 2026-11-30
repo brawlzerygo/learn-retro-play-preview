@@ -116,7 +116,16 @@ function setShare(c, i) { if (!goat()) return 0.9; const d = E().data(c); return
 function chaosFuel(g, p) { let l = 0, dk = 0; for (const c of g.p[p].gy) { const d = E().data(c); if (d.k === 'spell' || d.k === 'trap') continue; if (d.a === 'LIGHT') l++; else if (d.a === 'DARK') dk++; } return Math.min(l, dk); }
 function evaluate(g, me) {
   if (g.winner != null) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
+  // a boost that ends this turn is worth nothing when no battle is left in it for me to use it in: the opponent's turn outside the
+  // Battle Phase, or any End Phase (a player's report, 2026-11-30: the CPU used Rush Recklessly in the player's Draw Phase)
+  const moot = g.phase === 'end' || (g.tp !== me && g.phase !== 'battle'), kept = [];
+  if (moot) for (const c of [...g.p[0].m, ...g.p[1].m]) if (c && c.mods && c.mods.some(m => m.end)) { kept.push([c, c.mods]); c.mods = c.mods.filter(m => !m.end); }
+  try { return evalCore(g, me); } finally { for (const [c, m] of kept) c.mods = m; }
+}
+function evalCore(g, me) {
   let s = 0;
+  // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
+  for (const p of [0, 1]) if (!g.p[p].deck.length) s += (p === me ? -1 : 1) * 3e6;
   for (const p of [0, 1]) {
     const sign = p === me ? 1 : -1, P = g.p[p];
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
@@ -576,9 +585,19 @@ function prepare(g, me, L) {
   return { cands, fixed: null };
 }
 function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); return best || defaultAnswer(g, g.prompt); }
+/* A throw-away attack (a player's report, 2026-11-30: Kycoo, 1800 ATK, attacked a face-up 1900 ATK Airknight Parshath at Advanced): attacking
+ a face-up monster that wins the battle, with an attacker that gains nothing by being destroyed (not a floater or battle recruiter), is
+ never a slip or a judgment wobble: no player makes it. It stays possible when the lookahead itself picks it. */
+function throwAway(g, me, k) {
+  if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;
+  const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set') return false;
+  const r = rolesOf(E().data(a).n); if (r.has('floater') || r.has('battle_recruiter')) return false;
+  return t.pos === 'atk' ? E().atk(g, t) > E().atk(g, a) : E().def(g, t) > E().atk(g, a);
+}
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt;
-  const { cands, fixed } = prepare(g, me, L); if (fixed) return fixed;
+  const prep = prepare(g, me, L); if (prep.fixed) return prep.fixed;
+  const cands = prep.cands.filter(k => !throwAway(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];

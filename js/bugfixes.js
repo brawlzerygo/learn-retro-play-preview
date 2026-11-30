@@ -5,6 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 183, date: 'Nov 30, 2026', items: [
+    { cards: ['Super Rejuvenation'], bug: 'A copy activated during the End Phase drew nothing.', fix: 'It now draws for each Dragon discarded or Tributed that turn, as its ruling says.' },
+    { cards: ['Future Fusion'], bug: 'You picked the materials from a list of combinations.', fix: 'You now pick each card to send yourself.' },
+    { cards: ['Rush Recklessly'], bug: 'The CPU used ATK boosts when no battle was coming, like in your Draw Phase.', fix: 'It saves them for a battle.' },
+    { cards: ['Jar of Greed'], bug: 'The CPU drew its last card early and lost when it couldn\'t draw.', fix: 'It no longer empties its own Deck before its next draw.' },
+    { cards: ['Kycoo the Ghost Destroyer', 'Airknight Parshath'], bug: 'The CPU sometimes attacked a stronger face-up monster and lost its own for nothing.', fix: 'It no longer makes that attack.' },
     { cards: ['Synchro Summon'], bug: 'On phones, long material choices ran off the screen, and a full row of monsters had overlapping ATK/DEF tags.', fix: 'Choices wrap onto two lines, and ATK sits over DEF on phones.' },
     { cards: ['Attacking face-down monsters'], bug: 'Several face-down targets all had the same button.', fix: 'Each button now says which one it is, counted from the left.' },
     { cards: ['Red-Eyes Darkness Metal Dragon'], bug: 'When a pick mixed cards from your hand and Graveyard, you could not tell which copy was which.', fix: 'Each card now shows where it is: Hand, Graveyard and so on.' },
