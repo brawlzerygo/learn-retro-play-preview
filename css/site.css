@@ -522,3 +522,41 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #s-duel .oppshow img{width:260px;aspect-ratio:421/614;border-radius:10px;box-shadow:0 0 0 2px #6aa8e8,0 20px 50px rgba(0,0,0,.7)}
 #s-duel .oppshow .cap{font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f3ead9;background:#17120f;border:1px solid #6aa8e8;border-radius:6px;padding:8px 14px}
 #stage.m #s-duel .oppshow img{width:180px}#stage.m #s-duel .oppshow .cap{font-size:12px;max-width:300px;text-align:center}
+/* home footer (desktop): the save note sits 16 px above the three-line legal text, no overlap (Zack, 2026-11-30: "this text is too close together") */
+#stage:not(.m) #s-title .savenote{bottom:154px!important}
+/* ===== home footer, option B (Zack, 2026-11-30: "B, community row"; mock-up play/mockups/footer/) =====
+   a community row (the channels and Report a problem) over one line of fine print; replaces the save note, legal block and ticker */
+#s-title .cfoot{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#100c0a;border-top:12px solid transparent;border-image:linear-gradient(#ff5b1f 0 4px,transparent 4px 8px,#f59e0b 8px 12px) 1}
+#s-title .cf-row{display:flex;align-items:center;gap:16px;padding:18px 60px 14px}
+#s-title .cf-lbl{font:700 19px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#f59e0b;margin-right:8px;white-space:nowrap}
+#s-title .cf-links{display:flex;gap:14px}
+#s-title .cf-k,#s-title .cf-rep{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:58px;padding:0 24px;border-radius:10px;font:700 23px 'Space Grotesk',sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .08s,box-shadow .08s,border-color .15s}
+#s-title .cf-k{background:#221b16;border:1px solid #4a3c31;color:#f3ead9;box-shadow:0 6px 0 #0b0807}
+#s-title .cf-k:hover{border-color:#ff5b1f}
+#s-title .cf-rep{margin-left:auto;border:0;background:#e8561c;color:#fff;box-shadow:0 6px 0 #7c2a08}
+#s-title :is(.cf-k,.cf-rep):active{transform:translateY(4px);box-shadow:0 2px 0 #0b0807}
+#s-title :is(.cf-k,.cf-rep) svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor}
+#s-title .cf-fine{display:flex;align-items:center;gap:36px;padding:12px 60px 16px;border-top:1px solid #2b231d}
+#s-title .cf-fine p{flex:1;min-width:0;margin:0;font:400 16px/1.45 'Space Grotesk',sans-serif;color:rgba(243,234,217,.5)}
+#s-title .cf-l{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+#s-title .cf-l:hover{color:#f3ead9}
+#s-title .cfoot .verbar{position:static!important;right:auto;bottom:auto;flex:none;font-size:18px}
+#stage:not(.m) #s-title .mm{bottom:auto}
+.cfdlg{max-width:760px}.cfdlg .cfbody p{margin:0 0 14px;line-height:1.5;color:rgba(243,234,217,.85)}.cfdlg .cfbody a{color:#ff5b1f}
+.cfdlg .btns a.gb{text-decoration:none}
+/* phones: a card at the end of the home scroll, then the fine print centered under it */
+#stage.m #s-title .cfoot{position:relative;order:4;left:auto;right:auto;bottom:auto;flex:none;margin-top:22px;background:none;border:0}
+#stage.m #s-title .cf-row{flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px 14px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;border-top:9px solid transparent;border-image:none;box-shadow:inset 0 9px 0 -6px #ff5b1f;position:relative;overflow:hidden}
+#stage.m #s-title .cf-row::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px)}
+#stage.m #s-title .cf-row{border-top:1px solid #4a3c31;padding-top:20px;box-shadow:none}
+#stage.m #s-title .cf-lbl{font-size:11px;margin:0}
+#stage.m #s-title .cf-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage.m #s-title :is(.cf-k,.cf-rep){height:46px;padding:0 8px;font-size:13.5px;gap:7px;border-radius:8px}
+#stage.m #s-title .cf-k{box-shadow:0 4px 0 #0b0807}
+#stage.m #s-title .cf-rep{margin:4px 0 0;width:100%;box-shadow:0 4px 0 #7c2a08}
+#stage.m #s-title :is(.cf-k,.cf-rep) svg{width:17px;height:17px}
+#stage.m #s-title .cf-fine{flex-direction:column;gap:8px;padding:12px 4px 0;border:0}
+#stage.m #s-title .cf-fine p{font-size:11px;text-align:center}
+#stage.m #s-title .cfoot .verbar{justify-content:center;font-size:12px;margin:0}
+#stage:not(.m) #s-title .heroes{translate:0 -14px;scale:.9}   /* the card art clear of the footer and the WIP note */
+#stage:not(.m) .cfdlg{width:820px}#stage:not(.m) .cfdlg .cfbody p{font-size:24px}#stage:not(.m) .cfdlg h3{margin-bottom:18px}#stage.m .cfdlg .cfbody p{font-size:15px}
