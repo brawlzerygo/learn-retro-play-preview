@@ -333,7 +333,7 @@ function defaultAnswer(g, pr) {
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
-    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0); };
+    const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
     if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
     else if (pr.hint === 'bad') order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || val(b) - val(a));
     else order = cards.slice().sort((a, b) => val(b) - val(a));
@@ -346,9 +346,12 @@ function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) return pr.opts.slice(0, Math.max(1, Math.min(pr.suggested || 1, 6))).map(o => [o.key]);
+  if (pr.type === 'choose' && pr.opts.length === 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) return [['c1']];
   if (pr.type === 'pick') {
-    if (pr.max === 1) return pr.opts.map(o => [o.key]);
-    const out = []; const keys = pr.opts.map(o => o.key);
+    let popts = pr.opts;
+    if (pr.hint === 'cost') { const keep = popts.filter(o => !isLive(findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    if (pr.max === 1) return popts.map(o => [o.key]);
+    const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
     rec(0, []); return out.length ? out : [defaultAnswer(g, pr)];
   }
@@ -368,6 +371,25 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+/* Low-ATK monsters go to Defense (2026-11-30, a player's report R-1020: the computer Special Summoned Treeborn Frog, 100 ATK, in
+ Attack Position when it could choose). A position choice (askPos) for a monster under LOW_ATK goes to Defense at every level, the
+ way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
+ 100-ATK monster in Attack Position invites, and both positions scored the same. */
+const LOW_ATK = 1000;
+function lowAtkDefense(g, pr) {
+  const n = pr.text.replace(/: which position\?$/, '');
+  const c = g.p[pr.p].m.find(x => x && E().data(x).n === n); return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
+}
+/* Live cards are never paid as a cost (2026-11-30, a player's report from Instagram, Goat: the computer discarded Pot of Greed for
+ Tribute to the Doomed). A card I could activate at my last free action this turn (LIVE: a Spell like Pot of Greed, or a hand
+ effect) is kept while anything else in the hand can pay the discard. Hand values rate a card by itself, so a 1900-ATK Gemini Elf
+ looked worth more than Pot of Greed, which is really two cards. */
+const LIVE = new WeakMap(); let CUR_LIVE = null;
+function noteLive(g, me) {
+  const pr = g.prompt; if (pr && pr.type === 'idle' && pr.p === me) LIVE.set(g, { turn: g.turnNo, me, us: new Set(pr.opts.filter(o => /^a:/.test(o.key) && o.u != null).map(o => o.u)) });
+  const L = LIVE.get(g); CUR_LIVE = L && L.turn === g.turnNo && L.me === me ? L : null;
+}
+function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us.has(c.u)); }
 /* Learned from players (2026-11-30, Zack: "log this into the cpu decision making to improve its skill, so structurally the
  cpu will learn the game"). play/tools/learn.mjs replays every saved duel, finds the choices most players make the same
  way in the same kind of spot (at least 30 spots from at least 10 players, one answer 80% of the time or more; the bar in
@@ -543,7 +565,7 @@ function chainOrLose(g, me, cands, L) {
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level);
-  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
+  setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
   const pr = g.prompt;
   const cands = candidates(g, pr);
   if (cands.length === 1) return cands[0];
@@ -575,7 +597,7 @@ function sanity(g, me, pick) {
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.
  Keep these two signatures: play/js/worker.js uses them. */
 AI.scoreMoves = function (g, me, level = 'tournament') {
-  const L = levelOf(level); setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me);
+  const L = levelOf(level); setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
   const cands = candidates(g, g.prompt); const sc = scoreAll(g, me, L, cands);
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };

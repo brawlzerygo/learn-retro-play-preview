@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=364';
-import * as S from './sfx.js?v=364';
-import * as FX from './fx.js?v=364';
-import { Board, layoutOf, matChoice } from './boards.js?v=364';
-import { NOTES, verLabel } from './notes.js?v=364';
-import { BUGFIXES } from './bugfixes.js?v=364';
-import { paintMenuBg } from './menubg.js?v=364';
+import { Table } from './table.js?v=365';
+import * as S from './sfx.js?v=365';
+import * as FX from './fx.js?v=365';
+import { Board, layoutOf, matChoice } from './boards.js?v=365';
+import { NOTES, verLabel } from './notes.js?v=365';
+import { BUGFIXES } from './bugfixes.js?v=365';
+import { paintMenuBg } from './menubg.js?v=365';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=364');
+const W = new Worker('js/worker.js?v=365');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1813,8 +1813,9 @@ function showHint(m) {
   const why = (m.why || []).length ? `<div class="ph">Why</div><ul>${m.why.map(w => `<li>${esc(cap(w.replace(/^it /, 'It ')))}.</li>`).join('')}</ul>` : `<div class="ph">Why</div><ul><li>It leaves you in the strongest position the computer can find from here.</li></ul>`;
   p.innerHTML = `<button class="gb sm ico x" data-x><svg><use href="#i-x"/></svg><span class="shine"></span></button><div class="ph">Hint</div><div class="play">${esc(imperative(m.words || m.label))}</div>${why}${m.next ? `<div class="nx">Next best: ${esc(imperative(m.next))}</div>` : ''}`;
   p.querySelector('[data-x]').onclick = () => p.remove();
-  $('#layer').appendChild(p);
-  const pr = D.prompt; setPrompt(pr); $('#layer').appendChild(p); // keep the prompt's controls, show the panel over them
+  // redraw the prompt first, then add the panel: setPrompt clears old hints, and a cleared hint fades out and is removed 170 ms later
+  // (LEAVES), so a panel added before it vanished at once (a player's report, 2026-11-30: "disappears after a split second")
+  setPrompt(D.prompt); $('#layer').appendChild(p);
   if (m.u != null) { if (table.has(m.u)) table.glow(m.u, 0x8dff9e); const h = $(`#hand [data-u="${m.u}"]`); if (h) h.classList.add('up'); }
 }
 
@@ -2669,7 +2670,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=364 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=365 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,

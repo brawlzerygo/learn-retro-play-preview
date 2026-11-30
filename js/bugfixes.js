@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 182, date: 'Nov 30, 2026', items: [
+    { cards: ['Treeborn Frog', 'Battle Fader'], bug: 'The CPU Special Summoned weak monsters like Treeborn Frog in Attack Position when it could pick Defense.', fix: 'A monster under 1000 ATK the CPU Special Summons now goes to Defense Position when it has the choice.' },
+    { cards: ['Tribute to the Doomed', 'Pot of Greed'], bug: 'The CPU discarded Pot of Greed to pay for Tribute to the Doomed.', fix: 'The CPU no longer discards a card it could use this turn while another card can pay the cost.' },
+    { cards: ['Hint'], bug: 'The Hint panel closed a split second after it opened.', fix: 'It now stays open until you close it.' },
+    { cards: ['Dupe Frog', 'Junk Synchron'], bug: 'Dupe Frog still added a Frog when it was used for a Synchro Summon.', fix: 'Used as Synchro or Fusion Material, it now misses the timing, as its ruling says.' },
     { cards: ['Insect Queen'], bug: 'Its Insect Monster Token showed as a black card.', fix: 'Tokens without their own picture now show as a token card with their name and stats.' },
     { cards: ['Bottomless Trap Hole', 'Gladiator Beast Gyzarus'], bug: 'The CPU let Gyzarus destroy its Set Bottomless Trap Hole instead of using it on Gyzarus.', fix: 'The CPU now uses a Set card that is about to be destroyed, when it can.' },
     { cards: ['Dupe Frog', 'Ryko, Lightsworn Hunter'], bug: 'Dupe Frog still added a Frog when Ryko destroyed it.', fix: 'It now misses the timing, since Ryko sends cards from the Deck after destroying it.' },
