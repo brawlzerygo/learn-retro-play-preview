@@ -8,6 +8,7 @@ export const NOTES = [
     'Picking a deck now shows a check with the deck and whose it is, and tapping a picked deck again unselects it.',
     'On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
     'You can now activate cards in the Draw Phase, like Trap Dustshoot.',
+    'Phones: the home screen art shows right away, and the deck tabs no longer sit under the Back button in the installed app.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
