@@ -2,10 +2,6 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
-  { v: 183, date: 'Nov 29, 2026', items: [
-    'Quick edit: open your deck list before a duel and tap a card to change its copies, remove it or swap it for another card. Edits save as your own copy in My decks.',
-    'Phones: Add to home screen is now marked as the recommended way to play.',
-  ] },
   { v: 182, date: 'Nov 29, 2026', items: [
     'Phones: a new home screen with a big Duel button on the day\'s monster art, and Continue to rematch your last setup in one tap.',
     'Phones: the new app icon when you add Learn Retro Play to your home screen, and a slimmer work in progress note.',
@@ -13,6 +9,7 @@ export const NOTES = [
     'On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
     'You can now activate cards in the Draw Phase, like Trap Dustshoot.',
     'Phones: the home screen art shows right away, and the deck tabs no longer sit under the Back button in the installed app.',
+    'Quick edit: tap a card in your deck list to swap or remove it (saved as your own copy), and Add to home screen is now marked as recommended on phones.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
