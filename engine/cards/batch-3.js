@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -220,7 +220,7 @@ E.addScripts({
       cond: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && gbMon(x)) && g.p[p].deck.some(gbMon),
       cost: function* (g, c, p) { move(g, c, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed Test Tiger.`); },
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Shuffle which Gladiator Beast into the Deck?', monsOf(g, p).filter(x => faceUp(x) && gbMon(x)), 1, 1, 'good'); },
-      res: function* (g, c, p, L) { const t = live(L)[0]; if (!t || !faceUp(t)) return; move(g, t, 'deck', { reason: 'effect' }); log(g, `${nm(t)} was shuffled into the Deck.`);
+      res: function* (g, c, p, L) { const t = live(L)[0]; if (!t || !faceUp(t)) return; move(g, t, 'deck', { reason: 'effect' }); log(g, `${nm(t)} was shuffled into the Deck.`); then(g); // "then": two moments (TIM1)
         const cs = g.p[p].deck.filter(gbMon); if (!cs.length || freeM(g, p) < 0) return; const [x] = yield* pick(g, p, 'Special Summon a Gladiator Beast from your Deck', cs, 1, 1, 'good'); if (x) gbSS(g, p, x, yield* posPick(g, p, x)); shuffleDeck(g, p); } }] },
   // Its name is read by name() until the End Phase (flags.prismaName).
   'Elemental HERO Prisma': { effs: [{ type: 'ign', opt: true, label: 'Send a Fusion Material to the GY',
@@ -375,7 +375,7 @@ E.addScripts({
       { type: 'trig', opt: true, label: 'Second attack', on: (g, ev, c) => battleKill(ev, c) && g.battle && g.battle.a === c,
         cond: (g, c, p) => monsOf(g, opp(p)).some(x => faceUp(x) && x.pos === 'def'),
         target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Change which Defense Position monster to Attack Position?', monsOf(g, opp(p)).filter(x => faceUp(x) && x.pos === 'def'), 1, 1, 'bad'); },
-        res: function* (g, c, p, L) { const t = live(L)[0]; if (!t || !faceUp(t) || t.pos !== 'def') return; t.pos = 'atk'; log(g, `${name(t)} changed to Attack Position.`); if (onField(c)) { c.flags.extraAttack = g.turnNo; log(g, 'Nitro Warrior can attack again.'); } } }] },
+        res: function* (g, c, p, L) { const t = live(L)[0]; if (!t || !faceUp(t) || t.pos !== 'def') return; t.pos = 'atk'; log(g, `${name(t)} changed to Attack Position.`); then(g); if (onField(c)) { c.flags.extraAttack = g.turnNo; log(g, 'Nitro Warrior can attack again.'); } } }] },
   // ENGINE: "can't be targeted by Level 6 or lower monsters' effects" is not enforced by tgt().
   // ② "can't be targeted by the effects of Level 6 or lower monsters" (targetFilter; 2026-11-28 audit, E4b: it blocked every targeting effect)
   'Turbo Warrior': { noSynchro: true, proc: synProc(['Turbo Synchron', 'Quickdraw Synchron']),

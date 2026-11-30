@@ -6,7 +6,7 @@
 const E = window.EdisonEngine, L = E.lib;
 // Clock Counters: added with addCtr(..., 'clock', n) by any file (Eternal Dread in full-38.js), read the same way everywhere
 const clocks = c => Math.max((c.ctr && c.ctr.clock) || 0, c.flags.clock || 0);
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod,
   equip, addCtr, ctr, negateAttack, addRule, tokens, coin, dice, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has,
   live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, stat, negd, num, isGemini, tributeCands } = L;
@@ -174,7 +174,7 @@ E.addScripts({
       if (!faceUp(t) || !toDef(g, t)) return;
       t.flags.f36noPos = true;
       if (!g.f36posRule) { g.f36posRule = true; addRule(g, (g2, a) => a.type === 'pos' && a.c && a.c.flags && a.c.flags.f36noPos); }
-      const half = Math.floor(stat(g, t, 'atk') / 2), o = opp(p);
+      then(g); const half = Math.floor(stat(g, t, 'atk') / 2), o = opp(p); // "then": two moments (TIM1)
       const i = yield* choose(g, o, 'Changing Destiny: choose 1', [`You gain ${half} LP`, `${PN(g, p)} takes ${half} damage`]);
       if (i === 0) gain(g, o, half); else damage(g, p, half, { src: c, srcP: p }); } }] },
   'Chimera the Flying Mythical Beast': { effs: [{ type: 'trig', loc: 'any', when: true, tags: { ss: 1 }, label: 'Special Summon Berfomet or Gazelle',
@@ -416,7 +416,7 @@ E.addScripts({
       cost: function* (g, c, p) { const [m] = yield* pick(g, p, 'Tribute a DARK monster with 1000 or less ATK', E.lib.tribPool(g, p, { known: true }).filter(m => E.lib.isAttr(m, 'DARK') && stat(g, m, 'atk') <= 1000), 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } },
       res: function* (g, c, p) {
         const o = opp(p);
-        const h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.length ? h.map(x => D(x).n).join(', ') : 'empty'}.`);
+        const h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         destroy(g, monsOf(g, o).filter(m => stat(g, m, 'atk') >= 1500), { by: p, src: c });
         const hx = h.filter(x => isMon(x) && baseAtk(x) >= 1500);
         for (const x of hx) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p });

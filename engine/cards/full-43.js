@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, setFaceDown, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, setFaceDown, addMod,
   equip, addRule, tokens, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp,
   oppFaceUp, stOnField, evSummoned, fromFieldToGY, emit, forbid, stat, negd, num, isGemini, addCtr, ctr } = L;
@@ -190,7 +190,7 @@ E.addScripts({
     cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && monsOf(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which monster you control to the hand?', monsOf(g, p), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return;
-      move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the hand.`);
+      move(g, t, 'hand', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the hand.`); then(g); // "then": two moments (TIM1)
       const cs = g.p[p].hand.filter(x => isMon(x) && lv(x) === 4 && D(x).k !== 'ritual' && canSS(g, p, x)); if (!cs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Level 4 monster from your hand?', cs, 1, 1, 'good'); if (!x) return;
       ss(g, p, x, yield* askPos(g, p, name(x))); } }] },
@@ -251,7 +251,7 @@ E.addScripts({
   'Rinyan, Lightsworn Rogue': { effs: [flip('Shuffle a Lightsworn monster into the Deck, then draw',
     { cond: (g, c, p) => g.p[p].gy.some(x => isMon(x) && /Lightsworn/.test(D(x).n)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Shuffle which Lightsworn monster into the Deck?', g.p[p].gy.filter(x => isMon(x) && /Lightsworn/.test(D(x).n)), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const x = L2.t[0]; if (!x || x.zone !== 'gy') return; move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect', by: p }); log(g, `${D(x).n} was shuffled into the Deck.`); draw(g, p, 1); } })] },
+      res: function* (g, c, p, L2) { const x = L2.t[0]; if (!x || x.zone !== 'gy') return; move(g, x, isExtraD(D(x)) ? 'extra' : 'deck', { reason: 'effect', by: p }); log(g, `${D(x).n} was shuffled into the Deck.`); then(g); draw(g, p, 1); } })] },
   // Halves the current ATK of the first target; the other gains what it lost (both until the end of the turn).
   'Riryoku': { effs: [{ type: 'act', cond: g => fieldMons(g).filter(faceUp).length >= 2,
     target: function* (g, c, p, L2) {

@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, negate, addMod, equip, addCtr, ctr, negateAttack,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, negate, addMod, equip, addCtr, ctr, negateAttack,
   addRule, ritualSummon, canRitual, token, tokens, coin, winDuel, synCombos, name, D, isMon, isST, isSpell, isTrap, isExtraD,
   onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, nFreeM, shuffleDeck, log, PN,
   has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, isFrog, isGemini, forbid, num, emit, negd } = L;
@@ -222,7 +222,7 @@ E.addScripts({
   'Fifth Hope': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(x => /^Elemental HERO/.test(D(x).n)).length >= 5 && g.p[p].deck.length >= 1,
     target: function* (g, c, p, L2) { L2.data.three = L2.c === c && fieldOf(g, p).filter(x => x !== c).length === 0 && g.p[p].hand.length === 0;
       yield* tgt(g, p, L2, 'Shuffle which 5 Elemental HERO cards into the Deck?', g.p[p].gy.filter(x => /^Elemental HERO/.test(D(x).n)), 5, 5, 'cost'); },
-    res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); if (ts.length < 5) return; for (const x of ts) toDeckOrExtra(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${ts.length} card${ts.length === 1 ? '' : 's'} into the Deck.`);
+    res: function* (g, c, p, L2) { const ts = L2.t.filter(x => x.zone === 'gy'); if (ts.length < 5) return; for (const x of ts) toDeckOrExtra(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${ts.length} card${ts.length === 1 ? '' : 's'} into the Deck.`); then(g); // "then": two moments (TIM1)
       if (ts.length === 5) draw(g, p, L2.data.three ? 3 : 2); } }] },
   // PARTIAL: "you can destroy this card instead" is always used (no prompt inside a destruction).
   'Fighting Spirit': {
@@ -338,7 +338,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Plant monster?', fieldMons(g).filter(x => faceUp(x) && race(x) === 'Plant'), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { if (!destroy(g, live(L2).filter(x => race(x) === 'Plant'), { by: p, src: c }).length) return;
       if (!g.p[p].deck.length) { draw(g, p, 1); return; }   // the mandatory draw from an empty Deck loses
-      draw(g, p, 1); const x = g.p[p].hand[g.p[p].hand.length - 1];
+      draw(g, p, 1); const x = g.p[p].hand[g.p[p].hand.length - 1]; then(g);
       if (x && isMon(x) && race(x) === 'Plant' && g.p[p].deck.length && (yield* yn(g, p, `Reveal ${name(x)} to draw 1 more card?`))) { log(g, `${PN(g, p)} revealed ${name(x)}.`); draw(g, p, 1); } } }] },
   'Frequency Magician': { effs: [
     { type: 'trig', mand: true, label: 'Place a Spell Counter', on: (g, ev, c) => evSummoned(ev, c, ['normal']),
@@ -435,7 +435,7 @@ E.addScripts({
   'Generation Shift': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).some(faceUp),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which of your monsters?', monsOf(g, p).filter(faceUp), 1, 1, 'cost'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = D(t).n, tok = D(t).k === 'token';
-      if (!destroy(g, [t], { by: p }).length || tok) return;
+      if (!destroy(g, [t], { by: p }).length || tok) return; then(g);
       yield* search(g, p, x => D(x).n === n, `Add ${n} from your Deck`); } }] },
   'Genesis Dragon': { effs: [
     { type: 'ign', opt: true, label: 'Discard a Dragon: add a Dragon from the GY',

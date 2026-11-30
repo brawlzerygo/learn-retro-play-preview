@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
   equip, link, addCtr, ctr, negateAttack, endBattle, addRule, tokens, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField,
   faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck,
   log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, fromFieldToGY, battleKill, emit, forbid, negd, num,
@@ -136,7 +136,7 @@ E.addScripts({
   'Ambush Fangs': { effs: [{ type: 'act',
     cond: (g, c, p) => !!g.aw && !!g.aw.t && g.aw.a.ctrl !== p && g.aw.t.ctrl === p && faceUp(g.aw.t) && /Venom/.test(name(g.aw.t)),
     target: function* (g, c, p, L2) { L2.data.a = g.aw.a; },
-    res: function* (g, c, p, L2) { if (g.attackNegated) return; const a = L2.data.a; endBattle(g);
+    res: function* (g, c, p, L2) { if (g.attackNegated) return; const a = L2.data.a; endBattle(g); then(g); // "then": two moments (TIM1)
       if (a && onField(a)) E.lib.venom(g, [a], 1, p); } }] },
   // "Defender of the Sea" in the text is the WATER Normal Monster our data names "Sentinel of the Seas" (EDOPro material 85448931).
   'Amphibious Bugroth': { mats: [c => name(c) === 'Ground Attacker Bugroth', c => ['Sentinel of the Seas', 'Defender of the Sea'].includes(name(c))], effs: [] },
@@ -182,7 +182,7 @@ E.addScripts({
   'Appointer of the Red Lotus': { effs: [
     { type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 2000, c) && g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
       cost: function* (g, c, p) { pay(g, p, 2000); log(g, `${PN(g, p)} revealed ${g.p[p].hand.map(name).join(', ')}.`); },
-      res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`);
+      res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const [x] = yield* pick(g, p, 'Banish which card from their hand?', h, 1, 1, 'bad'); if (!x) return;
         move(g, x, 'ban', { reason: 'effect', by: p }); log(g, `${D(x).n} was banished until ${PN(g, o)}'s next End Phase.`);
         (c.f35lot || (c.f35lot = [])).push({ u: x.u, x, o, turn: g.turnNo }); } },

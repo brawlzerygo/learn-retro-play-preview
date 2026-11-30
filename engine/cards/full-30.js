@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod, equip, addCtr, ctr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod, equip, addCtr, ctr,
   endBattle, addRule, tokens, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf,
   fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField,
   spellTrapAct, evSummoned, emit, forbid, stat, negd, num, isEHERO } = L;
@@ -335,7 +335,7 @@ E.addScripts({
       const all = allField(g).filter(x => x !== c); const theirs = new Set(fieldOf(g, opp(p)).map(x => x.u)); const grp = g.group;
       for (const x of all) if (onField(x)) move(g, x, 'gy', { reason: 'effect', by: p, group: grp, noLater: true });
       const oppSent = all.filter(x => theirs.has(x.u) && x.zone === 'gy').length;   // tokens vanish and don't count
-      log(g, `Every card on the field was sent to the GY (${oppSent} of ${PN(g, opp(p))}'s).`);
+      log(g, `Every card on the field was sent to the GY (${oppSent} of ${PN(g, opp(p))}'s).`); then(g); // "then": two moments (TIM1)
       const cs = g.p[p].gy.filter(x => isCBMon(x) && canSS(g, p, x)); const k = Math.min(oppSent, cs.length, nFreeM(g, p));
       if (!k) return;
       const ps = yield* pick(g, p, `Special Summon ${k} Crystal Beast monster${k > 1 ? 's' : ''} from your GY`, cs, k, k, 'good');

@@ -46,7 +46,7 @@ const matHook = { type: 'trig', loc: 'any', res: function* () {},
   } };
 function* returnAndRevive(g, p, t, kind) {
   const grp = t.flags.matGroup, n = t.flags.matN || 0, oldUs = t.flags.fusionMats;
-  move(g, t, 'extra', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the Extra Deck.`);
+  move(g, t, 'extra', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the Extra Deck.`); L.then(g);   // "then": two moments (TIM1)
   let mats = grp != null ? g.p[p].gy.filter(x => x.flags.matGroup === grp) : [];
   if (grp == null && oldUs && oldUs.length) { mats = oldUs.map(u => g.p[p].gy.find(x => x.u === u)); if (mats.some(x => !x)) return; }
   else if (!n || mats.length !== n) return;

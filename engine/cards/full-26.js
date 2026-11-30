@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, setFaceDown, negate, addMod,
   equip, addRule, tokens, fusionRecipe, dice, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, fromFieldToGY, emit, forbid, stat, negd, num } = L;
@@ -329,7 +329,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Which face-up monster gains 500 ATK?', fieldMons(g).filter(faceUp), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && faceUp(t)) { addMod(g, t, { atk: 500, end: true }); log(g, `${name(t)} gained 500 ATK this turn.`); } } }] },
   'Reload': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.some(x => x !== c),
-    res: function* (g, c, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${h.length} card${h.length > 1 ? 's' : ''} into the Deck.`);
+    res: function* (g, c, p) { const h = g.p[p].hand.slice(); for (const x of h) move(g, x, 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${h.length} card${h.length > 1 ? 's' : ''} into the Deck.`); then(g); // "then": two moments (TIM1)
       const mine = h.filter(x => x.owner === p).length; draw(g, p, h.length); if (mine < h.length) log(g, 'The opponent’s cards went back to their Deck.'); } }] },
   // While face-up, every monster goes back to its owner (checked at each game event; no chain link). A monster that has no
   // free zone to go back to is destroyed. Monsters still under the wrong control can't attack.

@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, setFaceDown, negate, addMod,
   equip, negateAttack, addRule, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, allField, fieldMons, freeM, freeST, shuffleDeck, log, PN, live, opp, stOnField, spellTrapAct,
   evSummoned, battleKill, stat, negd, num, isEHERO } = L;
@@ -319,7 +319,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { const t = live(L2)[0]; const x = yield* search(g, p, isEH, 'Send an Elemental HERO from your Deck to the GY', 'gy'); if (x && t && faceUp(t)) { const was = name(t); E.lib.turnFlag(g, t, 'prismaName', name(x)); log(g, `${was}'s name became ${name(x)} until the End Phase.`); } } }] },
   'Hero Medal': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Shuffle it into the Deck and draw 1',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.to === 'gy' && ev.snap && ev.snap.pos === 'set' && ev.by === opp(c.owner),
-    res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'deck', { reason: 'effect' }); log(g, 'Hero Medal was shuffled into the Deck.'); } draw(g, p, 1); } }] },
+    res: function* (g, c, p) { if (c.zone === 'gy') { move(g, c, 'deck', { reason: 'effect' }); log(g, 'Hero Medal was shuffled into the Deck.'); } then(g); draw(g, p, 1); } }] }, // "then": two moments (TIM1)
   // PARTIAL: an attack on the equipped monster by a 1900+ ATK monster is negated as it is declared (it isn't kept out of the target list).
   'Hero Ring': { effs: [
     { type: 'act', cond: g => fieldMons(g).some(x => faceUp(x) && race(x) === 'Warrior' && stat(g, x, 'atk') <= 1500),

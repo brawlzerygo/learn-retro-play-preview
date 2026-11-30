@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -139,7 +139,7 @@ E.addScripts({
       { type: 'trig', label: 'Return to the Extra Deck', tags: { ss: 1 }, on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'bpEnd' && c.flags.mpgBattled === g.turnNo,
         res: function* (g, c, p) {
           if (!onField(c)) return; const mats = c.flags.mats || [];
-          move(g, c, 'extra', { reason: 'effect' }); log(g, `${D(c).n} returned to the Extra Deck.`);
+          move(g, c, 'extra', { reason: 'effect' }); log(g, `${D(c).n} returned to the Extra Deck.`); then(g); // "then": two moments (TIM1)
           if (mats.length && mats.every(m => m.zone === 'gy' && m.owner === p) && nFreeM(g, p) >= mats.length && (yield* yn(g, p, 'Special Summon its Fusion Materials from your GY?')))
             for (const m of mats) ss(g, p, m);
         } }] },
@@ -210,7 +210,7 @@ E.addScripts({
     res: function* (g, c, p) { yield* search(g, p, x => isMon(x) && E.lib.isAttr(x, 'LIGHT') && lv(x) <= 2, 'Add a Level 2 or lower LIGHT monster'); } }] },
   "Fortune's Future": { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].ban.some(isFL) && g.p[p].deck.length >= 2,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which banished Fortune Lady to the GY?', g.p[p].ban.filter(isFL), 1, 1, 'good'); },
-    res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'ban') { move(g, t, 'gy', { reason: 'effect' }); log(g, `${name(t)} returned to the GY.`); draw(g, p, 2); } } }] },
+    res: function* (g, c, p, L2) { const t = L2.t[0]; if (t && t.zone === 'ban') { move(g, t, 'gy', { reason: 'effect' }); log(g, `${name(t)} returned to the GY.`); then(g); draw(g, p, 2); } } }] },
   // ENGINE: the engine collects Trigger Effects from the m, st, hand, gy, ban, deck and extra zones, not the Field Zone (fz),
   // so these triggers only work once fz is scanned too. The return in the Standby Phase is also on this card (loc any).
   // 2026-11-28 audit, E4b (edison-16): ① targets the Normal Summoned monster and banishes it whatever its position (ruling 8: Book of Moon
@@ -400,7 +400,7 @@ E.addScripts({
   'Cross Porter': { effs: [
     { type: 'ign', tags: { ss: 1 }, label: 'Send a monster: summon a Neo-Spacian', cond: (g, c, p) => monsOf(g, p).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Send which monster you control to the GY?', monsOf(g, p), 1, 1, 'cost'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return; move(g, t, 'gy', { reason: 'effect', by: p, cpSelf: t === c }); log(g, `${D(t).n} was sent to the GY.`);
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.ctrl !== p) return; move(g, t, 'gy', { reason: 'effect', by: p, cpSelf: t === c }); log(g, `${D(t).n} was sent to the GY.`); then(g);
         if (t.zone !== 'gy') return; const ns = g.p[p].hand.filter(isNS); if (ns.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon which Neo-Spacian from your hand?', ns, 1, 1, 'good'); if (x) ss(g, p, x); } } },
     { type: 'trig', loc: 'gy', when: true, label: 'Add a Neo-Spacian',
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.to === 'gy' && !ev.cpSelf,
@@ -409,7 +409,7 @@ E.addScripts({
   'Neo-Spacian Aqua Dolphin': { effs: [{ type: 'ign', opt: true, label: 'Discard: look at their hand',
     cond: (g, c, p) => g.p[p].hand.length > 0 && g.p[opp(p)].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a card', g.p[p].hand, 1, 1, 'cost'); move(g, x, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); },
-    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand.`); const mons = h.filter(isMon); if (!mons.length) return;
+    burn: true, res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ const mons = h.filter(isMon); if (!mons.length) return;
       const [x] = yield* pick(g, p, 'Choose a monster in their hand', mons, 1, 1, 'bad'); if (!x) return;
       const a = rawAtk(x), best = Math.max(-1, ...monsOf(g, p).filter(faceUp).map(m => atk(g, m)));
       if (best >= a) { move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, `${name(x)} was destroyed.`); damage(g, o, 500, { src: c, srcP: p }); }

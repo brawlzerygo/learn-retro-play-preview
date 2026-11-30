@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, takeControl, negate, addMod,
   equip, link, addCtr, addRule, tokens, ritualSummon, canRitual, search, name, D, isMon, isST, isSpell, isTrap, isExtraD,
   onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck,
   log, PN, has, live, opp, oppFaceUp, spellTrapAct, evSummoned, emit, forbid, stat, negd, num } = L;
@@ -395,7 +395,7 @@ E.addScripts({
       on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),
       cond: (g, c, p) => g.p[opp(p)].hand.length > 0,
       target: function* (g, c, p, L2) { const n = Math.min(3, g.p[opp(p)].hand.length); yield* tgt(g, p, L2, `Shuffle 1 to ${n} cards you control into the Deck`, L.fieldOf(g, p), 1, n, 'cost'); },
-      discards: 'opp', res: function* (g, c, p, L2) { const xs = live(L2); for (const x of xs) move(g, x, 'deck', { reason: 'effect', by: p }); shuffleDeck(g, p); if (xs.length) log(g, `${PN(g, p)} shuffled ${xs.length} card${xs.length > 1 ? 's' : ''} into the Deck.`);
+      discards: 'opp', res: function* (g, c, p, L2) { const xs = live(L2); for (const x of xs) move(g, x, 'deck', { reason: 'effect', by: p }); shuffleDeck(g, p); if (xs.length) log(g, `${PN(g, p)} shuffled ${xs.length} card${xs.length > 1 ? 's' : ''} into the Deck.`); then(g); // "then": two moments (TIM1)
         const o = opp(p), h = g.p[o].hand; let k = 0;
         for (let i = 0; i < xs.length && h.length; i++) { const x = h[Math.floor(g.rnd() * h.length)]; move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${D(x).n} at random.`); k++; }
         if (k && onField(c) && faceUp(c)) { addMod(g, c, { atk: 1000 * k, own: true }); log(g, `${name(c)} gained ${1000 * k} ATK.`); } } }] },

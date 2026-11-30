@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
   equip, link, addCtr, ctr, negateAttack, addRule, tokens, token, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, shuffleDeck, log, PN, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid } = L;
@@ -225,7 +225,7 @@ E.addScripts({
   'Rainbow Path': { effs: [{ type: 'act', cond: (g, c, p) => (!!g.aw && g.aw.a.ctrl !== p && stOf(g, p).some(x => x !== c && isCB(x))) && !!g.aw && E.lib.canTarget(g, g.aw.a, { c, p }),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Send which Crystal Beast card to the GY?', stOf(g, p).filter(x => x !== c && isCB(x)), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} sent ${D(x).n} to the GY.`); } },
     target: function* (g, c, p, L2) { L2.t = [g.aw.a]; },
-    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !g.aw || g.aw.a !== a) return; if (!negateAttack(g)) return; log(g, `${PN(g, p)} negated the attack.`);   // ruling 4: no add if it fails
+    res: function* (g, c, p, L2) { const a = live(L2)[0]; if (!a || !g.aw || g.aw.a !== a) return; if (!negateAttack(g)) return; log(g, `${PN(g, p)} negated the attack.`); then(g);   // ruling 4: no add if it fails // "then": two moments (TIM1)
       const cs = g.p[p].deck.filter(x => named(x, 'Rainbow Dragon') || named(x, 'Rainbow Dark Dragon'));
       if (cs.length && (yield* yn(g, p, 'Add Rainbow Dragon or Rainbow Dark Dragon from your Deck to your hand?'))) yield* search(g, p, x => named(x, 'Rainbow Dragon') || named(x, 'Rainbow Dark Dragon'), 'Add which card?'); } }] },
   // Applied from the attack declaration, with no chain, for the rest of that Battle Phase.
@@ -409,7 +409,7 @@ E.addScripts({
   'Royal Firestorm Guards': { effs: [{ type: 'trig', mand: true, label: 'Shuffle 4 Pyros into the Deck: draw 2', on: (g, ev, c) => evSummoned(ev, c, ['normal', 'tribute']),
     cond: (g, c, p) => g.p[p].gy.filter(x => isMon(x) && race(x) === 'Pyro').length >= 4,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target 4 Pyro monsters in your GY', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Pyro'), 4, 4, 'cost'); },
-    res: function* (g, c, p, L2) { if (L2.t.length !== 4 || !L2.t.every(x => x.zone === 'gy')) return; for (const x of L2.t) toDeck(g, x, p); log(g, `${PN(g, p)} shuffled 4 Pyro monsters into the Deck.`); draw(g, p, 2); } }] },
+    res: function* (g, c, p, L2) { if (L2.t.length !== 4 || !L2.t.every(x => x.zone === 'gy')) return; for (const x of L2.t) toDeck(g, x, p); log(g, `${PN(g, p)} shuffled 4 Pyro monsters into the Deck.`); then(g); draw(g, p, 2); } }] },
   'Royal Keeper': { effs: [
     { type: 'ign', opt: true, label: 'Flip this card face-down', cond: (g, c) => faceUp(c) && E.lib.canFaceDown(c),
       res: function* (g, c) { if (onField(c) && faceUp(c)) { setFaceDown(g, c); } } },

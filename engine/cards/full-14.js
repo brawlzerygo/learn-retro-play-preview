@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, addMod,
   equip, link, addCtr, ctr, negateAttack, addRule, tokens, coin, dice,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -112,7 +112,7 @@ const skullKnight2 = { effs: [{ type: 'trig', loc: 'gy', mand: true, tags: { ss:
     if (!m || race(m) !== 'Fiend') return false;
     const te = tribEvent(g, c); return !!te && te.prevCtrl === ev.p; },
   res: function* (g, c, p, L2) { const q = L2.ev ? L2.ev.p : p; const cs = g.p[q].deck.filter(x => named(x, D(c).n)); if (!cs.length || freeM(g, q) < 0) { shuffleDeck(g, q); return; }
-    const [x] = yield* pick(g, q, `Special Summon ${D(c).n} from your Deck`, cs, 1, 1, 'good'); if (x) ss(g, q, x, 'atk'); shuffleDeck(g, q); } }] };
+    const [x] = yield* pick(g, q, `Special Summon ${D(c).n} from your Deck`, cs, 1, 1, 'good'); if (x) ss(g, q, x, 'atk'); then(g); shuffleDeck(g, q); } }] }; // "then": two moments (TIM1)
 // FLIP: take control of a Fiend until the End Phase
 const shadowTamer = { effs: [{ type: 'trig', mand: true, faceDownOk: true, label: 'Take control of a Fiend', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
   cond: (g, c, p) => oppFaceUp(g, p).some(x => race(x) === 'Fiend') && freeM(g, p) >= 0,
@@ -220,7 +220,7 @@ E.addScripts({
     if (s.n >= 2) return false; s.n++; log(g, 'Shield Wing was not destroyed by battle.'); return true; } } },
   'Shield Worm': { effs: [{ type: 'trig', mand: true, label: 'Defense Position and mill',
     on: (g, ev, c) => evSummoned(ev, c) && faceUp(c),
-    res: function* (g, c, p) { if (onField(c)) flipPos(g, c, 'def'); const n = monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Insect').length; if (n) mill(g, opp(p), n); } }] },
+    res: function* (g, c, p) { if (onField(c)) flipPos(g, c, 'def'); then(g); const n = monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Insect').length; if (n) mill(g, opp(p), n); } }] },
   'Shooting Star Bow - Ceal': {
     cont: { atk: (g, src, m) => src.equipTo === m.u ? -1000 : 0, grant: (g, src, m, flag) => flag === 'directAttack' && src.equipTo === m.u },
     effs: [{ type: 'act', cond: g => fieldMons(g).some(faceUp),

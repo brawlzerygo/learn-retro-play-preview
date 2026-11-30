@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, negate, addMod, equip, equippedTo,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, search, negate, addMod, equip, equippedTo,
   negateAttack, addRule, fusionRecipe, coin, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField,
   spellTrapAct, evSummoned, tributeCands, isExtraD, emit, forbid, negd, stat } = L;
@@ -410,7 +410,7 @@ E.addScripts({
         const t = L2.data.tt, e = L2.data.e; if (!t || t.zone !== 'gy' || !e) return;
         log(g, `Trap of Darkness applies the effect of ${D(t).n}.`);
         try { yield* e.res(g, c, p, L2); } catch (er) { if (!(er instanceof TypeError)) throw er; log(g, `${D(t).n}'s effect couldn't be applied.`); }
-        if (t.zone === 'gy') { move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${D(t).n} was banished.`); }
+        then(g); if (t.zone === 'gy') { move(g, t, 'ban', { reason: 'effect', by: p }); log(g, `${D(t).n} was banished.`); } // "then": two moments (TIM1)
       } }] };
   })(),
   'Trap of the Imperial Tomb': { effs: [{ type: 'act', tags: { destroy: 1 },

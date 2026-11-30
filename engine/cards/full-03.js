@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, addCtr, ctr, negateAttack, addRule, fusionSummon, canFusion,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -260,8 +260,8 @@ E.addScripts({
       L2.t = [b, o].filter(Boolean); L2.data.b = b; L2.data.o = o; },
     res: function* (g, c, p, L2) { const { b, o } = L2.data;
       if (!b || !o || b.zone !== 'm' || o.zone !== 'm' || b.pos !== 'atk' || o.pos !== 'atk' || !bubbleman(b)) return;
-      for (const m of [b, o]) { m.pos = 'def'; g.seq++; log(g, `${name(m)} changed to Defense Position.`); emit(g, { type: 'pos', c: m, p: m.ctrl }); }
-      move(g, b, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, p)} Tributed Elemental HERO Bubbleman.`);
+      for (const m of [b, o]) { m.pos = 'def'; g.seq++; log(g, `${name(m)} changed to Defense Position.`); emit(g, { type: 'pos', c: m, p: m.ctrl }); } then(g); // "then": two moments (TIM1)
+      move(g, b, 'gy', { reason: 'effect', by: p, tribute: true }); log(g, `${PN(g, p)} Tributed Elemental HERO Bubbleman.`); then(g);
       const hs = g.p[p].hand.filter(x => isMon(x) && isEHERO(x) && E.lib.ssable(g, p, x) && !E.lib.rawRitual(x)); if (!hs.length || freeM(g, p) < 0) return;
       const [x] = yield* pick(g, p, 'Special Summon which Elemental HERO from your hand?', hs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
   'Burning Algae': { effs: [{ type: 'trig', loc: 'gy', mand: true, label: 'Opponent gains 1000 LP',
@@ -501,7 +501,7 @@ E.addScripts({
     tribPool: true, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.canTarget(g, g.aw.a, { c, p }) && E.lib.tribPool(g, p).length > 0,
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute 1 monster', E.lib.tribPool(g, p), 1, 1, 'cost'); if (x) { const n = x.pos === 'set' ? 'a face-down monster' : name(x); move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${n}.`); } },
     target: function* (g, c, p, L2) { L2.t = g.aw ? [g.aw.a] : []; },
-    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm' && destroy(g, [t], { by: p, src: c }).length) damage(g, opp(p), 1000, { src: c, srcP: p }); } }] },
+    burn: true, res: function* (g, c, p, L2) { const t = live(L2)[0]; if (t && t.zone === 'm' && destroy(g, [t], { by: p, src: c }).length) { then(g); damage(g, opp(p), 1000, { src: c, srcP: p }); } } }] },
   // PARTIAL: it is a continuous negation; the engine has no hook for it, so it is applied (no prompt) the next time its
   // controller could respond: every monster effect on the chain whose only target is this card is negated.
   'Chaos Command Magician': { self: { negTarget: (g, c, L) => isMon(L.c) && L.eff.type !== 'act' && (L.t || []).length === 1 && L.t[0] === c }, effs: [] },

@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod, equip, equippedTo, link,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, takeControl, negate, addMod, equip, equippedTo, link,
   addCtr, ctr, negateAttack, endBattle, addRule, tokens, search, mill, dice, winDuel, name, D, isMon, isST, isSpell, isTrap, isExtraD,
   onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN,
   has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, emit, forbid, num, negd } = L;
@@ -332,7 +332,7 @@ E.addScripts({
       const n = [0, 0]; const grp = g.group;
       for (const m of fieldMons(g)) { if (m.flags.battleDoomed) continue; const tok = D(m).k === 'token', ex = isExtraD(D(m)), trap = D(m).k === 'trap' || D(m).k === 'spell'; const o = m.owner; move(g, m, 'deck', { reason: 'effect', by: p, group: grp }); if (m.zone !== 'm' && !tok && !ex && !trap) n[o]++; }   // one that couldn't leave (G.B. Hunter) isn't counted
       for (const q of [0, 1]) shuffleDeck(g, q);
-      log(g, 'Every monster on the field was shuffled into the Deck.');
+      log(g, 'Every monster on the field was shuffled into the Deck.'); then(g); // "then": two moments (TIM1)
       for (const q of [g.tp, opp(g.tp)]) {
         const deck = g.p[q].deck, out = []; let k = 0;
         while (k < n[q] && out.length < deck.length) { const x = deck[deck.length - 1 - out.length]; out.push(x); if (isMon(x)) k++; }

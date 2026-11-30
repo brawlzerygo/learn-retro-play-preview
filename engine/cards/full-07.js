@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -269,7 +269,7 @@ const S = {
     effs: [endShuffle(), { type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Destroy a face-up card', cond: (g, c, p) => g.phase === 'main1' && fieldOf(g, opp(p)).some(faceUp),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up card?', fieldOf(g, opp(p)).filter(faceUp), 1, 1, 'bad'); },
       res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const kind = isMon(t) ? 'm' : isSpell(t) ? 's' : 't', tok = D(t).k === 'token';
-        if (!destroy(g, [t], { by: p }).length || !onField(c) || !faceUp(c)) return;
+        if (!destroy(g, [t], { by: p }).length || !onField(c) || !faceUp(c)) return; then(g); // "then": two moments (TIM1)
         if (kind === 'm' && !tok) { c.flags.f07noAtk = g.turnNo; log(g, "Elemental HERO Glow Neos can't attack this turn."); }
         else if (kind === 's') { c.flags.f07direct = g.turnNo; log(g, 'Elemental HERO Glow Neos can attack directly this turn.'); }
         else if (kind === 't') { toDef(g, c); L.emit(g, { type: 'pos', c, p }); } } }] },
@@ -295,7 +295,7 @@ const S = {
     effs: [{ type: 'trig', mand: true, tags: { destroy: 1, ss: 1 }, label: 'Destroy a monster, then revive one for them', on: (g, ev, c) => evSummoned(ev, c),
       cond: (g, c, p) => monsOf(g, opp(p)).length > 0,
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster?', monsOf(g, opp(p)), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { if (!destroy(g, live(L2), { by: p }).length) return; const q = opp(p);
+      res: function* (g, c, p, L2) { if (!destroy(g, live(L2), { by: p }).length) return; then(g); const q = opp(p);
         const cs = g.p[q].gy.filter(x => isMon(x) && canSS(g, q, x)); if (!cs.length || freeM(g, q) < 0) return;
         const [x] = yield* pick(g, p, `Special Summon which monster from ${PN(g, q)}'s GY to their side?`, cs, 1, 1, 'bad'); if (!x) return;
         const pos = (yield* choose(g, p, `${nm(x)}: which position?`, ['Attack Position', 'Defense Position'])) ? 'def' : 'atk'; ss(g, q, x, pos); } }] },

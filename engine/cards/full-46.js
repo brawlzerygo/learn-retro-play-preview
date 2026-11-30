@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, mill, search, addMod, equip, link, addCtr, ctr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, pay, mill, search, addMod, equip, link, addCtr, ctr,
   negate, negateAttack, addRule, tokens, token, fusionSummon, canFusion, ritualSummon, canRitual, winDuel,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField,
   fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp, oppFaceUp, stOnField, evSummoned,
@@ -213,7 +213,7 @@ E.addScripts({
         const xs = yield* pick(g, p, 'Reveal and send which drawn DARK monsters to the GY?', cs, 1, cs.length, 'cost');
         for (const x of xs) x.f46veil = 0;
         const gone = xs.filter(x => x.zone === 'hand'); if (!gone.length) return;
-        for (const x of gone) move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${gone.map(x => D(x).n).join(', ')} to the GY.`);
+        for (const x of gone) move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${PN(g, p)} sent ${gone.map(x => D(x).n).join(', ')} to the GY.`); then(g); // "then": two moments (TIM1)
         if (g.p[p].deck.length && gone.some(x => x.zone === 'gy') && (yield* yn(g, p, 'Draw 1 card with Veil of Darkness?'))) draw(g, p, 1); } }] },
   // "Unaffected by Spell/Trap effects and other Effect Monsters' effects": self.unaffected (the engine's unaffBy: every effect).
   'Vennominaga the Deity of Poisonous Snakes': {
@@ -424,7 +424,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { const bs = stOf(g, p).filter(x => x !== c && faceUp(x) && /Blaze Accelerator/.test(name(x))); L2.t = bs.length > 1 ? yield* pick(g, p, 'Destroy which Blaze Accelerator card?', bs, 1, 1, 'cost') : bs; },
     res: function* (g, c, p, L2) { const b = live(L2).filter(faceUp)[0]; if (!b) return; destroy(g, [b], { by: p, src: c });
       const ms = fieldMons(g); if (!ms.length) return; destroy(g, ms, { by: p, src: c });
-      tokens(g, p, { n: 'Wild Fire Token', a: 'FIRE', r: 'Pyro', lv: 3, atk: 1000, def: 1000 }, 1, 'atk');
+      then(g); tokens(g, p, { n: 'Wild Fire Token', a: 'FIRE', r: 'Pyro', lv: 3, atk: 1000, def: 1000 }, 1, 'atk');
       addRule(g, (g2, a) => a.type === 'attack' && a.c && a.c.ctrl === p, { end: g.turnNo }); log(g, `${PN(g, p)} can't declare an attack this turn.`); } }] },
   'Wind Effigy': { self: { tribWorth: (g, t, c) => E.lib.isNormalMon(c) && E.lib.isAttr(c, 'WIND') ? 2 : 1 }, effs: [] },
   'Wolf in Sheep\'s Clothing': { effs: [trapTrig({ label: 'Special Summon Level 1 monsters', tags: { ss: 1 },

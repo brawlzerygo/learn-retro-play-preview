@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, addCtr, ctr, negateAttack, addRule, tokens, dice,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -294,7 +294,7 @@ E.addScripts({
     cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isSpell(x.top.c) && window.EdisonEngine.lib.destroysSome(g, x.top, isST) && g.p[p].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { yield* discardOne(g, p, g.p[p].hand, 'Discard 1 card'); },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true);
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true); then(g); // "then": two moments (TIM1)
       const ms = oppFaceUp(g, p); if (!ms.length || !(yield* yn(g, p, 'Destroy a face-up monster and inflict damage equal to its ATK?'))) return;
       const [m] = yield* pick(g, p, 'Destroy which face-up monster?', ms, 1, 1, 'bad'); if (!m) return; const n = stat(g, m, 'atk');
       if (destroy(g, [m], { by: p, src: c }).length && n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },
@@ -454,7 +454,7 @@ E.addScripts({
         if (g.resolvingL) g.resolvingL.ssProper = cs.filter(x => L.lwToon(g, p, x)).map(x => x.u);
         if (cs.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon a monster with 1500 or less ATK from your Deck', cs, 1, 1, 'good');
           if (x) ss(g, p, x, yield* pos2(g, p, x), L.lwToon(g, p, x) ? { proper: true } : {}); }
-        shuffleDeck(g, p); } }] },
+        then(g); shuffleDeck(g, p); } }] },
 
   /* ----- Lava ----- */
   'Lava Battleguard': { self: { atk: (g, c) => 500 * monsOf(g, c.ctrl).filter(x => faceUp(x) && named(x, 'Swamp Battleguard')).length } },

@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, search, takeControl, negate, addMod,
   equip, addRule, tokens, ritualSummon, canRitual, negateAttack, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN,
   has, live, opp, oppFaceUp, stOnField, evSummoned, battleKill, emit, forbid, negd, num, ctr, isGemini, tributeCands } = L;
@@ -281,7 +281,7 @@ E.addScripts({
     res: function* (g, c, p, L2) {
       const t = live(L2)[0]; if (!t || !faceUp(t) || t.ctrl === p) return; const n = L.nameOff(t);   // the name off the field (ruling 7: Proto-Cyber Dragon), Harpie Ladies share one (ruling 8)
       move(g, t, 'ban', { reason: 'effect', by: p }); if (t.zone === 'ban') log(g, `${n} was banished.`);   // the log names only real banishes (pass2 edison-s01)
-      const xs = g.p[opp(p)].gy.filter(x => L.nameIs(x, n) || L.nameOff(x) === n); for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p });
+      then(g); const xs = g.p[opp(p)].gy.filter(x => L.nameIs(x, n) || L.nameOff(x) === n); for (const x of xs) move(g, x, 'ban', { reason: 'effect', by: p }); // "then": two moments (TIM1)
       const gone = xs.filter(x => x.zone === 'ban').length; if (gone) log(g, `${gone} more ${n} in the GY ${gone > 1 ? 'were' : 'was'} banished.`); } }] },
   'Kasha': {
     proc: { label: 'Special Summon (you control 2 Zombies)', cond: (g, c, p) => monsOf(g, p).filter(x => faceUp(x) && race(x) === 'Zombie').length >= 2 },
@@ -295,7 +295,7 @@ E.addScripts({
   'Kid Guard': { effs: [{ type: 'act',
     tribPool: true, cond: (g, c, p) => !!g.aw && g.aw.a.ctrl !== p && E.lib.tribPool(g, p, { known: true }).some(x => named(x, 'Hero Kid')),
     cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Tribute which Hero Kid?', E.lib.tribPool(g, p, { known: true }).filter(x => named(x, 'Hero Kid')), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed Hero Kid.`); } },
-    res: function* (g, c, p) { if (g.aw) negateAttack(g); yield* search(g, p, x => isMon(x) && /^Elemental HERO/.test(D(x).n), 'Add which Elemental HERO monster?'); } }] },
+    res: function* (g, c, p) { if (g.aw) negateAttack(g); then(g); yield* search(g, p, x => isMon(x) && /^Elemental HERO/.test(D(x).n), 'Add which Elemental HERO monster?'); } }] },
   // The 2000 applies during damage calculation only (E.lib.dcalc, 2026-11-28 audit).
   'Kinetic Soldier (Cipher Soldier)': { self: { calcGain: true,
     atk: (g, c) => { const b = g.battle; if (!E.lib.dcalc(g) || !b || b.a !== c && b.t !== c || !b.t) return 0; const o = b.a === c ? b.t : b.a; return onField(o) && race(o) === 'Warrior' ? 2000 : 0; },

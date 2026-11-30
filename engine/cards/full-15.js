@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, search, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, search, negate, addMod,
   equip, link, addCtr, ctr, negateAttack, endBattle, addRule,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, allCards, shuffleDeck, log, PN, live, opp, stOnField, spellTrapAct, evSummoned, battleKill, isGemini, stat, emit } = L;
@@ -134,7 +134,7 @@ E.addScripts({
         if (ssIgnoring(g, p, cs[0], 'atk') !== false) any = true; if (z === 'deck') shuffleDeck(g, p);
       }
       // "Then, destroy..." only if something was Special Summoned
-      if (any) destroy(g, monsOf(g, p).filter(x => !(faceUp(x) && named(x, 'Ancient Gear Golem'))), { by: p, src: c }); } }] },
+      then(g); if (any) destroy(g, monsOf(g, p).filter(x => !(faceUp(x) && named(x, 'Ancient Gear Golem'))), { by: p, src: c }); } }] }, // "then": two moments (TIM1)
   // ENGINE: reflecting effect damage has no hook; a GY damage hook (as Energy-Absorbing Monolith in full-08.js) sends the
   // damage of the link it chains to over to the opponent. PARTIAL: "an effect that would inflict damage" is read from the text.
   'Spell of Pain': {
@@ -148,7 +148,7 @@ E.addScripts({
     return { effs: [{ type: 'act', cond: (g, c, p) => !(g.f15spg && g.f15spg[p] === g.turnNo) && allField(g).some(x => x !== c && can(x)),
       after: (g, c, p) => { (g.f15spg || (g.f15spg = [0, 0]))[p] = g.turnNo; },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Place a Spell Counter on which card?', allField(g).filter(x => x !== c && can(x)), 1, 1, 'good'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !can(t)) return; addCtr(g, t, 'spell', 1); log(g, `A Spell Counter was placed on ${name(t)}.`);
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !can(t)) return; addCtr(g, t, 'spell', 1); log(g, `A Spell Counter was placed on ${name(t)}.`); then(g);
         if (g.p[p].deck.some(x => named(x, 'Spell Power Grasp')) && (yield* yn(g, p, 'Add a Spell Power Grasp from your Deck to your hand?'))) yield* search(g, p, x => named(x, 'Spell Power Grasp'), 'Add Spell Power Grasp'); } }],
     }; })(),
   'Spell Purification': { effs: [{ type: 'act', tags: { destroy: 1 },

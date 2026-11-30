@@ -8,7 +8,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
   equip, negateAttack, addRule, addCtr, ctr, tokens, ritualSummon, canRitual, coin, dice, name, D, isMon, isST, isSpell, isTrap,
   isExtraD, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM,
   shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, emit, forbid, stat, negd, num } = L;
@@ -199,7 +199,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { const o = L2.data.orig; log(g, `Serial Spell copies ${name(o.c)}.`); yield* o.eff.res(g, c, p, L2); L2.keep = false; } }] },   // a copied "stays on the field" (Different Dimension Capsule, Swords) doesn't keep Serial Spell (goat-04)
   'Serpentine Princess': { effs: [{ type: 'trig', loc: 'deck', mand: true, tags: { ss: 1 }, label: 'Summon a Level 3 or lower monster',
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.snap && ev.snap.faceUp && (ev.to === 'deck' || ev.to === 'deckTop'),
-    res: function* (g, c, p) { const ms = princessTargets(g, p); if (ms.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon which Level 3 or lower monster from your Deck?', ms, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } shuffleDeck(g, p); } }] },
+    res: function* (g, c, p) { const ms = princessTargets(g, p); if (ms.length && freeM(g, p) >= 0) { const [x] = yield* pick(g, p, 'Special Summon which Level 3 or lower monster from your Deck?', ms, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } then(g); shuffleDeck(g, p); } }] }, // "then": two moments (TIM1)
   'Servant of Catabolism': { self: { directAttack: true } },
   'Shadowknight Archfiend': {
     cont: { ...dieOn([3]), dmg: (g, src, p, n, o) => o.battle && o.src === src && p !== src.ctrl && !negd(g, src) ? Math.floor(n / 2) : undefined },
@@ -267,7 +267,7 @@ E.addScripts({
       // not under Imperial Order (ruling 4; pool wave 2, edison-m37)
       on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.destroyed && !ev.battle && ev.reason === 'effect' && !!(ev.snap && ev.snap.flags && ev.snap.flags.smoke)
         && !allField(g).some(x => faceUp(x) && name(x) === 'Imperial Order' && !L.negd(g, x)),
-      discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
+      discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const [x] = yield* pick(g, p, 'Discard which card from their hand?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)}.`); } } }] },
   // Control lasts while it stays equipped; the opponent gains 1000 LP in each of their Standby Phases.
   // Control is the Equip's continuous effect (the engine's cont.setCtrl, as Mark of the Rose; 2026-11-28 audit, E4b): it follows Tailor of

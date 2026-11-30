@@ -70,9 +70,12 @@ const hooks = {
   ev(gg, ev) {
     const t = ev.type, base = { type: t, turn: ev.turn, phase: ev.phase };
     if (t === 'move') {
-      const c = ev.c, show = seen(c) || (ev.wasField && ev.snap && ev.snap.faceUp) || ev.from === 'gy' || ev.from === 'ban';
+      // a card added from the Deck or Extra Deck to the hand by an effect (a search) is shown to both players; draws stay hidden
+      // (a player's report, 2026-11-30: the computer's Manju of the Ten Thousand Hands added a card and nothing showed on screen)
+      const searched = ['deck', 'extra'].includes(ev.from) && ev.to === 'hand' && ev.reason !== 'draw';
+      const c = ev.c, show = seen(c) || (ev.wasField && ev.snap && ev.snap.faceUp) || ev.from === 'gy' || ev.from === 'ban' || searched;
       buf.push({ ...base, u: c.u, id: show ? cid(c) : null, from: ev.from, to: ev.to, owner: c.owner, ctrl: c.ctrl, prevCtrl: ev.prevCtrl,
-        pos: c.pos, zi: zoneIndex(c), reason: ev.reason || null, destroyed: !!ev.destroyed, battle: !!ev.battle });
+        pos: c.pos, zi: zoneIndex(c), reason: ev.reason || null, shown: searched, destroyed: !!ev.destroyed, battle: !!ev.battle });
     } else if (t === 'summon') buf.push({ ...base, us: ev.cs.map(c => c.u), how: ev.how, p: ev.p });
     else if (t === 'flip') buf.push({ ...base, u: ev.c.u, id: cid(ev.c), p: ev.p });
     else if (t === 'pos') buf.push({ ...base, u: ev.c.u, pos: ev.c.pos, id: ev.c.pos !== 'set' ? cid(ev.c) : null });

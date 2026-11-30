@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negate, addMod,
   equip, addCtr, ctr, negateAttack, addRule, takeControl, coin,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, shuffleDeck, log, PN, live, opp, stOnField, spellTrapAct, evSummoned, fromFieldToGY, stat, negd, emit, has, num, oppFaceUp } = L;
@@ -141,7 +141,7 @@ E.addScripts({
     discards: 'opp', res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand, f = allField(g).filter(x => x.ctrl === o);
       const modes = []; if (h.length) modes.push('Look at their hand and discard 1 card'); if (f.length) modes.push('Send 1 card they control to the GY'); if (!modes.length) return;
       const i = modes.length > 1 ? yield* choose(g, p, 'Light of Judgment: which effect?', modes) : 0;
-      if (/hand/.test(modes[i])) { log(g, `${PN(g, o)}'s hand: ${h.map(name).join(', ')}.`); const [x] = yield* pick(g, p, 'Discard which card?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)}.`); } }
+      if (/hand/.test(modes[i])) { yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ const [x] = yield* pick(g, p, 'Discard which card?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, o)} discarded ${name(x)}.`); } }
       else { const [x] = yield* pick(g, p, 'Send which card to the GY?', f, 1, 1, 'bad'); if (x && onField(x)) { move(g, x, 'gy', { reason: 'effect', by: p }); log(g, `${D(x).n} was sent to the GY.`); } } } }] },
   'Light of Redemption': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 800, c) && g.p[p].ban.some(x => isMon(x) && E.lib.isAttr(x, 'LIGHT') && !x.faceDown),
     cost: function* (g, c, p) { pay(g, p, 800); },
@@ -252,7 +252,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which monster you control to Tribute?', dimTribs(g, c, p), 1, 1, 'cost'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !dimTribs(g, c, p).includes(t)) return; move(g, t, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(t).n}.`);
       const sc = g.p[p].hand.filter(x => isMon(x) && race(x) === 'Spellcaster'); if (!sc.length || freeM(g, p) < 0) return;
-      const [x] = yield* pick(g, p, 'Special Summon which Spellcaster from your hand?', sc, 1, 1, 'good'); if (!x || !ss(g, p, x, 'atk')) return;
+      const [x] = yield* pick(g, p, 'Special Summon which Spellcaster from your hand?', sc, 1, 1, 'good'); if (!x || !ss(g, p, x, 'atk')) return; then(g); // "then": two moments (TIM1)
       if (fieldMons(g).length && (yield* yn(g, p, 'Destroy 1 monster on the field?'))) { const [d] = yield* pick(g, p, 'Destroy which monster?', fieldMons(g), 1, 1, 'bad'); if (d) { destroy(g, [d], { by: p, src: c }); g.sw = null; } } } }] },
   'Magical Exemplar': { effs: [spellCtr(2),
     { type: 'ign', opt: true, tags: { ss: 1 }, label: 'Remove counters: summon a Spellcaster',
@@ -418,7 +418,7 @@ E.addScripts({
     effs: unionEffs(() => true, 'Equip Lunatite to which monster?') },
   'Mind Haxorz': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 500, c),
     cost: function* (g, c, p) { pay(g, p, 500); },
-    res: function* (g, c, p) { const o = opp(p); log(g, `${PN(g, o)}'s hand: ${g.p[o].hand.map(name).join(', ') || 'no cards'}.`);
+    res: function* (g, c, p) { const o = opp(p); yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
       const sets = fieldOf(g, o).filter(x => x.pos === 'set'); log(g, `${PN(g, o)}'s Set cards: ${sets.map(x => D(x).n).join(', ') || 'none'}.`); } }] },
   'Mind Master': { effs: [{ type: 'ign', tags: { ss: 1 }, label: 'Pay 800, Tribute a Psychic: summon a Psychic',
     tribPool: true, cond: (g, c, p) => E.lib.canPay(g, p, 800) && E.lib.tribPool(g, p, { known: true }).some(x => isPsy(x) && !named(x, 'Mind Master')) && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => isPsy(x) && lv(x) <= 4),

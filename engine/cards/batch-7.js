@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -80,7 +80,7 @@ const absorb = { type: 'ign', opt: true, label: 'Equip an opponent’s monster',
     const t = live(L2)[0]; if (!t || t.zone !== 'm' || t.ctrl === p || !onField(c) || !faceUp(c) || eyeEquip(g, c) || freeST(g, p) < 0 || (faceUp(t) && E.lib.has(g, t, 'noCtrlSwitch'))) return;
     const nm = D(t).n, fd = t.pos === 'set'; move(g, t, 'st', { ctrl: p, pos: 'up', reason: 'equip', by: p });
     t.equipTo = c.u; t.flags.negated = true; if (fd) t.flags.fdEquip = true; g.seq++;   // an Equip Card now: its monster effects don't apply (seq: Jinzo's trap lock goes at once, pass2 goat-08)
-    log(g, `${nm} was equipped to ${name(c)}.`);
+    log(g, `${nm} was equipped to ${name(c)}.`); if (fd) log(g, `It was face-down, so ${name(c)}'s ATK and DEF are 0.`);   // R-1005: a face-down equip gives 0 (TER ruling)
   } };
 const absorbSelf = (refl) => ({
   // negated (Skill Drain, Gorgon's Eye), the equipped monster is destroyed (archive: "Monsters equipped to Relinquished while Skill Drain is
@@ -101,7 +101,7 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].deck.length > 0 && freeM(g, p) >= 0,
     cost: function* (g, c, p) { log(g, `${PN(g, p)} revealed Gallis the Star Beast.`); },
     burn: true, res: function* (g, c, p) {
-      const [x] = mill(g, p, 1); if (!x) return;
+      const [x] = mill(g, p, 1); if (!x) return; then(g); // "then": two moments (TIM1)
       if (isMon(x)) { damage(g, opp(p), lv(x) * 200, { src: c, srcP: p }); if (c.zone === 'hand') ss(g, p, c); }
       else if (c.zone === 'hand') { move(g, c, 'gy', { reason: 'effect', destroyed: true, by: p }); log(g, 'Gallis the Star Beast was destroyed.'); } } }] },
   'Magical Merchant': { effs: [{ type: 'trig', faceDownOk: true, mand: true, on: (g, ev, c) => ev.type === 'flip' && ev.c === c,

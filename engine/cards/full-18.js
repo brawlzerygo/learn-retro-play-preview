@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negateAttack, addMod, addCtr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, setFaceDown, negateAttack, addMod, addCtr,
   equip, addRule, tokens, ritualSummon, canRitual, coin, dice, forbid, num,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, allField, fieldMons,
   freeM, freeST, nFreeM, shuffleDeck, log, PN, has, live, opp, stOnField, spellTrapAct, evSummoned, battleKill, emit } = L;
@@ -265,7 +265,7 @@ E.addScripts({
       on: (g, ev, c) => { const ss7 = stOf(g, c.ctrl).filter(x => faceUp(x) && named(x, '7')); return ss7.length >= 3 && ss7[0] === c && !c.flags.sevenDone; },
       cond: (g, c, p) => stOf(g, p).filter(x => faceUp(x) && named(x, '7')).length >= 3,
       cost: function* (g, c) { c.flags.sevenDone = true; },
-      res: function* (g, c, p) { draw(g, p, 3); destroy(g, stOnField(g).filter(x => faceUp(x) && named(x, '7')), { by: p, src: c }); } },
+      res: function* (g, c, p) { draw(g, p, 3); then(g); destroy(g, stOnField(g).filter(x => faceUp(x) && named(x, '7')), { by: p, src: c }); } }, // "then": two moments (TIM1)
     { type: 'trig', loc: 'gy', mand: true, label: 'Gain 700 LP', on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.wasField && ev.to === 'gy',
       res: function* (g, c) { gain(g, c.owner, 700); } }] },
   // Port of classic-4.js.
@@ -318,7 +318,7 @@ E.addScripts({
   // PARTIAL: a Flip effect of a monster that this card destroys is dropped (it is no longer on the field when triggers run).
   'Acid Trap Hole': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: g => fieldMons(g).some(x => x.pos === 'set'),
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Target which face-down Defense Position monster?', fieldMons(g).filter(x => x.pos === 'set'), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set' || t.zone !== 'm') return; flipUp(g, t, 'def');
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set' || t.zone !== 'm') return; flipUp(g, t, 'def'); then(g);
       if (def(g, t) <= 2000) destroy(g, [t], { by: p, src: c }); else if (onField(t)) setFaceDown(g, t); } }] },
   // Halves the original ATK (kept on the card; it ends if the monster is turned face-down or leaves the field).
   'Adhesion Trap Hole': { effs: [{ type: 'act',

@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, choose, destroy, ss, name, D, isMon, isExtraD, onField, baseAtk, freeM, shuffleDeck, log, PN } = L;
+const { then, pick, choose, destroy, ss, name, D, isMon, isExtraD, onField, baseAtk, freeM, shuffleDeck, log, PN } = L;
 
 const coin = g => g.rnd() < 0.5; // true: the call was right
 // Last Will's monster: 1500 or less ATK, from the Deck; whether it can be Special Summoned is the engine's canSS (summoning conditions
@@ -55,6 +55,6 @@ E.addScripts({
         if (g.resolvingL) g.resolvingL.ssProper = cs.filter(x => L.lwToon(g, q, x)).map(x => x.u);
         if (cs.length) { const [x] = yield* pick(g, q, 'Special Summon a monster with 1500 or less ATK from your Deck? (none is fine)', cs, 0, 1, 'good');
           if (x) { const i = yield* choose(g, q, `${name(x)}: which position?`, ['Attack Position', 'Defense Position']); ss(g, q, x, i ? 'def' : 'atk', L.lwToon(g, q, x) ? { proper: true } : {}); } }
-        shuffleDeck(g, q); } }] },
+        then(g); shuffleDeck(g, q); } }] }, // "then": two moments (TIM1)
 }, 'goat');
 })();

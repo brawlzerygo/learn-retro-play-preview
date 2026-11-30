@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
   negateAttack, addRule, ritualSummon, canRitual, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, emit, forbid, stat, num, isExtraD } = L;
@@ -99,7 +99,7 @@ E.addScripts({
           const all = [...g.p[0].hand, ...g.p[1].hand, ...allField(g)]; const grp = g.group; let n = 0;
           for (const x of all) { if (x.zone === 'gone') continue; move(g, x, 'gy', { reason: 'effect', by: p, group: grp, noLater: true }); }
           for (const x of all) if (x.zone === 'gy') n++;
-          log(g, `${n} card${n === 1 ? ' was' : 's were'} sent to the GY.`);
+          log(g, `${n} card${n === 1 ? ' was' : 's were'} sent to the GY.`); then(g); // "then": two moments (TIM1)
           if (n) damage(g, opp(p), 300 * n, { src: c, srcP: p }); } }] },
 
   /* ----- Cocoon ----- */

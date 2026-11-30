@@ -161,7 +161,7 @@ E.addScripts({
     res: function* (g, c, p) { yield* ritualSummon(g, p, { monster: x => named(x, 'Performance of Sword') }); } }] },
   'Confiscation': { effs: [{ type: 'act', cond: (g, c, p) => E.lib.canPay(g, p, 1000, c) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1000); },
-    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, opp(p))}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
+    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, opp(p));   /* the whole hand on screen (LOOK1) */
       const [x] = yield* pick(g, p, 'Discard which card from their hand?', h, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } } }] },
   // PARTIAL: destroying the attacker uses a chain link right after damage calculation (it is a Continuous Effect).
   'Continuous Destruction Punch': { effs: [noop, { type: 'trig', loc: 'st', mand: true, tags: { destroy: 1 }, label: 'Destroy the attacker',

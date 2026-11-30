@@ -517,3 +517,8 @@
 #lr-consent button{font-family:'Space Mono',monospace!important;text-transform:uppercase;letter-spacing:.06em;min-height:44px!important}
 #lr-consent button.y{background:#e8561c!important;border-color:#e8561c!important}
 html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=load] #lr-consent{display:none!important}
+/* a card the computer must show (a search, or a card back from its Graveyard) before it goes to its hand (R-1010, 2026-11-30) */
+#s-duel .oppshow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;animation:popIn .22s cubic-bezier(.2,.8,.2,1)}
+#s-duel .oppshow img{width:260px;aspect-ratio:421/614;border-radius:10px;box-shadow:0 0 0 2px #6aa8e8,0 20px 50px rgba(0,0,0,.7)}
+#s-duel .oppshow .cap{font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f3ead9;background:#17120f;border:1px solid #6aa8e8;border-radius:6px;padding:8px 14px}
+#stage.m #s-duel .oppshow img{width:180px}#stage.m #s-duel .oppshow .cap{font-size:12px;max-width:300px;text-align:center}

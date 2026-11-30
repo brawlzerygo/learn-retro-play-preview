@@ -312,7 +312,7 @@ E.addScripts({
       burn: true, res: function* (g, c, p) { damage(g, p, 800, { src: c, srcP: p }); } }] },
   // Ported from goat-4.js.
   'Fengsheng Mirror': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length > 0,
-    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; log(g, `${PN(g, opp(p))}'s hand: ${h.map(name).join(', ') || 'no cards'}.`);
+    discards: 'opp', res: function* (g, c, p) { const h = g.p[opp(p)].hand; yield* E.lib.lookAtHand(g, p, opp(p));   /* the whole hand on screen (LOOK1) */
       const sp = h.filter(x => isMon(x) && /Spirit/.test(D(x).ab || '')); if (!sp.length) return;
       const [x] = yield* pick(g, p, 'Discard which Spirit monster?', sp, 1, 1, 'bad'); if (x) { move(g, x, 'gy', { reason: 'discard', by: p }); log(g, `${PN(g, opp(p))} discarded ${name(x)}.`); } } }] },
   // The monster is chosen as this card resolves.

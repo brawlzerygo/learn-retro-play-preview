@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=331';
-import * as S from './sfx.js?v=331';
-import * as FX from './fx.js?v=331';
-import { Board, layoutOf, matChoice } from './boards.js?v=331';
-import { NOTES, verLabel } from './notes.js?v=331';
-import { paintMenuBg } from './menubg.js?v=331';
+import { Table } from './table.js?v=333';
+import * as S from './sfx.js?v=333';
+import * as FX from './fx.js?v=333';
+import { Board, layoutOf, matChoice } from './boards.js?v=333';
+import { NOTES, verLabel } from './notes.js?v=333';
+import { paintMenuBg } from './menubg.js?v=333';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,7 +200,7 @@ const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-ima
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=331');
+const W = new Worker('js/worker.js?v=333');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1126,6 +1126,12 @@ async function flyFromHand(r, ev, toSide) {
   await table.place(ev.u, toSide, zone, ev.zi, { id: ev.id, up, pos: ev.pos, from: c.clone().setY(0.06), fromUp: up, fromRotY: table.pose(toSide, def), dur: 90, lift: 0 });
   fly.remove();
 }
+// a card the computer must show you before it goes to its hand: big in the middle with what happened, then gone (R-1010, 2026-11-30)
+async function oppShows(id, where) {
+  const d = document.createElement('div'); d.className = 'oppshow';
+  d.innerHTML = `<img src="${artUrl(id)}" alt=""><div class="cap">The computer added this ${esc(where)}</div>`;
+  $('#layer').appendChild(d); S.play('flip'); await waitMs(1500); d.classList.add('out'); await waitMs(180); d.remove();
+}
 async function animMove(ev) {
   const p = ev.owner, fromSide = side(ev.prevCtrl != null && ['m', 'st', 'fz'].includes(ev.from) ? ev.prevCtrl : p), toSide = side(['m', 'st', 'fz'].includes(ev.to) ? ev.ctrl : p);
   const dp = D.disp.p; const fast = ev.reason === 'deal';
@@ -1160,6 +1166,8 @@ async function animMove(ev) {
     return;
   }
   if (ev.to === 'hand') {
+    // the computer added a card it must show (a search from its Deck, or a card back from the Graveyard): show it for a moment first
+    if (p === 1 && ev.id != null && (ev.shown || ev.from === 'gy' || ev.from === 'ban')) await oppShows(ev.id, ev.from === 'gy' ? 'from its Graveyard' : ev.from === 'ban' ? 'from its banished cards' : ev.from === 'extra' ? 'from its Extra Deck' : 'from its Deck');
     const to = handPoint(p, null);
     if (table.has(ev.u)) await table.remove(ev.u, to, { up: p === 0, dur: 360 });
     else if (from && pileKind(ev.from)) {
@@ -2625,7 +2633,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=331 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=333 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rnlist">${NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;

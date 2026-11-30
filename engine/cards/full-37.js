@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
   negateAttack, addRule, ritualSummon, canRitual, addCtr, ctr, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, allCards, shuffleDeck, log, PN, has, live,
   opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, fromFieldToGY, forbid, stat, negd, num, winDuel } = L;
@@ -425,8 +425,8 @@ E.addScripts({
     cond: (g, c, p) => g.p[p].hand.some(isSpell) && oppFaceUp(g, p).length > 0,
     discardCost: true, cost: function* (g, c, p) { const [x] = yield* pick(g, p, 'Discard a Spell', g.p[p].hand.filter(isSpell), 1, 1, 'cost'); if (x) { move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} discarded ${name(x)}.`); } },
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = name(t); if (!destroy(g, [t], { by: p, src: c }).length) return;
-      const q = opp(p); log(g, `${PN(g, p)} looked at ${PN(g, q)}'s hand.`); const xs = g.p[q].hand.filter(x => D(x).n === n);
+    res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const n = name(t); if (!destroy(g, [t], { by: p, src: c }).length) return; then(g); // "then": two moments (TIM1)
+      const q = opp(p); yield* E.lib.lookAtHand(g, p, q);   /* the whole hand on screen (LOOK1) */ const xs = g.p[q].hand.filter(x => D(x).n === n);
       for (const x of xs) move(g, x, 'gy', { reason: 'effect', by: p }); if (xs.length) log(g, `${xs.length} ${n} ${xs.length > 1 ? 'were' : 'was'} sent from the hand to the GY.`); } }] },
   'Emblem of the Awakening': ritualSpell(x => named(x, 'Cu Chulainn the Awakened'), false),
   // Tracks monsters destroyed by a card effect this turn (a mark on the card, set when it reaches the GY).
@@ -491,7 +491,7 @@ E.addScripts({
     target: function* (g, c, p, L2) {
       const [eq] = yield* pick(g, p, 'Move which Equip Card?', stOf(g, p).filter(x => faceUp(x) && isSpell(x) && D(x).sub === 'Equip' && monsOf(g, p).some(m => m.u === x.equipTo && m.pos === 'atk')), 1, 1, 'good');
       L2.data.eq = eq; L2.data.from = eq && eq.equipTo; yield* tgt(g, p, L2, 'Equip it to which Attack Position monster?', monsOf(g, opp(p)).filter(m => m.pos === 'atk'), 1, 1, 'bad'); },
-    res: function* (g, c, p, L2) { const eq = L2.data.eq, t = live(L2)[0]; if (!eq || !onField(eq) || !t || t.pos !== 'atk') return; eq.equipTo = t.u; g.seq++; log(g, `${name(eq)} was equipped to ${name(t)}.`);
+    res: function* (g, c, p, L2) { const eq = L2.data.eq, t = live(L2)[0]; if (!eq || !onField(eq) || !t || t.pos !== 'atk') return; eq.equipTo = t.u; g.seq++; log(g, `${name(eq)} was equipped to ${name(t)}.`); then(g);
       // then the previously equipped monster and the selected one battle; the turn player's monster attacks (see cardBattle)
       const m = monsOf(g, p).find(x => x.u === L2.data.from); if (!m || m.pos !== 'atk' || !onField(t) || t.pos !== 'atk') return;
       if (g.tp === p) cardBattle(g, m, t); else cardBattle(g, t, m); } }] },

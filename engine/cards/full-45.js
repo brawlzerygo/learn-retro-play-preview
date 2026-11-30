@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, addMod,
   equip, addRule, tokens, ritualSummon, canRitual, coin, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck, log, PN, has, live, opp, oppFaceUp,
   stOnField, spellTrapAct, evSummoned, fromFieldToGY, battleKill, forbid, stat, negd, num, isGemini, synCombos } = L;
@@ -359,7 +359,7 @@ E.addScripts({
     cond: (g, c, p) => freeM(g, opp(p)) >= 0 && g.p[p].hand.some(x => isGB(x) && canSS(g, opp(p), x)),
     res: function* (g, c, p) { const o = opp(p); const xs = g.p[p].hand.filter(x => isGB(x) && canSS(g, o, x));
       // "Then": the draw only after the Special Summon (pool wave 2, edison-m42)
-      if (xs.length && freeM(g, o) >= 0) { const [x] = yield* pick(g, p, "Special Summon which Gladiator Beast to your opponent's side?", xs, 1, 1, 'cost'); if (x && ss(g, o, x, yield* posOf(g, p, x))) draw(g, p, 1); } } }] },
+      if (xs.length && freeM(g, o) >= 0) { const [x] = yield* pick(g, p, "Special Summon which Gladiator Beast to your opponent's side?", xs, 1, 1, 'cost'); if (x && ss(g, o, x, yield* posOf(g, p, x))) { then(g); draw(g, p, 1); } } } }] }, // "then": two moments (TIM1)
   // The destroyed monster becomes an Equip Card (its own effects don't apply there). Its original ATK is added.
   'Truckroid': {
     self: { atk: (g, c) => stOf(g, c.ctrl).filter(x => x.equipTo === c.u && x.flags.f45truck).reduce((s, x) => s + baseAtk(x), 0) },

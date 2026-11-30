@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -159,7 +159,7 @@ E.addScripts({
       cond: (g, c, p) => { const n = ctr(c, 'catapult'); return n > 0 && g.p[p].gy.length >= n && stOnField(g).length >= n; },
       cost: function* (g, c, p, L2) { const n = ctr(c, 'catapult'); L2.data.n = n; const xs = yield* pick(g, p, `Banish ${n} card${n > 1 ? 's' : ''} from your GY`, g.p[p].gy, n, n, 'cost'); for (const x of xs) move(g, x, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished ${xs.map(name).join(', ')}.`); },
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, `Destroy ${L2.data.n} Spell/Trap card(s)`, stOnField(g), L2.data.n, L2.data.n, 'bad'); },
-      res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); if (onField(c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } } },
+      res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); then(g); if (onField(c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } } }, // "then": two moments (TIM1)
     // its counters are removed while its effects are negated (Skill Drain, ruling 7; pool wave 2, edison-m09)
     { type: 'trig', rule: true, res: function* () {}, on: (g, ev, c) => { if (ctr(c, 'catapult') > 0 && negd(g, c)) { addCtr(g, c, 'catapult', -ctr(c, 'catapult')); log(g, `${name(c)}'s counters were removed.`); } return false; } }] },
   'Dark Crusader': { effs: [{ type: 'ign', label: 'Send a DARK: +400 ATK',
@@ -443,7 +443,7 @@ E.addScripts({
   'Dark World Lightning': { effs: [{ type: 'act', tags: { destroy: 1 },
     cond: (g, c, p) => allField(g).some(x => x !== c && x.pos === 'set') && g.p[p].hand.filter(x => x !== c).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which Set card?', allField(g).filter(x => x !== c && x.pos === 'set'), 1, 1, 'bad'); },
-    discards: 'self', res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set') return; const out = destroy(g, [t], { by: p, src: c }); if (out.length) yield* discardPick(g, p, 1, 'Discard 1 card'); } }] },
+    discards: 'self', res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || t.pos !== 'set') return; const out = destroy(g, [t], { by: p, src: c }); if (out.length) { then(g); yield* discardPick(g, p, 1, 'Discard 1 card'); } } }] },
   'Dark-Piercing Light': { effs: [{ type: 'act', cond: (g, c, p) => monsOf(g, opp(p)).some(x => x.pos === 'set'),
     res: function* (g, c, p) { const xs = monsOf(g, opp(p)).filter(x => x.pos === 'set'); for (const x of xs) { x.pos = 'def'; g.seq++; log(g, `${PN(g, opp(p))}'s face-down monster was ${name(x)}.`); }
       for (const x of xs) if (onField(x) && faceUp(x)) emit(g, { type: 'flip', c: x, p: x.ctrl }); } }] },

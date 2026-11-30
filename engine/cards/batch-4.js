@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -129,17 +129,17 @@ E.addScripts({
       on: (g, ev, c) => ev.type === 'attack' && ev.t === c && ev.p !== c.ctrl,
       cond: (g, c, p) => !noBanish(g) && g.p[p].deck.length > 0,
       cost: function* (g, c, p) { move(g, c, 'ban', { reason: 'cost' }); log(g, `${PN(g, p)} banished Cyber Valley.`); },
-      res: function* (g, c, p) { draw(g, p, 1); endBattle(g); } },
+      res: function* (g, c, p) { draw(g, p, 1); then(g); endBattle(g); } }, // "then": two moments (TIM1)
     { type: 'ign', label: 'Banish it and a monster: draw 2',
       cond: (g, c, p) => !noBanish(g) && monsOf(g, p).some(x => x !== c && faceUp(x)) && g.p[p].deck.length >= 2,
       target: function* (g, c, p, L) { const [x] = yield* pick(g, p, 'Banish which other face-up monster you control?', monsOf(g, p).filter(x => x !== c && faceUp(x)), 1, 1, 'cost'); L.t = [c, x]; },
-      res: function* (g, c, p, L) { const [a, b] = L.t; if (!onField(a) || !b || !onField(b) || !faceUp(b) || noBanish(g)) return; move(g, b, 'ban', { reason: 'effect' }); move(g, a, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished Cyber Valley and ${D(b).n}.`); draw(g, p, 2); } },
+      res: function* (g, c, p, L) { const [a, b] = L.t; if (!onField(a) || !b || !onField(b) || !faceUp(b) || noBanish(g)) return; move(g, b, 'ban', { reason: 'effect' }); move(g, a, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished Cyber Valley and ${D(b).n}.`); then(g); draw(g, p, 2); } },
     { type: 'ign', label: 'Banish it and a hand card: GY card to Deck top',
       cond: (g, c, p) => !noBanish(g) && g.p[p].gy.length > 0 && g.p[p].hand.length > 0,
       target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Put which card from your GY on top of your Deck?', g.p[p].gy, 1, 1, 'good'); },
       res: function* (g, c, p, L) { const t = L.t[0]; if (nvNeg(g, c)) return; if (!onField(c) || !g.p[p].hand.length || noBanish(g)) return;
         const [h] = yield* pick(g, p, 'Banish which card from your hand?', g.p[p].hand, 1, 1, 'cost');
-        move(g, c, 'ban', { reason: 'effect' }); move(g, h, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished Cyber Valley and ${name(h)}.`);
+        move(g, c, 'ban', { reason: 'effect' }); move(g, h, 'ban', { reason: 'effect' }); log(g, `${PN(g, p)} banished Cyber Valley and ${name(h)}.`); then(g);
         if (t && t.zone === 'gy') { move(g, t, 'deckTop', { reason: 'effect' }); log(g, `${D(t).n} was put on top of the Deck.`); } } }] },
   // ① is a mandatory Quick Effect (eff.mandQuick, 2026-11-28 audit: rulings 3 and E3, "can (and must) activate"); every face-up copy is
   // Tributed, and only the one chained directly to the monster effect negates it (ruling 8, E12). Under Skill Drain it still activates
@@ -278,7 +278,7 @@ E.addScripts({
       cost: function* (g, c, p, L) { const [x] = yield* pick(g, p, 'Tribute a DARK monster with 2500 or more ATK', E.lib.tribPool(g, p, { known: true }).filter(x => E.lib.isAttr(x, 'DARK') && atk(g, x) >= 2500), 1, 1, 'cost'); move(g, x, 'gy', { reason: 'cost' }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`);
         L.data.kind = (yield* choose(g, p, 'Declare a card type', ['Spell Cards', 'Trap Cards'])) ? 'trap' : 'spell'; log(g, `${PN(g, p)} declared ${L.data.kind === 'spell' ? 'Spell' : 'Trap'} Cards.`); },
       res: function* (g, c, p, L) { const o = opp(p), kind = L.data.kind, is = x => D(x).k === kind;
-        log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${g.p[o].hand.map(x => D(x).n).join(', ') || 'no cards'}.`);
+        yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         const hs = g.p[o].hand.filter(is); for (const x of hs) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p });
         const fs = destroy(g, stOf(g, o).filter(is), { by: p, quietLog: true });
         if (hs.length + fs.length) log(g, `${[...hs, ...fs].map(x => D(x).n).join(', ')} ${hs.length + fs.length > 1 ? 'were' : 'was'} destroyed.`);
@@ -312,7 +312,7 @@ E.addScripts({
       target: function* (g, c, p, L) { const s = fieldMons(g).filter(x => faceUp(x) && race(x) === 'Plant').reduce((a, x) => a + atk(g, x), 0); yield* tgt(g, p, L, 'Special Summon which monster from your GY?', g.p[p].gy.filter(x => isMon(x) && baseAtk(x) === s), 1, 1, 'good'); },
       // the Plants' ATK as they are destroyed must still equal the target's (ruling 7: changed in the chain, nothing is summoned, but Garden
       // and the Plants are still destroyed)
-      res: function* (g, c, p, L) { const t = L.t[0]; const pl = fieldMons(g).filter(x => faceUp(x) && race(x) === 'Plant'); const sum = pl.reduce((a, x) => a + atk(g, x), 0); const ds = destroy(g, [c, ...pl], { by: p }); /* face-up Plants only */ if (ds.length === pl.length + 1 && t && t.zone === 'gy' && baseAtk(t) === sum && !nvNeg(g, c)) { g.gardenSS = true; try { ss(g, p, t); } finally { g.gardenSS = false; } } } }] },
+      res: function* (g, c, p, L) { const t = L.t[0]; const pl = fieldMons(g).filter(x => faceUp(x) && race(x) === 'Plant'); const sum = pl.reduce((a, x) => a + atk(g, x), 0); const ds = destroy(g, [c, ...pl], { by: p }); /* face-up Plants only */ then(g); if (ds.length === pl.length + 1 && t && t.zone === 'gy' && baseAtk(t) === sum && !nvNeg(g, c)) { g.gardenSS = true; try { ss(g, p, t); } finally { g.gardenSS = false; } } } }] },
   // ENGINE: Field Zone Ignition effects are not offered by activatable() (see Black Garden), so this effect doesn't run yet.
   'Mausoleum of the Emperor': { effs: [{ type: 'act', res: function* (g) { touch(g); } },
     { type: 'ign', loc: 'fz', anyPlayer: true, label: 'Pay LP: summon without Tributes',
@@ -349,7 +349,7 @@ E.addScripts({
     cond: (g, c) => !noBanish(g) && stOnField(g).some(x => x !== c && x.pos === 'set'),
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which face-down Spell/Trap?', stOnField(g).filter(x => x !== c && x.pos === 'set'), 1, 1, 'bad'); },
     res: function* (g, c, p, L) { const t = live(L)[0]; if (!t || t.pos !== 'set') return; const trap = isTrap(t), n = D(t).n, ban = !noBanish(g);
-      if (!destroy(g, [t], { by: p, banish: ban }).length || !trap || !ban) return;
+      if (!destroy(g, [t], { by: p, banish: ban }).length || !trap || !ban) return; then(g);
       for (const P of g.p) { const xs = P.deck.filter(x => D(x).n === n); for (const x of xs) move(g, x, 'ban', { reason: 'effect' }); }
       log(g, `Each player banished every ${n} from the Deck.`); } }] },
 

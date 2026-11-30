@@ -5,7 +5,7 @@
 'use strict';
 const ectoCands = (g, tp, c) => window.EdisonEngine.lib.tribPool(g, tp).filter(m => window.EdisonEngine.lib.faceUp(m) && !window.EdisonEngine.lib.unaffBy(g, m, c, c.ctrl));
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, addRule,
+const { then, pick, tgt, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, addRule,
   tokens, fusionSummon, canFusion, negateAttack, name, D, isMon, isSpell, isTrap, isST, onField, faceUp, attr, race,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp,
   stOnField, emit, forbid, stat, coin, dice, num } = L;
@@ -128,7 +128,7 @@ E.addScripts({
       const [a] = yield* tgt(g, p, L2, 'Destroy which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad');
       const [b] = yield* tgt(g, p, L2, 'Give which of your monsters to your opponent?', monsOf(g, p), 1, 1, 'cost');
       L2.t = [a, b].filter(Boolean); },
-    res: function* (g, c, p, L2) { const [a, b] = L2.t; if (!a || !onField(a) || !destroy(g, [a], { by: p, src: c }).length) return;
+    res: function* (g, c, p, L2) { const [a, b] = L2.t; if (!a || !onField(a) || !destroy(g, [a], { by: p, src: c }).length) return; then(g); // "then": two moments (TIM1)
       if (b && onField(b) && b.zone === 'm' && b.ctrl === p) takeControl(g, opp(p), b, false); } }] },
   // Fusion Materials are noted on the Fusion Monster for De-Fusion.
   'Polymerization': { effs: [{ type: 'act', tags: { ss: 1 }, cond: (g, c, p) => freeM(g, p) >= 0 || monsOf(g, p).length > 0 ? canFusion(g, p) : false,
@@ -216,7 +216,7 @@ E.addScripts({
   'De-Fusion': { effs: [{ type: 'act', tags: { ss: 1, ssOpt: 1 }, cond: (g, c, p) => fieldMons(g).some(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m) && L.canTarget(g, m, { c, p, eff: { type: 'act' }, cardAct: true })),   // a target it can target (King Dragun: pass2 goat-05)   // G.B. Hunter ruling 1
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Return which Fusion Monster to the Extra Deck?', fieldMons(g).filter(m => faceUp(m) && D(m).k === 'fusion' && !L.toDeckBlocked(g, m)), 1, 1, 'bad'); },
     res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || !faceUp(t)) return; const us = t.flags.fusionMats || [];
-      move(g, t, 'extra', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the Extra Deck.`);
+      move(g, t, 'extra', { reason: 'effect', by: p }); log(g, `${D(t).n} returned to the Extra Deck.`); then(g);
       const mats = us.map(u => g.p[p].gy.find(x => x.u === u));
       if (!us.length || mats.some(x => !x) || nFreeM(g, p) < mats.length) return;
       if (!(yield* L.yn(g, p, `Special Summon ${mats.map(name).join(' and ')} from your GY?`))) return;

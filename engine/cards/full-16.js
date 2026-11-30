@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, equip, addCtr, ctr,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, negate, addMod, equip, addCtr, ctr,
   endBattle, addRule, ritualSummon, canRitual, coin, winDuel, name, D, isMon, isST, isSpell, isTrap, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck, log, PN,
   live, opp, evSummoned, fromFieldToGY, stat, negd, forbid, tributeCands, isExtraD, emit } = L;
@@ -131,10 +131,10 @@ E.addScripts({
     cont: { negates: (g, src, c) => c.zone === 'st' && (!!c.equipTo || (isSpell(c) && D(c).sub === 'Equip')) } },
   // ENGINE: no revealed-hand state, so the hand is logged when the card resolves and at each check.
   'The Eye of Truth': { effs: [
-    { type: 'act', res: function* (g, c, p) { const h = g.p[opp(p)].hand; log(g, `${PN(g, opp(p))}'s hand: ${h.length ? h.map(x => D(x).n).join(', ') : 'empty'}.`); } },
+    { type: 'act', res: function* (g, c, p) { const h = g.p[opp(p)].hand; yield* E.lib.lookAtHand(g, p, opp(p));   /* the whole hand on screen (LOOK1) */ } },
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Opponent gains 1000 LP',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl && g.p[ev.tp].hand.some(isSpell),
-      res: function* (g, c, p) { const o = opp(p); log(g, `${PN(g, o)}'s hand: ${g.p[o].hand.map(x => D(x).n).join(', ')}.`); if (g.p[o].hand.some(isSpell)) gain(g, o, 1000); } }] },
+      res: function* (g, c, p) { const o = opp(p); yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ if (g.p[o].hand.some(isSpell)) gain(g, o, 1000); } }] },
   // Places the Second, then the Third in each opponent's End Phase. With all 3 out they go to the GY at once and Spirit of
   // the Pharaoh is Special Summoned (no choice, rulings). If one Sarcophagus leaves the field, the rest are sent to the GY.
   'The First Sarcophagus': { effs: [{ type: 'act', res: function* (g, c) { c.f16sarc = []; } },
@@ -177,7 +177,7 @@ E.addScripts({
       if (summon) ss(g, p, x, 'def'); else if (canH) { move(g, x, 'hand', { reason: 'effect' }); log(g, `${PN(g, p)} added ${name(x)} from the Deck to the hand.`); }
       shuffleDeck(g, p); } }] },
   'The Forceful Sentry': { effs: [{ type: 'act', cond: (g, c, p) => g.p[opp(p)].hand.length > 0,
-    res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, opp(p))}'s hand: ${h.map(x => D(x).n).join(', ')}.`);
+    res: function* (g, c, p) { const h = g.p[opp(p)].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, opp(p));   /* the whole hand on screen (LOOK1) */
       const [x] = yield* pick(g, p, 'Return which card to the Deck?', h, 1, 1, 'bad'); if (x) { move(g, x, 'deck', { reason: 'effect', by: p }); log(g, `${name(x)} was shuffled into the Deck.`); } } }] },
   'The Forces of Darkness': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].gy.filter(isDW).length >= 2,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Add which 2 Dark World monsters to your hand?', g.p[p].gy.filter(isDW), 2, 2, 'good'); },
@@ -226,7 +226,7 @@ E.addScripts({
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Select which Fiend in your GY?', g.p[p].gy.filter(x => isMon(x) && race(x) === 'Fiend' && canSS(g, p, x) && lvSets(monsOf(g, p), lv(x), 1).length), 1, 1, 'good'); },
     res: function* (g, c, p, L2) { const t = L2.t[0]; if (!t || t.zone !== 'gy') return; const sets = lvSets(monsOf(g, p), lv(t)); if (!sets.length) return;
       let s = sets[0]; if (sets.length > 1) s = sets[yield* choose(g, p, `Banish which monsters (Levels totaling ${lv(t)})?`, sets.map(m => m.map(x => `${x.pos === 'set' ? 'face-down ' + D(x).n : name(x)} (Lv ${lv(x)})`).join(' + ')))];
-      const grp = g.group; for (const x of s) move(g, x, 'ban', { reason: 'effect', by: p, group: grp }); log(g, `${PN(g, p)} banished ${s.map(x => D(x).n).join(', ')}.`);
+      const grp = g.group; for (const x of s) move(g, x, 'ban', { reason: 'effect', by: p, group: grp }); log(g, `${PN(g, p)} banished ${s.map(x => D(x).n).join(', ')}.`); then(g); // "then": two moments (TIM1)
       if (t.zone === 'gy') ss(g, p, t, 'atk'); } }] },
   'The Regulation of Tribe': { effs: [{ type: 'act',
     // the Type is declared on activation, before anyone responds (pool wave 1, P2c, edison-h21)

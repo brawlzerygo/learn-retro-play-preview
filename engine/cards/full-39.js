@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, link, addCtr, ctr, endBattle, addRule, token, tokens, name, D, isMon, isST, isSpell, isTrap, isExtraD, onField, faceUp,
   attr, race, lv, baseAtk, monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, isGemini, emit, forbid, stat, negd, num } = L;
@@ -120,7 +120,7 @@ E.addScripts({
     res: function* (g, c, p, L2) {
       if (L2.t.length < 3 || L2.t.some(x => x.zone !== 'gy')) { log(g, 'A target left the GY, so Gladiator’s Return had no effect.'); return; }
       for (const x of L2.t) toDeck(g, x); shuffleDeck(g, p); log(g, `${PN(g, p)} shuffled ${L2.t.map(x => D(x).n).join(', ')} into the Deck.`);
-      draw(g, p, 1); } }] },
+      then(g); draw(g, p, 1); } }] }, // "then": two moments (TIM1)
   'Glorious Illusion': { effs: [{ type: 'act', tags: { ss: 1 },
       cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].gy.some(x => isLS(x) && canSS(g, p, x)),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Special Summon which Lightsworn monster?', g.p[p].gy.filter(isLS), 1, 1, 'good'); },
@@ -158,7 +158,7 @@ E.addScripts({
     on: (g, ev, c) => dwDiscard(g, ev, c),
     cond: (g, c, p) => freeM(g, p) >= 0,
     target: function* (g, c, p, L2) { const cs = L.fieldOf(g, opp(p)); if (cs.length && byOpp(g, L2.ev, c)) yield* tgt(g, p, L2, 'Destroy up to 2 of their cards (you can pick none)', cs, 0, 2, 'bad'); },
-    res: function* (g, c, p, L2) { if (c.zone !== 'gy' || !ss(g, p, c, 'atk')) return; const ts = live(L2); if (ts.length) destroy(g, ts, { by: p, src: c }); } }] },
+    res: function* (g, c, p, L2) { if (c.zone !== 'gy' || !ss(g, p, c, 'atk')) return; then(g); const ts = live(L2); if (ts.length) destroy(g, ts, { by: p, src: c }); } }] },
   'Gonogo': { effs: [{ type: 'trig', mand: true, label: 'Turn the monster face-down',
     on: (g, ev, c) => { if (ev.type !== 'dsEnd' || !(ev.a === c || ev.t === c)) return false; const o = ev.a === c ? ev.t : ev.a; return !!o && onField(o) && o.zone === 'm' && o.ctrl !== c.ctrl && faceUp(o); },
     res: function* (g, c, p, L2) { const o = L2.ev.a === c ? L2.ev.t : L2.ev.a; if (o && onField(o) && o.zone === 'm' && faceUp(o)) setFaceDown(g, o); } }] },

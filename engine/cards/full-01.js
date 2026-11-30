@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -287,7 +287,7 @@ E.addScripts({
     on: (g, ev, c) => ev.type === 'move' && ev.c === c && ev.battle && ev.destroyed && ev.to === 'gy',
     cond: (g, c, p) => E.lib.canPay(g, p, 1500) && g.p[opp(p)].hand.length > 0,
     cost: function* (g, c, p) { pay(g, p, 1500); },
-    res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.map(nm).join(', ')}.`);
+    res: function* (g, c, p) { const o = opp(p), h = g.p[o].hand; if (!h.length) return; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ then(g); // "then": two moments (TIM1)
       const ms = h.filter(isMon); if (!ms.length) return; const [x] = yield* pick(g, p, 'Add which monster to your hand?', ms, 1, 1, 'bad'); if (!x) return;
       h.splice(h.indexOf(x), 1); if (x.trueOwner == null) x.trueOwner = x.owner; x.owner = p; x.ctrl = p; if (x.trueOwner === p) delete x.trueOwner; g.p[p].hand.push(x); g.seq++; log(g, `${PN(g, p)} added ${nm(x)} to the hand.`); } }] },
   'Amazoness Fighter': { self: { noBattleDamage: true }, effs: [] },

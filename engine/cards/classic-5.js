@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, setFaceDown, negate, addMod,
   equip, negateAttack, endBattle, addRule, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk,
   monsOf, stOf, allField, fieldMons, freeM, freeST, nFreeM, shuffleDeck, log, PN, has, live, opp, oppFaceUp, emit, stat,
   spellTrapAct, coin, dice, winDuel } = L;
@@ -123,10 +123,10 @@ E.addScripts({
   'Spellbinding Circle': { cont: holdLock, effs: [holdAct(() => true, 'Target which monster?'), holdGone(true)] },
   // ENGINE: no revealed-hand state, so the hand reveal is only logged when the card is activated.
   'The Eye of Truth': { effs: [
-    { type: 'act', res: function* (g, c, p) { const h = g.p[opp(p)].hand; log(g, `${PN(g, opp(p))}'s hand: ${h.length ? h.map(x => D(x).n).join(', ') : 'empty'}.`); } },
+    { type: 'act', res: function* (g, c, p) { const h = g.p[opp(p)].hand; yield* E.lib.lookAtHand(g, p, opp(p));   /* the whole hand on screen (LOOK1) */ } },
     { type: 'trig', loc: 'st', mand: true, opt: true, label: 'Opponent gains 1000 LP',
       on: (g, ev, c) => ev.type === 'phase' && ev.ph === 'standby' && ev.tp !== c.ctrl && g.p[ev.tp].hand.some(isSpell),
-      res: function* (g, c, p) { const o = opp(p); log(g, `${PN(g, o)}'s hand: ${g.p[o].hand.map(x => D(x).n).join(', ')}.`); if (g.p[o].hand.some(isSpell)) gain(g, o, 1000); } }] },
+      res: function* (g, c, p) { const o = opp(p); yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */ if (g.p[o].hand.some(isSpell)) gain(g, o, 1000); } }] },
   'Time Machine': { effs: [trapTrig({ label: 'Special Summon the destroyed monster', tags: { ss: 1 },
     on: (g, ev, c) => ev.type === 'move' && ev.battle && ev.destroyed && ev.to === 'gy' && ev.wasField && isMon(ev.c),
     cond: (g, c, p, x) => x.ev.c.zone === 'gy' && freeM(g, x.ev.prevCtrl) >= 0,
@@ -147,7 +147,7 @@ E.addScripts({
       cost: function* (g, c, p) { const [m] = yield* pick(g, p, 'Tribute a DARK monster with 1000 or less ATK', E.lib.tribPool(g, p, { known: true }).filter(m => E.lib.isAttr(m, 'DARK') && stat(g, m, 'atk') <= 1000), 1, 1, 'cost'); if (m) { move(g, m, 'gy', { reason: 'cost', by: p }); log(g, `${PN(g, p)} Tributed ${D(m).n}.`); } },
       res: function* (g, c, p) {
         const o = opp(p);
-        const h = g.p[o].hand; log(g, `${PN(g, p)} looked at ${PN(g, o)}'s hand: ${h.length ? h.map(x => D(x).n).join(', ') : 'empty'}.`);
+        const h = g.p[o].hand; yield* E.lib.lookAtHand(g, p, o);   /* the whole hand on screen (LOOK1) */
         destroy(g, monsOf(g, o).filter(m => stat(g, m, 'atk') >= 1500), { by: p, src: c });
         const hx = h.filter(x => isMon(x) && baseAtk(x) >= 1500);
         for (const x of hx) move(g, x, 'gy', { reason: 'effect', destroyed: true, by: p });
@@ -212,7 +212,7 @@ E.addScripts({
     cond: (g, c, p, x) => spellTrapAct(x.top) && !x.top.negated && x.top.p !== p && isSpell(x.top.c) && window.EdisonEngine.lib.destroysSome(g, x.top, isST) && g.p[p].hand.length > 0,
     discardCost: true, cost: function* (g, c, p) { const [d] = yield* pick(g, p, 'Discard 1 card', g.p[p].hand, 1, 1, 'cost'); if (d) { move(g, d, 'gy', { reason: 'discard' }); log(g, `${PN(g, p)} discarded ${D(d).n}.`); } },
     target: function* (g, c, p, L2) { L2.data.L = g.chain[g.chain.length - 1]; },
-    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true);
+    res: function* (g, c, p, L2) { const T = L2.data.L; T.negBy = p; negate(g, T, true); then(g); // "then": two moments (TIM1)
       const ms = oppFaceUp(g, p); if (!ms.length || !(yield* yn(g, p, 'Destroy a face-up monster and inflict damage equal to its ATK?'))) return;
       const [m] = yield* pick(g, p, 'Destroy which face-up monster?', ms, 1, 1, 'bad'); if (!m) return; const n = stat(g, m, 'atk');
       if (destroy(g, [m], { by: p, src: c }).length && n > 0) damage(g, opp(p), n, { src: c, srcP: p }); } }] },

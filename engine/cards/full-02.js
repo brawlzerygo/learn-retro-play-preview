@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, addRule, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned, emit } = L;
@@ -198,7 +198,7 @@ E.addScripts({
   // GY with ATK less than or equal to the damage you took."
   'Armored Axon Kicker': { self: { tributes: (g, c, p) => monsOf(g, p).some(x => faceUp(x) && race(x) === 'Psychic') ? [0] : [] },
     effs: [{ type: 'trig', mand: true, label: 'Take damage, then revive', on: (g, ev, c) => killedByBattle(ev, c),
-      burn: true, res: function* (g, c, p, L2) { const n = Math.floor(baseAtk(L2.ev.c) / 2); if (n <= 0) return; const took = damage(g, p, n, { src: c, srcP: p });
+      burn: true, res: function* (g, c, p, L2) { const n = Math.floor(baseAtk(L2.ev.c) / 2); if (n <= 0) return; const took = damage(g, p, n, { src: c, srcP: p }); then(g); // "then": two moments (TIM1)
         const cs = g.p[p].gy.filter(x => isMon(x) && baseAtk(x) <= took && E.lib.ssable(g, p, x)); if (!took || !cs.length || freeM(g, p) < 0) return;
         if (!(yield* yn(g, p, `Special Summon a monster with ${took} or less ATK from your GY?`))) return;
         const [x] = yield* pick(g, p, 'Special Summon which monster?', cs, 1, 1, 'good'); if (x) ss(g, p, x, 'atk'); } }] },
@@ -239,7 +239,7 @@ E.addScripts({
     res: function* (g, c, p, L2) { destroy(g, live(L2), { by: p }); } }] },
   'Assault on GHQ': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => monsOf(g, p).length > 0,
     target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which of your monsters?', monsOf(g, p), 1, 1, 'cost'); },
-    res: function* (g, c, p, L2) { if (destroy(g, live(L2), { by: p, src: c }).length) mill(g, opp(p), 2); } }] },
+    res: function* (g, c, p, L2) { if (destroy(g, live(L2), { by: p, src: c }).length) { then(g); mill(g, opp(p), 2); } } }] },
   'Assault Overload': { effs: [{ type: 'act', label: 'Tribute an Assault Mode monster: damage both players',
     tribPool: true, cond: (g, c, p) => E.lib.tribPool(g, p, { known: true }).some(isAssault),
     cost: function* (g, c, p, L2) { const [x] = yield* pick(g, p, 'Tribute 1 Assault Mode monster', E.lib.tribPool(g, p, { known: true }).filter(isAssault), 1, 1, 'cost'); L2.data.n = lv(x) * 200; move(g, x, 'gy', { reason: 'tribute', by: p }); log(g, `${PN(g, p)} Tributed ${D(x).n}.`); },

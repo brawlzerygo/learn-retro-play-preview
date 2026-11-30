@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, mill, search, takeControl, setFaceDown, negate, addMod,
   equip, equippedTo, link, addCtr, ctr, negateAttack, endBattle, addRule, token, tokens, fusionSummon, canFusion, ritualSummon, canRitual,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, has, live, opp, oppFaceUp, stOnField, spellTrapAct, evSummoned,
@@ -126,7 +126,7 @@ E.addScripts({
   'Solar Recharge': { effs: [{ type: 'act',
     cond: (g, c, p) => g.p[p].deck.length >= 4 && g.p[p].hand.some(x => x !== c && isMon(x) && isLS(x)),
     discardCost: true, cost: function* (g, c, p) { yield* discard1(g, p, g.p[p].hand.filter(x => x !== c && isMon(x) && isLS(x)), 'Discard a Lightsworn monster'); },
-    res: function* (g, c, p) { draw(g, p, 2); mill(g, p, 2); } }] },
+    res: function* (g, c, p) { draw(g, p, 2); then(g); mill(g, p, 2); } }] }, // "then": two moments (TIM1)
 
   /* ----- Machina ----- */
   // ③ "If the equipped monster would be destroyed, destroy this card instead" (a Union's replacement, mandatory: unionStandIn)
@@ -335,7 +335,7 @@ E.addScripts({
       res: function* (g, c, p, L) { const k = L.ev.killer; if (k && onField(k) && faceUp(k)) destroy(g, [k], { by: p }); } }] },
   'Soul Taker': { effs: [{ type: 'act', tags: { destroy: 1 }, cond: (g, c, p) => oppFaceUp(g, p).length > 0,
     target: function* (g, c, p, L) { yield* tgt(g, p, L, 'Destroy which face-up monster?', oppFaceUp(g, p), 1, 1, 'bad'); },
-    res: function* (g, c, p, L) { const t = live(L).filter(faceUp); if (destroy(g, t, { by: p, src: c }).length) gain(g, opp(p), 1000, { same: true }); } }] },
+    res: function* (g, c, p, L) { const t = live(L).filter(faceUp); if (destroy(g, t, { by: p, src: c }).length) { then(g); gain(g, opp(p), 1000, { same: true }); } } }] },
 
   /* ----- Fairy ----- */
   'Freed the Brave Wanderer': { effs: [{ type: 'ign', opt: true, tags: { destroy: 1 }, label: 'Banish 2 LIGHTs: destroy a stronger monster',

@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, addRule, negateAttack, coin, dice,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, addMod, equip, addRule, negateAttack, coin, dice,
   name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv, baseAtk, monsOf, stOf, fieldOf, allField, fieldMons,
   freeM, freeST, nFreeM, shuffleDeck, log, PN, live, opp, oppFaceUp, stOnField, evSummoned, stat, num, emit, isGemini, effsOf } = L;
 const atk = L.atk, def = L.def;
@@ -339,7 +339,7 @@ E.addScripts({
     burn: true, res: function* (g, c, p) { damage(g, opp(p), 600, { src: c, srcP: p }); } }] },
   'Bubonic Vermin': { effs: [{ type: 'trig', faceDownOk: true, tags: { ss: 1 }, label: 'Special Summon a Bubonic Vermin', on: (g, ev, c) => ev.type === 'flip' && ev.c === c,
     cond: (g, c, p) => freeM(g, p) >= 0 && g.p[p].deck.filter(x => E.lib.ssable(g, p, x)).some(x => named(x, 'Bubonic Vermin')),
-    res: function* (g, c, p) { const x = g.p[p].deck.find(y => named(y, 'Bubonic Vermin')); if (x && freeM(g, p) >= 0) ss(g, p, x, 'set'); shuffleDeck(g, p); } }] },
+    res: function* (g, c, p) { const x = g.p[p].deck.find(y => named(y, 'Bubonic Vermin')); if (x && freeM(g, p) >= 0) ss(g, p, x, 'set'); then(g); shuffleDeck(g, p); } }] }, // "then": two moments (TIM1)
   'Buster Blader': { self: { atk: (g, c) => 500 * [...monsOf(g, opp(c.ctrl)).filter(faceUp), ...g.p[opp(c.ctrl)].gy].filter(x => isMon(x) && race(x) === 'Dragon').length }, effs: [] },
   // The boost is added in the Damage Step of its battles. If the equipped monster's ATK goes above 1000 by another effect,
   // Buster Rancher is destroyed (checked at each game event).

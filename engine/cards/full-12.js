@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const E = window.EdisonEngine, L = E.lib;
-const { pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
+const { then, pick, tgt, yn, choose, move, destroy, ss, draw, damage, gain, pay, search, takeControl, negate, addMod,
   equip, addRule, addCtr, ctr, tokens, dice, name, D, isMon, isST, isSpell, isTrap, onField, faceUp, attr, race, lv,
   baseAtk, monsOf, stOf, fieldOf, allField, fieldMons, freeM, freeST, nFreeM, allCards, shuffleDeck, log, PN, live, opp,
   oppFaceUp, stOnField, spellTrapAct, evSummoned, battleKill, isEHERO, isExtraD, forbid, stat, num, has } = L;
@@ -293,7 +293,7 @@ E.addScripts({
       if (a && warrior && rest.length && (yield* yn(g, p, 'Target a second monster to return to the hand?'))) [b] = yield* tgt(g, p, L2, 'Return which monster to the hand?', rest, 1, 1, 'bad');
       L2.t = [a, b].filter(Boolean); L2.data.b = b; },
     res: function* (g, c, p, L2) { const { a, b } = L2.data;
-      if (!(a && onField(a) && faceUp(a))) return; move(g, a, 'deckTop', { reason: 'effect', by: p }); if (onField(a)) return; log(g, `${D(a).n} was put on top of the Deck.`);
+      if (!(a && onField(a) && faceUp(a))) return; move(g, a, 'deckTop', { reason: 'effect', by: p }); if (onField(a)) return; log(g, `${D(a).n} was put on top of the Deck.`); then(g); // "then": two moments (TIM1)
       if (b && onField(b) && faceUp(b) && monsOf(g, p).some(x => faceUp(x) && race(x) === 'Warrior')) { move(g, b, 'hand', { reason: 'effect', by: p }); log(g, `${D(b).n} returned to the hand.`); } } }] },
 
   'Mysterious Puppeteer': { effs: [{ type: 'trig', mand: true, label: 'Gain 500 LP', on: (g, ev) => ev.type === 'summon' && ['normal', 'tribute', 'flip'].includes(ev.how),
@@ -302,7 +302,7 @@ E.addScripts({
   'Mysterious Triangle': { effs: [
     { type: 'act', tags: { ss: 1, ssOpt: 1, destroy: 1 }, cond: g => fieldMons(g).some(x => ctr(x, 'A') > 0),
       target: function* (g, c, p, L2) { yield* tgt(g, p, L2, 'Destroy which monster with an A-Counter?', fieldMons(g).filter(x => ctr(x, 'A') > 0), 1, 1, 'bad'); },
-      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || ctr(t, 'A') < 1 || !destroy(g, [t], { by: p, src: c }).length) return;
+      res: function* (g, c, p, L2) { const t = live(L2)[0]; if (!t || ctr(t, 'A') < 1 || !destroy(g, [t], { by: p, src: c }).length) return; then(g);
         const cs = g.p[p].deck.filter(x => isMon(x) && /^Alien/.test(D(x).n) && lv(x) === 4); if (!cs.length || freeM(g, p) < 0) return;
         if (!(yield* yn(g, p, 'Special Summon a Level 4 Alien from your Deck?'))) return;
         const [x] = yield* pick(g, p, 'Special Summon which Alien?', cs, 1, 1, 'good'); if (x && ss(g, p, x, 'atk')) { x.flags.triangle = g.turnNo; SC12(g).tri = { u: c.u, turn: g.turnNo }; } shuffleDeck(g, p); } },
@@ -315,7 +315,7 @@ E.addScripts({
       const [a] = yield* tgt(g, p, L2, 'Destroy which of their monsters?', monsOf(g, opp(p)), 1, 1, 'bad');
       const [b] = yield* tgt(g, p, L2, 'Give which of your monsters to your opponent?', monsOf(g, p), 1, 1, 'cost');
       L2.t = [a, b].filter(Boolean); },
-    res: function* (g, c, p, L2) { const [a, b] = L2.t; if (!a || !onField(a) || !destroy(g, [a], { by: p, src: c }).length) return;
+    res: function* (g, c, p, L2) { const [a, b] = L2.t; if (!a || !onField(a) || !destroy(g, [a], { by: p, src: c }).length) return; then(g);
       if (b && onField(b) && b.zone === 'm' && b.ctrl === p) takeControl(g, opp(p), b, false); } }] },
 
   'Mystic Lamp': { self: { directAttack: true } },
@@ -500,7 +500,7 @@ E.addScripts({
 
   'Pot of Generosity': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].hand.filter(x => x !== c).length >= 2,
     res: function* (g, c, p) { if (g.p[p].hand.length < 2) return; const xs = yield* pick(g, p, 'Return 2 cards from your hand to the Deck', g.p[p].hand, 2, 2, 'cost');
-      for (const x of xs) move(g, x, 'deck', { reason: 'effect' }); shuffleDeck(g, p); log(g, `${PN(g, p)} returned 2 cards to the Deck.`); } }] },
+      for (const x of xs) move(g, x, 'deck', { reason: 'effect' }); then(g); shuffleDeck(g, p); log(g, `${PN(g, p)} returned 2 cards to the Deck.`); } }] },
 
   'Pot of Greed': { effs: [{ type: 'act', cond: (g, c, p) => g.p[p].deck.length >= 2, res: function* (g, c, p) { draw(g, p, 2); } }] },
 });
