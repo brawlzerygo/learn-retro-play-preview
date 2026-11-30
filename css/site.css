@@ -453,7 +453,7 @@
 #stage:not(.m) .qmenu .qlbl{font-size:13px}
 #stage:not(.m) .qmenu .qlist{max-height:400px}
 #stage:not(.m) .qmenu .qit .card{width:46px}#stage:not(.m) .qmenu .qit b{font-size:17px}#stage:not(.m) .qmenu .qit i{font-size:11px}
-#stage.m #s-title .a2hs span.a2tag{position:absolute!important;top:-17px!important;left:12px!important;font:700 8.5px/1.3 'Space Mono',monospace!important;letter-spacing:.1em!important;text-transform:uppercase!important;padding:3px 7px!important;border-radius:4px!important;background:#f59e0b!important;color:#17120f!important;height:auto!important;width:auto!important;margin:0!important;display:block!important;white-space:nowrap}
+#stage.m #s-title .a2hs span.a2tag{position:absolute!important;top:-14px!important;left:12px!important;font:700 8.5px/1.3 'Space Mono',monospace!important;letter-spacing:.1em!important;text-transform:uppercase!important;padding:3px 7px!important;border-radius:4px!important;background:#f59e0b!important;color:#17120f!important;height:auto!important;width:auto!important;margin:0!important;display:block!important;white-space:nowrap}
 #stage .qmenu .qx{display:grid;place-items:center;padding:0}#stage .qmenu .qx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #stage:not(.m) .qmenu .qx svg{width:20px;height:20px}
 #stage.m .qmenu .qit .gb{font:700 12px 'Space Mono',monospace!important;letter-spacing:.06em;padding:0 12px;height:38px}
