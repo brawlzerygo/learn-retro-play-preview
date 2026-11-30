@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=377';
-import * as S from './sfx.js?v=377';
-import * as FX from './fx.js?v=377';
-import { Board, layoutOf, matChoice } from './boards.js?v=377';
-import { NOTES, verLabel } from './notes.js?v=377';
-import { BUGFIXES } from './bugfixes.js?v=377';
-import { paintMenuBg } from './menubg.js?v=377';
+import { Table } from './table.js?v=379';
+import * as S from './sfx.js?v=379';
+import * as FX from './fx.js?v=379';
+import { Board, layoutOf, matChoice } from './boards.js?v=379';
+import { NOTES, verLabel } from './notes.js?v=379';
+import { BUGFIXES } from './bugfixes.js?v=379';
+import { paintMenuBg } from './menubg.js?v=379';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=377');
+const W = new Worker('js/worker.js?v=379');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -749,7 +749,15 @@ function cardZoom(id, mode) {
 /* Every bottom sheet on phones gets the grab bar on top and swipes down to close (Zack, 2026-11-30: "add the line at the top and give
    them the swipe up and down animation. This logic should apply to other cards/panes like that that we add in the future"). They slide
    up on open and down on close through the .dlg/.pmenu/.msheet animations in css/mobile.css. Any new sheet calls phoneSheet(el, close). */
+// on computers the same panels are centered popups with a close button in the corner (Zack, 2026-11-30: "their own dedicated web
+// popup that makes sense for a web ui"); Esc and clicking outside still close them
+function webClose(el, close) {
+  if (MOBILE || !el || el.querySelector(':scope > .wx')) return;
+  el.classList.add('webpop'); el.insertAdjacentHTML('afterbegin', '<button class="wx" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>');
+  el.querySelector(':scope > .wx').addEventListener('click', e => { e.stopPropagation(); S.play('click'); close(); });
+}
 function phoneSheet(el, close) {
+  webClose(el, close);
   if (!MOBILE || !el) return; el.classList.add('psheet');
   if (!el.querySelector(':scope > .grab')) el.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');
   sheetSwipe(el, close);
@@ -1755,7 +1763,7 @@ function reportForm(data, general) {
     try {
       const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, text, card, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
-      dl.innerHTML = `<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
+      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
@@ -1791,7 +1799,7 @@ function ideaForm() {
     try {
       const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
-      dl.innerHTML = `<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}. Mention it if you message us.</p>
+      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}. Mention it if you message us.</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">Done</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send idea'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
@@ -2723,7 +2731,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=377 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=379 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
