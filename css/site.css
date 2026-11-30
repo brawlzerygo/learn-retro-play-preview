@@ -558,7 +558,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-title .cf-fine{flex-direction:column;gap:8px;padding:12px 4px 0;border:0}
 #stage.m #s-title .cf-fine p{font-size:11px;text-align:center}
 #stage.m #s-title .cfoot .verbar{justify-content:center;font-size:12px;margin:0}
-#stage:not(.m) #s-title .heroes{translate:0 -14px;scale:.9}   /* the card art clear of the footer and the WIP note */
+#stage:not(.m) #s-title .heroes{translate:0 -76px;scale:.9}   /* the card art clear of the footer and the WIP note above it */
 #stage:not(.m) .cfdlg{width:820px}#stage:not(.m) .cfdlg .cfbody p{font-size:24px}#stage:not(.m) .cfdlg h3{margin-bottom:18px}#stage.m .cfdlg .cfbody p{font-size:15px}
 /* five channels (Zack, 2026-11-30: "add facebook and x links too"): desktop keys a touch tighter; phones three a row */
 #stage:not(.m) #s-title .cf-k{padding:0 20px;font-size:22px}#stage:not(.m) #s-title .cf-links{gap:12px}
@@ -584,3 +584,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .bflist .bfb{color:#a89c8d}
 #stage .bflist .bff i{font-style:normal;font-weight:700;color:#5bd16b}
 #stage.m .rntabs button{flex:1;padding:0 8px;font-size:12px}
+/* the work-in-progress note, now just above the footer's orange stripes (Zack, 2026-11-30: "move the work in progress banner to right above
+   the orange line above the community section"); desktop: sits on the stripes' top edge, left-aligned with the footer; phones: in the scroll */
+#stage:not(.m) #s-title .cfoot .wip{position:absolute;left:60px;top:auto;bottom:calc(100% + 24px);transform:none;z-index:6;max-width:calc(100% - 120px)}
+#stage.m #s-title .cfoot .wip{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0 0 14px;box-shadow:none!important}
+#stage.m #s-title{padding-bottom:calc(var(--sab) + 84px)!important}   /* the WIP note no longer floats above the tab bar */
