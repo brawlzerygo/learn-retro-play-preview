@@ -586,6 +586,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .rntabs button{flex:1;padding:0 8px;font-size:12px}
 /* the work-in-progress note, now just above the footer's orange stripes (Zack, 2026-11-30: "move the work in progress banner to right above
    the orange line above the community section"); desktop: sits on the stripes' top edge, left-aligned with the footer; phones: in the scroll */
-#stage:not(.m) #s-title .cfoot .wip{position:absolute;left:60px;top:auto;bottom:calc(100% + 24px);transform:none;z-index:6;max-width:calc(100% - 120px)}
+#stage:not(.m) #s-title .cfoot .wip{position:absolute;left:50%;top:auto;bottom:calc(100% + 24px);transform:translateX(-50%);z-index:6;max-width:calc(100% - 120px)}
 #stage.m #s-title .cfoot .wip{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0 0 14px;box-shadow:none!important}
 #stage.m #s-title{padding-bottom:calc(var(--sab) + 84px)!important}   /* the WIP note no longer floats above the tab bar */
