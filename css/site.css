@@ -642,3 +642,14 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #reportDlg .btns .gb{flex:none;min-width:190px;height:58px;font-size:21px!important}
 /* the Roadmap link beside What's new (Zack, 2026-11-30); opens learnretro.com/roadmap in a new tab */
 #verRoad{text-decoration:none}#verRoad:hover{text-decoration:underline;text-underline-offset:4px}
+/* long choices wrap inside their dialog on the web too (R-1030) */
+#stage:not(.m) .dlg .opts .gb{white-space:normal;height:auto;min-height:56px;padding-block:10px;line-height:1.25;text-align:left}
+/* where a pick comes from, when the choices are mixed (Hand, Graveyard...) */
+#stage .pk .pkwhere{display:block;margin:6px auto 2px;width:max-content;max-width:100%;font:700 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#16110e;background:#f3b54a;padding:2px 7px;border-radius:2px}
+/* the computer's declaration (declPop): over the middle of the board, clear of both hands */
+#stage .pickpop.decl{top:44%;padding:12px 20px;border-color:#6aa8e8}
+#stage:not(.m) .pickpop.decl{top:40%;padding:16px 30px}
+/* Undo inside a choice dialog (dlgUndo) */
+#stage .dlg .dlgundo{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;font:600 15px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;opacity:.85}
+#stage .dlg .dlgundo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage.m .dlg .dlgundo{min-height:44px;width:100%}

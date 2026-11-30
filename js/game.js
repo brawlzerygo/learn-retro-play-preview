@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=380';
-import * as S from './sfx.js?v=380';
-import * as FX from './fx.js?v=380';
-import { Board, layoutOf, matChoice } from './boards.js?v=380';
-import { NOTES, verLabel } from './notes.js?v=380';
-import { BUGFIXES } from './bugfixes.js?v=380';
-import { paintMenuBg } from './menubg.js?v=380';
+import { Table } from './table.js?v=381';
+import * as S from './sfx.js?v=381';
+import * as FX from './fx.js?v=381';
+import { Board, layoutOf, matChoice } from './boards.js?v=381';
+import { NOTES, verLabel } from './notes.js?v=381';
+import { BUGFIXES } from './bugfixes.js?v=381';
+import { paintMenuBg } from './menubg.js?v=381';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=380');
+const W = new Worker('js/worker.js?v=381');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1060,7 +1060,7 @@ async function pump() {
   D.busy = true;
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
-    for (const l of m.log) D.log.push(l);
+    for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); }
     clearInteract();
     for (const ev of m.events) { try { await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return;
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
@@ -1459,6 +1459,7 @@ function promptRespond(pr) {
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
   $('#layer').appendChild(box);
 }
+const ZONE_NAME = { hand: 'Hand', gy: 'Graveyard', deck: 'Deck', ban: 'Banished', extra: 'Extra Deck', m: 'Field', st: 'Field', fz: 'Field' };
 function promptPick(pr) {
   const n = pr.min === pr.max ? pr.min : `${pr.min} to ${pr.max}`;
   $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(choose ${n})</span>`;
@@ -1474,9 +1475,13 @@ function promptPick(pr) {
   // cards in a Deck or Graveyard: show them laid out to pick from
   const v = document.createElement('div'); v.className = 'veil'; $('#layer').appendChild(v);
   const dl = document.createElement('div'); dl.className = 'pn dlg';
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">Choose ${n}.</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}<div>${esc(o.label)}</div></div>`).join('')}</div>
+  // when the choices come from more than one place (hand or Graveyard, yours or theirs), each says where it is (2026-11-30 report R-1030: two
+  // Red-Eyes Darkness Metal Dragon targets looked the same, so the hand copy was easy to take by mistake)
+  const whereOf = o => o.zone ? `${o.owner === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
+  const mixed = new Set(pr.opts.map(whereOf)).size > 1;
+  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">Choose ${n}.</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>Confirm<span class="key">Enter</span><span class="shine"></span></button></div>`;
-  $('#layer').appendChild(dl);
+  dlgUndo(dl); $('#layer').appendChild(dl);
   const okB = dl.querySelector('[data-ok]');
   dl.onclick = e => {
     const k = e.target.closest('[data-k]'); if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
@@ -1503,6 +1508,12 @@ function pickU(u) {
   if (MOBILE && pr.max > 1 && ok) { const need = (pr.min || 1) - D.picks.size; ok.querySelector('.cl').textContent = need > 0 ? `Choose ${need} more` : `Confirm (${D.picks.size})`; }
   return true;
 }
+// Undo inside a choice sheet or dialog: a misclicked play that opens one covers the Undo button in the row (2026-11-30 report R-1032)
+function dlgUndo(dl) {
+  if (!SET.undo || !D || !D.canUndo || RP) return;
+  const b = document.createElement('button'); b.className = 'gb sm dlgundo'; b.innerHTML = '<svg><use href="#i-undo"/></svg>Undo my last play<span class="shine"></span>';
+  b.onclick = e => { e.stopPropagation(); askUndo(); }; dl.appendChild(b);
+}
 function promptChoose(pr) {
   if (pr.declare) return promptDeclare(pr);
   $('#prompt').innerHTML = esc(pr.text);
@@ -1510,7 +1521,7 @@ function promptChoose(pr) {
   const dl = document.createElement('div'); dl.className = 'pn dlg';
   dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}"><span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : i + 1}</span><span class="shine"></span></button>`).join('')}</div>`;
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
-  $('#layer').appendChild(dl);
+  dlgUndo(dl); $('#layer').appendChild(dl);
 }
 
 // declaring a card name (Mind Crush, Prohibition, Cloak and Dagger): a search box over every name in the format, the likely names first
@@ -1527,7 +1538,7 @@ function promptDeclare(pr) {
   };
   inp.oninput = draw; draw();
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
-  $('#layer').appendChild(dl); setTimeout(() => inp.focus(), 50);
+  dlgUndo(dl); $('#layer').appendChild(dl); setTimeout(() => inp.focus(), 50);
 }
 
 /* clicking things */
@@ -1562,7 +1573,22 @@ function fieldClick(h) {
   }
 }
 const ICON = { ns: 'i-up', sp: 'i-up', syn: 'i-up', cf: 'i-up', set: 'i-set', setst: 'i-set', flip: 'i-turn', pos: 'i-turn', act: 'i-bolt', atk: 'i-swords', gem: 'i-up' };
+// several attack targets with the same name (face-down monsters, two copies) say where each one sits, counted from the left of
+// your screen (2026-11-30 report R-1025: three "Attack the face-down monster" buttons with nothing to tell them apart)
+function atkLabels(os) {
+  const groups = new Map(); for (const o of os) if (o.kind === 'atk' && o.t != null) (groups.get(o.label) || groups.set(o.label, []).get(o.label)).push(o);
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th'], out = new Map();
+  for (const [, g] of groups) { if (g.length < 2) continue; const xs = g.map(o => { const p = table.cardScreen(o.t, -1); return { o, x: p ? p.x : 0 }; }).sort((a, b) => a.x - b.x);
+    xs.forEach(({ o }, i) => out.set(o.key, { i, label: o.label === 'Attack the face-down monster' ? `Attack face-down: ${g.length === 2 ? (i ? 'right' : 'left') : ORD[i] + ' from left'}` : `${o.label} (${g.length === 2 ? (i ? 'right' : 'left') : ORD[i] + ' from left'})` })); }
+  if (!out.size) return os;
+  // the buttons of a group read left to right, in the spot where the group's first button was
+  const res = [], done = new Set();
+  for (const o of os) { if (!out.has(o.key)) { res.push(o); continue; } if (done.has(o.label)) continue; done.add(o.label);
+    os.filter(x => x.label === o.label && out.has(x.key)).sort((a, b) => out.get(a.key).i - out.get(b.key).i).forEach(x => res.push({ ...x, label: out.get(x.key).label })); }
+  return res;
+}
 function openMenu(u, os, el, at) {
+  os = atkLabels(os);
   closeMenu(); S.play('click');
   const m = document.createElement('div'); m.className = 'pn amenu'; m.id = 'amenu'; m.style.position = 'absolute';
   m.innerHTML = os.map((o, i) => `<button class="gb sm wide ${i === 0 ? 'pri' : ''}" data-k="${esc(o.key)}"><svg><use href="#${ICON[o.kind] || 'i-bolt'}"/></svg><span class="lbl">${esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('');
@@ -1842,6 +1868,13 @@ function mobileDuelInput() {
 
 // a deck picked (Zack, 2026-11-29: "a little popup with a checkmark and the deck that was selected... indicate if it was yours or
 // opponents"): a check, who it's for, and the deck's name, for a moment
+// what the computer declares (Reasoning's Level, a card name, a Type...) shows on screen, not only in the log (2026-11-30 report R-1027)
+function declPop(what) {
+  const old = $('#declPop'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'declPop'; d.className = 'pickpop opp decl';
+  d.innerHTML = `<span class="tx"><i>Computer declared</i><b>${esc(what)}</b></span>`;
+  ($('#layer') || stage).appendChild(d); setTimeout(() => d.classList.add('out'), 3200); setTimeout(() => d.remove(), 3600);
+}
 function pickPop(opp, name, cleared) {
   const old = $('#pickPop'); if (old) old.remove(); if (!name) return;
   const d = document.createElement('div'); d.id = 'pickPop'; d.className = 'pickpop' + (opp ? ' opp' : '') + (cleared ? ' cleared' : '');

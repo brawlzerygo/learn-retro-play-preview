@@ -5,6 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 183, date: 'Nov 30, 2026', items: [
+    { cards: ['Synchro Summon'], bug: 'On phones, long material choices ran off the screen, and a full row of monsters had overlapping ATK/DEF tags.', fix: 'Choices wrap onto two lines, and ATK sits over DEF on phones.' },
+    { cards: ['Attacking face-down monsters'], bug: 'Several face-down targets all had the same button.', fix: 'Each button now says which one it is, counted from the left.' },
+    { cards: ['Red-Eyes Darkness Metal Dragon'], bug: 'When a pick mixed cards from your hand and Graveyard, you could not tell which copy was which.', fix: 'Each card now shows where it is: Hand, Graveyard and so on.' },
+    { cards: ['Reasoning'], bug: 'The Level the CPU declared only showed in the log.', fix: 'Whatever the CPU declares now pops up on screen.' },
+    { cards: ['Undo'], bug: 'A misclick that opened a choice covered the Undo button.', fix: 'Choices now have their own Undo button when Undo is on.' },
     { cards: ['Treeborn Frog', 'Battle Fader'], bug: 'The CPU Special Summoned weak monsters like Treeborn Frog in Attack Position when it could pick Defense.', fix: 'A monster under 1000 ATK the CPU Special Summons now goes to Defense Position when it has the choice.' },
     { cards: ['Tribute to the Doomed', 'Pot of Greed'], bug: 'The CPU discarded Pot of Greed to pay for Tribute to the Doomed.', fix: 'The CPU no longer discards a card it could use this turn while another card can pay the cost.' },
     { cards: ['Hint'], bug: 'The Hint panel closed a split second after it opened.', fix: 'It now stays open until you close it.' },
