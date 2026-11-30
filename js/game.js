@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=354';
-import * as S from './sfx.js?v=354';
-import * as FX from './fx.js?v=354';
-import { Board, layoutOf, matChoice } from './boards.js?v=354';
-import { NOTES, verLabel } from './notes.js?v=354';
-import { BUGFIXES } from './bugfixes.js?v=354';
-import { paintMenuBg } from './menubg.js?v=354';
+import { Table } from './table.js?v=356';
+import * as S from './sfx.js?v=356';
+import * as FX from './fx.js?v=356';
+import { Board, layoutOf, matChoice } from './boards.js?v=356';
+import { NOTES, verLabel } from './notes.js?v=356';
+import { BUGFIXES } from './bugfixes.js?v=356';
+import { paintMenuBg } from './menubg.js?v=356';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -222,7 +222,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=354');
+const W = new Worker('js/worker.js?v=356');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1696,19 +1696,21 @@ function seenCards() {
   return [...new Set(ids.reverse())].filter(id => rec(D.fmt, id)).slice(0, 24);
 }
 function reportClose() { const v = $('#reportVeil'), p = $('#reportDlg'); if (v) v.remove(); if (p) p.remove(); }
-function reportForm(data) {
-  if (!D || $('#reportDlg')) return;
+// general (the home screen's Report a problem, Zack, 2026-11-30: "this should be a text box that allows them to type which then sends to cloudflare"):
+// the same form with no card pick and no duel attached; the server stores it as a 'general' report
+function reportForm(data, general) {
+  if ((!general && !D) || $('#reportDlg')) return;
   const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
   const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report'; dl.id = 'reportDlg';
-  const cards = seenCards();
+  const cards = general ? [] : seenCards();
   dl.innerHTML = `<h3 class="disp">Report a problem</h3>
     <label for="repText">What went wrong?</label>
-    <textarea id="repText" maxlength="600" rows="3" placeholder="Example: Mirror Force didn't destroy their attacking monster"></textarea>
+    <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: my saved deck disappeared after I closed the game' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
     ${cards.length ? `<label>Which card? <span class="opt">(optional)</span></label><div class="repcards">${cards.map(id => { const r = rec(D.fmt, id); return `<button class="repcard" data-card="${esc(r.n)}" title="${esc(r.n)}"><i style="background-image:url(${artUrl(id)})"></i><span>${esc(r.n)}</span></button>`; }).join('')}</div>` : ''}
-    <p class="sub">Sends this duel's moves so we can replay it. No name or personal info.</p>
+    <p class="sub">${general ? 'Sends your note, the game version and device type. Nothing personal.' : 'Sends this duel\'s moves so we can replay it. No name or personal info.'}</p>
     <p class="err" hidden></p>
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div>`;
-  const where = cur === 'duel' ? $('#layer') : stage; where.append(v, dl);
+  const where = cur === 'duel' && !general ? $('#layer') : stage; where.append(v, dl);
   const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
   if (!PHONE) setTimeout(() => ta.focus(), 60);
   v.onclick = reportClose;
@@ -1719,12 +1721,12 @@ function reportForm(data) {
     const b = e.target.closest('[data-r]'); if (!b) return;
     if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
     const text = ta.value.trim(), err = dl.querySelector('.err');
-    if (!text && !card) { err.hidden = false; err.textContent = 'Write a few words or pick the card first.'; return; }
+    if (!text && !card) { err.hidden = false; err.textContent = general ? 'Write a few words first.' : 'Write a few words or pick the card first.'; return; }
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
     try {
       const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, text, card, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
-      dl.innerHTML = `<h3 class="disp">Report sent</h3><p>Thanks, we'll replay this duel and look at it.</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
+      dl.innerHTML = `<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
@@ -2655,7 +2657,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=354 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=356 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
@@ -2680,7 +2682,7 @@ function infoPanel(title, html, btns) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
 $('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a></p>');
-$('#cfReport').onclick = () => infoPanel('Report a problem', `<p><b>A bug in a duel?</b> Open the duel's Menu and choose Report a problem. It sends us that duel, so we can replay it and fix it.</p><p><b>Anything else?</b> Send us a message on Instagram.</p>`, '<a class="gb" href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener">Message on Instagram<span class="shine"></span></a>');
+$('#cfReport').onclick = () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true);
 
 // menu background mock-ups (?menubg=rewind|vault|shadow|arena|circuit|holo; js/menubg.js): painted once, after the fonts load, into a
 // still picture that replaces the Card Shop backdrop behind every menu screen
