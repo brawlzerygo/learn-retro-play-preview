@@ -391,3 +391,4 @@
 #stage.m #mainMenu .mi[data-go=build]{order:2!important}
 #stage.m #mainMenu .mi[data-practice]{order:3!important}
 #stage.m #mainMenu .mi.lock:not([data-practice]){order:4!important}
+#stage.m #s-title .mhero .art{background-image:var(--hero)}   /* painted as soon as the page is (the pick and download start in the head) */
