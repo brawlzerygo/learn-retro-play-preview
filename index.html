@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d3-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d3-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=341">
+<link rel="manifest" href="manifest.webmanifest?v=343">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +17,10 @@
 <meta name="apple-mobile-web-app-title" content="LR Play">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@500;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=VT323&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=341">
-<link rel="stylesheet" href="css/rewind.css?v=341">
-<link rel="stylesheet" href="css/mobile.css?v=341">
-<link rel="stylesheet" href="css/site.css?v=341">
+<link rel="stylesheet" href="css/game.css?v=343">
+<link rel="stylesheet" href="css/rewind.css?v=343">
+<link rel="stylesheet" href="css/mobile.css?v=343">
+<link rel="stylesheet" href="css/site.css?v=343">
 <script src="data/tile-art.js"></script>
 <script>
 /* the phone home hero (Zack, 2026-11-29: "taking about 5 sec to load... lets get it instantly"): today's art is picked here, before the
@@ -30,7 +30,7 @@
   self.LR_HERO = src; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high'); document.head.appendChild(l);
   document.documentElement.style.setProperty('--hero', 'url(' + new URL(src, location.href).href + ')'); })();
 </script>
-<script src="js/bg-monsters.js?v=341"></script>
+<script src="js/bg-monsters.js?v=343"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -74,6 +74,9 @@
   <symbol id="i-yt" viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor" stroke="none"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#221b16" stroke="none"/></symbol>
   <symbol id="i-ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-tt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 3.5v11a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3.5c.4 2.6 2.1 4.2 4.6 4.4"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="#221b16" stroke="none"/></symbol>
+  <symbol id="i-xlogo" viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-dc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 6.5c2-1.3 4-1.8 4.6-1.8l.5 1c1.3-.2 2.5-.2 3.8 0l.5-1c.6 0 2.6.5 4.6 1.8 1.6 2.9 2.2 6 1.8 9.5-1.6 1.3-3.3 2-4.6 2.3l-1-1.6M7.1 16.7l-1 1.6C4.8 18 3.2 17.3 1.6 16 1.2 12.5 1.8 9.4 3.4 6.5"/><circle cx="9" cy="12.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 19l3-2M20 19l-3-2"/></symbol>
 </svg>
 <!-- phones held upright: the game is played sideways (Zack, 2026-11-24: touch + landscape) -->
@@ -107,9 +110,12 @@
       <div class="cf-row">
         <span class="cf-lbl">Join the community</span>
         <div class="cf-links">
-          <a class="cf-k" href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener"><svg><use href="#i-yt"/></svg>YouTube</a>
-          <a class="cf-k" href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg>Instagram</a>
-          <a class="cf-k" href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener"><svg><use href="#i-tt"/></svg>TikTok</a>
+          <a class="cf-k" href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><svg><use href="#i-yt"/></svg><b>YouTube</b></a>
+          <a class="cf-k" href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><svg><use href="#i-ig"/></svg><b>Instagram</b></a>
+          <a class="cf-k" href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><svg><use href="#i-tt"/></svg><b>TikTok</b></a>
+          <a class="cf-k" href="https://www.facebook.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on Facebook"><svg><use href="#i-fb"/></svg><b>Facebook</b></a>
+          <a class="cf-k" href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X (Twitter)"><svg><use href="#i-xlogo"/></svg><b>X</b></a>
+          <span class="cf-k off" aria-label="Discord, coming soon" title="Discord, coming soon"><svg><use href="#i-dc"/></svg><b>Discord</b></span>
         </div>
         <button class="cf-rep" id="cfReport"><svg><use href="#i-bug"/></svg>Report a problem</button>
       </div>
@@ -274,12 +280,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t3.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=341"></script>
-<script src="data/goat.js?v=341"></script>
+<script src="data/edison.js?v=343"></script>
+<script src="data/goat.js?v=343"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=341"></script>
-<script type="module" src="js/game.js?v=341"></script>
+<script src="data/tokens.js?v=343"></script>
+<script type="module" src="js/game.js?v=343"></script>
 <!-- Google Analytics behind learnretro.com's cookie banner: GA loads only after Accept, and only on the live game (Zack, 2026-11-29) -->
 <script src="https://learnretro.com/consent.js" defer></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
