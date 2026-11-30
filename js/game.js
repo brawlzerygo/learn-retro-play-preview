@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=374';
-import * as S from './sfx.js?v=374';
-import * as FX from './fx.js?v=374';
-import { Board, layoutOf, matChoice } from './boards.js?v=374';
-import { NOTES, verLabel } from './notes.js?v=374';
-import { BUGFIXES } from './bugfixes.js?v=374';
-import { paintMenuBg } from './menubg.js?v=374';
+import { Table } from './table.js?v=375';
+import * as S from './sfx.js?v=375';
+import * as FX from './fx.js?v=375';
+import { Board, layoutOf, matChoice } from './boards.js?v=375';
+import { NOTES, verLabel } from './notes.js?v=375';
+import { BUGFIXES } from './bugfixes.js?v=375';
+import { paintMenuBg } from './menubg.js?v=375';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=374');
+const W = new Worker('js/worker.js?v=375');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -1727,7 +1727,7 @@ function reportForm(data, general) {
   const cards = general ? [] : seenCards();
   dl.innerHTML = `<h3 class="disp">Report a problem</h3>
     <label for="repText">What went wrong?</label>
-    <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: I tapped Save in the Deck Builder and nothing happened' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
+    <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: Pot of Greed didn\'t let me draw three cards' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
     ${cards.length ? `<label>Which card? <span class="opt">(optional)</span></label><div class="repcards">${cards.map(id => { const r = rec(D.fmt, id); return `<button class="repcard" data-card="${esc(r.n)}" title="${esc(r.n)}"><i style="background-image:url(${artUrl(id)})"></i><span>${esc(r.n)}</span></button>`; }).join('')}</div>` : ''}
     <p class="sub">Describe what happened and what you expected instead. ${general ? 'The report also includes the game version and your device type.' : 'The report also includes this duel\'s moves so we can replay it.'}</p>
     <p class="err" hidden></p>
@@ -1765,7 +1765,7 @@ function ideaForm() {
   dl.innerHTML = `<h3 class="disp">Suggest a feature</h3>
     <div class="ideacats">${IDEA_CATS.map(c => `<button class="ideacat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label for="repText">What would you like to see?</label>
-    <textarea id="repText" maxlength="600" rows="3" placeholder="Example: let me save a deck's side deck for best-of-three"></textarea>
+    <textarea id="repText" maxlength="600" rows="3" placeholder="Example: make me draw all five pieces of Exodia on turn one"></textarea>
     <p class="sub">Describe the idea and why it would help. We read every one, and popular ideas go on the roadmap.</p>
     <p class="err" hidden></p>
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send idea</span><span class="shine"></span></button></div>`;
@@ -2717,7 +2717,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=374 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=375 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
