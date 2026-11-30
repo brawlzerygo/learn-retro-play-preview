@@ -9,7 +9,7 @@ export const NOTES = [
     'On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
     'You can now activate cards in the Draw Phase, like Trap Dustshoot.',
     'Phones: the home screen art shows right away, and the deck tabs no longer sit under the Back button in the installed app.',
-    'Quick edit: tap a card in your deck list to swap or remove it (saved as your own copy), and Add to home screen is now marked as recommended on phones.',
+    'Quick edit: tap a card in your deck list to swap or remove it (saved as your own copy), and Add to home screen is now marked as recommended on phones. The Deck Builder\'s card list now comes in pages and scrolls smoothly on phones.',
   ] },
   { v: 181, date: 'Nov 29, 2026', items: [
     'The new Learn Retro logo on booster boxes and packs.',
