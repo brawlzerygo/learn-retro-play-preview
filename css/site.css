@@ -395,7 +395,7 @@
 #stage.pwa.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 80px)!important}   /* installed app: Back sits lower, so the deck tabs start lower too, with the same gap as in Safari */
 
 /* Add to home screen as the recommended way to play on phones (Zack, 2026-11-29: option B) */
-#stage.m #s-title .a2hs{border:1px solid #e8561c!important;background:linear-gradient(135deg,rgba(232,86,28,.22),rgba(245,158,11,.08))!important;box-shadow:0 5px 0 #7c2a08!important;margin-top:22px!important;overflow:visible}
+#stage.m #s-title .a2hs{border:1px solid #e8561c!important;background:linear-gradient(135deg,rgba(232,86,28,.22),rgba(245,158,11,.08))!important;box-shadow:0 5px 0 #7c2a08!important;margin-top:28px!important;overflow:visible}
 #stage.m #s-title .a2hs .a2tag{position:absolute;top:-10px;left:12px;font:700 8.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:4px;background:#f59e0b;color:#17120f;line-height:1.3}
 #stage:not(.m) .a2hs .a2tag{display:none}
 /* quick edit in the deck list (Zack, 2026-11-29; mockups/quick-edit/) */
@@ -453,8 +453,7 @@
 #stage:not(.m) .qmenu .qlbl{font-size:13px}
 #stage:not(.m) .qmenu .qlist{max-height:400px}
 #stage:not(.m) .qmenu .qit .card{width:46px}#stage:not(.m) .qmenu .qit b{font-size:17px}#stage:not(.m) .qmenu .qit i{font-size:11px}
-#stage.m #s-title .a2hs span.a2tag{position:absolute!important;top:-9px!important;left:12px!important;font:700 8.5px/1.3 'Space Mono',monospace!important;letter-spacing:.1em!important;text-transform:uppercase!important;padding:3px 7px!important;border-radius:4px!important;background:#f59e0b!important;color:#17120f!important;height:auto!important;width:auto!important;margin:0!important;display:block!important;white-space:nowrap}
-#stage.m #s-title .a2hs{padding-top:20px!important;padding-bottom:14px!important}
+#stage.m #s-title .a2hs span.a2tag{position:absolute!important;top:-17px!important;left:12px!important;font:700 8.5px/1.3 'Space Mono',monospace!important;letter-spacing:.1em!important;text-transform:uppercase!important;padding:3px 7px!important;border-radius:4px!important;background:#f59e0b!important;color:#17120f!important;height:auto!important;width:auto!important;margin:0!important;display:block!important;white-space:nowrap}
 #stage .qmenu .qx{display:grid;place-items:center;padding:0}#stage .qmenu .qx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #stage:not(.m) .qmenu .qx svg{width:20px;height:20px}
 #stage.m .qmenu .qit .gb{font:700 12px 'Space Mono',monospace!important;letter-spacing:.06em;padding:0 12px;height:38px}
