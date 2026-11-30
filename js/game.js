@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=373';
-import * as S from './sfx.js?v=373';
-import * as FX from './fx.js?v=373';
-import { Board, layoutOf, matChoice } from './boards.js?v=373';
-import { NOTES, verLabel } from './notes.js?v=373';
-import { BUGFIXES } from './bugfixes.js?v=373';
-import { paintMenuBg } from './menubg.js?v=373';
+import { Table } from './table.js?v=374';
+import * as S from './sfx.js?v=374';
+import * as FX from './fx.js?v=374';
+import { Board, layoutOf, matChoice } from './boards.js?v=374';
+import { NOTES, verLabel } from './notes.js?v=374';
+import { BUGFIXES } from './bugfixes.js?v=374';
+import { paintMenuBg } from './menubg.js?v=374';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=373');
+const W = new Worker('js/worker.js?v=374');
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -746,9 +746,19 @@ function cardZoom(id, mode) {
 }
 // phones: a sheet with a grab bar slides down to close (Zack, 2026-11-29: "the line at the top that allows it to be slid
 // down to close"). A drag starts from the bar, or anywhere while the sheet is scrolled to its top; past 90 px (or a quick flick) it closes.
+/* Every bottom sheet on phones gets the grab bar on top and swipes down to close (Zack, 2026-11-30: "add the line at the top and give
+   them the swipe up and down animation. This logic should apply to other cards/panes like that that we add in the future"). They slide
+   up on open and down on close through the .dlg/.pmenu/.msheet animations in css/mobile.css. Any new sheet calls phoneSheet(el, close). */
+function phoneSheet(el, close) {
+  if (!MOBILE || !el) return; el.classList.add('psheet');
+  if (!el.querySelector(':scope > .grab')) el.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');
+  sheetSwipe(el, close);
+}
 function sheetSwipe(z, close) {
   let y0 = 0, dy = 0, t0 = 0, on = false;
-  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab'); const sc = z.querySelector('.zs') || z; if (!fromBar && (sc.scrollTop > 0 || e.target.closest('button'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
+  // a drag that starts on a button, a text box, or inside a list that is scrolled down does its own thing; the grab bar always drags
+  const scrolled = t => { for (let n = t; n && n !== z.parentNode; n = n.parentNode) if (n.scrollTop > 0) return true; return false; };
+  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab'); const sc = z.querySelector('.zs') || z; if (!fromBar && (sc.scrollTop > 0 || scrolled(e.target) || e.target.closest('button, textarea, input, select'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
   z.addEventListener('touchmove', e => { if (!on) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0 && e.cancelable) e.preventDefault(); z.style.transform = `translateY(${dy}px)`; }, { passive: false });
   const end = () => { if (!on) return; on = false; const fast = dy > 40 && dy / (performance.now() - t0) > 0.6; z.style.transition = 'transform .2s ease';
     // already off screen: skip the pop-out leave animation, which ran from 110% back up to 10px and flashed the card up the screen (Zack, 2026-11-29)
@@ -1723,6 +1733,7 @@ function reportForm(data, general) {
     <p class="err" hidden></p>
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div>`;
   const where = cur === 'duel' && !general ? $('#layer') : stage; where.append(v, dl);
+  phoneSheet(dl, reportClose);
   const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
   if (!PHONE) setTimeout(() => ta.focus(), 60);
   v.onclick = reportClose;
@@ -1758,7 +1769,7 @@ function ideaForm() {
     <p class="sub">Describe the idea and why it would help. We read every one, and popular ideas go on the roadmap.</p>
     <p class="err" hidden></p>
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send idea</span><span class="shine"></span></button></div>`;
-  stage.append(v, dl);
+  stage.append(v, dl); phoneSheet(dl, reportClose);
   const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
   if (!PHONE) setTimeout(() => ta.focus(), 60);
   v.onclick = reportClose;
@@ -2706,7 +2717,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=373 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=374 still shows v1.68).
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
@@ -2716,7 +2727,7 @@ function releaseNotes() {
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rntabs" role="tablist"><button class="on" data-rt="new" role="tab">What's new</button><button data-rt="fix" role="tab">Bug fixes</button></div><div class="rnlist">${newHTML}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(); } };
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
-  document.addEventListener('keydown', key, true); v.onclick = done;
+  document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done);
   p.onclick = e => { if (e.target.closest('[data-y]')) return done(); const t = e.target.closest('[data-rt]'); if (!t || t.classList.contains('on')) return;
     S.play('click'); p.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', b === t)); const l = p.querySelector('.rnlist'); l.innerHTML = t.dataset.rt === 'fix' ? fixHTML : newHTML; l.scrollTop = 0; };
 }
@@ -2728,7 +2739,7 @@ function infoPanel(title, html, btns) {
   p.innerHTML = `<h3 class="disp">${esc(title)}</h3><div class="cfbody">${html}</div><div class="btns">${btns || ''}<button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); } };
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
-  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
+  document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done); p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
 $('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a></p>');
 $('#cfIdea').onclick = () => { S.play('click'); ideaForm(); };

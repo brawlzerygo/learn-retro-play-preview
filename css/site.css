@@ -625,3 +625,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #reportDlg .btns .gb.pri::before{box-shadow:0 4px 0 #7c2a08!important}
 #stage.m #reportDlg.idea .btns .gb.pri::before{box-shadow:0 4px 0 #7a4b06!important}
 #stage #reportDlg .ideacats{margin:6px 0 4px}
+/* the shared phone sheet grab bar (phoneSheet in game.js): a 44 px wide line with a tall touch strip, on every bottom sheet */
+#stage.m .psheet>.grab{display:flex;justify-content:center;align-items:center;height:22px;margin:-10px 0 4px;touch-action:none;cursor:grab;width:auto;background:none}
+#stage.m .psheet>.grab::before{content:"";width:44px;height:5px;border-radius:3px;background:#5a4a3d}
