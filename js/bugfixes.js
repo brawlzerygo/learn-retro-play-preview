@@ -1,0 +1,44 @@
+// Bug fixes, newest first, for the "Bug fixes" tab of the What's new window (Zack, 2026-11-30: "a one liner on the bug specifically,
+// so which cards were impacted and what the problem was, with a simple fix line"). Unlike NOTES (short general lines), each entry here
+// names the cards. v matches the version in notes.js (182 shows as 1.82). Each item: cards (names as printed), bug (what went wrong, from
+// the player's side), fix (what it does now). Plain words, no em dashes, no player names. The bug-fixes session adds the lines for every
+// fix bundle; duel-simulator owns the tab itself.
+export const BUGFIXES = [
+  { v: 182, date: 'Nov 30, 2026', items: [
+    { cards: ['Insect Queen'], bug: 'Its Insect Monster Token showed as a black card.', fix: 'Tokens without their own picture now show as a token card with their name and stats.' },
+    { cards: ['Bottomless Trap Hole', 'Gladiator Beast Gyzarus'], bug: 'The computer let Gyzarus destroy its Set Bottomless Trap Hole instead of using it on Gyzarus.', fix: 'The computer now uses a Set card that is about to be destroyed, when it can.' },
+    { cards: ['Dupe Frog', 'Ryko, Lightsworn Hunter'], bug: 'Dupe Frog still added a Frog when Ryko destroyed it.', fix: 'It now misses the timing, since Ryko sends cards from the Deck after destroying it.' },
+    { cards: ['Trap Dustshoot'], bug: 'Only the monsters in your opponent\'s hand were shown, so a hand with no monsters showed nothing.', fix: 'You now see their whole hand first, then pick a monster.' },
+    { cards: ['Stardust Dragon', 'Starlight Road'], bug: 'A Stardust Dragon summoned by Starlight Road could come back from the Graveyard with its own effect.', fix: 'It can\'t, as the Starlight Road ruling says. A Stardust that was Synchro Summoned still can.' },
+    { cards: ['Future Fusion', 'Chimeratech Overdragon'], bug: 'Future Fusion only sent one extra Machine for Chimeratech Overdragon.', fix: 'You now choose how many Machines to send.' },
+    { cards: ['Manju of the Ten Thousand Hands'], bug: 'You couldn\'t see which card the computer added from its Deck.', fix: 'Cards the computer adds from its Deck or Graveyard now show on screen.' },
+    { cards: ['Blade Knight', 'Magician of Faith'], bug: 'A Flip effect stopped by Blade Knight did nothing and didn\'t say why.', fix: 'The log now says the effect was negated, and by which card.' },
+    { cards: ['Thousand-Eyes Restrict'], bug: 'It had 0 ATK after equipping a face-down monster, with no reason given.', fix: 'The log now explains that a face-down monster gives 0 ATK and DEF, as the card\'s ruling says.' },
+  ] },
+  { v: 182, date: 'Nov 29, 2026', items: [
+    { cards: ['Trap Dustshoot'], bug: 'It couldn\'t be activated in your opponent\'s Draw Phase.', fix: 'You get a chance to activate cards in the Draw Phase.' },
+  ] },
+  { v: 180, date: 'Nov 29, 2026', items: [
+    { cards: ['Honest'], bug: 'With an Attack and a Defense Position monster on the computer\'s side, the attack seemed to go straight to battle with no chance to use Damage Step cards.', fix: 'You pick which monster to attack, and Damage Step cards are offered.' },
+  ] },
+  { v: 179, date: 'Nov 29, 2026', items: [
+    { cards: ['Trap Dustshoot'], bug: 'It couldn\'t be activated in your opponent\'s Standby Phase.', fix: 'You get a chance to activate cards in the Standby Phase.' },
+  ] },
+  { v: 175, date: 'Nov 28, 2026', items: [
+    { cards: ['Elemental HERO Prisma', 'Gladiator Beast Bestiari'], bug: 'After Prisma took Bestiari\'s name, it couldn\'t be used for a Gladiator Beast contact fusion.', fix: 'A card\'s changed name now counts for fusion materials.' },
+    { cards: ['Magician of Faith', 'Man-Eater Bug'], bug: 'The computer put low-ATK Flip monsters face-up every time.', fix: 'It now Sets them face-down, like players do.' },
+  ] },
+  { v: 172, date: 'Nov 27, 2026', items: [
+    { cards: ['Gottoms\' Emergency Call'], bug: 'It didn\'t work with XX-Saber monsters.', fix: 'Every "X-Saber" card counts, XX-Sabers included.' },
+  ] },
+  { v: 171, date: 'Nov 27, 2026', items: [
+    { cards: ['Icarus Attack'], bug: 'It couldn\'t Tribute a face-down Winged Beast.', fix: 'Any Winged Beast you control can be Tributed.' },
+  ] },
+  { v: 170, date: 'Nov 27, 2026', items: [
+    { cards: ['A Legendary Ocean'], bug: 'Level 5 WATER monsters still needed a Tribute to Normal Summon.', fix: 'Their Levels go down by 1 in the hand, so they need none.' },
+  ] },
+  { v: 169, date: 'Nov 27, 2026', items: [
+    { cards: ['Monster Reborn', 'Call of the Haunted'], bug: 'You couldn\'t choose the position of a monster you Special Summoned.', fix: 'You choose Attack or Defense when the card lets you.' },
+    { cards: ['Geartown'], bug: 'Setting another Field Spell over it didn\'t trigger its "destroyed" effect.', fix: 'A replaced Field Spell counts as destroyed.' },
+  ] },
+];
