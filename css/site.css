@@ -984,3 +984,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .cfdlg .annlist li{font-size:23px}
 #stage.m .cfdlg .annlist li{font-size:15px}
 #stage .cfdlg .annfoot{color:#a89c8d!important}
+/* results tiles: a two-line label stays inside its tile (Zack, 2026-12-01: "top right is off the tile") */
+#stage #resTiles .tile{height:auto!important;min-height:130px;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
+#stage #resTiles .tile .l{line-height:1.3;overflow-wrap:anywhere}
+#stage.m #resTiles .tile{min-height:0}
