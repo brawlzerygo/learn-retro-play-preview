@@ -2586,7 +2586,7 @@ function* turn(g) {
   g.goldSarc = g.goldSarc.filter(x => !x.done);
   emit(g, { type: 'phase', ph: 'standby', tp }); yield* processTriggers(g);
   // Both players may activate cards in the Standby Phase (Trap Dustshoot, MST, Call of the Haunted in the opponent's Standby Phase;
-  // a player 2026-11-29, Zack: "yes add it"). openWindow only asks a player who has something to activate, so most turns show
+  // a player's report, 2026-11-29, Zack: "yes add it"). openWindow only asks a player who has something to activate, so most turns show
   // no prompt. Asked in the play game (cfg.standbyWin, set with askPos in play/js/worker.js); scripted tests keep the old flow (guard PH1).
   if (g.cfg.standbyWin) yield* openWindow(g, 1 - tp, { text: 'Standby Phase. Activate a card or effect?' });
   g.bpCount = 0; g.phase = 'main1'; g.mainStart = true; yield* mainPhase(g);

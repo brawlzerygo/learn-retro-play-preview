@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=393';
-import * as S from './sfx.js?v=393';
-import * as FX from './fx.js?v=393';
-import { Board, layoutOf, matChoice } from './boards.js?v=393';
-import { NOTES, verLabel } from './notes.js?v=393';
-import { BUGFIXES } from './bugfixes.js?v=393';
-import { paintMenuBg } from './menubg.js?v=393';
+import { Table } from './table.js?v=394';
+import * as S from './sfx.js?v=394';
+import * as FX from './fx.js?v=394';
+import { Board, layoutOf, matChoice } from './boards.js?v=394';
+import { NOTES, verLabel } from './notes.js?v=394';
+import { BUGFIXES } from './bugfixes.js?v=394';
+import { paintMenuBg } from './menubg.js?v=394';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -237,7 +237,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 // YGOPro is the rules engine (game-engine, 2026-11-30: ready to become the default); ?engine=old keeps the old engine for one release, and a
 // saved duel from before the switch (its setup has no engine: 'ygo') replays on the old one
 const OLD_ENGINE = /[?&]engine=old\b/.test(location.search);
-const newWorker = old => new Worker('js/worker.js?v=393' + (old ? '&engine=old' : ''));
+const newWorker = old => new Worker('js/worker.js?v=394' + (old ? '&engine=old' : ''));
 let W = newWorker(OLD_ENGINE);
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2810,7 +2810,7 @@ function infoPanel(title, html, btns) {
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
   document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done); p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
-$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a></p>');
+$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Card rules run on YGOPro: the rules core by edo9300 and the card scripts by Project Ignis (EDOPro), both AGPL-3.0, in the browser through ocgcore-wasm by n1xx1 (MIT). Learn Retro Play is open source under the same AGPL-3.0 license; the full source code is on GitHub.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Button icons from Lucide, ISC license.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://github.com/brawlzerygo/learn-retro-play-code" target="_blank" rel="noopener">Source code</a></p>');
 $('#cfIdea').onclick = () => { S.play('click'); ideaForm(); };
 $('#cfReport').onclick = () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true);
 
