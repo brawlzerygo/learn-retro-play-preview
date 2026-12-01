@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=479';
-import * as S from './sfx.js?v=479';
-import * as FX from './fx.js?v=479';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=479';
-import { NOTES, verLabel } from './notes.js?v=479';
-import { BUGFIXES } from './bugfixes.js?v=479';
-import { paintMenuBg } from './menubg.js?v=479';
+import { Table } from './table.js?v=480';
+import * as S from './sfx.js?v=480';
+import * as FX from './fx.js?v=480';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=480';
+import { NOTES, verLabel } from './notes.js?v=480';
+import { BUGFIXES } from './bugfixes.js?v=480';
+import { paintMenuBg } from './menubg.js?v=480';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=479' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=480' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2417,7 +2417,9 @@ function rewindPick() { if (!D) return; S.play('click'); rewindWait = pts => {
   p.innerHTML = `<h3 class="disp">Rewind</h3><p class="mute">Go back to just before one of your plays and try something else. Rewound duels are practice and don't count in your stats.</p><div class="opts rewl">${rows || '<p class="mute">No plays of yours to go back to.</p>'}</div><div class="btns"><button class="gb" data-x>Cancel<span class="shine"></span></button></div>`;
   (cur === 'duel' ? $('#layer') : stage).append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
   const close = () => { v.remove(); p.remove(); }; v.onclick = close;
-  p.onclick = e => { if (e.target.closest('[data-x]')) { S.play('click'); return close(); } const r = e.target.closest('[data-r]'); if (!r) return; close(); doRewind(+r.dataset.r, pts.find(x => x.i === +r.dataset.r)); };
+  p.onclick = e => { if (e.target.closest('[data-x]')) { S.play('click'); return close(); } const r = e.target.closest('[data-r]'); if (!r) return; const pt = pts.find(x => x.i === +r.dataset.r); close();
+    // asks first (Zack, 2026-12-01: "add an 'are you sure?' prompt"): the plays after this point are dropped
+    ask(`Rewind to turn ${pt ? pt.turn : ''}, before "${pt ? pt.what : 'this play'}"? Everything after it is dropped, and the rest is practice that won't count.`, 'Rewind').then(y => { if (y) doRewind(+r.dataset.r, pt); else S.play('click'); }); };
 }; W.postMessage({ type: 'rewindList' }); }
 function doRewind(i, pt) {
   for (const id of ['postBar', 'logp']) { const el = $('#' + id); if (el) el.remove(); }
