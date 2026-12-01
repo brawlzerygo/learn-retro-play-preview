@@ -915,3 +915,21 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .rewdlg .rewl .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
 #stage.m .logdlg .lines,#stage.m .rewdlg .rewl{max-height:55vh}
 #stage.m .rewdlg .rewl .gb{height:auto;min-height:48px;padding:8px 12px}
+/* web: the card pop-up with the phone's design (Zack, 2026-12-01): solid orange border, the card's name, an arrow resting on the card,
+   opening at its final spot; the buttons stay in one row (his pick for web) */
+#stage:not(.m) .amenu.mpop{position:absolute;z-index:60;width:auto!important;min-width:0;display:flex;flex-direction:column;gap:9px;padding:11px 12px 12px;background:#17120f!important;border:2px solid #ff5b1f!important;border-radius:12px!important;box-shadow:0 0 26px rgba(255,91,31,.45),0 18px 40px rgba(0,0,0,.65)!important;animation:mpopFadeW .16s ease-out}
+#stage:not(.m) .amenu.mpop::before,#stage:not(.m) .amenu.mpop::after{display:none!important;content:none!important}
+#stage:not(.m) .amenu.mpop .mpcap{font:700 14px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff7a45;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+#stage:not(.m) .amenu.mpop.mweb .gb{width:auto!important;white-space:nowrap}
+#stage:not(.m) .amenu.mpop.mweb{flex-direction:column}
+#stage:not(.m) .amenu.mpop.mweb > .gb{display:inline-flex}
+#stage:not(.m) .amenu.mpop .mparr{position:absolute;left:var(--px,50%);bottom:-11px;width:18px;height:18px;background:#17120f;border-right:2px solid #ff5b1f;border-bottom:2px solid #ff5b1f;transform:translateX(-50%) rotate(45deg);pointer-events:none}
+#stage:not(.m) .amenu.mpop.below .mparr{bottom:auto;top:-11px;transform:translateX(-50%) rotate(225deg)}
+@keyframes mpopFadeW{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage:not(.m) .amenu.mpop{animation:none}}
+#stage:not(.m) .amenu.mpop.mweb{flex-direction:row;flex-wrap:wrap;max-width:900px}
+#stage:not(.m) .amenu.mpop.mweb .mpcap{flex:1 0 100%}
+#stage:not(.m) .amenu.mpop.mweb{flex-direction:column;flex-wrap:nowrap;max-width:none}
+#stage:not(.m) .amenu.mpop .mpcap{max-width:none;flex:none}
+#stage:not(.m) .amenu.mpop .mprow{display:flex;gap:8px}
+#stage:not(.m) .amenu.mpop .mprow .gb{flex:none}

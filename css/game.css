@@ -1640,3 +1640,5 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 /* the rest of a revealed hand beside the choices (Trap Dustshoot), greyed out and not pickable (players' reports R-1061, R-1056) */
 .dlg .picks .pk.off{opacity:.42;filter:grayscale(.7);pointer-events:none}
 .dlg.declare .opts .dhead{margin:10px 2px 4px;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a8998a}
+/* a clicked hand card stays raised under its menu (the bigger-hand rule above had cancelled .up on the web, 2026-12-01) */
+#stage:not(.m):not(.touch) .hc.up,#stage:not(.m) .hc.up{bottom:6px}

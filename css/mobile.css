@@ -985,3 +985,6 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .amenu.mpop .gb .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stage.m .amenu.mpop .mparr{bottom:-7.5px;width:13px;height:13px}
 #stage.m .amenu.mpop.below .mparr{top:-7.5px}
+#stage.m .amenu.mpop{animation:mpopFade .16s ease-out!important}
+@keyframes mpopFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage.m .amenu.mpop{animation:none!important}}
