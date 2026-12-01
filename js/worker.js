@@ -323,7 +323,7 @@ function handle(m) {
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (/[?&]yv=1\b/.test(self.location.search) ? 1 : 2);   // new duels play rules revision 2 since 1.85 (Zack, 2026-12-01); saved duels keep their own; ?yv=1 tries the old one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([12])\b/.exec(self.location.search) || [])[1]) || 3);   // new duels play rules revision 3 (2: since 1.85; 3: Edison ignition priority, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;

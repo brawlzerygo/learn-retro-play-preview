@@ -5,6 +5,8 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Red-Eyes Darkness Metal Dragon', 'Brionac, Dragon of the Ice Barrier'], bug: 'In Edison, the opponent could respond to your summon with a card like Bottomless Trap Hole before you could use your monster\'s effect.', fix: 'You now get the first chance to use its effect, as the 2010 rules allow.' },
+    { cards: ['Edison rules'], bug: 'A few Edison rules played the modern way: two 0 ATK monsters battling, paying Life Points down to 0, changing the position of a monster you took control of, the order of early triggers like Sangan Tributed for Caius, and chains in the Damage Step.', fix: 'They now follow the 2010 Edison rules.' },
     { cards: ['Trap monsters'], bug: 'A Trap Card summoned as a monster showed no ATK/DEF on the field.', fix: 'Its ATK/DEF now shows like any monster.' },
     { cards: ['Rewind'], bug: 'After a rewind, the review added the damage from the line you abandoned.', fix: 'A rewind now drops everything after the point you went back to.' },
     { cards: ['Results screen'], bug: 'The Duel log and Rewind buttons on the results screen did nothing.', fix: 'Both open as they should.' },

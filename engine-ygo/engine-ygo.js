@@ -126,17 +126,32 @@ E.newDuel = function (cfg) {
   load(BASE); ACTIVE = null;   // each duel lives alone in the core's memory, so copies stay small
   /* yv: the stand-in's rules revision a duel was played under, saved with it (like standbyWin), so a saved duel replays with the same
    questions in the same order. 1 = 1.84 as released. 2 (2026-12-01): the Damage Step window for the attacker too (Honest), trigger
-   windows always offered (a second waiting trigger), and the extra Normal Summon used first (Swap Frog, Brain Research Lab). */
+   windows always offered (a second waiting trigger), and the extra Normal Summon used first (Swap Frog, Brain Research Lab).
+   3 (2026-12-01): Edison ignition priority after your own summon (see the mode below). */
   const g = { cfg, yv: cfg.yv || E.defaultYv || 1, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
     turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null };
   const board = cfg.board || null;
   const s = (cfg.seed >>> 0) || 1;
   // a preset board starts in Main Phase 1 with exactly the hand it lists: no first draw, battles allowed from turn 1 (like our engine's turn: 3)
   let mode = (FMT === 'goat' ? MOD.OcgDuelMode.MODE_GOAT : MOD.OcgDuelMode.MODE_MR2) | (board ? MOD.OcgDuelMode.ATTACK_FIRST_TURN : 0n);
+  /* revision 3 (2026-12-01, a player's report: Red-Eyes Darkness Metal Dragon's effect before the opponent's Bottomless Trap Hole):
+   Edison ignition priority, per the Edison rules compendium (edisonformat.net, Ignition Priority): right after a monster is
+   successfully summoned, the turn player can activate any ignition effect as Chain Link 1, on the field or in the Graveyard
+   (Plaguespreader Zombie after Vorse Raider), but not when the summon started a chain or something triggered off it, and not after a
+   chain resolves (that's Goat's rule). The core's TCG flag offers it after every empty-chain moment; SELECT_CHAIN below keeps only
+   the moment right after a summon (g.ipOk). Goat keeps its own rule (MODE_GOAT: after a summon or a chain, a face-up monster's) */
+  if (FMT !== 'goat' && g.yv >= 3) mode |= 0x400000000n;   // DUEL_TCG_FAST_EFFECT_IGNITION (not named in the WASM binding)
+  /* revision 3 also takes the Edison rules compendium's other core rules (edisonformat.net/rules/compendium, 2026-12-01):
+   Zero-ATK monsters (0 ATK battling 0 ATK destroys both), Changing Control (you can change the position of a monster you didn't
+   summon this turn), Damage Substeps (one chain only from damage calculation on), SEGOC and Early Trigger (what happened first
+   triggers first: Sangan Tributed for Caius goes on the chain before Caius). Paying Life Points is set up after the duel starts */
+  if (FMT !== 'goat' && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
   if (board) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
   const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: 8000 };
   g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
+  // Edison, Paying Life Points: you can't pay a cost that would leave you at 0 (with 800 LP, no Brain Control); revision 3
+  if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'lpcost.lua', 'local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_LPCOST_CHANGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,1) e:SetValue(function(e,re,rp,val) if val>=Duel.GetLP(rp) then return Duel.GetLP(rp)+1 end return val end) Duel.RegisterEffect(e,0)');
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
   const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return FMT === 'goat' && Y().goatVer[n] ? Y().goatVer[n] : n; };
@@ -255,7 +270,7 @@ function apply(g, m) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
     case 'NEW_TURN': g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
-    case 'NEW_PHASE': { const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
+    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
       for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
@@ -289,10 +304,12 @@ function apply(g, m) {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
       const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : 'special'; if (how === 'normal') g.ns[p]++;
       log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
-      if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c; break; }
+      if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c;
+      g.ipOk = p === g.tp && !g.chain.length;   // Edison ignition priority: your own summon that didn't happen inside a chain
+      break; }
     case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set'; log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }
     case 'POS_CHANGE': { const c = findAt(g, m); if (!c) break; const was = c.pos; c.pos = posOf(m.position, zoneName(m)); if (was === 'set' && c.pos !== 'set') { log(g, `${E.name(c)} was flipped face-up.`); ev(g, { type: 'flip', c, p: c.ctrl }); } else { if (c.pos === 'set') log(g, `${E.name(c)} was turned face-down.`); else log(g, `${PN(g, c.ctrl)} changed ${E.name(c)} to ${c.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); ev(g, { type: 'pos', c }); } break; }
-    case 'CHAINING': { const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
+    case 'CHAINING': { g.ipOk = false; const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
       if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
       const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; g.chain.push(L);
       log(g, `${PN(g, p)} activated ${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
@@ -374,6 +391,9 @@ function surface(g, m) {
     case 'SELECT_CHAIN': {
       const none = { type: RT.SELECT_CHAIN, index: null };
       if (!m.selects.length) return none;
+      // Edison ignition priority only right after your own summon: the core's other empty-chain windows for the turn player are passed
+      if (FMT !== 'goat' && g.yv >= 3 && !m.forced && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
+      if (FMT !== 'goat' && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
       if (g.yv >= 2) { // a pure translation (Zack, 2026-12-01: YGOPro is the source of truth, the layer only serves what it offers)
         if (m.forced && m.selects.length === 1) return { type: RT.SELECT_CHAIN, index: 0 };   // the only legal answer
         // copies of the same effect that must activate (two Sangans Tributed together): every order is the same, so there's nothing to ask
@@ -386,7 +406,7 @@ function surface(g, m) {
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
         const text = m.forced ? 'Your effects must activate: which first?' : m.spe_count > 0 && !why ? 'Use a triggered effect?' : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' ? 'Battle Phase. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' ? 'Battle Phase. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor }); // must activate: a choice of which first, not a response
@@ -405,10 +425,10 @@ function surface(g, m) {
       if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
       const L = g.chain[g.chain.length - 1];
       const text = why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-        : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
+        : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
-    case 'SELECT_EFFECTYN': { const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+    case 'SELECT_EFFECTYN': { g.ipOk = false; /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       return ask(g, p, 'yesno', s || 'Yes or no?', [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
