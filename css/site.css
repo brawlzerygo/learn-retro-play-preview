@@ -953,3 +953,17 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .blists .lsrow .lfmt .gb{flex:none!important;padding:0 14px}
 #stage.m .blists .lsrow .lfmt .gb{height:44px;font-size:13px;padding:0 11px}
 #stage.m .blists .lsrow .lsearch input{height:44px}
+/* Deck lists: one color per tier, best first (Zack, 2026-12-01: "pills for all diff tiers needs to be different colors") */
+#stage .ldeck .tg.tt0{background:#e8561c!important;border-color:#e8561c!important;color:#fff!important}
+#stage .ldeck .tg.tt1{background:#f59e0b!important;border-color:#f59e0b!important;color:#1b1206!important}
+#stage .ldeck .tg.tt2{background:#6aa8e8!important;border-color:#6aa8e8!important;color:#0b1622!important}
+#stage .ldeck .tg.tt3{background:#5fbf7a!important;border-color:#5fbf7a!important;color:#0b1a10!important}
+#stage .ldeck .tg.tt4{background:#b08cf0!important;border-color:#b08cf0!important;color:#160d24!important}
+#stage .ldeck .tg.tt5{background:#f3ead9!important;border-color:#f3ead9!important;color:#17120f!important}
+/* the search lines up with Goat / Edison: same height, same top, smaller hint text */
+#stage .blists .lsrow{align-items:stretch}
+#stage .blists .lsrow .lfmt .gb{height:44px!important;min-height:44px!important;margin:0!important;transform:none!important}
+#stage .blists .lsrow .lsearch input{height:44px!important;box-sizing:border-box}
+#stage .blists .lsrow .lsearch input::placeholder{font-size:13px}
+#stage:not(.m) .blists .lsrow .lfmt .gb,#stage:not(.m) .blists .lsrow .lsearch input{height:52px!important}
+#stage:not(.m) .blists .lsrow .lsearch input::placeholder{font-size:16px}

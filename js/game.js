@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=469';
-import * as S from './sfx.js?v=469';
-import * as FX from './fx.js?v=469';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=469';
-import { NOTES, verLabel } from './notes.js?v=469';
-import { BUGFIXES } from './bugfixes.js?v=469';
-import { paintMenuBg } from './menubg.js?v=469';
+import { Table } from './table.js?v=470';
+import * as S from './sfx.js?v=470';
+import * as FX from './fx.js?v=470';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=470';
+import { NOTES, verLabel } from './notes.js?v=470';
+import { BUGFIXES } from './bugfixes.js?v=470';
+import { paintMenuBg } from './menubg.js?v=470';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=469' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=470' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -676,13 +676,14 @@ function renderLists() {
   const f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'); B.ltier = B.ltier || 'all';   // its own format choice, so the deck you are building is left alone
   // the same search as the deck screen (Zack, 2026-12-01: "the deck search should also be in the decks tab"): name first, else a card it runs
   const q = (B.lq || '').trim().toLowerCase(), hits = new Map();
-  const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true; for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d, r.n); return true; } } return false; };
-  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d));
+  const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only here (Zack, 2026-12-01: "the search should just be decks, not cards")
+  // best tier first (Zack, 2026-12-01: "why is tier c before tier b?"), the list's own order within a tier
+  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || a[1] - b[1]).map(x => x[0]);
   const xl = f === 'goat' ? 'Fusion' : 'Extra';
-  el.innerHTML = `<div class="lhead"><div class="lsrow"><div class="dksearch lsearch"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search decks or cards" autocomplete="off" enterkeyhint="search" value="${esc(B.lq || '')}"><button id="lQx" aria-label="Clear search" ${B.lq ? '' : 'hidden'}><svg><use href="#i-x"/></svg></button></div><div class="seg lfmt">${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div></div><div class="seg ltiers">${['all', ...tiers].map(t => `<button class="gb sm ${B.ltier === t ? 'pri' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('')}</div></div>
+  el.innerHTML = `<div class="lhead"><div class="lsrow"><div class="dksearch lsearch"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search decks" autocomplete="off" enterkeyhint="search" value="${esc(B.lq || '')}"><button id="lQx" aria-label="Clear search" ${B.lq ? '' : 'hidden'}><svg><use href="#i-x"/></svg></button></div><div class="seg lfmt">${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div></div><div class="seg ltiers">${['all', ...tiers].map(t => `<button class="gb sm ${B.ltier === t ? 'pri' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('')}</div></div>
     <div class="lgrid">${decks.length ? '' : `<p class="mute" style="font-size:20px;padding:20px">No deck matches “${esc((B.lq || '').trim())}”${B.ltier !== 'all' ? ' in this tier' : ''}.</p>`}${decks.map((d, i) => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready;
       return `<div class="ldeck ${ok ? '' : 'off'}" data-i="${FM[f].decks.indexOf(d)}"><div class="lfan">${kc.map((id, j) => `<div class="card" style="background-image:url(${artUrl(id)})" data-j="${j}"></div>`).join('')}</div>
-        <div class="lmeta"><div class="lname">${esc(d.name)}</div>${hits.has(d) ? `<div class="dkhit">Runs ${esc(hits.get(d))}</div>` : ''}<div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div></div><span class="tg ${d.tier === tiers[0] ? 'hot' : ''}">${esc(TIERNAME[d.tier] || d.tier)}</span></div>`; }).join('')}</div>`;
+        <div class="lmeta"><div class="lname">${esc(d.name)}</div>${hits.has(d) ? `<div class="dkhit">Runs ${esc(hits.get(d))}</div>` : ''}<div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div></div><span class="tg tt${Math.max(0, tiers.indexOf(d.tier))} ${d.tier === tiers[0] ? 'hot' : ''}">${esc(TIERNAME[d.tier] || d.tier)}</span></div>`; }).join('')}</div>`;
   // typing redraws the list and puts the cursor back where it was
   // the search sits in the Goat / Edison row (Zack, 2026-12-01: "to the left of the goat and edison tabs"); typing keeps the cursor
   { const li = $('#lQ'); li.oninput = () => { B.lq = li.value; const pos = li.selectionStart; renderLists(); const n = $('#lQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
