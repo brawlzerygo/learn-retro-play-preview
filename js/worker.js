@@ -91,6 +91,7 @@ const hooks = {
     else if (t === 'damage') buf.push({ ...base, p: ev.p, n: ev.n, battle: !!ev.battle, lp: g.p[ev.p].lp });
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
+    else if (t === 'target') buf.push({ ...base, us: ev.cs.map(c => c.u), p: ev.p, link: ev.link });   // targets picked after the activation (Brain Control)
   },
   note(gg, n) {
     const L = n.L;
@@ -112,7 +113,17 @@ function promptFor0() {
       return r; }),
     // a declared name (Mind Crush, Prohibition): every name in the pool, the client shows a search box; a private reveal (Celfon): the cards' art
     declare: !!pr.declare, suggested: pr.suggested || 0,
-    reveal: pr.reveal ? pr.reveal.map(u => byU.get(u)).filter(Boolean).map(cid) : null };
+    reveal: pr.reveal ? pr.reveal.map(u => byU.get(u)).filter(Boolean).map(cid) : null,
+    // the rest of a hand the effect revealed (Trap Dustshoot shows the whole hand but you pick a monster; players' reports R-1061, R-1056,
+    // 2026-12-01): shown beside the choices, greyed out
+    shown: revealedRest(pr) };
+}
+function revealedRest(pr) {
+  if (pr.type !== 'pick' || !g.revealed || !g.revealed.size) return null;
+  const inOpts = new Set(pr.opts.map(o => o.u)), oh = g.p[1].hand;
+  if (!pr.opts.length || !pr.opts.every(o => oh.some(c => c.u === o.u) && [...g.revealed].some(c => c.u === o.u))) return null;
+  const rest = oh.filter(c => !inOpts.has(c.u) && [...g.revealed].some(r => r.u === c.u));
+  return rest.length ? rest.map(cid) : null;
 }
 // tokens the game has no record of (anything but Sheep, Gorz's and Fluff): send each token's facts once, so the game can draw a plain
 // token card and show its stats (a player's report, 2026-11-30: Insect Queen's token showed as a black card)
@@ -168,6 +179,10 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (k === 'end') return 'ending your turn'; if (k === 'endbp') return 'ending the Battle Phase'; if (k === 'bp') return 'going to the Battle Phase';
   if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
+  if (o.kind === 'act' && nm && /these effects/i.test(o.label)) return `activating ${nm}`;
+  // a card effect's own wording from YGOPro ("Place 1 Spell Counter on a card you control"): say whose effect it is
+  if (o.kind === 'act' && nm && !/^(Activate|Normal Summon|Set|Special Summon|Flip Summon|Tribute|Change to|Synchro)/.test(o.label) && !o.label.includes(nm))
+    return /these effects|^Use|^Activate/i.test(o.label) ? `activating ${nm}` : `using ${nm}'s effect (${o.label.replace(/\.$/, '').replace(/^./, x => x.toLowerCase())})`;
   return nm && !o.label.includes(nm) ? `${o.label.replace(/: .*$/, '')} ${nm}`.replace(/^Activate /, 'activating ').replace(/^Normal Summon /, 'Normal Summoning ').replace(/^Set face-down /, 'Setting ').replace(/^Set /, 'Setting ') : o.label;
 }
 function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
@@ -208,7 +223,7 @@ function whyBetter(h0, kBest, kOther) {
   if (hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && h0.prompt && h0.prompt.type === 'idle') {
     const had = new Set(h0.prompt.opts.map(o => o.kind + ':' + o.u));
     const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u));
-    if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ')} next`);
+    if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ').replace(/^using /, 'use ').replace(/^Setting /, 'Set ')} next`);
   }
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
   if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)); const fresh = nb.find(c => !no.has(c.u));
@@ -223,7 +238,15 @@ function reviewOne(d) {
   const scores = AI.scoreMoves(h, 0, 'tournament'); if (scores.length < 2) return;
   scores.sort((a, b) => b.v - a.v); const best = scores[0], mine = scores.find(s => keyEq(s.k, d.keys)); if (!mine) return;
   const r = { turn: d.turn, phase: d.phase, type: d.type, did: optWords(h, d.keys) };
-  if (!keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
+  /* only clear, real mistakes (2026-12-01, a player: the review's comments were mostly bad advice):
+   - a line the computer couldn't play out scores -1000000; that's its own failure, not your mistake
+   - activating a card against Setting that same card is timing, not a mistake (it told players to Set Card Destruction)
+   - the gap must hold when the two plays are scored again: one scoring can swing by a card's worth on a lucky draw */
+  const uOf = k => { const o = h.prompt.opts.find(x => x.key === k[0]); return o && o.u != null ? o.u : null; };
+  const sameCard = uOf(best.k) != null && uOf(best.k) === uOf(d.keys) && [best.k[0], d.keys[0]].some(k => /^setst:/.test(k)); // Spells and Traps only: Set or Summon a monster is a real choice (Jinzo)
+  let clear = !keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6 && mine.v > -1e5 && !sameCard;
+  if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
+  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
   else if (keyEq(best.k, d.keys) && !['pass', 'end', 'endbp', 'bp'].includes(d.keys[0]) && scores[1] && best.v - scores[1].v >= MISTAKE && best.v < 1e6) { r.good = true; r.gain = Math.round(best.v - scores[1].v); r.why = whyBetter(h, best.k, scores[1].k); }
   reviewed.push(r);
 }
@@ -241,7 +264,8 @@ function logTurn(ev) { // per-turn tallies for the summary's turning points
 }
 function summary() {
   const turns = [...turnLog.values()]; const winner = g.winner;
-  const mistakes = reviewed.filter(r => r.mistake).sort((a, b) => b.loss - a.loss).slice(0, 5).sort((a, b) => a.turn - b.turn);
+  const seenBetter = new Set(); // the same better play missed several times in one turn is one mistake, not three
+  const mistakes = reviewed.filter(r => r.mistake && !seenBetter.has(r.turn + '|' + r.better) && seenBetter.add(r.turn + '|' + r.better)).sort((a, b) => b.loss - a.loss).slice(0, 5).sort((a, b) => a.turn - b.turn);
   const good = reviewed.filter(r => r.good).sort((a, b) => b.gain - a.gain).slice(0, 3).sort((a, b) => a.turn - b.turn);
   // the turning point: the biggest swing toward the winner in the computer's view of the position
   let turning = null; for (let i = 1; i < curve.length; i++) { const d = curve[i].v - curve[i - 1].v; const toward = winner === 1 ? -d : d; if (!turning || toward > turning.d) turning = { turn: curve[i].turn, d: toward }; }
@@ -274,7 +298,7 @@ function handle(m) {
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (/[?&]yv=2\b/.test(self.location.search) ? 2 : 1);   // revision 2 waits for its own check in the simulator (?yv=2 tries it)
+      const yv = m.replay ? (m.replay.yv || 1) : (/[?&]yv=1\b/.test(self.location.search) ? 1 : 2);   // new duels play rules revision 2 since 1.85 (Zack, 2026-12-01); saved duels keep their own; ?yv=1 tries the old one
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;

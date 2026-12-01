@@ -4,7 +4,24 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 185, date: 'Dec 1, 2026', items: [
+    { cards: ['Chains'], bug: 'You couldn\'t chain a second card of your own, like a second Trap to Heavy Storm or a second Super Rejuvenation.', fix: 'You now get every chance to respond the rules give you, even right after your own play.' },
+    { cards: ['Response buttons'], bug: 'Every Set card you could activate just said Activate.', fix: 'Each button now names its card.' },
+    { cards: ['Injection Fairy Lily'], bug: 'Its effect was never offered when it attacked.', fix: 'It is offered in the Damage Step, as its text says.' },
+    { cards: ['Tribe-Infecting Virus', 'Black Luster Soldier - Envoy of the Beginning'], bug: 'In Goat, the CPU could respond to your summon before you could use your monster\'s effect.', fix: 'You get the first chance after your own summon, as Goat rules allow.' },
+    { cards: ['Arcane Apprentice'], bug: 'Used as Synchro Material next to another monster whose effect also triggered, its search was skipped.', fix: 'Both effects are offered, and you can add Assault Mode Activate.' },
+    { cards: ['Gladiator Beast'], bug: 'With two Gladiator Beasts that battled, only one could tag out.', fix: 'Each one gets its tag-out.' },
+    { cards: ['Crystal Seer'], bug: 'The card it added to your hand was shown to your opponent.', fix: 'The cards stay hidden, as its ruling says.' },
+    { cards: ['Mausoleum of the Emperor', 'Evil HERO Malicious Edge'], bug: 'Summoning Malicious Edge cost 2000 LP even when it needed only 1 Tribute.', fix: 'It costs 1000 LP while your opponent controls a monster.' },
+    { cards: ['Brain Control'], bug: 'When the CPU used a card on one of your monsters, you couldn\'t see which one before responding.', fix: 'The target is ringed on the board and named in the question.' },
+    { cards: ['Trap Dustshoot'], bug: 'It showed only the monsters in your opponent\'s hand.', fix: 'The whole hand shows, and the cards you can\'t pick are greyed out.' },
+    { cards: ['Prohibition', 'Mind Crush'], bug: 'Some card names, Monster Reborn among them, were missing from the list.', fix: 'The list is complete, and cards seen in the duel come first.' },
+    { cards: ['Coin tosses'], bug: 'Calling a coin showed Option 1 and Option 2.', fix: 'It now says Heads and Tails.' },
+    { cards: ['Deck Builder'], bug: 'Save and Delete were off screen on some laptops.', fix: 'They now fit on screen.' },
+    { cards: ['Duel review'], bug: 'The review called some good plays mistakes and gave unclear advice.', fix: 'It checks each mistake again and explains effects in plain words.' },
+  ] },
   { v: 184, date: 'Dec 1, 2026', items: [
+    { cards: ['Crashes'], bug: 'On phones the game could close in the middle of a duel, and it felt slower than before.', fix: 'The rules engine now uses far less memory, so duels stay open and run faster.' },
     { cards: ['Battle Phase'], bug: 'The CPU on Beginner and Intermediate often ended its turn instead of attacking.', fix: 'It now goes to battle when it has attacks to make.' },
     { cards: ['Tribute Summon'], bug: 'The Tribute Summon option showed even when you had no monster to Tribute.', fix: 'It only shows when you control a monster.' },
   ] },

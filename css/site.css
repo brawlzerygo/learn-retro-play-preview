@@ -835,3 +835,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .mdtabs.wc ~ .dk-side{top:300px}
 #stage:not(.m) .mdtabs.wa button,#stage:not(.m) .mdtabs.wc button{height:76px}
 #stage:not(.m) .mdtabs.wa{top:196px}
+/* deck builder toolbar on desktop (a player's report R-1060, 2026-12-01): the Favorites button pushed Delete and Save past the right edge;
+   the buttons now wrap onto a second row inside the toolbar when they don't fit */
+#stage:not(.m) .board .act{flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;align-content:center;row-gap:8px}

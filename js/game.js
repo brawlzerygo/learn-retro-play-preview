@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=446';
-import * as S from './sfx.js?v=446';
-import * as FX from './fx.js?v=446';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=446';
-import { NOTES, verLabel } from './notes.js?v=446';
-import { BUGFIXES } from './bugfixes.js?v=446';
-import { paintMenuBg } from './menubg.js?v=446';
+import { Table } from './table.js?v=447';
+import * as S from './sfx.js?v=447';
+import * as FX from './fx.js?v=447';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=447';
+import { NOTES, verLabel } from './notes.js?v=447';
+import { BUGFIXES } from './bugfixes.js?v=447';
+import { paintMenuBg } from './menubg.js?v=447';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,7 +236,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=446' + (/[?&]yv=2\b/.test(location.search) ? '&yv=2' : ''));
+const newWorker = () => new Worker('js/worker.js?v=447' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1186,6 +1186,11 @@ async function anim(ev) {
     if (ev.link >= 2) await banner(`Chain Link ${ev.link}`, ev.name, ev.p !== 0); else await waitMs(650);
     return;
   }
+  if (t === 'target') {   // targets picked after the activation (Brain Control, a player's report R-1053, 2026-12-01)
+    const L = D.chain.find(x => x.link === ev.link); if (L) L.targets = [...new Set([...(L.targets || []), ...ev.us])];
+    for (const tu of ev.us) table.ringOn(tu, ev.p === 0 ? 0xff7a30 : 0x7fb8ff);
+    return waitMs(250);
+  }
   if (t === 'resolve') {
     const L = D.chain.find(x => x.link === ev.link); if (L) { L.res = true; renderChain(); }
     S.play('resolve'); await waitMs(420);
@@ -1516,6 +1521,9 @@ function promptIdle(pr) {
   if (D.pendingU != null) { const u = D.pendingU; D.pendingU = null; const os = by.get(u); if (os) { const el = $(`#hand [data-u="${u}"]`); if (el) openMenu(u, os, el); else if (table.has(u)) openMenu(u, os, null, table.cardScreen(u, -1)); } }
   if (SET.hintLimit !== 'off' && D.turn <= 2 && !D.hintShown) { D.hintShown = true; toast(`Tip: ${TAP()} a glowing card to play it. The ${MOBILE ? 'phase button' : 'dial on the right'} moves to the next phase.`, 4200); }
 }
+// every response button names its card (2026-12-01, a player's reports R-1054 and an Instagram DM: two Set Traps both read "Activate",
+// so the second Trap to chain to Heavy Storm and a second Super Rejuvenation couldn't be told apart); a label that already names it is left alone
+function respName(o) { if (o.u == null) return ''; const n = nameOfU(o.u); return n && n !== 'this card' && n !== 'card' && !String(o.label).includes(n) ? esc(n) + ': ' : ''; }
 function promptRespond(pr) {
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
   if (pr.minor && SET.autoPass !== false && !AUTO) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
@@ -1530,7 +1538,7 @@ function promptRespond(pr) {
   // nothing on the chain yet on your own turn (right after your summon): you start something new, not a response (2026-11-27, a player read
   // the old "Respond" box as Black Whirlwind being activated in a chain like a Quick-Play)
   const fresh = mine && !(D.chain && D.chain.length);
-  box.innerHTML = `<div class="ph">${fresh ? 'Play now' : 'Respond'}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${inPile(o) ? esc(nameOfU(o.u)) + ': ' : ''}${esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+  box.innerHTML = `<div class="ph">${fresh ? 'Play now' : 'Respond'}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${respName(o)}${esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}<span class="key">Space</span><span class="shine"></span></button>`;
   box.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
@@ -1556,7 +1564,7 @@ function promptPick(pr) {
   // Red-Eyes Darkness Metal Dragon targets looked the same, so the hand copy was easy to take by mistake)
   const whereOf = o => o.zone ? `${o.owner === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
   const mixed = new Set(pr.opts.map(whereOf)).size > 1;
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">Choose ${n}.</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}</div>
+  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">Choose ${n}.</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>Confirm<span class="key">Enter</span><span class="shine"></span></button></div>`;
   dlgUndo(dl); $('#layer').appendChild(dl);
   const okB = dl.querySelector('[data-ok]');
@@ -1608,10 +1616,18 @@ function promptDeclare(pr) {
   const dl = document.createElement('div'); dl.className = 'pn dlg declare';
   dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><input class="dsearch" type="search" placeholder="Search card names" autocomplete="off"><div class="opts"></div>`;
   const list = dl.querySelector('.opts'), inp = dl.querySelector('input');
+  // the cards seen this duel (both fields, both Graveyards, banished), the opponent's first: the names you most likely want
+  const seenNames = []; try { const V = D.view; for (const pi of [1, 0]) { const P = V.p[pi]; for (const c of [...P.m, ...P.st, P.fz, ...(P.gy || []), ...(P.ban || [])]) { if (!c || c.id == null || (c.up === false && !(P.gy || []).includes(c))) continue; const r = rec(D.fmt, c.id); if (r && r.n && !seenNames.includes(r.n)) seenNames.push(r.n); } } } catch (e) {}
+  const seen = seenNames.map(n => pr.opts.find(o => o.label === n)).filter(Boolean);
   const draw = () => {
     const q = inp.value.trim().toLowerCase();
-    const hits = q ? pr.opts.filter(o => o.label.toLowerCase().includes(q)) : pr.opts.slice(0, Math.max(pr.suggested, 12));
-    list.innerHTML = hits.slice(0, 30).map(o => `<button class="gb wide" data-k="${esc(o.key)}"><span class="lbl">${esc(o.label)}</span><span class="shine"></span></button>`).join('') || '<p class="none">No card by that name.</p>';
+    // names that start with the search first, then the rest that contain it; with no search, the cards seen this duel lead
+    // (a player's report R-1058, 2026-12-01: picking a name for Prohibition on a phone was very hard)
+    const hits = q ? [...pr.opts.filter(o => o.label.toLowerCase().startsWith(q)), ...pr.opts.filter(o => !o.label.toLowerCase().startsWith(q) && o.label.toLowerCase().includes(q))]
+      : [...seen, ...pr.opts.slice(0, Math.max(pr.suggested, 12)).filter(o => !seen.includes(o))];
+    const btn = o => `<button class="gb wide" data-k="${esc(o.key)}"><span class="lbl">${esc(o.label)}</span><span class="shine"></span></button>`;
+    list.innerHTML = (!q && seen.length ? `<p class="dhead">Seen this duel</p>${seen.map(btn).join('')}<p class="dhead">Common picks</p>${hits.slice(seen.length, seen.length + 12).map(btn).join('')}` : hits.slice(0, 60).map(btn).join(''))
+      || '<p class="none">No card by that name.</p>';
   };
   inp.oninput = draw; draw();
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };

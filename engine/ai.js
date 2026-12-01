@@ -234,6 +234,7 @@ function hide(h, me) {
 }
 /* Rebuild the real position, hide what `me` can't see (the same way every time within one decision), then play
  the given answers. Lines are always rebuilt from the real game, never from a copy that has stand-ins in it. */
+const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
 let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision)
@@ -263,6 +264,7 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   }
   if (h.p[me].deck.length !== g.p[me].deck.length) DREW = true;
   if (TRAPPLAN && !TRAPPLAN.sprung) v -= trapLive(h, me);
+  drop(h); // finished with this copy: its memory isn't saved (YGOPro engine; phones ran out of memory, 2026-12-01)
   if (depth > 0 && Date.now() < DEADLINE && mine) {
     // follow-ups: every action except ending the turn (stopping here is already the value v)
     let best = -Infinity;
@@ -634,7 +636,7 @@ function scoreAll(g, me, L, cands) {
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
-  try { const h = play(g, me, [k]); rollout(h, me, true); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
+  try { const h = play(g, me, [k]); rollout(h, me, true); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
 }
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
@@ -724,6 +726,8 @@ function sanity(g, me, pick) {
 /* For the game's post-match review (Learn Retro Play): every legal answer to the current prompt scored the way the
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.
  Keep these two signatures: play/js/worker.js uses them. */
+// score just these answers again (the post-match review re-checks a mistake before calling it one, 2026-12-01)
+AI.rescore = function (g, me, level, list) { const L = levelOf(level); prepare(g, me, L); return scoreAll(g, me, L, list).map(s => ({ k: s.k, v: s.v })); };
 AI.scoreMoves = function (g, me, level = 'tournament') {
   // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
   // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake

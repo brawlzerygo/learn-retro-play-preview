@@ -2,6 +2,14 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 185, date: 'Dec 1, 2026', items: [
+    'Fixed: on phones the game could close in the middle of a duel. It now uses far less memory, so duels stay open and run faster.',
+    'Chains: every response button names its card, so you can chain a second Trap or a second copy of a card, and Skip minor chances never skips your chance right after your own play.',
+    'Card effects show what they target, Trap Dustshoot shows the whole revealed hand, and declaring a card name (Prohibition, Mind Crush) lists every card with the ones seen this duel first.',
+    'When a card can\'t be played, its card view says why. Report a problem has a Crash or freeze choice.',
+    'Coin calls say Heads or Tails, and the deck builder\'s Save button fits on laptop screens again.',
+    'A fairer duel review with clearer advice, and card rules fixes from your reports.',
+  ] },
   { v: 184, date: 'Nov 30, 2026', items: [
     'A new rules engine: card effects, chains and timing now follow the official rules much more closely.',
     'New sounds: real card sounds for drawing, placing and flipping, a soft shimmer on summons, and a sword strike that lands when the monsters meet.',

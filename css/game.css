@@ -1637,3 +1637,6 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 #bFav .star{width:18px;height:18px;color:#ffb020;margin-right:6px}
 /* "which first?" and ordering choices show each card's art (game-engine's revision 2 prompts) */
 .dlg .opts .gb .optart{flex:none;width:34px;height:49px;margin-right:10px;border-radius:4px;background:center/cover}
+/* the rest of a revealed hand beside the choices (Trap Dustshoot), greyed out and not pickable (players' reports R-1061, R-1056) */
+.dlg .picks .pk.off{opacity:.42;filter:grayscale(.7);pointer-events:none}
+.dlg.declare .opts .dhead{margin:10px 2px 4px;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a8998a}

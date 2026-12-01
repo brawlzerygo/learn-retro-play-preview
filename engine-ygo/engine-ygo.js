@@ -26,7 +26,7 @@ const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to dis
   518: 'Choose a card to equip', 520: 'Choose a monster to take control of', 521: 'Choose a monster to change position', 522: 'Choose a face-up Attack Position monster',
   523: 'Choose a face-up Defense Position monster', 524: 'Choose a face-down Attack Position monster', 525: 'Choose a face-down Defense Position monster',
   526: 'Choose a card to confirm', 527: 'Choose a card for the field', 529: 'Choose a card for its effect', 549: 'Choose the attack target', 550: 'Choose an effect to activate',
-  551: 'Choose a target', 552: 'Choose a coin side', 553: 'Choose a number', 555: 'Choose a card to apply' };
+  551: 'Choose a target', 552: 'Choose a coin side', 60: 'Heads', 61: 'Tails', 553: 'Choose a number', 555: 'Choose a card to apply' };
 const COST_HINTS = new Set([500, 501, 503, 504]);
 /* removal hints (destroy, banish, send, bounce, take control): when the choice includes the opponent's cards on the field, the prompt
  is marked 'bad' like our engine's targets, so the computer's lookahead aims it at their cards (2026-12-01: weighing Black Luster
@@ -90,7 +90,7 @@ function save(g) { if (g.dirty) { g.mem = snap(); g.dirty = false; } }
 const KEEP = {};
 function snapKeep(slot) {
   const b = KEEP[slot]; if (b && b.busy) return { mem: snap(), done() {} };
-  const n = used(), H = heap(); let buf = b && b.buf; if (!buf || buf.length < n) buf = new Uint8Array(H.length);
+  const n = used(), H = heap(); let buf = b && b.buf; if (!buf || buf.length < n) buf = new Uint8Array(Math.min(H.length, Math.ceil(n * 1.25 / 65536) * 65536));
   buf.set(H.subarray(0, n)); const k = KEEP[slot] = { buf, busy: true, mem: buf.subarray(0, n), done() { k.busy = false; } }; return k;
 }
 function use(g) {
@@ -212,6 +212,8 @@ const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location ==
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
 const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
+// " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
+const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); return ' targeting ' + [...new Set(t.map(nm))].join(' and '); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
@@ -291,7 +293,8 @@ function apply(g, m) {
       const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; g.chain.push(L);
       log(g, `${PN(g, p)} activated ${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
-    case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) L.t.push(c); } break; }
+    // targets YGOPro picks after the activation (Brain Control, a player's report R-1053, 2026-12-01): the screen is told so it rings them
+    case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; const cs = []; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) { L.t.push(c); cs.push(c); } } if (cs.length) ev(g, { type: 'target', cs, p: L.p, link: g.chain.length }); break; }
     case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { note(g, { type: 'resolve', L }); } break; }
     case 'CHAIN_END': g.chain = []; break;
@@ -302,7 +305,7 @@ function apply(g, m) {
     // the Damage Step is its own window for both players, the attacker included (Honest on your own attack: a player's report behind
     // guard ATK1; the "your own attack" skip below had swallowed it, 2026-12-01)
     case 'DAMAGE_STEP_START': if (g.yv >= 2) { g.lastEv = 'damage'; g.inDmg = true; } break;
-    case 'DAMAGE_STEP_END': g.inBattle = false; g.inDmg = false; break;
+    case 'DAMAGE_STEP_END': g.inBattle = false; g.inDmg = false; if (g.yv >= 2 && g.lastEv === 'damage') g.lastEv = 'bp'; break; // the next chance is after damage, not in it
     case 'DAMAGE': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
@@ -371,12 +374,15 @@ function surface(g, m) {
         if (m.forced && m.selects.length === 1) return { type: RT.SELECT_CHAIN, index: 0 };   // the only legal answer
         // copies of the same effect that must activate (two Sangans Tributed together): every order is the same, so there's nothing to ask
         if (m.forced && m.selects.every(l => l.code === m.selects[0].code && String(l.description) === String(m.selects[0].description))) return { type: RT.SELECT_CHAIN, index: 0 };
-        const why = g.lastEv, minor = !why || (['chain', 'attack', 'summon'].includes(why) && g.lastBy === p); if (!g.inDmg) g.lastEv = null;
+        /* minor (Skip minor chances may pass it): only a window where nothing new happened since your last chance. A chance right after
+         your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
+         own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
+        const why = g.lastEv, minor = !why && !(m.spe_count > 0); if (!g.inDmg) g.lastEv = null;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
-        const text = m.forced ? 'Your effects must activate: which first?' : m.spe_count > 0 ? 'Use a triggered effect?' : why === 'chain' && L ? `${E.name(L.c)} was activated. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
+        const text = m.forced ? 'Your effects must activate: which first?' : m.spe_count > 0 && !why ? 'Use a triggered effect?' : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+          : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' ? 'Battle Phase. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor }); // must activate: a choice of which first, not a response
@@ -394,7 +400,7 @@ function surface(g, m) {
       const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
       if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
       const L = g.chain[g.chain.length - 1];
-      const text = why === 'chain' && L ? `${E.name(L.c)} was activated. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+      const text = why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
         : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
@@ -408,6 +414,8 @@ function surface(g, m) {
       // which summon a Normal Summon or Set uses (YGOPro's "1" is the regular one; the other is an extra one like Swap Frog's): asked in plain words
       if (g.yv >= 2 && g.summoning && m.options.some(o => String(o) === '1')) { m.options.forEach((o, i) => { if (String(o) === '1') out[i].label = 'Use your regular Normal Summon'; else out[i].label = 'Use the extra Normal Summon' + ((out[i].label.match(/\((.+)\)/) || [])[1] ? ` (${out[i].label.match(/\((.+)\)/)[1]})` : ''); });
         return ask(g, p, 'choose', 'Which Normal Summon does this use?', out); }
+      // a coin call (Heads/Tails are system strings 60 and 61; they read "Option 1 / Option 2" before, seen replaying a player's report R-1039, 2026-12-01)
+      if (m.options.length === 2 && m.options.every(o => [60, 61].includes(Number(o)))) return ask(g, p, 'choose', 'Call the coin toss', out);
       if (out.length === 1) return g.sel.map.get('c0'); return ask(g, p, 'choose', 'Choose an effect', out); }
     case 'SELECT_POSITION': {
       const ps = [[POS.FUA, 'Attack Position'], [POS.FUD, 'Defense Position'], [POS.FDD, 'Face-down Defense Position'], [POS.FDA, 'Face-down Attack Position']].filter(([b]) => m.positions & b);
@@ -451,8 +459,10 @@ function surface(g, m) {
     case 'ANNOUNCE_ATTRIB': { const out = []; for (let b = 0; b < 7; b++) if (m.available & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_ATTRIB, attributes: [1 << b] }); out.push({ key: k, label: ATTR[1 << b] }); }
       return ask(g, p, 'choose', 'Declare an Attribute', out); }
     case 'ANNOUNCE_CARD': {
-      const out = []; for (const d of CARDLIST) { if (!d.n || String(d.id).startsWith('unk')) continue; const code = +d.id; let ok = true; try { ok = MOD.cardMatchesOpcode ? MOD.cardMatchesOpcode(cardReader(code), m.opcodes) : true; } catch (e) { ok = true; }
-        if (ok) { const k = 'cd:' + code; add(k, { type: RT.ANNOUNCE_CARD, card: code }); out.push({ key: k, label: d.n }); } }
+      const out = []; for (const d of CARDLIST) { if (!d.n || String(d.id).startsWith('unk')) continue; // a site id YGOPro doesn't know (another print's number, like Monster Reborn's) is declared as YGOPro's card of the same name
+        // (a player's report R-1058, 2026-12-01: 18 Edison names were missing from Prohibition's list)
+        const code = +d.id, yc = ydata(code) ? ourIdOrCode(code) : byNameCode(d); if (!yc) continue; let ok = true; try { ok = MOD.cardMatchesOpcode ? MOD.cardMatchesOpcode(cardReader(yc), m.opcodes) : true; } catch (e) { ok = true; }
+        if (ok) { const k = 'cd:' + code; add(k, { type: RT.ANNOUNCE_CARD, card: yc }); out.push({ key: k, label: d.n }); } }
       return ask(g, p, 'pick', 'Declare a card name', out, 1, 1, { declare: true, suggested: Math.min(6, out.length) });
     }
     case 'ROCK_PAPER_SCISSORS': return { type: RT.ROCK_PAPER_SCISSORS, value: 1 };
@@ -593,6 +603,8 @@ E.hideCore = (g, me) => {
   const src = g.mem; E._lua(g, key); save(g); HIDE.src = src; HIDE.key = key; HIDE.mem = g.mem;
 };
 const HIDE = { src: null, key: null, mem: null };
+// a copy the computer has finished with (2026-12-01): its memory is never needed again, so don't save it when the core moves on
+E.drop = h => { if (!h) return; if (ACTIVE === h) ACTIVE = null; h.dirty = false; h.mem = null; };
 E.addScripts = () => {};   // our engine's card script files are not used here
 E.idleOpts = g => g.prompt && g.prompt.type === 'idle' ? g.prompt.opts : [];
 E.YGO = true;
