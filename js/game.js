@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=456';
-import * as S from './sfx.js?v=456';
-import * as FX from './fx.js?v=456';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=456';
-import { NOTES, verLabel } from './notes.js?v=456';
-import { BUGFIXES } from './bugfixes.js?v=456';
-import { paintMenuBg } from './menubg.js?v=456';
+import { Table } from './table.js?v=457';
+import * as S from './sfx.js?v=457';
+import * as FX from './fx.js?v=457';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=457';
+import { NOTES, verLabel } from './notes.js?v=457';
+import { BUGFIXES } from './bugfixes.js?v=457';
+import { paintMenuBg } from './menubg.js?v=457';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=456' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=457' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1874,12 +1874,16 @@ function openMenu(u, os, el, at) {
     // card with a pointer at it, below the card when there is no room above
     m.classList.remove('mrow'); m.classList.add('mpop'); if (id != null) { const nm = nameOfU(u); if (nm) m.insertAdjacentHTML('afterbegin', `<div class="mpcap">${esc(nm)}</div>`); } m.insertAdjacentHTML('beforeend', '<i class="mparr"></i>'); const rd = m.querySelector('.rd'); if (rd) rd.firstChild.textContent = 'Read card';
     m.style.visibility = 'hidden'; $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up');
-    const sr = stage.getBoundingClientRect(); let cx, top, bot;
-    if (el) { const r = el.getBoundingClientRect(); cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale - 6; bot = (r.bottom - sr.top) / scale; }
-    else { cx = at.x; top = at.y - 4; const lo = table.cardScreen(u, 1); bot = lo ? lo.y + 4 : top + 90; }
-    const W0 = m.offsetWidth, H0 = m.offsetHeight, left = Math.max(8, Math.min(SW - W0 - 8, cx - W0 / 2));
-    const above = top - H0 - 12 >= 56; m.classList.toggle('below', !above);
-    m.style.left = left + 'px'; m.style.top = (above ? top - H0 - 12 : bot + 12) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = '';
+    // the arrow's tip rests on the card's top edge (Zack, 2026-12-01: "touching the top of the card not overlapping"); a hand card lifts
+    // when tapped, so the menu is placed again once the lift has finished
+    const TIP = 9;   // how far the arrow reaches below the menu
+    const place = () => { if (!m.isConnected) return; const sr = stage.getBoundingClientRect(); let cx, top, bot;
+      if (el) { const r = el.getBoundingClientRect(); cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale; bot = (r.bottom - sr.top) / scale; }
+      else { cx = at.x; top = at.y; const lo = table.cardScreen(u, 1); bot = lo ? lo.y : top + 90; }
+      const W0 = m.offsetWidth, H0 = m.offsetHeight, left = Math.max(8, Math.min(SW - W0 - 8, cx - W0 / 2));
+      const above = top - H0 - TIP >= 56; m.classList.toggle('below', !above);
+      m.style.left = left + 'px'; m.style.top = (above ? top - H0 - TIP : bot + TIP) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = ''; };
+    place(); if (el) { el.addEventListener('transitionend', place, { once: true }); setTimeout(place, 320); }
     return; }
   let x, y; if (el) { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(); x = (r.left - sr.left) / scale + 70 - 150; y = 1080 - 190 - os.length * 54 - 30; }
   else { x = at.x - 150; y = at.y - 30 - os.length * 54; }
