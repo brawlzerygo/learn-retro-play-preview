@@ -152,7 +152,7 @@ html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grot
 /* hands */
 .hand{position:absolute;left:50%;bottom:0;height:260px;width:1100px;margin-left:-550px;pointer-events:none}
 .hc{position:absolute;bottom:-72px;width:150px;height:219px;border-radius:8px;background:#000 center/cover;box-shadow:0 16px 30px rgba(0,0,0,.75);transition:bottom .22s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1),left .38s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s;pointer-events:auto;cursor:pointer;transform-origin:50% 130%}
-#stage:not(.touch) .hc:hover,.hc.up{bottom:6px;z-index:50!important}   /* touch screens keep :hover on the last tapped card, which left it raised over its neighbours (Zack, 2026-12-01: "the card should always go back to its original place") */
+#stage:not(.touch) .hc:hover,.hc.up{bottom:6px}   /* the fan keeps its order: a raised card stays under the card to its right (Zack, 2026-12-01: "the order should always be the same - far right in front") */   /* touch screens keep :hover on the last tapped card, which left it raised over its neighbours (Zack, 2026-12-01: "the card should always go back to its original place") */
 .hc.play{box-shadow:0 0 0 3px var(--acc),0 0 22px var(--acc),0 16px 30px rgba(0,0,0,.75)}
 .hc.pick{box-shadow:0 0 0 3px #7fd3ff,0 0 22px #7fd3ff,0 16px 30px rgba(0,0,0,.75)}
 .hc.in{animation:handin .38s cubic-bezier(.2,.8,.2,1)}
@@ -1610,3 +1610,20 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 /* desktop hand a size up with the higher camera (Zack, 2026-12-01: "make the cards in hand slightly bigger too, so theyre just slightly
    overlapping the s/t zones") */
 #stage:not(.m) .hc{width:180px;height:263px;bottom:-40px}
+
+/* the card's action menu sits above the card with an orange glow (Zack, 2026-12-01: "the card options (summon, set, etc) should be above the
+   card so theyre not blocked, and have an orange glow around them"); three styles to pick from with ?amenu=a|b|c */
+#stage:not(.m) .amenu.above{z-index:60;box-shadow:0 0 0 2px #ff5b1f,0 0 26px 4px rgba(255,91,31,.5),0 18px 40px rgba(0,0,0,.6)!important;border-radius:12px}
+/* A: a stack, as today, narrower and centered over the card */
+#stage:not(.m) .amenu.above.va{width:250px}
+/* B: one row of keys side by side */
+#stage:not(.m) .amenu.above.vb{width:fit-content!important;flex-direction:row;padding:10px;gap:8px}
+#stage:not(.m) .amenu.above.vb .gb{width:auto;white-space:nowrap}
+/* C: square tiles, icon over label, like a game's action wheel laid flat */
+#stage:not(.m) .amenu.above.vc{width:fit-content!important;flex-direction:row;padding:10px;gap:8px}
+#stage:not(.m) .amenu.above.vc .gb{width:118px;height:88px;flex:none!important;flex-direction:column;justify-content:center;gap:6px;padding:6px;font-size:13px;white-space:normal;text-align:center;line-height:1.1}
+#stage:not(.m) .amenu.above.vc .gb svg{width:26px;height:26px}
+#stage:not(.m) .amenu.above.vc .gb .key{position:absolute;top:4px;right:6px}
+.inspect .ix{position:absolute;top:12px;right:12px;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#221b16;border:1px solid #4a3c31;color:#f3ead9;cursor:pointer;pointer-events:auto}
+.inspect .ix svg{width:16px;height:16px}
+.inspect .ix:hover{border-color:#ff5b1f}
