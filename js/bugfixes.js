@@ -4,6 +4,10 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Rewind'], bug: 'After a rewind, the review added the damage from the line you abandoned.', fix: 'A rewind now drops everything after the point you went back to.' },
+    { cards: ['Results screen'], bug: 'The Duel log and Rewind buttons on the results screen did nothing.', fix: 'Both open as they should.' },
+  ] },
   { v: 185, date: 'Dec 1, 2026', items: [
     { cards: ['Chains'], bug: 'You couldn\'t chain a second card of your own, like a second Trap to Heavy Storm or a second Super Rejuvenation.', fix: 'You now get every chance to respond the rules give you, even right after your own play.' },
     { cards: ['Response buttons'], bug: 'Every Set card you could activate just said Activate.', fix: 'Each button now names its card.' },

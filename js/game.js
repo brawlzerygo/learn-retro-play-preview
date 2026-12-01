@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=477';
-import * as S from './sfx.js?v=477';
-import * as FX from './fx.js?v=477';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=477';
-import { NOTES, verLabel } from './notes.js?v=477';
-import { BUGFIXES } from './bugfixes.js?v=477';
-import { paintMenuBg } from './menubg.js?v=477';
+import { Table } from './table.js?v=478';
+import * as S from './sfx.js?v=478';
+import * as FX from './fx.js?v=478';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=478';
+import { NOTES, verLabel } from './notes.js?v=478';
+import { BUGFIXES } from './bugfixes.js?v=478';
+import { paintMenuBg } from './menubg.js?v=478';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=477' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=478' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1944,7 +1944,9 @@ function atkTarget(o) {
 function cancelAtk() { if (!D.atkMode) return; D.atkMode = null; S.play('click'); setPrompt(D.prompt); }
 function cancelZone() { $('#hand').classList.remove('low'); D.zoneMode = null; table.lightZones([]); S.play('click'); promptIdle(D.prompt); }
 function nameOfU(u) { const h = D.disp.p[0].hand.find(x => x.u === u); const r = h ? rec(D.fmt, h.id) : null; if (r) return r.n; const c = findU(u); const r2 = c && rec(D.fmt, c.id); if (r2) return r2.n; for (const k of PILEKINDS) for (const x of D.view.p[0][k]) if (x.u === u) return (rec(D.fmt, x.id) || {}).n || 'card'; return 'this card'; }
-function send(keys, pz) { if (!D.prompt) return; S.play('click'); clearInteract(); D.prompt = null; setPrompt(null); undoButton(); W.postMessage({ type: 'act', keys, pz: pz || null }); }
+// the duel's own stats (damage, summons...) at each of your plays, so Rewind and Undo put them back too (a player's report, 2026-12-01)
+const statSnap = st => ({ ...st, mvp: new Map(st.mvp) });
+function send(keys, pz) { if (!D.prompt) return; if (!RP && (D.prompt.type === 'idle' || (D.prompt.type === 'respond' && keys[0] !== 'pass'))) (D.statMarks = D.statMarks || []).push(statSnap(D.stats)); S.play('click'); clearInteract(); D.prompt = null; setPrompt(null); undoButton(); W.postMessage({ type: 'act', keys, pz: pz || null }); }
 
 // the phase dial
 $('#dial').onclick = e => {
@@ -1978,7 +1980,7 @@ function undoButton() { const b = $('#tUndo'); if (!b) return; b.hidden = !SET.u
 async function askUndo() {
   if (!SET.undo || !D || D.over || RP) return; if (!D.canUndo || !D.prompt || D.busy) { S.play('error'); return; }
   if (SET.undo === 'ask') { const myD = D; if (!(await ask('Take back your last play? Everything after it is undone too.', 'Undo'))) return; if (D !== myD || !D.canUndo || !D.prompt || D.busy) return; }   // Zack, 2026-11-29: an "are you sure?" option
-  S.play('click'); D.undos = (D.undos || 0) + 1; D.canUndo = false; undoButton(); W.postMessage({ type: 'undo' });
+  S.play('click'); D.undos = (D.undos || 0) + 1; D.canUndo = false; if (D.statMarks && D.statMarks.length) D.stats = D.statMarks.pop(); undoButton(); W.postMessage({ type: 'undo' });
 }
 $('#tSpeed').onclick = () => { const order = ['relaxed', 'normal', 'fast', 'instant']; SET.speed = order[(order.indexOf(SET.speed) + 1) % order.length]; saveSet(); table.speed = SPEED[SET.speed]; toast('Duel speed: ' + SET.speed); S.play('click'); };
 const soundIcon = () => $('#tSound use').setAttribute('href', SET.muted ? '#i-mute' : '#i-sound');
@@ -2403,7 +2405,7 @@ function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('
 function logDialog() { if (!D || !D.log) return; S.play('click');
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg logdlg';
   p.innerHTML = `<h3 class="disp">Duel log</h3><div class="lines">${D.log.map(l => `<div class="${/^— Turn/.test(l) ? 'turn' : ''}">${esc(l)}</div>`).join('')}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
-  $('#layer').append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
+  (cur === 'duel' ? $('#layer') : stage).append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
   const ln = p.querySelector('.lines'); ln.scrollTop = ln.scrollHeight; const close = () => { v.remove(); p.remove(); S.play('click'); }; v.onclick = close; p.querySelector('[data-x]').onclick = close; }
 /* Rewind (a player's request, 2026-12-01: "rewind to a specific point in the duel and try a different play"): every play you made, newest
    first, grouped by turn; picking one puts the duel back just before it and you play on against the computer. A rewound duel is practice:
@@ -2413,13 +2415,14 @@ function rewindPick() { if (!D) return; S.play('click'); rewindWait = pts => {
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg rewdlg';
   const rows = pts.slice().reverse().map(x => `<button class="gb wide" data-r="${x.i}"><span class="rt">Turn ${x.turn}</span><span class="lbl">${esc(x.what)}</span><span class="shine"></span></button>`).join('');
   p.innerHTML = `<h3 class="disp">Rewind</h3><p class="mute">Go back to just before one of your plays and try something else. Rewound duels are practice and don't count in your stats.</p><div class="opts rewl">${rows || '<p class="mute">No plays of yours to go back to.</p>'}</div><div class="btns"><button class="gb" data-x>Cancel<span class="shine"></span></button></div>`;
-  $('#layer').append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
+  (cur === 'duel' ? $('#layer') : stage).append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
   const close = () => { v.remove(); p.remove(); }; v.onclick = close;
   p.onclick = e => { if (e.target.closest('[data-x]')) { S.play('click'); return close(); } const r = e.target.closest('[data-r]'); if (!r) return; close(); doRewind(+r.dataset.r, pts.find(x => x.i === +r.dataset.r)); };
 }; W.postMessage({ type: 'rewindList' }); }
 function doRewind(i, pt) {
   for (const id of ['postBar', 'logp']) { const el = $('#' + id); if (el) el.remove(); }
   D.over = null; D.rewound = true; D.recorded = true; D.summary = null; D.chain = []; renderChain();
+  if (D.statMarks && D.statMarks[i]) { D.stats = D.statMarks[i]; D.statMarks = D.statMarks.slice(0, i); }
   if (cur !== 'duel') show('duel'); $('#prompt').classList.remove('hidden'); duelLive(true);
   W.postMessage({ type: 'rewind', i }); S.play('click');
   toast(`Rewound to turn ${pt ? pt.turn : ''}: ${pt ? pt.what : ''}. Practice from here, it won't count.`, 4500);

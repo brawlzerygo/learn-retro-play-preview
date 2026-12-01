@@ -30,7 +30,11 @@ let rp = null;
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
 // you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
 // play. undos counts them (saved with the duel, so learning can tell)
-let marks = [], undos = 0, markInfo = [];   // markInfo: for Rewind, each play's turn and a few words (1.86)
+let marks = [], undos = 0, markInfo = [], markSnap = [];
+// the review's tallies as they stood at each of your plays, so Undo and Rewind drop everything after that point (a player's report,
+// 2026-12-01: after a rewind the review counted the abandoned line's damage too, "23100 damage total")
+const tallySnap = () => ({ turnLog: new Map([...turnLog].map(([k, L]) => [k, JSON.parse(JSON.stringify(L))])), curve: curve.slice(), acts0 });
+const tallyBack = t => { if (!t) return; turnLog = t.turnLog; curve = t.curve; acts0 = t.acts0; };   // markInfo: for Rewind, each play's turn and a few words (1.86)
 const canUndo = () => !rp && g && g.winner == null && marks.length > 0; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
 const CARDS = f => self.FORMATS[f].cards;
 
@@ -305,7 +309,7 @@ function handle(m) {
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = [];
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; undos = R.undos || 0;
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
@@ -330,7 +334,7 @@ function handle(m) {
       self.postMessage({ type: 'rewindList', points: markInfo.map((x, i) => ({ i, ...x })) });
     } else if (m.type === 'rewind') {
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
-      const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i);
+      const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
@@ -340,7 +344,7 @@ function handle(m) {
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: g.log.slice(), fullLog: true, rewound: true, reset: true, undo: canUndo() });
     } else if (m.type === 'undo') {
       if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
-      const target = marks.pop(); markInfo.pop();
+      const target = marks.pop(); markInfo.pop(); tallyBack(markSnap.pop());
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
@@ -356,7 +360,7 @@ function handle(m) {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // remember your choice for the review (free actions and responses with more than one option)
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
-      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) { marks.push(g.history.length); markInfo.push(playWords(m.keys[0])); }   // the start of a play, for undo and Rewind
+      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) { marks.push(g.history.length); markInfo.push(playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, for undo and Rewind
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
