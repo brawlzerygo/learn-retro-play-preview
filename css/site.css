@@ -933,3 +933,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .amenu.mpop .mpcap{max-width:none;flex:none}
 #stage:not(.m) .amenu.mpop .mprow{display:flex;gap:8px}
 #stage:not(.m) .amenu.mpop .mprow .gb{flex:none}
+#stage:not(.m) .amenu.mpop.out{animation:mpopOutW .14s ease-in forwards!important;pointer-events:none}
+@keyframes mpopOutW{from{opacity:1}to{opacity:0}}
