@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=464';
-import * as S from './sfx.js?v=464';
-import * as FX from './fx.js?v=464';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=464';
-import { NOTES, verLabel } from './notes.js?v=464';
-import { BUGFIXES } from './bugfixes.js?v=464';
-import { paintMenuBg } from './menubg.js?v=464';
+import { Table } from './table.js?v=466';
+import * as S from './sfx.js?v=466';
+import * as FX from './fx.js?v=466';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=466';
+import { NOTES, verLabel } from './notes.js?v=466';
+import { BUGFIXES } from './bugfixes.js?v=466';
+import { paintMenuBg } from './menubg.js?v=466';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=464' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=466' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -674,12 +674,19 @@ const B = { fmt: null, deck: null, q: '', type: 'all', dirty: false };
 function newDeck(f) { return { id: Date.now().toString(36), fmt: f, name: 'My new deck', main: [], extra: [] }; }
 function renderLists() {
   const f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'); B.ltier = B.ltier || 'all';   // its own format choice, so the deck you are building is left alone
-  const decks = FM[f].decks.filter(d => B.ltier === 'all' || d.tier === B.ltier);
+  // the same search as the deck screen (Zack, 2026-12-01: "the deck search should also be in the decks tab"): name first, else a card it runs
+  const q = (B.lq || '').trim().toLowerCase(), hits = new Map();
+  const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true; for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d, r.n); return true; } } return false; };
+  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d));
   const xl = f === 'goat' ? 'Fusion' : 'Extra';
   el.innerHTML = `<div class="lhead"><div class="seg lfmt">${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div><div class="seg ltiers">${['all', ...tiers].map(t => `<button class="gb sm ${B.ltier === t ? 'pri' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('')}</div></div>
-    <div class="lgrid">${decks.map((d, i) => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready;
+    <div class="dksearch lsearch"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search decks or cards in them" autocomplete="off" enterkeyhint="search" value="${esc(B.lq || '')}"><button id="lQx" aria-label="Clear search" ${B.lq ? '' : 'hidden'}><svg><use href="#i-x"/></svg></button></div>
+    <div class="lgrid">${decks.length ? '' : `<p class="mute" style="font-size:20px;padding:20px">No deck matches “${esc((B.lq || '').trim())}”${B.ltier !== 'all' ? ' in this tier' : ''}.</p>`}${decks.map((d, i) => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready;
       return `<div class="ldeck ${ok ? '' : 'off'}" data-i="${FM[f].decks.indexOf(d)}"><div class="lfan">${kc.map((id, j) => `<div class="card" style="background-image:url(${artUrl(id)})" data-j="${j}"></div>`).join('')}</div>
-        <div class="lmeta"><div class="lname">${esc(d.name)}</div><div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div></div><span class="tg ${d.tier === tiers[0] ? 'hot' : ''}">${esc(TIERNAME[d.tier] || d.tier)}</span></div>`; }).join('')}</div>`;
+        <div class="lmeta"><div class="lname">${esc(d.name)}</div>${hits.has(d) ? `<div class="dkhit">Runs ${esc(hits.get(d))}</div>` : ''}<div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div></div><span class="tg ${d.tier === tiers[0] ? 'hot' : ''}">${esc(TIERNAME[d.tier] || d.tier)}</span></div>`; }).join('')}</div>`;
+  // typing redraws the list and puts the cursor back where it was
+  const li = $('#lQ'); li.oninput = () => { B.lq = li.value; const pos = li.selectionStart; renderLists(); const n = $('#lQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
+  $('#lQx').onclick = e => { e.stopPropagation(); B.lq = ''; S.play('click'); renderLists(); $('#lQ').focus(); };
   el.onclick = e => {
     const t = e.target.closest('[data-lt]'); if (t) { B.ltier = t.dataset.lt; S.play('click'); renderLists(); return; }
     const fm = e.target.closest('[data-lf]'); if (fm && fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderLists(); return; }
