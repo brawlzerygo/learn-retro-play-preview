@@ -967,3 +967,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .blists .lsrow .lsearch input::placeholder{font-size:13px}
 #stage:not(.m) .blists .lsrow .lfmt .gb,#stage:not(.m) .blists .lsrow .lsearch input{height:52px!important}
 #stage:not(.m) .blists .lsrow .lsearch input::placeholder{font-size:16px}
+/* every search bar matches (Zack, 2026-12-01): the same box, icon and hint size, with the keys' raised bottom edge */
+#stage .dksearch input{box-shadow:0 5px 0 #0b0807!important;border-radius:6px!important;background:#221b16!important;border:1px solid #4a3c31!important}
+#stage .dksearch input:focus{border-color:#ff5b1f!important;box-shadow:0 5px 0 #0b0807,0 0 0 3px rgba(255,91,31,.18)!important}
+#stage .blists .lsrow .lsearch input::placeholder,#stage:not(.m) .blists .lsrow .lsearch input::placeholder{font-size:inherit}
+#stage #bBar .bqs{flex:1;min-width:0}
+#stage #bBar .bqs input{width:100%;height:52px;padding:0 16px 0 46px;font:500 19px 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage.m #bBar .bqs input{height:44px;font-size:16px;padding-left:40px}
+#stage #bBar{align-items:stretch}
+#stage.m #bBar .fmtb .gb{height:44px!important;min-height:44px!important;margin:0!important}
+#stage:not(.m) #bBar .fmtb .gb{height:52px!important}
