@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=392';
-import * as S from './sfx.js?v=392';
-import * as FX from './fx.js?v=392';
-import { Board, layoutOf, matChoice } from './boards.js?v=392';
-import { NOTES, verLabel } from './notes.js?v=392';
-import { BUGFIXES } from './bugfixes.js?v=392';
-import { paintMenuBg } from './menubg.js?v=392';
+import { Table } from './table.js?v=393';
+import * as S from './sfx.js?v=393';
+import * as FX from './fx.js?v=393';
+import { Board, layoutOf, matChoice } from './boards.js?v=393';
+import { NOTES, verLabel } from './notes.js?v=393';
+import { BUGFIXES } from './bugfixes.js?v=393';
+import { paintMenuBg } from './menubg.js?v=393';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -237,7 +237,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 // YGOPro is the rules engine (game-engine, 2026-11-30: ready to become the default); ?engine=old keeps the old engine for one release, and a
 // saved duel from before the switch (its setup has no engine: 'ygo') replays on the old one
 const OLD_ENGINE = /[?&]engine=old\b/.test(location.search);
-const newWorker = old => new Worker('js/worker.js?v=392' + (old ? '&engine=old' : ''));
+const newWorker = old => new Worker('js/worker.js?v=393' + (old ? '&engine=old' : ''));
 let W = newWorker(OLD_ENGINE);
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });

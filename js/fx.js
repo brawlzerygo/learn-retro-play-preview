@@ -17,9 +17,12 @@ export const on = () => !!STYLE && !REDUCED;
 
 /* ---------- mock-up options (Zack, 2026-11-30: "mock up some other variations of the card being shattered effect, so not the red digital
    look but more of the card exploding, and same with that red line that goes over the field... more subtle and match the ui").
-   ?shat=1|2|3 picks a destroy effect, ?aline=1|2|3 an attack line; without them nothing changes. ---------- */
+   ?shat=1|2|3 picks a destroy effect, ?aline=1|2|3 an attack line. ---------- */
 const QV = new URLSearchParams(location.search);
-export const VAR = { shat: ['1', '2', '3'].includes(QV.get('shat')) ? +QV.get('shat') : 0, line: ['1', '2', '3'].includes(QV.get('aline')) ? +QV.get('aline') : 0 };
+// Zack picked option 1 (2026-11-30: "option 1 burst"): the Burst destroy and no attack line or damage sweep are the default; ?shat=0&aline=0
+// brings back the old look, and the other options stay reachable by number for comparison
+const pick = (k, d) => ['0', '1', '2', '3'].includes(QV.get(k)) ? +QV.get(k) : d;
+export const VAR = { shat: pick('shat', 1), line: pick('aline', 1) };
 self.__fxv = VAR;
 let softTex = null;
 function soft() {   // a soft round dot for sparks, dust and flashes
@@ -187,7 +190,7 @@ export function damage(p, n, lpEl) {
 
 /* ---------- destroy: the card's own art breaks into pieces that fly apart and fall ---------- */
 export async function shatter(u) {
-  if (VAR.shat) return shatterVar(u);
+  if (VAR.shat && on()) return shatterVar(u);   // reduced motion keeps the plain fade
   const c = T.cards.get(u); if (!c) return false; if (!on()) return false;
   const face = c.up !== false ? c.m.material[2] : T.backMat, map = face && face.map;
   const p0 = c.g.position.clone(), rotY = c.g.rotation.y, def = !!c.def, cols = 4, rows = 5, W = T.CW, H = T.CH, pieces = [];
