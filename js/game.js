@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=453';
-import * as S from './sfx.js?v=453';
-import * as FX from './fx.js?v=453';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=453';
-import { NOTES, verLabel } from './notes.js?v=453';
-import { BUGFIXES } from './bugfixes.js?v=453';
-import { paintMenuBg } from './menubg.js?v=453';
+import { Table } from './table.js?v=455';
+import * as S from './sfx.js?v=455';
+import * as FX from './fx.js?v=455';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=455';
+import { NOTES, verLabel } from './notes.js?v=455';
+import { BUGFIXES } from './bugfixes.js?v=455';
+import { paintMenuBg } from './menubg.js?v=455';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=453' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=455' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1870,7 +1870,17 @@ function openMenu(u, os, el, at) {
   m.innerHTML = os.map((o, i) => `<button class="gb sm wide ${i === 0 ? 'pri' : ''}" data-k="${esc(o.key)}"><svg><use href="#${ICON[o.kind] || 'i-bolt'}"/></svg><span class="lbl">${esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('');
   if (MOBILE) { const id = idAnyU(u); m.classList.add('mrow'); if (id != null) m.insertAdjacentHTML('beforeend', `<button class="gb sm wide rd" data-read="${id}">Read<span class="shine"></span></button>`);
     m.onclick = e => { const r = e.target.closest('[data-read]'); if (r) { cardSheet(r.dataset.read); return; } const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
-    $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up'); $('#s-duel').classList.add('acting'); return; }
+    // a pop-up on the card itself (Zack, 2026-12-01, option A; three players asked for the menu on the card): above the tapped hand or field
+    // card with a pointer at it, below the card when there is no room above
+    m.classList.remove('mrow'); m.classList.add('mpop'); if (id != null) { const nm = nameOfU(u); if (nm) m.insertAdjacentHTML('afterbegin', `<div class="mpcap">${esc(nm)}</div>`); }
+    m.style.visibility = 'hidden'; $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up');
+    const sr = stage.getBoundingClientRect(); let cx, top, bot;
+    if (el) { const r = el.getBoundingClientRect(); cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale - 6; bot = (r.bottom - sr.top) / scale; }
+    else { cx = at.x; top = at.y - 4; const lo = table.cardScreen(u, 1); bot = lo ? lo.y + 4 : top + 90; }
+    const W0 = m.offsetWidth, H0 = m.offsetHeight, left = Math.max(8, Math.min(SW - W0 - 8, cx - W0 / 2));
+    const above = top - H0 - 12 >= 56; m.classList.toggle('below', !above);
+    m.style.left = left + 'px'; m.style.top = (above ? top - H0 - 12 : bot + 12) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = '';
+    return; }
   let x, y; if (el) { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(); x = (r.left - sr.left) / scale + 70 - 150; y = 1080 - 190 - os.length * 54 - 30; }
   else { x = at.x - 150; y = at.y - 30 - os.length * 54; }
   if (el) {   // a hand card: the menu sits centered above it, clear of the card, with an orange glow (styles A, B, C)
@@ -2368,7 +2378,7 @@ function postDuelBar(res, win) {
   $('#layer').appendChild(b);
   b.onclick = e => { const k = e.target.closest('[data-p]'); if (!k) return; const a = k.dataset.p;
     if (a === 'log') { $('#tLog').onclick(); } if (a === 'rew') rewindPick(); if (a === 'res') goResults(); };
-  if (!$('#logp')) $('#tLog').onclick();
+  if (!MOBILE && !$('#logp')) $('#tLog').onclick();   // phones: the board stays in view, the log is one tap away
 }
 function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results'); }
 // the duel log over the results screen
