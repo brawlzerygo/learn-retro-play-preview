@@ -77,13 +77,22 @@ const heap = () => M.HEAPU8;
  copy was the whole 16 MB (each E.act and each of the computer's tries), which ran phones out of memory and closed the game.
  Everything above the last non-zero byte is zero, so the short copy plus zeros (load) is the same memory, byte for byte. */
 let ZT = -1; // -1: unknown
-function snap() {
+function used() {
   const H = heap(), V = new Int32Array(H.buffer, H.byteOffset, H.length >> 2);
   let i = V.length - 8; while (i > 0 && (V[i] | V[i + 1] | V[i + 2] | V[i + 3] | V[i + 4] | V[i + 5] | V[i + 6] | V[i + 7]) === 0) i -= 8;
   i += 7; while (i > 0 && V[i] === 0) i--;
-  ZT = (i + 1) * 4; return H.slice(0, ZT);
+  return ZT = (i + 1) * 4;
 }
+function snap() { const n = used(); return heap().slice(0, n); }
 function save(g) { if (g.dirty) { g.mem = snap(); g.dirty = false; } }
+// a short-lived copy (put back only if YGOPro refuses an answer, or after looking ahead at attack targets): one reused buffer each,
+// so a move makes no new memory for the phone to clean up (a copy still in use falls back to a new one)
+const KEEP = {};
+function snapKeep(slot) {
+  const b = KEEP[slot]; if (b && b.busy) return { mem: snap(), done() {} };
+  const n = used(), H = heap(); let buf = b && b.buf; if (!buf || buf.length < n) buf = new Uint8Array(H.length);
+  buf.set(H.subarray(0, n)); const k = KEEP[slot] = { buf, busy: true, mem: buf.subarray(0, n), done() { k.busy = false; } }; return k;
+}
 function use(g) {
   if (ACTIVE === g) return; if (ACTIVE && ACTIVE.dirty) save(ACTIVE);
   load(g.mem); ACTIVE = g;
@@ -460,7 +469,7 @@ function pickPlaces(g, m) {   // a zone for a card: the one the player tapped (p
 // the targets one attacker can pick, found on a copy of the core's memory (then put back)
 function attackTargets(g, i, l) {
   const RT = MOD.RT || MOD.OcgResponseType, A = MOD.SelectBattleCMDAction;
-  const keep = snap(); const out = [];
+  const keep = snapKeep('atk'); const out = [];
   try {
     LIB.duelSetResponse(g.h, { type: RT.SELECT_BATTLECMD, action: A.SELECT_BATTLE, index: i });
     for (let n = 0; n < 50; n++) {
@@ -473,7 +482,7 @@ function attackTargets(g, i, l) {
       } else out.push({ u: null, then: null });   // no target question: a direct attack
       break;
     }
-  } finally { load(keep); }
+  } finally { load(keep.mem); keep.done(); }
   return out;
 }
 
@@ -530,7 +539,7 @@ E.act = function (g, keys, pz) {
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
-  const keep = { mem: snap(), prompt: pr, sel, hist: g.history.length };
+  const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
   g.prompt = null; g.sel = null;
   try { run(g, r); }
   catch (e) {
@@ -539,7 +548,7 @@ E.act = function (g, keys, pz) {
     load(keep.mem); g.prompt = keep.prompt; g.sel = keep.sel; g.history.length = keep.hist - 1; g.pzs.length = keep.hist - 1;
     const why = sel && sel.multi ? ` [${sel.multi.t} min ${sel.multi.m.min} max ${sel.multi.m.max}; ` + sel.multi.opts.map((o, i) => `${o.key}:${o.label}${sel.multi.m.selects[i] && sel.multi.m.selects[i].release_param != null ? '/' + sel.multi.m.selects[i].release_param : ''}`).join(', ') + ']' : '';
     throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}${why}`);
-  }
+  } finally { kp.done(); }
   return g;
 };
 

@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=445';
-import * as S from './sfx.js?v=445';
-import * as FX from './fx.js?v=445';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=445';
-import { NOTES, verLabel } from './notes.js?v=445';
-import { BUGFIXES } from './bugfixes.js?v=445';
-import { paintMenuBg } from './menubg.js?v=445';
+import { Table } from './table.js?v=446';
+import * as S from './sfx.js?v=446';
+import * as FX from './fx.js?v=446';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=446';
+import { NOTES, verLabel } from './notes.js?v=446';
+import { BUGFIXES } from './bugfixes.js?v=446';
+import { paintMenuBg } from './menubg.js?v=446';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,12 +236,27 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=445' + (/[?&]yv=2\b/.test(location.search) ? '&yv=2' : ''));
+const newWorker = () => new Worker('js/worker.js?v=446' + (/[?&]yv=2\b/.test(location.search) ? '&yv=2' : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
 W.onmessage = onW;
+/* Crash notes (Zack, 2026-12-01, after phone players reported the game closing mid-duel on 1.84 with no details): the last error the
+   page or the duel host hit is kept in this browser and goes with the next Report a problem. A duel that was still running when the
+   page went away without closing normally (iOS ends a page that runs out of memory without any event) is noted on the next visit.
+   Nothing is sent on its own. */
+const CRASH_K = 'lrplay:crash', LIVE_K = 'lrplay:induel';
+const devName = () => PHONE ? 'phone' : TOUCH ? 'tablet' : 'web';
+function crashNote(o) { try { localStorage.setItem(CRASH_K, JSON.stringify({ ...o, at: Date.now(), v: NOTES[0].v, dev: devName(), mem: navigator.deviceMemory || null, home: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) })); } catch (x) {} }
+const crashRead = () => { try { const c = JSON.parse(localStorage.getItem(CRASH_K) || 'null'); return c && Date.now() - c.at < 3 * 864e5 ? c : null; } catch (x) { return null; } };
+const crashLine = c => `${c.what}${c.msg ? ': ' + c.msg : ''} (${c.dev}${c.home ? ', home screen app' : ''}${c.mem ? ', ' + c.mem + ' GB' : ''}, v${c.v}, ${new Date(c.at).toISOString().slice(0, 16)})`;
+addEventListener('error', e => crashNote({ what: 'page error', msg: String(e.message || '').slice(0, 160) + (e.filename ? ` at ${e.filename.split('/').pop().split('?')[0]}:${e.lineno}` : '') }));
+addEventListener('unhandledrejection', e => crashNote({ what: 'page error', msg: String((e.reason && e.reason.message) || e.reason || '').slice(0, 160) }));
+W.addEventListener('error', e => crashNote({ what: 'duel host error', msg: String(e.message || '').slice(0, 160) + (e.lineno ? ` at line ${e.lineno}` : '') }));
+const duelLive = on => { try { if (on && D && !RP) localStorage.setItem(LIVE_K, JSON.stringify({ at: Date.now(), turn: D.turn || 0, fmt: D.fmt, level: SEL.level })); else localStorage.removeItem(LIVE_K); } catch (x) {} };
+try { const d = JSON.parse(localStorage.getItem(LIVE_K) || 'null'); if (d && Date.now() - d.at < 6 * 36e5) crashNote({ what: 'duel closed without ending', msg: `turn ${d.turn}, ${d.fmt}, ${d.level}` }); localStorage.removeItem(LIVE_K); } catch (x) {}
+addEventListener('pagehide', e => { if (!e.persisted) duelLive(false); });   // a normal close or reload is not a crash
 
 /* ---------- screens ---------- */
 let cur = 'title';
@@ -268,7 +283,7 @@ async function leaveRun() { const k = liveRun(); if (!k) return true; if (!(awai
 async function goBack() { const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(BACK[cur]); }
 $('#gBack').onclick = () => { S.unlock(); goBack(); };
 $('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show(b.dataset.tab); };
-function show(s) { if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); }
+function show(s) { if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
@@ -1052,6 +1067,7 @@ async function startDuel(rp) {
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton();
   W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1 } : null });
+  duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
 }
 
@@ -1125,7 +1141,7 @@ const waitMs = ms => sleep(ms * GAP[SET.speed]);
 
 async function anim(ev) {
   // a new turn or phase gets its banner first
-  if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { D.turn = ev.turn; D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
+  if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { D.turn = ev.turn; duelLive(true); D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
   if (ev.phase && ev.phase !== D.phase) { D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (ev.phase === 'battle') await banner('Battle Phase', D.tp === 0 ? '' : "Computer's turn", D.tp !== 0); /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
   if (t === 'move') return animMove(ev);
@@ -1658,7 +1674,7 @@ function whyLine(id) { if (!D || !D.view || cur !== 'duel') return ''; const P =
   const where = P.hand.some(c => c && String(c.id) === String(id)) ? 'hand' : [...P.m, ...P.st].some(c => c && String(c.id) === String(id)) ? 'field' : null;
   const w = where && whyBlocked(id, where); return w ? `<p class="why">${esc(w)}</p>` : ''; }
 // a card you tapped with nothing to do: say why when we know (else the error sound as before)
-function whyToast(u, where) { const pr = D.prompt; if (!pr || D.tp !== 0 || pr.p !== 0) return false; const w = whyBlocked(idAnyU(u), where); if (!w) return false; toast(w, 4500); const ts = $$('.toast'); if (ts.length) ts[ts.length - 1].classList.add('why'); S.play('error'); return true; }
+function whyToast(u, where) { const pr = D.prompt; if (!pr || D.tp !== 0 || (pr.p != null && pr.p !== 0)) return false; const w = whyBlocked(idAnyU(u), where); if (!w) return false; toast(w, 4500); const ts = $$('.toast'); if (ts.length) ts[ts.length - 1].classList.add('why'); S.play('error'); return true; }
 /* clicking things */
 function cardClick(u, el) {
   const pr = D.prompt; if (!pr) return;
@@ -1897,6 +1913,8 @@ function reportClose() { const v = $('#reportVeil'), p = $('#reportDlg'); if (v)
 // general (the home screen's Report a problem, Zack, 2026-11-30: "this should be a text box that allows them to type which then sends to cloudflare"):
 // the same form with no card pick and no duel attached; the server stores it as a 'general' report
 const BUG_CATS = ['Crash or freeze', 'Cards & rules', 'Screens', 'Decks & saving', 'Other'];
+// the duel form's chips (Zack, 2026-12-01: "add 'crash' in the report a problem submission options"): sent as cat, beside the card pick
+const DUEL_CATS = ['Crash or freeze', 'Cards & rules', 'Computer', 'Screens', 'Other'];
 function reportForm(data, general) {
   if ((!general && !D) || $('#reportDlg')) return;
   const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
@@ -1905,7 +1923,7 @@ function reportForm(data, general) {
   // optional area chips on the home form only (Zack, 2026-11-30): they sort reports that come with no duel; "Crash or freeze" flags the
   // game-breaking ones. Sent in the card column, like an idea's category. The duel form sends the duel and a card pick instead.
   dl.innerHTML = `<h3 class="disp">Report a problem</h3>
-    ${general ? `<div class="ideacats">${BUG_CATS.map(c => `<button class="ideacat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    <div class="ideacats">${(general ? BUG_CATS : DUEL_CATS).map(c => `<button class="ideacat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label for="repText">What went wrong?</label>
     <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: Pot of Greed didn\'t let me draw three cards' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
     ${cards.length ? `<label>Which card? <span class="opt">(optional)</span></label><div class="repcards">${cards.map(id => { const r = rec(D.fmt, id); return `<button class="repcard" data-card="${esc(r.n)}" title="${esc(r.n)}"><i style="background-image:url(${artUrl(id)})"></i><span>${esc(r.n)}</span></button>`; }).join('')}</div>` : ''}
@@ -1917,10 +1935,10 @@ function reportForm(data, general) {
   const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
   if (!PHONE) setTimeout(() => ta.focus(), 60);
   v.onclick = reportClose;
-  let card = '';
+  let card = '', cat = '';
   dl.onclick = async e => {
     const k = e.target.closest('[data-cat]');
-    if (k) { card = card === k.dataset.cat ? '' : k.dataset.cat; dl.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === card)); return S.play('click'); }
+    if (k) { cat = cat === k.dataset.cat ? '' : k.dataset.cat; dl.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === cat)); return S.play('click'); }
     const c = e.target.closest('[data-card]');
     if (c) { card = card === c.dataset.card ? '' : c.dataset.card; dl.querySelectorAll('[data-card]').forEach(x => x.classList.toggle('on', x.dataset.card === card)); return S.play('click'); }
     const b = e.target.closest('[data-r]'); if (!b) return;
@@ -1928,9 +1946,11 @@ function reportForm(data, general) {
     const text = ta.value.trim(), err = dl.querySelector('.err');
     if (!text && (general || !card)) { err.hidden = false; err.textContent = general ? 'Write a few words first.' : 'Write a few words or pick the card first.'; return; }
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
+    const crash = crashRead();   // the last crash this browser saw goes with the report (both forms)
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, text, card, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(general ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: cat, device: devName() } : { ...data, text, card, cat, crash, device: devName() }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
+      if (crash) try { localStorage.removeItem(CRASH_K); } catch (x) {}
       dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
@@ -2181,7 +2201,7 @@ function renderStats() {
 
 /* ---------- results ---------- */
 async function endDuel(over) {
-  if (!D || D.over) return; D.over = over; clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  if (!D || D.over) return; D.over = over; duelLive(false); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   const win = over.winner === 0; S.play(win ? 'win' : 'lose');
   if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
   await banner(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', '', !win);
