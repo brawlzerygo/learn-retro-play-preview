@@ -2,7 +2,12 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
-  { v: 186, date: 'Dec 1, 2026', items: [
+  { v: 186, date: 'Dec 1, 2026', pop: [
+    'You asked for it: tap a card and its actions now open right on the card.',
+    'Rewind any finished duel to one of your plays and try a different line.',
+    'Read the duel log on the final board, or restart a duel with the same decks.',
+    'Search decks, and star or copy your own decks in the Deck Builder.',
+  ], items: [
     'Tap a card and its actions open right above it, on phones and the web.',
     'Rewind: after a duel, go back to any of your plays and try a different line against the computer. Rewound duels are practice and don\'t count.',
     'When a duel ends you stay on the final board with the duel log open, then go on to the results. The results screen has the log too.',

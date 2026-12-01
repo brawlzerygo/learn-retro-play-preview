@@ -977,3 +977,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage #bBar{align-items:stretch}
 #stage.m #bBar .fmtb .gb{height:44px!important;min-height:44px!important;margin:0!important}
 #stage:not(.m) #bBar .fmtb .gb{height:52px!important}
+/* the What's new pop-up's bullets */
+#stage .cfdlg .annlist{margin:0 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+#stage .cfdlg .annlist li{position:relative;padding-left:22px;line-height:1.45;color:#f3ead9}
+#stage .cfdlg .annlist li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:2px;background:#ff5b1f}
+#stage:not(.m) .cfdlg .annlist li{font-size:23px}
+#stage.m .cfdlg .annlist li{font-size:15px}
+#stage .cfdlg .annfoot{color:#a89c8d!important}

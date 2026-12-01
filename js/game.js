@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=475';
-import * as S from './sfx.js?v=475';
-import * as FX from './fx.js?v=475';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=475';
-import { NOTES, verLabel } from './notes.js?v=475';
-import { BUGFIXES } from './bugfixes.js?v=475';
-import { paintMenuBg } from './menubg.js?v=475';
+import { Table } from './table.js?v=477';
+import * as S from './sfx.js?v=477';
+import * as FX from './fx.js?v=477';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=477';
+import { NOTES, verLabel } from './notes.js?v=477';
+import { BUGFIXES } from './bugfixes.js?v=477';
+import { paintMenuBg } from './menubg.js?v=477';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=475' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=477' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -3218,19 +3218,22 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 // work-in-progress note on the title screen; hidden for good once closed
 { const w = $('#wipNote'); if (w && localStorage.getItem('lrplay:wip') !== '1') { w.hidden = false; $('#wipX').onclick = () => { w.hidden = true; localStorage.setItem('lrplay:wip', '1'); }; } }
 
-/* Engine v2 announcement (Zack, 2026-11-30: "a popup on the screen that would show to all players upon next open that tell them engine v2 is
-   live, and how it should provide better cpu decision making and difficulty tuning, and to share any feedback through the report button"):
-   once per browser, on the home screen, after the game has loaded; ?annreset shows it again for testing */
+/* What's new pop-up (Zack, 2026-12-01: "replace the engine v2 popup with a new popup of the new version... couple quick bullet points about
+   reported bugs and feature requests, see whats new"): once per version per browser, on the home screen after the game loads. The bullets
+   are the version's `pop` lines in js/notes.js (else its first three lines). A browser that has never played gets no pop-up, only the note
+   of the version it saw. ?annreset shows it again for testing. Replaces the one-time Engine v2 pop-up. */
 (() => {
-  const K = 'lrplay:ann', ID = 'engine2';
-  try { if (new URLSearchParams(location.search).has('annreset')) localStorage.removeItem(K); if (localStorage.getItem(K) === ID) return; } catch (e) { return; }
+  const K = 'lrplay:seenv', N = NOTES[0]; if (!N) return;
+  try { if (new URLSearchParams(location.search).has('annreset')) localStorage.removeItem(K);
+    if (+localStorage.getItem(K) >= N.v) return;
+    const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
+    if (!played && !new URLSearchParams(location.search).has('annreset')) { localStorage.setItem(K, N.v); return; } } catch (e) { return; }
   readyP.then(() => setTimeout(() => {
     if (cur !== 'title' || document.querySelector('.cfdlg')) return;
-    try { localStorage.setItem(K, ID); } catch (e) {}
-    infoPanel('Engine v2 is live', '<p class="annlead">Duels now run on a brand new rules engine, built to get card interactions right: effects, chains, timing and the rules between them now play out much more accurately.</p>'
-      + '<p>It also gives the computer a full picture of every duel, so it can make better decisions, and it lets us tune each difficulty level more precisely. Expect the computer to keep getting better.</p>'
-      + '<p>Spot something that plays wrong? Tap <b>Report a problem</b> and tell us what happened. Every report is read.</p>',
-      '<button class="gb" data-annrep><svg><use href="#i-bug"/></svg>Report a problem<span class="shine"></span></button>');
-    const b = document.querySelector('[data-annrep]'); if (b) b.addEventListener('click', () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true); });
+    try { localStorage.setItem(K, N.v); } catch (e) {}
+    const lines = (N.pop || N.items.slice(0, 3));
+    infoPanel(`Version ${verLabel(N.v).slice(1)} is live!`, `<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">Thanks for every report and request. They shape each update.</p>`,
+      '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
+    const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); setTimeout(releaseNotes, 200); });
   }, 900));
 })();
