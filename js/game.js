@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=451';
-import * as S from './sfx.js?v=451';
-import * as FX from './fx.js?v=451';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=451';
-import { NOTES, verLabel } from './notes.js?v=451';
-import { BUGFIXES } from './bugfixes.js?v=451';
-import { paintMenuBg } from './menubg.js?v=451';
+import { Table } from './table.js?v=452';
+import * as S from './sfx.js?v=452';
+import * as FX from './fx.js?v=452';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=452';
+import { NOTES, verLabel } from './notes.js?v=452';
+import { BUGFIXES } from './bugfixes.js?v=452';
+import { paintMenuBg } from './menubg.js?v=452';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=451' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=452' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1142,13 +1142,30 @@ readyP.then(async () => { const r = !RPL && !new URLSearchParams(location.search
 function resumeCard() {
   const c = $('#rsCard'); if (!c) return; const r = !RPL && readResume();
   if (!MOBILE && c.parentElement.id !== 'mainMenu') { const duel = $('#mainMenu .mi[data-go="mode"]'); if (duel) duel.after(c); }
-  if (!r) { c.hidden = true; return; }
+  heroResume(MOBILE ? r : null);   // phones and upright tablets: the Duel hero itself (option B, Zack, 2026-12-01: "keeps everything sectioned off")
+  if (!r || MOBILE) { c.hidden = true; return; }
   const k = keyCards(r.fmt, r.you)[0]; c.querySelector('.th').style.backgroundImage = `url(${k != null && TILE_ART.has(+k) ? `assets/art/${k}.webp` : artUrl(k)})`;
   c.querySelector('b').textContent = `${r.you.name} vs ${r.cpu.name}`;
-  c.querySelector('i').textContent = `${r.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName((r.data.setup || {}).level || SEL.level)} · Turn ${Math.max(1, r.turn || 1)}`;
-  c.hidden = false; const mc = $('#mCont'); if (mc) mc.hidden = true;
-  c.querySelector('.rsgo').onclick = e => { e.stopPropagation(); S.unlock(); S.play('click'); const r2 = readResume(); if (r2) resumeDuel(r2); else resumeCard(); };
-  c.querySelector('.rsx').onclick = async e => { e.stopPropagation(); S.play('click'); if (await ask('Discard this duel? It can\u2019t be picked back up.', 'Discard')) { clearResume(); resumeCard(); try { phoneHome(); } catch (x) {} } };
+  c.querySelector('i').textContent = resumeLine(r);
+  c.hidden = false;
+  c.querySelector('.rsgo').onclick = e => { e.stopPropagation(); goResume(); };
+  c.querySelector('.rsx').onclick = e => { e.stopPropagation(); discardResume(); };
+}
+const resumeLine = r => `${r.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName((r.data.setup || {}).level || SEL.level)} · Turn ${Math.max(1, r.turn || 1)}`;
+function goResume() { S.unlock(); S.play('click'); const r = readResume(); if (r) resumeDuel(r); else resumeCard(); }
+async function discardResume() { S.play('click'); if (await ask('Discard this duel? It can\u2019t be picked back up.', 'Discard')) { clearResume(); resumeCard(); try { phoneHome(); } catch (x) {} } }
+// the Duel hero while a duel waits: "Duel in progress", the decks and turn, Resume duel as the big key, New duel and Discard under it;
+// with nothing to resume it is the normal Duel hero again, and the Continue row comes back
+function heroResume(r) {
+  const h = $('#mHero'); if (!h) return; const t = h.querySelector('.t'), sub = h.querySelector('.s'), b = h.querySelector('.mplay');
+  if (!h.dataset.t0) { h.dataset.t0 = t.textContent; h.dataset.s0 = sub.textContent; h.dataset.b0 = b.textContent; }
+  let row = h.querySelector('.hrrow');
+  if (!r) { h.classList.remove('resume'); t.textContent = h.dataset.t0; sub.textContent = h.dataset.s0; b.textContent = h.dataset.b0; b.dataset.go = 'mode'; b.onclick = null; if (row) row.remove(); return; }
+  h.classList.add('resume'); t.textContent = 'Duel in progress'; sub.textContent = `${r.you.name} vs ${r.cpu.name} · ${resumeLine(r)}`; b.textContent = 'Resume duel';
+  delete b.dataset.go; b.onclick = e => { e.stopPropagation(); goResume(); };
+  if (!row) { row = document.createElement('div'); row.className = 'hrrow'; row.innerHTML = '<button class="hrnew" data-go="mode">New duel</button><button class="hrx">Discard</button>'; b.after(row); }
+  row.querySelector('.hrx').onclick = e => { e.stopPropagation(); discardResume(); };
+  const mc = $('#mCont'); if (mc) mc.hidden = true;
 }
 
 /* ---------- replays of saved duels (localhost only; Zack, 2026-11-29: "are we able to see replays of all duels?") ----------
