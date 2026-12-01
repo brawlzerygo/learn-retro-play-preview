@@ -7,6 +7,11 @@ export const NOTES = [
     'New sounds: real card sounds for drawing, placing and flipping, a soft shimmer on summons, and a sword strike that lands when the monsters meet.',
     'Attacking monsters turn to face their target, destroyed cards shatter, and cards leaving the field fade out.',
     'A cleaner end-of-duel screen with your stats and a plain-words review of your plays, and new icons on every button.',
+    'To attack, tap Attack and then tap the monster you want to hit on the board.',
+    'Cards you can play glow orange, the card menu opens above the card, and the hand keeps its order.',
+    'Phones: a simpler duel bar with the turn number on the Phase key, which glows when it is your move. Desktop: a higher camera that shows more of the board.',
+    'Hints explain their reasons and show the next step of the plan.',
+    'Since launch: favorite decks with a star, cleaner deck art, a smarter computer at every level, and card rules fixes.',
   ] },
   { v: 183, date: 'Nov 30, 2026', items: [
     'New: Suggest a feature on the home screen. Send us an idea, pick what it\'s about, and popular ideas go on the roadmap.',

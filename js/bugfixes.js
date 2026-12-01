@@ -4,6 +4,10 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 184, date: 'Dec 1, 2026', items: [
+    { cards: ['Battle Phase'], bug: 'The CPU on Beginner and Intermediate often ended its turn instead of attacking.', fix: 'It now goes to battle when it has attacks to make.' },
+    { cards: ['Tribute Summon'], bug: 'The Tribute Summon option showed even when you had no monster to Tribute.', fix: 'It only shows when you control a monster.' },
+  ] },
   { v: 183, date: 'Nov 30, 2026', items: [
     { cards: ['Super Rejuvenation'], bug: 'A copy activated during the End Phase drew nothing.', fix: 'It now draws for each Dragon discarded or Tributed that turn, as its ruling says.' },
     { cards: ['Future Fusion'], bug: 'You picked the materials from a list of combinations.', fix: 'You now pick each card to send yourself.' },

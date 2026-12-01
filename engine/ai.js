@@ -250,6 +250,10 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   const line = mine ? h.history.slice(g.history.length) : null, opts = mine && depth > 0 ? candidates(h, h.prompt).filter(k => k[0] !== 'end').slice(0, width) : [];
   let v;
   if (QUIESCE && mine) v = finishTurn(h, me); // h is used up here
+  // every level plays out the attacks a Battle Phase leads to, the plain way (greedyBattle), before scoring it: entering battle does
+  // nothing on its own, so without this the levels that don't look ahead scored it the same as ending the turn and often never
+  // attacked (a player's report R-1034, 2026-11-30: an Intermediate CPU kept Junk Synchron and Swap Frog home against an empty field)
+  else if (mine && keys[0] === 'bp') { const b = greedyBattle(h, me); v = b === -Infinity ? evaluate(h, me) : b; }
   else {
     v = evaluate(h, me);
     // a line that ends my turn is scored after their draw, the others before it; give that draw back so ending the
@@ -400,6 +404,10 @@ function candidates(g, pr) {
     // a monster worth its face-up effect (Jinzo, Spell Canceller, Thunder King Rai-Oh: floodgates, and negaters players use as
     // beaters) is never Set when it can be Summoned face-up, Tribute Summons included, at every level (Zack, 2026-12-01: "jinzo
     // should never be set"; guard AI12). Set, its effect does nothing.
+    // draw first (2026-12-01, players 86%): with a draw Spell playable (Pot of Greed, Graceful Charity) and the Normal Summon still open,
+    // summoning waits until the new cards are seen, at every level. A rule, not a nudge: a line with draws is scored on imagined cards
+    // and swings by up to 2000 points run to run, more than any nudge.
+    if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
   }
@@ -414,6 +422,9 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+// plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
+const DRAW_FIRST = new Set(['Pot of Greed', 'Graceful Charity', 'Upstart Goblin', 'Allure of Darkness', 'Destiny Draw', 'Cards of Consonance', 'Trade-In', 'Pot of Avarice']);
+function drawSpell(g, u) { const c = findCard(g, u), d = c && E().data(c); return !!d && d.k === 'spell' && c.zone === 'hand' && DRAW_FIRST.has(d.n); }
 function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
   return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }
 function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
@@ -492,7 +503,9 @@ function learnedBias(g, me, k) {
   if (pr.type === 'idle' && (a === 'set' || a === 'ns')) {
     const c = findCard(g, +b), s = c ? learnedSet(E().data(c).n) : -1; if (s < 0) return 0;
     if (!pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; // only when both were open
-    return a === 'set' ? tilt(s) : -tilt(s);
+    // only the less popular of the two loses ground (2026-12-01): a bonus on the popular one also lifted it over every other play
+    // (a face-up Breaker went ahead of Graceful Charity, against the draw-first principle)
+    return Math.min(0, a === 'set' ? tilt(s) : -tilt(s));
   }
   if (pr.type === 'respond' && a === 'a') {
     const c = findCard(g, +b), x = c && LEARNED.respond[E().data(c).n + '@' + windowKind(pr.text)];

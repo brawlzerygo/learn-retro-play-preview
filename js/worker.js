@@ -12,20 +12,13 @@ self.window = self;
 // every engine, card and data file carries the game's version (the worker's own ?v=), so a phone never keeps an old card list after an
 // update (Zack, 2026-11-25: decks still looked grayed out on a phone that had saved the old files)
 const V = (self.location.search.match(/[?&]v=(\d+)/) || [])[1] || String(Date.now());
-// The YGOPro stand-in engine (2026-11-30, Zack approved the move to YGOPro; plan notes/sessions/game-engine/YGOPRO_PLAN.md): with
-// the rules come from YGOPro (engine-ygo/), everything else here and in the game stays the same. The default since v392 (game-engine,
-// 2026-11-30); ?engine=old loads the old engine for one release and for replaying duels saved before the switch.
-const YGO = !/[?&]engine=old\b/.test(self.location.search);
-importScripts('../engine/manifest.js?v=' + V);
-if (YGO) {
-  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
-  importScripts('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
-  self.EdisonEngine = self.EdisonEngineYGO;
-  importScripts('../engine/ai.js?v=' + V);
-} else {
-  importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
-  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
-}
+// The rules come from YGOPro (engine-ygo/), the game's only engine since the old one was removed after 1.84 (Zack approved, 2026-12-01).
+// The computer is engine/ai.js. Everything else here and in the game is unchanged.
+const YGO = true;
+importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+importScripts('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
+self.EdisonEngine = self.EdisonEngineYGO;
+importScripts('../engine/ai.js?v=' + V);
 const E = self.EdisonEngine, AI = self.EdisonAI;
 // YGOPro's core is WebAssembly: loaded once before the first message is handled
 // (tests in node pass their own loader as self.ygoBoot). Without the switch nothing waits: messages are handled at once, as before.
@@ -211,6 +204,17 @@ function whyBetter(h0, kBest, kOther) {
   for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
     if (deck0.has(c.u)) add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`);
     else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
+  // a play that opens up another (Sirocco the Dawn makes Bora the Spear's Special Summon possible; a marketing screenshot, 2026-12-01)
+  if (hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && h0.prompt && h0.prompt.type === 'idle') {
+    const had = new Set(h0.prompt.opts.map(o => o.kind + ':' + o.u));
+    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u));
+    if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ')} next`);
+  }
+  // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
+  if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)); const fresh = nb.find(c => !no.has(c.u));
+    if (fresh) add(1, `it puts ${E.name(fresh)} (${E.atk(hb, fresh) || 0} ATK) on your field`);
+    else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st) add(1, 'it keeps more cards for you overall');
+    else add(1, 'the two plays end close, and this one leaves your field and hand a little stronger'); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
 function replayTo(n) { const h = E.newDuel({ ...g.cfg, quiet: true }); for (let i = 0; i < n; i++) E.act(h, g.history[i], g.pzs && g.pzs[i]); return h; }
@@ -269,8 +273,10 @@ function handle(m) {
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0;
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
+      const yv = m.replay ? (m.replay.yv || 1) : (/[?&]yv=2\b/.test(self.location.search) ? 2 : 1);   // revision 2 waits for its own check in the simulator (?yv=2 tries it)
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
@@ -279,7 +285,7 @@ function handle(m) {
       if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
       const target = marks.pop();
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, board: setup.board || undefined });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);

@@ -691,8 +691,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the duel bar reads as one row of tape keys (Zack, 2026-11-30: "turn counter and phase button dont match the undo and duel log buttons"):
    the Turn counter and the Phase key take the same face, edge and drop as Undo and Log; the phase label keeps its color for whose turn it is */
 #stage .turnm::before,#stage .dial::before{background:#221b16!important;border:1px solid #4a3c31!important;border-radius:10px!important;box-shadow:0 4px 0 #0b0807!important}
-#stage .dial:active::before{box-shadow:0 2px 0 #0b0807!important}
-#stage .dial:active{translate:0 3px}
+#stage .dial:active::before{box-shadow:0 2px 0 #0b0807!important}   /* no translate on press: desktop places the key with translate, so moving it made the click miss (1.84 hotfix) */
 /* the menu key on phones (Zack, 2026-11-30: "menu button in corner icon is off center and the whole button isnt sitting cleanly"): its hidden
    label still took a 10px gap beside the icon, pushing the icon left; now the icon is centered and the key sits centered in the Life Points bar */
 #stage.m:not(.ml) #tMenu{gap:0!important;height:30px!important;width:40px!important;bottom:calc(var(--sab) + 14px)!important}
@@ -736,3 +735,103 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m[data-bar=c] #s-duel .tools .gb::before{border-radius:50%!important}
 #stage.m[data-bar=c] #tHint .left{position:absolute;top:-6px;right:-6px}
 #stage.m[data-bar=c] .dial{right:16px!important;width:140px!important}
+/* phones: a slimmer deck row so names fit beside the tier badge and the favorites star (Zack, 2026-12-01: "shrink both star, tier name, and
+   deck text (if needed) on phones") */
+#stage.m #s-deck .dk{gap:8px!important;padding:0 8px 0 6px!important}
+#stage.m #s-deck .dk .strip{width:58px!important;height:40px!important}
+#stage.m #s-deck .dk .nm{font-size:14px!important;letter-spacing:.06em!important}
+#stage.m #s-deck .dk .pl{font-size:11px!important}
+#stage.m #s-deck .dk .tags{gap:4px}
+#stage.m #s-deck .dk .tags .tg{font-size:9px!important;padding:3px 6px!important;letter-spacing:.04em!important}
+#stage.m #s-deck .dk .fav{width:30px!important;height:30px!important;margin-left:0!important;border-radius:6px}
+#stage.m #s-deck .dk .fav .star{width:16px!important;height:16px!important}
+/* deck row art, mock-ups (Zack, 2026-12-01: "the art looks awkward since its kinda cut off and shows part of the card frame... the art frame
+   could be square and fit just the artwork perfectly snug"): the card image is scaled so its artwork box (x 55-366, y 116-427 of 421x614)
+   fills a square exactly; ?dkart=a|b|c */
+#stage[data-dkart] .dk .strip{clip-path:none!important;background-size:135.4% auto!important;background-position:50% 38.3%!important;aspect-ratio:1}
+/* A: a snug square with a fine edge */
+#stage[data-dkart=a] .dk .strip{width:66px!important;height:66px!important;border-radius:6px;box-shadow:0 0 0 1px #4a3c31}
+#stage.m[data-dkart=a] #s-deck .dk .strip{width:48px!important;height:48px!important}
+/* B: a framed square, a cream edge like the tape keys, that turns orange on the picked deck */
+#stage[data-dkart=b] .dk .strip{width:66px!important;height:66px!important;border-radius:8px;box-shadow:0 0 0 2px #e9dcc4,0 6px 14px rgba(0,0,0,.5)}
+#stage[data-dkart=b] .dk.sel .strip{box-shadow:0 0 0 2px #ff5b1f,0 0 14px rgba(255,91,31,.5)}
+#stage.m[data-dkart=b] #s-deck .dk .strip{width:46px!important;height:46px!important}
+/* C: the full height of the row, flush to its left edge */
+#stage[data-dkart=c] .dk{padding-left:0!important}
+#stage[data-dkart=c] .dk .strip{width:88px!important;height:88px!important;border-radius:0;align-self:stretch;height:auto!important}
+#stage.m[data-dkart=c] #s-deck .dk{padding-left:0!important}
+#stage.m[data-dkart=c] #s-deck .dk .strip{width:64px!important;height:auto!important;align-self:stretch}
+/* the picked decks in the Your deck / Opponent tabs use the same snug art square as the list */
+#stage[data-dkart=a] #mdTabs i:not(.empty){background-size:135.4% auto!important;background-position:50% 38.3%!important;width:44px!important;height:44px!important;border-radius:6px;box-shadow:0 0 0 1px #4a3c31}
+/* hand-off to the opponent's pick, mock-ups (?pickfx=a|b|c) */
+/* A: slide and a blue bar */
+#stage #deckList.slidein{animation:dkSlide .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes dkSlide{0%{opacity:0;translate:40% 0}100%{opacity:1;translate:0 0}}
+#stage .oppbar{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 0 8px;border-radius:10px;background:#16263a;border:1px solid #6aa8e8;box-shadow:0 0 18px rgba(106,168,232,.35);animation:obIn .3s ease-out}
+#stage .oppbar .ck{width:28px;height:28px;flex:none;border-radius:50%;background:#6aa8e8;display:grid;place-items:center}
+#stage .oppbar .ck svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .oppbar i{display:block;font:700 11px 'Space Mono',monospace;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#8fc1f0}
+#stage .oppbar b{display:block;font:700 17px 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage .oppbar.out{opacity:0;transition:opacity .35s}
+@keyframes obIn{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+/* B: the hand-off card */
+#stage .handoff{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,8,7,.78);animation:hoIn .25s ease-out}
+#stage .handoff .ho-card{width:240px;padding:18px;border-radius:14px;background:#221b16;border:1px solid #4a3c31;text-align:center;box-shadow:0 0 0 2px #ff5b1f,0 0 30px rgba(255,91,31,.45);animation:hoPop .35s cubic-bezier(.2,1.4,.4,1)}
+#stage .handoff .ho-art{width:120px;height:120px;margin:0 auto 12px;border-radius:8px;background-size:135.4% auto;background-position:50% 38.3%}
+#stage .handoff small{display:block;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff7a45}
+#stage .handoff b{display:block;font:700 22px 'Space Grotesk',sans-serif;color:#f3ead9;margin-top:4px}
+#stage .handoff .ho-lock{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f3ead9}
+#stage .handoff .ho-lock svg,#stage .handoff .ho-next svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .handoff .ho-next{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:10px;background:#16263a;border:1px solid #6aa8e8;color:#cfe4fb;font:700 17px 'Space Grotesk',sans-serif;animation:hoNext .5s .45s both}
+#stage .handoff.out{opacity:0;transition:opacity .35s}
+@keyframes hoIn{from{opacity:0}to{opacity:1}}@keyframes hoPop{from{scale:.85;opacity:0}to{scale:1;opacity:1}}@keyframes hoNext{from{opacity:0;translate:-20px 0}to{opacity:1;translate:0 0}}
+/* C: a two-step bar, and the screen turns blue while you pick the opponent */
+#stage .picksteps{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+#stage .picksteps .sp{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:#221b16;border:1px solid #4a3c31;opacity:.6}
+#stage .picksteps .sp.now{opacity:1;border-color:#ff5b1f;box-shadow:0 0 14px rgba(255,91,31,.35)}
+#stage .picksteps .sp.now.opp{border-color:#6aa8e8;box-shadow:0 0 14px rgba(106,168,232,.4)}
+#stage .picksteps .sp.done{opacity:1}
+#stage .picksteps .sp b{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:#3a2f28;color:#f3ead9;font:700 13px 'Space Mono',monospace}
+#stage .picksteps .sp.done b{background:#ff5b1f}#stage .picksteps .sp.now.opp b{background:#6aa8e8}
+#stage .picksteps .sp b svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .picksteps .sp span{min-width:0;font:700 14px 'Space Grotesk',sans-serif;color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .picksteps .sp small{display:block;font:700 10px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#a8998a}
+#stage .picksteps .ln{width:16px;height:2px;background:#4a3c31;flex:none}
+#stage .picksteps.flash .sp.now.opp{animation:spFlash .9s ease-out}
+@keyframes spFlash{0%{box-shadow:0 0 0 0 rgba(106,168,232,.9)}100%{box-shadow:0 0 14px rgba(106,168,232,.4)}}
+#stage[data-pickfx=c] #s-deck.picking-opp #deckTitle{color:#8fc1f0}
+#stage[data-pickfx=c] #s-deck #mdTabs{display:none}   /* in C the two steps take over from the two tabs */
+#stage .picksteps .sp{font:inherit;color:inherit;text-align:left;cursor:pointer}
+#stage .picksteps .sp:not(.now):hover{opacity:1;border-color:#6d5a4a}
+#stage .picksteps .sp b.art{position:relative;width:34px;height:34px;border-radius:8px;background-size:135.4% auto;background-position:50% 38.3%;box-shadow:0 0 0 1px #4a3c31}
+#stage .picksteps .sp b.art svg{position:absolute;right:-5px;bottom:-5px;width:16px;height:16px;padding:2px;border-radius:50%;background:#ff5b1f;box-sizing:content-box}
+#stage .picksteps .sp.now.opp b.art svg{background:#6aa8e8}
+/* deck rows: slightly rounded corners (Zack, 2026-12-01: "not fully rounded just slightly"); the row's panel is drawn by ::before, so it
+   gets the rounding instead of the cut-corner shape. The Your deck / Opponent tabs stay as they were. */
+#stage #s-deck .dk::before{clip-path:none!important;border-radius:8px!important}
+/* desktop deck seats, mock-ups (?dkweb=a|b|c; Zack, 2026-12-01: "there no way to go back to change your deck... i like the mobile flow") */
+#stage:not(.m) .mdtabs.web{display:flex;gap:12px}
+#stage:not(.m) .mdtabs.web button{flex:1;min-width:0;display:flex;align-items:center;gap:14px;height:84px;padding:0 18px;border:1px solid #3a2f28;border-radius:12px;background:#1d1815;color:#cfc4b2;text-align:left;cursor:pointer}
+#stage:not(.m) .mdtabs.web button i{flex:none;width:56px;height:56px;border-radius:8px;background-size:135.4% auto;background-position:50% 38.3%;box-shadow:0 0 0 1px #4a3c31}
+#stage:not(.m) .mdtabs.web button i.empty{background:repeating-linear-gradient(45deg,#2a221d 0 6px,#221b17 6px 12px);box-shadow:inset 0 0 0 2px #4a3c31}
+#stage:not(.m) .mdtabs.web button span{flex:1;min-width:0;font:700 22px 'Space Grotesk';color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage:not(.m) .mdtabs.web button small{display:block;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff7a45}
+#stage:not(.m) .mdtabs.web button.op small{color:#8fc1f0}
+#stage:not(.m) .mdtabs.web button em{font:700 12px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#a8998a;padding:6px 10px;border:1px solid #4a3c31;border-radius:6px}
+#stage:not(.m) .mdtabs.web button.on{border-color:#ff5b1f;box-shadow:0 0 18px rgba(255,91,31,.3);background:#241c17}
+#stage:not(.m) .mdtabs.web button.on.op{border-color:#6aa8e8;box-shadow:0 0 18px rgba(106,168,232,.3);background:#18202a}
+#stage:not(.m) .mdtabs.web button.on em{display:none}
+#stage:not(.m) .mdtabs.web button:not(.on):hover{border-color:#6d5a4a}
+/* A: the two seats above the deck list, like the phone */
+#stage:not(.m) .mdtabs.wa{position:absolute;left:110px;top:200px;width:860px}
+#stage:not(.m)[data-dkwebA] .dk-wrap,#stage:not(.m) .mdtabs.wa ~ .dk-wrap{top:300px}
+/* B: the seats lead the right panel, stacked */
+#stage:not(.m) .mdtabs.wb{flex-direction:column;gap:10px;margin:0 0 18px}
+#stage:not(.m) .mdtabs.wb button{height:72px}
+/* C: a versus strip across the top */
+#stage:not(.m) .mdtabs.wc{position:absolute;left:110px;right:110px;top:190px;align-items:center}
+#stage:not(.m) .mdtabs.wc .vs{flex:none;font:700 26px 'Space Grotesk';color:#a8998a;letter-spacing:.08em}
+#stage:not(.m) .mdtabs.wc ~ .dk-wrap{top:300px}
+#stage:not(.m) .mdtabs.wc ~ .dk-side{top:300px}
+#stage:not(.m) .mdtabs.wa button,#stage:not(.m) .mdtabs.wc button{height:76px}
+#stage:not(.m) .mdtabs.wa{top:196px}
