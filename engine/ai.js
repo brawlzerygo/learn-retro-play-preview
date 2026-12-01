@@ -80,6 +80,12 @@ function roleFieldBonus(n, G, theirs) {
   return b;
 }
 let KNOW = 1; // how much of the card-value table this level knows (1 = all; lower levels see more of the plain stats)
+/* Face-down, a monster's effect does nothing unless it works from there: a Flip effect (FLIP_WORTH covers it) or one that
+ triggers when it leaves the field (Sangan, Mystic Tomato, Dupe Frog). So a Set monster isn't worth its face-up effect bonus
+ (2026-12-01, Zack: the Hint said "Set Jinzo", because a Set Jinzo kept 90% of its 900 Trap-lock bonus and so scored nearly
+ the same as a face-up one). */
+const FACEDOWN_ROLES = ['floater', 'recruiter', 'battle_recruiter', 'searcher', 'gy_effect', 'flip'];
+const worksFaceDown = n => { const R = rolesOf(n); return FACEDOWN_ROLES.some(r => R.has(r)); };
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
@@ -95,6 +101,7 @@ function cardValue(g, c, onField) {
   let stats = 400 + A * 0.75 + Df * 0.15;
   // a wall holds the field in Defense: there its DEF is what it's for
   if (onField && c.pos !== 'atk' && rolesOf(n).has('wall')) stats += Df * 0.2;
+  if (onField && c.pos === 'set' && !worksFaceDown(n)) return stats; // face-down: no face-up effect bonus (worksFaceDown)
   if (onField) return stats + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
   let v = Math.max(know(VT[n] || 0), stats + (d.k === 'effect' ? 150 : 0));
   // a hand trap is worth its effect while it stays in the hand, not its stats on the field
@@ -135,7 +142,10 @@ function evalCore(g, me) {
       else v += cardValue(g, c, true) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
     let nSet = 0;
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? cardValue(g, c) * setShare(c, nSet++) : 850) : 500;
+    // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
+    // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
+    const theirSet = p !== me && trapLock(g, me) ? 400 : 850;
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : 500;
     v += P.hand.length * (p === me ? 0 : 750);
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * 15;
@@ -182,7 +192,7 @@ function goatTerms(g, me) {
     if (mons.length) {
       const tot = mons.reduce((a, b) => a + b, 0), top = Math.max(...mons);
       const pMass = 1 - Math.pow(0.82, sets), pOne = 1 - Math.pow(0.7, sets);
-      s -= TRAPRISK * (pMass * (tot - top) * 0.6 + pOne * top * 0.25);
+      s -= TRAPRISK * (trapLock(g, me) ? 0.2 : 1) * (pMass * (tot - top) * 0.6 + pOne * top * 0.25); // under Jinzo only a Set Spell can still hit
     }
   }
   return s;
@@ -316,7 +326,7 @@ const TRAP_GUESS = { goat: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu
 let TRAPPLAN = null; const TRAP_IDS = {};
 /* A guessed Trap that a line didn't spring is still there for my next attack: it costs about half of the monster it would
  take (my best face-up one). At 300 flat the computer stopped attacking directly with Chaos Sorcerer into two Set cards. */
-function trapLive(h, me) { let top = 0; for (const c of h.p[me].m) if (c && c.pos !== 'set') top = Math.max(top, cardValue(h, c, true)); return 150 + top * 0.5; }
+function trapLive(h, me) { if (trapLock(h, me)) return 60; /* under my Trap lock a guessed Trap can't be sprung while it lasts */ let top = 0; for (const c of h.p[me].m) if (c && c.pos !== 'set') top = Math.max(top, cardValue(h, c, true)); return 150 + top * 0.5; }
 function trapId(n) { const k = (E().format ? E().format() : 'edison') + ':' + n; if (!(k in TRAP_IDS)) { const c = (E().cards ? E().cards() : []).find(x => x.n === n); TRAP_IDS[k] = c ? c.id : null; } return TRAP_IDS[k]; }
 function trapAnswer(h, pr, me) {
   for (const o of pr.opts) {
@@ -345,12 +355,25 @@ function defaultAnswer(g, pr) {
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
     const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
     if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
-    else if (pr.hint === 'bad') order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || val(b) - val(a));
+    // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
+    // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
+    // of my face-up attackers can destroy in battle counts extra as a target
+    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0);
+      order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
     const n = pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
   }
   return [pr.opts[0].key];
+}
+// a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
+const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
+function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(String((E().data(c) || {}).ps || (E().data(c) || {}).tx || ''))); }
+// whether one of my face-up Attack Position monsters could destroy this monster of theirs in battle
+function battleAnswer(g, t, me) {
+  const d = E().data(t) || {}; if (/cannot be destroyed by battle/i.test(String(d.ps || d.tx || ''))) return false;
+  const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
+  return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) > T);
 }
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
@@ -374,6 +397,11 @@ function candidates(g, pr) {
     // unless their field could deal lethal next turn (stay alive: then the lookahead weighs both)
     const nsU = new Set(opts.filter(o => o.kind === 'ns' && o.label === 'Normal Summon').map(o => o.u));
     if (!setSaves(g, pr.p)) opts = opts.filter(o => !(o.kind === 'set' && nsU.has(o.u) && strongFace(g, o.u)));
+    // a monster worth its face-up effect (Jinzo, Spell Canceller, Thunder King Rai-Oh: floodgates, and negaters players use as
+    // beaters) is never Set when it can be Summoned face-up, Tribute Summons included, at every level (Zack, 2026-12-01: "jinzo
+    // should never be set"; guard AI12). Set, its effect does nothing.
+    const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
+    opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
   }
   return opts.map(o => [o.key]);
 }
@@ -386,6 +414,8 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
+  return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }
 function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
 // stay alive: the Set stays open (for the lookahead to weigh) only when the monsters they have out could reach my LP next turn,
 // the one spot where a face-down blocker can be what stops lethal (a line stops at my next free action, so it can't see their attacks)
@@ -422,12 +452,40 @@ function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us
  wins when a line is clearly better; a Set share of LEARN_HARD or more takes the face-up summon away (weakFlip), at every level.
  The learned choices ship with the next game release (Zack, 2026-11-30). */
 // LEARNED:BEGIN
-const LEARNED = {"updated":"2026-11-30","duels":756,"players":191,"summon":{"Asura Priest":{"set":0.04,"n":98,"players":23},"Blackwing - Shura the Blue Flame":{"set":0,"n":39,"players":11},"Blade Knight":{"set":0.03,"n":39,"players":22},"Breaker the Magical Warrior":{"set":0.01,"n":94,"players":53},"Cyber Jar":{"set":1,"n":32,"players":17},"Dekoichi the Battlechanted Locomotive":{"set":0.81,"n":89,"players":34},"Des Koala":{"set":0.87,"n":46,"players":15},"Gravekeeper's Spy":{"set":0.91,"n":98,"players":35},"Kycoo the Ghost Destroyer":{"set":0.06,"n":62,"players":38},"Magician of Faith":{"set":0.97,"n":87,"players":42},"Morphing Jar":{"set":0.94,"n":36,"players":24},"Night Assailant":{"set":0.95,"n":40,"players":19},"Ryko, Lightsworn Hunter":{"set":1,"n":46,"players":23},"Spirit Reaper":{"set":0.83,"n":30,"players":21}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.81,"n":53,"players":28},"Thousand-Eyes Restrict@after-summon":{"use":0.93,"n":46,"players":23}}};
+const LEARNED = {"updated":"2026-12-01","duels":2355,"players":413,"summon":{"Airknight Parshath":{"set":0.05,"n":37,"players":25},"Armageddon Knight":{"set":0,"n":45,"players":13},"Asura Priest":{"set":0.07,"n":234,"players":53},"Berserk Gorilla":{"set":0,"n":40,"players":20},"Big Shield Gardna":{"set":1,"n":52,"players":26},"Blackwing - Blizzard the Far North":{"set":0.01,"n":71,"players":28},"Blackwing - Kalut the Moon Shadow":{"set":0,"n":32,"players":18},"Blackwing - Shura the Blue Flame":{"set":0.01,"n":79,"players":27},"Blackwing - Sirocco the Dawn":{"set":0,"n":76,"players":33},"Blade Knight":{"set":0.02,"n":164,"players":56},"Breaker the Magical Warrior":{"set":0.01,"n":270,"players":122},"Caius the Shadow Monarch":{"set":0,"n":157,"players":56},"Card Trooper":{"set":0.06,"n":77,"players":38},"Celestia, Lightsworn Angel":{"set":0,"n":35,"players":17},"Cyber Jar":{"set":1,"n":80,"players":42},"D.D. Assailant":{"set":0.11,"n":35,"players":20},"Dark Grepher":{"set":0,"n":30,"players":11},"Dark Mimic LV1":{"set":0.98,"n":50,"players":29},"Debris Dragon":{"set":0.18,"n":105,"players":27},"Dekoichi the Battlechanted Locomotive":{"set":0.83,"n":240,"players":77},"Des Koala":{"set":0.93,"n":88,"players":31},"Elemental HERO Neos Alius":{"set":0.01,"n":91,"players":19},"Elemental HERO Stratos":{"set":0,"n":85,"players":30},"Exiled Force":{"set":0.05,"n":97,"players":53},"Gearfried the Iron Knight":{"set":0,"n":30,"players":11},"Gravekeeper's Descendant":{"set":0.02,"n":51,"players":14},"Gravekeeper's Spy":{"set":0.92,"n":264,"players":77},"Injection Fairy Lily":{"set":0.13,"n":38,"players":23},"Jain, Lightsworn Paladin":{"set":0,"n":46,"players":23},"Jinzo":{"set":0,"n":66,"players":32},"Junk Synchron":{"set":0.04,"n":81,"players":28},"Koa'ki Meiru Drago":{"set":0.18,"n":38,"players":15},"Kycoo the Ghost Destroyer":{"set":0.03,"n":217,"players":82},"Lumina, Lightsworn Summoner":{"set":0,"n":39,"players":17},"Lyla, Lightsworn Sorceress":{"set":0,"n":55,"players":23},"Machina Gearframe":{"set":0.02,"n":41,"players":13},"Magical Merchant":{"set":0.97,"n":59,"players":25},"Magician of Faith":{"set":0.97,"n":255,"players":89},"Man-Eater Bug":{"set":0.98,"n":40,"players":10},"Mobius the Frost Monarch":{"set":0,"n":50,"players":20},"Morphing Jar":{"set":0.98,"n":113,"players":56},"Mystic Swordsman LV2":{"set":0.1,"n":71,"players":27},"Night Assailant":{"set":0.97,"n":109,"players":45},"Ninja Grandmaster Sasuke":{"set":0.02,"n":44,"players":28},"Raiza the Storm Monarch":{"set":0,"n":55,"players":22},"Ryko, Lightsworn Hunter":{"set":1,"n":173,"players":55},"Skilled Dark Magician":{"set":0.03,"n":68,"players":33},"Stealth Bird":{"set":0.94,"n":50,"players":21},"Super-Nimble Mega Hamster":{"set":0.98,"n":51,"players":33},"Swap Frog":{"set":0.14,"n":83,"players":23},"Thunder Dragon":{"set":0.02,"n":48,"players":30},"Treeborn Frog":{"set":0.8,"n":46,"players":21},"Tribe-Infecting Virus":{"set":0.03,"n":92,"players":48},"X-Saber Airbellum":{"set":0.02,"n":47,"players":10},"Zaborg the Thunder Monarch":{"set":0,"n":41,"players":19}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.8,"n":137,"players":65},"Card Trooper@after-summon":{"use":0.91,"n":92,"players":37},"Cyber-Stein@after-summon":{"use":0.84,"n":32,"players":19},"Injection Fairy Lily@phase":{"use":0.8,"n":60,"players":23},"Lonefire Blossom@after-summon":{"use":0.86,"n":72,"players":15},"Lumina, Lightsworn Summoner@after-summon":{"use":0.86,"n":37,"players":14},"Red-Eyes Darkness Metal Dragon@after-summon":{"use":0.8,"n":106,"players":22},"Rescue Cat@after-summon":{"use":0.98,"n":42,"players":13},"Thousand-Eyes Restrict@after-summon":{"use":0.88,"n":101,"players":50}}};
 // LEARNED:END
 const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
 function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /Negate it\?/.test(t) ? 'negate-summon' : /summon/i.test(t) ? 'after-summon' : /was activated/.test(t) ? 'activation' : 'phase'; }
 AI.windowKind = windowKind; AI.learned = () => LEARNED;
 function learnedSet(n) { const x = LEARNED.summon[n]; return x ? x.set : -1; }
+/* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
+ the root"). The lookahead stops at my next free action, so it can't see what waiting buys; these say it directly. Each is small
+ next to a real gain, so it decides close calls and order, never a clearly better play.
+ - Options first: with the Normal Summon still open, draws, searches, revivals and steals go before it (players use Graceful Charity,
+   Premature Burial and Snatch Steal before summoning; the computer summoned first 64 to 74% of the time). What you draw or take
+   can change which monster you summon, or give you a Tribute.
+ - Revive late: on their turn, a revival Trap (Call of the Haunted) waits for their End Phase or an attack, so the monster dodges
+   their Main Phase removal and can still block (players flip it at a phase start 7% of the time, the computer 58%).
+ - Disrupt early: a hand-disruption Trap (Trap Dustshoot) goes off at the first chance on their turn, while their hand is biggest
+   (players 66%, the computer 8%; the hidden hand made it look like a blank). */
+const OPTION_ROLES = ['draw', 'searcher', 'revival', 'steal', 'recruiter'];
+/* A Set revival Trap of mine is worth what it can bring back, whenever I choose (Call of the Haunted with Jinzo in the Graveyard is
+ a Jinzo on call), not just a card: otherwise holding it looked like losing that monster, and it fired at the first chance. */
+function setWorth(g, c, P) {
+  const v = cardValue(g, c), d = E().data(c) || {}; if (d.k !== 'trap' || !rolesOf(d.n).has('revival')) return v;
+  let best = 0; for (const m of P.gy) { const md = E().data(m) || {}; if (md.k !== 'spell' && md.k !== 'trap') best = Math.max(best, cardValue(g, m)); }
+  return Math.max(v, best * 0.8);
+}
+function principleBias(g, me, k) {
+  const pr = g.prompt, [a, b] = k[0].split(':'); if (a !== 'a') return 0;
+  const c = findCard(g, +b); if (!c) return 0; const d = E().data(c) || {}, R = rolesOf(d.n);
+  if (pr.type === 'idle' && g.tp === me && d.k === 'spell' && pr.opts.some(o => o.kind === 'ns' || o.kind === 'set') && OPTION_ROLES.some(r => R.has(r))) return R.has('draw') ? 600 : 200; // a draw shows new cards before the summon is chosen
+  if (pr.type === 'respond' && g.tp !== me && d.k === 'trap') {
+    const w = windowKind(pr.text);
+    if (R.has('hand_disruption')) return 400;
+  }
+  return 0;
+}
 function learnedBias(g, me, k) {
   const pr = g.prompt, [a, b] = k[0].split(':');
   const tilt = s => LEARN_W * (2 * s - 1); // +W at 100%, 0 at 50%, -W at 0%
@@ -486,7 +544,7 @@ function attackBias(g, me, keys, careful, trapModel) {
   const [, au, tu] = k.split(':'); const a = findCard(g, +au); if (!a) return 0;
   const sets = g.p[1 - me].st.filter(c => c && c.pos === 'set').length;
   let b = 0;
-  if (sets && !trapModel) b -= E().atk(g, a) * 0.04 * sets * careful; // not when the guesses at their Set cards already price it in (2026-11-27)
+  if (sets && !trapModel && !trapLock(g, me)) b -= E().atk(g, a) * 0.04 * sets * careful; // not when the guesses at their Set cards already price it in (2026-11-27)
   if (tu !== 'd') { const t = findCard(g, +tu); if (t && t.pos === 'set' && !known(t)) b -= 60 + 90 * careful; }
   return b;
 }
@@ -538,7 +596,14 @@ function scoreAll(g, me, L, cands) {
     }
   }
   DEADLINE = Infinity;
-  for (const s of scored) s.v += learnedBias(g, me, s.k); // what players do in this kind of spot (LEARNED)
+  for (const s of scored) s.v += learnedBias(g, me, s.k) + principleBias(g, me, s.k); // what players do in this kind of spot (LEARNED), and timing principles
+  // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
+  // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
+  if (pr.type === 'respond' && g.tp !== me && g.phase !== 'end' && windowKind(pr.text) !== 'attack') {
+    const ps = scored.find(s => s.k[0] === 'pass');
+    if (ps) for (const s of scored) { const [a, b] = s.k[0].split(':'); if (a !== 'a') continue; const c = findCard(g, +b), d = c && E().data(c);
+      if (d && d.k === 'trap' && rolesOf(d.n).has('revival') && c.zone === 'st') s.v = Math.min(s.v, ps.v - 300); }
+  }
   return scored;
 }
 /* Must-do plays (2026-11-30, Zack: "make sure the cpu is using anything that can stop a lethal attack... that is also a

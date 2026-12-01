@@ -16,7 +16,7 @@ export class Table {
     this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
     const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
     this.GPAD = 0.16;   // how far the card glow reaches past the card
-    this.DEF_S = 0.8;   // a Defense Position card's size on the table
+    this.DEF_S = opts.defS || 0.8;   // a Defense Position card's size on the table (full size where the zones are wide enough, boards.js wideZones)
     this.COLX = i => (i - 3) * (this.CW + this.G);
     this.ROW_M = -(this.MID / 2 + this.CH / 2); this.ROW_S = this.ROW_M - (this.CH + this.G);
 

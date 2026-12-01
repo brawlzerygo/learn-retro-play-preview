@@ -11,10 +11,15 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=394';
+import { ICONS } from './icons.js?v=418';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
-const CW = 0.6, CH = 0.875, ZW = CW + 0.08, ZH = CH + 0.08;
+const CW = 0.6, CH = 0.875, ZH = CH + 0.08;
+let ZW = CW + 0.08, PITCH = 0.76;
+// wide zones on desktop (Zack, 2026-12-01: "make the card tiles slightly wider, like the reference, so defense position monsters still appear at
+// regular size"): every zone is as wide as a card lying sideways, the columns spread to match and the mat grows to hold them
+let WIDE = false;
+export function wideZones() { WIDE = true; ZW = CH + 0.08; PITCH = ZW + 0.1; MAT_R.x0 = -5.3; MAT_R.x1 = 5.3; }
 const YOU = 0xff6a1f, THEM = 0x5aa8ff, DANGER = 0xff2a3a;
 const PHASES = ['draw', 'standby', 'main1', 'battle', 'main2', 'end'];
 const PH_LABEL = ['DRAW', 'STANDBY', 'MAIN 1', 'BATTLE', 'MAIN 2', 'END'];
@@ -23,8 +28,8 @@ const ATTR = { DARK: 0x9b5de5, LIGHT: 0xffd86a, EARTH: 0xd0904c, WATER: 0x3aa8ff
 /* ---------------------------------------------------------------- layouts: (zone, i) -> [x, y] on your side
    Zones always sit side by side in straight rows, every gap the same, piles on the same rows (Zack, 2026-11-26: "the boards card tiles
    need to always be next to each other exactly and not staggered"). A board changes the lane between the fields and where the piles go. */
-const grid = (lane, piles) => { const P = 0.76, M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
-  return (z, i) => { if (z === 'm') return [(i - 2) * P, M]; if (z === 'st') return [(i - 2) * P, S]; const [c, r] = piles[z]; return [c * P, row[r]]; }; };
+const grid = (lane, piles) => { const M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
+  return (z, i) => { const P = PITCH; if (z === 'm') return [(i - 2) * P, M]; if (z === 'st') return [(i - 2) * P, S]; const [c, r] = piles[z]; return [c * P, row[r]]; }; };
 const LAYOUTS = {
   // Arena Lights: a narrow lane; Field and Extra on the left, GY and Deck on the right, Banished beside the GY (today's places)
   arc: grid(0.2, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
@@ -70,7 +75,7 @@ class Paper {
   constructor(r, S) { Object.assign(this, r, { S }); this.c = document.createElement('canvas'); this.c.width = Math.round((r.x1 - r.x0) * S); this.c.height = Math.round((r.y1 - r.y0) * S); this.g = this.c.getContext('2d'); }
   X(x) { return (x - this.x0) * this.S; } Y(y) { return (this.y1 - y) * this.S; } U(u) { return u * this.S; }
   rr(cx, cy, w, h, r) { const g = this.g, x = this.X(cx - w / 2), y = this.Y(cy + h / 2), W = this.U(w), H = this.U(h), R = this.U(r); g.beginPath(); g.roundRect(x, y, W, H, R); }
-  text(s, x, y, size, rot = 0, font = 'italic 800') { const g = this.g; g.save(); g.translate(this.X(x), this.Y(y)); g.rotate(rot); g.font = `${font} ${this.U(size)}px "Barlow Condensed", "Atkinson Hyperlegible", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); }
+  text(s, x, y, size, rot = 0, font = '700') { const g = this.g; g.save(); g.translate(this.X(x), this.Y(y)); g.rotate(rot); g.font = `${font} ${this.U(size * 0.82)}px "Space Mono", monospace`; if ('letterSpacing' in g) g.letterSpacing = `${this.U(size * 0.12)}px`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); }
   line(pts, w) { const g = this.g; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(this.X(x), this.Y(y)) : g.moveTo(this.X(x), this.Y(y))); g.lineWidth = this.U(w); g.stroke(); }
   tex(renderer) { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
 }
@@ -278,7 +283,7 @@ export class Board {
     this.root = new THREE.Group(); T.scene.add(this.root);
     this.lights(); this.world(); this.reactLayer(); this.underlights(); this.turnRims(); this.props(); this.hookTable();
     // the mat waits for the display font so its labels are drawn in it
-    const fonts = document.fonts ? Promise.race([Promise.all(['italic 800 40px "Barlow Condensed"', 'italic 900 40px "Barlow Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+    const fonts = document.fonts ? Promise.race([Promise.all(['italic 800 40px "Barlow Condensed"', 'italic 900 40px "Barlow Condensed"', '700 40px "Space Mono"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
     fonts.catch(() => {}).then(() => { this.paintMat(); T.wake(); });
   }
 
@@ -327,7 +332,9 @@ export class Board {
     this.mat.rotation.x = -Math.PI / 2; this.mat.position.copy(B((MAT_R.x0 + MAT_R.x1) / 2, (MAT_R.y0 + MAT_R.y1) / 2, -0.002)); this.mat.renderOrder = -2; this.root.add(this.mat);
     // a raised edge under the mat, so the board is a slab sitting in its world (the diorama feel)
     const slab = this.slab = this.M.theme ? [7.8, 4.9, this.M.theme.slab] : { arena: [7.8, 4.9, 0x0b0d13], rewind: [7.5, 4.95, 0x1d1613], rune: [7.8, 4.9, 0x15181b] }[id];
-    const s = new THREE.Mesh(new THREE.BoxGeometry(slab[0] + 0.14, 0.12, slab[1] + 0.14), new THREE.MeshLambertMaterial({ color: slab[2] }));
+    if (WIDE) this.slab = slab.slice(), this.slab[0] = 10.4;   // the wide zones need a wider slab
+
+    const s = new THREE.Mesh(new THREE.BoxGeometry(this.slab[0] + 0.14, 0.12, this.slab[1] + 0.14), new THREE.MeshLambertMaterial({ color: slab[2] }));
     s.position.copy(B(0, 0, -0.064)); this.root.add(s);
   }
   paintMat() {
@@ -636,7 +643,7 @@ export class Board {
   dialTex() {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), m = 256;
     g.fillStyle = '#efe3cf'; g.beginPath(); g.arc(m, m, 250, 0, 7); g.fill(); g.fillStyle = '#1a1411'; g.beginPath(); g.arc(m, m, 232, 0, 7); g.fill();
-    g.font = 'italic 800 34px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 26px "Space Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     PH_LABEL.forEach((s, k) => { const a = -Math.PI / 2 + k * Math.PI / 3; g.save(); g.translate(m + Math.cos(a) * 190, m + Math.sin(a) * 190); g.rotate(a + Math.PI / 2); g.fillStyle = k === 3 ? '#ff5b1f' : '#efe3cf'; g.fillText(s, 0, 0); g.restore(); g.strokeStyle = 'rgba(239,227,207,.6)'; g.lineWidth = 4; g.beginPath(); g.moveTo(m + Math.cos(a + Math.PI / 6) * 160, m + Math.sin(a + Math.PI / 6) * 160); g.lineTo(m + Math.cos(a + Math.PI / 6) * 228, m + Math.sin(a + Math.PI / 6) * 228); g.stroke(); });
     // the rewind mark in the middle: two triangles pointing back
     g.fillStyle = '#ff5b1f'; for (const dx of [-38, 26]) { g.beginPath(); g.moveTo(m + dx - 32, m); g.lineTo(m + dx + 32, m - 44); g.lineTo(m + dx + 32, m + 44); g.closePath(); g.fill(); }

@@ -152,7 +152,7 @@ html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grot
 /* hands */
 .hand{position:absolute;left:50%;bottom:0;height:260px;width:1100px;margin-left:-550px;pointer-events:none}
 .hc{position:absolute;bottom:-72px;width:150px;height:219px;border-radius:8px;background:#000 center/cover;box-shadow:0 16px 30px rgba(0,0,0,.75);transition:bottom .22s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1),left .38s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s;pointer-events:auto;cursor:pointer;transform-origin:50% 130%}
-.hc:hover,.hc.up{bottom:6px;z-index:50!important}
+#stage:not(.touch) .hc:hover,.hc.up{bottom:6px;z-index:50!important}   /* touch screens keep :hover on the last tapped card, which left it raised over its neighbours (Zack, 2026-12-01: "the card should always go back to its original place") */
 .hc.play{box-shadow:0 0 0 3px var(--acc),0 0 22px var(--acc),0 16px 30px rgba(0,0,0,.75)}
 .hc.pick{box-shadow:0 0 0 3px #7fd3ff,0 0 22px #7fd3ff,0 16px 30px rgba(0,0,0,.75)}
 .hc.in{animation:handin .38s cubic-bezier(.2,.8,.2,1)}
@@ -1583,3 +1583,30 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .fx.vbrk i:nth-child(3){left:-74px;top:70px;border-right:0;border-top:0;--dx:-14px;--dy:14px}
 .fx.vbrk i:nth-child(4){left:48px;top:70px;border-left:0;border-top:0;--dx:14px;--dy:14px}
 @keyframes vbIn{from{opacity:0;translate:var(--dx) var(--dy)}to{opacity:1;translate:0 0}}
+
+/* playable hand cards shimmer and pulse (Zack, 2026-11-30: "cards in your hand that you can play actually glow/pulse/shimmer, not just
+   outline"): a band of light sweeps across the card, the card breathes slightly larger and the glow around it swells. Transform and
+   opacity only, so it stays smooth on phones; reduced motion keeps the still outline */
+.hc .hshine{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s}
+.hc.play .hshine,.hc.pick .hshine{opacity:0}   /* the light sweep is off: Zack kept the glow only (2026-12-01: "remove shimmer and just keep the glow") */
+.hc .hshine b{position:absolute;top:-25%;bottom:-25%;left:0;width:55%;background:linear-gradient(100deg,transparent 0,rgba(255,236,200,0) 18%,rgba(255,240,215,.62) 50%,rgba(255,236,200,0) 82%,transparent 100%);transform:translateX(-140%) skewX(-14deg);will-change:transform}
+.hc.play .hshine b:not(*),.hc.pick .hshine b:not(*){animation:hsheen 3.3s cubic-bezier(.45,.05,.35,1) var(--hd,0s) infinite}
+@keyframes hsheen{0%{transform:translateX(-140%) skewX(-14deg)}38%,100%{transform:translateX(260%) skewX(-14deg)}}
+.hc.play:not(:hover):not(.up),.hc.pick:not(:hover):not(.up){animation:hpulse 2.6s ease-in-out var(--hd,0s) infinite}
+@keyframes hpulse{0%,100%{scale:1}50%{scale:1.04}}
+.hc.play::after,.hc.pick::after{box-shadow:0 0 26px 7px var(--gs),0 0 6px 2px var(--g2);animation-delay:var(--hd,0s)}
+@media (prefers-reduced-motion:reduce){.hc .hshine b,.hc.play,.hc.pick{animation:none!important}}
+/* the computer's hand faces you (Zack, 2026-11-30: "opponents hand (back of cards) need to be flipped so the konami logo is at the top of
+   the screen"): the back is drawn turned 180 degrees on its own layer, so the fan's own rotation is untouched */
+.ohand .card{background-image:none!important}
+.ohand .card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:url(../img/back.webp) center/100% 100% no-repeat;transform:rotate(180deg)}
+/* playable hand cards, final (Zack, 2026-12-01: "remove the dark shadow around the cards and just do the orange border, and the orange pulsing
+   glow... the orange borders are also jagged, these need to be smooth"): no dark drop shadow; a plain 2px border (a real border, which the
+   browser smooths on a turned card, instead of the masked gradient ring that showed stair-steps) and a soft orange glow that breathes */
+#stage .hc{box-shadow:none!important}
+#stage .hc.play::before,#stage .hc.pick::before{background:none!important;-webkit-mask:none!important;mask:none!important;padding:0!important;inset:-2px!important;border:2px solid var(--g1);border-radius:9px!important;animation:none!important;backface-visibility:hidden}
+#stage .hc.play::after,#stage .hc.pick::after{inset:-3px!important;border-radius:10px!important;box-shadow:0 0 16px 4px var(--gs)!important;animation:gbreath 2.2s ease-in-out infinite!important}
+#stage .hc.play,#stage .hc.pick{animation:none!important}
+/* desktop hand a size up with the higher camera (Zack, 2026-12-01: "make the cards in hand slightly bigger too, so theyre just slightly
+   overlapping the s/t zones") */
+#stage:not(.m) .hc{width:180px;height:263px;bottom:-40px}

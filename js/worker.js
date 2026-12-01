@@ -193,9 +193,24 @@ function whyBetter(h0, kBest, kOther) {
   add((o1.mons - b1.mons) * 900, `it removes ${o1.mons - b1.mons === 1 ? 'one more of their monsters' : `${o1.mons - b1.mons} more of their monsters`}`);
   add((o1.sets - b1.sets) * 800, `it clears ${o1.sets - b1.sets === 1 ? 'one of their face-down cards' : `${o1.sets - b1.sets} of their face-down cards`}`);
   add((b0.mons - o0.mons) * 850, `it keeps ${b0.mons - o0.mons === 1 ? 'one more monster' : `${b0.mons - o0.mons} more monsters`} on your field`);
-  add((b0.hand - o0.hand) * 700, `it keeps ${b0.hand - o0.hand === 1 ? 'one more card' : `${b0.hand - o0.hand} more cards`} in your hand`);
+  // a hand card counts only when it isn't paid for from the field (Zack, 2026-12-01: a Tribute Set of Jinzo off Sangan was "keeps one
+  // more card in your hand"): the gain is the smaller of the hand gain and the gain in hand and field together
+  const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
+  add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
   add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
+  // what the cards themselves do (Zack, 2026-12-01: "this description doesnt say why"): a face-up effect only one line has,
+  // a strong card one line saves for later, a card one line adds to your hand
+  const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
+  const live = h => h.p[0].m.filter(c => c && c.pos !== 'set');
+  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps || d.tx || '').split(/(?<=\.)\s/)[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
+  const oLive = new Set(live(ho).map(nm));
+  for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
+    add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }
+  const handB = new Set(hb.p[0].hand.map(c => c.u)), handO = new Set(ho.p[0].hand.map(c => c.u)), deck0 = new Set(h0.p[0].deck.map(c => c.u));
+  for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
+    if (deck0.has(c.u)) add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`);
+    else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
 function replayTo(n) { const h = E.newDuel({ ...g.cfg, quiet: true }); for (let i = 0; i < n; i++) E.act(h, g.history[i], g.pzs && g.pzs[i]); return h; }
@@ -289,7 +304,16 @@ function handle(m) {
       const b = AI.best(g, 0, m.level || 'tournament'), keys = b.keys, alt = b.scores && b.scores[1] ? b.scores[1].k : null;
       const o = g.prompt.opts.find(x => x.key === keys[0]);
       let why = []; try { if (alt) why = whyBetter(g, keys, alt); } catch (e) { /* no reason */ }
-      self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt ? optWords(g, alt) : null, u: o && o.u != null ? o.u : null });
+      // the plan, not a menu (Zack, 2026-12-01: Tribute Summon Jinzo, "next best" Special Summon BLS, when you should do both): the
+      // play the computer would make right after this one, while it's still your move, shows as "Then"
+      let then = null; try { const hb = AI.lineState(g, 0, keys);
+        if (hb && hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && hb.tp === 0 && hb.winner == null) { const nk = AI.best(hb, 0, m.level || 'tournament').keys;
+          if (nk && !['pass', 'end', 'endbp'].includes(nk[0])) then = optWords(hb, nk);
+          // a Trap lock goes first so the next summons are safe from their Set Traps
+          const c0 = o && o.u != null && [...g.p[0].hand, ...g.p[0].m].find(c => c && c.u === o.u), tx = c0 ? String((E.data(c0) || {}).ps || (E.data(c0) || {}).tx || '') : '';
+          if (then && (o.kind === 'ns' || o.kind === 'sp') && /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i.test(tx) && g.p[1].st.some(c => c && c.pos === 'set'))
+            why = [`do it first, so their Set Traps can't be used against your next plays`, ...why].slice(0, 3); } } catch (e) { /* no plan */ }
+      self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt && !then ? optWords(g, alt) : null, then, u: o && o.u != null ? o.u : null });
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;

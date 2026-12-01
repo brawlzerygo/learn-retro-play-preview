@@ -28,14 +28,23 @@ const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to dis
   526: 'Choose a card to confirm', 527: 'Choose a card for the field', 529: 'Choose a card for its effect', 549: 'Choose the attack target', 550: 'Choose an effect to activate',
   551: 'Choose a target', 552: 'Choose a coin side', 553: 'Choose a number', 555: 'Choose a card to apply' };
 const COST_HINTS = new Set([500, 501, 503, 504]);
+/* removal hints (destroy, banish, send, bounce, take control): when the choice includes the opponent's cards on the field, the prompt
+ is marked 'bad' like our engine's targets, so the computer's lookahead aims it at their cards (2026-12-01: weighing Black Luster
+ Soldier's banish, it banished its own Jinzo, so it never banished Spirit Reaper) */
+const BAD_HINTS = new Set([502, 503, 504, 505, 507, 520]);
 
 /* ---------- data: our cards first, YGOPro's for anything else (tokens, the core's own cards) ---------- */
-E.init = (cards, opts = {}) => { FMT = opts.format || 'edison'; CARDLIST = cards; BYID = new Map(cards.map(c => [String(c.id), c])); BYNAME = new Map(cards.map(c => [c.n, c])); };
+E.init = (cards, opts = {}) => { FMT = opts.format || 'edison'; CARDLIST = cards; BYID = new Map(cards.map(c => [String(c.id), c])); BYNAME = new Map(cards.map(c => [c.n, c])); GVBACK = null; };
 E.format = () => FMT; E.cards = () => CARDLIST;
 function ydata(code) { const d = Y().D[code]; if (!d) return null; return { alias: d[0], setcode: BigInt(d[1]), type: d[2], atk: d[3], def: d[4], level: d[5], race: d[6], attribute: d[7] }; }
+let GVBACK = null;
 function ourId(code) { // a Goat-era version or an alias stands for its card; tokens get a 'tok-' id
   if (code === STAND_MON) return 'unk-mon'; if (code === STAND_ST) return 'unk-st';
   if (BYID.has(String(code))) return code; const d = ydata(code);
+  // a Goat-era version of an alternate-art id in our data (Mystic Tomato 83011278 plays as 504700142, whose alias is the original
+  // 83011277, not in our list): back to our id, so its name isn't YGOPro's "Mystic Tomato (GOAT)" (2026-12-01, seen in a Hint)
+  if (!GVBACK) { GVBACK = new Map(); for (const [k, v] of Object.entries(Y().goatVer || {})) if (BYID.has(String(k))) GVBACK.set(+v, +k); }
+  if (GVBACK.has(+code)) return GVBACK.get(+code);
   if (d && d.alias && BYID.has(String(d.alias))) return d.alias;
   if (d && (d.type & TYPE.TOKEN)) { const ta = root.TOKEN_ART || {}; for (const [k, ids] of Object.entries(ta)) if (ids.includes(code)) return k; return 'tok-' + code; }
   return code;
@@ -353,7 +362,7 @@ function surface(g, m) {
       const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
       const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
       g.sel.multi = { t, m, opts };
-      return ask(g, p, 'pick', HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose', opts, min, max, isCost ? { hint: 'cost' } : {});
+      return ask(g, p, 'pick', HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose', opts, min, max, isCost ? { hint: 'cost' } : BAD_HINTS.has(hint) && cards.some(c => c && c.ctrl !== p && E.onField(c)) ? { hint: 'bad' } : {});
     }
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
