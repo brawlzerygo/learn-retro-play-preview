@@ -3,6 +3,7 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
   { v: 186, date: 'Dec 1, 2026', items: [
+    'Tap a card and its actions open right above it, on phones and the web.',
     'Rewind: after a duel, go back to any of your plays and try a different line against the computer. Rewound duels are practice and don\'t count.',
     'When a duel ends you stay on the final board with the duel log open, then go on to the results. The results screen has the log too.',
     'Restart duel in the duel menu: give up and start again with the same decks and level.',
