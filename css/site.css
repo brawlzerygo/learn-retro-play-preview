@@ -935,3 +935,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .amenu.mpop .mprow .gb{flex:none}
 #stage:not(.m) .amenu.mpop.out{animation:mpopOutW .14s ease-in forwards!important;pointer-events:none}
 @keyframes mpopOutW{from{opacity:1}to{opacity:0}}
+#stage:not(.m) .amenu.mpop.out{animation:mpopOut2W .24s ease-out forwards!important}
+@keyframes mpopOut2W{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}

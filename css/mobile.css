@@ -991,3 +991,5 @@ html.m.hs #stage.m{position:absolute}
 /* clicking off the card: the pop-up fades out quickly instead of vanishing (Zack, 2026-12-01) */
 #stage.m .amenu.mpop.out{animation:mpopOut .14s ease-in forwards!important;pointer-events:none}
 @keyframes mpopOut{from{opacity:1}to{opacity:0}}
+#stage.m .amenu.mpop.out{animation:mpopOut2 .24s ease-out forwards!important}
+@keyframes mpopOut2{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}

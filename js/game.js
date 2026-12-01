@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=463';
-import * as S from './sfx.js?v=463';
-import * as FX from './fx.js?v=463';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=463';
-import { NOTES, verLabel } from './notes.js?v=463';
-import { BUGFIXES } from './bugfixes.js?v=463';
-import { paintMenuBg } from './menubg.js?v=463';
+import { Table } from './table.js?v=464';
+import * as S from './sfx.js?v=464';
+import * as FX from './fx.js?v=464';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=464';
+import { NOTES, verLabel } from './notes.js?v=464';
+import { BUGFIXES } from './bugfixes.js?v=464';
+import { paintMenuBg } from './menubg.js?v=464';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +15,7 @@ const LEAVES = '.dlg,.veil,.msheet,.dlist,.czoom,.hintp,.logp,.amenu,.dial-menu,
 { const rm = Element.prototype.remove;
   Element.prototype.remove = function () {
     if (!REDUCED && this.isConnected && !this.dataset.leaving && this.matches && this.matches(LEAVES)) {
-      this.dataset.leaving = '1'; this.removeAttribute('id'); this.classList.add('out'); setTimeout(() => rm.call(this), 170); return; }
+      this.dataset.leaving = '1'; this.removeAttribute('id'); this.classList.add('out'); setTimeout(() => rm.call(this), this.classList.contains('mpop') ? 250 : 170); return; }   // the card menu's fade is a touch longer so it reads as a fade
     return rm.call(this); }; }
 const stage = $('#stage');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=463' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=464' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
