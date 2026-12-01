@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=452';
-import * as S from './sfx.js?v=452';
-import * as FX from './fx.js?v=452';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=452';
-import { NOTES, verLabel } from './notes.js?v=452';
-import { BUGFIXES } from './bugfixes.js?v=452';
-import { paintMenuBg } from './menubg.js?v=452';
+import { Table } from './table.js?v=453';
+import * as S from './sfx.js?v=453';
+import * as FX from './fx.js?v=453';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=453';
+import { NOTES, verLabel } from './notes.js?v=453';
+import { BUGFIXES } from './bugfixes.js?v=453';
+import { paintMenuBg } from './menubg.js?v=453';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,12 +263,12 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=452' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=453' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
-W.onmessage = onW;
+W.onmessage = e => { if (e.data && e.data.type === 'rewindList') { const f = rewindWait; rewindWait = null; if (f) f(e.data.points || []); return; } onW(e); };
 /* Crash notes (Zack, 2026-12-01, after phone players reported the game closing mid-duel on 1.84 with no details): the last error the
    page or the duel host hit is kept in this browser and goes with the next Report a problem. A duel that was still running when the
    page went away without closing normally (iOS ends a page that runs out of memory without any event) is noted on the next visit.
@@ -383,7 +383,11 @@ function keyCardsBy(f, d) {
   for (const id of count.keys()) { if (out.length >= 3) break; if (!out.includes(id)) out.push(id); }
   return out;
 }
+let DKQ = '';   // the deck screen's search
+function wireDeckSearch() { const i = $('#dkQ'), x = $('#dkQx'); if (!i || i.dataset.w) return; i.dataset.w = 1;
+  i.oninput = () => { DKQ = i.value; x.hidden = !DKQ; renderDecks(); }; x.onclick = () => { i.value = DKQ = ''; x.hidden = true; S.play('click'); renderDecks(); i.focus(); }; }
 async function renderDecks() {
+  wireDeckSearch();
   await readyP;
   const f = SEL.fmt, decks = allDecks(f), info = new Map(decks.map(d => [d.key, deckInfo(f, d)]));
   const ok = decks.filter(d => info.get(d.key).ready).map(d => d.key); const s = SEL[f];
@@ -396,11 +400,17 @@ async function renderDecks() {
   $('#tierTabs').innerHTML = tabs.map(t => `<button class="gb sm ${SEL.tier === t ? 'on' : ''}" data-tier="${t}">${t === 'all' ? 'All' : t === 'fav' ? 'Favorites' : t === 'my' ? 'My decks' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('');
   $('#tierTabs').onclick = e => { const b = e.target.closest('[data-tier]'); if (b) { SEL.tier = b.dataset.tier; saveSel(); S.play('click'); renderDecks(); } };
   const tierIdx = d => d.tier === 'my' ? -1 : TIERS[f].indexOf(d.tier);
-  const list = decks.filter(d => SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)).sort((a, b) => (info.get(b.key).ready - info.get(a.key).ready) || tierIdx(a) - tierIdx(b));
+  // search (a player's request, 2026-12-01: "looking for words in the title or even cards present in a deck"): a deck's name first, else a card
+  // it runs; the row says which card matched. Works inside the chosen tab.
+  const q = DKQ.trim().toLowerCase(), hits = new Map();
+  const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true;
+    for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d.key, r.n); return true; } } return false; };
+  const list = decks.filter(d => (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (info.get(b.key).ready - info.get(a.key).ready) || tierIdx(a) - tierIdx(b));
   const sel = pickingOpp ? s.cpu : s.you;
   const why = r => r.problems && r.problems.length ? ' · not legal yet' : r.missing.length ? ` · ${r.missing.length} card${r.missing.length > 1 ? 's' : ''} not playable yet` : '';
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = keyCards(f, d)[0];
-    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="background-image:url(${artUrl(k)})"></div><div><div class="nm cap">${esc(d.name)}</div><div class="pl">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags"><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div><button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
+    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="background-image:url(${artUrl(k)})"></div><div><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}<div class="pl">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags"><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div><button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
+    || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : SEL.tier === 'fav' ? '<div class="mute" style="font-size:20px;padding:20px">No favorites yet. Tap the star on any deck to add it here.</div>' : '');
   $('#deckList').onclick = e => { const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = toggleFav(f, fv.dataset.fav); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); renderDecks(); return; }
     const el = e.target.closest('[data-deck]'); if (!el) return; const r = info.get(el.dataset.deck);
@@ -626,7 +636,7 @@ function howTo(f, xl) {
     ${TOUCH ? '' : tip('Right-click', 'adds a card from the left, or removes one from your deck, in one go.')}
     ${tip('Search and filter', `by name or card text, or show only Monsters, Spells, Traps or ${xl} cards.`)}
     ${tip('Deck rules', `40 to 60 cards in the Main Deck, up to 15 in the ${xl} Deck, 3 copies at most. Cards marked F, L or S are Forbidden, Limited (1) or Semi-Limited (2) on the ${f === 'goat' ? 'Goat' : 'Edison'} banlist.`)}
-    ${tip('Start from a deck', 'copies one of the prebuilt decks so you can change it.')}
+    ${tip('Start from a deck', 'copies one of your own decks or a prebuilt one, so you can change it without touching the original.')}
     ${tip('Save', 'names your deck. It then shows up under My decks when you pick a deck to duel.')}
     <div class="hfoot"><label class="chk"><input type="checkbox" id="htOff"><span></span>Don't show this again</label><button class="gb pri" id="htOk">OK<span class="shine"></span></button></div></div>`;
 }
@@ -794,7 +804,10 @@ function renderDeckSide() {
     B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra] }; B.dirty = true; renderBuilder(); }, 'No favorites yet. Star a deck when you pick one to duel, or in Start from a deck.');
   // the Deck Builder and Deck lists are two tabs (Zack, 2026-11-25: "the deck builder should have its own tab")
   $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || (b.dataset.bv === 'lists') === (B.view === 'lists')) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle('pri', x === b)); };
-  $('#bCopy').onclick = () => pickDialog('Start from a deck', FM[f].decks, x => { B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra] }; B.dirty = true; renderBuilder(); });
+  // Start from a deck: your own builds first, then the prebuilt decks (a player's request, 2026-12-01: "selecting one of your own builds to make
+  // different variations"); either way it starts an unsaved copy, so the original is never changed
+  $('#bCopy').onclick = () => { const mine = MY().filter(d => d.fmt === f).map(d => ({ ...d, name: d.name, sub: 'Yours' })); const pre = FM[f].decks.map(d => ({ ...d, sub: TIERNAME[d.tier] || d.tier }));
+    pickDialog('Start from a deck', [...mine, ...pre], x => { B.deck = { ...newDeck(f), name: (x.sub === 'Yours' ? x.name + ' (copy)' : 'My ' + x.name).slice(0, 40), main: [...x.main], extra: [...(x.extra || [])], ...(x.side ? { side: [...x.side] } : {}) }; B.dirty = true; renderBuilder(); }); };
   }
   const dk = $('#bDeck'); dk.onclick = e => { if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'remove'); };
   dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id); };
@@ -949,13 +962,17 @@ function myDecksDialog(f) {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn dlg mydecks'; p.style.zIndex = 60;
   const paint = () => { const list = MY().filter(x => x.fmt === f);
     p.innerHTML = `<h3 class="disp">My decks</h3><div class="mdl">${list.length ? list.map(x => `<div class="mdr" data-id="${esc(x.id)}"><button class="gb wide" data-a="open"><span class="lbl">${esc(x.name)}</span><span class="mute">${x.main.length} cards</span><span class="shine"></span></button>
-      <button class="gb sm" data-a="ren">Rename<span class="shine"></span></button><button class="gb sm" data-a="del">Delete<span class="shine"></span></button></div>`).join('') : '<p class="mute">No saved decks yet.</p>'}</div>
+      <button class="gb sm mdfav ${isFav(f, 'my:' + x.id) ? 'on' : ''}" data-a="fav" aria-label="Favorite">${STAR(isFav(f, 'my:' + x.id))}<span class="shine"></span></button><button class="gb sm" data-a="copy">Copy<span class="shine"></span></button><button class="gb sm" data-a="ren">Rename<span class="shine"></span></button><button class="gb sm" data-a="del">Delete<span class="shine"></span></button></div>`).join('') : '<p class="mute">No saved decks yet.</p>'}</div>
       <div class="btns"><button class="gb" data-a="x">Close<span class="shine"></span></button></div>`; };
   paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); };
   v.onclick = close;
   p.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return close();
     const id = b.closest('[data-id]').dataset.id, all = MY(), d = all.find(x => x.id === id); if (!d) return;
     if (a === 'open') { if (B.dirty && B.deck && B.deck.id !== id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; close(); B.deck = JSON.parse(JSON.stringify(d)); B.dirty = false; S.play('click'); renderBuilder(); }
+    // favorite your own decks and copy one to make a variation (a player's request, 2026-12-01)
+    if (a === 'fav') { const on = toggleFav(f, 'my:' + id); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); return paint(); }
+    if (a === 'copy') { const n = await askText('Name the copy', (d.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return;
+      const c = JSON.parse(JSON.stringify(d)); c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); return paint(); }
     if (a === 'ren') { const n = await askText('Rename this deck', d.name); if (n == null || !n.trim()) return; d.name = n.trim().slice(0, 40); d.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === id) { B.deck.name = d.name; renderDeckSide(); } S.play('click'); paint(); }
     if (a === 'del') { if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== id)); if (B.deck && B.deck.id === id) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); } S.play('set'); paint(); }
   };
@@ -998,11 +1015,12 @@ function ask(text, yes = 'Yes', no = 'Cancel') {
 }
 function pickDialog(title, list, onPick, empty) {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.zIndex = 60;
-  p.innerHTML = `<h3 class="disp">${esc(title)}</h3><div class="opts" style="max-height:640px;overflow:auto">${list.length ? list.map((x, i) => `<button class="gb wide" data-i="${i}"><span class="lbl">${esc(x.name)}</span><span class="mute" style="margin-left:auto;font-size:14px;text-transform:none;letter-spacing:0">${x.main.length} cards</span><span class="shine"></span></button>`).join('') : `<div class="mute">${esc(empty || '')}</div>`}</div><div class="btns"><button class="gb sm" data-x>Close<span class="shine"></span></button></div>`;
+  p.innerHTML = `<h3 class="disp">${esc(title)}</h3><div class="opts" style="max-height:640px;overflow:auto">${list.length ? list.map((x, i) => `<button class="gb wide" data-i="${i}"><span class="lbl">${esc(x.name)}</span><span class="mute" style="margin-left:auto;font-size:14px;text-transform:none;letter-spacing:0">${x.sub ? esc(x.sub) + ' · ' : ''}${x.main.length} cards</span><span class="shine"></span></button>`).join('') : `<div class="mute">${esc(empty || '')}</div>`}</div><div class="btns"><button class="gb sm" data-x>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const close = () => { v.remove(); p.remove(); };
   v.onclick = close; p.onclick = e => { if (e.target.closest('[data-x]')) return close(); const b = e.target.closest('[data-i]'); if (b) { close(); onPick(list[+b.dataset.i]); S.play('click'); } };
 }
 $('#resAgain').onclick = () => startDuel();
+$('#resLog').onclick = () => logDialog(); $('#resRew').onclick = () => rewindPick();
 
 /* =====================================================================================================
    THE DUEL
@@ -1061,10 +1079,10 @@ addEventListener('resize', () => setTimeout(placeConsent, 50));
 // consent.js adds the banner after the page loads: place it as soon as it appears
 new MutationObserver(() => { if (document.getElementById('lr-consent')) placeConsent(); }).observe(document.body, { childList: true });
 setTimeout(placeConsent, 0);
-async function startDuel(rp) {
+async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the same decks (Restart duel), whatever the deck screen holds
   if (!rp) clearResume();   // a new duel replaces the one waiting to be resumed
-  const f = rp ? rp.format : SEL.fmt, s = SEL[f];
-  const youDeck = rp ? rp.decks[0] : deckByKey(f, s.you), cpuDeck = rp ? rp.decks[1] : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
+  const f = rp ? rp.format : again ? again.fmt : SEL.fmt, s = SEL[f];
+  const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
   show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}`;
   S.play('shuffle');
   await ensureTable();
@@ -1211,13 +1229,13 @@ async function pump() {
   D.busy = true;
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
-    for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); }
+    if (m.fullLog) D.log = []; for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); }
     clearInteract();
     for (const ev of m.events) { try { await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return;
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
       const play = ['summon', 'chain', 'attack', 'flip', 'pos'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]); }
-    if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); toast('You took back your last play.'); }
+    if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
@@ -1912,6 +1930,7 @@ $('#dial').onclick = e => {
   $('#layer').appendChild(m);
 };
 function duelKey(e) {
+  if (D && D.over && $('#postBar') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return goResults(); }
   const pr = D && D.prompt;
   if (e.key === 'Escape' && closeDeckList()) return; if (e.key === 'h' || e.key === 'H') return askHint(); if (SET.undo && (e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U')) return askUndo();
   if (!pr) return;
@@ -1954,6 +1973,7 @@ function duelMenu() {
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
+      <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
   const settings = () => { dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button></div>`; };
@@ -1968,6 +1988,10 @@ function duelMenu() {
     if (a === 'back') { S.play('click'); return main(); }
     const live = D && !D.over;
     const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };
+    // Restart duel (a player's request, 2026-12-01: "concede and restart the game against the same deck without having to quit"): asks
+    // first, counts as a loss like Give up, then a new duel with the same decks and level, no results screen
+    if (a === 'restart') { if (!(await confirm('Restart with the same decks? This duel counts as a loss.', 'Restart'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });
+      if (live) endDuel({ winner: 1, why: 'You gave up and restarted.', restart: true }); else startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); return; }
     if (a === 'giveup') { if (!(await confirm('Give up this duel? It counts as a loss.', 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }
     if (a === 'home') { if (!(await confirm('Quit to the main menu? This duel will end and won\'t be saved.', 'Quit'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); clearResume(); duelLive(false); D = null; show('title'); }
   };
@@ -2320,8 +2344,10 @@ function renderStats() {
 /* ---------- results ---------- */
 async function endDuel(over) {
   if (!D || D.over) return; D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
+    return startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); }
   const win = over.winner === 0; S.play(win ? 'win' : 'lose');
-  if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
+  if (!RP && !D.rewound) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
   await banner(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', '', !win);
   await sleep(500);
   const st = D.stats, lpYou = D.lp[0];
@@ -2329,9 +2355,46 @@ async function endDuel(over) {
   $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${esc(whyText(over, win))}</p>`;
   const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
-  if (REPORT_URL && SAVE_OK) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
+  if (REPORT_URL && SAVE_OK && !D.rewound) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
   renderReview(D.summary || null); if (D.summary) recordMatch(over, D.summary); else setTimeout(() => { if (D && !D.recorded && D.over === over) recordMatch(over, null); }, 60000);
-  show('results');
+  postDuelBar(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', win);
+}
+/* after a duel (a player's request, 2026-12-01: "stay on the final board and read the log before the review screen opens"): the final board
+   stays with the duel log open and a bar: Duel log, Rewind, See results. Enter or Esc goes on to the results. */
+function postDuelBar(res, win) {
+  const old = $('#postBar'); if (old) old.remove();
+  const b = document.createElement('div'); b.className = 'pn postbar' + (win ? '' : ' lose'); b.id = 'postBar';
+  b.innerHTML = `<div class="pbt"><small>Duel over</small><b class="disp">${esc(res)}</b></div><div class="pbk"><button class="gb sm" data-p="log"><svg><use href="#i-log"/></svg>Duel log<span class="shine"></span></button>${D && D.rewindOk !== false ? '<button class="gb sm" data-p="rew"><svg><use href="#i-undo"/></svg>Rewind<span class="shine"></span></button>' : ''}<button class="gb sm pri" data-p="res">See results<svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>`;
+  $('#layer').appendChild(b);
+  b.onclick = e => { const k = e.target.closest('[data-p]'); if (!k) return; const a = k.dataset.p;
+    if (a === 'log') { $('#tLog').onclick(); } if (a === 'rew') rewindPick(); if (a === 'res') goResults(); };
+  if (!$('#logp')) $('#tLog').onclick();
+}
+function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results'); }
+// the duel log over the results screen
+function logDialog() { if (!D || !D.log) return; S.play('click');
+  const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg logdlg';
+  p.innerHTML = `<h3 class="disp">Duel log</h3><div class="lines">${D.log.map(l => `<div class="${/^— Turn/.test(l) ? 'turn' : ''}">${esc(l)}</div>`).join('')}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
+  $('#layer').append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
+  const ln = p.querySelector('.lines'); ln.scrollTop = ln.scrollHeight; const close = () => { v.remove(); p.remove(); S.play('click'); }; v.onclick = close; p.querySelector('[data-x]').onclick = close; }
+/* Rewind (a player's request, 2026-12-01: "rewind to a specific point in the duel and try a different play"): every play you made, newest
+   first, grouped by turn; picking one puts the duel back just before it and you play on against the computer. A rewound duel is practice:
+   it never counts in your stats or gets sent. */
+let rewindWait = null;
+function rewindPick() { if (!D) return; S.play('click'); rewindWait = pts => {
+  const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg rewdlg';
+  const rows = pts.slice().reverse().map(x => `<button class="gb wide" data-r="${x.i}"><span class="rt">Turn ${x.turn}</span><span class="lbl">${esc(x.what)}</span><span class="shine"></span></button>`).join('');
+  p.innerHTML = `<h3 class="disp">Rewind</h3><p class="mute">Go back to just before one of your plays and try something else. Rewound duels are practice and don't count in your stats.</p><div class="opts rewl">${rows || '<p class="mute">No plays of yours to go back to.</p>'}</div><div class="btns"><button class="gb" data-x>Cancel<span class="shine"></span></button></div>`;
+  $('#layer').append(v, p); if (MOBILE && typeof phoneSheet === 'function') phoneSheet(p, () => { v.remove(); p.remove(); });
+  const close = () => { v.remove(); p.remove(); }; v.onclick = close;
+  p.onclick = e => { if (e.target.closest('[data-x]')) { S.play('click'); return close(); } const r = e.target.closest('[data-r]'); if (!r) return; close(); doRewind(+r.dataset.r, pts.find(x => x.i === +r.dataset.r)); };
+}; W.postMessage({ type: 'rewindList' }); }
+function doRewind(i, pt) {
+  for (const id of ['postBar', 'logp']) { const el = $('#' + id); if (el) el.remove(); }
+  D.over = null; D.rewound = true; D.recorded = true; D.summary = null; D.chain = []; renderChain();
+  if (cur !== 'duel') show('duel'); $('#prompt').classList.remove('hidden'); duelLive(true);
+  W.postMessage({ type: 'rewind', i }); S.play('click');
+  toast(`Rewound to turn ${pt ? pt.turn : ''}: ${pt ? pt.what : ''}. Practice from here, it won't count.`, 4500);
 }
 function idOfU(u) { if (!D.view) return null; for (const P of D.view.p) for (const z of ['gy', 'ban']) for (const c of P[z]) if (c.u === u) return c.id; const c = findU(u); return c ? c.id : null; }
 function whyText(o, win) {

@@ -876,3 +876,42 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-title .mhero .hrrow{display:flex;gap:10px;margin-top:12px}
 #stage.m #s-title .mhero .hrrow button{flex:1;height:44px;border-radius:7px;border:1px solid #4a3c31;background:rgba(23,18,15,.88);color:#f3ead9;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 #stage.m #s-title .mhero .hrrow button:active{transform:translateY(2px)}
+/* deck screen search (1.86, a player's request): decks by name or by a card they run */
+#stage .dksearch{flex:none;position:relative;display:flex;align-items:center}
+#stage .dksearch svg{position:absolute;left:14px;width:20px;height:20px;color:#a89c8d;pointer-events:none}
+#stage .dksearch input{width:100%;height:52px;padding:0 48px 0 46px;border-radius:8px;border:1px solid #4a3c31;background:#17120f;color:#f3ead9;font:500 19px 'Space Grotesk',sans-serif;outline:none}
+#stage .dksearch input:focus{border-color:#ff5b1f;box-shadow:0 0 0 3px rgba(255,91,31,.18)}
+#stage .dksearch input::placeholder{color:#7d7064}
+#stage .dksearch input::-webkit-search-cancel-button{display:none}
+#stage .dksearch button{position:absolute;right:8px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#a89c8d;cursor:pointer}
+#stage .dksearch button[hidden]{display:none}
+#stage .dksearch button svg{position:static;width:18px;height:18px}
+#stage .dk .dkhit{font:400 15px 'Space Mono',monospace;color:#ff7a45;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.m .dksearch input{height:44px;font-size:16px;padding-left:40px}
+#stage.m .dksearch svg{left:12px;width:18px;height:18px}
+#stage.m .dk .dkhit{font-size:11px}
+/* My decks: a star to favorite your own deck (1.86) */
+#stage .mydecks .mdfav{color:#a89c8d}
+#stage .mydecks .mdfav.on{color:#f5b301}
+#stage .mydecks .mdfav .star{width:20px;height:20px;display:block}
+/* after a duel: the bar over the final board (1.86) */
+#stage .postbar{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:22px;padding:14px 18px;border-radius:12px;border:1px solid #ff5b1f;background:rgba(23,18,15,.96);box-shadow:0 18px 40px rgba(0,0,0,.6)}
+#stage .postbar.lose{border-color:#6aa8e8}
+#stage .postbar .pbt{display:flex;flex-direction:column}
+#stage .postbar .pbt small{font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+#stage .postbar .pbt b{font-size:34px;line-height:1;color:#f3ead9}
+#stage .postbar .pbk{display:flex;gap:10px}
+#stage .postbar .gb svg{width:18px;height:18px}
+#stage.m .postbar{left:12px;right:12px;transform:none;bottom:calc(var(--sab,0px) + 12px);flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+#stage.m .postbar .pbt{flex-direction:row;align-items:baseline;gap:10px}
+#stage.m .postbar .pbt b{font-size:24px}
+#stage.m .postbar .pbk .gb{flex:1;height:44px;font-size:12px;padding:0 6px}
+/* the log over the results screen and the Rewind list */
+#stage .logdlg .lines{max-height:560px;overflow:auto;font-size:15px;line-height:1.5;color:rgba(251,244,234,.88);margin:8px 0 14px}
+#stage .logdlg .lines div.turn{color:#ff7a45;font-weight:700;margin-top:8px}
+#stage .rewdlg .rewl{max-height:520px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+#stage .rewdlg .rewl .gb{justify-content:flex-start;gap:14px;text-align:left}
+#stage .rewdlg .rewl .rt{flex:none;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff7a45;min-width:62px}
+#stage .rewdlg .rewl .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
+#stage.m .logdlg .lines,#stage.m .rewdlg .rewl{max-height:55vh}
+#stage.m .rewdlg .rewl .gb{height:auto;min-height:48px;padding:8px 12px}

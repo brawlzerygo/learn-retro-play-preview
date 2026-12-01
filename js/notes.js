@@ -2,6 +2,13 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 186, date: 'Dec 1, 2026', items: [
+    'Rewind: after a duel, go back to any of your plays and try a different line against the computer. Rewound duels are practice and don\'t count.',
+    'When a duel ends you stay on the final board with the duel log open, then go on to the results. The results screen has the log too.',
+    'Restart duel in the duel menu: give up and start again with the same decks and level.',
+    'Search the deck list by deck name or by a card in the deck.',
+    'Deck Builder: star your own decks, copy a deck to make a variation, and start a new deck from one of your own builds.',
+  ] },
   { v: 185, date: 'Dec 1, 2026', items: [
     'If the game closes mid-duel, a Duel in progress card on the home screen picks it back up, and iPads held upright now get the touch layout from phones.',
     'Fixed: on phones the game could close in the middle of a duel. It now uses far less memory, so duels stay open and run faster.',

@@ -30,7 +30,7 @@ let rp = null;
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
 // you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
 // play. undos counts them (saved with the duel, so learning can tell)
-let marks = [], undos = 0;
+let marks = [], undos = 0, markInfo = [];   // markInfo: for Rewind, each play's turn and a few words (1.86)
 const canUndo = () => !rp && g && g.winner == null && marks.length > 0; // replay mode (tools/duels.mjs, localhost only): a saved duel's moves played back one by one, both players from the record
 const CARDS = f => self.FORMATS[f].cards;
 
@@ -133,6 +133,14 @@ function tokenDefs(vw, evs) {
   for (const id of ids) { if (tokSent.has(id)) continue; const d = E.data({ id }); if (!d) continue; tokSent.add(id);
     out[id] = { n: d.n, k: 'token', a: d.a, r: d.r, lv: d.lv, atk: String(d.atk), def: String(d.def), tx: 'A token made by a card effect.' }; }
   return Object.keys(out).length ? out : null;
+}
+// a play in a few words, for the Rewind list: "Summon Blackwing - Shura the Blue Flame", "Activate Mirror Force", "Battle Phase"
+function playWords(key) {
+  const o = g.prompt && g.prompt.opts.find(x => x.key === key); const turn = g.turnNo, phase = g.phase;
+  if (!o) return { turn, phase, what: 'Your play' };
+  const P = g.p[0], c = o.u != null ? [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.extra].find(x => x && x.u === o.u) : null;
+  const nm = c ? E.name(c) : '';
+  return { turn, phase, what: (nm && !String(o.label).includes(nm) ? `${o.label} ${nm}` : String(o.label)).slice(0, 80), id: c ? E.data(c) && E.data(c).id || null : null };
 }
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
 function post() {
@@ -297,7 +305,7 @@ function handle(m) {
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0;
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; undos = R.undos || 0;
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
@@ -317,9 +325,22 @@ function handle(m) {
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
+    } else if (m.type === 'rewindList') {
+      // Rewind (a player's request, 2026-12-01: "go back to a chosen point and play on"): every play you made, newest last
+      self.postMessage({ type: 'rewindList', points: markInfo.map((x, i) => ({ i, ...x })) });
+    } else if (m.type === 'rewind') {
+      const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
+      const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i);
+      const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
+      for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
+      g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
+      setup.rewound = (setup.rewound || 0) + 1;   // a rewound duel is practice: the game doesn't count or send it
+      self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: g.log.slice(), fullLog: true, rewound: true, reset: true, undo: canUndo() });
     } else if (m.type === 'undo') {
       if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
-      const target = marks.pop();
+      const target = marks.pop(); markInfo.pop();
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
@@ -335,7 +356,7 @@ function handle(m) {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
       // remember your choice for the review (free actions and responses with more than one option)
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
-      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) marks.push(g.history.length);   // the start of a play, for undo
+      if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) { marks.push(g.history.length); markInfo.push(playWords(m.keys[0])); }   // the start of a play, for undo and Rewind
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
