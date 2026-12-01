@@ -967,3 +967,13 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .amenu.mpop{width:min(212px,calc(var(--sw,390px) - 16px));gap:6px;padding:7px}
 #stage.m .amenu.mpop .gb{height:40px!important;min-height:40px!important;font-size:12px!important;letter-spacing:.06em!important;padding:0 11px!important;gap:7px!important}
 #stage.m .amenu.mpop .gb svg{width:15px!important;height:15px!important}
+/* the pop-up as in the mock-up (Zack, 2026-12-01): one solid orange border with no gaps at the corners, a small pointer at the card,
+   no panel stripe or panel layer from the general .pn styles */
+#stage.m .amenu.mpop::before,#stage.m .amenu.mpop::after{display:none!important;content:none!important}
+#stage.m .amenu.mpop{background:#17120f!important;border:1.5px solid #ff5b1f!important;border-radius:10px!important;box-shadow:0 0 22px rgba(255,91,31,.45),0 14px 30px rgba(0,0,0,.7)!important;padding:8px!important;gap:7px!important}
+#stage.m .amenu.mpop .mparr{position:absolute;left:var(--px,50%);bottom:-8px;width:14px;height:14px;background:#17120f;border-right:1.5px solid #ff5b1f;border-bottom:1.5px solid #ff5b1f;transform:translateX(-50%) rotate(45deg);pointer-events:none}
+#stage.m .amenu.mpop.below .mparr{bottom:auto;top:-8px;transform:translateX(-50%) rotate(225deg)}
+#stage.m .amenu.mpop .mpcap{font:700 11px 'Space Mono',monospace!important;letter-spacing:.12em;color:#ff7a45;padding:2px 4px 2px}
+#stage.m .amenu.mpop .gb{height:44px!important;min-height:44px!important;border-radius:7px!important;font-size:12.5px!important;letter-spacing:.08em!important;padding:0 14px!important;gap:8px!important}
+#stage.m .amenu.mpop .gb::before{border-radius:7px!important}
+#stage.m .amenu.mpop .gb.pri::before{box-shadow:0 3px 0 #7c2a08,0 0 18px rgba(255,91,31,.55)!important}

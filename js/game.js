@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=455';
-import * as S from './sfx.js?v=455';
-import * as FX from './fx.js?v=455';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=455';
-import { NOTES, verLabel } from './notes.js?v=455';
-import { BUGFIXES } from './bugfixes.js?v=455';
-import { paintMenuBg } from './menubg.js?v=455';
+import { Table } from './table.js?v=456';
+import * as S from './sfx.js?v=456';
+import * as FX from './fx.js?v=456';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=456';
+import { NOTES, verLabel } from './notes.js?v=456';
+import { BUGFIXES } from './bugfixes.js?v=456';
+import { paintMenuBg } from './menubg.js?v=456';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=455' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=456' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1872,7 +1872,7 @@ function openMenu(u, os, el, at) {
     m.onclick = e => { const r = e.target.closest('[data-read]'); if (r) { cardSheet(r.dataset.read); return; } const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
     // a pop-up on the card itself (Zack, 2026-12-01, option A; three players asked for the menu on the card): above the tapped hand or field
     // card with a pointer at it, below the card when there is no room above
-    m.classList.remove('mrow'); m.classList.add('mpop'); if (id != null) { const nm = nameOfU(u); if (nm) m.insertAdjacentHTML('afterbegin', `<div class="mpcap">${esc(nm)}</div>`); }
+    m.classList.remove('mrow'); m.classList.add('mpop'); if (id != null) { const nm = nameOfU(u); if (nm) m.insertAdjacentHTML('afterbegin', `<div class="mpcap">${esc(nm)}</div>`); } m.insertAdjacentHTML('beforeend', '<i class="mparr"></i>'); const rd = m.querySelector('.rd'); if (rd) rd.firstChild.textContent = 'Read card';
     m.style.visibility = 'hidden'; $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up');
     const sr = stage.getBoundingClientRect(); let cx, top, bot;
     if (el) { const r = el.getBoundingClientRect(); cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale - 6; bot = (r.bottom - sr.top) / scale; }
