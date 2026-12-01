@@ -946,3 +946,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* tier tags in Deck lists: the cream of the page's keys instead of brown (Zack, 2026-12-01: "different color that still blends with the page") */
 #stage .ldeck .tg{background:#f3ead9!important;border-color:#f3ead9!important;color:#17120f!important}
 #stage .ldeck .tg.hot{background:#e8561c!important;border-color:#e8561c!important;color:#fff!important}
+/* Deck lists: the search on the left of a smaller Goat / Edison switch, in one row (Zack, 2026-12-01) */
+#stage .blists .lsrow{display:flex;gap:10px;align-items:center}
+#stage .blists .lsrow .lsearch{flex:1;min-width:0;margin:0}
+#stage .blists .lsrow .lfmt{flex:none;display:flex;gap:6px}
+#stage .blists .lsrow .lfmt .gb{flex:none!important;padding:0 14px}
+#stage.m .blists .lsrow .lfmt .gb{height:44px;font-size:13px;padding:0 11px}
+#stage.m .blists .lsrow .lsearch input{height:44px}

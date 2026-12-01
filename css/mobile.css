@@ -995,3 +995,4 @@ html.m.hs #stage.m{position:absolute}
 @keyframes mpopOut2{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}
 #stage.m #lsTop{margin:10px 14px 0}
 #stage.m #lsTop[hidden]{display:none!important}
+#stage.m #lsTop{display:none!important}
