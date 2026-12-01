@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=447';
-import * as S from './sfx.js?v=447';
-import * as FX from './fx.js?v=447';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=447';
-import { NOTES, verLabel } from './notes.js?v=447';
-import { BUGFIXES } from './bugfixes.js?v=447';
-import { paintMenuBg } from './menubg.js?v=447';
+import { Table } from './table.js?v=448';
+import * as S from './sfx.js?v=448';
+import * as FX from './fx.js?v=448';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=448';
+import { NOTES, verLabel } from './notes.js?v=448';
+import { BUGFIXES } from './bugfixes.js?v=448';
+import { paintMenuBg } from './menubg.js?v=448';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,7 +236,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=447' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=448' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1680,9 +1680,9 @@ function whyBlocked(id, where) {
   if (r.k === 'trap') return lock('trap');
   if (r.k === 'spell') return lock('spell');
   if (where === 'field') return lock('pos');
-  if (where === 'hand' && /Special Summon/.test(r.ps || r.tx || '')) {
+  if (where === 'hand' && /Special Summon/.test(cardText(D.fmt, r))) {
     if (['LIGHT', 'DARK'].includes(r.a) && lock('sslightdark')) return lock('sslightdark');
-    if (/Cannot be Normal Summoned/i.test(r.ps || r.tx || '') && lock('ss')) return lock('ss');
+    if (/Cannot be Normal Summoned/i.test(cardText(D.fmt, r)) && lock('ss')) return lock('ss');
   }
   return null;
 }

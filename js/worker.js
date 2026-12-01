@@ -211,7 +211,7 @@ function whyBetter(h0, kBest, kOther) {
   // a strong card one line saves for later, a card one line adds to your hand
   const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
   const live = h => h.p[0].m.filter(c => c && c.pos !== 'set');
-  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps || d.tx || '').split(/(?<=\.)\s/)[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
+  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || '').split(/(?<=\.)\s/)[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
   const oLive = new Set(live(ho).map(nm));
   for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
     add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }
@@ -340,7 +340,7 @@ function handle(m) {
         if (hb && hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && hb.tp === 0 && hb.winner == null) { const nk = AI.best(hb, 0, m.level || 'tournament').keys;
           if (nk && !['pass', 'end', 'endbp'].includes(nk[0])) then = optWords(hb, nk);
           // a Trap lock goes first so the next summons are safe from their Set Traps
-          const c0 = o && o.u != null && [...g.p[0].hand, ...g.p[0].m].find(c => c && c.u === o.u), tx = c0 ? String((E.data(c0) || {}).ps || (E.data(c0) || {}).tx || '') : '';
+          const c0 = o && o.u != null && [...g.p[0].hand, ...g.p[0].m].find(c => c && c.u === o.u), tx = c0 ? (d0 => String(d0.ps && !/^No Edison-Accurate/i.test(d0.ps) ? d0.ps : d0.tx || ''))(E.data(c0) || {}) : '';
           if (then && (o.kind === 'ns' || o.kind === 'sp') && /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i.test(tx) && g.p[1].st.some(c => c && c.pos === 'set'))
             why = [`do it first, so their Set Traps can't be used against your next plays`, ...why].slice(0, 3); } } catch (e) { /* no plan */ }
       self.postMessage({ type: 'hint', keys, label: o ? o.label : '', words: optWords(g, keys), why, next: alt && !then ? optWords(g, alt) : null, then, u: o && o.u != null ? o.u : null });

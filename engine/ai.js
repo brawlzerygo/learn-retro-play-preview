@@ -119,7 +119,9 @@ function cardValue(g, c, onField) {
  against attacking (Zack: "dekoichi could go either way situationally"). */
 const FLIP_WORTH = 350, FLIP_SET_ATK = 1200;
 const isFlipMon = d => !!(d && (d.flip || /\bFlip\b/.test(d.ab || '')));
-function setShare(c, i) { if (!goat()) return 0.9; const d = E().data(c); return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
+// Edison too since 2026-12-01 (a player's report: the computer Set Spells for no reason, only for Heavy Storm to take them): a Set card
+// counted 0.9 against 0.8 in the hand, so Setting any Spell looked better than holding it
+function setShare(c, i) { const d = E().data(c); if (!goat()) return d.k === 'trap' || d.sub === 'Quick-Play' ? 0.9 : 0.5; return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
 function chaosFuel(g, p) { let l = 0, dk = 0; for (const c of g.p[p].gy) { const d = E().data(c); if (d.k === 'spell' || d.k === 'trap') continue; if (d.a === 'LIGHT') l++; else if (d.a === 'DARK') dk++; } return Math.min(l, dk); }
 function evaluate(g, me) {
   if (g.winner != null) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
@@ -374,10 +376,13 @@ function defaultAnswer(g, pr) {
 }
 // a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
 const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
-function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(String((E().data(c) || {}).ps || (E().data(c) || {}).tx || ''))); }
+// a card's text: its Edison wording when the site has one, else the card's own text (many cards hold the placeholder "No Edison-Accurate
+// PSCT available" in ps; reading that hid Debris Dragon's summon effect, 2026-12-01)
+const cardText = d => { d = d || {}; return String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''); };
+function trapLock(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && TRAPLOCK.test(cardText(E().data(c)))); }
 // whether one of my face-up Attack Position monsters could destroy this monster of theirs in battle
 function battleAnswer(g, t, me) {
-  const d = E().data(t) || {}; if (/cannot be destroyed by battle/i.test(String(d.ps || d.tx || ''))) return false;
+  const d = E().data(t) || {}; if (/cannot be destroyed by battle/i.test(cardText(d))) return false;
   const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
   return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) > T);
 }
@@ -413,6 +418,15 @@ function candidates(g, pr) {
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
   }
+  if (pr.type === 'idle' && g.tp === pr.p) {
+    /* a Spell that isn't a Quick-Play is Set only to save it from the hand-size discard (more than 6 cards), and never when it can be
+     played right now (2026-12-01, a player's Dragon Turbo report: it Set Trade-In and Upstart Goblin for Heavy Storm to take) */
+    const canAct = new Set(opts.filter(o => /^a:/.test(o.key)).map(o => o.u)), big = g.p[pr.p].hand.length > 6;
+    opts = opts.filter(o => { if (o.kind !== 'setst') return true; const c = findCard(g, o.u), d = c && E().data(c) || {};
+      return d.k !== 'spell' || d.sub === 'Quick-Play' || (big && !canAct.has(o.u)); });
+  }
+  // Super Rejuvenation with no Dragon discarded or Tributed this turn draws nothing (dragonDraws)
+  if (dragonDraws(g, pr.p) === 0) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && E().name(c) === 'Super Rejuvenation'); });
   return opts.map(o => [o.key]);
 }
 /* Set, never face-up (2026-11-28, roles): a low-ATK Flip monster (FLIP_SET_ATK) and a wall whose DEF is its point
@@ -489,10 +503,31 @@ function setWorth(g, c, P) {
   let best = 0; for (const m of P.gy) { const md = E().data(m) || {}; if (md.k !== 'spell' && md.k !== 'trap') best = Math.max(best, cardValue(g, m)); }
   return Math.max(v, best * 0.8);
 }
+/* A summon effect with nothing to do (2026-12-01, a player's report: the computer Normal Summoned Debris Dragon with no monster in its
+ Graveyard to bring back, and ended its turn): a monster that is mostly its "When this card is Normal Summoned" effect is worth that
+ effect in the hand, so summoning it when the effect can't be used costs most of its worth. Seen by playing the summon on a copy. */
+const SUMMON_FX = /(^|[①-⑳]\s*)When this card is Normal Summoned/i, SUMMON_FX_COST = 700;
+function wastedSummon(g, me, u) {
+  const c = findCard(g, u); if (!c) return false; const d = E().data(c) || {}; if (!SUMMON_FX.test(cardText(d))) return false;
+  let h; try { h = play(g, me, [['ns:' + u]]); } catch (e) { return false; }
+  const nm = E().name(c), used = h.prompt && h.prompt.opts && h.prompt.opts.some(o => o.u === u && o.kind === 'act') || h.prompt && h.prompt.type === 'yesno' && h.prompt.text.includes(nm) || h.log.slice(g.log.length).some(l => l.includes(`activated ${nm}'s effect`));
+  drop(h); return !used;
+}
+/* Super Rejuvenation draws in the End Phase one card per Dragon discarded or Tributed this turn (2026-12-01, a player's report: the
+ computer activated it with no Dragon discarded). The engine counts them (E.dragonsOut); with none, it isn't activated, and with some,
+ each coming draw is worth a card, since the lookahead stops before the End Phase. */
+const dragonDraws = (g, me) => E().dragonsOut ? E().dragonsOut(g, me) : null;
 function principleBias(g, me, k) {
-  const pr = g.prompt, [a, b] = k[0].split(':'); if (a !== 'a') return 0;
+  const pr = g.prompt, [a, b] = k[0].split(':');
+  // with a Set open it costs more: a face-up 1000 ATK monster with nothing to do is only a target, a Set one is a wall
+  if (a === 'ns' && pr.type === 'idle' && wastedSummon(g, me, +b)) return -SUMMON_FX_COST * (pr.opts.some(o => o.kind === 'set' && o.u === +b) ? 2 : 1);
+  if (a !== 'a') return 0;
+  { const c = findCard(g, +b); if (c && E().name(c) === 'Super Rejuvenation') { const n = dragonDraws(g, me); if (n) return 700 * n; } }
   const c = findCard(g, +b); if (!c) return 0; const d = E().data(c) || {}, R = rolesOf(d.n);
   if (pr.type === 'idle' && g.tp === me && d.k === 'spell' && pr.opts.some(o => o.kind === 'ns' || o.kind === 'set') && OPTION_ROLES.some(r => R.has(r))) return R.has('draw') ? 600 : 200; // a draw shows new cards before the summon is chosen
+  // a draw Spell on my own turn is played, summon or not (2026-12-01: with only Trade-In and a Blue-Eyes it can't summon, Intermediate ended
+  // its turn): the drawn cards are imagined in the lookahead and score low and unsteady, so the draw gets its card's worth here
+  if (pr.type === 'idle' && g.tp === me && (g.phase === 'main1' || g.phase === 'main2') && d.k === 'spell' && R.has('draw')) return 600;
   if (pr.type === 'respond' && g.tp !== me && d.k === 'trap') {
     const w = windowKind(pr.text);
     if (R.has('hand_disruption')) return 400;

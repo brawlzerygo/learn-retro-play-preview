@@ -18,6 +18,9 @@ export const BUGFIXES = [
     { cards: ['Prohibition', 'Mind Crush'], bug: 'Some card names, Monster Reborn among them, were missing from the list.', fix: 'The list is complete, and cards seen in the duel come first.' },
     { cards: ['Coin tosses'], bug: 'Calling a coin showed Option 1 and Option 2.', fix: 'It now says Heads and Tails.' },
     { cards: ['Deck Builder'], bug: 'Save and Delete were off screen on some laptops.', fix: 'They now fit on screen.' },
+    { cards: ['Setting Spells'], bug: 'The CPU Set Spells for no reason, leaving them open to Heavy Storm.', fix: 'It only Sets a Spell to avoid discarding it at the end of its turn.' },
+    { cards: ['Debris Dragon'], bug: 'The CPU Normal Summoned it with nothing in the Graveyard to bring back.', fix: 'It Sets it instead, unless the summon leads to a play.' },
+    { cards: ['Super Rejuvenation'], bug: 'The CPU activated it without having discarded or Tributed a Dragon, so it drew nothing.', fix: 'It only activates it after a Dragon went to the Graveyard that turn.' },
     { cards: ['Duel review'], bug: 'The review called some good plays mistakes and gave unclear advice.', fix: 'It checks each mistake again and explains effects in plain words.' },
   ] },
   { v: 184, date: 'Dec 1, 2026', items: [
