@@ -943,3 +943,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* Deck lists: every tier tag sits on top of the cards with a solid fill (Zack, 2026-12-01: "should be solid color and over the cards") */
 #stage .ldeck .tg{z-index:4!important;opacity:1!important;background:#2b221c!important;border:1px solid #6d5a4a!important;color:#f3ead9!important;box-shadow:0 4px 10px rgba(0,0,0,.55)!important}
 #stage .ldeck .tg.hot{background:#e8561c!important;border-color:#e8561c!important;color:#fff!important}
+/* tier tags in Deck lists: the cream of the page's keys instead of brown (Zack, 2026-12-01: "different color that still blends with the page") */
+#stage .ldeck .tg{background:#f3ead9!important;border-color:#f3ead9!important;color:#17120f!important}
+#stage .ldeck .tg.hot{background:#e8561c!important;border-color:#e8561c!important;color:#fff!important}
