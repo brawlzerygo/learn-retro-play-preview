@@ -177,15 +177,25 @@ export class Table {
     const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; }, ease.lin); c.g.position.y = y0; c.def = def;
   }
   async lunge(u, to) {
-    const c = this.cards.get(u); if (!c) return; const p0 = c.g.position.clone();
+    // the attacker turns so its top edge points at the target, then strikes front first (Zack, 2026-11-30: "want the front of the card to
+    // attack the front of whatever card its attacking"); yaw first, then the pitch in the card's own frame
+    const c = this.cards.get(u); if (!c) return; const p0 = c.g.position.clone(), ord = c.g.rotation.order, y0 = c.g.rotation.y; c.g.rotation.order = 'YXZ';
     const dir = to.clone().sub(p0); dir.y = 0; const back = p0.clone().sub(dir.clone().normalize().multiplyScalar(0.18)); back.y = 0.45;
     const hit = p0.clone().add(dir.clone().multiplyScalar(0.82)); hit.y = 0.25;
-    const tiltTo = Math.atan2(dir.x, dir.z) * 0.12;
-    await this.tween(240, k => { c.g.position.lerpVectors(p0, back, k); c.g.rotation.x = -0.35 * k; c.g.rotation.z = tiltTo * k; }, ease.out);          // wind up
+    let dy = Math.atan2(-dir.x, -dir.z) - y0; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; if (c.def) dy = 0;
+    await this.tween(240, k => { c.g.position.lerpVectors(p0, back, k); c.g.rotation.y = y0 + dy * k; c.g.rotation.x = -0.35 * k; }, ease.out);          // turn and wind up
     await this.tween(170, k => { c.g.position.lerpVectors(back, hit, k); c.g.rotation.x = -0.35 + 0.55 * k; }, ease.in);                                   // strike
     this.burst(to, 0xffe0b8, 1.1); if (this.board) this.board.hit(to); this.shakeCam(0.06);
-    await this.tween(320, k => { c.g.position.lerpVectors(hit, p0, k); c.g.rotation.x = 0.2 * (1 - k); c.g.rotation.z = tiltTo * (1 - k); }, ease.quint); // recoil home
-    c.g.position.copy(p0); c.g.rotation.x = 0; c.g.rotation.z = 0;
+    await this.tween(320, k => { c.g.position.lerpVectors(hit, p0, k); c.g.rotation.x = 0.2 * (1 - k); c.g.rotation.y = y0 + dy * (1 - k); }, ease.quint); // recoil home
+    c.g.position.copy(p0); c.g.rotation.x = 0; c.g.rotation.z = 0; c.g.rotation.y = y0; c.g.rotation.order = ord;
+  }
+  // a card leaving the field without being destroyed: it lifts and fades out where it is (then it is in its pile)
+  async vanish(u) {
+    const c = this.cards.get(u); if (!c) return; this.cards.delete(u); this.unglow(u); const p0 = c.g.position.clone(), s0 = c.g.scale.x;
+    const mats = [].concat(c.m.material).map(m => { const o = m.clone(); o.transparent = true; return o; }); c.m.material = mats;
+    await this.tween(200, k => { c.g.position.y = p0.y + k * 0.12; c.g.scale.setScalar(s0 * (1 - 0.15 * k)); for (const m of mats) m.opacity = 1 - k; }, ease.out);
+    mats.forEach(m => m.dispose());
+    this.scene.remove(c.g);
   }
   where(u) { const c = this.cards.get(u); return c ? c.g.position.clone() : null; }
   has(u) { return this.cards.has(u); }

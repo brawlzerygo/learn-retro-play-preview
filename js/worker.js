@@ -176,6 +176,9 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
   return nm && !o.label.includes(nm) ? `${o.label.replace(/: .*$/, '')} ${nm}`.replace(/^Activate /, 'activating ').replace(/^Normal Summon /, 'Normal Summoning ').replace(/^Set face-down /, 'Setting ').replace(/^Set /, 'Setting ') : o.label;
 }
+function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
+  const o = h.prompt.opts.find(x => x.key === keys[0]); if (!o || o.u == null) return null;
+  const all = [...h.p[0].hand, ...h.p[0].extra, ...h.p[0].m, ...h.p[0].st, h.p[0].fz, ...h.p[0].gy, ...h.p[0].ban].filter(Boolean); const c = all.find(x => x.u === o.u); return c ? c.id : null; }
 function side(h, p) { const P = h.p[p]; return { lp: P.lp, mons: P.m.filter(Boolean).length, sets: P.st.filter(c => c && c.pos === 'set').length + P.m.filter(c => c && c.pos === 'set').length, st: P.st.filter(Boolean).length, hand: P.hand.length,
   atk: P.m.filter(c => c && c.pos !== 'set').reduce((a, c) => a + (E.atk(h, c) || 0), 0) }; }
 // why one line beats another, in plain words, from the positions they lead to
@@ -200,7 +203,7 @@ function reviewOne(d) {
   const scores = AI.scoreMoves(h, 0, 'tournament'); if (scores.length < 2) return;
   scores.sort((a, b) => b.v - a.v); const best = scores[0], mine = scores.find(s => keyEq(s.k, d.keys)); if (!mine) return;
   const r = { turn: d.turn, phase: d.phase, type: d.type, did: optWords(h, d.keys) };
-  if (!keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); }
+  if (!keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
   else if (keyEq(best.k, d.keys) && !['pass', 'end', 'endbp', 'bp'].includes(d.keys[0]) && scores[1] && best.v - scores[1].v >= MISTAKE && best.v < 1e6) { r.good = true; r.gain = Math.round(best.v - scores[1].v); r.why = whyBetter(h, best.k, scores[1].k); }
   reviewed.push(r);
 }

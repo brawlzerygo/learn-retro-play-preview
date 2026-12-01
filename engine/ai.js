@@ -369,6 +369,11 @@ function candidates(g, pr) {
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
+    // and the other way round (Zack, 2026-11-30, Goat Beginner: the computer Set Breaker the Magical Warrior into his Set monster
+    // and backrow): a monster players Set LEARN_FACEUP of the time or less is summoned face-up at every level, slips included,
+    // unless their field could deal lethal next turn (stay alive: then the lookahead weighs both)
+    const nsU = new Set(opts.filter(o => o.kind === 'ns' && o.label === 'Normal Summon').map(o => o.u));
+    if (!setSaves(g, pr.p)) opts = opts.filter(o => !(o.kind === 'set' && nsU.has(o.u) && strongFace(g, o.u)));
   }
   return opts.map(o => [o.key]);
 }
@@ -381,6 +386,10 @@ function weakFlip(g, u) {
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
+function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
+// stay alive: the Set stays open (for the lookahead to weigh) only when the monsters they have out could reach my LP next turn,
+// the one spot where a face-down blocker can be what stops lethal (a line stops at my next free action, so it can't see their attacks)
+function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) >= g.p[me].lp; }
 /* Low-ATK monsters go to Defense (2026-11-30, a player's report R-1020: the computer Special Summoned Treeborn Frog, 100 ATK, in
  Attack Position when it could choose). A position choice (askPos) for a monster under LOW_ATK goes to Defense at every level, the
  way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
@@ -415,7 +424,7 @@ function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us
 // LEARNED:BEGIN
 const LEARNED = {"updated":"2026-11-30","duels":756,"players":191,"summon":{"Asura Priest":{"set":0.04,"n":98,"players":23},"Blackwing - Shura the Blue Flame":{"set":0,"n":39,"players":11},"Blade Knight":{"set":0.03,"n":39,"players":22},"Breaker the Magical Warrior":{"set":0.01,"n":94,"players":53},"Cyber Jar":{"set":1,"n":32,"players":17},"Dekoichi the Battlechanted Locomotive":{"set":0.81,"n":89,"players":34},"Des Koala":{"set":0.87,"n":46,"players":15},"Gravekeeper's Spy":{"set":0.91,"n":98,"players":35},"Kycoo the Ghost Destroyer":{"set":0.06,"n":62,"players":38},"Magician of Faith":{"set":0.97,"n":87,"players":42},"Morphing Jar":{"set":0.94,"n":36,"players":24},"Night Assailant":{"set":0.95,"n":40,"players":19},"Ryko, Lightsworn Hunter":{"set":1,"n":46,"players":23},"Spirit Reaper":{"set":0.83,"n":30,"players":21}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.81,"n":53,"players":28},"Thousand-Eyes Restrict@after-summon":{"use":0.93,"n":46,"players":23}}};
 // LEARNED:END
-const LEARN_W = 400, LEARN_HARD = 0.9;
+const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
 function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /Negate it\?/.test(t) ? 'negate-summon' : /summon/i.test(t) ? 'after-summon' : /was activated/.test(t) ? 'activation' : 'phase'; }
 AI.windowKind = windowKind; AI.learned = () => LEARNED;
 function learnedSet(n) { const x = LEARNED.summon[n]; return x ? x.set : -1; }

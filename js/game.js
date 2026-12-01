@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=383';
-import * as S from './sfx.js?v=383';
-import * as FX from './fx.js?v=383';
-import { Board, layoutOf, matChoice } from './boards.js?v=383';
-import { NOTES, verLabel } from './notes.js?v=383';
-import { BUGFIXES } from './bugfixes.js?v=383';
-import { paintMenuBg } from './menubg.js?v=383';
+import { Table } from './table.js?v=390';
+import * as S from './sfx.js?v=390';
+import * as FX from './fx.js?v=390';
+import { Board, layoutOf, matChoice } from './boards.js?v=390';
+import { NOTES, verLabel } from './notes.js?v=390';
+import { BUGFIXES } from './bugfixes.js?v=390';
+import { paintMenuBg } from './menubg.js?v=390';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=383' + (/[?&]engine=ygo\b/.test(location.search) ? '&engine=ygo' : ''));   // ?engine=ygo: the YGOPro stand-in engine (testing)
+const W = new Worker('js/worker.js?v=390' + (/[?&]engine=ygo\b/.test(location.search) ? '&engine=ygo' : ''));   // ?engine=ygo: the YGOPro stand-in engine (testing)
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -996,7 +996,7 @@ async function startDuel(rp) {
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
   let BOARD = rp ? rp.board : DEMO; if (!rp) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
   const first = rp ? rp.first || 0 : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
-  const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = '';
+  const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
   await sleep(1100);
   // reset the duel
@@ -1088,7 +1088,7 @@ const waitMs = ms => sleep(ms * GAP[SET.speed]);
 async function anim(ev) {
   // a new turn or phase gets its banner first
   if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { D.turn = ev.turn; D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
-  if (ev.phase && ev.phase !== D.phase) { D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (ev.phase === 'battle') await banner('Battle Phase', D.tp === 0 ? '' : 'The computer is attacking', D.tp !== 0); }
+  if (ev.phase && ev.phase !== D.phase) { D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (ev.phase === 'battle') await banner('Battle Phase', D.tp === 0 ? '' : "Computer's turn", D.tp !== 0); /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
   if (t === 'move') return animMove(ev);
   if (t === 'summon') {
@@ -1104,7 +1104,7 @@ async function anim(ev) {
     S.play('flip'); const c = table.cards.get(ev.u); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return table.turnTo(ev.u, ev.pos === 'def');
   }
   if (t === 'attack') {
-    D.stats.lastAtk = ev.a; S.play('attack');
+    D.stats.lastAtk = ev.a; D.atkT = Date.now(); S.play('attack'); setTimeout(() => S.play(ev.t != null ? 'clash' : 'direct'), (240 + 170) * (table.speed || 1)); /* the blade meets the monster, or the hit lands */ 
     const to = ev.t != null && table.where(ev.t) ? table.where(ev.t) : table.screenToWorld(960, ev.p === 0 ? 90 : 1000, 0.3);
     if (ev.t != null) table.ringOn(ev.t, ev.p === 0 ? 0xff7a30 : 0x7fb8ff);
     if (table.board) table.board.attack(table.where(ev.a), ev.t != null ? table.where(ev.t) : null, side(ev.p));
@@ -1112,7 +1112,7 @@ async function anim(ev) {
     await table.lunge(ev.a, to); table.ringsOff(); FX.attackEnd(); return;
   }
   if (t === 'damage') {
-    const before = D.lp[ev.p]; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); S.play('hit'); const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');
+    const before = D.lp[ev.p]; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); if (Date.now() - (D.atkT || 0) > 1500) S.play('hit'); /* battle damage already had its clash or hit */  const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');
     pl.classList.remove('shake'); void pl.offsetWidth; pl.classList.add('shake');
     popNum(ev.p, '-' + ev.n); FX.damage(ev.p, ev.n, pl);
     if (ev.p === 1) { D.stats.dealt += ev.n; D.stats.biggest = Math.max(D.stats.biggest, ev.n); if (ev.battle && D.stats.lastAtk != null) D.stats.mvp.set(D.stats.lastAtk, (D.stats.mvp.get(D.stats.lastAtk) || 0) + ev.n); }
@@ -1121,7 +1121,7 @@ async function anim(ev) {
   }
   if (t === 'chain') {
     if (ev.p === 0) D.stats.chains++;
-    D.chain.push(ev); renderChain(); S.play(ev.link > 1 ? 'chain' : 'activate'); FX.activate(ev.u, ev.id, ev.p, ev.link);
+    D.chain.push(ev); renderChain(); S.play(ev.link > 1 ? 'chain' : (rec(D.fmt, ev.id) || {}).k === 'trap' ? 'trap' : 'activate'); FX.activate(ev.u, ev.id, ev.p, ev.link);
     const c = table.cards.get(ev.u); if (c && table.board) table.board.activate(c.g.position, ev.id);
     if (c && !c.up) await table.flip(ev.u, ev.id, true);
     else if (c && !table.board) table.burst(c.g.position, 0xffc070, 0.7);
@@ -1188,7 +1188,7 @@ async function animMove(ev) {
   const p = ev.owner, fromSide = side(ev.prevCtrl != null && ['m', 'st', 'fz'].includes(ev.from) ? ev.prevCtrl : p), toSide = side(['m', 'st', 'fz'].includes(ev.to) ? ev.ctrl : p);
   const dp = D.disp.p; const fast = ev.reason === 'deal';
   // where it starts
-  let from = null;
+  let from = null, trailFrom = null;
   if (['m', 'st', 'fz'].includes(ev.from)) from = table.where(ev.u);
   else if (ev.from === 'hand' && ['m', 'st', 'fz'].includes(ev.to)) {
     const el = p === 0 ? $(`#hand [data-u="${ev.u}"]`) : $$('#ohand .card').pop();
@@ -1209,7 +1209,7 @@ async function animMove(ev) {
   }
   else if (ev.from === 'hand') { from = handPoint(p, ev.u); dropHand(p, ev.u); }
   else if (pileKind(ev.from)) { from = table.pileTop(fromSide, pileKind(ev.from)); bumpPile(fromSide, pileKind(ev.from), -1, ev.u); }
-  if (ev.destroyed && table.has(ev.u)) { S.play('destroy'); if (table.board) table.board.destroy(table.where(ev.u)); if (await FX.shatter(ev.u)) from = null; else await table.shatter(ev.u); if (ev.owner === 1) D.stats.destroyed++; }   // FX: the pieces fall; the card appears in the pile
+  if (ev.destroyed && table.has(ev.u)) { S.play('destroy'); const at = table.where(ev.u); if (table.board) table.board.destroy(at); if (!(await FX.shatter(ev.u))) { await table.shatter(ev.u); await table.remove(ev.u, null); } trailFrom = at; from = null; if (ev.owner === 1) D.stats.destroyed++; }   /* FX: the pieces fall, then the card flies from its spot to the pile (Zack, 2026-11-30: "it should go from its current position to its new one") */
   // where it goes
   if (['m', 'st', 'fz'].includes(ev.to)) {
     const up = ev.pos !== 'set';
@@ -1247,7 +1247,9 @@ async function animMove(ev) {
   const k = pileKind(ev.to);
   if (k) {
     const to = table.pileTop(toSide, k); const up = k === 'gy' || k === 'ban';
-    if (table.has(ev.u)) await table.remove(ev.u, to, { up, rotY: toSide === 1 ? 0 : Math.PI, dur: 380 });
+    if (trailFrom) { /* destroyed: it shattered, and now just appears in the pile (Zack, 2026-11-30: "scrap the light send animation... make the card shatter, and then appear wherever its going") */ }
+    else if (table.has(ev.u) && ['m', 'st', 'fz'].includes(ev.from)) await table.vanish(ev.u);   /* a resolved Spell, a Tribute, Synchro Material: a quick fade, then it's in the pile (Zack's pick, 2026-11-30) */
+    else if (table.has(ev.u)) await table.remove(ev.u, to, { up, rotY: toSide === 1 ? 0 : Math.PI, dur: 380 });
     else if (from) await table.fly(ev.id, from, to, { up: ev.from !== 'deck' && ev.id != null && ev.from !== 'hand' || (ev.from === 'hand' && p === 0), toUp: up && ev.id != null, rotY: toSide === 1 ? 0 : Math.PI, dur: 360 });
     bumpPile(toSide, k, +1, ev.u, ev.id);
     return;
@@ -1893,6 +1895,12 @@ function askHint() {
   S.play('click'); W.postMessage({ type: 'hint' }); $('#prompt').innerHTML = 'Thinking about your best play…';
 }
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+// the review in plain words (Zack, 2026-11-30: the old lines read like engine notes): what you did, in the past tense
+const pastTense = w => { const t = String(w || ''), r = t
+  .replace(/^attacking with (.+?) into (.+)$/, 'attacked $2 with $1').replace(/^attacking with (.+?) directly$/, 'attacked directly with $1')
+  .replace(/^Normal Summoning /, 'Normal Summoned ').replace(/^activating /, 'activated ').replace(/^Setting /, 'Set ')
+  .replace(/^ending your turn$/, 'ended your turn').replace(/^ending the Battle Phase$/, 'ended the Battle Phase').replace(/^going to the Battle Phase$/, 'went to the Battle Phase')
+  .replace(/^passing$/, 'passed').replace(/^not responding$/, "didn't respond"); return 'You ' + (r === t ? `chose "${t}"` : r); };
 // the review describes what you did ("Normal Summoning X"); a hint says what to do ("Normal Summon X")
 const imperative = w => cap(String(w || '')
   .replace(/^attacking with (.+?) into (.+)$/, 'attack $2 with $1').replace(/^attacking with (.+?) directly$/, 'attack directly with $1')
@@ -1933,10 +1941,11 @@ function renderReview(sm) {
   const t = sm.totals || {};
   const cardsUp = (t.lostTheirs || 0) - (t.lostMine || 0);
   const why = win ? `You won in ${sm.turns} turns. ${turnTxt}` : sm.winner === -1 ? `A draw after ${sm.turns} turns. ${turnTxt}` : `You lost in ${sm.turns} turns. ${turnTxt}`;
-  const wellList = [...sm.good.map(g2 => `<span class="t">Turn ${g2.turn}:</span> ${esc(cap(g2.did))} was the right call${g2.why && g2.why.length ? `: ${esc(g2.why.join(' and '))}` : ''}.`)];
+  const wellList = [...sm.good.map(g2 => `<span class="t">Turn ${g2.turn}:</span> ${esc(pastTense(g2.did))}. Right call${g2.why && g2.why.length ? `: ${esc(g2.why.join(' and '))}` : ''}.`)];
   if (t.dealt) wellList.push(`You dealt ${t.dealt} damage in total.`);
   if (cardsUp > 0) wellList.push(`You destroyed ${t.lostTheirs} of the computer's cards and lost ${t.lostMine}: ahead by ${cardsUp} in trades.`);
-  const badList = sm.mistakes.map(x => `<span class="t">Turn ${x.turn}:</span> ${esc(cap(x.did))}. ${esc(cap(x.better))} was stronger${x.why && x.why.length ? `: ${esc(x.why.join(' and '))}` : ''}.`);
+  const art = id => id != null ? `style="background-image:url(${artUrl(id)})"` : '';
+  const badList = sm.mistakes.map(x => `<div class="revpair"><i class="was" ${art(x.didId)}></i><em>→</em><i ${art(x.betterId)}></i></div><div><span class="t">Turn ${x.turn}</span>${esc(pastTense(x.did))}. Better: <strong>${esc(imperative(x.better))}</strong>${x.why && x.why.length ? `, because ${esc(x.why.join(' and '))}` : ''}.</div>`);
   if (cardsUp < 0) badList.push(`You lost ${t.lostMine} cards to the computer's ${t.lostTheirs}: it won the trades by ${-cardsUp}.`);
   // the advantage line: above the middle is your advantage
   const cv = sm.curve || []; let svg = '';
@@ -1944,7 +1953,7 @@ function renderReview(sm) {
     svg = `<h4>Advantage, turn by turn</h4><svg class="curve" viewBox="0 0 ${W2} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W2}" y2="${H / 2}" stroke="rgba(255,255,255,.2)" stroke-dasharray="4 6"/><polyline points="${pts}" fill="none" stroke="#e8692e" stroke-width="3"/></svg><div class="mute" style="font-size:14px">Above the line you were ahead, below it the computer was.</div>`; }
   el.innerHTML = `<div class="ph">Your duel review</div><p>${esc(why)}</p>
     <h4>What went well</h4>${wellList.length ? `<ul>${wellList.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="mute">Nothing stood out this time.</p>'}
-    <h4>${sm.mistakes.length ? 'Clear mistakes' : 'Mistakes'}</h4>${badList.length ? `<ul>${badList.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>No clear mistakes. Well played.</p>'}
+    <h4>Better plays</h4>${badList.length ? `<ul class="revbad">${badList.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>No clear mistakes. Well played.</p>'}
     ${svg}<p class="mute" style="font-size:14px;margin-top:12px">Checked ${sm.reviewedCount} of your decisions with the Tournament-level computer. Only plays that cost about a card or more are listed.</p>`;
 }
 
@@ -2006,7 +2015,7 @@ async function endDuel(over) {
   const st = D.stats, lpYou = D.lp[0];
   $('#resHero').className = 'res-hero' + (win ? '' : ' lose');
   $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${esc(whyText(over, win))}</p>`;
-  const tiles = [[lpYou, 'Your Life Points left'], [st.summons, 'Your summons'], [D.turn, 'Turns played'], [st.destroyed, "Computer's cards destroyed"], [st.chains, 'Cards and effects you activated'], [st.biggest, 'Biggest hit']];
+  const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
   if (REPORT_URL && SAVE_OK) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
   renderReview(D.summary || null); if (D.summary) recordMatch(over, D.summary); else setTimeout(() => { if (D && !D.recorded && D.over === over) recordMatch(over, null); }, 60000);
@@ -2425,7 +2434,7 @@ function renderSealed(anim) {
         <div class="packstage">${packHTML(P, pt, anim, x.mystery ? 0 : x.packs[x.opened].length)}
           <div class="pullrow" id="sPull"></div></div>
         <div class="row prow"><button class="gb pri" id="sOpen" data-go2="open">Open pack<span class="key">1</span><span class="shine"></span></button><button class="gb" id="sAll" data-go2="all">Open all<span class="key">2</span><span class="shine"></span></button></div>`;
-      const open = () => { const ids = x.packs[x.opened], pk = $('#sPack'), row = $('#sPull'); $('#sOpen').disabled = $('#sAll').disabled = true; S.play('shuffle'); pk.classList.add('rip'); const pkR = pk.getBoundingClientRect();
+      const open = () => { const ids = x.packs[x.opened], pk = $('#sPack'), row = $('#sPull'); $('#sOpen').disabled = $('#sAll').disabled = true; S.play('pack'); pk.classList.add('rip'); const pkR = pk.getBoundingClientRect();
         // the reveal (Zack, 2026-11-25): Commons and Rares flip quickly; a Super Rare slows down, shakes and turns; an Ultra Rare is slower still,
         // shakes harder, turns and pops with a flash, a ring and sparkles. Each card waits for the one before it to finish.
         setTimeout(() => { pk.style.display = 'none'; let t = 0; const plan = ids.map(id => { const tr = T.tier.get(String(id)) || 'C', dur = REDUCED ? 0 : tr === 'UR' ? 2600 : tr === 'SR' ? 1500 : 550, d = t; t += REDUCED ? 0 : tr === 'UR' ? 2750 : tr === 'SR' ? 1650 : 110; return { id, tr, d, dur }; });
@@ -2661,7 +2670,7 @@ function rollFullyRandom(f) {
   die.classList.add('ready');
   let stage = 'die';
   const throwDie = () => {
-    if (stage !== 'die') return; stage = 'rolling'; die.classList.remove('ready'); go.disabled = true; say.textContent = 'Here it goes...'; S.play('shuffle');
+    if (stage !== 'die') return; stage = 'rolling'; die.classList.remove('ready'); go.disabled = true; say.textContent = 'Here it goes...'; S.play('dice');
     const W = arena.clientWidth, x0 = 0, x1 = W * 0.62, T = 1900, t0 = performance.now(), bounces = [0.36, 0.62, 0.8, 0.92];
     const [ex, ey] = SHOW[roll], rx0 = 30, ry0 = -40, rxT = ex + 360 * 3, ryT = ey + 360 * 4;
     let lastB = -1;
@@ -2705,7 +2714,7 @@ function rollFullyRandom(f) {
       const step = now => { const k = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - k, 4); ang = from + (target - from) * e; wh.style.transform = `rotate(${ang}deg)`;
         const s = Math.floor((((360 - (ang % 360)) % 360) + 360) % 360 / seg); if (s !== lastSeg) { lastSeg = s; S.play('hover', { gap: 15 }); flap.classList.remove('kick'); void flap.offsetWidth; flap.classList.add('kick'); }
         if (k < 1) raf = requestAnimationFrame(step); else won(); };
-      raf = requestAnimationFrame(step); S.play('shuffle');
+      raf = requestAnimationFrame(step); S.play('wheel');
     };
     // drag or flick the wheel itself
     let drag = null;

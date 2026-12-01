@@ -8,6 +8,7 @@ export const BUGFIXES = [
     { cards: ['Super Rejuvenation'], bug: 'A copy activated during the End Phase drew nothing.', fix: 'It now draws for each Dragon discarded or Tributed that turn, as its ruling says.' },
     { cards: ['Future Fusion'], bug: 'You picked the materials from a list of combinations.', fix: 'You now pick each card to send yourself.' },
     { cards: ['Rush Recklessly'], bug: 'The CPU used ATK boosts when no battle was coming, like in your Draw Phase.', fix: 'It saves them for a battle.' },
+    { cards: ['Breaker the Magical Warrior'], bug: 'The CPU sometimes Set monsters that players almost always summon face-up.', fix: 'It summons them face-up, unless Setting one is what keeps it alive.' },
     { cards: ['Jar of Greed'], bug: 'The CPU drew its last card early and lost when it couldn\'t draw.', fix: 'It no longer empties its own Deck before its next draw.' },
     { cards: ['Kycoo the Ghost Destroyer', 'Airknight Parshath'], bug: 'The CPU sometimes attacked a stronger face-up monster and lost its own for nothing.', fix: 'It no longer makes that attack.' },
     { cards: ['Synchro Summon'], bug: 'On phones, long material choices ran off the screen, and a full row of monsters had overlapping ATK/DEF tags.', fix: 'Choices wrap onto two lines, and ATK sits over DEF on phones.' },

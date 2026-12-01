@@ -653,3 +653,35 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .dlg .dlgundo{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;font:600 15px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;opacity:.85}
 #stage .dlg .dlgundo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #stage.m .dlg .dlgundo{min-height:44px;width:100%}
+/* end of duel, two columns (Zack, 2026-11-30, option A: "the post duel screen doesnt look good - needs to get cleaned up"): the result, the
+   numbers and the buttons in a left column, the review in its own column on the right, so nothing overlaps at any size */
+#stage:not(.m) #s-results .resc{position:absolute;left:110px;top:90px;bottom:90px;width:800px;display:flex;flex-direction:column;justify-content:center;gap:30px;z-index:2}
+#stage:not(.m) #s-results .resc>*{position:static!important;left:auto;top:auto}
+#stage:not(.m) #s-results .res-hero .disp{font-size:190px;line-height:.86}
+#stage:not(.m) #s-results .res-hero p{font-size:26px;margin-top:14px}
+#stage:not(.m) #s-results .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#stage:not(.m) #s-results .res-btns{display:flex;flex-wrap:wrap;gap:12px}
+#stage:not(.m) #s-results #resReport{margin-left:auto;opacity:.8}
+#stage:not(.m) #s-results .review{right:110px;top:90px;bottom:90px;width:820px}
+#stage .review ul.revbad{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+#stage .review ul.revbad li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:#241c17;border-radius:8px;padding:10px 12px;margin:0}
+#stage .review ul.revbad li:not(:has(.revpair)){display:block}
+#stage .review .revpair{display:flex;align-items:center;gap:6px}
+#stage .review .revpair i{width:44px;height:64px;border-radius:3px;background:#2c231d center/cover;box-shadow:0 2px 6px #0008}
+#stage .review .revpair i.was{opacity:.55;filter:grayscale(.6)}
+#stage .review .revpair em{font-style:normal;font-weight:900;color:var(--acc-hi)}
+#stage .review ul.revbad .t{display:block;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+#stage .review ul.revbad strong{color:#fff}
+/* phones: one column, the buttons stay at the bottom of the screen */
+#stage.m #s-results{padding-bottom:calc(var(--sab) + 130px)}
+#stage.m #s-results .resc{display:contents}
+#stage.m #s-results .res-btns{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 16px calc(var(--sab) + 12px);background:linear-gradient(#16110e00,#16110e 30%);z-index:9;grid-template-columns:repeat(3,minmax(0,1fr))}
+#stage.m #s-results .res-btns .gb.pri{grid-column:auto;height:52px;font-size:18px}
+#stage.m #s-results #resReport{display:none}
+#stage.m .review .revpair i{width:36px;height:52px}
+#stage.m #s-results .tiles{order:2}#stage.m #s-results .res-hero{order:1}#stage.m #s-results .review{order:3}
+#stage.m #s-results .res-btns .gb{min-width:0;padding:0 6px;font-size:14px;letter-spacing:.04em;gap:6px;white-space:nowrap;overflow:hidden}
+#stage.m #s-results .res-btns .gb.pri{font-size:15px}
+#stage.m #s-results .res-btns .gb .key{display:none}
+#stage.m #s-results .res-btns .gb svg{width:18px;height:18px;flex:none}
+#stage.m #s-results .res-btns .nom{display:none}
