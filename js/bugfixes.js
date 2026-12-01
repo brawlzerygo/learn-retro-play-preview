@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Trap monsters'], bug: 'A Trap Card summoned as a monster showed no ATK/DEF on the field.', fix: 'Its ATK/DEF now shows like any monster.' },
     { cards: ['Rewind'], bug: 'After a rewind, the review added the damage from the line you abandoned.', fix: 'A rewind now drops everything after the point you went back to.' },
     { cards: ['Results screen'], bug: 'The Duel log and Rewind buttons on the results screen did nothing.', fix: 'Both open as they should.' },
   ] },

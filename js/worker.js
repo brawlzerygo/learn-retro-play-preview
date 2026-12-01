@@ -57,7 +57,8 @@ function fieldCard(c) {
   if (!c) return null;
   const up = c.pos !== 'set', o = { u: c.u, pos: c.pos, up, ctrl: c.ctrl, owner: c.owner };
   if (up || c.ctrl === 0) o.id = cid(c);
-  if (up && E.data(c) && !['spell', 'trap'].includes(E.data(c).k)) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
+  // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
+  if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
   if (c.ctr) { const n = Object.values(c.ctr).reduce((a, b) => a + b, 0); if (n) o.ctr = n; }
   return o;
 }
