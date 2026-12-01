@@ -996,3 +996,18 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #lsTop{margin:10px 14px 0}
 #stage.m #lsTop[hidden]{display:none!important}
 #stage.m #lsTop{display:none!important}
+/* Settings rows a little smaller on phones and the home-screen app (Zack, 2026-12-01) */
+#stage.m .vrow{min-height:54px!important;padding:6px 10px!important;font-size:17px!important}
+#stage.m .pmenu .vrow{min-height:50px!important;font-size:16px!important}
+#stage.m .vrow .arr{font-size:22px!important;padding:5px 10px!important}
+#stage.m .vrow .arr svg{width:17px!important;height:17px!important}
+#stage.m .vrow .val .vt{width:96px!important}
+#stage.m .vrow .blocks i{width:8px!important;height:18px!important}
+#stage.m .vrow .bthumb{width:40px!important;height:40px!important}
+#stage.m .vrow{flex-wrap:nowrap!important}
+#stage.m .vrow > span:first-child{min-width:0;white-space:nowrap}
+#stage.m .vrow .val .vt{width:64px!important}
+#stage.m .vrow .arr{padding:5px 6px!important}
+#stage.m .vrow .blocks i{width:6px!important;height:16px!important}
+#stage.m .vrow .blocks{gap:2px!important}
+#stage.m .vrow .vn{min-width:26px;text-align:right}
