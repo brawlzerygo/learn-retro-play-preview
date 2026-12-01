@@ -140,7 +140,10 @@ function post() {
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
   const vw = view(), toks = tokenDefs(vw, buf);
-  self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks });
+  // resume after a crash (Zack, 2026-12-01: "implement picking a duel up after a crash ... allowing a resume if they left their phone
+  // idle"): whenever it's your choice, the duel's setup and every move so far go with the update; the game keeps the latest copy
+  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo } : undefined;
+  self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
     self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm),
@@ -295,6 +298,15 @@ function handle(m) {
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0;
+      if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
+        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; undos = R.undos || 0;
+        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
+        for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
+        if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
+        g.hooks = hooks; logAt = g.log.length;
+        const vw = view(); self.postMessage({ type: 'update', events: [], view: vw, prompt: g.prompt && g.prompt.p === 0 ? promptFor0() : null, over: null, log: ['Duel resumed.'], resumed: true, undo: false, toks: tokenDefs(vw, []) });
+        runComputer(); return;
+      }
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)

@@ -27,7 +27,7 @@ export class Table {
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
     // the Blender camera: lens over a 36 mm sensor, fitted to the width
-    const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * this.V.h / this.V.w);
+    const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * this.V.h / (this.V.fw || this.V.w));   // fw: the render's own width when the view is wider (upright tablets: the table extends to the sides)
     this.camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vfov), this.V.w / this.V.h, 0.05, 100);
     const [lx, ly, lz] = cam.loc, [tx, ty, tz] = cam.target;
     this.camera.position.copy(B(lx, ly, lz)); this.camera.up.set(0, 1, 0); this.camera.lookAt(B(tx, ty, tz)); this.camera.updateMatrixWorld();

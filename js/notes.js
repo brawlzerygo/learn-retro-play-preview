@@ -3,6 +3,7 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
   { v: 185, date: 'Dec 1, 2026', items: [
+    'If the game closes mid-duel, a Duel in progress card on the home screen picks it back up, and iPads held upright now get the touch layout from phones.',
     'Fixed: on phones the game could close in the middle of a duel. It now uses far less memory, so duels stay open and run faster.',
     'Chains: every response button names its card, so you can chain a second Trap or a second copy of a card, and Skip minor chances never skips your chance right after your own play.',
     'Card effects show what they target, Trap Dustshoot shows the whole revealed hand, and declaring a card name (Prohibition, Mind Crush) lists every card with the ones seen this duel first.',

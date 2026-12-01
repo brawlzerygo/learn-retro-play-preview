@@ -22,6 +22,7 @@ export const BUGFIXES = [
     { cards: ['Debris Dragon'], bug: 'The CPU Normal Summoned it with nothing in the Graveyard to bring back.', fix: 'It Sets it instead, unless the summon leads to a play.' },
     { cards: ['Super Rejuvenation'], bug: 'The CPU activated it without having discarded or Tributed a Dragon, so it drew nothing.', fix: 'It only activates it after a Dragon went to the Graveyard that turn.' },
     { cards: ['Brionac, Dragon of the Ice Barrier'], bug: 'After picking a card to discard, the button to finish stayed greyed out until you picked and un-picked another card.', fix: 'Done is ready as soon as you can stop picking.' },
+    { cards: ['iPad'], bug: 'Choosing Summon or Set, or tapping a lit zone, did nothing.', fix: 'Taps now always register.' },
     { cards: ['Duel review'], bug: 'The review called some good plays mistakes and gave unclear advice.', fix: 'It checks each mistake again and explains effects in plain words.' },
   ] },
   { v: 184, date: 'Dec 1, 2026', items: [

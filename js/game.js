@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=449';
-import * as S from './sfx.js?v=449';
-import * as FX from './fx.js?v=449';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=449';
-import { NOTES, verLabel } from './notes.js?v=449';
-import { BUGFIXES } from './bugfixes.js?v=449';
-import { paintMenuBg } from './menubg.js?v=449';
+import { Table } from './table.js?v=451';
+import * as S from './sfx.js?v=451';
+import * as FX from './fx.js?v=451';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=451';
+import { NOTES, verLabel } from './notes.js?v=451';
+import { BUGFIXES } from './bugfixes.js?v=451';
+import { paintMenuBg } from './menubg.js?v=451';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +29,13 @@ const TOUCH = /[?&](touch|mobile|phone)\b/.test(location.search) || matchMedia('
    experience"): phones get an upright stage 390 points wide and as tall as the screen (#stage.m, css/mobile.css), the upright Card Shop
    render and its camera, and phone screens built from the same game. Computers and tablets keep the 1920x1080 stage. ?mobile tries it. */
 const FORCE_M = /[?&]mobile\b/.test(location.search);
-const PHONE = FORCE_M || /[?&]phone\b/.test(location.search) || (TOUCH && Math.min(screen.width, screen.height) < 520);
+/* tablets (Zack, 2026-12-01: "we can start with phone layout, as long as the ui works and it doesnt look/function awkwardly"): an iPad held
+   upright gets the phone layout, a little wider than a phone's (TAB_W) so it isn't stretched tall; held sideways it keeps the computer
+   layout with touch-sized buttons. Turning it switches layouts with a quick reload (tabletTurn): a duel in progress picks up where it was
+   and an unsaved deck in the Deck Builder comes back. ?desktop keeps the computer layout. */
+const TABLET = TOUCH && !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && Math.min(screen.width, screen.height) >= 520;
+const TAB_UP = TABLET && innerHeight > innerWidth;
+const PHONE = FORCE_M || /[?&]phone\b/.test(location.search) || (TOUCH && Math.min(screen.width, screen.height) < 520) || TAB_UP;
 // phones always get the phone UI: upright (#stage.m) or, held sideways, its landscape version (#stage.m.ml; Zack, 2026-11-25: "the landscape
 // version on mobile is literally just the web ui. it needs to match the mobile ui but be formatted for landscape")
 const uprightNow = () => FORCE_M || innerHeight >= innerWidth;
@@ -57,6 +63,9 @@ function mview() {
   const rowTop = SH - sabPx() - ROW_B - 48, bottom = rowTop - 10;
   let k = Math.min(1.12, (bottom - 205) / 262); if (k < 0.9) k = Math.min(1.12, (bottom - 112) / 262);
   const w = Math.round(MV.w * k), h = Math.round(MV.h * k);
+  // an upright tablet's stage is wider than the render: the 3D view spans the whole width with the same vertical framing (fw), so the
+  // table and floor reach both edges and the board sits in the middle
+  if (TAB_UP && SW > w) return { w: SW, h, fw: w, ox: 0, oy: Math.round(bottom - 499 * k), dpr: Math.min(2, (window.devicePixelRatio || 1) * scale) };
   return { w, h, ox: Math.round((MV.w - w) / 2), oy: Math.round(bottom - 499 * k), dpr: Math.min(2, (window.devicePixelRatio || 1) * scale) }; }
 const ROW_B = 236, HW = 96;   // the row's distance above the safe bottom edge, and a hand card's width (css/mobile.css --row, .hc)
 function switchLayout() {
@@ -79,7 +88,7 @@ const phoneHeight = () => homeApp() ? Math.max(screen.height, screen.width) : in
 function fit() {
   if (PHONE) { document.documentElement.classList.toggle('hs', homeApp()); document.documentElement.classList.toggle('sideways', !uprightNow()); document.documentElement.classList.add('m'); if (!uprightNow()) return; }   // sideways: nothing to lay out until it turns back
   if (!MOBILE) { stage.style.width = stage.style.height = ''; }
-  if (MOBILE) { if (LAND) { scale = innerHeight / 390; SH = 390; SW = Math.round(innerWidth / scale); } else { scale = innerWidth / 390; SW = 390; SH = Math.round(phoneHeight() / scale); }
+  if (MOBILE) { if (LAND) { scale = innerHeight / 390; SH = 390; SW = Math.round(innerWidth / scale); } else { SW = TAB_UP ? Math.max(390, Math.min(TAB_W, Math.round(innerWidth * 800 / phoneHeight()))) : 390; scale = innerWidth / SW; SH = Math.round(phoneHeight() / scale); }
     stage.style.width = SW + 'px'; stage.style.height = SH + 'px'; stage.style.setProperty('--sw', SW + 'px');
     const v = mview(); for (const k of ['w', 'h', 'ox', 'oy']) stage.style.setProperty('--g' + k, v[k] + 'px');
     // the prompt strip: in the open band between the computer's hand and the board when there is one, else on the center line
@@ -92,7 +101,25 @@ function fit() {
   stage.style.transform = MOBILE ? `scale(${scale})` : `translate(-50%,-50%) scale(${scale})`;
   stage.classList.toggle('m', MOBILE); stage.classList.toggle('ml', LAND); document.documentElement.classList.toggle('m', MOBILE);
   stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6); }
-addEventListener('resize', fit); fit();
+const TAB_W = 600;   // the widest the phone layout gets on a tablet (phones are 390; the screens are built for up to about 430-480)
+// a tablet turned the other way: reload into the other layout once the turn settles, carrying the duel (resume) or an unsaved deck
+let turnT = 0;
+function tabletTurn() {
+  if (!TABLET || (innerHeight > innerWidth) === TAB_UP) return;
+  // a draft, sealed or random run lives in this page: no reload there; a phone-layout iPad turned sideways shows the turn-upright note instead
+  if (['draft', 'sealed', 'random'].includes(cur)) return;
+  clearTimeout(turnT); turnT = setTimeout(() => {
+    if ((innerHeight > innerWidth) === TAB_UP) return;
+    try {
+      if (cur === 'duel' && D && !D.over && localStorage.getItem('lrplay:resume')) sessionStorage.setItem('lrplay:turn', 'duel');
+      else if (cur === 'build' && B.deck) sessionStorage.setItem('lrplay:turn', JSON.stringify({ build: B.deck, fmt: B.fmt, dirty: B.dirty }));
+      else sessionStorage.setItem('lrplay:turn', JSON.stringify({ scr: cur }));
+    } catch (e) {}
+    location.reload();
+  }, 450);
+}
+addEventListener('resize', () => { fit(); tabletTurn(); }); fit();
+if (TABLET) { const at = document.querySelector('#a2hs .a2tag'); if (at) at.textContent = 'Recommended'; const rt = document.querySelector('#rotate'); if (rt) { rt.querySelector('b').textContent = 'Turn your iPad upright'; rt.querySelector('span').textContent = 'Finish this run first to switch to the sideways layout, or turn back upright to keep going.'; } }
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
 for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
@@ -236,11 +263,11 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=449' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=451' + ((/[?&]yv=([12])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
 W.onmessage = onW;
 /* Crash notes (Zack, 2026-12-01, after phone players reported the game closing mid-duel on 1.84 with no details): the last error the
    page or the duel host hit is kept in this browser and goes with the next Report a problem. A duel that was still running when the
@@ -255,7 +282,7 @@ addEventListener('error', e => crashNote({ what: 'page error', msg: String(e.mes
 addEventListener('unhandledrejection', e => crashNote({ what: 'page error', msg: String((e.reason && e.reason.message) || e.reason || '').slice(0, 160) }));
 W.addEventListener('error', e => crashNote({ what: 'duel host error', msg: String(e.message || '').slice(0, 160) + (e.lineno ? ` at line ${e.lineno}` : '') }));
 const duelLive = on => { try { if (on && D && !RP) localStorage.setItem(LIVE_K, JSON.stringify({ at: Date.now(), turn: D.turn || 0, fmt: D.fmt, level: SEL.level })); else localStorage.removeItem(LIVE_K); } catch (x) {} };
-try { const d = JSON.parse(localStorage.getItem(LIVE_K) || 'null'); if (d && Date.now() - d.at < 6 * 36e5) crashNote({ what: 'duel closed without ending', msg: `turn ${d.turn}, ${d.fmt}, ${d.level}` }); localStorage.removeItem(LIVE_K); } catch (x) {}
+try { const d = JSON.parse(localStorage.getItem(LIVE_K) || 'null'); if (d && Date.now() - d.at < 6 * 36e5) crashNote({ what: localStorage.getItem('lrplay:resume') ? 'duel closed without ending (resume offered)' : 'duel closed without ending', msg: `turn ${d.turn}, ${d.fmt}, ${d.level}` }); localStorage.removeItem(LIVE_K); } catch (x) {}
 addEventListener('pagehide', e => { if (!e.persisted) duelLive(false); });   // a normal close or reload is not a crash
 
 /* ---------- screens ---------- */
@@ -283,7 +310,7 @@ async function leaveRun() { const k = liveRun(); if (!k) return true; if (!(awai
 async function goBack() { const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(BACK[cur]); }
 $('#gBack').onclick = () => { S.unlock(); goBack(); };
 $('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show(b.dataset.tab); };
-function show(s) { if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); }
+function show(s) { if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
@@ -1035,6 +1062,7 @@ addEventListener('resize', () => setTimeout(placeConsent, 50));
 new MutationObserver(() => { if (document.getElementById('lr-consent')) placeConsent(); }).observe(document.body, { childList: true });
 setTimeout(placeConsent, 0);
 async function startDuel(rp) {
+  if (!rp) clearResume();   // a new duel replaces the one waiting to be resumed
   const f = rp ? rp.format : SEL.fmt, s = SEL[f];
   const youDeck = rp ? rp.decks[0] : deckByKey(f, s.you), cpuDeck = rp ? rp.decks[1] : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
   show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}`;
@@ -1069,6 +1097,58 @@ async function startDuel(rp) {
   W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1 } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
+}
+
+/* ---------- resume a duel (Zack, 2026-12-01: "implement picking a duel up after a crash ... and overall allowing a resume if they
+   left their phone idle"). The host sends the duel's setup and moves whenever it's your choice; the latest copy stays in this browser
+   until the duel ends or you quit it. On the next visit the game offers to pick it up: the host rebuilds it from its seed and moves,
+   exactly as Undo does. Only duels against the computer; a copy older than a day, or from a different game version, is dropped. */
+const RESUME_K = 'lrplay:resume';   // { kind: 'duel', ... } today; a best-of-3 match can wrap it later as { kind: 'match', score, duel }
+const CACHE_V = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || null;   // the ?v= build, stamped on the save with the version players see
+function saveResume(r) { try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'duel', at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, hintsUsed: D.hintsUsed || 0, turn: r.turn || D.turn || 0, data: r })); } catch (x) { /* storage full: no resume */ } }
+function clearResume() { try { localStorage.removeItem(RESUME_K); } catch (x) {} }
+function readResume() { try { const r = JSON.parse(localStorage.getItem(RESUME_K) || 'null'); if (!r || r.kind !== 'duel' || !r.data || Date.now() - r.at > 864e5 || r.v !== NOTES[0].v) { if (r) clearResume(); return null; } return r; } catch (x) { clearResume(); return null; } }
+async function resumeDuel(r) {
+  const f = r.fmt, youDeck = r.you, cpuDeck = r.cpu;
+  show('load'); $('#loadTxt').textContent = 'Picking your duel back up…'; $('#loadSub').textContent = `${youDeck.name} vs ${cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(r.data.setup.level)}`;
+  await ensureTable();
+  D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first: r.first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [8000, 8000], turn: 0, phase: '', tp: r.first,
+    chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, resuming: true };
+  SEL.level = r.data.setup.level || SEL.level;
+  table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); if (table.board) table.board.reset();
+  $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
+  D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
+  $('#emMe').style.backgroundImage = `url(${artUrl(keyCards(f, youDeck)[0])})`; $('#emOp').style.backgroundImage = `url(${artUrl(keyCards(f, cpuDeck)[0])})`;
+  $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + cpuDeck.name;
+  D.hintsUsed = r.hintsUsed || 0; hintButton(); setPrompt(null);
+  show('duel'); D.canUndo = false; undoButton();
+  W.postMessage({ type: 'start', format: f, level: r.data.setup.level, lite: !!PHONE, resume: r.data });
+  duelLive(true); gaEvent('duel_resume', { format: f });
+}
+// on the first visit after a crash or a closed tab: offer the duel back (never during a replay or a test board)
+// a tablet that was turned on a menu screen or in the Deck Builder comes back to it (tabletTurn); a duel is handled by resume below
+readyP.then(() => { let t = null; try { t = sessionStorage.getItem('lrplay:turn'); } catch (e) {} if (!t || t === 'duel') return;
+  try { sessionStorage.removeItem('lrplay:turn'); t = JSON.parse(t); } catch (e) { return; }
+  if (t.build) { B.fmt = t.fmt; B.deck = t.build; B.dirty = !!t.dirty; B.view = 'build'; show('build'); return; }
+  if (['mode', 'format', 'deck', 'stats', 'settings'].includes(t.scr)) show(t.scr); });
+readyP.then(async () => { const r = !RPL && !new URLSearchParams(location.search).has('board') && readResume(); if (!r) return;
+  // a tablet that was just turned mid-duel goes straight back into it, no question (tabletTurn)
+  let turned = null; try { turned = sessionStorage.getItem('lrplay:turn'); } catch (e) {}
+  if (turned === 'duel') { try { sessionStorage.removeItem('lrplay:turn'); } catch (e) {} resumeDuel(r); return; }
+  resumeCard(); });
+/* the duel in progress sits as a card right under Play now until you resume it, discard it, or start a new duel (Zack, 2026-12-01: "should
+   stick as a tab right under the play button until action is taken on it... not as a popup that may get closed and not accessed again").
+   Phones: under the Duel hero (the Continue row hides while it shows). Computers and tablets held sideways: under Duel in the menu. */
+function resumeCard() {
+  const c = $('#rsCard'); if (!c) return; const r = !RPL && readResume();
+  if (!MOBILE && c.parentElement.id !== 'mainMenu') { const duel = $('#mainMenu .mi[data-go="mode"]'); if (duel) duel.after(c); }
+  if (!r) { c.hidden = true; return; }
+  const k = keyCards(r.fmt, r.you)[0]; c.querySelector('.th').style.backgroundImage = `url(${k != null && TILE_ART.has(+k) ? `assets/art/${k}.webp` : artUrl(k)})`;
+  c.querySelector('b').textContent = `${r.you.name} vs ${r.cpu.name}`;
+  c.querySelector('i').textContent = `${r.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName((r.data.setup || {}).level || SEL.level)} · Turn ${Math.max(1, r.turn || 1)}`;
+  c.hidden = false; const mc = $('#mCont'); if (mc) mc.hidden = true;
+  c.querySelector('.rsgo').onclick = e => { e.stopPropagation(); S.unlock(); S.play('click'); const r2 = readResume(); if (r2) resumeDuel(r2); else resumeCard(); };
+  c.querySelector('.rsx').onclick = async e => { e.stopPropagation(); S.play('click'); if (await ask('Discard this duel? It can\u2019t be picked back up.', 'Discard')) { clearResume(); resumeCard(); try { phoneHome(); } catch (x) {} } };
 }
 
 /* ---------- replays of saved duels (localhost only; Zack, 2026-11-29: "are we able to see replays of all duels?") ----------
@@ -1121,6 +1201,7 @@ async function pump() {
       const play = ['summon', 'chain', 'attack', 'flip', 'pos'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]); }
     if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); toast('You took back your last play.'); }
+    if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt) setPrompt(m.prompt);
@@ -1871,7 +1952,7 @@ function duelMenu() {
     const live = D && !D.over;
     const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };
     if (a === 'giveup') { if (!(await confirm('Give up this duel? It counts as a loss.', 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }
-    if (a === 'home') { if (!(await confirm('Quit to the main menu? This duel will end and won\'t be saved.', 'Quit'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); D = null; show('title'); }
+    if (a === 'home') { if (!(await confirm('Quit to the main menu? This duel will end and won\'t be saved.', 'Quit'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); clearResume(); duelLive(false); D = null; show('title'); }
   };
 }
 function closeDuelMenu() { const a = $('#pauseMenu'), b = $('#pauseVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); return true; } return false; }
@@ -2221,7 +2302,7 @@ function renderStats() {
 
 /* ---------- results ---------- */
 async function endDuel(over) {
-  if (!D || D.over) return; D.over = over; duelLive(false); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  if (!D || D.over) return; D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   const win = over.winner === 0; S.play(win ? 'win' : 'lose');
   if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
   await banner(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', '', !win);
@@ -2261,6 +2342,7 @@ function updateTicker() {
   const n = f => READY ? READY[f].decks.filter(d => d.ready).length : 0;
   // a static bar, the main points only (Zack, 2026-11-24: "make the bottom bars stop scrolling... simple and direct")
   try { phoneHome(); } catch (e) { console.error(e); }
+  try { resumeCard(); } catch (e) { console.error(e); }
   const items = [`Goat: ${n('goat')} decks`, `Edison: ${n('edison')} decks`, '4 computer levels', ms.length ? `Your record: ${w}–${l}` : 'Build your own deck in Decks'];
   $('#ticker').innerHTML = items.map(esc).join(' <i class="dia"></i> ');
 }

@@ -838,3 +838,31 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* deck builder toolbar on desktop (a player's report R-1060, 2026-12-01): the Favorites button pushed Delete and Save past the right edge;
    the buttons now wrap onto a second row inside the toolbar when they don't fit */
 #stage:not(.m) .board .act{flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;align-content:center;row-gap:8px}
+/* the duel in progress, under Play now until it's resumed, discarded or replaced by a new duel (Zack, 2026-12-01) */
+#rsCard[hidden]{display:none!important}
+#rsCard{position:relative;z-index:3;display:flex;align-items:center;gap:12px;border:1px solid #ff5b1f;border-radius:10px;background:linear-gradient(90deg,rgba(255,91,31,.16),rgba(34,27,22,.96) 55%);box-shadow:0 0 0 1px rgba(255,91,31,.15),0 10px 26px -14px rgba(255,91,31,.6);color:#f3ead9;text-align:left}
+#rsCard .th{flex:none;border-radius:7px;background:center 28%/cover #17120f;box-shadow:0 0 0 1px #4a3c31}
+#rsCard .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#rsCard small{font:700 10.5px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff7a45}
+#rsCard b{font:700 15px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rsCard i{font:400 11px 'Space Mono',monospace;font-style:normal;color:#a89c8d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rsCard .rsgo{flex:none;border:0;border-radius:6px;background:#e8561c;color:#fff;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 3px 0 #7a2c10;cursor:pointer}
+#rsCard .rsgo:active{transform:translateY(2px);box-shadow:0 1px 0 #7a2c10}
+#rsCard .rsx{flex:none;display:grid;place-items:center;border:1px solid #4a3c31;border-radius:6px;background:#17120f;color:#a89c8d;cursor:pointer}
+#rsCard .rsx svg{width:16px;height:16px}
+/* phones and upright tablets: a row under the Duel hero */
+#stage.m #s-title #rsCard{order:2;margin:14px 0 0;padding:10px}
+#stage.m #s-title #rsCard .th{width:46px;height:46px}
+#stage.m #s-title #rsCard .rsgo{height:44px;padding:0 14px}
+#stage.m #s-title #rsCard .rsx{width:44px;height:44px}
+/* computers and sideways tablets: a card under Duel in the home menu */
+#stage:not(.m) #mainMenu #rsCard{width:680px;margin:4px 0 14px;padding:14px 16px;gap:16px}
+#stage:not(.m) #mainMenu #rsCard .th{width:64px;height:64px}
+#stage:not(.m) #mainMenu #rsCard small{font-size:12.5px}
+#stage:not(.m) #mainMenu #rsCard b{font-size:21px}
+#stage:not(.m) #mainMenu #rsCard i{font-size:13px}
+#stage:not(.m) #mainMenu #rsCard .rsgo{height:50px;padding:0 22px;font-size:15px}
+#stage:not(.m) #mainMenu #rsCard .rsx{width:50px;height:50px}
+#stage.m #s-title #rsCard b{white-space:normal;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#stage.m #s-title #rsCard i{white-space:normal;line-height:1.3}
+#stage.m #s-title #rsCard .rsgo{padding:0 12px}
