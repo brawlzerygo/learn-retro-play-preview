@@ -2,6 +2,12 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 184, date: 'Nov 30, 2026', items: [
+    'A new rules engine: card effects, chains and timing now follow the official rules much more closely.',
+    'New sounds: real card sounds for drawing, placing and flipping, a soft shimmer on summons, and a sword strike that lands when the monsters meet.',
+    'Attacking monsters turn to face their target, destroyed cards shatter, and cards leaving the field fade out.',
+    'A cleaner end-of-duel screen with your stats and a plain-words review of your plays, and new icons on every button.',
+  ] },
   { v: 183, date: 'Nov 30, 2026', items: [
     'New: Suggest a feature on the home screen. Send us an idea, pick what it\'s about, and popular ideas go on the roadmap.',
     'Report a problem now opens a form you can type into and sends it straight to us, from the home screen or during a duel.',

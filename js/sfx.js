@@ -24,8 +24,17 @@ Object.assign(MAP, { draw: ['e_draw', 1, .7], deal: ['e_draw', 1.1, .5], place: 
   synchro: ['e_synchro', 1, 1], activate: ['e_spell', 1, .8], trap: ['e_trap', 1, .85], chain: ['e_chain', 1, .8], resolve: ['e_resolve', 1, .5], attack: ['e_attack', 1, .6],
   clash: ['e_clash', 1, .7], direct: ['e_direct', 1, .7], hit: ['e_direct', 1, .6], destroy: ['e_destroy', 1, .75], lp: ['e_lp', 1, .5], heal: ['e_heal', 1, .7], turn: ['e_turn', 1, .8],
   phase: ['e_phase', 1, .5], coin: ['e_coin', 1, .9], win: ['e_win', 1, .85], lose: ['e_lose', 1, .8], shuffle: ['e_shuffle', 1, .7], dice: ['e_dice', 1, .9], pack: ['e_pack', 1, .85] });
+// The clean set replaces the epic one (Zack, 2026-11-30: "stop with the 'epic' sounds they sound out of place. we need mechanical sensible
+// sfx, that represent what is happening on the field, not too overdone, not too flashy, but clean and sensible"): real card sounds for card
+// moves, a card snap with a short shimmer for summons, a whoosh then one clean hit for attacks (c_ files, tools/make_sfx_v5.mjs). Draw and
+// phase go back to his earlier picks (v_draw, v_phase). Attack is option A, blade slash (Zack, 2026-11-30: "I like A"; tools/make_sfx_attack.mjs).
+Object.assign(MAP, { draw: ['v_draw', 1, .8], deal: ['v_draw', 1.1, .55], phase: ['v_phase', 1, .55], place: ['c_place', 1, .7], set: ['c_set', 1, .7],
+  flip: ['c_flip', 1, .7], summon: ['c_summon', 1, .75], synchro: ['c_synchro', 1, .8], activate: ['c_spell', 1, .65], trap: ['c_trap', 1, .75],
+  chain: ['c_chain', 1, .7], resolve: ['c_resolve', 1, .4], attack: ['c_atk', 1, .6], clash: ['c_clash', 1, .75], direct: ['c_direct', 1, .8],
+  hit: ['c_direct', 1, .6], destroy: ['c_destroy', 1, .65], lp: ['c_lp', 1, .35], heal: ['c_heal', 1, .55], turn: ['c_turn', 1, .65],
+  coin: ['c_coin', 1, .85], win: ['c_win', 1, .75], lose: ['c_lose', 1, .7], shuffle: ['c_shuffle', 1, .65], dice: ['c_dice', 1, .8], pack: ['c_pack', 1, .75] });
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
-const SFX_V = 5;
+const SFX_V = 7;
 export async function load() {
   const files = [...new Set(Object.values(MAP).map(m => m[0]))];
   await Promise.all(files.map(async f => {

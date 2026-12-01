@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=390';
+import { ICONS } from './icons.js?v=392';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const CW = 0.6, CH = 0.875, ZW = CW + 0.08, ZH = CH + 0.08;
@@ -508,21 +508,23 @@ export class Board {
   activate(pos, id) { const o = this.bp(pos); this.fire(5, o, null, o[1] < 0 ? 1 : -1, this.colorOf(id), 900); }
   attack(from, to, sd) {
     const o = this.bp(from), t = to ? this.bp(to) : [o[0] * 0.3, sd * 2.4];
-    this.fire(3, o, t, sd, sd === 1 ? 0xffb070 : 0x9fd0ff, 640); this.wfxRun('attack', 0, sd);
+    if (!(self.__fxv && self.__fxv.line)) { this.fire(3, o, t, sd, sd === 1 ? 0xffb070 : 0x9fd0ff, 640); this.wfxRun('attack', 0, sd); }   // a mock-up line option draws its own (fx.js)
     if (this.id === 'rewind') this.spinReels(0.6, 600);
   }
   hit(pos) { const o = this.bp(pos); this.fire(7, o, null, o[1] < 0 ? 1 : -1, 0xfff0dc, 520); }
-  destroy(pos) { const o = this.bp(pos); this.fire(4, o, null, o[1] < 0 ? 1 : -1, this.M.hot || (this.id === 'rune' ? 0xff7a4a : 0xff4a3a), 700); }
+  destroy(pos) { if (self.__fxv && self.__fxv.shat) return; const o = this.bp(pos); this.fire(4, o, null, o[1] < 0 ? 1 : -1, this.M.hot || (this.id === 'rune' ? 0xff7a4a : 0xff4a3a), 700); }
   damage(sd, n, lp) {
     this.lp(sd, lp);
-    this.fire(6, [0, 0], null, sd, DANGER, n >= 1000 ? 900 : 600); this.wfxRun('hit', DANGER, sd);
-    if (n >= 1000) this.flare(sd, DANGER);
+    const lv = self.__fxv && self.__fxv.line;   // mock-up options: 1 no sweep, 2 a faint cream line, 3 no line and a soft orange glow on that side
+    if (!lv) { this.fire(6, [0, 0], null, sd, DANGER, n >= 1000 ? 900 : 600); this.wfxRun('hit', DANGER, sd); if (n >= 1000) this.flare(sd, DANGER); }
+    else if (lv === 2) this.fire(6, [0, 0], null, sd, 0x4a4640, 700);
+    else if (lv === 3) this.flare(sd, 0xff5b1f);
   }
   wfxRun(kind, col, sd) { for (const f of this.wfx) f(kind, col, sd); }   // the world's own answers (Rewind's surroundings)
   lp(sd, lp) { this.lpv[sd] = lp; this.rimColor(); }
   turn(sd) {
     this.tp = sd; this.rimColor(); this.fade(this.rims[1], sd === 1 ? 0.55 : 0.08, 500); this.fade(this.rims[-1], sd === -1 ? 0.55 : 0.08, 500);
-    this.fire(6, [0, 0], null, sd, sd === 1 ? YOU : THEM, 900);
+    { const lv = self.__fxv && self.__fxv.line; if (!lv) this.fire(6, [0, 0], null, sd, sd === 1 ? YOU : THEM, 900); else if (lv === 2) this.fire(6, [0, 0], null, sd, 0x4a4640, 900); }
     if (this.id === 'rewind') { this.rewindDial(); this.spinReels(-3, 1100); }
     if (this.stones) this.lightStones(sd === 1 ? YOU : THEM, sd);
   }

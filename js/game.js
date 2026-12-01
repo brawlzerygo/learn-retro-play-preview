@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=390';
-import * as S from './sfx.js?v=390';
-import * as FX from './fx.js?v=390';
-import { Board, layoutOf, matChoice } from './boards.js?v=390';
-import { NOTES, verLabel } from './notes.js?v=390';
-import { BUGFIXES } from './bugfixes.js?v=390';
-import { paintMenuBg } from './menubg.js?v=390';
+import { Table } from './table.js?v=392';
+import * as S from './sfx.js?v=392';
+import * as FX from './fx.js?v=392';
+import { Board, layoutOf, matChoice } from './boards.js?v=392';
+import { NOTES, verLabel } from './notes.js?v=392';
+import { BUGFIXES } from './bugfixes.js?v=392';
+import { paintMenuBg } from './menubg.js?v=392';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,10 +234,15 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=390' + (/[?&]engine=ygo\b/.test(location.search) ? '&engine=ygo' : ''));   // ?engine=ygo: the YGOPro stand-in engine (testing)
+// YGOPro is the rules engine (game-engine, 2026-11-30: ready to become the default); ?engine=old keeps the old engine for one release, and a
+// saved duel from before the switch (its setup has no engine: 'ygo') replays on the old one
+const OLD_ENGINE = /[?&]engine=old\b/.test(location.search);
+const newWorker = old => new Worker('js/worker.js?v=392' + (old ? '&engine=old' : ''));
+let W = newWorker(OLD_ENGINE);
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };
+W.onmessage = onW;
 
 /* ---------- screens ---------- */
 let cur = 'title';
@@ -1026,7 +1031,12 @@ const RPL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearc
 let RP = null;
 if (RPL) (async () => {
   try { const r = await (await fetch('.duels/' + encodeURIComponent(RPL) + '.json?t=' + Date.now())).json(); const d = r.data ? JSON.parse(r.data) : r;
-    await readyP; await sleep(300); RP = { ...d, play: false, info: null }; startDuel(RP); }
+    await readyP;
+    if (d.engine !== 'ygo' && !OLD_ENGINE) {   // recorded on the old engine: replay it there
+      W.terminate(); W = newWorker(true); W.onmessage = onW;
+      await new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { W.removeEventListener('message', h); r(); } }); W.postMessage({ type: 'init' }); });
+    }
+    await sleep(300); RP = { ...d, play: false, info: null }; startDuel(RP); }
   catch (e) { toast('Could not load replay ' + RPL + ': ' + e.message, 8000); }
 })();
 function replayBar(rp) {
@@ -1104,12 +1114,15 @@ async function anim(ev) {
     S.play('flip'); const c = table.cards.get(ev.u); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return table.turnTo(ev.u, ev.pos === 'def');
   }
   if (t === 'attack') {
-    D.stats.lastAtk = ev.a; D.atkT = Date.now(); S.play('attack'); setTimeout(() => S.play(ev.t != null ? 'clash' : 'direct'), (240 + 170) * (table.speed || 1)); /* the blade meets the monster, or the hit lands */ 
+    D.stats.lastAtk = ev.a; D.atkT = Date.now(); S.play('attack');
     const to = ev.t != null && table.where(ev.t) ? table.where(ev.t) : table.screenToWorld(960, ev.p === 0 ? 90 : 1000, 0.3);
     if (ev.t != null) table.ringOn(ev.t, ev.p === 0 ? 0xff7a30 : 0x7fb8ff);
     if (table.board) table.board.attack(table.where(ev.a), ev.t != null ? table.where(ev.t) : null, side(ev.p));
-    if (FX.on()) { await FX.attackStart(ev.a, ev.t, ev.p); setTimeout(() => FX.attackHit(ev.a, ev.t, ev.p, ev.t == null), (240 + 170) * (table.speed || 1)); }
-    await table.lunge(ev.a, to); table.ringsOff(); FX.attackEnd(); return;
+    if (FX.on()) await FX.attackStart(ev.a, ev.t, ev.p);
+    /* the hit sound and flash land when the cards meet (Zack, 2026-11-30: "make sure the strike hit is timed up on impact"): each sound starts
+       early by how far into its file the hit is (clash 0.16 s, after the slash; direct 0.05 s), measured on the files */
+    const kind = ev.t != null ? 'clash' : 'direct', lead = kind === 'clash' ? 157 : 52;
+    await table.lunge(ev.a, to, { strike: ms => { setTimeout(() => S.play(kind), Math.max(0, ms - lead)); if (FX.on()) setTimeout(() => FX.attackHit(ev.a, ev.t, ev.p, ev.t == null), ms); } }); table.ringsOff(); FX.attackEnd(); return;
   }
   if (t === 'damage') {
     const before = D.lp[ev.p]; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); if (Date.now() - (D.atkT || 0) > 1500) S.play('hit'); /* battle damage already had its clash or hit */  const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');

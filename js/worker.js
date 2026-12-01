@@ -13,8 +13,9 @@ self.window = self;
 // update (Zack, 2026-11-25: decks still looked grayed out on a phone that had saved the old files)
 const V = (self.location.search.match(/[?&]v=(\d+)/) || [])[1] || String(Date.now());
 // The YGOPro stand-in engine (2026-11-30, Zack approved the move to YGOPro; plan notes/sessions/game-engine/YGOPRO_PLAN.md): with
-// ?engine=ygo the rules come from YGOPro (engine-ygo/), everything else here and in the game stays the same. Off by default for now.
-const YGO = /[?&]engine=ygo\b/.test(self.location.search);
+// the rules come from YGOPro (engine-ygo/), everything else here and in the game stays the same. The default since v392 (game-engine,
+// 2026-11-30); ?engine=old loads the old engine for one release and for replaying duels saved before the switch.
+const YGO = !/[?&]engine=old\b/.test(self.location.search);
 importScripts('../engine/manifest.js?v=' + V);
 if (YGO) {
   importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);

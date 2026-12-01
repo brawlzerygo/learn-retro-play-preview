@@ -406,6 +406,33 @@ function attackTargets(g, i, l) {
   return out;
 }
 
+/* SELECT_SUM: the core's own test (playerop.cpp): select_max 0 = the chosen cards (plus the must-picks) add up to exactly `amount`,
+ each card counting either of its two values, with between min and max cards; otherwise "at least": their top values reach `amount`
+ and no single card could be left out. Returns the valid set that keeps the most of `want`, smallest first; null if none. */
+function sumFix(m, want) {
+  const vals = c => { const o1 = c.amount & 0xffff, o2 = c.amount >>> 16; return o2 ? [o1, o2] : [o1]; };
+  const must = (m.selects_must || []).map(vals), sel = m.selects.map(vals), acc = m.amount, n = sel.length;
+  const ok = set => {
+    const cards = [...must, ...set.map(i => sel[i])];
+    if (!m.select_max) {
+      if (set.length < m.min || set.length > Math.max(m.max, m.min)) return false;
+      const go = (i, sum) => i === cards.length ? sum === acc : cards[i].some(v => go(i + 1, sum + v));
+      return go(0, 0);
+    }
+    let sum = 0, mx = 0, mn = Infinity; for (const v of cards) { const lo = Math.min(...v), hi = Math.max(...v); sum += lo; mx += hi; mn = Math.min(mn, lo); }
+    return mx >= acc && sum - mn < acc;
+  };
+  if (ok(want)) return null;
+  if (n > 16) return null;
+  let best = null, bs = -Infinity;
+  for (let b = 1; b < (1 << n); b++) {
+    const set = []; for (let i = 0; i < n; i++) if (b & (1 << i)) set.push(i);
+    const sc = set.filter(i => want.includes(i)).length * 100 - set.length;
+    if (sc > bs && ok(set)) { best = set; bs = sc; }
+  }
+  return best;
+}
+
 /* ---------- answering ---------- */
 E.act = function (g, keys, pz) {
   use(g);
@@ -414,6 +441,11 @@ E.act = function (g, keys, pz) {
   const sel = g.sel; let resp;
   if (pr.type === 'pick' && sel && sel.multi) {
     const { t, m, opts } = sel.multi; const idx = keys.map(k => opts.findIndex(o => o.key === k)).filter(i => i >= 0);
+    // a Tribute pick counts each card's Tribute value (most 1, some 0 or 2): top up a short answer with the next cards so it reaches the minimum
+    if (t === 'SELECT_TRIBUTE') { const v = i => (m.selects[i] && m.selects[i].release_param) || 0; let tt = idx.reduce((a, i) => a + v(i), 0);
+      for (let i = 0; i < opts.length && tt < m.min && idx.length < m.max; i++) if (!idx.includes(i) && v(i) > 0) { idx.push(i); tt += v(i); } }
+    // a pick that must add up to a number (Machina Fortress's Levels, Ritual Tributes): keep as many of the chosen cards as a valid total allows
+    if (t === 'SELECT_SUM') { const fixed = sumFix(m, idx); if (fixed) { idx.length = 0; idx.push(...fixed); } }
     if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') throw new Error(`Bad answer ${JSON.stringify(keys)} to pick`);
     resp = t === 'SELECT_TRIBUTE' ? { type: MOD.OcgResponseType.SELECT_TRIBUTE, indicies: idx } : t === 'SELECT_SUM' ? { type: MOD.OcgResponseType.SELECT_SUM, indicies: idx } : { type: MOD.OcgResponseType.SELECT_CARD, indicies: idx };
     if (pr.hint === 'cost') g.costDone = true;
@@ -430,7 +462,8 @@ E.act = function (g, keys, pz) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so
     load(keep.mem); g.prompt = keep.prompt; g.sel = keep.sel; g.history.length = keep.hist - 1; g.pzs.length = keep.hist - 1;
-    throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+    const why = sel && sel.multi ? ` [${sel.multi.t} min ${sel.multi.m.min} max ${sel.multi.m.max}; ` + sel.multi.opts.map((o, i) => `${o.key}:${o.label}${sel.multi.m.selects[i] && sel.multi.m.selects[i].release_param != null ? '/' + sel.multi.m.selects[i].release_param : ''}`).join(', ') + ']' : '';
+    throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}${why}`);
   }
   return g;
 };
