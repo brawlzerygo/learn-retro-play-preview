@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=382';
-import * as S from './sfx.js?v=382';
-import * as FX from './fx.js?v=382';
-import { Board, layoutOf, matChoice } from './boards.js?v=382';
-import { NOTES, verLabel } from './notes.js?v=382';
-import { BUGFIXES } from './bugfixes.js?v=382';
-import { paintMenuBg } from './menubg.js?v=382';
+import { Table } from './table.js?v=383';
+import * as S from './sfx.js?v=383';
+import * as FX from './fx.js?v=383';
+import { Board, layoutOf, matChoice } from './boards.js?v=383';
+import { NOTES, verLabel } from './notes.js?v=383';
+import { BUGFIXES } from './bugfixes.js?v=383';
+import { paintMenuBg } from './menubg.js?v=383';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +234,7 @@ function tokenTile(id) {
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
-const W = new Worker('js/worker.js?v=382');
+const W = new Worker('js/worker.js?v=383' + (/[?&]engine=ygo\b/.test(location.search) ? '&engine=ygo' : ''));   // ?engine=ygo: the YGOPro stand-in engine (testing)
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 W.onmessage = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); toast('Something went wrong in the engine: ' + m.message, 6000); } };

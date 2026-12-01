@@ -1,0 +1,7 @@
+{
+  "_note": "The exact YGOPro sources the game's engine is built from (YGOPRO_PLAN.md). Change only with node engine-ygo/vendor.mjs update --apply, which rebuilds and runs the tests.",
+  "CardScripts": { "repo": "https://github.com/ProjectIgnis/CardScripts", "commit": "c9c8f8cce62087736b545403e41d2686ffca0289", "license": "AGPL-3.0", "what": "every card's Lua script" },
+  "BabelCDB": { "repo": "https://github.com/ProjectIgnis/BabelCDB", "commit": "3869948a179f10b57847c249ef21122393188a14", "license": "none stated", "what": "card database (cards.cdb, goat-entries.cdb)" },
+  "ocgcore-wasm": { "repo": "https://github.com/n1xx1/ocgcore-wasm", "commit": "70003ac4ffc55c32f4061d405a926a693ee2cc6a", "npm": "ocgcore-wasm@0.1.7", "license": "MIT", "what": "the YGOPro core built for the browser (engine-ygo/ocgcore is its npm build)" },
+  "ygopro-core": { "repo": "https://github.com/edo9300/ygopro-core", "commit": "1e3bcfd95560eea7bddd00ef79a13b247d9a6585", "license": "AGPL-3.0", "what": "the rules core inside ocgcore-wasm (its cpp/ygo submodule)" }
+}

@@ -220,6 +220,7 @@ function hide(h, me) {
   for (const c of o.deck) c.id = 'unk-mon';
   const d = h.p[me].deck; let a = HIDE_SEED >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  if (E().hideCore) E().hideCore(h, me); // the YGOPro engine: make the copy's own rules use the same stand-ins (engine-ygo.js)
 }
 /* Rebuild the real position, hide what `me` can't see (the same way every time within one decision), then play
  the given answers. Lines are always rebuilt from the real game, never from a copy that has stand-ins in it. */
@@ -355,7 +356,7 @@ function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) return pr.opts.slice(0, Math.max(1, Math.min(pr.suggested || 1, 6))).map(o => [o.key]);
-  if (pr.type === 'choose' && pr.opts.length === 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) return [['c1']];
+  if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = pr.opts;
     if (pr.hint === 'cost') { const keep = popts.filter(o => !isLive(findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
@@ -387,7 +388,9 @@ function weakFlip(g, u) {
 const LOW_ATK = 1000;
 function lowAtkDefense(g, pr) {
   const n = pr.text.replace(/: which position\?$/, '');
-  const c = g.p[pr.p].m.find(x => x && E().data(x).n === n); return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
+  // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
+  const P = g.p[pr.p], c = [...P.m, ...P.gy, ...P.hand, ...P.ban, ...P.deck, ...P.extra].find(x => x && E().data(x) && E().data(x).n === n);
+  return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
 }
 /* Live cards are never paid as a cost (2026-11-30, a player's report from Instagram, Goat: the computer discarded Pot of Greed for
  Tribute to the Doomed). A card I could activate at my last free action this turn (LIVE: a Spell like Pot of Greed, or a hand

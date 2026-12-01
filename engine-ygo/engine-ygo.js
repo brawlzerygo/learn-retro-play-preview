@@ -1,0 +1,482 @@
+/* The YGOPro stand-in engine (2026-11-30, Zack approved the move to YGOPro; plan: notes/sessions/game-engine/YGOPRO_PLAN.md).
+ From the outside this is our engine: the same E.newDuel / E.act / E.clone, the same duel object (g.p[i].hand, m, st, gy...,
+ g.prompt {p, type, text, opts}, g.history, g.log, g.hooks events), so the game's screens, the computer (ai.js), Hints, the
+ review and undo work unchanged. Inside, EDOPro's core (YGOPro, AGPL-3.0, through ocgcore-wasm) plays every rule and card.
+ Players see no change: this is purely under the hood (Zack, 2026-11-30).
+
+ Loading: data.js (YGO_DATA) and scripts-<fmt>.js (YGO_SCRIPTS) first, then E.boot(lib, mod) with the core from ocgcore-wasm
+ (createCore({sync: true})) and its module of enums. Copies (E.clone) save and restore the core's memory (about 1 ms).
+ Cards keep our ids (a Goat-era version reports the card it stands for), so card art, names and the computer's values are ours. */
+(function (root) {
+'use strict';
+const E = {}; let LIB = null, M = null, MOD = null, BASE = null, ACTIVE = null;
+let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
+const Y = () => root.YGO_DATA;
+const LOC = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64, OVERLAY: 128 };
+const POS = { FUA: 1, FDA: 2, FUD: 4, FDD: 8 };
+const R = { DESTROY: 0x1, RELEASE: 0x2, MATERIAL: 0x8, SUMMON: 0x10, BATTLE: 0x20, EFFECT: 0x40, COST: 0x80, DISCARD: 0x4000, RETURN: 0x20000, DRAW: 0x2000000 };
+const TYPE = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SYNCHRO: 0x2000, TOKEN: 0x4000, FIELD: 0x80000 };
+const PH = { 1: 'draw', 2: 'standby', 4: 'main1', 8: 'battle', 16: 'battle', 32: 'battle', 64: 'battle', 128: 'battle', 256: 'main2', 512: 'end' };
+const PHNAME = { draw: 'Draw Phase', standby: 'Standby Phase', main1: 'Main Phase 1', battle: 'Battle Phase', main2: 'Main Phase 2', end: 'End Phase' };
+// the core's "select" hints (system strings), the ones a prompt needs
+const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
+  504: 'Choose a card to send to the GY', 505: 'Choose a card to return to the hand', 506: 'Choose a card to add to your hand', 507: 'Choose a card to return to the Deck',
+  508: 'Choose a monster to Normal Summon', 509: 'Choose a monster to Special Summon', 510: 'Choose a card to Set', 511: 'Choose a Fusion Material',
+  512: 'Choose a Synchro Material', 514: 'Choose a face-up card', 515: 'Choose a face-down card', 516: 'Choose an Attack Position monster', 517: 'Choose a Defense Position monster',
+  518: 'Choose a card to equip', 520: 'Choose a monster to take control of', 521: 'Choose a monster to change position', 522: 'Choose a face-up Attack Position monster',
+  523: 'Choose a face-up Defense Position monster', 524: 'Choose a face-down Attack Position monster', 525: 'Choose a face-down Defense Position monster',
+  526: 'Choose a card to confirm', 527: 'Choose a card for the field', 529: 'Choose a card for its effect', 549: 'Choose the attack target', 550: 'Choose an effect to activate',
+  551: 'Choose a target', 552: 'Choose a coin side', 553: 'Choose a number', 555: 'Choose a card to apply' };
+const COST_HINTS = new Set([500, 501, 503, 504]);
+
+/* ---------- data: our cards first, YGOPro's for anything else (tokens, the core's own cards) ---------- */
+E.init = (cards, opts = {}) => { FMT = opts.format || 'edison'; CARDLIST = cards; BYID = new Map(cards.map(c => [String(c.id), c])); BYNAME = new Map(cards.map(c => [c.n, c])); };
+E.format = () => FMT; E.cards = () => CARDLIST;
+function ydata(code) { const d = Y().D[code]; if (!d) return null; return { alias: d[0], setcode: BigInt(d[1]), type: d[2], atk: d[3], def: d[4], level: d[5], race: d[6], attribute: d[7] }; }
+function ourId(code) { // a Goat-era version or an alias stands for its card; tokens get a 'tok-' id
+  if (code === STAND_MON) return 'unk-mon'; if (code === STAND_ST) return 'unk-st';
+  if (BYID.has(String(code))) return code; const d = ydata(code);
+  if (d && d.alias && BYID.has(String(d.alias))) return d.alias;
+  if (d && (d.type & TYPE.TOKEN)) { const ta = root.TOKEN_ART || {}; for (const [k, ids] of Object.entries(ta)) if (ids.includes(code)) return k; return 'tok-' + code; }
+  return code;
+}
+const ATTR = { 1: 'EARTH', 2: 'WATER', 4: 'FIRE', 8: 'WIND', 16: 'LIGHT', 32: 'DARK', 64: 'DIVINE' };
+const RACE = ['Warrior', 'Spellcaster', 'Fairy', 'Fiend', 'Zombie', 'Machine', 'Aqua', 'Pyro', 'Rock', 'Winged Beast', 'Plant', 'Insect', 'Thunder', 'Dragon', 'Beast', 'Beast-Warrior', 'Dinosaur', 'Fish', 'Sea Serpent', 'Reptile', 'Psychic', 'Divine-Beast'];
+const tokData = new Map();
+function D(c) {
+  if (!c) return null; const id = c.id; const d = BYID.get(String(id)); if (d) return d;
+  if (tokData.has(String(id))) return tokData.get(String(id));
+  // a token or a card outside our list: built from YGOPro's record
+  const code = typeof id === 'string' && id.startsWith('tok-') ? (+id.slice(4) || (root.TOKEN_ART && root.TOKEN_ART[id] ? root.TOKEN_ART[id][0] : 0)) : +c.code || +id;
+  const y = ydata(code); if (!y) return null; let r = 0; while (r < 22 && !(Number(y.race) & (1 << r))) r++;
+  const rec = { id, n: (Y().N[code] || 'Token'), k: y.type & TYPE.TOKEN ? 'token' : y.type & TYPE.MONSTER ? 'effect' : y.type & TYPE.SPELL ? 'spell' : 'trap', a: ATTR[y.attribute], r: RACE[r], lv: y.level & 0xff, atk: String(y.atk), def: String(y.def) };
+  tokData.set(String(id), rec); return rec;
+}
+E.data = D; E.name = c => { const d = D(c); return d ? d.n : '?'; };
+E.onField = c => !!c && (c.zone === 'm' || c.zone === 'st' || c.zone === 'fz');
+E.atk = (g, c) => c && c.zone === 'm' && c.atk != null ? c.atk : (parseInt((D(c) || {}).atk, 10) || 0);
+E.def = (g, c) => c && c.zone === 'm' && c.def != null ? c.def : (parseInt((D(c) || {}).def, 10) || 0);
+E.lv = c => (D(c) || {}).lv || 0;
+E.scripted = n => { const d = BYNAME.get(n); if (!d) return false; if (d.k === 'normal' || d.k === 'token') return true; const S = (root.YGO_SCRIPTS || {})[FMT] || {}; const gv = Y().goatVer[d.id], y = ydata(+d.id), al = y && y.alias; return !!(S[`c${d.id}.lua`] || (al && S[`c${al}.lua`]) || (gv && S[`c${gv}.lua`])); };
+
+/* ---------- the core and its memory ---------- */
+E.boot = (lib, mod) => { LIB = lib; MOD = mod; M = lib[mod.OcgCoreInternal].module; BASE = heap().slice(); };
+E.ready = () => !!LIB;
+const heap = () => M.HEAPU8;
+function save(g) { if (g.dirty) { g.mem = heap().slice(); g.dirty = false; } }
+function use(g) {
+  if (ACTIVE === g) return; if (ACTIVE && ACTIVE.dirty) save(ACTIVE);
+  load(g.mem); ACTIVE = g;
+}
+function load(mem) {
+  let H = heap(); if (mem.length > H.length) { M.wasmMemory ? M.wasmMemory.grow(Math.ceil((mem.length - H.length) / 65536)) : null; H = heap(); }
+  H.set(mem);
+}
+const STAND_LUA = 'local s,id=GetID()\nfunction s.initial_effect(c) end\n';
+function scriptReader(name) { if (name === 'c999999901.lua' || name === 'c999999902.lua') return STAND_LUA; const S = (root.YGO_SCRIPTS || {})[FMT] || {}; if (name in S) return S[name]; return null; }
+// stand-ins for cards the computer can't see (its copies only, see E.hide): a plain 1000/1200 monster and a Trap that does nothing,
+// the same stand-ins our engine used ('unk-mon', 'unk-st')
+const STAND_MON = 999999901, STAND_ST = 999999902;
+function cardReader(code) {
+  if (code === STAND_MON) return { code, alias: 0, setcodes: [], type: TYPE.MONSTER | TYPE.NORMAL, level: 4, attribute: 1, race: 1n, attack: 1000, defense: 1200, lscale: 0, rscale: 0, link_marker: 0 };
+  if (code === STAND_ST) return { code, alias: 0, setcodes: [], type: TYPE.TRAP, level: 0, attribute: 0, race: 0n, attack: 0, defense: 0, lscale: 0, rscale: 0, link_marker: 0 };
+  const d = ydata(code); if (!d) return null; const lv = d.level;
+  const sc = []; for (let i = 0n; i < 4n; i++) { const v = Number((d.setcode >> (16n * i)) & 0xffffn); if (v) sc.push(v); }
+  return { code, alias: d.alias, setcodes: sc, type: d.type, level: lv & 0xff, attribute: d.attribute, race: BigInt(d.race), attack: d.atk, defense: d.def, lscale: (lv >> 24) & 0xff, rscale: (lv >> 16) & 0xff, link_marker: 0 };
+}
+
+/* ---------- a duel ---------- */
+let U = 1;
+const newCard = (g, code, owner) => ({ u: g.nextU++, code, id: ourId(code), zone: 'deck', pos: null, ctrl: owner, owner, turnIn: 0, flags: {}, mods: [] });
+function seatOf(g, q) { return q ^ g.swap; } function coreOf(g, p) { return p ^ g.swap; }
+const ZONES = ['deck', 'hand', 'gy', 'ban', 'extra'];
+function emptyP(name, deckName) { return { lp: 8000, name, deckName, hand: [], deck: [], extra: [], gy: [], ban: [], m: [null, null, null, null, null], st: [null, null, null, null, null], fz: null }; }
+E.newDuel = function (cfg) {
+  if (!LIB) throw new Error('YGOPro core not loaded (E.boot)');
+  if (ACTIVE && ACTIVE.dirty) save(ACTIVE);
+  load(BASE); ACTIVE = null;   // each duel lives alone in the core's memory, so copies stay small
+  const g = { cfg, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
+    turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null };
+  const board = cfg.board || null;
+  const s = (cfg.seed >>> 0) || 1;
+  // a preset board starts in Main Phase 1 with exactly the hand it lists: no first draw, battles allowed from turn 1 (like our engine's turn: 3)
+  let mode = (FMT === 'goat' ? MOD.OcgDuelMode.MODE_GOAT : MOD.OcgDuelMode.MODE_MR2) | (board ? MOD.OcgDuelMode.ATTACK_FIRST_TURN : 0n);
+  if (board) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
+  const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: 8000 };
+  g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (root.YGO_DEBUG) console.warn('ygo', x); } });
+  LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
+  const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
+  const codeFor = id => { const n = +id; return FMT === 'goat' && Y().goatVer[n] ? Y().goatVer[n] : n; };
+  const byName = n => { const d = BYNAME.get(n); if (!d) throw new Error('Unknown card ' + n); return d.id; };
+  for (const p of [0, 1]) {
+    const dk = cfg.decks[p], b = board && board[p] || {};
+    // the Deck, bottom first (YGOPro deals from the top: the last card added)
+    // YGOPro deals the Deck in the order it is given: shuffle it here from the duel's seed (each player's own stream)
+    const main = dk.main.map(codeFor);
+    if (!cfg.noShuffle) { let a = (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+      for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
+    for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
+    for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
+    for (const code of (dk.extra || []).map(codeFor)) put(p, code, LOC.EXTRA, 0, POS.FDD);
+    if (board) {
+      const nm = x => codeFor(byName(typeof x === 'string' ? x : x.n));
+      for (const x of b.hand || []) put(p, nm(x), LOC.HAND, 0, POS.FDA);
+      for (const x of b.gy || []) put(p, nm(x), LOC.GRAVE, 0, POS.FUA);
+      for (const x of b.ban || []) put(p, nm(x), LOC.REMOVED, 0, POS.FUA);
+      for (const x of b.extra || []) put(p, nm(x), LOC.EXTRA, 0, POS.FDD);
+      (b.m || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'atk'; put(p, nm(x), LOC.MZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : ps === 'def' ? POS.FUD : POS.FUA); });
+      (b.st || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'set'; put(p, nm(x), LOC.SZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : POS.FUA); });
+      if (b.fz) put(p, nm(b.fz), LOC.SZONE, 5, (b.fz.pos === 'set') ? POS.FDD : POS.FUA);
+      if (b.lp != null) g.p[p].lp = b.lp;
+    }
+  }
+  // preset Life Points: a line of Lua run in the duel (the core has no setting for it)
+  if (board) for (const p of [0, 1]) if (board[p] && board[p].lp != null) LIB.loadScript(g.h, 'lp' + p + '.lua', `Duel.SetLP(${coreOf(g, p)},${board[p].lp | 0})`);
+  LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
+  sync(g, true);
+  run(g, null);
+  // a preset board: pass the windows before the first Main Phase, so the duel opens where the board was set up
+  if (board) for (let i = 0; i < 20 && g.prompt && g.prompt.type === 'respond' && g.phase !== 'main1'; i++) { E.act(g, ['pass']); g.history = []; g.pzs = []; }
+  return g;
+};
+
+/* ---------- reading the core ---------- */
+const QF = 1 | 2 | 256 | 512 | 131072 | 262144;   // code, position, attack, defense, counters, owner
+function q(g, p, loc) { return LIB.duelQueryLocation(g.h, { controller: coreOf(g, p), location: loc, flags: QF }); }
+const posOf = (ps, zone) => !ps ? null : (ps & POS.FDD || ps & POS.FDA) ? 'set' : zone === 'm' ? (ps & POS.FUD ? 'def' : 'atk') : 'up';
+// Make our zones match the core's exactly. Cards keep their u where the code still matches; anything new gets a new u.
+function sync(g, first) {
+  const all = []; for (const P of g.p) for (const z of ZONES) all.push(...P[z]); for (const P of g.p) { all.push(...P.m.filter(Boolean), ...P.st.filter(Boolean)); if (P.fz) all.push(P.fz); }
+  const used = new Set(), pool = new Map(); for (const c of all) { if (!pool.has(c.code)) pool.set(c.code, []); pool.get(c.code).push(c); }
+  const take = (code, zone, p, slot, prev) => {
+    if (prev && prev.code === code && !used.has(prev)) { used.add(prev); return prev; }
+    const L = pool.get(code) || []; let c = L.find(x => !used.has(x) && x.zone === zone && x.ctrl === p) || L.find(x => !used.has(x));
+    if (!c) c = newCard(g, code, p); used.add(c); return c;
+  };
+  const next = g.p.map(P => ({ ...P }));
+  for (const p of [0, 1]) {
+    const P = g.p[p], N = next[p];
+    for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+    }
+    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); c.atk = r.attack; c.def = r.defense; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
+    const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
+    const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); return c; })() : null;
+  }
+  for (const p of [0, 1]) Object.assign(g.p[p], next[p]);
+  for (const p of [0, 1]) for (const z of ['m', 'st']) g.p[p][z].forEach(c => { if (c) c.owner = c.owner != null ? c.owner : p; });
+}
+function fieldOwner(g, c, r, p) { if (r.owner != null) c.owner = seatOf(g, r.owner); c.flags = c.flags || {}; c.flags.ctrlUntil = c.owner !== p ? 1 : null; }   // control taken (Brain Control, Snatch Steal) is counted as temporary
+function ctrs(list) { if (!list || !list.length) return undefined; const o = {}; for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; return o; }
+function findAt(g, l) {   // the card at a location the core names
+  if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
+  if (l.location === LOC.MZONE) return P.m[l.sequence] || null;
+  if (l.location === LOC.SZONE) return l.sequence === 5 ? P.fz : P.st[l.sequence] || null;
+  const z = { [LOC.DECK]: 'deck', [LOC.HAND]: 'hand', [LOC.GRAVE]: 'gy', [LOC.REMOVED]: 'ban', [LOC.EXTRA]: 'extra' }[l.location];
+  return z ? P[z][l.sequence] || null : null;
+}
+const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location === LOC.SZONE ? (l.sequence === 5 ? 'fz' : 'st') : ({ 1: 'deck', 2: 'hand', 16: 'gy', 32: 'ban', 64: 'extra' })[l.location] || null;
+const PN = (g, p) => g.p[p].name;
+const log = (g, s) => g.log.push(s);
+const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
+const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
+function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
+  if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
+  if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i]) || ''; }
+  return HINTMSG[i] || '';
+}
+const ourIdOrCode = c => { const d = ydata(c); return d && d.alias ? d.alias : c; };
+
+/* ---------- running the core until someone has a real choice ---------- */
+function run(g, resp) {
+  use(g); g.dirty = true;
+  if (resp) LIB.duelSetResponse(g.h, resp);
+  for (let guard = 0; guard < 5000; guard++) {
+    const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
+    let sel = null;
+    for (const m of msgs) { const r = apply(g, m); if (r) sel = m; }
+    if (g.winner != null) { g.prompt = null; sync(g); return; }
+    if (st === MOD.OcgProcessResult.END) { g.prompt = null; sync(g); return; }
+    if (st === MOD.OcgProcessResult.CONTINUE) continue;
+    sync(g);
+    if (!sel) { g.prompt = null; return; }
+    const auto = surface(g, sel);
+    if (auto === true) return;            // g.prompt is set: a real choice
+    LIB.duelSetResponse(g.h, auto);       // answered here (zones, chain order, empty windows, the steps inside one of our answers)
+  }
+  throw new Error('YGOPro: the duel did not reach a choice');
+}
+const SELECTS = new Set(['SELECT_IDLECMD', 'SELECT_BATTLECMD', 'SELECT_CHAIN', 'SELECT_EFFECTYN', 'SELECT_YESNO', 'SELECT_OPTION', 'SELECT_CARD', 'SELECT_TRIBUTE', 'SELECT_UNSELECT_CARD', 'SELECT_POSITION', 'SELECT_PLACE', 'SELECT_DISFIELD', 'SELECT_SUM', 'SELECT_COUNTER', 'SORT_CARD', 'SORT_CHAIN', 'ANNOUNCE_RACE', 'ANNOUNCE_ATTRIB', 'ANNOUNCE_CARD', 'ANNOUNCE_NUMBER', 'ROCK_PAPER_SCISSORS', 'SELECT_CARD_CODES']);
+let MT = null; const T = () => MT || (MT = Object.fromEntries(Object.entries(MOD.OcgMessageType).map(([k, v]) => [v, k])));
+
+// one message from the core: update the duel, write the log, tell the game what happened; returns true for a choice
+function apply(g, m) {
+  const t = T()[m.type];
+  if (SELECTS.has(t)) return true;
+  switch (t) {
+    case 'RETRY': throw new Error('YGOPro refused that answer');
+    case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
+    case 'NEW_TURN': g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
+    case 'NEW_PHASE': { const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
+    case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
+      for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
+      log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
+    case 'MOVE': {
+      const from = m.from, to = m.to; let c = findAt(g, from);
+      if (!c || (m.card && c.code !== m.card)) { const z = zoneName(from), p = from ? seatOf(g, from.controller) : 0; const P = g.p[p]; const L = z === 'm' || z === 'st' ? P[z].filter(Boolean) : z === 'fz' ? [P.fz] : z ? P[z] : []; c = (L || []).find(x => x && x.code === m.card) || null; }
+      const fz = zoneName(from), tz = zoneName(to); const wasField = fz === 'm' || fz === 'st' || fz === 'fz'; const snap = c ? { faceUp: c.pos && c.pos !== 'set' } : null;
+      if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
+      const prevCtrl = c.ctrl;
+      // take it out of where it was, put it where it goes (sync() checks this against the core right after)
+      if (fz) { const P = g.p[seatOf(g, from.controller)]; if (fz === 'm' || fz === 'st') { const i = P[fz].indexOf(c); if (i >= 0) P[fz][i] = null; } else if (fz === 'fz') { if (P.fz === c) P.fz = null; } else { const i = P[fz].indexOf(c); if (i >= 0) P[fz].splice(i, 1); } }
+      if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz; if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
+        c.pos = posOf(to.position, tz) || (tz === 'gy' || tz === 'ban' ? 'up' : null); if (tz !== 'm' && tz !== 'st' && tz !== 'fz') c.owner = p; }
+      else c.zone = 'gone';
+      const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
+      ev(g, { type: 'move', c, from: fz, to: tz, reason, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
+      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
+      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
+      else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
+      else if (fz === 'hand' && (tz === 'gy' || tz === 'ban')) log(g, `${PN(g, prevCtrl)} ${tz === 'gy' ? 'sent' : 'banished'} ${E.name(c)}${tz === 'gy' ? ' to the GY' : ''} from the hand.`);
+      else if (fz === 'deck' && (tz === 'gy' || tz === 'ban')) log(g, `${E.name(c)} was ${tz === 'gy' ? 'sent from the Deck to the GY' : 'banished from the Deck'}.`);
+      else if ((fz === 'gy' || fz === 'ban') && tz === 'deck') log(g, `${E.name(c)} was shuffled into the Deck.`);
+      else if (fz === 'gy' && tz === 'ban') log(g, `${E.name(c)} was banished from the GY.`);
+      break; }
+    case 'SUMMONING': case 'SPSUMMONING': case 'FLIPSUMMONING': {
+      const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
+      const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : 'special'; if (how === 'normal') g.ns[p]++;
+      log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
+      if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c; break; }
+    case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set'; log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }
+    case 'POS_CHANGE': { const c = findAt(g, m); if (!c) break; const was = c.pos; c.pos = posOf(m.position, zoneName(m)); if (was === 'set' && c.pos !== 'set') { log(g, `${E.name(c)} was flipped face-up.`); ev(g, { type: 'flip', c, p: c.ctrl }); } else { if (c.pos === 'set') log(g, `${E.name(c)} was turned face-down.`); else log(g, `${PN(g, c.ctrl)} changed ${E.name(c)} to ${c.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); ev(g, { type: 'pos', c }); } break; }
+    case 'CHAINING': { const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
+      if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
+      const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; g.chain.push(L);
+      log(g, `${PN(g, p)} activated ${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
+      note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
+    case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) L.t.push(c); } break; }
+    case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
+    case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { note(g, { type: 'resolve', L }); } break; }
+    case 'CHAIN_END': g.chain = []; break;
+    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d };
+      log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
+      ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
+    case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
+    case 'DAMAGE_STEP_END': g.inBattle = false; break;
+    case 'DAMAGE': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
+    case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
+    case 'RECOVER': { const p = seatOf(g, m.player); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
+    case 'LPUPDATE': { const p = seatOf(g, m.player); g.p[p].lp = m.lp; break; }
+    case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
+      g.why = lp0 && lp1 ? 'Both players hit 0 LP' : lp0 || lp1 ? `${PN(g, lp0 ? 0 : 1)} hit 0 LP` : g.winner >= 0 ? `${PN(g, 1 - g.winner)} lost` : 'Draw';
+      if (m.reason === 2) g.why = `${PN(g, 1 - g.winner)} couldn't draw`; log(g, g.why + '.'); break; }
+    case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
+      if (cs.length) log(g, `${PN(g, 1 - p)} revealed ${cs.map(c => E.name(c)).join(', ')}.`); break; }
+    case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
+    case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); break;
+    case 'TOSS_DICE': log(g, `The die rolled ${m.results.join(', ')}.`); break;
+  }
+  return false;
+}
+
+/* ---------- the core's questions as our prompts ---------- */
+const by = (g, l) => findAt(g, l);
+const uOf = (g, l) => { const c = by(g, l); return c ? c.u : null; };
+function ask(g, p, type, text, opts, min = 1, max = 1, extra = {}) { g.prompt = { p, type, text, opts, min: Math.min(min, opts.length), max: Math.min(max, opts.length), ...extra }; return true; }
+function surface(g, m) {
+  const t = T()[m.type], p = seatOf(g, m.player != null ? m.player : 0), RT = MOD.OcgResponseType;
+  // a step inside an answer we already gave (the attack target of "attack X", a material list)
+  if (g.pending && g.pending.length) { const f = g.pending.shift(); const r = f(m, t); if (r) return r; g.pending = []; }
+  g.sel = { m, t, p, map: new Map() }; const add = (key, resp) => g.sel.map.set(key, resp);
+  switch (t) {
+    case 'SELECT_IDLECMD': {
+      const A = MOD.SelectIdleCMDAction, out = [];
+      m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = E.lv(c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: lv >= 5 ? 'Tribute Summon' : 'Normal Summon' }); add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
+      m.monster_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'set:' + c.u, u: c.u, kind: 'set', label: 'Set face-down' }); add('set:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_MONSTER_SET, index: i }); });
+      m.special_summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const syn = c.zone === 'extra' && (D(c) || {}).k === 'synchro'; const k = (syn ? 'syn:' : 'sp:') + c.u; out.push({ key: k, u: c.u, kind: syn ? 'syn' : 'sp', label: syn ? 'Synchro Summon' : 'Special Summon' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPECIAL_SUMMON, index: i }); });
+      m.pos_changes.forEach((l, i) => { const c = by(g, l); if (!c) return; const flip = c.pos === 'set'; const k = (flip ? 'flip:' : 'pos:') + c.u; out.push({ key: k, u: c.u, kind: flip ? 'flip' : 'pos', label: flip ? 'Flip Summon' : c.pos === 'atk' ? 'Change to Defense' : 'Change to Attack' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_POS_CHANGE, index: i }); });
+      m.activates.forEach((l, i) => { const c = by(g, l); if (!c) return; const k = `a:${c.u}:${i}`; out.push({ key: k, u: c.u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_ACTIVATE, index: i }); });
+      m.spell_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'setst:' + c.u, u: c.u, kind: 'setst', label: 'Set' }); add('setst:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPELL_SET, index: i }); });
+      if (m.to_bp) { out.push({ key: 'bp', kind: 'phase', label: 'Battle Phase' }); add('bp', { type: RT.SELECT_IDLECMD, action: A.TO_BP, index: null }); }
+      if (m.to_ep) { out.push({ key: 'end', kind: 'phase', label: 'End turn' }); add('end', { type: RT.SELECT_IDLECMD, action: A.TO_EP, index: null }); }
+      return ask(g, p, 'idle', PHNAME[g.phase] || 'Main Phase', out);
+    }
+    case 'SELECT_BATTLECMD': {
+      const A = MOD.SelectBattleCMDAction, out = [];
+      m.attacks.forEach((l, i) => { const a = by(g, l); if (!a) return;
+        for (const tgt of attackTargets(g, i, l)) {   // probed on a copy: who this monster can attack
+          const k = `atk:${a.u}:${tgt.u == null ? 'd' : tgt.u}`; const tc = tgt.u == null ? null : g.p.flatMap(P => P.m).find(x => x && x.u === tgt.u);
+          out.push({ key: k, u: a.u, t: tgt.u == null ? null : tgt.u, kind: 'atk', label: tgt.u == null ? 'Attack directly' : `Attack ${tc && tc.pos === 'set' ? 'the face-down monster' : tc ? E.name(tc) : 'a monster'}` });
+          add(k, { type: RT.SELECT_BATTLECMD, action: A.SELECT_BATTLE, index: i, then: tgt.then });
+        } });
+      m.chains.forEach((l, i) => { const c = by(g, l); if (!c) return; const k = `a:${c.u}:${i}`; out.push({ key: k, u: c.u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }); add(k, { type: RT.SELECT_BATTLECMD, action: A.SELECT_CHAIN, index: i }); });
+      if (m.to_m2) { out.push({ key: 'endbp', kind: 'phase', label: 'End Battle Phase' }); add('endbp', { type: RT.SELECT_BATTLECMD, action: A.TO_M2, index: null }); }
+      else if (m.to_ep) { out.push({ key: 'endbp', kind: 'phase', label: 'End Battle Phase' }); add('endbp', { type: RT.SELECT_BATTLECMD, action: A.TO_EP, index: null }); }
+      return ask(g, p, 'idle', 'Battle Phase', out);
+    }
+    case 'SELECT_CHAIN': {
+      const none = { type: RT.SELECT_CHAIN, index: null };
+      if (!m.selects.length) return none;
+      if (m.forced) return { type: RT.SELECT_CHAIN, index: 0 };   // an effect that must activate (a mandatory trigger) just does, as in our engine
+      // the windows our engine asks in: a summon, an activation, an attack, the start of a phase, the Damage Step; others pass quietly
+      if (!m.forced && !g.lastEv) return none;
+      // your own summon, attack or activation: our engine never asked you to respond to yourself (YGOPro offers the turn player the first
+      // chance by the rules); the window passes to the opponent, keeping the game's pace
+      if (!m.forced && ['chain', 'attack', 'summon'].includes(g.lastEv) && g.lastBy === p) return none;
+      const why = g.lastEv; g.lastEv = null;
+      const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
+      if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
+      const L = g.chain[g.chain.length - 1];
+      const text = why === 'chain' && L ? `${E.name(L.c)} was activated. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+        : why === 'summon' ? 'Respond to the summon?' : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
+      return ask(g, p, 'respond', text, out);
+    }
+    case 'SELECT_EFFECTYN': { const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+      return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
+    case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
+      return ask(g, p, 'yesno', s || 'Yes or no?', [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
+    case 'SELECT_OPTION': { const out = m.options.map((o, i) => { add('c' + i, { type: RT.SELECT_OPTION, index: i }); return { key: 'c' + i, label: desc(0, o) || `Option ${i + 1}` }; });
+      if (out.length === 1) return g.sel.map.get('c0'); return ask(g, p, 'choose', 'Choose an effect', out); }
+    case 'SELECT_POSITION': {
+      const ps = [[POS.FUA, 'Attack Position'], [POS.FUD, 'Defense Position'], [POS.FDD, 'Face-down Defense Position'], [POS.FDA, 'Face-down Attack Position']].filter(([b]) => m.positions & b);
+      if (ps.length === 1) return { type: RT.SELECT_POSITION, position: ps[0][0] };
+      const out = ps.map(([b, l], i) => { add('c' + i, { type: RT.SELECT_POSITION, position: b }); return { key: 'c' + i, label: l }; });
+      const nm = (BYID.get(String(ourId(m.code))) || {}).n || (Y().N[m.code]) || 'Monster';
+      return ask(g, p, 'choose', `${nm}: which position?`, out);
+    }
+    case 'SELECT_PLACE': case 'SELECT_DISFIELD': return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
+    case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
+      const list = m.selects; const cards = list.map(l => by(g, l));
+      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? E.name(c) : (Y().N[list[i].code] || 'Card') }; });
+      const min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
+      const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
+      const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
+      g.sel.multi = { t, m, opts };
+      return ask(g, p, 'pick', HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose', opts, min, max, isCost ? { hint: 'cost' } : {});
+    }
+    case 'SELECT_UNSELECT_CARD': {
+      // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
+      const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? E.name(c) : 'Card' }; });
+      if (m.can_finish) add('done', { type: RT.SELECT_UNSELECT_CARD, index: null });
+      if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
+      g.sel.unsel = true;
+      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + (m.can_finish ? ' (or none to finish)' : ''), opts, m.can_finish ? 0 : 1, 1);
+    }
+    case 'SELECT_COUNTER': { const out = m.cards.map(() => 0); let left = m.count; for (let i = 0; i < m.cards.length && left; i++) { const k = Math.min(left, m.cards[i].count); out[i] = k; left -= k; } return { type: RT.SELECT_COUNTER, counters: out }; }
+    case 'SORT_CARD': case 'SORT_CHAIN': return { type: RT.SORT_CARD, order: null };
+    case 'ANNOUNCE_NUMBER': { const out = m.options.map((n, i) => { add('c' + i, { type: RT.ANNOUNCE_NUMBER, value: i }); return { key: 'c' + i, label: String(n) }; }); return ask(g, p, 'choose', 'Declare a number', out); }
+    case 'ANNOUNCE_RACE': { const out = []; for (let b = 0; b < 25; b++) if (Number(m.available) & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_RACE, races: [BigInt(1 << b)] }); out.push({ key: k, label: RACE[b] || 'Type ' + b }); }
+      return ask(g, p, 'choose', 'Declare a Type', out); }
+    case 'ANNOUNCE_ATTRIB': { const out = []; for (let b = 0; b < 7; b++) if (m.available & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_ATTRIB, attributes: [1 << b] }); out.push({ key: k, label: ATTR[1 << b] }); }
+      return ask(g, p, 'choose', 'Declare an Attribute', out); }
+    case 'ANNOUNCE_CARD': {
+      const out = []; for (const d of CARDLIST) { if (!d.n || String(d.id).startsWith('unk')) continue; const code = +d.id; let ok = true; try { ok = MOD.cardMatchesOpcode ? MOD.cardMatchesOpcode(cardReader(code), m.opcodes) : true; } catch (e) { ok = true; }
+        if (ok) { const k = 'cd:' + code; add(k, { type: RT.ANNOUNCE_CARD, card: code }); out.push({ key: k, label: d.n }); } }
+      return ask(g, p, 'pick', 'Declare a card name', out, 1, 1, { declare: true, suggested: Math.min(6, out.length) });
+    }
+    case 'ROCK_PAPER_SCISSORS': return { type: RT.ROCK_PAPER_SCISSORS, value: 1 };
+  }
+  throw new Error('YGOPro: unhandled question ' + t);
+}
+function pickPlaces(g, m) {   // a zone for a card: the one the player tapped (pz), else the first free one
+  const out = []; const want = g.pz && g.pz.zi != null ? g.pz.zi : null; const free = [];
+  for (let b = 0; b < 32; b++) if (!(m.field_mask & (1 << b))) { const q = b >= 16 ? 1 - m.player : m.player, off = b % 16; free.push({ player: q, location: off < 8 ? LOC.MZONE : LOC.SZONE, sequence: off % 8 }); }
+  if (want != null) { const f = free.find(x => x.sequence === want && x.player === m.player); if (f) { out.push(f); free.splice(free.indexOf(f), 1); } }
+  while (out.length < (m.count || 1) && free.length) out.push(free.shift());
+  return out;
+}
+// the targets one attacker can pick, found on a copy of the core's memory (then put back)
+function attackTargets(g, i, l) {
+  const RT = MOD.RT || MOD.OcgResponseType, A = MOD.SelectBattleCMDAction;
+  const keep = heap().slice(); const out = [];
+  try {
+    LIB.duelSetResponse(g.h, { type: RT.SELECT_BATTLECMD, action: A.SELECT_BATTLE, index: i });
+    for (let n = 0; n < 50; n++) {
+      const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
+      if (st === MOD.OcgProcessResult.CONTINUE) continue;
+      const s = msgs.filter(x => SELECTS.has(T()[x.type])).pop();
+      if (s && T()[s.type] === 'SELECT_CARD' && s.player === l.controller) {
+        s.selects.forEach((x, j) => { const c = findAt(g, x); out.push({ u: c ? c.u : null, then: { type: MOD.OcgResponseType.SELECT_CARD, indicies: [j] } }); });
+        if (l.can_direct) out.push({ u: null, then: null });
+      } else out.push({ u: null, then: null });   // no target question: a direct attack
+      break;
+    }
+  } finally { heap().set(keep); }
+  return out;
+}
+
+/* ---------- answering ---------- */
+E.act = function (g, keys, pz) {
+  use(g);
+  const pr = g.prompt; if (!pr) throw new Error('No question waiting');
+  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null;
+  const sel = g.sel; let resp;
+  if (pr.type === 'pick' && sel && sel.multi) {
+    const { t, m, opts } = sel.multi; const idx = keys.map(k => opts.findIndex(o => o.key === k)).filter(i => i >= 0);
+    if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') throw new Error(`Bad answer ${JSON.stringify(keys)} to pick`);
+    resp = t === 'SELECT_TRIBUTE' ? { type: MOD.OcgResponseType.SELECT_TRIBUTE, indicies: idx } : t === 'SELECT_SUM' ? { type: MOD.OcgResponseType.SELECT_SUM, indicies: idx } : { type: MOD.OcgResponseType.SELECT_CARD, indicies: idx };
+    if (pr.hint === 'cost') g.costDone = true;
+  } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
+  else resp = sel && sel.map.get(keys[0]);
+  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+  if (resp.then) g.pending = [() => resp.then];
+  const r = { ...resp }; delete r.then;
+  if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
+  const keep = { mem: heap().slice(), prompt: pr, sel, hist: g.history.length };
+  g.prompt = null; g.sel = null;
+  try { run(g, r); }
+  catch (e) {
+    if (!/refused/.test(e.message)) throw e;
+    // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so
+    load(keep.mem); g.prompt = keep.prompt; g.sel = keep.sel; g.history.length = keep.hist - 1; g.pzs.length = keep.hist - 1;
+    throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+  }
+  return g;
+};
+
+/* ---------- copies ---------- */
+const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined });
+E.clone = function (g) {
+  if (ACTIVE === g && g.dirty) save(g);
+  const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
+  const h = { ...g, p: g.p.map(P => ({ ...P, hand: P.hand.map(cc), deck: P.deck.map(cc), extra: P.extra.map(cc), gy: P.gy.map(cc), ban: P.ban.map(cc), m: P.m.map(cc), st: P.st.map(cc), fz: cc(P.fz) })),
+    chain: g.chain.map(L => ({ ...L, c: cc(L.c), t: (L.t || []).map(cc) })), history: g.history.slice(), pzs: g.pzs.slice(), log: g.log.slice(), hooks: null, dirty: false, mem: g.mem,
+    aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice() };
+  if (g.sel) { h.sel = { ...g.sel, map: new Map(g.sel.map) }; }
+  h.prompt = g.prompt ? { ...g.prompt, opts: g.prompt.opts.slice() } : null;
+  return h;
+};
+// run a line of Lua inside one duel (its copy of the core's memory), then read the board again
+E._lua = (g, code) => { use(g); g.dirty = true; const ok = LIB.loadScript(g.h, 'lr-inline.lua', code); sync(g); return ok; };
+/* Fair play in the computer's copies (2026-11-30). ai.js hide() marks the cards it can't see (your hand, your face-down cards, your Deck)
+ as stand-ins ('unk-mon', 'unk-st') or as a guessed card (TRAP_GUESS). Our engine then played them as those cards; here the copy's own
+ core turns each into that card in place (Card.Recreate), so a practice attack into your face-down monster meets the stand-in, not the
+ real card, and your Set Trap does nothing unless the guess put one there. The real duel is never touched (copies have their own memory).
+ The computer's own Deck is reshuffled in the copy, so it can't see its next draws. */
+const LOCQ = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, deck: LOC.DECK };
+E.hideCore = (g, me) => {
+  const lines = []; const opp = 1 - me, P = g.p[opp];
+  const one = (c, z, seq) => {
+    if (!c) return; const want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : (+c.id && +c.id !== +ourId(c.code) ? +c.id : 0);
+    if (!want || want === c.code) return; const d = cardReader(want); if (!d) return;
+    lines.push(`do local c=Duel.GetFieldCard(${coreOf(g, opp)},${LOCQ[z]},${seq}) if c then c:ResetEffect(c:GetOriginalCode(),RESET_CARD) c:Recreate(${want},0,0,${d.type},${d.level},${d.attribute},${Number(d.race)},${d.attack},${d.defense},0,0,0,true) end end`);
+    c.code = want;
+  };
+  // the hand and the Deck are lists in the core: Duel.GetFieldGroup in order
+  const listed = (z) => { const loc = LOCQ[z]; P[z].forEach((c, i) => { if (!c) return; const want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : 0; if (!want || want === c.code) return; const d = cardReader(want);
+    lines.push(`do local c=Duel.GetFieldGroup(${coreOf(g, opp)},${loc},0):Filter(function(x) return x:GetSequence()==${i} end,nil):GetFirst() if c then c:ResetEffect(c:GetOriginalCode(),RESET_CARD) c:Recreate(${want},0,0,${d.type},${d.level},${d.attribute},${Number(d.race)},${d.attack},${d.defense},0,0,0,true) end end`); c.code = want; }); };
+  listed('hand'); listed('deck');
+  P.m.forEach((c, i) => one(c, 'm', i)); P.st.forEach((c, i) => one(c, 'st', i));
+  lines.push(`Duel.ShuffleDeck(${coreOf(g, me)})`);
+  // the same hiding of the same position is reused within a decision (one Lua run, then a copy of its memory)
+  const key = lines.join('\n');
+  if (HIDE.src === g.mem && HIDE.key === key && HIDE.mem) { if (ACTIVE === g) { load(HIDE.mem); g.dirty = false; } g.mem = HIDE.mem; use(g); sync(g); return; }
+  const src = g.mem; E._lua(g, key); save(g); HIDE.src = src; HIDE.key = key; HIDE.mem = g.mem;
+};
+const HIDE = { src: null, key: null, mem: null };
+E.addScripts = () => {};   // our engine's card script files are not used here
+E.idleOpts = g => g.prompt && g.prompt.type === 'idle' ? g.prompt.opts : [];
+E.YGO = true;
+root.EdisonEngineYGO = E;
+})(typeof self !== 'undefined' ? self : globalThis);

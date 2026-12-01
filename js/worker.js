@@ -12,10 +12,24 @@ self.window = self;
 // every engine, card and data file carries the game's version (the worker's own ?v=), so a phone never keeps an old card list after an
 // update (Zack, 2026-11-25: decks still looked grayed out on a phone that had saved the old files)
 const V = (self.location.search.match(/[?&]v=(\d+)/) || [])[1] || String(Date.now());
+// The YGOPro stand-in engine (2026-11-30, Zack approved the move to YGOPro; plan notes/sessions/game-engine/YGOPRO_PLAN.md): with
+// ?engine=ygo the rules come from YGOPro (engine-ygo/), everything else here and in the game stays the same. Off by default for now.
+const YGO = /[?&]engine=ygo\b/.test(self.location.search);
 importScripts('../engine/manifest.js?v=' + V);
-importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
-importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+if (YGO) {
+  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+  importScripts('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
+  self.EdisonEngine = self.EdisonEngineYGO;
+  importScripts('../engine/ai.js?v=' + V);
+} else {
+  importScripts(...self.ENGINE_FILES.map(f => '../engine/' + f + '?v=' + V));
+  importScripts('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
+}
 const E = self.EdisonEngine, AI = self.EdisonAI;
+// YGOPro's core is WebAssembly: loaded once before the first message is handled
+// (tests in node pass their own loader as self.ygoBoot). Without the switch nothing waits: messages are handled at once, as before.
+let BOOTED = !YGO;
+const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(mod => mod.default({ sync: true }).then(lib => E.boot(lib, mod)))).then(() => { BOOTED = true; });
 
 let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
 let rp = null;
@@ -138,7 +152,12 @@ function runComputer() {
     let k;
     try { k = AI.decide(g, 1, level); }
     catch (e) { console.error(e); const o = g.prompt.opts.find(o => ['pass', 'end', 'endbp', 'n'].includes(o.key)) || g.prompt.opts[0]; k = [o.key]; }
-    E.act(g, k); post();
+    // an answer the rules turn down (a pick of the wrong number of cards, on the YGOPro engine): try the other sizes it allows, then give up
+    try { E.act(g, k); }
+    catch (e) { const pr = g.prompt; if (!pr || pr.type !== 'pick') throw e; let done = false;
+      for (const n of [pr.max, pr.min, ...Array.from({ length: pr.max }, (_, i) => i + 1)]) { if (done || n < pr.min) continue; try { E.act(g, pr.opts.slice(0, n).map(o => o.key)); done = true; } catch (e2) { /* next size */ } }
+      if (!done) throw e; }
+    post();
   }
 }
 
@@ -216,7 +235,8 @@ function finishReview() {
   step();
 }
 
-self.onmessage = ({ data: m }) => {
+self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
+function handle(m) {
   try {
     if (m.type === 'init') {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
@@ -231,7 +251,7 @@ self.onmessage = ({ data: m }) => {
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin };
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
@@ -277,4 +297,4 @@ self.onmessage = ({ data: m }) => {
     console.error(e);
     self.postMessage({ type: 'error', message: String(e && e.message || e), stack: String(e && e.stack || '') });
   }
-};
+}
