@@ -12,6 +12,9 @@ export const BUGFIXES = [
     { cards: ['Trap monsters'], bug: 'A Trap Card summoned as a monster showed no ATK/DEF on the field.', fix: 'Its ATK/DEF now shows like any monster.' },
     { cards: ['Rewind'], bug: 'After a rewind, the review added the damage from the line you abandoned.', fix: 'A rewind now drops everything after the point you went back to.' },
     { cards: ['Results screen'], bug: 'The Duel log and Rewind buttons on the results screen did nothing.', fix: 'Both open as they should.' },
+    { cards: ['Banished pile'], bug: 'On phones the banished pile sat past the edge of the screen, so it was barely visible and could not be tapped.', fix: 'A Banished tag with the count now sits on each Graveyard; tap it to see the cards.' },
+    { cards: ['Phone Back button'], bug: "The phone's own Back button or swipe closed the app or did nothing on a menu.", fix: 'It goes back a screen, closes an open card or menu, and opens the duel menu during a duel.' },
+    { cards: ['Picking cards'], bug: 'When an effect has you pick cards one at a time (Future Fusion), tapping a second card replaced the first.', fix: 'Each tap now picks that card right away.' },
   ] },
   { v: 185, date: 'Dec 1, 2026', items: [
     { cards: ['Chains'], bug: 'You couldn\'t chain a second card of your own, like a second Trap to Heavy Storm or a second Super Rejuvenation.', fix: 'You now get every chance to respond the rules give you, even right after your own play.' },

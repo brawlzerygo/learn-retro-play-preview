@@ -8,7 +8,11 @@
 const AI = {};
 const E = () => root.EdisonEngine;
 const I = () => E()._internal;
-const VALUE = { // cards worth more than their stats (in or out of the hand)
+// BRAINS:BEGIN written by build/make_ai_brains.js from js/ai/edison.js and js/ai/goat.js (the format brains); do not edit here
+const BRAINS = {
+  edison: ({
+  // cards worth more than their stats (in or out of the hand)
+  value: { // cards worth more than their stats (in or out of the hand)
   'Heavy Storm': 1700, 'Mirror Force': 1600, 'Torrential Tribute': 1600, 'Solemn Judgment': 1500, 'Brain Control': 1400, 'Mystical Space Typhoon': 1100,
   'Bottomless Trap Hole': 1300, 'Dimensional Prison': 1200, 'Book of Moon': 1100, 'Dark Armed Dragon': 2600, 'Gorz the Emissary of Darkness': 1800,
   'Royal Oppression': 1300, 'Trap Dustshoot': 900, 'Dark Bribe': 1100, 'Icarus Attack': 1300, 'Raigeki Break': 1200, 'Allure of Darkness': 1100,
@@ -16,19 +20,27 @@ const VALUE = { // cards worth more than their stats (in or out of the hand)
   'Miracle Fusion': 1200, 'Compulsory Evacuation Device': 1100, 'Dust Tornado': 900, 'Black Whirlwind': 1300, 'Battle Fader': 1000, 'Tragoedia': 1300,
   'Plaguespreader Zombie': 1100, 'Card Trooper': 1000, 'Spirit Reaper': 1000, 'Dupe Frog': 900, 'Treeborn Frog': 900, 'Blackwing - Kalut the Moon Shadow': 1000,
   'Caius the Shadow Monarch': 1800, 'Stardust Dragon': 2800, 'Brionac, Dragon of the Ice Barrier': 2600,
-};
-/* On the field a monster is worth its stats plus what its effect keeps doing there; cards like Battle Fader or Gorz
- are worth a lot in the hand and little once summoned. */
-const FIELD_BONUS = { 'Dark Armed Dragon': 1400, 'Stardust Dragon': 700, 'Brionac, Dragon of the Ice Barrier': 700, 'Dark End Dragon': 500, 'Blackwing - Gale the Whirlwind': 300,
+},
+  /* On the field a monster is worth its stats plus what its effect keeps doing there; cards like Battle Fader or Gorz
+   are worth a lot in the hand and little once summoned. */
+  fieldBonus: { 'Dark Armed Dragon': 1400, 'Stardust Dragon': 700, 'Brionac, Dragon of the Ice Barrier': 700, 'Dark End Dragon': 500, 'Blackwing - Gale the Whirlwind': 300,
   'Card Trooper': 300, 'Spirit Reaper': 500, 'Dupe Frog': 500, 'Substitoad': 500, 'Thought Ruler Archfiend': 300, 'Blackwing Armor Master': 600, 'Goyo Guardian': 300,
-  'Tragoedia': 300, 'Elemental HERO Ocean': 300, 'Swap Frog': 200, 'Blackwing - Sirocco the Dawn': 200, 'Armory Arm': 300, 'Red Dragon Archfiend': 300 };
-/* Goat (2005) values (2026-11-24), from the site's Goat lessons and matchup notes (goat/data/lessons-*.js, opponents.js):
- the format is won one card at a time, so the steal (Snatch Steal), the mass removal (Heavy Storm, Mirror Force,
- Torrential, Ring of Destruction) and the cards that answer anything (Book of Moon, Nobleman, Sakuretsu, Dustshoot) are
- worth far more than a card's stats, and so are the monsters that make a plus (Sangan, Magician of Faith, Tsukuyomi,
- Breaker, D.D. Warrior Lady, Tribe-Infecting Virus, Airknight) and the two Chaos monsters. The draw cards (Pot, Graceful
- Charity, Delinquent Duo) are valued at less than what they bring in, so the computer plays them instead of holding them. */
-const GOAT_VALUE = {
+  'Tragoedia': 300, 'Elemental HERO Ocean': 300, 'Swap Frog': 200, 'Blackwing - Sirocco the Dawn': 200, 'Armory Arm': 300, 'Red Dragon Archfiend': 300 },
+  // which Set cards to guess at when checking the best plays (none for Edison: an Edison list tested no better, 2026-11-27)
+  trapGuess: null,
+  /* changes to a difficulty level for Edison. Advanced keeps its first settings (a full move of lookahead), which already sat
+   well between Intermediate and Tournament here; Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27) */
+  levels: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } },
+  chaos: [],
+}),
+  goat: ({
+  /* Goat (2005) values (2026-11-24), from the site's Goat lessons and matchup notes (goat/data/lessons-*.js, opponents.js):
+   the format is won one card at a time, so the steal (Snatch Steal), the mass removal (Heavy Storm, Mirror Force,
+   Torrential, Ring of Destruction) and the cards that answer anything (Book of Moon, Nobleman, Sakuretsu, Dustshoot) are
+   worth far more than a card's stats, and so are the monsters that make a plus (Sangan, Magician of Faith, Tsukuyomi,
+   Breaker, D.D. Warrior Lady, Tribe-Infecting Virus, Airknight) and the two Chaos monsters. The draw cards (Pot, Graceful
+   Charity, Delinquent Duo) are valued at less than what they bring in, so the computer plays them instead of holding them. */
+  value: {
   'Pot of Greed': 1000, 'Graceful Charity': 900, 'Delinquent Duo': 950, 'Snatch Steal': 1500, 'Heavy Storm': 1600, 'Mirror Force': 1500,
   'Torrential Tribute': 1500, 'Ring of Destruction': 1350, 'Book of Moon': 1250, 'Scapegoat': 1350, 'Nobleman of Crossout': 1150, 'Sakuretsu Armor': 1150,
   'Trap Dustshoot': 1050, 'Raigeki Break': 1150, 'Mystical Space Typhoon': 1050, 'Dust Tornado': 950, 'Metamorphosis': 950, 'Card Destruction': 800,
@@ -38,12 +50,22 @@ const GOAT_VALUE = {
   'Dekoichi the Battlechanted Locomotive': 1000, 'Dark Mimic LV1': 1000, 'Sinister Serpent': 600, 'Thunder Dragon': 950, 'Night Assailant': 1150,
   'Gravekeeper\'s Spy': 950, 'Mystic Tomato': 950, 'Kycoo the Ghost Destroyer': 1150, 'Magical Merchant': 950, 'Skilled White Magician': 1100,
   'Jinzo': 1700, 'Dark Magician of Chaos': 1900, 'Cyber Jar': 1200, 'Morphing Jar': 1100, 'Spirit Reaper': 1100, 'Twin-Headed Behemoth': 1100,
-};
-const GOAT_FIELD_BONUS = { 'Black Luster Soldier - Envoy of the Beginning': 1100, 'Chaos Sorcerer': 550, 'Thousand-Eyes Restrict': 1500, 'Airknight Parshath': 500,
+},
+  fieldBonus: { 'Black Luster Soldier - Envoy of the Beginning': 1100, 'Chaos Sorcerer': 550, 'Thousand-Eyes Restrict': 1500, 'Airknight Parshath': 500,
   'Breaker the Magical Warrior': 150, 'Tribe-Infecting Virus': 500, 'D.D. Warrior Lady': 350, 'Asura Priest': 300, 'Sangan': 350, 'Mystic Tomato': 250,
   'Kycoo the Ghost Destroyer': 250, 'Skilled White Magician': 250, 'Jinzo': 900, 'Dark Magician of Chaos': 600, 'Spirit Reaper': 500, 'Night Assailant': 150,
-  'Magician of Faith': 100, 'Sheep Token': 100 };
-const CHAOS = new Set(['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer']);
+  'Magician of Faith': 100, 'Sheep Token': 100 },
+  // Set cards to guess at when checking the best plays (Goat's common Traps)
+  trapGuess: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu Armor', 0.35], ['Torrential Tribute', 0.3]] },
+  // Goat uses the shared level settings as they are
+  levels: {},
+  // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
+  chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
+}),
+};
+// BRAINS:END
+const brainOf = f => BRAINS[f] || BRAINS.edison; // the brain of the format being played
+const CHAOS = new Set(BRAINS.goat.chaos);
 const goat = () => E().format && E().format() === 'goat';
 /* Card roles (2026-11-28, Zack approved the list: "the CPU needs to know what every card does"). Every card the game can
  play has one or more roles for the job it does in a deck (searcher, floater, boss, floodgate, Book / Blanket...), read from
@@ -89,7 +111,7 @@ const worksFaceDown = n => { const R = rolesOf(n); return FACEDOWN_ROLES.some(r 
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
-  const G = goat(), VT = G ? GOAT_VALUE : VALUE, FB = G ? GOAT_FIELD_BONUS : FIELD_BONUS;
+  const G = goat(), B = brainOf(G ? 'goat' : 'edison'), VT = B.value, FB = B.fieldBonus;
   const know = v => KNOW >= 1 ? v : v * KNOW + (1 - KNOW) * 750;
   if (d.k === 'spell' || d.k === 'trap') {
     if (VT[n] != null) return know(VT[n]);
@@ -330,7 +352,6 @@ function rollout(h, me, autoPass) { // play forward until the next free action o
  of the Set cards is a common Trap of the format (Goat: Mirror Force, Sakuretsu Armor, Torrential Tribute), which the
  opponent springs when it can (Torrential only on a summon that leaves more of my monsters than theirs). The guesses come
  from the format's card pool, never from the real cards. */
-const TRAP_GUESS = { goat: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu Armor', 0.35], ['Torrential Tribute', 0.3]] } }; // Goat only (an Edison list tested no better)
 let TRAPPLAN = null; const TRAP_IDS = {};
 /* A guessed Trap that a line didn't spring is still there for my next attack: it costs about half of the monster it would
  take (my best face-up one). At 300 flat the computer stopped attacking directly with Chaos Sorcerer into two Set cards. */
@@ -582,10 +603,9 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
 /* Edison's Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27): scoring every line at the end of
  the turn made each line dearer, and 3 kept the thinking time within about 1.5x of before while it still won more. */
-const FORMAT_LEVELS = { edison: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } } };
 const levelOf = name => {
   const key = LEVELS[ALIAS[name] || name] ? ALIAS[name] || name : 'intermediate';
-  const f = FORMAT_LEVELS[E().format ? E().format() : 'edison'], o = f && f[key];
+  const f = brainOf(E().format ? E().format() : 'edison').levels, o = f && f[key];
   return o ? { ...LEVELS[key], ...o } : LEVELS[key];
 };
 /* Attack order: with their Set cards in play, attack with the weakest monster that still wins first. */
@@ -609,7 +629,7 @@ function scoreAll(g, me, L, cands) {
     if (DREW) for (let i = 1; i < L.samples; i++) { HIDE_SEED = (seed0 + i * 7919) >>> 0; v += sim(g, me, k, d, [], L.width, w2); n++; }
     HIDE_SEED = seed0; return v / n;
   };
-  const TGm = TRAP_GUESS[E().format ? E().format() : 'edison'], TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
+  const TGm = brainOf(E().format ? E().format() : 'edison').trapGuess, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
   const t0 = Date.now(), budget = L.budget || Infinity; DEADLINE = t0 + budget * 2;
   const room = cost => Date.now() - t0 + cost <= budget; // time left for an extra check of the best few
   const scored = cands.map(k => {
@@ -625,7 +645,7 @@ function scoreAll(g, me, L, cands) {
     for (const s of scored.slice(0, L.beam)) if (s.k[0] !== 'end') s.v = Math.max(s.v, score(s.k, depth + 1) + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'endbp' ? 2 : 0));
   }
   // the best few, checked again against a guess at their Set cards (TRAP_GUESS)
-  const TG = TRAP_GUESS[E().format ? E().format() : 'edison'];
+  const TG = brainOf(E().format ? E().format() : 'edison').trapGuess;
   const sets = []; g.p[1 - me].st.forEach((c, i) => { if (c && c.pos === 'set') sets.push({ zone: i, u: c.u }); });
   /* 2026-11-27: every guess in TRAP_GUESS is checked once, weighted by its share (it used to draw 2 guesses at random, so
    the same attack was taken in one decision and skipped in the next: a Chaos Sorcerer stopped attacking directly into

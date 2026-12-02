@@ -607,6 +607,10 @@ html.m,html.m body{background:#0b0c10;overflow:hidden;height:100%}
 #stage.m .ohand .card{width:40px;height:58px}
 #stage.m .ohand{height:64px}
 #stage.m .banb{display:none!important}
+#stage.m .ct.banct{pointer-events:auto;cursor:pointer;gap:3px;display:flex;align-items:center;height:20px;padding:0 6px;font-size:12px;background:#1d1611;color:#f3ead9;box-shadow:inset 0 0 0 1.5px var(--acc),0 3px 8px rgba(0,0,0,.6)}
+#stage.m .ct.banct[hidden]{display:none}
+#stage.m .ct.banct i{font:700 8px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-hi);font-style:normal}
+#stage.m .ct.banct::after{content:'';position:absolute;inset:-12px -6px}
 #stage.m .gyv .gytabs button{flex:1;height:42px;font-size:17px;padding:0 10px}
 #stage.m .flyc{border-radius:4px}
 
