@@ -1587,3 +1587,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build #bDeck .dlrow .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 #stage:not(.m) #s-build #bDeck .dlrow .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default!important}
 #stage:not(.m) #s-build #bDeck .dmempty2{width:100%!important;transform:none!important}
+/* the click pop-up, compact (Zack, 2026-12-02: "make the hover a little bit smaller"; click, not hover) */
+#stage:not(.m) #s-build .hpop{width:auto;padding:8px 10px 6px}
+#stage:not(.m) #s-build .hpop .hpl{padding:2px 2px 6px;font-size:10.5px}
+#stage:not(.m) #s-build .hpop .hpr{padding:3px 2px;gap:8px}
+#stage:not(.m) #s-build .hpop .hpr b{width:50px;display:block;font-size:15px}
+#stage:not(.m) #s-build .hpop .hpc{height:34px}
+#stage:not(.m) #s-build .hpop .hpc button{width:32px;height:32px;font-size:18px}
+#stage:not(.m) #s-build .hpop .hpc em{width:28px;font-size:17px}
