@@ -614,7 +614,11 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
 /* Edison's Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27): scoring every line at the end of
  the turn made each line dearer, and 3 kept the thinking time within about 1.5x of before while it still won more. */
+/* New levels on trial (brain split step 6, 2026-12-01): 'new-<level>' plays the format brain's newLevels[<level>] (keys it leaves out
+ come from the old level of that name). Tests and the ladder tool use these names; players only ever see the four in AI.LEVELS. */
 const levelOf = name => {
+  if (typeof name === 'string' && name.startsWith('new-')) { const base = name.slice(4), n = (brainOf(E().format ? E().format() : 'edison').newLevels || {})[base];
+    if (n && LEVELS[base]) return { ...LEVELS[base], ...n }; name = base; } // no new version yet: the old level
   const key = LEVELS[ALIAS[name] || name] ? ALIAS[name] || name : 'intermediate';
   const f = brainOf(E().format ? E().format() : 'edison').levels, o = f && f[key];
   return o ? { ...LEVELS[key], ...o } : LEVELS[key];
@@ -758,12 +762,25 @@ function throwAway(g, me, k) {
   const r = rolesOf(E().data(a).n); if (r.has('floater') || r.has('battle_recruiter')) return false;
   return t.pos === 'atk' ? E().atk(g, t) > E().atk(g, a) : E().def(g, t) > E().atk(g, a);
 }
+/* Human-shaped slips (slipStyle: 'human', 2026-12-01, from goat-engine's study of the player decisions): weak players' mistakes
+ aren't random buttons. They pass most response windows (slipPass, default 90%; otherwise a random activation), almost always
+ attack when they can (slipAttack, 95%; a random attack), and summon or Set when they can (slipSummon, 72%; a random one).
+ Only levels that set slipStyle change; anything else falls back to the plain random slip. */
+function humanSlip(g, me, L, cands) {
+  const pick = a => a[Math.floor(Math.random() * a.length)], pr = g.prompt, has = re => cands.filter(k => re.test(k[0]));
+  if (pr.type === 'respond') { if (Math.random() < (L.slipPass ?? 0.9)) return ['pass']; const a = has(/^a:/); return a.length ? pick(a) : ['pass']; }
+  if (pr.type !== 'idle') return null;
+  const atk = has(/^atk:/); if (atk.length && Math.random() < (L.slipAttack ?? 0.95)) return pick(atk);
+  const sum = has(/^(ns|set|ss|sy|fs|ts):/); if (sum.length && Math.random() < (L.slipSummon ?? 0.72)) return pick(sum);
+  return null;
+}
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt;
   const prep = prepare(g, me, L); if (prep.fixed) return prep.fixed;
   const cands = prep.cands.filter(k => !throwAway(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
+    if (L.slipStyle === 'human') { const h = humanSlip(g, me, L, cands); if (h) return h; }
     if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
     if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return act[Math.floor(Math.random() * act.length)]; }
     return cands[Math.floor(Math.random() * cands.length)];

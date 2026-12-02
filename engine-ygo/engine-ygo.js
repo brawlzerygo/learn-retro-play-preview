@@ -293,7 +293,7 @@ const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
 const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
 // " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
-const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); return ' targeting ' + [...new Set(t.map(nm))].join(' and '); };
+const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); const n = [...new Set(t.map(nm))]; return ' targeting ' + (n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ')); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
@@ -484,7 +484,7 @@ function surface(g, m) {
         const L = g.chain[g.chain.length - 1];
         const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
-          : m.spe_count > 0 ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated. Use your triggered effect too?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+          : m.spe_count > 0 ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Respond?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' ? 'Battle Phase. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it

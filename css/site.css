@@ -1079,3 +1079,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .sidescr .sf .who{flex:1 1 100%;font-size:11.5px}
 #stage.m .sidescr .kswitch button{font-size:12px;padding:9px 12px}
 #stage.m .sidescr .sf .gb{flex:1}
+/* siding on the web: full screen, Main and Side side by side (Zack OK'd mock-up 3a-siding-web) */
+#stage:not(.m) .sidescr{inset:0;border-radius:0;padding:44px 60px 26px;background:#16110e}
+#stage:not(.m) .sidescr .sh h2{font-size:52px}
+#stage:not(.m) .sidescr .sb{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+#stage:not(.m) .sidescr .r10{max-width:none}
+#stage:not(.m) .sidescr .sf .who{flex:0 0 auto}
+#stage:not(.m) .sidescr .sf .gb{margin-left:auto}

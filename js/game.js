@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=497';
-import * as S from './sfx.js?v=497';
-import * as FX from './fx.js?v=497';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=497';
-import { NOTES, verLabel } from './notes.js?v=497';
-import { BUGFIXES } from './bugfixes.js?v=497';
-import { paintMenuBg } from './menubg.js?v=497';
+import { Table } from './table.js?v=504';
+import * as S from './sfx.js?v=504';
+import * as FX from './fx.js?v=504';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=504';
+import { NOTES, verLabel } from './notes.js?v=504';
+import { BUGFIXES } from './bugfixes.js?v=504';
+import { paintMenuBg } from './menubg.js?v=504';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=497' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=504' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1783,12 +1783,16 @@ function promptPick(pr) {
 /* See board (a player's request, 2026-12-01): a pick from a Deck or Graveyard covers the field, so See board slides the window down to a slim
    bar (the card's name, how many to choose, small pictures of the choices) and Back to the cards brings it back. The pick waits; swiping the
    window down on a phone hides it the same way, never cancels it. */
-function peekable(dl, v, pr, n) {
+function peekable(dl, v, pr, n, sub, ids) {
   const bar = document.createElement('div'); bar.className = 'pn peekbar'; bar.hidden = true;
   const src = D.chain && D.chain.length ? D.chain[D.chain.length - 1] : null, name = src ? (rec(D.fmt, src.id) || {}).n : '';
-  bar.innerHTML = `<div class="grab"></div><div class="pkt"><div><b>${esc(name || pr.text)}</b><span>Choose ${n} · ${pr.opts.length} to pick from</span></div><div class="pkth">${pr.opts.slice(0, 4).map(o => o.id != null ? `<i style="background-image:url(${artUrl(o.id)})"></i>` : '').join('')}</div></div>`
-    + `<button class="gb pri wide" data-back><svg><use href="#i-up"/></svg>Back to the cards<span class="shine"></span></button>`;
+  const pics = ids || pr.opts.map(o => o.id).filter(x => x != null);
+  bar.innerHTML = `<div class="grab"></div><div class="pkt"><div><b>${esc(name || pr.text)}</b><span>${sub || `Choose ${n} · ${pr.opts.length} to pick from`}</span></div><div class="pkth">${pics.slice(0, 4).map(id => `<i style="background-image:url(${artUrl(id)})"></i>`).join('')}</div></div>`
+    + `<button class="gb pri wide" data-back><svg><use href="#i-up"/></svg>${sub ? "Back to the choice" : "Back to the cards"}<span class="shine"></span></button>`;
   bar.onclick = e => { if (e.target.closest('[data-back]') || e.target.closest('.pkt')) { S.play('click'); peek(dl, v, false); } };
+  // any window: the See board button at its top right (the card pick writes its own into its markup)
+  if (!dl.querySelector('[data-see]')) dl.insertAdjacentHTML('afterbegin', '<button class="gb sm seeb" data-see aria-label="See the board"><svg><use href="#i-eyeoff"/></svg>See board<span class="shine"></span></button>');
+  dl.addEventListener('click', e => { if (e.target.closest('[data-see]')) { e.stopPropagation(); S.play('click'); peek(dl, v, true); } }, true);
   $('#layer').appendChild(bar); dl._peek = bar;
   if (!MOBILE) return;
   let y0 = null, dy = 0;
@@ -1866,6 +1870,7 @@ function promptChoose(pr) {
   dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}">${o.u != null && idAnyU(o.u) != null ? `<i class="optart" style="background-image:url(${artUrl(idAnyU(o.u))})"></i>` : ''}<span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : i + 1}</span><span class="shine"></span></button>`).join('')}</div>`;
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
   dlgUndo(dl); $('#layer').appendChild(dl);
+  peekable(dl, v, pr, 1, pr.type === 'yesno' ? 'Yes or no' : `Choose one · ${pr.opts.length} options`, [...(pr.reveal || []), ...pr.opts.map(o => o.u != null ? idAnyU(o.u) : null).filter(x => x != null)]);
 }
 
 // declaring a card name (Mind Crush, Prohibition, Cloak and Dagger): a search box over every name in the format, the likely names first
@@ -1890,7 +1895,7 @@ function promptDeclare(pr) {
   };
   inp.oninput = draw; draw();
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
-  dlgUndo(dl); $('#layer').appendChild(dl); setTimeout(() => inp.focus(), 50);
+  dlgUndo(dl); $('#layer').appendChild(dl); setTimeout(() => inp.focus(), 50); peekable(dl, v, pr, 1, 'Name a card');
 }
 
 /* Why can't I use this card? (Zack, 2026-12-01: "yes add it"; three reports that day were cards working as written: Black Luster Soldier
@@ -1967,7 +1972,9 @@ function cardClick(u, el) {
 function showCard(u) { const id = idAnyU(u); if (id == null) { S.play('error'); return; } if (MOBILE) cardSheet(id); else S.play('click'); }   // desktop: table.onClick has already pinned it in the card panel
 function fieldClick(h) {
   const pr = D.prompt;
-  if (h && h.pile && !D.zoneMode && !(pr && pr.type === 'pick')) { pileView(h.pile.side === 1 ? 0 : 1, h.pile.kind); return; }
+  // piles open while you choose cards too (discards, costs, effect picks; a player's request, 2026-12-01): the choice waits underneath
+  // with your picks kept. Not while choosing a zone, and a pile whose top card is one of the choices still picks it
+  if (h && h.pile && !D.zoneMode && !(pr && pr.type === 'pick' && h.u != null && pr.opts.some(o => o.u === h.u))) { pileView(h.pile.side === 1 ? 0 : 1, h.pile.kind); return; }
   if (!pr) { if (h && h.u != null) showCard(h.u); return; }
   if (D.atkMode) { const ao = h && h.u != null && D.atkMode.os.find(x => x.t === h.u); if (ao) { D.atkMode = null; send([ao.key]); } else cancelAtk(); return; }
   if (D.zoneMode) { if (h && h.zone) placeInZone(h.zone); else cancelZone(); return; }
@@ -2569,8 +2576,8 @@ async function sideScreen() {
     const lostTxt = M.lastW === 0 ? 'The computer lost the last game, so it picks: it goes first.' : M.lastW === 1 ? `You lost game ${M.game - 1}, so you pick` : 'That game was a draw, so you pick';
     p.innerHTML = `<div class="sh"><h2 class="disp">Game ${M.game} · Side your deck</h2><div class="sc"><b>You ${M.score[0]}</b> – <b>${M.score[1]}</b> Computer · ${esc(M.cpu.name)}</div>
       <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} a Main Deck card, then a Side Deck card, to swap them. Your Main Deck stays at ${main.length}. ${TOUCH ? 'Tap' : 'Click'} a marked card again to undo.` : 'This deck has no Side Deck. Add one in the Deck Builder or the deck list for your next match.'}</p></div>
-      <div class="sb"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(main, 'm', main.length)}
-      ${side.length ? `<div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(side, 's', 15)}` : ''}</div>
+      <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(main, 'm', main.length)}</div>
+      ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
       <div class="sf"><span class="who">${lostTxt}</span>${youPick ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}
       <button class="gb pri" data-go><svg><use href="#i-swords"/></svg>Start game ${M.game}<span class="shine"></span></button></div>`;
   };

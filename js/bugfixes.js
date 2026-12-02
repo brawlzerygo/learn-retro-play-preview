@@ -1,10 +1,15 @@
-// Bug fixes, newest first, for the "Bug fixes" tab of the What's new window (Zack, 2026-11-30: "a one liner on the bug specifically,
+// Bug fixes, newest first (versions and the lines inside each version: the latest fix on top, Zack 2026-12-01), for the "Bug fixes" tab of the What's new window (Zack, 2026-11-30: "a one liner on the bug specifically,
 // so which cards were impacted and what the problem was, with a simple fix line"). Unlike NOTES (short general lines), each entry here
 // names the cards. v matches the version in notes.js (182 shows as 1.82). Each item: cards (names as printed), bug (what went wrong, from
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Responding to a chain'], bug: 'When the computer activated something during a chain, the question read "Use your triggered effect too?" and never said what was targeted.', fix: 'It now names the card and its target, then asks "Respond?".' },
+    { cards: ['Version pop-up'], bug: 'The "Version 1.86 is live!" window came back every time the game opened.', fix: 'Once closed, it stays closed until the next version.' },
+    { cards: ['Banished pile'], bug: 'On phones the banished pile sat past the edge of the screen, so it was barely visible and could not be tapped.', fix: 'A Banished tag with the count now sits on each Graveyard; tap it to see the cards.' },
+    { cards: ['Phone Back button'], bug: "The phone's own Back button or swipe closed the app or did nothing on a menu.", fix: 'It goes back a screen, closes an open card or menu, and opens the duel menu during a duel.' },
+    { cards: ['Picking cards'], bug: 'When an effect has you pick cards one at a time (Future Fusion), tapping a second card replaced the first.', fix: 'Each tap now picks that card right away.' },
     { cards: ['Goat cards'], bug: 'About 40 Goat cards played by modern rulings, and Life Point costs, drawing with too few cards and Union monsters used modern rules.', fix: 'They follow the goatformat.com rulings.' },
     { cards: ['Edison cards'], bug: 'About 100 Edison cards played by modern rulings, and a duel could freeze when two cards like Toll both applied to an attack.', fix: 'They follow the 2010 Edison rulings, and the freeze is fixed.' },
     { cards: ['Red-Eyes Darkness Metal Dragon', 'Brionac, Dragon of the Ice Barrier'], bug: 'In Edison, the opponent could respond to your summon with a card like Bottomless Trap Hole before you could use your monster\'s effect.', fix: 'You now get the first chance to use its effect, as the 2010 rules allow.' },
@@ -12,10 +17,6 @@ export const BUGFIXES = [
     { cards: ['Trap monsters'], bug: 'A Trap Card summoned as a monster showed no ATK/DEF on the field.', fix: 'Its ATK/DEF now shows like any monster.' },
     { cards: ['Rewind'], bug: 'After a rewind, the review added the damage from the line you abandoned.', fix: 'A rewind now drops everything after the point you went back to.' },
     { cards: ['Results screen'], bug: 'The Duel log and Rewind buttons on the results screen did nothing.', fix: 'Both open as they should.' },
-    { cards: ['Version pop-up'], bug: 'The "Version 1.86 is live!" window came back every time the game opened.', fix: 'Once closed, it stays closed until the next version.' },
-    { cards: ['Banished pile'], bug: 'On phones the banished pile sat past the edge of the screen, so it was barely visible and could not be tapped.', fix: 'A Banished tag with the count now sits on each Graveyard; tap it to see the cards.' },
-    { cards: ['Phone Back button'], bug: "The phone's own Back button or swipe closed the app or did nothing on a menu.", fix: 'It goes back a screen, closes an open card or menu, and opens the duel menu during a duel.' },
-    { cards: ['Picking cards'], bug: 'When an effect has you pick cards one at a time (Future Fusion), tapping a second card replaced the first.', fix: 'Each tap now picks that card right away.' },
   ] },
   { v: 185, date: 'Dec 1, 2026', items: [
     { cards: ['Chains'], bug: 'You couldn\'t chain a second card of your own, like a second Trap to Heavy Storm or a second Super Rejuvenation.', fix: 'You now get every chance to respond the rules give you, even right after your own play.' },
