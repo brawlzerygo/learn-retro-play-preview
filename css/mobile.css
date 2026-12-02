@@ -1015,3 +1015,22 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .vrow .blocks i{width:6px!important;height:16px!important}
 #stage.m .vrow .blocks{gap:2px!important}
 #stage.m .vrow .vn{min-width:26px;text-align:right}
+/* 1.87 phones: See board bar, keep switch, swipe hand */
+#stage.m .peekbar{left:0;right:0;width:auto;translate:none;bottom:0;padding:10px 16px calc(var(--sab) + 14px);border-radius:18px 18px 0 0;gap:10px}
+#stage.m .peekbar .pkt b{font-size:17px}
+#stage.m .peekbar .pkt span{font-size:11.5px}
+#stage.m .peekbar .pkth i{width:26px;height:38px}
+#stage.m .dlg .seeb{top:14px;right:14px;height:34px!important;padding:0 10px!important;font-size:11px!important;gap:5px}
+#stage.m .dlg .seeb svg{width:14px;height:14px}
+#stage.m .dlg:has(.seeb) > h3{padding-right:118px}
+#stage.m .amenu.respond.keepbar{flex-wrap:nowrap;align-items:stretch}
+#stage.m .keepbar .kswitch{flex:1 1 0}
+#stage.m .keepbar .kswitch button{font-size:12px;padding:8px 6px}
+#stage.m .keepbar > .gb{flex:1 1 0;min-width:0}
+#stage.m .hand.swipe{pointer-events:auto;overflow-x:auto;overflow-y:hidden;height:156px;scrollbar-width:none;touch-action:pan-x}
+#stage.m .hand.swipe::-webkit-scrollbar{display:none}
+#stage.m .hand.swipe::after{content:'';position:absolute;left:var(--hsw);bottom:0;width:4px;height:1px}
+#stage.m .hand.swipe .hc.up{bottom:12px}
+#stage.m .hswlab{position:absolute;left:14px;bottom:calc(var(--sab) + 214px);z-index:7;height:24px;padding:0 10px;display:flex;align-items:center;border-radius:12px;background:#1d1611;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font:700 10.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#f3ead9;pointer-events:none}
+#stage.m .hswbar{position:absolute;left:90px;right:90px;bottom:calc(var(--sab) + 50px);height:4px;border-radius:2px;background:rgba(255,255,255,.12);z-index:7;pointer-events:none}
+#stage.m .hswbar i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--acc)}

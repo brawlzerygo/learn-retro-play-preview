@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=489';
-import * as S from './sfx.js?v=489';
-import * as FX from './fx.js?v=489';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=489';
-import { NOTES, verLabel } from './notes.js?v=489';
-import { BUGFIXES } from './bugfixes.js?v=489';
-import { paintMenuBg } from './menubg.js?v=489';
+import { Table } from './table.js?v=490';
+import * as S from './sfx.js?v=490';
+import * as FX from './fx.js?v=490';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=490';
+import { NOTES, verLabel } from './notes.js?v=490';
+import { BUGFIXES } from './bugfixes.js?v=490';
+import { paintMenuBg } from './menubg.js?v=490';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=489' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=490' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1491,6 +1491,15 @@ function reconcile(v) {
 // every card sits on one arc around a point far below the hand, turned to match, so the tops form a smooth curve and the cards overlap
 // evenly. fanAt gives card i of n its offset from the hand's middle along the arc (x), its drop (y) and its turn (a, degrees).
 const FAN = !new URLSearchParams(location.search).has('level');
+function handSwipeUI(on, n) {
+  let lab = $('#hswLab'), bar = $('#hswBar'); const el = $('#hand');
+  if (!lab) { lab = document.createElement('div'); lab.id = 'hswLab'; lab.className = 'hswlab'; bar = document.createElement('div'); bar.id = 'hswBar'; bar.className = 'hswbar'; bar.innerHTML = '<i></i>'; el.after(lab, bar);
+    el.addEventListener('scroll', () => hswThumb(), { passive: true }); }
+  lab.hidden = bar.hidden = !on; if (!on) { el.scrollLeft = 0; return; }
+  lab.textContent = `${n} in hand · swipe`; requestAnimationFrame(hswThumb);
+}
+function hswThumb() { const el = $('#hand'), t = $('#hswBar i'); if (!t || !el.classList.contains('swipe')) return; const w = el.scrollWidth, v = el.clientWidth, f = Math.min(1, v / Math.max(1, w));
+  t.style.width = (f * 100) + '%'; t.style.left = (w > v ? el.scrollLeft / (w - v) * (1 - f) * 100 : 0) + '%'; }
 function fanAt(i, n, step, R) { const a = (i - (n - 1) / 2) * step / R; return { x: R * Math.sin(a), y: R * (1 - Math.cos(a)), a: a * 180 / Math.PI }; }
 function renderHands(newU) {
   const h = D.disp.p[0].hand, n = h.length;
@@ -1498,6 +1507,9 @@ function renderHands(newU) {
   const hw = LAND ? 74 : HW, hx = LAND ? LG.cx : SW / 2, room = LAND ? SW - LCOL - RCOL + 40 : SW - 36;
   const step = MOBILE ? Math.min(LAND ? 60 : 74, (room - hw) / Math.max(1, n - 1)) : Math.min(150, 900 / Math.max(1, n)), x0 = MOBILE ? hx - hw / 2 - (step * (n - 1)) / 2 : 550 - (step * (n - 1)) / 2 - 70;
   const el = $('#hand'); const old = new Map([...el.children].map(c => [+c.dataset.u, c]));
+  // phones: more than 7 cards turn the fan into a flat row of full-size cards you swipe sideways (a player's request, 2026-12-01)
+  const SWIPE = MOBILE && !LAND && n > 7, GAP = 8; el.classList.toggle('swipe', SWIPE); if (SWIPE) el.style.setProperty('--hsw', (12 + n * (HW + GAP)) + 'px');
+  handSwipeUI(SWIPE, n);
   // the fan's step: on phones, as wide as fits once the outer cards' tilted corners are counted, so the fan never leaves the screen
   let fanStep = MOBILE ? Math.min(LAND ? 52 : 56, (room - hw) / Math.max(1, n - 1)) : Math.min(122, 860 / Math.max(1, n));
   if (FAN && MOBILE && n > 1) { const ch = hw * 614 / 421, half = room / 2;
@@ -1506,7 +1518,8 @@ function renderHands(newU) {
     let d = old.get(c.u); if (!d) { d = document.createElement('div'); d.className = 'hc in'; d.dataset.u = c.u; d.innerHTML = '<i class="hshine"><b></b></i>'; el.appendChild(d); }
     old.delete(c.u);
     d.style.backgroundImage = `url(${artUrl(c.id)})`; d.style.left = (x0 + i * step) + 'px';
-    if (FAN) { const f = fanAt(i, n, fanStep, MOBILE ? 1000 : 1500);
+    if (SWIPE) { d.style.left = (12 + i * (HW + GAP)) + 'px'; d.style.translate = ''; d.style.transform = 'rotate(0deg)'; }
+    else if (FAN) { const f = fanAt(i, n, fanStep, MOBILE ? 1000 : 1500);
       d.style.left = ((MOBILE ? hx : 555) + f.x - (MOBILE ? hw : 180) / 2) + "px"; d.style.translate = `0 ${f.y}px`; d.style.transform = `rotate(${f.a}deg)`; }
     else { d.style.transform = 'rotate(0deg)'; d.style.translate = ''; }   // the level hand (?level), v1.62 to v1.67
     d.style.zIndex = i + 1; d.style.setProperty('--hd', (((c.u * 7) % 9) * 0.37 + 0.2).toFixed(2) + 's');   // each playable card shimmers on its own beat, so the hand never reads as one wave (Zack, 2026-11-30: "the shimmer should work on each individual card... not one big shine")
@@ -1625,10 +1638,10 @@ $('#gl').addEventListener('mouseleave', () => {});
 /* ---------- prompts: what you can do right now ---------- */
 function clearInteract() {
   if (table) table.prefer = null;
-  $$('#hand .hc').forEach(c => c.classList.remove('play', 'pick', 'up')); table && (table.unglowAll(), table.lightZones([]));
-  closeMenu(); $('#hand').classList.remove('low'); $('#dial').classList.remove('ready'); D.sel = null; D.zoneMode = null; D.atkMode = null; D.picks = null;
+  $$('#hand .hc').forEach(c => c.classList.remove('play', 'pick', 'up', 'keep', 'dim')); table && (table.unglowAll(), table.lightZones([]));
+  closeMenu(); $('#hand').classList.remove('low'); $('#dial').classList.remove('ready'); D.sel = null; D.zoneMode = null; D.atkMode = null; D.picks = null; D.keepUI = null; $$('#layer .keepbar').forEach(e => e.remove());
   D.pileOps = {}; for (const k in pileEls) pileEls[k].classList.remove('act'); $('#banMe').classList.remove('act');
-  $$('#layer .dlg, #layer .veil, #layer .respond').forEach(e => e.remove());
+  $$('#layer .dlg, #layer .veil, #layer .respond, #layer .peekbar').forEach(e => e.remove());
   if (!D || !D.keepHint) $$('#layer .hintp').forEach(e => e.remove());
 }
 function setPrompt(pr) {
@@ -1701,6 +1714,10 @@ function promptPick(pr) {
   D.picks = new Set();
   const onField = pr.opts.every(o => o.u != null && table.has(o.u));
   const handOnly = pr.opts.every(o => o.zone === 'hand' && o.owner === 0);
+  // a big discard from your hand (more than 3: the End Phase hand limit, or an effect) starts as "pick the cards to keep"; the game sends
+  // the others as the discard, so the engine still gets a normal list (a player's request, 2026-12-01)
+  const keepN = handOnly && !pr.oneAtATime && pr.min === pr.max && pr.min > 3 && pr.opts.length > pr.min && /discard/i.test(pr.text) ? pr.opts.length - pr.min : 0;
+  if (keepN) { D.keepUI = { n: keepN, keep: true, set: new Set(), pr }; for (const o of pr.opts) { const h = $(`#hand [data-u="${o.u}"]`); if (h) h.classList.add('pick'); } table.prefer = new Set(pr.opts.map(o => o.u)); keepBar(); return; }
   if (onField || handOnly) {
     for (const o of pr.opts) { if (table.has(o.u)) table.glow(o.u, 0x7fd3ff); const h = $(`#hand [data-u="${o.u}"]`); if (h) h.classList.add('pick'); }
     table.prefer = new Set(pr.opts.map(o => o.u));
@@ -1714,19 +1731,65 @@ function promptPick(pr) {
   // Red-Eyes Darkness Metal Dragon targets looked the same, so the hand copy was easy to take by mistake)
   const whereOf = o => o.zone ? `${o.owner === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
   const mixed = new Set(pr.opts.map(whereOf)).size > 1;
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') : `Choose ${n}.`}</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
+  dl.innerHTML = `<button class="gb sm seeb" data-see aria-label="See the board"><svg><use href="#i-eyeoff"/></svg>See board<span class="shine"></span></button><h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') : `Choose ${n}.`}</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime ? 'Done' : 'Confirm'}<span class="key">Enter</span><span class="shine"></span></button></div>`;
   dlgUndo(dl); $('#layer').appendChild(dl);
   const okB = dl.querySelector('[data-ok]');
+  peekable(dl, v, pr, n);
   dl.onclick = e => {
+    if (e.target.closest('[data-see]')) { S.play('click'); peek(dl, v, true); return; }
     const k = e.target.closest('[data-k]'); if (k && pr.oneAtATime) { S.play('click'); send([k.dataset.k]); return; } if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
     if (e.target.closest('[data-ok]') && !okB.disabled) send([...D.picks]);
   };
   dl.onmouseover = e => { const k = e.target.closest('[data-k]'); const o = k && pr.opts.find(x => x.key === k.dataset.k); if (o && o.id != null) inspect(o.id); };
 }
+/* See board (a player's request, 2026-12-01): a pick from a Deck or Graveyard covers the field, so See board slides the window down to a slim
+   bar (the card's name, how many to choose, small pictures of the choices) and Back to the cards brings it back. The pick waits; swiping the
+   window down on a phone hides it the same way, never cancels it. */
+function peekable(dl, v, pr, n) {
+  const bar = document.createElement('div'); bar.className = 'pn peekbar'; bar.hidden = true;
+  const src = D.chain && D.chain.length ? D.chain[D.chain.length - 1] : null, name = src ? (rec(D.fmt, src.id) || {}).n : '';
+  bar.innerHTML = `<div class="grab"></div><div class="pkt"><div><b>${esc(name || pr.text)}</b><span>Choose ${n} · ${pr.opts.length} to pick from</span></div><div class="pkth">${pr.opts.slice(0, 4).map(o => o.id != null ? `<i style="background-image:url(${artUrl(o.id)})"></i>` : '').join('')}</div></div>`
+    + `<button class="gb pri wide" data-back><svg><use href="#i-up"/></svg>Back to the cards<span class="shine"></span></button>`;
+  bar.onclick = e => { if (e.target.closest('[data-back]') || e.target.closest('.pkt')) { S.play('click'); peek(dl, v, false); } };
+  $('#layer').appendChild(bar); dl._peek = bar;
+  if (!MOBILE) return;
+  let y0 = null, dy = 0;
+  dl.addEventListener('touchstart', e => { y0 = dl.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  dl.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) dl.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  dl.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; dl.style.transform = ''; if (dy > 90) peek(dl, v, true); });
+}
+function peek(dl, v, hide) { dl.hidden = hide; v.hidden = hide; if (dl._peek) dl._peek.hidden = !hide; }
 function togglePick(k, pr) { if (D.picks.has(k)) D.picks.delete(k); else { if (D.picks.size >= pr.max) { if (pr.max === 1) D.picks.clear(); else return; } D.picks.add(k); } S.play('click'); }
 // a pick that may end with nothing chosen (one card at a time, "or none to finish": Brionac's discards, Synchro materials) starts with
 // Done ready; it was greyed out until a card was picked and un-picked (2026-12-01, a player's Instagram report on Brionac)
+function keepBar() {
+  const K = D.keepUI, pr = K.pr; $$('#layer .keepbar').forEach(e => e.remove()); $$('#layer .respond').forEach(e => e.remove());
+  const end = D.phase === 'end' ? 'End of turn: ' : '';
+  $('#prompt').innerHTML = K.keep ? `${end}tap the ${K.n} cards to keep <span class="mute">(${K.set.size} of ${K.n} picked; the rest go to the Graveyard)</span>`
+    : `${end}tap the ${pr.min} cards to discard <span class="mute">(${D.picks.size} of ${pr.min} picked)</span>`;
+  const box = document.createElement('div'); box.className = 'pn amenu respond keepbar';
+  if (!MOBILE) Object.assign(box.style, { right: '36px', bottom: '120px', position: 'absolute' });
+  const left = K.keep ? K.n - K.set.size : pr.min - D.picks.size, ready = left === 0;
+  const lbl = K.keep ? (ready ? `Keep these ${K.n}` : `Keep ${left} more`) : (ready ? `Discard these ${pr.min}` : `Discard ${left} more`);
+  box.innerHTML = `<div class="kswitch"><button data-km="d" class="${K.keep ? '' : 'on'}">Discard</button><button data-km="k" class="${K.keep ? 'on' : ''}">Keep</button></div>`
+    + `<button class="gb pri wide" data-ok${ready ? '' : ' disabled'}><svg><use href="#i-check"/></svg><span class="cl">${lbl}</span><span class="shine"></span></button>`;
+  box.onclick = e => {
+    const m = e.target.closest('[data-km]'); if (m) { const k = m.dataset.km === 'k'; if (k !== K.keep) { S.play('click'); K.keep = k; K.set.clear(); D.picks = new Set(); keepMarks(); keepBar(); } return; }
+    const b = e.target.closest('[data-ok]'); if (!b || b.disabled) return;
+    send(K.keep ? pr.opts.filter(o => !K.set.has(o.key)).map(o => o.key) : [...D.picks]);
+  };
+  $('#layer').appendChild(box);
+}
+function keepMarks() {
+  const K = D.keepUI, chosen = K.keep ? K.set : D.picks;
+  for (const o of K.pr.opts) { const h = $(`#hand [data-u="${o.u}"]`); if (!h) continue; const on = chosen.has(o.key);
+    h.classList.toggle('keep', K.keep && on); h.classList.toggle('play', !K.keep && on); h.classList.toggle('pick', !on); h.classList.toggle('dim', K.keep && !on && K.set.size > 0); }
+}
+function keepTap(o) {
+  const K = D.keepUI; if (K.set.has(o.key)) K.set.delete(o.key); else { if (K.set.size >= K.n) { S.play('error'); return; } K.set.add(o.key); }
+  S.play('click'); keepMarks(); keepBar();
+}
 function confirmBar(pr) {
   const box = document.createElement('div'); box.className = 'pn amenu respond'; Object.assign(box.style, { right: '36px', bottom: '120px', position: 'absolute' });
   box.innerHTML = `<div class="ph">Chosen: <b id="pickN">0</b></div><button class="gb pri wide" data-ok${pr.min > 0 ? ' disabled' : ''}><svg><use href="#i-check"/></svg><span class="cl">${pr.min === 0 ? 'Done' : MOBILE ? (pr.max === 1 ? 'Tap a target' : `Choose ${pr.min || 1}`) : 'Confirm'}</span><span class="key">Enter</span><span class="shine"></span></button>`;
@@ -1735,6 +1798,7 @@ function confirmBar(pr) {
 }
 function pickU(u) {
   const pr = D.prompt; const o = pr.opts.find(x => x.u === u); if (!o) return false;
+  if (D.keepUI && D.keepUI.keep) { keepTap(o); return true; }
   // one card per step (Future Fusion's Machines, some costs and Synchro materials): each tap is that step's answer, so a second tap can't
   // replace the first and lose a pick (a player's report, 2026-12-01)
   if (pr.oneAtATime) { S.play('click'); send([o.key]); return true; }
@@ -1748,6 +1812,7 @@ function pickU(u) {
   if (MOBILE && pr.max > 1 && ok) { const need = (pr.min || 1) - D.picks.size; ok.querySelector('.cl').textContent = need > 0 ? `Choose ${need} more` : `Confirm (${D.picks.size})`; }
   if (pr.min === 0 && ok && !D.picks.size) ok.querySelector('.cl').textContent = 'Done';   // nothing picked: finish
   else if (pr.min === 0 && ok && !MOBILE) ok.querySelector('.cl').textContent = 'Confirm';
+  if (D.keepUI) { keepMarks(); keepBar(); }
   return true;
 }
 // Undo inside a choice sheet or dialog: a misclicked play that opens one covers the Undo button in the row (2026-11-30 report R-1032)

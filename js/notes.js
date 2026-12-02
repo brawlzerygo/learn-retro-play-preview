@@ -2,6 +2,15 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 187, date: 'Dec 1, 2026', pop: [
+    'You asked for it: See board on any Deck or Graveyard pick, so you can check the field before you choose.',
+    'You asked for it: on phones, a big hand turns into a row you can swipe through.',
+    'You asked for it: when you discard a lot, tap the cards to keep instead of the ones to throw away.',
+  ], items: [
+    'See board button when picking cards from a Deck or Graveyard.',
+    'Phones: hands of 8 or more cards become a swipeable row.',
+    'Big discards let you pick the cards to keep.',
+  ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
     'Goat and Edison now follow their original rulings more closely, with many cards updated.',
     'You asked for it: tap a card and its actions now open right on the card.',

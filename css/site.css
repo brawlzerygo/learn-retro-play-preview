@@ -988,3 +988,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage #resTiles .tile{height:auto!important;min-height:130px;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
 #stage #resTiles .tile .l{line-height:1.3;overflow-wrap:anywhere}
 #stage.m #resTiles .tile{min-height:0}
+/* 1.87 (players' requests, 2026-12-01): See board on Deck/Graveyard picks, pick the cards to keep on big discards, the swipe hand on phones */
+.dlg[hidden],.veil[hidden],.peekbar[hidden],.hswlab[hidden],.hswbar[hidden]{display:none!important}
+.dlg .seeb{position:absolute;top:18px;right:18px;z-index:2}
+.dlg:has(.seeb) > h3{padding-right:150px}
+.peekbar{position:absolute;left:50%;bottom:40px;translate:-50% 0;width:760px;z-index:45;padding:16px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.peekbar .grab{width:44px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto}
+.peekbar .pkt{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
+.peekbar .pkt b{display:block;font:700 22px 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.peekbar .pkt span{display:block;font:400 14px 'Space Mono',monospace;color:#b9ab98;margin-top:4px}
+.peekbar .pkth{display:flex;gap:6px;flex:none}
+.peekbar .pkth i{width:40px;height:58px;border-radius:3px;background:#000 center/cover}
+.keepbar .kswitch{display:flex;gap:4px;padding:4px;background:#0d0a08;border-radius:8px;border:1px solid rgba(255,255,255,.1)}
+.keepbar .kswitch button{flex:1;border:0;border-radius:6px;background:none;color:#b9ab98;font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;cursor:pointer}
+.keepbar .kswitch button.on{background:#6fcf8e;color:#0c1a10}
+.keepbar .gb[disabled]{opacity:.55}
+#stage #hand .hc.keep{outline:4px solid #6fcf8e;outline-offset:0;box-shadow:0 0 16px rgba(111,207,142,.75)!important}
+#hand .hc.dim{filter:brightness(.42) saturate(.6)}
