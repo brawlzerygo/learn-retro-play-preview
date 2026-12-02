@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=579';
-import * as S from './sfx.js?v=579';
-import * as FX from './fx.js?v=579';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=579';
-import { NOTES, verLabel } from './notes.js?v=579';
-import { BUGFIXES } from './bugfixes.js?v=579';
-import { paintMenuBg } from './menubg.js?v=579';
+import { Table } from './table.js?v=580';
+import * as S from './sfx.js?v=580';
+import * as FX from './fx.js?v=580';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=580';
+import { NOTES, verLabel } from './notes.js?v=580';
+import { BUGFIXES } from './bugfixes.js?v=580';
+import { paintMenuBg } from './menubg.js?v=580';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=579' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=580' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1006,7 +1006,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   // the tip fits whole (Zack, 2026-12-02: "fix main deck tip"); the full problem is in its title and in the card pane
   const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
-  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div>${B.sealed ? '' : `<div class="sl cr dfmt" id="bFmtD">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>`}<div class="sp"></div>
+  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div><div class="sp"></div>
     ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">Save and duel</button>`
       : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk" id="bCopy" title="Start from a prebuilt deck or one of yours"><svg><use href="#i-list"/></svg>Start from a deck</button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
     <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
@@ -1038,6 +1038,11 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
       <div class="rtp"><kbd>Point</kbd><span>Read it here and set its copies</span><kbd>Click</kbd><span>Add to Main (Fusion/Extra cards: to that deck)</span><kbd>Right-click</kbd><span>Add to Side Deck</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>1 2 3</kbd><span>Add that many copies</span></div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
   if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
+  /* Zack, 2026-12-02: the card list's title names the format ("Goat cards", "Edison cards"), and the Goat/Edison switch sits at the right
+     of that title, above the search */
+  { const h = $('#s-build .bpt1'); if (h) { h.querySelector('.bpn').textContent = B.sealed ? 'Your pulls' : (f === 'goat' ? 'Goat' : 'Edison') + ' cards';
+    let sw = $('#bFmtD'); if (B.sealed) { if (sw) sw.remove(); } else { if (!sw) { sw = document.createElement('div'); sw.id = 'bFmtD'; sw.className = 'bweb sl cr dfmt pfmt'; $('#s-build').appendChild(sw); }
+      sw.innerHTML = ['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join(''); } } }
   if ($('#bFmtD')) $('#bFmtD').onclick = e => { const b = e.target.closest('[data-f]'); const t = b && $(`#bFmt [data-f="${b.dataset.f}"]`); if (t) t.click(); };
   // the name field is as wide as the name, so the switch sits right beside it
   { const nm = $('#bName'); if (nm) { const fit = () => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(nm).font; nm.style.width = Math.min(300, Math.ceil(c.measureText(nm.value || nm.placeholder || '').width + 8)) + 'px'; }; fit(); nm.addEventListener('input', fit); } }

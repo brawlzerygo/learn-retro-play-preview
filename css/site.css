@@ -1621,3 +1621,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(2) .art{background-image:var(--t2)}
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(3) .art{background-image:var(--t3)}
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(4) .art{background-image:var(--t4)}
+/* Goat/Edison switch at the right of the card list's title (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:364px;top:160px;width:132px;height:38px;z-index:4;margin:0}
+#stage:not(.m) #s-build.listview #bFmtD.pfmt{display:none}
