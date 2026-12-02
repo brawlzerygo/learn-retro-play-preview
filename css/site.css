@@ -1531,3 +1531,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .addmenu button[disabled]{opacity:.38;pointer-events:none}
 #stage:not(.m) #s-build #bDeck .dsecw{white-space:nowrap}
 #stage:not(.m) #s-build #bDeck .dsecw .bready{margin-left:auto}
+
+/* the Deck Builder's hover counters (Zack, 2026-12-02: mock-up B as a hover; play/mockups/add-popup/B-hover-*.jpg) */
+#stage:not(.m) #s-build .hpop{position:absolute;z-index:40;width:300px;box-sizing:border-box;background:#221b16;border:1px solid #4a3c31;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);padding:8px 8px 6px;font-family:'Space Grotesk',sans-serif;color:#f3ead9}
+#stage:not(.m) #s-build .hpop::before{content:"";position:absolute;left:-8px;top:calc(var(--ny) - 8px);border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:8px solid #4a3c31}
+#stage:not(.m) #s-build .hpop.lft::before{left:auto;right:-8px;border-right:0;border-left:8px solid #4a3c31}
+#stage:not(.m) #s-build .hpop .hpl{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d;padding:6px 6px 8px}
+#stage:not(.m) #s-build .hpop .hpr{display:flex;align-items:center;gap:10px;padding:5px 6px}
+#stage:not(.m) #s-build .hpop .hpr b{font:700 16px 'Space Grotesk';width:58px}
+#stage:not(.m) #s-build .hpop .hpc{display:flex;align-items:center;background:#100c0a;border:1px solid #4a3c31;border-radius:8px;height:40px}
+#stage:not(.m) #s-build .hpop .hpc button{width:40px;height:38px;border:0;background:transparent;color:#f3ead9;font:700 20px 'Space Grotesk';cursor:pointer;border-radius:7px}
+#stage:not(.m) #s-build .hpop .hpc button:hover{background:#2e241d;color:#ff8a52}
+#stage:not(.m) #s-build .hpop .hpc button[disabled]{color:#4a3c31;pointer-events:none}
+#stage:not(.m) #s-build .hpop .hpc em{width:34px;text-align:center;font:700 18px 'Space Grotesk';font-style:normal}
+#stage:not(.m) #s-build .hpop .hpr small{margin-left:auto;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage:not(.m) #s-build .hpop .hpf{font:400 11px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;padding:8px 6px 4px;border-top:1px solid #4a3c31;margin-top:6px}
+/* the card pane only shows the card now; its count and keys live in the pop-up */
+#stage:not(.m) #s-build #czoom .btns,#stage:not(.m) #s-build #czoom .cnt{display:none!important}
