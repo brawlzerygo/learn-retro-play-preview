@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=485';
-import * as S from './sfx.js?v=485';
-import * as FX from './fx.js?v=485';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=485';
-import { NOTES, verLabel } from './notes.js?v=485';
-import { BUGFIXES } from './bugfixes.js?v=485';
-import { paintMenuBg } from './menubg.js?v=485';
+import { Table } from './table.js?v=486';
+import * as S from './sfx.js?v=486';
+import * as FX from './fx.js?v=486';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=486';
+import { NOTES, verLabel } from './notes.js?v=486';
+import { BUGFIXES } from './bugfixes.js?v=486';
+import { paintMenuBg } from './menubg.js?v=486';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=485' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=486' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -3230,12 +3230,14 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 (() => {
   const K = 'lrplay:seenv', N = NOTES[0]; if (!N) return;
   try { if (new URLSearchParams(location.search).has('annreset')) localStorage.removeItem(K);
-    if (+localStorage.getItem(K) >= N.v) return;
+    // popRev re-shows a version's pop-up once to everyone after its lines change (Zack, 2026-12-01: "pop it up for everyone again")
+    const ID = N.v + (N.popRev ? 'r' + N.popRev : ''), was = localStorage.getItem(K) || '';
+    if (was === ID || parseFloat(was) > N.v) return;
     const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
-    if (!played && !new URLSearchParams(location.search).has('annreset')) { localStorage.setItem(K, N.v); return; } } catch (e) { return; }
+    if (!played && !new URLSearchParams(location.search).has('annreset')) { localStorage.setItem(K, ID); return; } } catch (e) { return; }
   readyP.then(() => setTimeout(() => {
     if (cur !== 'title' || document.querySelector('.cfdlg')) return;
-    try { localStorage.setItem(K, N.v); } catch (e) {}
+    try { localStorage.setItem(K, ID); } catch (e) {}
     const lines = (N.pop || N.items.slice(0, 3));
     infoPanel(`Version ${verLabel(N.v).slice(1)} is live!`, `<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">Thanks for every report and request. They shape each update.</p>`,
       '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');

@@ -2,7 +2,8 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
-  { v: 186, date: 'Dec 1, 2026', pop: [
+  { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
+    'Goat and Edison now follow their original rulings more closely, with many cards updated.',
     'You asked for it: tap a card and its actions now open right on the card.',
     'Rewind any finished duel to one of your plays and try a different line.',
     'Read the duel log on the final board, or restart a duel with the same decks.',
