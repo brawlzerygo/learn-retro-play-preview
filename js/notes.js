@@ -21,6 +21,7 @@ export const NOTES = [
     'Pick a deck, then lock it in: nothing moves on until you choose, with a new versus bar for both decks. On the web, your deck and the computer\'s sit side by side.',
     'A full screen button on the web, under the home menu and in duels (or press F).',
     'A new home screen and a cleaner Deck Builder on computers.',
+    'Deck Builder: card filters, deck tools (sort, test hand, stats, import and export), and a cleaner look.',
   ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
     'Goat and Edison now follow their original rulings more closely, with many cards updated.',

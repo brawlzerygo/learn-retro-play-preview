@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+    { cards: ['Best of three'], bug: 'Pressing Enter after game 1 of a best of three opened the results, so the match ended after one game.', fix: 'Enter now goes on to siding for the next game, like the button.' },
     { cards: ['Extra Deck'], bug: 'On phones, tapping a card in your Extra Deck during a duel did nothing, so you could not read it.', fix: 'Tapping it now opens its text, like in the Graveyard.' },
     { cards: ['Jinzo - Returner', 'Future Fusion'], bug: 'When two Jinzo - Returners were sent to the GY at the same time (like with Future Fusion), neither offered to Special Summon a Jinzo.', fix: 'Each one now offers to Special Summon a Jinzo.' },
     { cards: ['Des Koala', 'Book of Moon'], bug: 'After your own effect, the question asked "Use your triggered effect too?" when only a Spell or Trap could be chained, so it looked like the effect was stuck.', fix: 'It now says "X was activated. Respond?" when only Spells or Traps are offered.' },
