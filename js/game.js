@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=577';
-import * as S from './sfx.js?v=577';
-import * as FX from './fx.js?v=577';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=577';
-import { NOTES, verLabel } from './notes.js?v=577';
-import { BUGFIXES } from './bugfixes.js?v=577';
-import { paintMenuBg } from './menubg.js?v=577';
+import { Table } from './table.js?v=578';
+import * as S from './sfx.js?v=578';
+import * as FX from './fx.js?v=578';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=578';
+import { NOTES, verLabel } from './notes.js?v=578';
+import { BUGFIXES } from './bugfixes.js?v=578';
+import { paintMenuBg } from './menubg.js?v=578';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=577' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=578' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1230,9 +1230,10 @@ function paintPop() {
   let m = $('#hpop'); if (!m) { m = document.createElement('div'); m.id = 'hpop'; m.className = 'hpop'; $('#s-build').appendChild(m);
     m.addEventListener('mouseenter', () => clearTimeout(hpHide)); m.addEventListener('mouseleave', () => hidePopSoon());
     m.addEventListener('click', e => { const bt = e.target.closest('[data-hp]'); if (!bt || bt.disabled) return; const part = bt.dataset.part;
+      if (bt.dataset.hp === 'x') { hpSkip = true; return closePop(); }   // the card under the mouse once it closes doesn't reopen it
       if (bt.dataset.hp === '+') addCard(hpAnchor.id, part === 'side' ? 'side' : undefined); else removeCard(hpAnchor.id, part === 'side' ? 'side' : 'main'); paintPop(); });
     m.addEventListener('contextmenu', e => e.preventDefault()); }
-  m.innerHTML = `<div class="hpl${full && lim ? ' full' : ''}">${limTxt}</div>${row('main', ex ? xl : 'Main', nIn, into.length, ex ? 15 : 60)}${B.sealed ? '' : row('side', 'Side', nSd, side.length, 15)}`;
+  m.innerHTML = `<button class="hpx" data-hp="x" aria-label="Close" title="${hpAnchor.pool ? 'Close' : 'Close (or click the card)'}"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="hpl${full && lim ? ' full' : ''}">${limTxt}</div>${row('main', ex ? xl : 'Main', nIn, into.length, ex ? 15 : 60)}${B.sealed ? '' : row('side', 'Side', nSd, side.length, 15)}`;
   const w = m.offsetWidth || 190, h = m.offsetHeight || 120, right = hpAnchor.x2 + 10 + w < 1900;
   m.classList.toggle('lft', !right); m.style.left = (right ? hpAnchor.x2 + 6 : hpAnchor.x1 - 6 - w) + 'px'; m.style.top = Math.max(120, Math.min(1080 - h - 20, hpAnchor.y - h / 2)) + 'px';
   m.style.setProperty('--ny', (hpAnchor.y - parseFloat(m.style.top)) + 'px');
@@ -1242,8 +1243,8 @@ function hidePopSoon() { clearTimeout(hpHide); hpHide = setTimeout(closePop, 90)
 function closePop() { const m = $('#hpop'); if (m) m.remove(); hpAnchor = null; popEl = null; }
 /* Zack, 2026-12-02 ("lets go with hover in deck build"): resting on a card opens the small counters beside it; they close at once when the
    mouse leaves the card and the pop-up. Clicks in the list are quick adds (left: Main or Fusion/Extra, right: Side). */
-let popEl = null;
-function clickPop(t) { if (MOBILE || TOUCH) return; closePop(); popEl = t; hoverPop(t, true); }
+let popEl = null, hpSkip = false;
+function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor && hpAnchor.id === t.dataset.id && !hpAnchor.pool) { closePop(); return; } closePop(); popEl = t; hoverPop(t, true); }   // a click on a deck card closes its open pop-up
 (function builderHover() {
   let tm = null, onKey = null;
   document.addEventListener('mouseover', e => { if (MOBILE || TOUCH || cur !== 'build' || (B.view && B.view !== 'build')) return;
@@ -1251,6 +1252,7 @@ function clickPop(t) { if (MOBILE || TOUCH) return; closePop(); popEl = t; hover
     const t = e.target.closest && e.target.closest('#bPool [data-id], #bDeck [data-id]');
     if (!t) { clearTimeout(tm); onKey = null; if ($('#hpop')) hidePopSoon(); return; }
     const key = t.dataset.id + (t.closest('#bPool') ? 'p' : t.dataset.s || 'm'); if (key === onKey) { clearTimeout(hpHide); return; } onKey = key; clearTimeout(tm);
+    if (hpSkip) { hpSkip = false; return; }
     if ($('#hpop')) hidePopSoon();
     tm = setTimeout(() => { if (t.isConnected && onKey === key) hoverPop(t); }, 220); });
   document.addEventListener('mousedown', e => { if (!$('#hpop')) return; if (e.target.closest && e.target.closest('#hpop, #bPool [data-id], #bDeck [data-id]')) return; closePop(); }, true);

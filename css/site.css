@@ -1611,3 +1611,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build #bPool{padding:5px 5px 8px;box-sizing:border-box}
 #stage:not(.m) #s-build #bPool .pc:hover .card,#stage:not(.m) #s-build #bPool .pc:hover img{transform:none}
 #stage:not(.m) #s-build .hpop .hpr b:has(.hpk){width:88px}#stage:not(.m) #s-build .hpop .hpk{white-space:nowrap}
+/* close key on the pop-up (Zack, 2026-12-02: "a visual cue that the hover can be closed") */
+#stage:not(.m) #s-build .hpop .hpl{padding-right:30px}
+#stage:not(.m) #s-build .hpop .hpx{position:absolute;right:6px;top:6px;width:24px;height:24px;border:1px solid #4a3c31;border-radius:6px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#stage:not(.m) #s-build .hpop .hpx:hover{color:#f3ead9;border-color:#8a7560}
+#stage:not(.m) #s-build .hpop .hpx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
