@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=533';
-import * as S from './sfx.js?v=533';
-import * as FX from './fx.js?v=533';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=533';
-import { NOTES, verLabel } from './notes.js?v=533';
-import { BUGFIXES } from './bugfixes.js?v=533';
-import { paintMenuBg } from './menubg.js?v=533';
+import { Table } from './table.js?v=534';
+import * as S from './sfx.js?v=534';
+import * as FX from './fx.js?v=534';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=534';
+import { NOTES, verLabel } from './notes.js?v=534';
+import { BUGFIXES } from './bugfixes.js?v=534';
+import { paintMenuBg } from './menubg.js?v=534';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -260,13 +260,13 @@ function tokenTile(id) {
   const url = cv.toDataURL('image/png'); TOKTILE.set(id, url); return url;
 }
 const MYS_PATHS = '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>';   // lucide-static circle-help, ISC
-const MYS_IMG = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#2a1d10"/><g transform="translate(9 9) scale(1.25)" fill="none" stroke="#fbbf5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MYS_PATHS}</g></svg>`).replace(/\(/g, '%28').replace(/\)/g, '%29');
+const MYS_IMG = 'assets/art/38723936.webp';   // the Mystery deck's picture: Question's artwork (Zack, 2026-12-01)
 const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${MYS_PATHS}</svg>`;
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=533' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=534' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
