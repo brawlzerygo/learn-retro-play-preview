@@ -1554,3 +1554,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .hpop .hpk svg{width:13px;height:13px;fill:none;stroke:#a89c8d;stroke-width:1.6}
 #stage:not(.m) #s-build .hpop .hpk svg .hpf2{fill:#ff5b1f;stroke:none}
 #stage:not(.m) #s-build .hpop{width:330px}
+/* pop-up cues (Zack, 2026-12-02): the next press is lit orange, − lights once there is a copy, full shows in orange */
+#stage:not(.m) #s-build .hpop .hpc button.go{background:#ff5b1f;color:#140a04}
+#stage:not(.m) #s-build .hpop .hpc button.go:hover{background:#ff6f38;color:#140a04}
+#stage:not(.m) #s-build .hpop .hpc button.lit{background:#2e241d;box-shadow:inset 0 0 0 1px #6d5a4a}
+#stage:not(.m) #s-build .hpop .hpl.full{color:#ff8a52}
