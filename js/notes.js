@@ -2,7 +2,7 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
-  { v: 187, date: 'Dec 1, 2026', pop: [
+  { v: 187, date: 'Dec 2, 2026', pop: [
     'You asked for it: best of three. Win 2 duels to take the match, and side your deck between games.',
     'Side Decks: build and edit them in the Deck Builder and the deck list. The computer sides too.',
     'Mystery opponent: the computer plays a random deck, and you find out which one when the duel ends.',
@@ -20,6 +20,7 @@ export const NOTES = [
     'Advanced and Tournament play more consistently.',
     'Pick a deck, then lock it in: nothing moves on until you choose, with a new versus bar for both decks. On the web, your deck and the computer\'s sit side by side.',
     'A full screen button on the web, under the home menu and in duels (or press F).',
+    'A cleaner Deck Builder on computers.',
   ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
     'Goat and Edison now follow their original rulings more closely, with many cards updated.',

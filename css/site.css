@@ -1485,3 +1485,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the footer: one plain line on top, like the rest of the web screens now */
 #stage:not(.m) #s-title .cfoot{border-top:1px solid #4a3c31!important;border-image:none!important;background:#17120f!important}
 #stage .cf-k.off{border-style:solid!important}
+/* the deck name is never covered (a Sealed overlap, 2026-12-02): the name block keeps its width, keys sit to its right */
+#stage:not(.m) #s-build .bdn{flex:none;max-width:340px}
+#stage:not(.m) #s-build #bDhead input{width:100%;min-width:220px;text-overflow:ellipsis}
+#stage:not(.m) #s-build .wk[hidden]{display:none}
