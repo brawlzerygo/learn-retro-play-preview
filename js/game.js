@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=600';
-import * as S from './sfx.js?v=600';
-import * as FX from './fx.js?v=600';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=600';
-import { NOTES, verLabel } from './notes.js?v=600';
-import { BUGFIXES } from './bugfixes.js?v=600';
-import { paintMenuBg } from './menubg.js?v=600';
+import { Table } from './table.js?v=601';
+import * as S from './sfx.js?v=601';
+import * as FX from './fx.js?v=601';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=601';
+import { NOTES, verLabel } from './notes.js?v=601';
+import { BUGFIXES } from './bugfixes.js?v=601';
+import { paintMenuBg } from './menubg.js?v=601';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=600' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=601' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -277,7 +277,7 @@ function aiTime(m) {
   if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
   const a = t.ms.slice().sort((x, y) => y - x), q = f => a.length ? (a[Math.floor(a.length * f)] / 1000).toFixed(2) + ' s' : '-';
   let el = $('#aitp'); if (!el) { el = document.createElement('div'); el.id = 'aitp'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;background:#000c;color:#7fd;font:12px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre'; document.body.appendChild(el); }
-  el.textContent = `CPU moves ${a.length}  1 in 10: ${q(0.1)}  1 in 100: ${q(0.01)}  slowest: ${q(0)}  plate shown: ${t.plate}`;
+  el.textContent = `CPU moves ${a.length}  1 in 10: ${q(0.1)}\n1 in 100: ${q(0.01)}  slowest: ${q(0)}  plate: ${t.plate}`;
 }
 if (AITIME) addEventListener('load', () => aiTime());
 W.onmessage = e => { if (e.data && e.data.type === 'aitime') { aiTime(e.data); return; } if (e.data && e.data.type === 'side') { const f = sideWait; sideWait = null; if (f) f(e.data); return; } if (e.data && e.data.type === 'rewindList') { const f = rewindWait; rewindWait = null; if (f) f(e.data.points || []); return; } onW(e); };
@@ -300,7 +300,10 @@ addEventListener('pagehide', e => { if (!e.persisted) duelLive(false); });   // 
 /* ---------- screens ---------- */
 let cur = 'title';
 if (new URLSearchParams(location.search).has('mute')) S.setMuted(true);   // testing: ?mute keeps the game silent whatever Settings say (tests run muted)
-const AUTO = new URLSearchParams(location.search).has('autoplay');   // testing only: your seat plays itself with the hint engine
+const AUTO = new URLSearchParams(location.search).has('autoplay');
+// testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
+{ const st = /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
+  if (AUTO) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; } };
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 const BACK = { sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode' };

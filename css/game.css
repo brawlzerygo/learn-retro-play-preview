@@ -1653,3 +1653,9 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .thinkp i:nth-child(2){animation-delay:.2s}.thinkp i:nth-child(3){animation-delay:.4s}
 @keyframes thinkDot{40%{opacity:1;transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.thinkp i{animation:none;opacity:.8}}
+/* computers: the duel keys stack in a narrow column in the bottom-right corner (Zack, 2026-12-02: in one row they sat over the middle
+   of the hand, so a click on a hand card could hit Speed): Log, Speed and Mute in a row on top, then Undo, Full screen and Hint */
+#stage:not(.m):not(.phone) #s-duel .tools{display:grid;grid-template-columns:repeat(3,1fr);width:250px;gap:10px}
+#stage:not(.m):not(.phone) #s-duel .tools .gb.ico{width:auto}
+#stage:not(.m):not(.phone) #s-duel .tools > :not(.ico){grid-column:1/-1;justify-content:center}
+#stage:not(.m):not(.phone) .logp{height:600px}   /* ends above the key column */
