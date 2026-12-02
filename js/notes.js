@@ -4,9 +4,9 @@
 export const NOTES = [
   { v: 187, date: 'Dec 2, 2026', pop: [
     'You asked for it: best of three. Win 2 duels to take the match, and side your deck between games.',
-    'Side Decks: build and edit them in the Deck Builder and the deck list.',
+    'Side Decks: build and edit them in the Deck Builder and the deck list. The computer sides too.',
     'The Deck Builder now lays out your deck in rows of 10, with Extra and Side Deck tabs.',
-    'The computer now learns from each format\'s own players separately.',
+    'Advanced and Tournament think more steadily and play stronger.',
   ], items: [
     'Best of three matches: pick Single duel or Best of three after Standard.',
     'Side Decks you can edit in the Deck Builder and the deck list, and siding between games.',
@@ -14,6 +14,7 @@ export const NOTES = [
     'Deck Builder in rows of 10, with Extra and Side Deck tabs.',
     'The computer now learns from each format\'s own players separately.',
     'Best-of-three wins and losses on the Stats screen.',
+    'Advanced and Tournament think more steadily and play stronger.',
   ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
     'Goat and Edison now follow their original rulings more closely, with many cards updated.',
