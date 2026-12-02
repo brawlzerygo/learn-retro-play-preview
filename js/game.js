@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=546';
-import * as S from './sfx.js?v=546';
-import * as FX from './fx.js?v=546';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=546';
-import { NOTES, verLabel } from './notes.js?v=546';
-import { BUGFIXES } from './bugfixes.js?v=546';
-import { paintMenuBg } from './menubg.js?v=546';
+import { Table } from './table.js?v=547';
+import * as S from './sfx.js?v=547';
+import * as FX from './fx.js?v=547';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=547';
+import { NOTES, verLabel } from './notes.js?v=547';
+import { BUGFIXES } from './bugfixes.js?v=547';
+import { paintMenuBg } from './menubg.js?v=547';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=546' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=547' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -823,7 +823,12 @@ function openBuilder() {
 }
 function renderBuilder() {
   const f = B.fmt; 
-  $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search cards" value="${esc(B.q)}"></div>
+  /* web (Zack, 2026-12-02): Goat / Edison and the card kinds are one continuous slider each, the kinds stretched to the grid's width */
+  const KINDS = [['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', f === 'goat' ? 'Fusion' : 'Extra']];
+  if (!MOBILE) $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search cards" value="${esc(B.q)}"></div>
+    <div class="sl cr fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
+    <div class="sl" id="bType">${KINDS.map(([k, l]) => `<button class="${B.type === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>`;
+  else $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search cards" value="${esc(B.q)}"></div>
     <div class="seg" id="bType">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', f === 'goat' ? 'Fusion' : 'Extra']].map(([k, l]) => `<button class="gb sm ${B.type === k ? 'pri' : ''}" data-t="${k}">${l}<span class="shine"></span></button>`).join('')}</div>
     <div class="seg fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div>`;
   $('#bFmt').onclick = async e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === f) return; if (B.dirty && !(await ask('Leave this deck without saving?', 'Leave'))) return; B.fmt = b.dataset.f; B.deck = null; S.play('click'); openBuilder(); };
@@ -858,7 +863,7 @@ document.addEventListener('scroll', () => { scrolledAt = performance.now(); }, {
 const tapAfterScroll = () => TOUCH && (touchStopped || performance.now() - scrolledAt < 250);
 // the card pool comes in pages (Zack, 2026-11-29: "makes more sense... to do pages, rather than loading so many cards on one
 // screen... most players will search for a card they want or filter"); a new search, filter, format or sealed pool starts on page 1
-const POOL_PAGE = () => MOBILE ? 40 : 42;   // full rows: 4 across on phones, 7 on the web
+const POOL_PAGE = () => 40;   // full rows: 4 across on phones, 5 on the web (Zack, 2026-12-02: "only 5 cards per row in the card selector")
 function renderPool() {
   const all = poolCards(), per = POOL_PAGE(), pages = Math.max(1, Math.ceil(all.length / per)), key = [B.fmt, B.q, B.type, !!B.sealed].join('|');
   const fresh = B.pgKey !== key; if (fresh) { B.pgKey = key; B.pg = 0; } B.pg = Math.min(B.pg || 0, pages - 1);
@@ -925,13 +930,14 @@ function renderDeckSide() {
   const rows10 = (ids, z, slots) => { const n = Math.max(ids.length, slots || 0), rows = Math.max(1, Math.ceil(n / 10)); let h = '';
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
     return `<div class="r10">${h}</div>`; };
-  $('#bDeck').innerHTML = `<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
+  if (!MOBILE) renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr);
+  else $('#bDeck').innerHTML = `<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
     <div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i></div>
     ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or ${TAP()} a card on the left to read it and add it</span></div>`}
     ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
     <div class="ltabs"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button><span>Up to 15 each</span></div>
     <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck${TOUCH ? '' : ', or drag it here'}</span></div>`) : rows10(extra, '', 15)}</div>`;
-  $('#htQ').onclick = () => { B.howto = true; S.play('click'); renderDeckSide(); };
+  if ($('#htQ')) $('#htQ').onclick = () => { B.howto = true; S.play('click'); renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
   $('#bName').oninput = e => { d.name = e.target.value; B.dirty = true; $('#bSave').textContent = 'Save'; };
   if (B.sealed) sealedBar(); else {
@@ -943,7 +949,7 @@ function renderDeckSide() {
     if (x.custom) { const d = MY().find(y => 'my:' + y.id === x.key); if (!d) return; if (B.dirty && B.deck && B.deck.id !== d.id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; B.deck = JSON.parse(JSON.stringify(d)); B.dirty = false; renderBuilder(); return; }
     B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra], side: [...(x.side || [])] }; B.dirty = true; renderBuilder(); }, 'No favorites yet. Star a deck when you pick one to duel, or in Start from a deck.');
   // the Deck Builder and Deck lists are two tabs (Zack, 2026-11-25: "the deck builder should have its own tab")
-  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || (b.dataset.bv === 'lists') === (B.view === 'lists')) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle('pri', x === b)); };
+  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || (b.dataset.bv === 'lists') === (B.view === 'lists')) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle(MOBILE ? 'pri' : 'on', x === b)); };
   // Start from a deck: your own builds first, then the prebuilt decks (a player's request, 2026-12-01: "selecting one of your own builds to make
   // different variations"); either way it starts an unsaved copy, so the original is never changed
   $('#bCopy').onclick = () => { const mine = MY().filter(d => d.fmt === f).map(d => ({ ...d, name: d.name, sub: 'Yours' })); const pre = FM[f].decks.map(d => ({ ...d, sub: TIERNAME[d.tier] || d.tier }));
@@ -954,6 +960,36 @@ function renderDeckSide() {
   dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id); };
 }
 
+/* the web Deck Builder (Zack, 2026-12-02: mock-up C, round 4, borders C; play/mockups/builder-web/): three panels, card pool on the left
+   (5 a row), your deck in the middle with its own header (name, ready, start from / new / delete, Save), the card pane on the right.
+   No dashed or striped edges, sliders instead of separate buttons, the phone's orange on primary keys. Phones keep renderDeckSide's own markup. */
+function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr) {
+  const xl = f === 'goat' ? 'Fusion' : 'Extra', fn = f === 'goat' ? 'Goat' : 'Edison';
+  $('#bBoard').innerHTML = `<div class="btitle">${B.sealed ? 'Sealed deck' : 'Deck Builder'}</div>${B.sealed ? '' : `<div class="sl wtabs" id="bView">
+    <button data-bv="build" class="${B.view !== 'lists' ? 'on' : ''}"><svg><use href="#i-cards"/></svg>Build</button><button data-bv="lists" class="${B.view === 'lists' ? 'on' : ''}"><svg><use href="#i-list"/></svg>Deck lists</button>
+    <button id="bMine"><svg><use href="#i-cards"/></svg>My decks</button><button id="bFav"><svg><use href="#i-star"/></svg>Favorites</button></div>`}`;
+  const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(probs[0])}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
+  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">Your deck · <b>${fn}</b></div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div>${ready}<div class="sp"></div>
+    ${B.sealed ? `<button class="wk" id="sAuto">Auto build</button><button class="wk" id="sClear">Clear</button><button class="wk" id="sPacks">Your pulls</button><button class="wk" id="sRestart">Start over</button><button class="wk pri" id="sDuel">Save and duel</button>`
+      : `<button class="wk ic" id="bCopy" title="Start from a deck" aria-label="Start from a deck"><svg><use href="#i-copy"/></svg></button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
+    <button class="wk pri sv" id="bSave">${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
+  $('#bDeck').innerHTML = `<div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i><span class="bmst">Mon <b>${nMon}</b> · Spell <b>${nSp}</b> · Trap <b>${nTr}</b></span></div>
+    ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or click a card on the left to read it and add it</span></div>`}
+    <div class="ltabs"><div class="sl"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button></div><span>Up to 15 each</span></div>
+    <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>Click a card and choose Add to Side Deck, or drag it here</span></div>`) : rows10(extra, '', 15)}</div>`;
+  // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
+  const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
+  $('#bRead').innerHTML = `<div class="kick">Card</div>
+    <div class="rslot"><div class="ib"><svg><use href="#i-cards"/></svg></div><b>Click any card to read it here</b><small>From the pool or your deck</small></div>
+    <div class="rsec"><div class="kick">Your deck at a glance</div>
+      <div class="rbar"><i style="flex:${nMon / tot}"></i><i style="flex:${nSp / tot}"></i><i style="flex:${nTr / tot}"></i></div>
+      <div class="rlg"><span>Mon <b>${nMon}</b></span><span>Spell <b>${nSp}</b></span><span>Trap <b>${nTr}</b></span></div>
+      ${probs.length ? probs.slice(0, 3).map(p => `<div class="rck bad">${esc(p)}</div>`).join('') : `<div class="rck">${chk}${main.length} cards in the Main Deck (40 to 60)</div><div class="rck">${chk}Legal under the ${fn} banlist</div>`}
+      <div class="rck">${chk}${xl} ${extra.length} of 15 · Side ${side.length} of 15</div></div>
+    <div class="rsec"><div class="kick">How it works</div>
+      <div class="rtp"><kbd>Click</kbd><span>Read it here</span><kbd>Drag</kbd><span>Add or remove</span><kbd>Right-click</kbd><span>Quick add or remove</span></div></div>`;
+  const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
+}
 /* the Deck Builder's card view (Zack, 2026-11-24: "rather than the card showing up on the right when hovering... left click enlarges the card over
    the left pane where they can read it, and then have the option to add to deck with another click"): a click on a card in the pool opens it large
    over the pool with Add to deck; a click on a card in your deck opens it over your deck with Remove from deck. Right-click still adds or removes at once. */
@@ -971,12 +1007,12 @@ function cardZoom(id, mode, zone) {
   paint();
   // phones: the card and text scroll in .zs and the buttons stay in their own row at the bottom (Zack, 2026-11-29)
   if (MOBILE) { const zs = document.createElement('div'); zs.className = 'zs'; const btns = z.querySelector('.btns'); [...z.children].filter(c => !c.classList.contains('grab')).forEach(c => zs.appendChild(c)); z.appendChild(zs); if (btns) z.appendChild(btns); }
-  $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom);
+  z.dataset.id = id; $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom); else markReading(id);
   z.onclick = e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; const a = b.dataset.z; if (a === 'x') return closeCardZoom();
     if (a === 'side') addCard(id, 'side');
     else if (a === 'toside') { if ((B.deck.side || []).length < 15) { removeCard(id, 'main'); addCard(id, 'side'); } }
     else if (a === 'tomain') { removeCard(id, 'side'); addCard(id); }
-    else if (mode === 'add') addCard(id); else removeCard(id, zone === 'side' ? 'side' : 'main'); closeCardZoom(); };  // one add or remove, then back to the list (Zack, 2026-11-24)
+    else if (mode === 'add') addCard(id); else removeCard(id, zone === 'side' ? 'side' : 'main'); if (MOBILE) closeCardZoom(); else { paint(); markReading(id); } };  // one add or remove, then back to the list (Zack, 2026-11-24)
 }
 // phones: a sheet with a grab bar slides down to close (Zack, 2026-11-29: "the line at the top that allows it to be slid
 // down to close"). A drag starts from the bar, or anywhere while the sheet is scrolled to its top; past 90 px (or a quick flick) it closes.
@@ -1007,7 +1043,9 @@ function sheetSwipe(z, close) {
     if (dy > 90 || fast) { z.style.transform = 'translateY(110%)'; setTimeout(() => { z.dataset.leaving = '1'; close(); }, 190); S.play('click'); } else z.style.transform = ''; };
   z.addEventListener('touchend', end); z.addEventListener('touchcancel', end);
 }
-function closeCardZoom() { const z = $('#czoom'); if (z) { z.remove(); return true; } return false; }
+function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null); if (z) { z.remove(); return true; } return false; }
+// web: the card being read in the right pane is outlined wherever it shows (pool or deck)
+function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.toggle('reading', false)); if (id != null) $$(`#bPool [data-id="${id}"], #bDeck [data-id="${id}"]`).forEach(e => e.classList.add('reading')); }
 
 
 /* drag and drop in the Deck Builder (Zack, 2026-11-24: "support drag and dropping for both adding and removing, which skips the enlarge and add steps"):

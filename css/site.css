@@ -1265,3 +1265,109 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .mdtabs.vsbar .op small.ok{color:#8cc4ff}
 .lockbar small.ok{color:#ff8a4f}
 .lockbar.op small.ok{color:#8cc4ff}
+
+/* ===== web Deck Builder (Zack, 2026-12-02: mock-up C round 4, borders C; play/mockups/builder-web/C4-borders-C-title-ticks.jpg) =====
+   web only (#stage:not(.m)); phones keep their own builder. Three panels: card pool 40-520, your deck 540-1440, the card pane 1460-1880.
+   No long stripes on the header or panels: a small orange/amber tick beside each panel title. No dashed edges, no diagonal stripes (Zack). */
+#stage.m #s-build .bweb{display:none!important}
+#stage:not(.m) .gb.pri{color:#140a04!important}
+#stage:not(.m) .gb.pri::before{background:#ff5b1f!important;border-color:#ff5b1f!important}
+#stage:not(.m) .gb.pri:hover::before{background:#ff6f38!important}
+#stage:not(.m) #s-build .savebar,#stage:not(.m) #s-build .bkeys{display:none!important}
+#stage:not(.m) #s-build .kick{font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage:not(.m) #s-build .kick b{color:#ff5b1f}
+#stage:not(.m) #s-build .sp{flex:1}
+/* the header: Back, the title, the view slider; one plain line under it */
+#stage:not(.m) #s-build #bBoard{top:12px;height:96px;padding:0 40px 0 212px;gap:22px;align-items:center;background:#17120f;border-bottom:1px solid #4a3c31;box-shadow:none}
+#stage:not(.m) #s-build #bBoard::before,#stage:not(.m) #s-build #bBoard::after{display:none!important}
+#stage:not(.m) #s-build .btitle{font:700 32px 'Space Grotesk';color:#f3ead9;white-space:nowrap}
+#stage:not(.m) #s-build .wtabs{position:absolute;left:50%;transform:translateX(-50%);height:50px}
+#stage:not(.m) #s-build .sl.wtabs button{flex:none;display:inline-flex;align-items:center;gap:8px;padding:0 18px;font:700 16px 'Space Grotesk';letter-spacing:0;text-transform:none}
+#stage:not(.m) #s-build .wtabs svg{width:18px;height:18px;fill:none;stroke:currentColor}
+/* sliders: one dark track, the picked option filled */
+#stage:not(.m) #s-build .sl{display:flex;background:#100c0a;border:1px solid #4a3c31;border-radius:9px;padding:3px;gap:3px;box-sizing:border-box;height:42px}
+#stage:not(.m) #s-build .sl button{flex:1;border:0;border-radius:6px;background:transparent;color:#a89c8d;font:700 12.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap;padding:0 10px;box-shadow:none}
+#stage:not(.m) #s-build .sl button:hover{color:#f3ead9}
+#stage:not(.m) #s-build .sl button.on{background:#ff5b1f;color:#140a04}
+#stage:not(.m) #s-build .sl.cr button.on{background:#f3ead9;color:#17120f}
+/* the three panels */
+#stage:not(.m) #s-build .bpw{position:absolute;top:132px;height:896px;background:rgba(23,18,15,.96);border:1px solid #4a3c31;border-radius:12px;box-sizing:border-box;z-index:1}
+#stage:not(.m) #s-build .bp1{left:40px;width:480px}
+#stage:not(.m) #s-build .bp2{left:540px;width:900px}
+#stage:not(.m) #s-build .bp3{left:1460px;width:420px}
+#stage:not(.m) #s-build .bpw::before{content:"";position:absolute;left:10px;top:25px;width:10px;height:40px;border-radius:1px;background:linear-gradient(90deg,#ff5b1f 0 4px,transparent 4px 6px,#f59e0b 6px 10px)}
+#stage:not(.m) #s-build .bptl{position:absolute;left:72px;top:154px;z-index:3}
+#stage:not(.m) #s-build .bpn{font:700 24px 'Space Grotesk';color:#f3ead9;line-height:1.15}
+/* card pool */
+#stage:not(.m) #s-build #bBar{left:64px;top:214px;width:432px;display:flex;flex-wrap:wrap;gap:10px;row-gap:10px;z-index:3}
+#stage:not(.m) #s-build #bBar .dksearch{flex:1;min-width:0;height:42px}
+#stage:not(.m) #s-build #bBar .inp{width:100%!important;min-width:0!important;height:42px!important;box-sizing:border-box;font-size:17px!important;border-radius:8px!important;background:#100c0a!important;border:1px solid #4a3c31!important}
+#stage:not(.m) #s-build #bFmt{width:150px;margin:0}
+#stage:not(.m) #s-build #bType{flex-basis:100%;order:3}
+#stage:not(.m) #s-build #bPool{left:64px;top:316px;width:432px;bottom:62px;height:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0;scrollbar-width:none;z-index:2}
+#stage:not(.m) #s-build #bPool::-webkit-scrollbar{display:none}
+#stage:not(.m) #s-build .reading img,#stage:not(.m) #s-build .reading .card{box-shadow:0 0 0 3px #ff5b1f!important;border-radius:4px}
+/* your deck: its header, then rows of 10 centered in the panel, labels on the first column's edge */
+#stage:not(.m) #s-build #bDhead{position:absolute;left:572px;top:154px;width:844px;z-index:3;display:flex;align-items:center;gap:12px}
+#stage:not(.m) #s-build .bdn{min-width:0}
+#stage:not(.m) #s-build #bDhead input{display:block;width:330px;background:none;border:0;outline:none;padding:0;color:#f3ead9;font:700 26px 'Space Grotesk';text-transform:none;line-height:1.15;border-bottom:2px solid transparent}
+#stage:not(.m) #s-build #bDhead input:focus{border-bottom-color:#ff5b1f}
+#stage:not(.m) #s-build .bready{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:8px;border:1.5px solid #ff5b1f;color:#ff8a52;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;box-sizing:border-box}
+#stage:not(.m) #s-build .bready svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3}
+#stage:not(.m) #s-build .bready.bad{border-color:#f59e0b;color:#fbbf5a;letter-spacing:.04em;text-transform:none;font-size:12px;max-width:300px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:37px}
+#stage:not(.m) #s-build .wk{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 15px 'Space Grotesk';white-space:nowrap;cursor:pointer;box-sizing:border-box}
+#stage:not(.m) #s-build .wk:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+#stage:not(.m) #s-build .wk.ic{width:40px;padding:0}
+#stage:not(.m) #s-build .wk svg{width:19px;height:19px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-build .wk.pri{background:#ff5b1f;border-color:#ff5b1f;box-shadow:0 4px 0 #7c2a08;color:#140a04}
+#stage:not(.m) #s-build .wk.sv::before{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23140a04' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E") center/contain no-repeat}
+#stage:not(.m) #s-build #bDeck{left:541px;top:226px;width:898px;bottom:60px;height:auto;padding:0 0 12px;background:transparent;border:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;z-index:2;display:block}
+#stage:not(.m) #s-build #bDeck .r10{grid-template-columns:28px repeat(10,72px);gap:6px;width:808px;max-width:none;margin:0 auto}
+#stage:not(.m) #s-build #bDeck .r10 .x.slot{border:1px solid #4a3c31;background:#100c0a;border-radius:4px}
+#stage:not(.m) #s-build #bDeck .dsec,#stage:not(.m) #s-build #bDeck .ltabs{width:808px;max-width:none;margin-left:auto;margin-right:auto;padding-left:34px;box-sizing:border-box}
+#stage:not(.m) #s-build #bDeck .dsec{display:flex;align-items:baseline;margin-top:0;margin-bottom:10px}
+#stage:not(.m) #s-build .bmst{margin-left:auto;font:400 13px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#a89c8d;white-space:nowrap}
+#stage:not(.m) #s-build .bmst b{color:#f3ead9}
+#stage:not(.m) #s-build #bDeck .ltabs{display:flex;align-items:center;margin-top:16px;margin-bottom:10px}
+#stage:not(.m) #s-build #bDeck .ltabs .sl{width:330px}
+#stage:not(.m) #s-build #bDeck .ltabs .sl button{border:0;padding:0 10px}
+#stage:not(.m) #s-build #bDeck .lowz{width:808px;margin:0 auto}
+#stage:not(.m) #s-build #bDeck .dropme{width:774px;margin:0 auto 0 auto;transform:translateX(17px);border:1px solid #4a3c31;background:#100c0a;border-radius:8px;min-height:180px}
+#stage:not(.m) #s-build #bDeck .dropme b{font-size:24px}
+/* the card pane: empty state, and the card view laid over it */
+#stage:not(.m) #s-build #bRead{position:absolute;left:1460px;top:132px;width:420px;height:896px;box-sizing:border-box;padding:24px 24px 22px 32px;z-index:3;display:flex;flex-direction:column;gap:12px}
+#stage:not(.m) #s-build .rslot{align-self:center;width:300px;aspect-ratio:421/614;flex:none;box-sizing:border-box;background:#100c0a;border:1px solid #4a3c31;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 26px}
+#stage:not(.m) #s-build .rslot .ib{width:56px;height:56px;border-radius:10px;border:1.5px solid #ff5b1f;display:flex;align-items:center;justify-content:center;color:#ff5b1f}
+#stage:not(.m) #s-build .rslot .ib svg{width:28px;height:28px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-build .rslot b{font:700 19px/1.25 'Space Grotesk';color:#f3ead9}
+#stage:not(.m) #s-build .rslot small{font:400 11.5px/1.4 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;text-transform:uppercase}
+#stage:not(.m) #s-build .rsec{border-top:1px solid #4a3c31;padding-top:12px;display:flex;flex-direction:column;gap:9px}
+#stage:not(.m) #s-build .rbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}
+#stage:not(.m) #s-build .rbar i:nth-child(1){background:#ff5b1f}#stage:not(.m) #s-build .rbar i:nth-child(2){background:#f59e0b}#stage:not(.m) #s-build .rbar i:nth-child(3){background:#f3ead9}
+#stage:not(.m) #s-build .rlg{display:flex;justify-content:space-between;font:400 12px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#a89c8d}
+#stage:not(.m) #s-build .rlg b{color:#f3ead9}
+#stage:not(.m) #s-build .rlg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:#ff5b1f}
+#stage:not(.m) #s-build .rlg span:nth-child(2)::before{background:#f59e0b}#stage:not(.m) #s-build .rlg span:nth-child(3)::before{background:#f3ead9}
+#stage:not(.m) #s-build .rck{display:flex;align-items:center;gap:10px;font:500 14.5px 'Space Grotesk';color:#e8dcc8}
+#stage:not(.m) #s-build .rck svg{width:16px;height:16px;flex:none;stroke:#ff5b1f;fill:none;stroke-width:3}
+#stage:not(.m) #s-build .rck.bad{color:#fbbf5a}
+#stage:not(.m) #s-build .rtp{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font:500 14px 'Space Grotesk';color:#cfc3b2}
+#stage:not(.m) #s-build .rtp kbd{font:700 11px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f3ead9;background:#100c0a;border:1px solid #4a3c31;border-radius:5px;padding:5px 8px;text-align:center}
+#stage:not(.m) #s-build #czoom{left:1460px!important;right:auto!important;top:132px;bottom:auto;width:420px;height:896px;box-sizing:border-box;padding:24px 24px 22px 32px;flex-direction:column;gap:12px;align-items:stretch;background:#17120f;border:1px solid #4a3c31;border-radius:12px;box-shadow:none;transform:none;animation:none}
+#stage:not(.m) #s-build #czoom .zc{align-self:center;width:300px;height:auto;max-height:none;margin-top:30px;border-radius:8px}
+#stage:not(.m) #s-build #czoom .zi{min-height:0;flex:1;gap:0}
+#stage:not(.m) #s-build #czoom h3{font:700 24px/1.15 'Space Grotesk';text-transform:none;margin:0}
+#stage:not(.m) #s-build #czoom .meta{font:700 12px 'Space Mono',monospace;color:#ff8a52;margin-top:6px}
+#stage:not(.m) #s-build #czoom p{font:400 16px/1.45 'Space Grotesk';color:#e8dcc8;max-height:none;flex:1;overflow:auto;margin-top:10px}
+#stage:not(.m) #s-build #czoom .cnt{font:400 13px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.04em;padding-top:10px}
+#stage:not(.m) #s-build #czoom .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#stage:not(.m) #s-build #czoom::after{z-index:1!important;inset:auto!important;left:10px!important;top:25px!important;width:10px!important;height:40px!important;border-radius:1px!important;background:linear-gradient(90deg,#ff5b1f 0 4px,transparent 4px 6px,#f59e0b 6px 10px)!important}
+#stage:not(.m) #s-build #czoom::before{border-radius:12px!important;background:#17120f!important;box-shadow:none!important}
+#stage:not(.m) #s-build #czoom .btns .gb{height:46px;padding:0 10px;justify-content:center;text-align:center;font:700 15px 'Space Grotesk'!important;letter-spacing:0!important;text-transform:none!important}
+#stage:not(.m) #s-build #czoom .btns .gb:only-of-type,#stage:not(.m) #s-build #czoom .btns .gb.pri:nth-last-child(2){grid-column:1/-1}
+#stage:not(.m) #s-build #czoom .btns [data-z=x]{position:absolute;top:18px;right:18px;height:32px;padding:0 12px;font:700 11px 'Space Mono',monospace!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+#stage:not(.m) #s-build #czoom [data-z=x] .key{display:none}
+#stage:not(.m) #s-build .bsaved{position:absolute;left:40px;bottom:14px;z-index:3;display:flex;align-items:center;gap:8px;font:400 12.5px 'Space Mono',monospace;letter-spacing:.06em;color:#8f8272}
+#stage:not(.m) #s-build .bsaved svg{width:15px;height:15px;fill:none;stroke:#a89c8d;stroke-width:2}
+/* Deck lists view: the build panels step aside */
+#stage:not(.m) #s-build.listview .bweb,#stage:not(.m) #s-build.listview #czoom{display:none!important}
