@@ -1371,3 +1371,12 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .bsaved svg{width:15px;height:15px;fill:none;stroke:#a89c8d;stroke-width:2}
 /* Deck lists view: the build panels step aside */
 #stage:not(.m) #s-build.listview .bweb,#stage:not(.m) #s-build.listview #czoom{display:none!important}
+/* level choice is one slider, not separate keys (DESIGN_LANGUAGE.md "Sliders, not separate buttons", Zack 2026-12-02): a dark track with the picked level filled orange; names in full */
+#stage.m .mdfoot .lvls{gap:0;padding:3px;border-radius:9px;background:#100c0a;box-shadow:inset 0 0 0 1px #4a3c31}
+#stage.m .mdfoot .lvls button{height:36px;border:0!important;border-radius:7px;background:transparent!important;color:#cdbfa8;font:700 9.5px 'Space Mono',monospace;letter-spacing:.02em;text-overflow:clip}
+#stage.m .mdfoot .lvls button.on{background:#ff5b1f!important;color:#140a04}
+.dkready .lv{gap:0!important;padding:4px;border-radius:10px;background:#100c0a;box-shadow:inset 0 0 0 1px #4a3c31}
+.dkready .lv button{border:0!important;background:transparent!important;border-radius:7px!important}
+.dkready .lv button.on{background:#ff5b1f!important;color:#140a04!important}
+/* empty spots are solid: no diagonal stripes, no dashed edges (DESIGN_LANGUAGE.md, Zack 2026-12-02) */
+.lockbar .lt i.empty,#stage.m .mdtabs.vsbar button i.empty,.dcol .seat i.empty,#stage:not(.m) .mdtabs.web button i.empty,#stage.m .mdtabs button i.empty{background:#100c0a!important;box-shadow:inset 0 0 0 1px #4a3c31!important;border:0!important}

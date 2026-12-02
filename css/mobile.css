@@ -1071,3 +1071,4 @@ html.m.hs #stage.m{position:absolute}
 @keyframes mrFade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#stage.m .mready.grow,#stage.m .mready.grow .vs,#stage.m #s-deck.mready-on #mdFoot,#stage.m #s-deck.mready-on #duelGo{animation:none}}
 @media (max-height:640px){#stage.m .mready .big .mu{display:none}#stage.m .mready .big b{font-size:24px}#stage.m .mready .big .row{margin-top:6px}}
+#stage.m .mready .big small,#stage.m .mready .big .mu{text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8)}
