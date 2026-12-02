@@ -1659,3 +1659,7 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 #stage:not(.m):not(.phone) #s-duel .tools .gb.ico{width:auto}
 #stage:not(.m):not(.phone) #s-duel .tools > :not(.ico){grid-column:1/-1;justify-content:center}
 #stage:not(.m):not(.phone) .logp{height:600px}   /* ends above the key column */
+/* the column's wide keys read like the Back and Full screen keys on every other screen (game-design, 2026-12-02): Space Grotesk 700 in
+   sentence case; the key letters (Z, H) keep their small Space Mono box */
+#stage:not(.m):not(.phone) #s-duel .tools > :not(.ico){font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none;letter-spacing:0!important}
+#stage:not(.m):not(.phone) #s-duel .tools > :not(.ico) .key{font-family:'Space Mono',monospace!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase}

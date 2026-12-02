@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=601';
-import * as S from './sfx.js?v=601';
-import * as FX from './fx.js?v=601';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=601';
-import { NOTES, verLabel } from './notes.js?v=601';
-import { BUGFIXES } from './bugfixes.js?v=601';
-import { paintMenuBg } from './menubg.js?v=601';
+import { Table } from './table.js?v=602';
+import * as S from './sfx.js?v=602';
+import * as FX from './fx.js?v=602';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=602';
+import { NOTES, verLabel } from './notes.js?v=602';
+import { BUGFIXES } from './bugfixes.js?v=602';
+import { paintMenuBg } from './menubg.js?v=602';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=601' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=602' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -303,7 +303,7 @@ if (new URLSearchParams(location.search).has('mute')) S.setMuted(true);   // tes
 const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
-  if (AUTO) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
+  if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; } };
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 const BACK = { sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode' };
@@ -1869,12 +1869,16 @@ async function pump() {
   D.busy = true;
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
-    if (m.fullLog) D.log = []; for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); }
+    if (m.fullLog) D.log = []; const revealed = [];
+    for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); const rv = /^Computer revealed (.+)\.$/.exec(l); if (rv) revealed.push(...revealIds(rv[1])); }
     clearInteract();
     for (const ev of m.events) { try { await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return;
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
       const play = ['summon', 'chain', 'attack', 'flip', 'pos'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]); }
+    // a card the computer revealed that no move showed (a player's report R-1087, 2026-12-02: Super-Nimble Mega Hamster Special Summoned
+    // Ryko face-down from the Deck and only the log named it): shown the same way as a searched card
+    for (const id of revealed) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); }
     if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     reconcile(m.view); D.canUndo = !!m.undo;
@@ -1997,9 +2001,18 @@ async function flyFromHand(r, ev, toSide) {
   fly.remove();
 }
 // a card the computer must show you before it goes to its hand: big in the middle with what happened, then gone (R-1010, 2026-11-30)
-async function oppShows(id, where) {
+// the card ids behind a "Computer revealed A, B." log line; names can hold commas ("Brionac, Dragon of the Ice Barrier"), so the
+// pieces are joined back until they make a known name
+function revealIds(txt) {
+  const f = (D && D.fmt) || SEL.fmt, cards = FM[f] ? FM[f].cards : [], by = new Map(cards.map(c => [c.n, c.id]));
+  const parts = txt.split(', '), out = [];
+  for (let i = 0; i < parts.length; i++) { let nm = parts[i], j = i; while (!by.has(nm) && j + 1 < parts.length) nm += ', ' + parts[++j]; if (by.has(nm)) { out.push(by.get(nm)); i = j; } }
+  return out;
+}
+async function oppShows(id, where, cap) {
+  if (D) (D.shownAt || (D.shownAt = new Map())).set(String(id), Date.now());
   const d = document.createElement('div'); d.className = 'oppshow';
-  d.innerHTML = `<img src="${artUrl(id)}" alt=""><div class="cap">The computer added this ${esc(where)}</div>`;
+  d.innerHTML = `<img src="${artUrl(id)}" alt=""><div class="cap">${esc(cap || 'The computer added this ' + where)}</div>`;
   $('#layer').appendChild(d); S.play('flip'); await waitMs(1500); d.classList.add('out'); await waitMs(180); d.remove();
 }
 async function animMove(ev) {

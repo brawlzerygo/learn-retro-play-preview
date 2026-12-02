@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+    { cards: ['Super-Nimble Mega Hamster', 'Ryko, Lightsworn Hunter'], bug: 'When the CPU Special Summoned a monster face-down from its Deck with Super-Nimble Mega Hamster, the card it revealed only showed in the duel log.', fix: 'The revealed card now shows on screen, like a searched card.' },
     { cards: ['Duel keys'], bug: 'On computers, the Log, Speed and Mute keys sat over the middle of your hand, so clicking a card there could change the duel speed instead.', fix: 'The keys now stack in the bottom-right corner, clear of your hand.' },
     { cards: ['Duel review'], bug: 'A short duel\'s review could read "You won in 1 turns" and "1 of the computer\'s card was destroyed".', fix: 'Both now read correctly.' },
     { cards: ['Tragoedia'], bug: 'While Tragoedia was being summoned, its ATK and DEF could show as 4294967294.', fix: 'It now shows 0 until its effect gives it a value.' },
