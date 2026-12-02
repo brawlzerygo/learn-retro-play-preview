@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=548';
-import * as S from './sfx.js?v=548';
-import * as FX from './fx.js?v=548';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=548';
-import { NOTES, verLabel } from './notes.js?v=548';
-import { BUGFIXES } from './bugfixes.js?v=548';
-import { paintMenuBg } from './menubg.js?v=548';
+import { Table } from './table.js?v=550';
+import * as S from './sfx.js?v=550';
+import * as FX from './fx.js?v=550';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=550';
+import { NOTES, verLabel } from './notes.js?v=550';
+import { BUGFIXES } from './bugfixes.js?v=550';
+import { paintMenuBg } from './menubg.js?v=550';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=548' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=550' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -467,7 +467,7 @@ async function renderDecks() {
   const ready = PK.you && PK.cpu && LOCK.you && LOCK.cpu; $('#duelGo').classList.toggle('off', !ready);
   lockBar(f, s, you, cpu, MYS, ready);
   if (ready) $('#deckTitle').textContent = 'Ready to duel';
-  if (!MOBILE) webCols(f, s, you, cpu, MYS, ready);
+  if (!MOBILE) webCols(f, s, you, cpu, MYS, ready); else mReady(f, s, you, cpu, MYS, ready);
   if (!MOBILE && DKWEB) {   // desktop: the phone's two seat tabs, so you can go back and change your deck (mock-ups ?dkweb=a|b|c)
     const th = d => `<i style="background-image:url(${artUrl(keyCards(f, d)[0])})"></i>`;
     const seat = (k, d, label, mt) => `<button class="${(mt === 'opp') === !!pickingOpp ? 'on' : ''} ${mt === 'opp' ? 'op' : ''}" data-mt="${mt}">${PK[k] ? th(d) : '<i class="empty"></i>'}<span><small>${label}</small>${PK[k] ? esc(d.name) : 'Choose'}</span>${PK[k] ? '<em>Change</em>' : ''}</button>`;
@@ -507,6 +507,26 @@ const artCrop = id => `background-image:url(${artUrl(id)});background-size:135.4
    waiting shows a grayed copy; a locked side folds into one big art card with See list and Change deck. Both locked: level and Duel. */
 const bigArt = (f, d, mys) => { if (mys) return `background-image:url(${MYS_IMG});background-size:cover;background-position:center`;
   const id = keyCards(f, d)[0]; return TILE_ART.has(+id) ? `background-image:url(assets/art/${id}.webp);background-size:cover;background-position:50% 35%` : artCrop(id); };
+/* Phones, both decks locked (Zack, 2026-12-02: "after both decks are locked in, lets enlarge the card art to overtake the deck list,
+   smooth animation, card art stack on top of each other with the vs in between them"; picked A, mockups/ready-phone/): the two decks
+   as big art cards, yours on top, VS on the seam, each with See list and Change; they grow down over the list. Redrawn only when a deck
+   changes, so the art never flashes. */
+function mReady(f, s, you, cpu, MYS, ready) {
+  const scr = $('#s-deck'); let R = $('#mReady');
+  if (!R) { R = document.createElement('div'); R.id = 'mReady'; R.className = 'mready'; $('#mdTabs').after(R); }
+  scr.classList.toggle('mready-on', !!ready);
+  if (!ready) { R.hidden = true; R.dataset.sig = ''; return; }
+  const sig = `${s.you}|${MYS ? 'mystery' : s.cpu}`; if (R.dataset.sig === sig && !R.hidden) return;
+  R.dataset.sig = sig; R.hidden = false;
+  const card = (side, d, mys) => { const op = side === 'cpu', name = mys ? 'Mystery deck' : d.name;
+    const meta = mys ? 'Revealed after the duel' : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${f === 'goat' ? 'Fusion' : 'Extra'}` : ''}`;
+    return `<div class="big ${op ? 'op' : ''}" data-side="${side}"><i style="${bigArt(f, d, mys)}"></i><div class="in"><small>✓ ${op ? 'Opponent' : 'Your deck'}</small><b>${esc(name)}</b><div class="mu">${meta}</div><div class="row">${mys ? '' : '<button data-list>See list</button>'}<button data-chg>Change</button></div></div></div>`; };
+  R.innerHTML = card('you', you, false) + '<em class="vs">VS</em>' + card('cpu', cpu, MYS);
+  R.classList.remove('grow'); void R.offsetWidth; R.classList.add('grow');
+  R.onclick = e => { const c = e.target.closest('[data-side]'); if (!c) return; const side = c.dataset.side;
+    if (e.target.closest('[data-list]')) return side === 'cpu' ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
+    if (e.target.closest('[data-chg]')) { LOCK[side] = false; SEL.mtab = side === 'cpu' ? 'opp' : 'you'; S.play('click'); saveSel(); renderDecks(); } };
+}
 function webCols(f, s, you, cpu, MYS, ready) {
   const scr = $('#s-deck'); scr.classList.add('cols');
   let C = $('#dkCols'); if (!C) { C = document.createElement('div'); C.id = 'dkCols'; C.className = 'dkcols'; C.innerHTML = '<div class="dcol" data-side="you"></div><em class="vsb">VS</em><div class="dcol op" data-side="cpu"></div>'; scr.appendChild(C);

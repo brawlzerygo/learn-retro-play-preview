@@ -1047,3 +1047,27 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .ldeck .lfan .card[data-j="1"]{left:calc(50% - 24px);top:22px}
 #stage.m .ldeck .lfan .card[data-j="2"]{left:calc(50% - 2px)}
 #stage.m .ldeck .tg{top:8px!important;right:8px!important;font-size:9px!important;padding:3px 7px!important;line-height:1.2!important;letter-spacing:.06em}
+/* both decks locked: the big stacked cards take over the list (Zack, 2026-12-02, mock-up A in mockups/ready-phone/) */
+#stage.m #s-deck.mready-on #mdTabs,#stage.m #s-deck.mready-on .dk-wrap,#stage.m #s-deck.mready-on #mdTools{display:none!important}
+#stage.m .mready{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;margin:8px 14px 0}
+#stage.m .mready[hidden]{display:none!important}
+#stage.m .mready .big{--c:#ff5b1f;--c2:#ff8a4f;position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--c),0 0 26px color-mix(in srgb,var(--c) 22%,transparent)}
+#stage.m .mready .big.op{--c:#5aa8ff;--c2:#8cc4ff}
+#stage.m .mready .big i{position:absolute;inset:0}
+#stage.m .mready .big::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.9) 8%,rgba(0,0,0,.05) 62%);pointer-events:none}
+#stage.m .mready .big .in{position:absolute;z-index:2;left:16px;right:16px;bottom:14px}
+#stage.m .mready .big small{display:block;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;color:var(--c2);text-transform:uppercase}
+#stage.m .mready .big b{display:block;font:700 28px/1.05 'Space Grotesk',sans-serif;text-transform:uppercase;color:#fff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.m .mready .big .mu{font-size:12.5px;color:#cdbfa8;margin-top:3px}
+#stage.m .mready .big .row{display:flex;gap:6px;margin-top:9px}
+#stage.m .mready .big .row button{height:34px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#efe3cf;font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#stage.m .mready .vs{position:absolute;z-index:5;left:50%;top:50%;translate:-50% -50%;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#16110e;box-shadow:0 0 0 4px #efe3cf,0 6px 20px rgba(0,0,0,.6);font:700 19px 'Space Grotesk',sans-serif;font-style:normal;color:#efe3cf;pointer-events:none}
+/* the grow: the cards open down from the versus bar's height over the list; the level row and Duel fade in */
+#stage.m .mready.grow{animation:mrGrow .42s cubic-bezier(.2,.8,.2,1)}
+#stage.m .mready.grow .vs{animation:mrVs .42s cubic-bezier(.2,.8,.2,1)}
+#stage.m #s-deck.mready-on #mdFoot,#stage.m #s-deck.mready-on #duelGo{animation:mrFade .42s ease}
+@keyframes mrGrow{from{clip-path:inset(0 0 calc(100% - 84px) 0 round 12px)}to{clip-path:inset(0 0 0 0 round 14px)}}
+@keyframes mrVs{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@keyframes mrFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage.m .mready.grow,#stage.m .mready.grow .vs,#stage.m #s-deck.mready-on #mdFoot,#stage.m #s-deck.mready-on #duelGo{animation:none}}
+@media (max-height:640px){#stage.m .mready .big .mu{display:none}#stage.m .mready .big b{font-size:24px}#stage.m .mready .big .row{margin-top:6px}}
