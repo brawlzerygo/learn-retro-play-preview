@@ -1204,3 +1204,64 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the Mystery row's badge in the favorite star's style, gold icon (Zack, 2026-12-01: picked B): the star's dark square and size, in the stars' column */
 #s-deck .dk.mysrow .mysq{width:30px;height:30px;border-radius:6px;background:rgba(10,8,7,.55);color:#fbbf5a;box-shadow:none;border:0;font-size:16px}
 #s-deck .dk.mysrow .mysq svg{width:18px;height:18px}
+/* ===== web deck screen: mirrored columns (Zack, 2026-12-02, mock-up B in mockups/deck-web2/) ===== */
+#stage:not(.m) #s-deck.cols #deckSide,#stage:not(.m) #s-deck.cols #mdTabs,#stage:not(.m) #s-deck.cols .keybar,#stage:not(.m) #s-deck.cols #pickSteps{display:none!important}
+#stage:not(.m) #s-deck.cols .htitle{position:absolute;left:0;right:0;top:30px;margin:0;text-align:center;font-size:46px!important;line-height:1.2;pointer-events:none}
+#stage:not(.m) #s-deck.cols .crumbs{z-index:3}
+.dkcols{position:absolute;left:60px;right:60px;top:118px;bottom:36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}
+#s-deck.ready .dkcols{bottom:150px}
+.dkcols .vsb{position:absolute;z-index:6;left:50%;top:70px;translate:-50% -50%;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:#16110e;box-shadow:0 0 0 4px #efe3cf;font:700 24px 'Space Grotesk',sans-serif;font-style:normal;color:#efe3cf;pointer-events:none}
+.dcol{--c:#ff5b1f;--c2:#ff8a4f;position:relative;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.dcol.op{--c:#5aa8ff;--c2:#8cc4ff}
+.dcol.idle .ghost,.dcol.idle .lockbar{opacity:.38;filter:grayscale(.85);pointer-events:none}
+.dcol.idle .seat{opacity:.55}
+.dcol .seat{position:relative;height:140px;flex:none;border-radius:12px;overflow:hidden;background:#0d0a08;border-bottom:5px solid var(--c)}
+.dcol .seat i{position:absolute;inset:0;opacity:.75}
+.dcol .seat i.empty{background:repeating-linear-gradient(135deg,#1d1814 0 10px,#231d18 10px 20px);opacity:1}
+.dcol .seat::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.05))}
+.dcol.op .seat::after{background:linear-gradient(270deg,rgba(0,0,0,.85),rgba(0,0,0,.05))}
+.dcol .seat span{position:absolute;z-index:2;left:24px;right:70px;bottom:18px}
+.dcol.op .seat span{left:70px;right:24px;text-align:right}
+.dcol .seat small{display:block;font:700 14px 'Space Mono',monospace;letter-spacing:.14em;color:var(--c2);text-transform:uppercase}
+.dcol .seat b{display:block;font:700 34px 'Space Grotesk',sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage:not(.m) .dcol .dk-wrap{position:relative;left:auto;top:auto!important;bottom:auto;width:auto;flex:1;min-height:0;gap:12px}
+#stage:not(.m) .dcol .dk-list{padding:4px 6px 4px 2px;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+#stage:not(.m) .dcol .dk-wrap.ghost .dk-list{overflow:hidden}
+/* the lock-in bar as one row at the foot of each column */
+#stage:not(.m) .dcol .lockbar{flex-direction:row;align-items:center;gap:14px;padding:14px 16px;box-shadow:inset 0 0 0 2px var(--c)}
+#stage:not(.m) .dcol .lockbar .lt{flex:1;min-width:0;order:1}
+#stage:not(.m) .dcol .lockbar .lt i{width:62px;height:62px}
+#stage:not(.m) .dcol .lockbar .lt i.ico svg{width:30px;height:30px}
+#stage:not(.m) .dcol .lockbar .lt b{font-size:24px}
+#stage:not(.m) .dcol .lockbar .up{position:static;order:2;flex:none}
+#stage:not(.m) .dcol .lockbar .lk{order:3;flex:none;height:62px;font-size:22px;padding:0 26px}
+#stage:not(.m) .dcol .lockbar .lt i.ico{color:var(--c2);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent)}
+/* a locked side: one big art card */
+.dcol .big{flex:1;position:relative;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--c),0 0 40px color-mix(in srgb,var(--c) 25%,transparent);animation:bigIn .35s cubic-bezier(.2,.8,.2,1)}
+.dcol .big i{position:absolute;inset:0}
+.dcol .big::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.92) 10%,rgba(0,0,0,.1) 60%)}
+.dcol .big .in{position:absolute;z-index:2;left:30px;right:30px;bottom:28px;display:flex;flex-direction:column;gap:10px}
+.dcol .big small{font:700 18px 'Space Mono',monospace;letter-spacing:.14em;color:var(--c2);text-transform:uppercase}
+.dcol .big b{font:700 64px/1 'Space Grotesk',sans-serif;text-transform:uppercase;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcol .big .mu{font-size:18px;color:#cdbfa8}
+.dcol .big .row{display:flex;gap:10px;margin-top:8px}
+.dcol .big .row .gb{height:48px;font-size:15px;background:rgba(0,0,0,.45)}
+@keyframes bigIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dcol .big{animation:none}}
+/* both locked: level and Duel */
+.dkready{position:absolute;left:60px;right:60px;bottom:30px;height:100px;display:flex;align-items:center;gap:18px;padding:0 20px;border-radius:14px;background:#1d1611;box-shadow:inset 0 0 0 2px #ff5b1f}
+.dkready[hidden]{display:none!important}
+.dkready .lab{font:700 14px 'Space Mono',monospace;letter-spacing:.14em;color:#9a8d7c;text-transform:uppercase;flex:none}
+.dkready .lv{display:flex;gap:8px;flex:none}
+.dkready .lv button{height:52px;padding:0 20px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);font:700 14px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#d9cdbb;cursor:pointer}
+.dkready .lv button:hover{border-color:rgba(255,255,255,.35)}
+.dkready .lv button.on{background:#efe3cf;color:#16110e}
+.dkready .ld{flex:1;min-width:0;font-size:15px;color:#9a8d7c;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#stage:not(.m) .dkready #duelGo{flex:none;height:72px;padding:0 48px;font-size:30px!important;gap:14px}
+#stage:not(.m) .dkready #duelGo svg{width:30px;height:30px}
+#stage:not(.m) #s-deck.cols > .dk-wrap,#stage:not(.m) #s-deck.cols > #lockBar{display:none!important}   /* parked while no column is picking */
+/* "✓ Locked in" in the side's own color, no green (Zack, 2026-12-02: "we should stick with our brand orange") */
+#stage.m .mdtabs.vsbar small.ok{color:#ff8a4f}
+#stage.m .mdtabs.vsbar .op small.ok{color:#8cc4ff}
+.lockbar small.ok{color:#ff8a4f}
+.lockbar.op small.ok{color:#8cc4ff}

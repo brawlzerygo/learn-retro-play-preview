@@ -18,7 +18,7 @@ export const NOTES = [
     'Cards now show their counters and how many turns they have left.',
     'The computer attacks an open field more reliably.',
     'Advanced and Tournament play more consistently.',
-    'Pick a deck, then lock it in: nothing moves on until you choose, with a new versus bar for both decks.',
+    'Pick a deck, then lock it in: nothing moves on until you choose, with a new versus bar for both decks. On the web, your deck and the computer\'s sit side by side.',
     'A full screen button on the web, under the home menu and in duels (or press F).',
   ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [

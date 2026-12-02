@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=538';
-import * as S from './sfx.js?v=538';
-import * as FX from './fx.js?v=538';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=538';
-import { NOTES, verLabel } from './notes.js?v=538';
-import { BUGFIXES } from './bugfixes.js?v=538';
-import { paintMenuBg } from './menubg.js?v=538';
+import { Table } from './table.js?v=544';
+import * as S from './sfx.js?v=544';
+import * as FX from './fx.js?v=544';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=544';
+import { NOTES, verLabel } from './notes.js?v=544';
+import { BUGFIXES } from './bugfixes.js?v=544';
+import { paintMenuBg } from './menubg.js?v=544';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=538' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=544' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -410,6 +410,7 @@ async function renderDecks() {
   const ok = decks.filter(d => info.get(d.key).ready).map(d => d.key); const s = SEL[f];
   if (!ok.includes(s.you)) s.you = ok.find(k => !k.startsWith('my:')) || ok[0]; if (!ok.includes(s.cpu)) s.cpu = ok.filter(k => !k.startsWith('my:'))[1] || ok[0];
   if (MOBILE) pickingOpp = SEL.mtab === 'opp';
+  else pickingOpp = LOCK.you && !LOCK.cpu ? true : !LOCK.you ? false : pickingOpp;   // web columns: yours first, then the computer's
   $('#deckTitle').textContent = pickingOpp ? "Computer's deck" : 'Your deck';
   if (PICKFX) setTimeout(pickSteps, 0); $('#s-deck').classList.toggle('picking-opp', !!pickingOpp);
   const tabs = ['all', 'fav', 'my', ...TIERS[f]];
@@ -466,6 +467,7 @@ async function renderDecks() {
   const ready = PK.you && PK.cpu && LOCK.you && LOCK.cpu; $('#duelGo').classList.toggle('off', !ready);
   lockBar(f, s, you, cpu, MYS, ready);
   if (ready) $('#deckTitle').textContent = 'Ready to duel';
+  if (!MOBILE) webCols(f, s, you, cpu, MYS, ready);
   if (!MOBILE && DKWEB) {   // desktop: the phone's two seat tabs, so you can go back and change your deck (mock-ups ?dkweb=a|b|c)
     const th = d => `<i style="background-image:url(${artUrl(keyCards(f, d)[0])})"></i>`;
     const seat = (k, d, label, mt) => `<button class="${(mt === 'opp') === !!pickingOpp ? 'on' : ''} ${mt === 'opp' ? 'op' : ''}" data-mt="${mt}">${PK[k] ? th(d) : '<i class="empty"></i>'}<span><small>${label}</small>${PK[k] ? esc(d.name) : 'Choose'}</span>${PK[k] ? '<em>Change</em>' : ''}</button>`;
@@ -499,6 +501,44 @@ $('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you &&
    which then prompts them to pick opponents deck. it needs to be clear"): the bar under the list shows the seat being picked: nothing yet,
    a selected deck with See list and Lock in, or, once yours is locked, the step to the computer's deck. Both locked: level and Duel. */
 const artCrop = id => `background-image:url(${artUrl(id)});background-size:135.4% auto;background-position:50% 38.3%`;
+/* Web deck screen, mirrored columns (Zack, 2026-12-02: "each side... basically a full menu under the header tile... the lock-in deck
+   option at the bottom... while you haven't locked it in yet, it's grayed out"; picked mock-up B, mockups/deck-web2/): your column and the
+   computer's, each with its seat tile on top. The side being picked holds the real search, tabs, list and lock-in bar; the side still
+   waiting shows a grayed copy; a locked side folds into one big art card with See list and Change deck. Both locked: level and Duel. */
+const bigArt = (f, d, mys) => { if (mys) return `background-image:url(${MYS_IMG});background-size:cover;background-position:center`;
+  const id = keyCards(f, d)[0]; return TILE_ART.has(+id) ? `background-image:url(assets/art/${id}.webp);background-size:cover;background-position:50% 35%` : artCrop(id); };
+function webCols(f, s, you, cpu, MYS, ready) {
+  const scr = $('#s-deck'); scr.classList.add('cols');
+  let C = $('#dkCols'); if (!C) { C = document.createElement('div'); C.id = 'dkCols'; C.className = 'dkcols'; C.innerHTML = '<div class="dcol" data-side="you"></div><em class="vsb">VS</em><div class="dcol op" data-side="cpu"></div>'; scr.appendChild(C);
+    const R = document.createElement('div'); R.id = 'dkReady'; R.className = 'dkready'; scr.appendChild(R); }
+  $('#deckTitle').textContent = ready ? 'Ready to duel' : 'Choose your decks';
+  const wrap = scr.querySelector('.dk-wrap:not(.ghost)'), act = pickingOpp ? 'cpu' : 'you';
+  scr.appendChild(wrap); const lb0 = $('#lockBar'); if (lb0) scr.appendChild(lb0);   // park the real list and bar first: redrawing a column must never wipe them
+  for (const side of ['you', 'cpu']) {
+    const col = C.querySelector(`[data-side="${side}"]`), d = side === 'cpu' ? cpu : you, mys = side === 'cpu' && MYS, op = side === 'cpu';
+    const label = LOCK[side] ? '✓ Locked in' : op ? 'Opponent' : 'Your deck', name = PK[side] ? (mys ? 'Mystery deck' : d.name) : 'Choose';
+    const state = LOCK[side] ? 'locked' : side === act ? 'live' : 'idle';
+    col.className = `dcol ${op ? 'op' : ''} ${state}`;
+    const seat = `<div class="seat"><i ${PK[side] ? `style="${bigArt(f, d, mys)}"` : 'class="empty"'}></i><span><small>${label}</small><b>${esc(name)}</b></span></div>`;
+    if (state === 'locked') {
+      const meta = mys ? 'Revealed after the duel' : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}`;
+      col.innerHTML = seat + `<div class="big"><i style="${bigArt(f, d, mys)}"></i><div class="in"><small>✓ Locked in</small><b>${esc(name)}</b><div class="mu">${meta}</div><div class="row">${mys ? '' : '<button class="gb sm" data-list>See list<span class="shine"></span></button>'}<button class="gb sm" data-chg>Change deck<span class="shine"></span></button></div></div></div>`;
+      col.onclick = e => { if (e.target.closest('[data-list]')) return op ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
+        if (e.target.closest('[data-chg]')) { LOCK[side] = false; pickingOpp = op; S.play('click'); saveSel(); renderDecks(); $('#deckList').scrollTop = 0; } };
+    } else if (state === 'live') {
+      col.innerHTML = seat; col.onclick = null; col.appendChild(wrap); const lb = $('#lockBar'); if (lb) col.appendChild(lb);
+    } else {   // waiting its turn: a grayed copy of the menu
+      const g = wrap.cloneNode(true); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.querySelectorAll('.sel,.on').forEach(x => x.classList.remove('sel'));
+      g.querySelectorAll('input').forEach(x => { x.value = ''; x.disabled = true; }); g.classList.add('ghost');
+      col.innerHTML = seat; col.appendChild(g); col.onclick = null;
+      col.insertAdjacentHTML('beforeend', `<div class="lockbar ${op ? 'op' : ''}"><div class="lt"><i class="ico"><svg><use href="#i-cards"/></svg></i><div><small>${op ? 'Opponent' : 'Your deck'}</small><b>${op ? 'Waiting for your deck' : 'Waiting'}</b></div></div><button class="lk ghost" disabled>Lock in →</button></div>`);
+    }
+  }
+  const R = $('#dkReady'); R.hidden = !ready; scr.classList.toggle('ready', !!ready);
+  if (ready) { const dg = $('#duelGo'); R.innerHTML = `<span class="lab">Computer level</span><div class="lv">${LEVELS.map(([k, n]) => `<button class="${SEL.level === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div><span class="ld">${esc(LEVELS.find(l => l[0] === SEL.level)[2])}</span>`;
+    R.appendChild(dg);   // keep the one Duel button (Enter clicks it): taken before the redraw, or the redraw would wipe it
+    R.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } }; }
+}
 function lockBar(f, s, you, cpu, MYS, ready) {
   let b = $('#lockBar'); if (!b) { b = document.createElement('div'); b.id = 'lockBar'; }
   if (MOBILE) { if (!b.isConnected) $('#mdTools').parentElement.insertBefore(b, $('#mdTools')); } else $('#deckSide').appendChild(b);   // web: at the foot of the deck panel
@@ -518,7 +558,7 @@ function lockBar(f, s, you, cpu, MYS, ready) {
     const g = e.target.closest('[data-go]'); if (g) { const toOpp = g.dataset.go === 'cpu'; if (MOBILE) SEL.mtab = toOpp ? 'opp' : 'you'; pickingOpp = toOpp; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; return; }
     if (!e.target.closest('[data-lock]')) return;
     LOCK[side] = true; S.play('summon'); const other = opp ? 'you' : 'cpu';
-    if (!LOCK[other]) { if (!opp && PICKFX) setTimeout(() => oppHandoff(f, s.you, d.name), 0); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
+    if (!LOCK[other]) { if (!opp && PICKFX && MOBILE) setTimeout(() => oppHandoff(f, s.you, d.name), 0); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
     else pickPop(opp, mys ? 'Mystery deck' : d.name);
     saveSel(); renderDecks(); $('#deckList').scrollTop = 0; };
 }
