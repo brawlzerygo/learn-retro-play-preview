@@ -31,7 +31,7 @@
     '#lrgate input{width:100%;height:46px;border:1px solid #4a3c31;border-radius:6px;background:#100c0a;color:#f3ead9;' +
     'padding:0 12px;font:16px "Space Grotesk",Verdana,sans-serif;outline:none}' +
     '#lrgate input:focus{border-color:#ff5b1f;box-shadow:0 0 0 3px rgba(255,91,31,.25)}' +
-    '#lrgate button{height:46px;border:0;border-radius:7px;background:#e8561c;color:#fff;font:700 16px "Space Grotesk",Verdana,sans-serif;' +
+    '#lrgate button{height:46px;border:0;border-radius:7px;background:#ff5b1f;color:#140a04;font:700 16px "Space Grotesk",Verdana,sans-serif;' +
     'cursor:pointer;box-shadow:0 5px 0 #7c2a08;margin-bottom:5px;transition:transform .08s,box-shadow .08s}' +
     '#lrgate button:active{transform:translateY(4px);box-shadow:0 1px 0 #7c2a08}' +
     '#lrgate .lg-err{min-height:1.3em;color:#ff7a3d;font-size:14px}' +
