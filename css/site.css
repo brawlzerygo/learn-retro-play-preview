@@ -1187,3 +1187,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-deck.locking .dk-wrap{padding-bottom:calc(var(--sab, 0px) + 6px)}
 #stage.m #s-deck.locking .keybar{display:none!important}
 #stage.m #s-deck.locking .dk-wrap{padding-bottom:calc(var(--sab, 0px) + 4px)!important}
+/* Mystery deck icon: the whole picture shows (it's an icon, not card art) */
+#stage #mdTabs.vsbar i.mys{background-size:auto 100%!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#2a1d10!important;opacity:.9!important}
+#s-deck .dk.mysrow .strip{background-size:cover!important;background-position:center!important}
+#s-deck .dk.mysrow .mysq svg{width:22px;height:22px}
+#stage #mdTabs.vsbar i.mys{background-size:auto 64%!important;background-position:16% 50%!important}
+#stage #mdTabs.vsbar i.mys{background-size:auto 82%!important;background-position:34% 50%!important;opacity:.5!important}

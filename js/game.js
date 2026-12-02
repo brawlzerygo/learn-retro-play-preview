@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=526';
-import * as S from './sfx.js?v=526';
-import * as FX from './fx.js?v=526';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=526';
-import { NOTES, verLabel } from './notes.js?v=526';
-import { BUGFIXES } from './bugfixes.js?v=526';
-import { paintMenuBg } from './menubg.js?v=526';
+import { Table } from './table.js?v=531';
+import * as S from './sfx.js?v=531';
+import * as FX from './fx.js?v=531';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=531';
+import { NOTES, verLabel } from './notes.js?v=531';
+import { BUGFIXES } from './bugfixes.js?v=531';
+import { paintMenuBg } from './menubg.js?v=531';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -259,11 +259,14 @@ function tokenTile(id) {
   x.fillText(`ATK ${r.atk != null ? r.atk : '?'}  DEF ${r.def != null ? r.def : '?'}`, W2 / 2, 560);
   const url = cv.toDataURL('image/png'); TOKTILE.set(id, url); return url;
 }
+const MYS_PATHS = '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>';   // lucide-static circle-help, ISC
+const MYS_IMG = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#2a1d10"/><g transform="translate(9 9) scale(1.25)" fill="none" stroke="#fbbf5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MYS_PATHS}</g></svg>`).replace(/\(/g, '%28').replace(/\)/g, '%29');
+const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${MYS_PATHS}</svg>`;
 const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? tokenTile(id) : `img/${id}.webp`;
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=526' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=531' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -442,7 +445,7 @@ async function renderDecks() {
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
-    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(img/back.webp)"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${MYS ? 'Picked · revealed after the duel' : 'Random deck · revealed after the duel'}</div></div><span class="mysq">${MYS ? '✓' : '?'}</span></div>`);
+    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${MYS ? 'Picked · revealed after the duel' : 'Random deck · revealed after the duel'}</div></div><span class="mysq">${MYS ? '✓' : MYS_SVG}</span></div>`);
     $('#deckList').querySelector('[data-mysrow]').onclick = e => { e.stopPropagation();
       if (MYS) { PK.cpu = false; LOCK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
       const o = mysPool(); if (!o.length) return; s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
@@ -454,7 +457,7 @@ async function renderDecks() {
     <div class="ph">Your deck · ${you.kind ? esc(you.kind) : you.draft ? 'Draft' : you.tier === 'my' ? 'Yours' : esc(TIERNAME[you.tier] || you.tier)} · ${f === 'goat' ? 'Goat' : 'Edison'}</div><h3 class="disp">${esc(you.name)}</h3>
     <p>${you.main.length} cards in the Main Deck${you.extra.length ? `, ${you.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}.${you.credit ? ' List: ' + esc(you.credit) + '.' : ''}</p>
     <div class="row"><button class="gb sm pri" id="seeList"><svg><use href="#i-list"/></svg>See the full deck list<span class="key">L</span><span class="shine"></span></button><button class="gb sm" id="seeOpp" ${PK.cpu && !MYS ? '' : 'disabled'}><svg><use href="#i-list"/></svg>Computer's list<span class="shine"></span></button></div>
-    <div class="row"><span class="lb cap">Opponent</span><div style="display:flex;align-items:center;gap:12px;font-size:22px">${PK.cpu ? `<div class="card" style="width:50px;height:73px;background-image:url(${MYS ? 'img/back.webp' : artUrl(keyCards(f, cpu)[0])})"></div><b class="cap">${MYS ? 'Mystery deck' : esc(cpu.name)}</b>` : `<span class="mute">${pickingOpp ? 'Pick it from the list' : 'Not chosen yet'}</span>`}</div>
+    <div class="row"><span class="lb cap">Opponent</span><div style="display:flex;align-items:center;gap:12px;font-size:22px">${PK.cpu ? `<div class="card" style="width:50px;height:73px;background-image:url(${MYS ? MYS_IMG : artUrl(keyCards(f, cpu)[0])})"></div><b class="cap">${MYS ? 'Mystery deck' : esc(cpu.name)}</b>` : `<span class="mute">${pickingOpp ? 'Pick it from the list' : 'Not chosen yet'}</span>`}</div>
       <button class="gb sm" id="oppPick" style="margin-left:auto"><svg><use href="#i-cards"/></svg>${pickingOpp ? 'Picking…' : PK.cpu ? 'Change' : 'Choose'}<span class="shine"></span></button></div>
     <div class="row" style="align-items:flex-start"><span class="lb cap" style="margin-top:14px">Computer</span><div><div class="seg" id="lvl">${LEVELS.map(([k, n]) => `<button class="gb sm ${SEL.level === k ? 'pri' : ''}" data-l="${k}">${n}<span class="shine"></span></button>`).join('')}</div>
       <div class="mute" style="font-size:16px;margin-top:10px;max-width:600px">${esc(LEVELS.find(l => l[0] === SEL.level)[2])}</div></div></div>`;
@@ -474,7 +477,7 @@ async function renderDecks() {
   if (MOBILE) {
     const thumb = d => `<i style="background-image:url(${artUrl(keyCards(f, d)[0])})"></i>`;
     const lab = (seat, label) => LOCK[seat] ? `<small class="ok">✓ Locked in</small>` : `<small>${label}</small>`;
-    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i class="mys" style="background-image:url(img/back.webp)"></i><span>${lab(seat, label)}<b>Mystery deck</b></span>` : PK[seat] ? `<i style="${artCrop(keyCards(f, d)[0])}"></i><span>${lab(seat, label)}<b>${esc(d.name)}</b></span>` : `<i class="empty"></i><span><small>${label}</small><b>Choose</b></span>`;
+    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i class="mys" style="background-image:url(${MYS_IMG})"></i><span>${lab(seat, label)}<b>Mystery deck</b></span>` : PK[seat] ? `<i style="${artCrop(keyCards(f, d)[0])}"></i><span>${lab(seat, label)}<b>${esc(d.name)}</b></span>` : `<i class="empty"></i><span><small>${label}</small><b>Choose</b></span>`;
     $('#mdTabs').className = 'mdtabs vsbar';
     $('#mdTabs').innerHTML = `<button class="${pickingOpp ? '' : 'on'}" data-mt="you">${tb('you', you, 'Your deck')}</button><em class="vs">VS</em><button class="${pickingOpp ? 'on op' : 'op'}" data-mt="opp">${tb('cpu', cpu, 'Opponent')}</button>`;
     $('#mdTabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; SEL.mtab = b.dataset.mt; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; };
@@ -506,8 +509,8 @@ function lockBar(f, s, you, cpu, MYS, ready) {
   if (!sel) { b.innerHTML = `<span class="up" aria-hidden="true">↑</span><div class="lt"><i class="cb"></i><div><small>${opp ? 'Opponent' : 'Your deck'}</small><b>Tap a deck above</b></div></div><button class="lk ghost" disabled>Lock in →</button>`; return; }
   if (LOCK[side]) {   // this seat is done: send them to the other one
     const other = opp ? 'you' : 'cpu';
-    b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
-  } else b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
+    b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
+  } else b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(keyCards(f, d)[0])}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
     <button class="lk" data-lock>Lock in ${mys ? 'Mystery deck' : esc(d.name)} →</button>`;
   b.onclick = e => {
     if (e.target.closest('[data-list]')) return opp ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
@@ -1217,7 +1220,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
   D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
   setLP(0, 8000, true); setLP(1, 8000, true);
-  $('#emMe').style.backgroundImage = `url(${artUrl(keyCards(f, youDeck)[0])})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? 'img/back.webp' : artUrl(keyCards(f, cpuDeck)[0])})`;
+  $('#emMe').style.backgroundImage = `url(${artUrl(keyCards(f, youDeck)[0])})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : artUrl(keyCards(f, cpuDeck)[0])})`;
   $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name);
   $('#hcMe').textContent = 0; $('#hcOp').textContent = 0; $('#turnNo').textContent = 1; $('#phaseTxt').textContent = 'Draw';
   D.hintsUsed = 0; hintButton();
@@ -2609,7 +2612,7 @@ const MATCH_TILES = [
   { k: 'bo3', name: 'Best of three', tag: 'New', art: 72989439, blurb: 'First to win 2 duels. Swap cards in from your Side Deck between games, and the loser picks who goes first. The match saves if the game closes.' },
 ];
 function renderMatchPick() {
-  $('#matchRow').innerHTML = MATCH_TILES.map((m, i) => `<div class="fmt ${(SEL.bo3 ? 1 : 0) === i ? 'sel' : ''}" data-bo="${m.k}">${tileBg(m.art)}<span class="tg${i ? ' hot' : ''}">${m.tag}</span><div class="txt"><h3 class="disp">${esc(m.name)}</h3><p>${esc(m.blurb)}</p></div></div>`).join('');
+  $('#matchRow').innerHTML = MATCH_TILES.map((m, i) => `<div class="fmt" data-bo="${m.k}">${tileBg(m.art)}<span class="tg${i ? ' hot' : ''}">${m.tag}</span><div class="txt"><h3 class="disp">${esc(m.name)}</h3><p>${esc(m.blurb)}</p></div></div>`).join('');
 }
 function pickMatch(k) { SEL.bo3 = k === 'bo3'; saveSel(); S.unlock(); show('format'); }
 $('#matchRow').addEventListener('click', e => { const t = e.target.closest('[data-bo]'); if (t) pickMatch(t.dataset.bo); });
