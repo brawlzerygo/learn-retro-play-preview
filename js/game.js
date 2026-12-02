@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=560';
-import * as S from './sfx.js?v=560';
-import * as FX from './fx.js?v=560';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=560';
-import { NOTES, verLabel } from './notes.js?v=560';
-import { BUGFIXES } from './bugfixes.js?v=560';
-import { paintMenuBg } from './menubg.js?v=560';
+import { Table } from './table.js?v=561';
+import * as S from './sfx.js?v=561';
+import * as FX from './fx.js?v=561';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=561';
+import { NOTES, verLabel } from './notes.js?v=561';
+import { BUGFIXES } from './bugfixes.js?v=561';
+import { paintMenuBg } from './menubg.js?v=561';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=560' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=561' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -898,7 +898,7 @@ function renderPool() {
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'add'); };
-  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); };
+  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); else addMenu(t.dataset.id, e.clientX, e.clientY); };
 }
 function builderPeek(e) {
   const t = e.target.closest('[data-id]'); const pk = $('#bPeek'); if (!t) return; const r = rec(B.fmt, t.dataset.id); if (!r) return;
@@ -1006,14 +1006,24 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   // the tip fits whole (Zack, 2026-12-02: "fix main deck tip"); the full problem is in its title and in the card pane
   const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
-  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">Your deck · <b>${fn}</b></div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div>${B.sealed ? '' : ready}<div class="sp"></div>
+  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">Your deck · <b>${fn}</b></div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div><div class="sp"></div>
     ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">Save and duel</button>`
-      : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk ic" id="bCopy" title="Start from a deck" aria-label="Start from a deck"><svg><use href="#i-copy"/></svg></button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
+      : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk" id="bCopy" title="Start from a prebuilt deck or one of yours"><svg><use href="#i-list"/></svg>Start from a deck</button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
     <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
-  $('#bDeck').innerHTML = `<div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i><span class="bmst">Mon <b>${nMon}</b> · Spell <b>${nSp}</b> · Trap <b>${nTr}</b></span></div>
-    ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or click a card on the left to read it and add it</span></div>`}
-    <div class="ltabs"><div class="sl"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button></div><span>Up to 15 each</span></div>
-    <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>Click a card and choose Add to Side Deck, or drag it here</span></div>`) : rows10(extra, '', 15)}</div>`;
+  /* Zack, 2026-12-02 (mock-up E, play/mockups/side-split/E-*.jpg): the Main Deck is one pane, 10 across; the Fusion (Extra) Deck and the
+     Side Deck sit side by side under it, 5 across and 3 rows each, stretched to the Main Deck's edges. Every card is one size, and the whole
+     deck shrinks together as the Main Deck grows (40 to 60), so it always fits without scrolling. Each part is its own drop zone. */
+  const G = 6, P = 18, rows = Math.max(4, Math.ceil(main.length / 10)), avail = 694, H0 = Math.floor((avail - (rows + 1) * G) / (rows + 3));
+  const W = Math.min(66, Math.floor(H0 * 421 / 614)), H = Math.round(W * 614 / 421), MW = 10 * W + 9 * G, PW = (MW - P) / 2, W2 = (PW - 4 * G) / 5, H2 = W2 * 614 / 421;
+  const dk = $('#bDeck'); dk.style.setProperty('--dw', W + 'px'); dk.style.setProperty('--dh', H + 'px'); dk.style.setProperty('--mw', MW + 'px'); dk.style.setProperty('--pw', PW + 'px'); dk.style.setProperty('--w2', W2 + 'px'); dk.style.setProperty('--h2', H2 + 'px'); dk.style.setProperty('--mh', (rows * H + (rows - 1) * G) + 'px');
+  const tileD = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
+  let mg = ''; for (let r = 0; r < rows; r++) { mg += `<span class="rn">${(r + 1) * 10}</span>`; for (let k = r * 10; k < r * 10 + 10; k++) mg += k < main.length ? tileD(main[k]) : '<div class="x gap"></div>'; }
+  const pane = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
+    return `<div class="dpane${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dpg">${g}</div></div>`; };
+  const readyLine = B.sealed ? '' : ready;
+  dk.innerHTML = `<div class="dsec dsecw"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i>${readyLine}</div>
+    <div class="dzone dmain" data-zone="main">${main.length ? `<div class="r10 dgm">${mg}</div>` : `<div class="dropme dmempty"><b>Drag cards here</b><span>or right-click a card on the left to add it</span></div>`}</div>
+    <div class="dlow">${pane(extra, '', xl + ' Deck', 'extra')}${pane(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
   $('#bRead').innerHTML = `<div class="kick">Card</div>
@@ -1024,7 +1034,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
       ${probs.length ? probs.slice(0, 3).map(p => `<div class="rck bad">${esc(p)}</div>`).join('') : `<div class="rck">${chk}${main.length} cards in the Main Deck (40 to 60)</div><div class="rck">${chk}Legal under the ${fn} banlist</div>`}
       <div class="rck">${chk}${xl} ${extra.length} of 15 · Side ${side.length} of 15</div></div>
     <div class="rsec"><div class="kick">How it works</div>
-      <div class="rtp"><kbd>Click</kbd><span>Read it here</span><kbd>Drag</kbd><span>Add or remove</span><kbd>Right-click</kbd><span>Quick add or remove</span></div></div>`;
+      <div class="rtp"><kbd>Click</kbd><span>Read it here</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>Right-click</kbd><span>Add to Main or Side</span><kbd>1 2 3</kbd><span>Add copies (mouse on a card)</span></div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
   if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
 }
@@ -1132,25 +1142,65 @@ function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null)
 function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.toggle('reading', false)); if (id != null) $$(`#bPool [data-id="${id}"], #bDeck [data-id="${id}"]`).forEach(e => e.classList.add('reading')); }
 
 
+
+/* the pool's right-click menu on computers (Zack, 2026-12-02: "right click when looking at a card in a card pool to give somebody the option to do
+   main deck, extra deck if applicable, or side deck"): each line shows the count it changes; a line that can't take the card is dimmed */
+function addMenu(id, x, y) {
+  closeAddMenu(); const r = rec(B.fmt, id); if (!r) return; const xl = B.fmt === 'goat' ? 'Fusion' : 'Extra', ex = isExtraK(r), d = B.deck, k = inDeck(id), lim = cardCap(r), full = k >= lim;
+  const into = ex ? d.extra : d.main, cap = ex ? 15 : 60, side = d.side || [];
+  const line = (a, label, n, max, off) => `<button data-a="${a}" ${off ? 'disabled' : ''}>${label}<span>${n} → ${n + 1}</span></button>`;
+  const m = document.createElement('div'); m.className = 'addmenu'; m.id = 'addMenu';
+  m.innerHTML = `<div class="amh"><i style="background-image:url(${artUrl(id)})"></i><div><b>${esc(r.n)}</b><small>${lim === 0 ? 'Forbidden' : `In your deck: ${k} of ${lim}`}</small></div></div>
+    ${line('main', `Add to ${ex ? xl : 'Main'} Deck`, into.length, cap, full || into.length >= cap)}${B.sealed ? '' : line('side', 'Add to Side Deck', side.length, 15, full || side.length >= 15)}<button data-a="read">Read card</button>`;
+  $('#s-build').appendChild(m);
+  const sr = stage.getBoundingClientRect(), px = (x - sr.left) / scale, py = (y - sr.top) / scale;
+  m.style.left = Math.min(px + 6, 1920 - m.offsetWidth - 20) + 'px'; m.style.top = Math.min(py + 6, 1080 - m.offsetHeight - 20) + 'px';
+  m.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; closeAddMenu();
+    if (a === 'read') cardZoom(id, 'add'); else addCard(id, a === 'side' ? 'side' : undefined); };
+  S.play('click');
+}
+function closeAddMenu() { const m = $('#addMenu'); if (m) { m.remove(); return true; } return false; }
+addEventListener('pointerdown', e => { if ($('#addMenu') && !e.target.closest('#addMenu')) closeAddMenu(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && closeAddMenu()) { e.stopImmediatePropagation(); } }, true);
+
+/* quick add on computers (a player's request, 2026-12-02: "if the cursor is over the card pressing the number key for how many"): with the
+   mouse over a card in the pool, 1, 2 or 3 adds that many copies (to the Main or Fusion/Extra Deck; hold Shift for the Side Deck);
+   over a card in your deck, the number adds copies to that part of the deck */
+let hoverCard = null;
+document.addEventListener('mouseover', e => { if (MOBILE || cur !== 'build') return; const t = e.target.closest && e.target.closest('#bPool [data-id], #bDeck [data-id]'); hoverCard = t ? { id: t.dataset.id, pool: !!t.closest('#bPool'), side: t.dataset.s === 'side' } : null; });
+addEventListener('keydown', e => {
+  if (MOBILE || cur !== 'build' || (B.view && B.view !== 'build') || !hoverCard || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea')) return; const n = +({ Digit1: 1, Digit2: 2, Digit3: 3 }[e.code] || 0); if (!n) return;
+  e.preventDefault(); const id = hoverCard.id, to = hoverCard.pool ? (e.shiftKey ? 'side' : undefined) : (hoverCard.side ? 'side' : undefined);
+  for (let i = 0; i < n; i++) addCard(id, to);
+});
+
 /* drag and drop in the Deck Builder (Zack, 2026-11-24: "support drag and dropping for both adding and removing, which skips the enlarge and add steps"):
    drag a card from the pool onto your deck to add it, or from your deck onto the pool to remove it. Bound once; the panes keep their elements. */
 (function builderDrag() {
-  const pool = $('#bPool'), deck = $('#bDeck'); let drag = null;
-  const start = (from) => e => { const t = e.target.closest('[data-id]'); if (!t) return; closeCardZoom(); drag = { id: t.dataset.id, from };
+  const pool = $('#bPool'), deck = $('#bDeck'); let drag = null, hot = null;
+  const zoneOk = (zone, id) => { const r = rec(B.fmt, id), ex = isExtraK(r); return zone === 'side' ? !B.sealed : zone === 'extra' ? ex : zone === 'main' ? !ex : false; };
+  const label = z => z === 'side' ? 'Side Deck' : z === 'extra' ? (B.fmt === 'goat' ? 'Fusion' : 'Extra') + ' Deck' : 'Main Deck';
+  const setHot = z => { if (hot === z) return; hot = z; $$('#bDeck [data-zone]').forEach(el => { el.classList.toggle('hot', el.dataset.zone === z); const l = el.querySelector(':scope > .dzl'); if (l) l.remove(); if (el.dataset.zone === z) el.insertAdjacentHTML('beforeend', `<div class="dzl">${drag.from === 'pool' ? 'Add to' : 'Move to'} ${label(z)}</div>`); }); };
+  const start = (from) => e => { const t = e.target.closest('[data-id]'); if (!t) return; closeCardZoom(); closeAddMenu(); drag = { id: t.dataset.id, from, src: from === 'deck' ? (t.closest('[data-zone]') || {}).dataset?.zone : null };
     e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id); const img = t.querySelector('img'); if (img) e.dataTransfer.setDragImage(img, img.width / 2, img.height / 2);
-    drag.side = t.dataset.s === 'side'; t.classList.add('dragging'); (from === 'pool' ? deck : pool).classList.add('droppable'); };
-  const end = e => { const t = e.target.closest('[data-id]'); if (t) t.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over'); drag = null; };
-  const over = (target, from) => e => { if (!drag || (drag.from !== from && !(target === deck && drag.from === 'deck'))) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; target.classList.add('over'); };
-  const leave = target => e => { if (!target.contains(e.relatedTarget)) target.classList.remove('over'); };
-  const drop = (target, from, act) => e => { if (!drag || drag.from !== from) return; e.preventDefault(); const id = drag.id, sd = drag.side, toSide = !!(e.target.closest && e.target.closest('.sidez')); end(e); act(id, from === 'pool' ? (toSide ? 'side' : null) : (sd ? 'side' : 'main')); };
+    t.classList.add('dragging'); if (from === 'deck') pool.classList.add('droppable');
+    $$('#bDeck [data-zone]').forEach(el => el.classList.toggle('nogo', !zoneOk(el.dataset.zone, drag.id) || el.dataset.zone === drag.src)); };
+  const end = e => { const t = e.target.closest && e.target.closest('[data-id]'); if (t) t.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over');
+    $$('#bDeck [data-zone]').forEach(el => { el.classList.remove('hot', 'nogo'); const l = el.querySelector(':scope > .dzl'); if (l) l.remove(); }); drag = null; hot = null; };
+  deck.addEventListener('dragover', e => { if (!drag) return; const z = (e.target.closest && e.target.closest('[data-zone]') || {}).dataset?.zone;
+    if (!z || !zoneOk(z, drag.id) || z === drag.src) { setHot(null); return; } e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setHot(z); });
+  deck.addEventListener('dragleave', e => { if (!deck.contains(e.relatedTarget)) setHot(null); });
+  deck.addEventListener('drop', e => { if (!drag) return; const z = (e.target.closest && e.target.closest('[data-zone]') || {}).dataset?.zone; if (!z || !zoneOk(z, drag.id) || z === drag.src) return; e.preventDefault();
+    const id = drag.id, from = drag.from, src = drag.src; end(e);
+    if (from === 'pool') return addCard(id, z === 'side' ? 'side' : undefined);
+    if (z === 'side') { if ((B.deck.side || []).length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } removeCard(id, 'main'); addCard(id, 'side'); }
+    else { removeCard(id, 'side'); addCard(id); } });
   pool.addEventListener('dragstart', start('pool')); deck.addEventListener('dragstart', start('deck'));
   pool.addEventListener('dragend', end); deck.addEventListener('dragend', end);
-  deck.addEventListener('dragover', over(deck, 'pool')); deck.addEventListener('dragleave', leave(deck)); deck.addEventListener('drop', drop(deck, 'pool', addCard));
-  pool.addEventListener('dragover', over(pool, 'deck')); pool.addEventListener('dragleave', leave(pool)); pool.addEventListener('drop', drop(pool, 'deck', removeCard));
-  deck.addEventListener('drop', e => { if (!drag || drag.from !== 'deck') return; e.preventDefault(); const id = drag.id, sd = drag.side, toSide = !!(e.target.closest && e.target.closest('.sidez')); end(e);
-    if (toSide === sd) return;   // dropped back where it came from
-    if (toSide) { if ((B.deck.side || []).length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } removeCard(id, 'main'); addCard(id, 'side'); }
-    else { removeCard(id, 'side'); addCard(id); } });
+  pool.addEventListener('dragover', e => { if (!drag || drag.from !== 'deck') return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; pool.classList.add('over'); });
+  pool.addEventListener('dragleave', e => { if (!pool.contains(e.relatedTarget)) pool.classList.remove('over'); });
+  pool.addEventListener('drop', e => { if (!drag || drag.from !== 'deck') return; e.preventDefault(); const id = drag.id, src = drag.src; end(e); removeCard(id, src === 'side' ? 'side' : 'main'); });
 })();
 
 /* touch drag in the Deck Builder (Zack, 2026-11-24: touch): phones and tablets have no HTML drag and drop, so holding a card

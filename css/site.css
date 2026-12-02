@@ -1492,3 +1492,42 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the Duel hero is one button on the web: an orange edge on hover, a click anywhere opens the duel menu (Zack, 2026-12-02) */
 #stage:not(.m) #s-title .mhero{cursor:pointer;transition:border-color .15s}
 #stage:not(.m) #s-title .mhero:hover{border-color:#ff5b1f;box-shadow:0 0 0 1px #ff5b1f}
+
+/* ===== web Deck Builder, mock-up E (Zack, 2026-12-02: "yes build E"; play/mockups/side-split/E-*.jpg) =====
+   one Main Deck grid, then the Fusion (Extra) and Side Decks side by side under it to the Main Deck's edges; every card one size (--dw, set
+   by renderDeckWeb from the Main Deck's size), so the deck always fits. Each part is a drop zone; only the one under the card lights up. */
+#stage:not(.m) #s-build #bDeck{overflow:visible!important}
+#stage:not(.m) #s-build #bDeck .dsecw{width:calc(var(--mw) + 34px)!important;padding-left:34px!important;margin:0 auto 10px!important;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:30px}
+#stage:not(.m) #s-build #bDeck .dsecw .bready{height:28px;padding:0 10px;font-size:11px;margin-left:6px}
+#stage:not(.m) #s-build #bDeck .dzone,#stage:not(.m) #s-build #bDeck .dlow{width:calc(var(--mw) + 34px);margin:0 auto;box-sizing:border-box;position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dgm{display:grid!important;grid-template-columns:28px repeat(10,var(--dw))!important;gap:6px!important;width:auto!important;max-width:none!important;margin:0!important;position:static!important;left:0!important}
+#stage:not(.m) #s-build #bDeck .dgm .x{width:var(--dw);height:var(--dh)}
+#stage:not(.m) #s-build #bDeck .dgm .x img{width:100%;height:100%;aspect-ratio:auto}
+#stage:not(.m) #s-build #bDeck .dgm .x.gap{visibility:hidden}
+#stage:not(.m) #s-build #bDeck .dmempty{width:var(--mw)!important;height:var(--mh)!important;margin:0 0 0 34px!important;transform:none!important;min-height:0!important}
+#stage:not(.m) #s-build #bDeck .dlow{display:grid;grid-template-columns:var(--pw) var(--pw);gap:18px;padding-left:34px;margin-top:16px}
+#stage:not(.m) #s-build #bDeck .dpl{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}
+#stage:not(.m) #s-build #bDeck .dpl b{font:700 13px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff5b1f}
+#stage:not(.m) #s-build #bDeck .dpl i{font:400 12px 'Space Mono',monospace;color:#a89c8d;font-style:normal}
+#stage:not(.m) #s-build #bDeck .dpane{position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dpg{display:grid;grid-template-columns:repeat(5,var(--w2));gap:6px}
+#stage:not(.m) #s-build #bDeck .dpg .x{width:var(--w2);height:var(--h2);position:relative;cursor:pointer}
+#stage:not(.m) #s-build #bDeck .dpg .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dpg .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default}
+/* drag: the zone under the card gets the orange outline and a label; zones that can't take it dim */
+#stage:not(.m) #s-build #bDeck.over,#stage:not(.m) #s-build #bDeck.droppable{outline:none!important;background:transparent!important}
+#stage:not(.m) #s-build #bDeck [data-zone].hot{outline:3px solid #ff5b1f;outline-offset:6px;background:rgba(255,91,31,.07)}
+#stage:not(.m) #s-build #bDeck [data-zone].nogo{opacity:.4}
+#stage:not(.m) #s-build #bDeck .dzl{position:absolute;right:6px;top:-18px;z-index:6;background:#ff5b1f;color:#140a04;border-radius:6px;padding:5px 10px;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+/* the pool's right-click menu */
+#stage:not(.m) .addmenu{position:absolute;z-index:40;width:270px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.65);padding:8px}
+#stage:not(.m) .addmenu .amh{display:flex;gap:10px;align-items:center;padding:4px 6px 10px;border-bottom:1px solid #4a3c31;margin-bottom:6px}
+#stage:not(.m) .addmenu .amh i{width:30px;height:44px;border-radius:3px;background-size:cover;background-position:center;flex:none}
+#stage:not(.m) .addmenu .amh b{display:block;font:700 14px 'Space Grotesk';color:#f3ead9;line-height:1.2}
+#stage:not(.m) .addmenu .amh small{font:400 11px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;text-transform:uppercase}
+#stage:not(.m) .addmenu button{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer;text-align:left}
+#stage:not(.m) .addmenu button:hover{background:#2e241d}
+#stage:not(.m) .addmenu button span{margin-left:auto;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage:not(.m) .addmenu button[disabled]{opacity:.38;pointer-events:none}
+#stage:not(.m) #s-build #bDeck .dsecw{white-space:nowrap}
+#stage:not(.m) #s-build #bDeck .dsecw .bready{margin-left:auto}
