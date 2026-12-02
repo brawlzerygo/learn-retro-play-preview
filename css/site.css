@@ -1086,3 +1086,33 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .sidescr .r10{max-width:none}
 #stage:not(.m) .sidescr .sf .who{flex:0 0 auto}
 #stage:not(.m) .sidescr .sf .gb{margin-left:auto}
+#dlist .tgside{cursor:pointer;border:1px solid rgba(111,207,142,.5);background:rgba(111,207,142,.12);color:#9be3b3;font:inherit}
+/* phones: no sticky hover lift on a tapped deck-list card (Zack, 2026-12-01: "when closing it needs to unclick the card") */
+#stage.touch .dl:hover .card{transform:none;box-shadow:none}
+/* Random opponent: where to pick from, and Keep it a mystery (a player's request, 2026-12-01) */
+.randdlg .opts .gb{justify-content:space-between}
+.randdlg .opts .gb .mute{font-size:14px;text-transform:none;letter-spacing:0;margin-left:auto}
+.randdlg .mys{display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);cursor:pointer}
+.randdlg .mys input{width:22px;height:22px;margin-top:2px;accent-color:#ff5b1f;flex:none}
+.randdlg .mys b{display:block;font:700 18px 'Space Grotesk',sans-serif}
+.randdlg .mys small{display:block;color:#b9ab98;font-size:14px;margin-top:2px}
+/* counters and turns left on cards (1.87) */
+.ctag{position:absolute;translate:-50% -60%;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;z-index:4}
+.ctag b{white-space:nowrap;padding:3px 9px;border-radius:4px;background:rgba(13,10,8,.92);box-shadow:inset 0 0 0 1.5px #f59e0b;color:#fde3b0;font:700 15px 'Space Mono',monospace;letter-spacing:.04em}
+#stage.m .ctag b{font-size:9.5px;padding:1px 5px;box-shadow:inset 0 0 0 1px #f59e0b}
+.asline.tagline{color:#fde3b0}
+/* Mystery opponent panel: one gold rounded outline (Zack, 2026-12-01) */
+.mysp{margin:6px 2px;padding:16px 16px;border-radius:12px;border:2px solid #f59e0b;background:rgba(245,158,11,.08);text-align:center}
+.mysp .mysc{width:72px;aspect-ratio:421/614;margin:0 auto 14px;border-radius:6px;background:url(../img/back.webp) center/cover;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+.mysp h4{margin:0;font:700 24px 'Space Grotesk',sans-serif;text-transform:uppercase;color:#fbbf5a}
+.mysp p{margin:8px auto 16px;max-width:520px;color:#b9ab98;font-size:15px}
+.mysp.on{background:rgba(245,158,11,.14)}
+#stage:not(.m) .mysp .mysc{width:150px}
+#tierTabs [data-tier=mystery]:not(.on){border-color:#f59e0b;color:#fbbf5a}
+/* Mystery deck row: one gold rounded outline (the row's own ::before shape), no second outline */
+#stage #s-deck .dk.mysrow::before{box-shadow:inset 0 0 0 2px #f59e0b!important;background:linear-gradient(90deg,rgba(245,158,11,.14),rgba(0,0,0,.1)),var(--pnl)!important}
+#stage #s-deck .dk.mysrow.on::before{background:linear-gradient(90deg,rgba(245,158,11,.3),rgba(245,158,11,.08)),var(--pnl)!important}
+#s-deck .dk.mysrow::after{display:none}
+#s-deck .dk.mysrow .nm{color:#fbbf5a}
+#s-deck .dk.mysrow .mute{font-size:13px}
+#s-deck .dk.mysrow .mysq{margin-left:auto;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:7px;background:#f59e0b;color:#1a1006;font:700 20px 'Space Grotesk',sans-serif}

@@ -32,6 +32,20 @@ const BRAINS = {
    well between Intermediate and Tournament here; Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27) */
   levels: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } },
   chaos: [],
+  /* New levels on trial (brain split step 6, part 2; edison-engine 2026-12-01). Played as 'new-<level>'; players never see them.
+   Beginner plays like the weakest Edison players (the weaker half of the Intermediate band, 5+ duels): they beat the old Beginner
+   73% and the old Intermediate 34%, respond in 35% of their windows, attack 94% of the time they can, summon or Set 54% of the
+   time they can, and Set a quarter of their monsters (play/.audit/new-levels/profile.py). So its mistakes are human-shaped
+   (slipStyle 'human' with those Edison rates) instead of random buttons, and it misjudges card values (know 0.35) and ignores Set
+   cards (careful 0). Chosen from 10 candidates (play/.audit/new-levels/r1 to r3): 77% over the old Beginner and 38% against the
+   old Intermediate in 100 duels each, rubric 61 (Zack's band 55 to 65).
+   LOCKED 2026-12-01 by the lock rules (BRAIN_SPLIT_PLAN.md): rubric 61 on 3 runs; 75% vs old Beginner and 38% vs old Intermediate
+   over 300 duels each (levels.mjs 100 + sim 200; players 73% and 34%); guards pass; slowest 1 in 10 choices 20 ms, slowest 88 ms.
+   Goes live only on Zack's OK, with the rest of the new Edison set. */
+  newLevels: {
+    beginner: { slip: 0.3, slipStyle: 'human', slipPass: 0.65, slipAttack: 0.94, slipSummon: 0.54, missResponse: 0.1, noise: 900,
+      depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.35, trapRisk: 0 },
+  },
 }),
   goat: ({
   /* Goat (2005) values (2026-11-24), from the site's Goat lessons and matchup notes (goat/data/lessons-*.js, opponents.js):
@@ -59,6 +73,14 @@ const BRAINS = {
   trapGuess: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu Armor', 0.35], ['Torrential Tribute', 0.3]] },
   // Goat uses the shared level settings as they are
   levels: {},
+  /* New levels on trial (brain split step 6; play as 'new-<level>'; players don't see them yet). new-beginner (goat-engine,
+   2026-12-02): built from 100,775 Goat player decisions, not from the old Beginner. Its mistakes follow weak players' habits
+   (slipStyle 'human': pass 90% of response windows, attack 95% in battle, summon or Set 72% in a Main Phase) instead of
+   random buttons, it knows little of what cards are worth (know 0.2) and ignores Set cards. Prototype v3 scored 58 on the
+   rubric (target 55 to 65, Zack, Dec 2); details in notes/sessions/goat-engine/levels/. */
+  newLevels: {
+    beginner: { slip: 0.5, slipStyle: 'human', missResponse: 0.7, noise: 900, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.2, trapRisk: 0 },
+  },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
 }),
@@ -274,7 +296,7 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   WORK++;
   let h; if (TRAPPLAN) TRAPPLAN.sprung = false;
   try { h = play(g, me, [...pre, keys]); trapGone(h, me); rollout(h, me, true); trapGone(h, me); } catch (e) { return -1e6; }
-  const mine = h.prompt && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me && h.turnNo === g.turnNo;
+  const mine = h.prompt && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me && h.turnNo === g.turnNo, stillBattle = mine && h.phase === 'battle';
   const line = mine ? h.history.slice(g.history.length) : null, opts = mine && depth > 0 ? candidates(h, h.prompt).filter(k => k[0] !== 'end').slice(0, width) : [];
   let v;
   if (QUIESCE && mine) v = finishTurn(h, me); // h is used up here
@@ -298,6 +320,11 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
     for (const k of opts) best = Math.max(best, sim(g, me, k, depth - 1, line, width2, width2));
     if (best > v) v = best;
   }
+  /* an attack is also worth whatever ending the battle after it leads to (2026-12-01, from every player decision: Tournament ended
+   its Battle Phase with Debris Dragon and Flamvell Guard facing an empty field, because ending battle reached its Main Phase 2
+   Synchro in the lookahead while attacking first stopped one step short of it; the computer attacked 76 to 87% of the time it
+   could, players 96 to 98%) */
+  if (stillBattle && /^atk:/.test(keys[0]) && !TRAPPLAN) v = Math.max(v, sim(g, me, ['endbp'], depth, line, width, width2));
   return v;
 }
 /* Finishing the turn (2026-11-27, Advanced and Tournament). A line used to be scored wherever the lookahead stopped:

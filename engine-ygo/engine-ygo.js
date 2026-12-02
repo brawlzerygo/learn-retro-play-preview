@@ -271,15 +271,35 @@ function sync(g, first) {
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
       const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
-    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; c.atk = r.attack; c.def = r.defense; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
-    const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); delete c.fdAtk; if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
-    const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); return c; })() : null;
+    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; c.atk = r.attack; c.def = r.defense; c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
+    const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); delete c.fdAtk; if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
+    const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); c.ctr = ctrs(f.counters); c.ctrNames = ctrNames(c); return c; })() : null;
   }
   for (const p of [0, 1]) Object.assign(g.p[p], next[p]);
   for (const p of [0, 1]) for (const z of ['m', 'st']) g.p[p][z].forEach(c => { if (c) c.owner = c.owner != null ? c.owner : p; });
+  timers(g);
 }
 function fieldOwner(g, c, r, p) { if (r.owner != null) c.owner = seatOf(g, r.owner); c.flags = c.flags || {}; c.flags.ctrlUntil = c.owner !== p ? 1 : null; }   // control taken (Brain Control, Snatch Steal) is counted as temporary
 // counters on a card: the query gives { kind: count } (older builds a list of {type, count}); a rulings check found the game never saw them (2026-12-01)
+/* Counter labels (2026-12-01, for the card badges): each counter's name comes from the text of the card holding it ("Spell Counter",
+ "A-Counter", "Wedge Counter"); a card whose text names no counter gets "Counter". c.ctrNames maps the same keys as c.ctr. */
+const CTRNAME = { 1: 'Spell Counter', 0x100e: 'A-Counter', 0xe: 'A-Counter' };
+function ctrNames(c) { if (!c || !c.ctr) return undefined; const d = D(c) || {}, t = String(d.ps && !/^No Edison/i.test(d.ps) ? d.ps : d.tx || '');
+  const found = [...new Set((t.match(/\b[A-Z][A-Za-z'.]*(?:-Counter| Counters?)\b/g) || []).map(x => x.replace(/Counters$/, 'Counter')).filter(x => !/^(A|An|The|Each|Place|Remove|Spell\/Trap) Counter$/.test(x) || x === 'Spell Counter'))];
+  const o = {}; for (const k of Object.keys(c.ctr)) o[k] = CTRNAME[k] || CTRNAME[+k & 0xfff] || (found.length === 1 ? found[0] : found.find(x => x !== 'Spell Counter') || 'Counter'); return o; }
+/* Turns left (2026-12-01, for the card badges): cards that leave or win after a set number of turns, counted here because the core
+ keeps its own count out of sight. kind: oppEnd = the opponent's End Phases, ownStandby / ownEnd = its controller's, turn = every turn
+ (Final Countdown counts the turn it's activated as the 1st). c.turnsLeft is the number still to come, kept up to date each phase. */
+const TIMED = { 'Swords of Revealing Light': [3, 'oppEnd'], "Nightmare's Steelcage": [2, 'oppEnd'], 'Big Evolution Pill': [3, 'oppEnd'], 'Depth Amulet': [3, 'oppEnd'],
+  'Final Countdown': [20, 'turn'], 'Swords of Concealing Light': [2, 'ownStandby'], 'Future Fusion': [2, 'ownStandby'], 'Different Dimension Capsule': [2, 'ownStandby'],
+  'Deck Lockdown': [2, 'ownStandby'], 'Dust Barrier': [2, 'ownStandby'], 'Sanguine Swamp': [2, 'ownStandby'], 'Seismic Shockwave': [3, 'ownStandby'],
+  'Soul Devouring Bamboo Sword': [2, 'ownStandby'], 'Morphtronic Engine': [2, 'ownStandby'], 'Break! Draw!': [3, 'ownEnd'], 'Discord': [3, 'ownEnd'], 'Overdoom Line': [2, 'ownEnd'] };
+function timers(g, tick) {
+  for (const P of g.p) for (const c of [...P.m, ...P.st, P.fz]) { if (!c) continue; const T = TIMED[E.name(c)];
+    if (!T || c.pos === 'set') { delete c.tl; delete c.turnsLeft; continue; }
+    if (!c.tl || c.tl.at !== c.turnIn) c.tl = { left: T[0], at: c.turnIn };
+    if (tick && (T[1] === 'turn' ? tick === 'turn' : tick === T[1].replace(/^(opp|own)/, '').toLowerCase() && (T[1].startsWith('opp') ? g.tp !== c.ctrl : g.tp === c.ctrl))) c.tl.left = Math.max(0, c.tl.left - 1);
+    c.turnsLeft = c.tl.left; } }
 function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (list[k]) o[k] = list[k]; return Object.keys(o).length ? o : undefined; }
 function findAt(g, l) {   // the card at a location the core names
   if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
@@ -292,6 +312,11 @@ const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location ==
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
 const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
+// a card on the field the player can't see (face-down, controlled by the other player) is never named to them: pick lists, attack
+// targets after a replay, the log (a player's report, 2026-12-01: Brionac named a Set card, and a monster Set by Ultimate Offering was
+// named in the replay's target list; Zack: "shouldnt tell player what theyre targeting if target is face down")
+const hidFrom = (c, p) => !!c && ['m', 'st', 'fz'].includes(c.zone) && c.pos === 'set' && c.ctrl !== p;
+const nameFor = (c, p) => hidFrom(c, p) ? (c.zone === 'm' ? 'Face-down monster' : 'Set card') : E.name(c);
 // " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
 const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); const n = [...new Set(t.map(nm))]; return ' targeting ' + (n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ')); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
@@ -334,8 +359,8 @@ function apply(g, m) {
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
-    case 'NEW_TURN': g.eotD = false; g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
-    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
+    case 'NEW_TURN': g.eotD = false; g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
+    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
       for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
@@ -358,7 +383,7 @@ function apply(g, m) {
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */
       if ((fz === 'hand' || fz === 'm') && m.reason & (R.DISCARD | R.RELEASE) && /Dragon/.test((D(c) || {}).r || '')) {
         if (!g.dOut || g.dOut[0] !== g.turnNo) g.dOut = [g.turnNo, 0, 0]; g.dOut[1 + prevCtrl]++; }
-      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
       else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
@@ -536,7 +561,7 @@ function surface(g, m) {
     case 'SELECT_PLACE': return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
-      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? E.name(c) : (Y().N[list[i].code] || 'Card') }; });
+      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? nameFor(c, p) : (Y().N[list[i].code] || 'Card') }; });
       const min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
       const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
       const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
@@ -545,7 +570,7 @@ function surface(g, m) {
     }
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
-      const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? E.name(c) : 'Card' }; });
+      const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
       if (m.can_finish) add('done', { type: RT.SELECT_UNSELECT_CARD, index: null });
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;
@@ -679,7 +704,7 @@ E.act = function (g, keys, pz) {
 };
 
 /* ---------- copies ---------- */
-const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined });
+const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined }); // tl is counted down in place: a copy gets its own
 E.clone = function (g) {
   if (ACTIVE === g && g.dirty) save(g);
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };

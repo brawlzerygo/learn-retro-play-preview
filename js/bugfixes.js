@@ -4,7 +4,11 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 187, date: 'Dec 1, 2026', items: [
+    { cards: ['The CPU'], bug: 'On Advanced and Tournament, the CPU sometimes ended its Battle Phase without attacking when your field was empty.', fix: 'It now weighs the attack together with the rest of its turn, so it attacks an open field far more often.' },
+  ] },
   { v: 186, date: 'Dec 1, 2026', items: [
+    { cards: ['Face-down cards'], bug: 'Any card or effect that targets or picks your opponent\'s face-down card (for example Brionac or Ultimate Offering, or a new attack target when an attack restarts) showed its name, and a face-down card returned to the hand was named in the log.', fix: 'Face-down cards you can\'t see now show as Face-down monster or Set card everywhere.' },
     { cards: ['Responding to a chain'], bug: 'When the computer activated something during a chain, the question read "Use your triggered effect too?" and never said what was targeted.', fix: 'It now names the card and its target, then asks "Respond?".' },
     { cards: ['Version pop-up'], bug: 'The "Version 1.86 is live!" window came back every time the game opened.', fix: 'Once closed, it stays closed until the next version.' },
     { cards: ['Banished pile'], bug: 'On phones the banished pile sat past the edge of the screen, so it was barely visible and could not be tapped.', fix: 'A Banished tag with the count now sits on each Graveyard; tap it to see the cards.' },
