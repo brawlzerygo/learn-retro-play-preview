@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=561';
-import * as S from './sfx.js?v=561';
-import * as FX from './fx.js?v=561';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=561';
-import { NOTES, verLabel } from './notes.js?v=561';
-import { BUGFIXES } from './bugfixes.js?v=561';
-import { paintMenuBg } from './menubg.js?v=561';
+import { Table } from './table.js?v=562';
+import * as S from './sfx.js?v=562';
+import * as FX from './fx.js?v=562';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=562';
+import { NOTES, verLabel } from './notes.js?v=562';
+import { BUGFIXES } from './bugfixes.js?v=562';
+import { paintMenuBg } from './menubg.js?v=562';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=561' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=562' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -897,7 +897,7 @@ function renderPool() {
     return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${artUrl(c.id)}">${c.b ? `<span class="lim ${c.b}">${c.b}</span>` : ''}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? `<span class="in">${k}</span>` : ''}</div>`; }).join('') + pager || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
-  pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'add'); };
+  pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE) cardZoom(t.dataset.id, 'add'); else addCard(t.dataset.id); } };
   pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); else addMenu(t.dataset.id, e.clientX, e.clientY); };
 }
 function builderPeek(e) {
@@ -991,7 +991,7 @@ function renderDeckSide() {
     pickDialog('Start from a deck', [...mine, ...pre], x => { B.deck = { ...newDeck(f), name: (x.sub === 'Yours' ? x.name + ' (copy)' : 'My ' + x.name).slice(0, 40), main: [...x.main], extra: [...(x.extra || [])], ...(x.side ? { side: [...x.side] } : {}) }; B.dirty = true; renderBuilder(); }); };
   }
   const dk = $('#bDeck'); dk.onclick = e => { const lt = e.target.closest('[data-lt]'); if (lt) { if (B.lowTab !== lt.dataset.lt) { B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
-    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'remove', t.dataset.s); };
+    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE) cardZoom(t.dataset.id, 'remove', t.dataset.s); else addCard(t.dataset.id, t.dataset.s === 'side' ? 'side' : undefined); } };
   dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) removeCard(t.dataset.id, t.dataset.s === 'side' ? 'side' : 'main'); };
 }
 
@@ -1022,19 +1022,19 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
     return `<div class="dpane${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dpg">${g}</div></div>`; };
   const readyLine = B.sealed ? '' : ready;
   dk.innerHTML = `<div class="dsec dsecw"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i>${readyLine}</div>
-    <div class="dzone dmain" data-zone="main">${main.length ? `<div class="r10 dgm">${mg}</div>` : `<div class="dropme dmempty"><b>Drag cards here</b><span>or right-click a card on the left to add it</span></div>`}</div>
+    <div class="dzone dmain" data-zone="main">${main.length ? `<div class="r10 dgm">${mg}</div>` : `<div class="dropme dmempty"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>`}</div>
     <div class="dlow">${pane(extra, '', xl + ' Deck', 'extra')}${pane(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
   $('#bRead').innerHTML = `<div class="kick">Card</div>
-    <div class="rslot"><div class="ib"><svg><use href="#i-cards"/></svg></div><b>Click any card to read it here</b><small>From the pool or your deck</small></div>
+    <div class="rslot"><div class="ib"><svg><use href="#i-cards"/></svg></div><b>Point at any card to read it here</b><small>In the list or your deck</small></div>
     <div class="rsec"><div class="kick">Your deck at a glance</div>
       <div class="rbar"><i style="flex:${nMon / tot}"></i><i style="flex:${nSp / tot}"></i><i style="flex:${nTr / tot}"></i></div>
       <div class="rlg"><span>Mon <b>${nMon}</b></span><span>Spell <b>${nSp}</b></span><span>Trap <b>${nTr}</b></span></div>
       ${probs.length ? probs.slice(0, 3).map(p => `<div class="rck bad">${esc(p)}</div>`).join('') : `<div class="rck">${chk}${main.length} cards in the Main Deck (40 to 60)</div><div class="rck">${chk}Legal under the ${fn} banlist</div>`}
       <div class="rck">${chk}${xl} ${extra.length} of 15 · Side ${side.length} of 15</div></div>
     <div class="rsec"><div class="kick">How it works</div>
-      <div class="rtp"><kbd>Click</kbd><span>Read it here</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>Right-click</kbd><span>Add to Main or Side</span><kbd>1 2 3</kbd><span>Add copies (mouse on a card)</span></div></div>`;
+      <div class="rtp"><kbd>Point</kbd><span>Read it here</span><kbd>Click</kbd><span>Add a copy</span><kbd>Right-click</kbd><span>More: Side Deck, or remove</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>1 2 3</kbd><span>Add that many copies</span></div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
   if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
 }
@@ -1087,8 +1087,8 @@ async function gridCopy(f, d) { if (B.dirty && !(await ask('Replace the deck you
 /* the Deck Builder's card view (Zack, 2026-11-24: "rather than the card showing up on the right when hovering... left click enlarges the card over
    the left pane where they can read it, and then have the option to add to deck with another click"): a click on a card in the pool opens it large
    over the pool with Add to deck; a click on a card in your deck opens it over your deck with Remove from deck. Right-click still adds or removes at once. */
-function cardZoom(id, mode, zone) {
-  closeCardZoom(); const r = rec(B.fmt, id); if (!r) return; S.play('click');
+function cardZoom(id, mode, zone, quiet) {
+  closeCardZoom(); const r = rec(B.fmt, id); if (!r) return; if (!quiet) S.play('click');
   const z = document.createElement('div'); z.className = 'pn czoom ' + (mode === 'add' ? 'left' : 'right'); z.id = 'czoom';
   const paint = () => { const k = inDeck(id), lim = cardCap(r), full = mode === 'add' ? k >= lim : k <= 0, sideFull = (B.deck.side || []).length >= 15;
     const side = B.sealed ? '' : mode === 'add' ? `<button class="gb" data-z="side" ${full || sideFull ? 'disabled' : ''}>Add to Side Deck<span class="shine"></span></button>`
@@ -1175,6 +1175,18 @@ addEventListener('keydown', e => {
   for (let i = 0; i < n; i++) addCard(id, to);
 });
 
+
+/* computers: point at a card to read it, click to add a copy (a player's request, Zack 2026-12-02: "yes try it"). Resting the mouse on a card
+   in the list or your deck for a moment shows it in the card pane; it stays there until you point at another card, so the pane's own
+   buttons (Remove, Move to Side Deck) can still be reached. Click adds a copy (in your deck, to that part); right-click opens the add menu
+   in the list and removes from your deck; Undo steps back a misclick. */
+(function builderHover() {
+  let tm = null, last = null;
+  document.addEventListener('mouseover', e => { if (MOBILE || TOUCH || cur !== 'build' || (B.view && B.view !== 'build')) return;
+    const t = e.target.closest && e.target.closest('#bPool [data-id], #bDeck [data-id]'); if (!t) { clearTimeout(tm); return; }
+    const key = t.dataset.id + (t.closest('#bPool') ? 'p' : t.dataset.s || 'm'); if (key === last && $('#czoom')) return; clearTimeout(tm);
+    tm = setTimeout(() => { if (!t.isConnected) return; last = key; const inPool = !!t.closest('#bPool'); cardZoom(t.dataset.id, inPool ? 'add' : 'remove', inPool ? undefined : t.dataset.s, true); }, 140); });
+})();
 /* drag and drop in the Deck Builder (Zack, 2026-11-24: "support drag and dropping for both adding and removing, which skips the enlarge and add steps"):
    drag a card from the pool onto your deck to add it, or from your deck onto the pool to remove it. Bound once; the panes keep their elements. */
 (function builderDrag() {
