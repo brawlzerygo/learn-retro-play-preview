@@ -1595,3 +1595,12 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .hpop .hpc{height:34px}
 #stage:not(.m) #s-build .hpop .hpc button{width:32px;height:32px;font-size:18px}
 #stage:not(.m) #s-build .hpop .hpc em{width:28px;font-size:17px}
+/* full screen key in the top-right corner of every web screen but home and the duel (Zack, 2026-12-02) */
+#stage .fsc{display:none}
+#stage:not(.m):not(.touch) .fsc{position:absolute;right:40px;top:37px;z-index:60;display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk';cursor:pointer;white-space:nowrap}
+#stage:not(.m):not(.touch) .fsc:hover{border-color:#8a7560}
+#stage:not(.m):not(.touch) .fsc:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+#stage:not(.m):not(.touch) .fsc[hidden]{display:none}
+#stage .fsc svg{width:20px;height:20px;fill:none;stroke:currentColor}
+#stage .fsc kbd{font:700 11px 'Space Mono',monospace;color:#a89c8d;border:1px solid #4a3c31;border-radius:4px;padding:2px 6px}
+#stage:not(.m):not(.touch) .restart{right:240px;top:37px}
