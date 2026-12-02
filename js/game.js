@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=521';
-import * as S from './sfx.js?v=521';
-import * as FX from './fx.js?v=521';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=521';
-import { NOTES, verLabel } from './notes.js?v=521';
-import { BUGFIXES } from './bugfixes.js?v=521';
-import { paintMenuBg } from './menubg.js?v=521';
+import { Table } from './table.js?v=524';
+import * as S from './sfx.js?v=524';
+import * as FX from './fx.js?v=524';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=524';
+import { NOTES, verLabel } from './notes.js?v=524';
+import { BUGFIXES } from './bugfixes.js?v=524';
+import { paintMenuBg } from './menubg.js?v=524';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=521' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=524' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -501,7 +501,9 @@ function lockBar(f, s, you, cpu, MYS, ready) {
   $('#s-deck').classList.toggle('locking', !ready); b.hidden = ready; if (ready) return;
   const side = pickingOpp ? 'cpu' : 'you', d = side === 'cpu' ? cpu : you, sel = PK[side], opp = side === 'cpu', mys = opp && MYS;
   b.className = 'lockbar' + (opp ? ' op' : '');
-  if (!sel) { b.innerHTML = `<div class="lt"><i class="empty"></i><div><small>${opp ? 'Opponent' : 'Your deck'}</small><b>Tap a deck above</b></div></div><div class="nx">${opp ? "Choose the computer's deck, or a Mystery deck" : 'Choose the deck you will play'}</div>`; return; }
+  // nothing picked yet (Zack, 2026-12-01, mock-up A: the same size as a picked deck so nothing jumps): a card back, an arrow up to the
+  // list, one line, and the Lock in button greyed out
+  if (!sel) { b.innerHTML = `<span class="up" aria-hidden="true">↑</span><div class="lt"><i class="cb"></i><div><b>${opp ? "Choose the computer's deck" : 'Choose your deck'}</b></div></div><button class="lk ghost" disabled>Lock in →</button><div class="nx" style="visibility:hidden">.</div>`; return; }
   if (LOCK[side]) {   // this seat is done: send them to the other one
     const other = opp ? 'you' : 'cpu';
     b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;

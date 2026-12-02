@@ -1165,3 +1165,17 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .fshome .gb{height:64px;font-size:22px;gap:12px;padding:0 26px}
 .fshome .gb svg{width:26px;height:26px}
 .fshome small{color:#b9ab98;font:400 15px 'Space Mono',monospace}
+/* the deck list ends in a soft fade instead of a cut row, and the lock-in bar sits close under it (Zack, 2026-12-01: "more snug and clean") */
+#stage.m #s-deck #deckList{-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent);padding-bottom:30px}
+#stage.m #lockBar{margin:2px 2px 10px}
+/* phones: a smaller search and filter row, so the deck list gets more room (Zack, 2026-12-01) */
+#stage.m #s-deck .dksearch input{height:36px!important;font-size:16px;padding-left:36px}
+#stage.m #s-deck .dksearch svg{width:16px;height:16px;left:11px}
+#stage.m #s-deck .seg-tabs{gap:4px!important}
+#stage.m #s-deck .seg-tabs .gb{height:24px!important;font-size:10.5px!important;padding:0 7px!important;letter-spacing:.06em}
+/* empty lock-in bar: a card back where the art goes, an arrow up to the list, the Lock in key greyed out */
+.lockbar .lt i.cb{background:url(../img/back.webp) 50% 38.3%/135.4% auto!important;opacity:.55}
+.lockbar .lk.ghost{background:transparent!important;color:#7d705f!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);cursor:default}
+.lockbar .up{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:rgba(255,91,31,.15);color:#ff8a4f;font:700 18px 'Space Grotesk',sans-serif}
+.lockbar.op .up{background:rgba(90,168,255,.15);color:#8cc4ff}
+#stage:not(.m) .lockbar .up{width:44px;height:44px;font-size:22px;top:16px;right:18px}
