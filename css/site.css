@@ -1764,3 +1764,41 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .tdlg .scols{grid-template-columns:1fr}
 #stage.m .tdlg .thc img{width:30%}
 .tdlg.thand{width:1060px}.tdlg .thc img{width:130px}#stage.m .tdlg .thc img{width:30%}
+/* phones: the deck toolbar row (Zack, 2026-12-02: "add to phones... optimized for phones"): Undo, Redo, Tools and Deck, each opening a sheet */
+#stage.m .board .act .mtb{display:flex;gap:8px;width:100%}
+#stage.m .board .act .mk{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;flex:1;padding:0 12px;border-radius:9px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 3px 0 #0b0807;color:#f3ead9;font:700 15px 'Space Grotesk';letter-spacing:0;text-transform:none}
+#stage.m .board .act .mk.ic{flex:none;width:44px;padding:0}
+#stage.m .board .act .mk[disabled]{color:#5a4d42;box-shadow:none}
+#stage.m .board .act .mk:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0807}
+#stage.m .board .act .mk svg{width:19px;height:19px;fill:none;stroke:currentColor;flex:none}
+#stage.m .board .act .mk .chev{width:15px;height:15px;color:#a89c8d;margin-left:-2px}
+#stage.m .board .act:has(.mtb){overflow:visible}
+/* phone menu sheet */
+#stage.m .pmenu2{display:flex;flex-direction:column;padding-top:6px!important;background:#1c1612!important;border:1px solid #4a3c31!important;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+#stage.m .pmenu2 h3{margin:6px 4px 10px;font:700 22px 'Space Grotesk';text-transform:none;letter-spacing:0}
+#stage.m .pmenu2 button{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 10px;border:0;border-radius:10px;background:transparent;color:#f3ead9;text-align:left;font-family:'Space Grotesk'}
+#stage.m .pmenu2 button:active{background:#2e241d}
+#stage.m .pmenu2 button.red{color:#ff7a6b}
+#stage.m .pmenu2 button svg{width:21px;height:21px;fill:none;stroke:currentColor;flex:none}
+#stage.m .pmenu2 button span{display:flex;flex-direction:column;gap:2px}
+#stage.m .pmenu2 button b{font:600 17px 'Space Grotesk'}
+#stage.m .pmenu2 button small{font:400 13px 'Space Grotesk';color:#a89c8d}
+#stage.m .pmenu2 i{display:block;height:1px;background:#4a3c31;margin:6px 8px}
+/* phone tool dialogs: bottom sheets */
+#stage.m .tdlg{padding:0!important;max-height:88%;display:flex;flex-direction:column}
+#stage.m .tdlg .tdh{padding:8px 16px 10px}
+#stage.m .tdlg .tdh h3{font-size:22px}
+#stage.m .tdlg .tdb{padding:14px 16px;flex:1 1 auto;min-height:0;overflow-y:auto}
+#stage.m .tdlg .tdf{padding:12px 16px calc(var(--sab) + 14px)}
+#stage.m .tdlg .tbtn{height:48px;flex:1;justify-content:center;font-size:16px}
+#stage.m .tdlg .tta{height:220px;font-size:16px}
+#stage.m .tdlg .thc{gap:8px}
+#stage.m .tdlg .thc img{width:calc((100% - 16px) / 3)}
+#stage.m .tdlg .stbl{max-height:none}
+#stage.m .tdlg table{font-size:14px}
+#stage.m .tdlg th{font-size:10px;padding:8px 6px;white-space:normal}
+#stage.m .tdlg td{padding:8px 6px}
+/* the pop-up stands out: an orange outline and an orange pointer to its card (Zack, 2026-12-02) */
+#stage:not(.m) #s-build .hpop{border:1.5px solid #ff5b1f;box-shadow:0 0 0 4px rgba(255,91,31,.14),0 16px 40px rgba(0,0,0,.7)}
+#stage:not(.m) #s-build .hpop::before{border-right-color:#ff5b1f;left:-9px}
+#stage:not(.m) #s-build .hpop.lft::before{border-right:0;border-left:8px solid #ff5b1f;right:-9px;left:auto}
