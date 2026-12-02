@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=517';
-import * as S from './sfx.js?v=517';
-import * as FX from './fx.js?v=517';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=517';
-import { NOTES, verLabel } from './notes.js?v=517';
-import { BUGFIXES } from './bugfixes.js?v=517';
-import { paintMenuBg } from './menubg.js?v=517';
+import { Table } from './table.js?v=521';
+import * as S from './sfx.js?v=521';
+import * as FX from './fx.js?v=521';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=521';
+import { NOTES, verLabel } from './notes.js?v=521';
+import { BUGFIXES } from './bugfixes.js?v=521';
+import { paintMenuBg } from './menubg.js?v=521';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=517' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=521' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -322,7 +322,7 @@ addEventListener('popstate', async () => {
   setTimeout(armBack, 0);
 });
 $('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show(b.dataset.tab); };
-function show(s) { if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); }
+function show(s) { if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
@@ -375,7 +375,7 @@ function chooseFmt(f) { if (!readyDecks(f).length) { toast('No deck in this form
 $$('.fmt').forEach(x => { x.onclick = () => { S.unlock(); chooseFmt(x.dataset.fmt); }; x.onmouseenter = () => focusFmt(x.dataset.fmt); x.onmouseleave = () => focusFmt(null); });
 const TIERS = { edison: ['Best', 'Competitive', 'Rogue', 'Contender', 'Casual'], goat: ['A', 'B', 'C', 'D', 'T'] };
 const TIERNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
-let pickingOpp = false, PK = { you: false, cpu: false };
+let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cpu: false };   // PK: a deck is selected for that seat; LOCK: the player locked it in
 // three cards to show for a deck: its signature monsters, the ones it runs most that few other decks share (its engine: Blackwings,
 // Frogs, Plants...), Main Deck first (Zack, 2026-11-25: "should be their main engines/effect monsters/what theyre known for... instead of
 // a lot of the same synchros"); the Extra Deck only fills in when the Main Deck has fewer than three monsters
@@ -435,17 +435,17 @@ async function renderDecks() {
     const dn = (deckByKey(f, el.dataset.deck) || {}).name || '';
     // tapping the deck already picked for this side unpicks it (Zack, 2026-11-29), on phones and the web
     const side = pickingOpp ? 'cpu' : 'you';
-    if (PK[side] && s[side] === el.dataset.deck) { PK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
-    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; SEL.mystery = false; if (!MOBILE) pickingOpp = false; pickPop(true, dn); }
-    else { s.you = el.dataset.deck; PK.you = true; const goOpp = !PK.cpu; if (!(goOpp && PICKFX)) pickPop(false, dn); if (goOpp) { if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; if (PICKFX) setTimeout(() => oppHandoff(f, el.dataset.deck, dn), 0); } }
+    if (PK[side] && s[side] === el.dataset.deck && !(side === 'cpu' && SEL.mystery)) { PK[side] = false; LOCK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
+    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; }
+    else { s.you = el.dataset.deck; PK.you = true; LOCK.you = false; }
     saveSel(); S.play('click'); renderDecks(); if (pickingOpp) $('#deckList').scrollTop = 0; };
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
     $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(img/back.webp)"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${MYS ? 'Picked · revealed after the duel' : 'Random deck · revealed after the duel'}</div></div><span class="mysq">${MYS ? '✓' : '?'}</span></div>`);
     $('#deckList').querySelector('[data-mysrow]').onclick = e => { e.stopPropagation();
-      if (MYS) { PK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
-      const o = mysPool(); if (!o.length) return; s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; if (!MOBILE) pickingOpp = false; saveSel(); S.play('shuffle'); pickPop(true, 'Mystery deck'); renderDecks(); };
+      if (MYS) { PK.cpu = false; LOCK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
+      const o = mysPool(); if (!o.length) return; s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
   }
   const you = deckByKey(f, s.you), cpu = deckByKey(f, s.cpu);
   if (!you || !cpu) { $('#deckSide').innerHTML = ''; return; }
@@ -459,7 +459,9 @@ async function renderDecks() {
     <div class="row" style="align-items:flex-start"><span class="lb cap" style="margin-top:14px">Computer</span><div><div class="seg" id="lvl">${LEVELS.map(([k, n]) => `<button class="gb sm ${SEL.level === k ? 'pri' : ''}" data-l="${k}">${n}<span class="shine"></span></button>`).join('')}</div>
       <div class="mute" style="font-size:16px;margin-top:10px;max-width:600px">${esc(LEVELS.find(l => l[0] === SEL.level)[2])}</div></div></div>`;
   if (!PK.you) $('#deckSide').insertAdjacentHTML('beforeend', `<div class="dk-pick"><div class="ph">Step 1 of 2</div><h3 class="disp">Choose your deck</h3><p>Pick a deck from the list on the left. Then pick the computer's deck, and the computer's level.</p></div>`);
-  const ready = PK.you && PK.cpu; $('#duelGo').classList.toggle('off', !ready);
+  const ready = PK.you && PK.cpu && LOCK.you && LOCK.cpu; $('#duelGo').classList.toggle('off', !ready);
+  lockBar(f, s, you, cpu, MYS, ready);
+  if (ready) $('#deckTitle').textContent = 'Ready to duel';
   if (!MOBILE && DKWEB) {   // desktop: the phone's two seat tabs, so you can go back and change your deck (mock-ups ?dkweb=a|b|c)
     const th = d => `<i style="background-image:url(${artUrl(keyCards(f, d)[0])})"></i>`;
     const seat = (k, d, label, mt) => `<button class="${(mt === 'opp') === !!pickingOpp ? 'on' : ''} ${mt === 'opp' ? 'op' : ''}" data-mt="${mt}">${PK[k] ? th(d) : '<i class="empty"></i>'}<span><small>${label}</small>${PK[k] ? esc(d.name) : 'Choose'}</span>${PK[k] ? '<em>Change</em>' : ''}</button>`;
@@ -471,8 +473,10 @@ async function renderDecks() {
   }
   if (MOBILE) {
     const thumb = d => `<i style="background-image:url(${artUrl(keyCards(f, d)[0])})"></i>`;
-    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i style="background-image:url(img/back.webp)"></i><span><small>${label}</small>Mystery deck</span>` : PK[seat] ? `${thumb(d)}<span><small>${label}</small>${esc(d.name)}</span>` : `<i class="empty"></i><span><small>${label}</small>Choose</span>`;
-    $('#mdTabs').innerHTML = `<button class="${pickingOpp ? '' : 'on'}" data-mt="you">${tb('you', you, 'Your deck')}</button><button class="${pickingOpp ? 'on op' : ''}" data-mt="opp">${tb('cpu', cpu, 'Opponent')}</button>`;
+    const lab = (seat, label) => LOCK[seat] ? `<small class="ok">✓ Locked in</small>` : `<small>${label}</small>`;
+    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i class="mys" style="background-image:url(img/back.webp)"></i><span>${lab(seat, label)}<b>Mystery deck</b></span>` : PK[seat] ? `<i style="${artCrop(keyCards(f, d)[0])}"></i><span>${lab(seat, label)}<b>${esc(d.name)}</b></span>` : `<i class="empty"></i><span><small>${label}</small><b>Choose</b></span>`;
+    $('#mdTabs').className = 'mdtabs vsbar';
+    $('#mdTabs').innerHTML = `<button class="${pickingOpp ? '' : 'on'}" data-mt="you">${tb('you', you, 'Your deck')}</button><em class="vs">VS</em><button class="${pickingOpp ? 'on op' : 'op'}" data-mt="opp">${tb('cpu', cpu, 'Opponent')}</button>`;
     $('#mdTabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; SEL.mtab = b.dataset.mt; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; };
     const cur2 = pickingOpp ? cpu : you;
     const chosen = PK[pickingOpp ? 'cpu' : 'you'];
@@ -486,7 +490,32 @@ async function renderDecks() {
   $('#oppPick').onclick = () => { pickingOpp = !pickingOpp; S.play('click'); renderDecks(); };
   $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
 }
-$('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu)) { S.play('error'); toast(!PK.you ? 'Choose your deck first.' : "Choose the computer's deck first."); return; } startDuel(); };
+$('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you && LOCK.cpu)) { S.play('error'); toast(!(PK.you && LOCK.you) ? 'Lock in your deck first.' : "Lock in the computer's deck first."); return; } startDuel(); };
+/* Lock in (Zack, 2026-12-01: "they click a deck, then get an indicator or button where they lock in their selection (can always go back)
+   which then prompts them to pick opponents deck. it needs to be clear"): the bar under the list shows the seat being picked: nothing yet,
+   a selected deck with See list and Lock in, or, once yours is locked, the step to the computer's deck. Both locked: level and Duel. */
+const artCrop = id => `background-image:url(${artUrl(id)});background-size:135.4% auto;background-position:50% 38.3%`;
+function lockBar(f, s, you, cpu, MYS, ready) {
+  let b = $('#lockBar'); if (!b) { b = document.createElement('div'); b.id = 'lockBar'; }
+  if (MOBILE) { if (!b.isConnected) $('#mdTools').parentElement.insertBefore(b, $('#mdTools')); } else $('#deckSide').appendChild(b);   // web: at the foot of the deck panel
+  $('#s-deck').classList.toggle('locking', !ready); b.hidden = ready; if (ready) return;
+  const side = pickingOpp ? 'cpu' : 'you', d = side === 'cpu' ? cpu : you, sel = PK[side], opp = side === 'cpu', mys = opp && MYS;
+  b.className = 'lockbar' + (opp ? ' op' : '');
+  if (!sel) { b.innerHTML = `<div class="lt"><i class="empty"></i><div><small>${opp ? 'Opponent' : 'Your deck'}</small><b>Tap a deck above</b></div></div><div class="nx">${opp ? "Choose the computer's deck, or a Mystery deck" : 'Choose the deck you will play'}</div>`; return; }
+  if (LOCK[side]) {   // this seat is done: send them to the other one
+    const other = opp ? 'you' : 'cpu';
+    b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
+  } else b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
+    <button class="lk" data-lock>Lock in ${mys ? 'Mystery deck' : esc(d.name)} →</button><div class="nx">${LOCK[opp ? 'you' : 'cpu'] ? 'Next: pick the level and duel' : opp ? 'Next: pick your deck' : "Next: pick the computer's deck"}</div>`;
+  b.onclick = e => {
+    if (e.target.closest('[data-list]')) return opp ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
+    const g = e.target.closest('[data-go]'); if (g) { const toOpp = g.dataset.go === 'cpu'; if (MOBILE) SEL.mtab = toOpp ? 'opp' : 'you'; pickingOpp = toOpp; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; return; }
+    if (!e.target.closest('[data-lock]')) return;
+    LOCK[side] = true; S.play('summon'); const other = opp ? 'you' : 'cpu';
+    if (!LOCK[other]) { if (!opp && PICKFX) setTimeout(() => oppHandoff(f, s.you, d.name), 0); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
+    else pickPop(opp, mys ? 'Mystery deck' : d.name);
+    saveSel(); renderDecks(); $('#deckList').scrollTop = 0; };
+}
 // the whole list of a deck: Main Deck by card type, then the Extra (Fusion) Deck, with counts; hover a card to read it
 function deckList(f, d, title, opts = {}) {
   // a quick-edit redraw swaps the list in place (no close sound, no pop-in, same scroll) and keeps QE
@@ -1022,6 +1051,16 @@ function closeCardZoom() { const z = $('#czoom'); if (z) { z.remove(); return tr
   if (!can) return; const upd = () => { b.hidden = !!document.fullscreenElement; }; upd();
   document.addEventListener('fullscreenchange', upd);
   b.onclick = () => { S.play('click'); document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); };
+})();
+
+/* full screen on the web (Zack, 2026-12-01: "on web we should offer a full screen mode, with one button... so its clear its available";
+   picked B and C): a button under the home menu and one in the duel's tool row, plus the F key anywhere; both hide while full screen */
+(function webFull() {
+  if (TOUCH || !document.fullscreenEnabled || !document.documentElement.requestFullscreen) return;
+  const btns = [$('#fsHome'), $('#tFull')], upd = () => { for (const b of btns) if (b) b.hidden = !!document.fullscreenElement; };
+  const go = () => { S.unlock(); S.play('click'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Your browser blocked full screen.')); };
+  $('#fsBtn').onclick = go; $('#tFull').onclick = go; document.addEventListener('fullscreenchange', upd); upd();
+  addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) go(); });
 })();
 
 /* My decks (Zack, 2026-11-24: "a rename and delete option"; no scroll bar): open, rename or delete each saved deck in this format */
