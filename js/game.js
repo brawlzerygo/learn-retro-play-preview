@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=602';
-import * as S from './sfx.js?v=602';
-import * as FX from './fx.js?v=602';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=602';
-import { NOTES, verLabel } from './notes.js?v=602';
-import { BUGFIXES } from './bugfixes.js?v=602';
-import { paintMenuBg } from './menubg.js?v=602';
+import { Table } from './table.js?v=603';
+import * as S from './sfx.js?v=603';
+import * as FX from './fx.js?v=603';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=603';
+import { NOTES, verLabel } from './notes.js?v=603';
+import { BUGFIXES } from './bugfixes.js?v=603';
+import { paintMenuBg } from './menubg.js?v=603';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=602' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=603' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -302,7 +302,7 @@ let cur = 'title';
 if (new URLSearchParams(location.search).has('mute')) S.setMuted(true);   // testing: ?mute keeps the game silent whatever Settings say (tests run muted)
 const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
-{ const st = /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
+{ const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; } };
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
@@ -1644,7 +1644,11 @@ function pickDialog(title, list, onPick, empty) {
   stage.append(v, p); const close = () => { v.remove(); p.remove(); };
   v.onclick = close; p.onclick = e => { if (e.target.closest('[data-x]')) return close(); const b = e.target.closest('[data-i]'); if (b) { close(); onPick(list[+b.dataset.i]); S.play('click'); } };
 }
-$('#resAgain').onclick = () => startDuel();
+// in the middle of a best of three, Rematch (and Enter) on Results and the home Continue card go on to siding for the next game, like
+// the end-of-duel bar; they used to call startDuel straight away, skipping siding and the loser's choice of who goes first (2026-12-02)
+const matchNext = () => !!(MATCH && typeof MATCH === 'object' && !MATCH.done && !RP);
+function nextGame() { if (matchNext()) { show('title'); sideScreen(); } else startDuel(); }
+$('#resAgain').onclick = () => nextGame();
 $('#resLog').onclick = () => logDialog(); $('#resRew').onclick = () => rewindPick();
 
 /* =====================================================================================================
@@ -3219,7 +3223,8 @@ function postDuelBar(res, win) {
     if (a === 'log') { $('#tLog').onclick(); } if (a === 'rew') rewindPick(); if (a === 'res') goResults(); if (a === 'side') { b.remove(); const l = $('#logp'); if (l) l.remove(); sideScreen(); } };
   if (!MOBILE && !$('#logp')) $('#tLog').onclick();   // phones: the board stays in view, the log is one tap away
 }
-function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results'); }
+function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results');
+  const ra = $('#resAgain'); if (ra) ra.firstChild && ra.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = matchNext() ? `Side for game ${MATCH.games.length + 1}` : 'Rematch'; }); }
 // the duel log over the results screen
 function logDialog() { if (!D || !D.log) return; S.play('click');
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg logdlg';
@@ -3283,7 +3288,7 @@ function phoneHome() {
   if (!you || !cpu || !MATCHES().length) { c.hidden = true; return; }
   const k = keyCards(f, you)[0]; c.querySelector('.th').style.backgroundImage = `url(${k != null && TILE_ART.has(+k) ? `assets/art/${k}.webp` : artUrl(k)})`;
   c.querySelector('b').textContent = `Continue: ${you.name}`; c.querySelector('i').textContent = `vs ${cpu.name} · ${levelName(SEL.level)}`;
-  c.hidden = false; c.onclick = () => { S.unlock(); S.play('click'); startDuel(); };
+  c.hidden = false; c.onclick = () => { S.unlock(); S.play('click'); nextGame(); };
 }
 function updateTicker() {
   const ms = JSON.parse(localStorage.getItem('lrplay:matches') || '[]').filter(m => !m.undos), w = ms.filter(m => m.result === 'win').length, l = ms.filter(m => m.result === 'loss').length;
