@@ -261,7 +261,9 @@ function hide(h, me) {
 const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
-let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision)
+let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision; a phone safety net once `work` is set)
+let WORK = 0, WORK_END = Infinity; // lines played so far, and the most a decision may play before it stops looking deeper
+const WSTAT = { n: 0, work: 0, ms: 0, cut: 0, roomNo: 0, log: null }; // measuring only (AI.workStats; set log to an array to keep each decision)
 /* My own response windows inside a line (2026-11-27). Until then a line stopped at my first response window and was
  scored there, so an attack was scored before its damage whenever I held a quick effect or a Trap I could chain (Kalut
  in hand, a Set Solemn Judgment), and the computer skipped direct attacks, even lethal ones. Now a line passes in my
@@ -269,6 +271,7 @@ let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a tim
  the real decision at that window doesn't, and it doubled the thinking time.) */
 let QUIESCE = false; // score every line at the end of the turn (finishTurn; Advanced and Tournament)
 function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
+  WORK++;
   let h; if (TRAPPLAN) TRAPPLAN.sprung = false;
   try { h = play(g, me, [...pre, keys]); trapGone(h, me); rollout(h, me, true); trapGone(h, me); } catch (e) { return -1e6; }
   const mine = h.prompt && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me && h.turnNo === g.turnNo;
@@ -289,7 +292,7 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   if (h.p[me].deck.length !== g.p[me].deck.length) DREW = true;
   if (TRAPPLAN && !TRAPPLAN.sprung) v -= trapLive(h, me);
   drop(h); // finished with this copy: its memory isn't saved (YGOPro engine; phones ran out of memory, 2026-12-01)
-  if (depth > 0 && Date.now() < DEADLINE && mine) {
+  if (depth > 0 && mine && WORK < WORK_END && Date.now() < DEADLINE) {
     // follow-ups: every action except ending the turn (stopping here is already the value v)
     let best = -Infinity;
     for (const k of opts) best = Math.max(best, sim(g, me, k, depth - 1, line, width2, width2));
@@ -500,12 +503,16 @@ function isLive(c) { return !!(CUR_LIVE && c && c.zone === 'hand' && CUR_LIVE.us
  wins when a line is clearly better; a Set share of LEARN_HARD or more takes the face-up summon away (weakFlip), at every level.
  The learned choices ship with the next game release (Zack, 2026-11-30). */
 // LEARNED:BEGIN
-const LEARNED = {"updated":"2026-12-01","duels":2355,"players":413,"summon":{"Airknight Parshath":{"set":0.05,"n":37,"players":25},"Armageddon Knight":{"set":0,"n":45,"players":13},"Asura Priest":{"set":0.07,"n":234,"players":53},"Berserk Gorilla":{"set":0,"n":40,"players":20},"Big Shield Gardna":{"set":1,"n":52,"players":26},"Blackwing - Blizzard the Far North":{"set":0.01,"n":71,"players":28},"Blackwing - Kalut the Moon Shadow":{"set":0,"n":32,"players":18},"Blackwing - Shura the Blue Flame":{"set":0.01,"n":79,"players":27},"Blackwing - Sirocco the Dawn":{"set":0,"n":76,"players":33},"Blade Knight":{"set":0.02,"n":164,"players":56},"Breaker the Magical Warrior":{"set":0.01,"n":270,"players":122},"Caius the Shadow Monarch":{"set":0,"n":157,"players":56},"Card Trooper":{"set":0.06,"n":77,"players":38},"Celestia, Lightsworn Angel":{"set":0,"n":35,"players":17},"Cyber Jar":{"set":1,"n":80,"players":42},"D.D. Assailant":{"set":0.11,"n":35,"players":20},"Dark Grepher":{"set":0,"n":30,"players":11},"Dark Mimic LV1":{"set":0.98,"n":50,"players":29},"Debris Dragon":{"set":0.18,"n":105,"players":27},"Dekoichi the Battlechanted Locomotive":{"set":0.83,"n":240,"players":77},"Des Koala":{"set":0.93,"n":88,"players":31},"Elemental HERO Neos Alius":{"set":0.01,"n":91,"players":19},"Elemental HERO Stratos":{"set":0,"n":85,"players":30},"Exiled Force":{"set":0.05,"n":97,"players":53},"Gearfried the Iron Knight":{"set":0,"n":30,"players":11},"Gravekeeper's Descendant":{"set":0.02,"n":51,"players":14},"Gravekeeper's Spy":{"set":0.92,"n":264,"players":77},"Injection Fairy Lily":{"set":0.13,"n":38,"players":23},"Jain, Lightsworn Paladin":{"set":0,"n":46,"players":23},"Jinzo":{"set":0,"n":66,"players":32},"Junk Synchron":{"set":0.04,"n":81,"players":28},"Koa'ki Meiru Drago":{"set":0.18,"n":38,"players":15},"Kycoo the Ghost Destroyer":{"set":0.03,"n":217,"players":82},"Lumina, Lightsworn Summoner":{"set":0,"n":39,"players":17},"Lyla, Lightsworn Sorceress":{"set":0,"n":55,"players":23},"Machina Gearframe":{"set":0.02,"n":41,"players":13},"Magical Merchant":{"set":0.97,"n":59,"players":25},"Magician of Faith":{"set":0.97,"n":255,"players":89},"Man-Eater Bug":{"set":0.98,"n":40,"players":10},"Mobius the Frost Monarch":{"set":0,"n":50,"players":20},"Morphing Jar":{"set":0.98,"n":113,"players":56},"Mystic Swordsman LV2":{"set":0.1,"n":71,"players":27},"Night Assailant":{"set":0.97,"n":109,"players":45},"Ninja Grandmaster Sasuke":{"set":0.02,"n":44,"players":28},"Raiza the Storm Monarch":{"set":0,"n":55,"players":22},"Ryko, Lightsworn Hunter":{"set":1,"n":173,"players":55},"Skilled Dark Magician":{"set":0.03,"n":68,"players":33},"Stealth Bird":{"set":0.94,"n":50,"players":21},"Super-Nimble Mega Hamster":{"set":0.98,"n":51,"players":33},"Swap Frog":{"set":0.14,"n":83,"players":23},"Thunder Dragon":{"set":0.02,"n":48,"players":30},"Treeborn Frog":{"set":0.8,"n":46,"players":21},"Tribe-Infecting Virus":{"set":0.03,"n":92,"players":48},"X-Saber Airbellum":{"set":0.02,"n":47,"players":10},"Zaborg the Thunder Monarch":{"set":0,"n":41,"players":19}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.8,"n":137,"players":65},"Card Trooper@after-summon":{"use":0.91,"n":92,"players":37},"Cyber-Stein@after-summon":{"use":0.84,"n":32,"players":19},"Injection Fairy Lily@phase":{"use":0.8,"n":60,"players":23},"Lonefire Blossom@after-summon":{"use":0.86,"n":72,"players":15},"Lumina, Lightsworn Summoner@after-summon":{"use":0.86,"n":37,"players":14},"Red-Eyes Darkness Metal Dragon@after-summon":{"use":0.8,"n":106,"players":22},"Rescue Cat@after-summon":{"use":0.98,"n":42,"players":13},"Thousand-Eyes Restrict@after-summon":{"use":0.88,"n":101,"players":50}}};
+const LEARNED = {"updated":"2026-12-01","edison":{"duels":1713,"players":259,"summon":{"Armageddon Knight":{"set":0,"n":81,"players":21},"Aurkus, Lightsworn Druid":{"set":0.14,"n":35,"players":16},"Blackwing - Blizzard the Far North":{"set":0.01,"n":87,"players":38},"Blackwing - Bora the Spear":{"set":0,"n":30,"players":19},"Blackwing - Kalut the Moon Shadow":{"set":0,"n":38,"players":23},"Blackwing - Shura the Blue Flame":{"set":0.01,"n":97,"players":39},"Blackwing - Sirocco the Dawn":{"set":0.01,"n":102,"players":45},"Breaker the Magical Warrior":{"set":0,"n":30,"players":10},"Caius the Shadow Monarch":{"set":0,"n":244,"players":83},"Card Trooper":{"set":0.05,"n":101,"players":49},"Celestia, Lightsworn Angel":{"set":0,"n":49,"players":27},"D.D. Warrior Lady":{"set":0.19,"n":53,"players":29},"Dark Grepher":{"set":0,"n":50,"players":17},"Debris Dragon":{"set":0.13,"n":187,"players":35},"Deep Sea Diva":{"set":0.05,"n":38,"players":26},"Ehren, Lightsworn Monk":{"set":0,"n":37,"players":22},"Elemental HERO Neos Alius":{"set":0.01,"n":124,"players":31},"Elemental HERO Ocean":{"set":0.08,"n":52,"players":21},"Elemental HERO Prisma":{"set":0.03,"n":33,"players":15},"Elemental HERO Stratos":{"set":0,"n":154,"players":48},"Garoth, Lightsworn Warrior":{"set":0.03,"n":36,"players":22},"Gravekeeper's Assailant":{"set":0.11,"n":38,"players":10},"Gravekeeper's Descendant":{"set":0.02,"n":56,"players":15},"Gravekeeper's Spy":{"set":0.93,"n":101,"players":24},"Jain, Lightsworn Paladin":{"set":0.01,"n":72,"players":34},"Junk Synchron":{"set":0.02,"n":125,"players":35},"Koa'ki Meiru Drago":{"set":0.12,"n":60,"players":21},"Krebons":{"set":0.06,"n":48,"players":14},"Lonefire Blossom":{"set":0.02,"n":43,"players":20},"Lumina, Lightsworn Summoner":{"set":0.02,"n":52,"players":23},"Lyla, Lightsworn Sorceress":{"set":0.01,"n":78,"players":32},"Machina Gearframe":{"set":0.01,"n":81,"players":25},"Mobius the Frost Monarch":{"set":0,"n":54,"players":16},"Morphing Jar":{"set":0.98,"n":81,"players":21},"Raiza the Storm Monarch":{"set":0,"n":87,"players":31},"Ryko, Lightsworn Hunter":{"set":0.99,"n":274,"players":79},"Super-Nimble Mega Hamster":{"set":0.96,"n":82,"players":46},"Swap Frog":{"set":0.1,"n":121,"players":32},"Treeborn Frog":{"set":0.84,"n":67,"players":26},"X-Saber Airbellum":{"set":0.03,"n":68,"players":16},"Zombie Master":{"set":0,"n":71,"players":13}},"respond":{"Bottomless Trap Hole@after-summon":{"use":0.81,"n":140,"players":63},"Card Trooper@after-summon":{"use":0.91,"n":94,"players":38},"Lonefire Blossom@after-summon":{"use":0.88,"n":81,"players":17},"Lumina, Lightsworn Summoner@after-summon":{"use":0.86,"n":37,"players":14},"Prime Material Dragon@activation":{"use":0.82,"n":34,"players":10},"Red-Eyes Darkness Metal Dragon@after-summon":{"use":0.78,"n":111,"players":23},"Rescue Cat@after-summon":{"use":0.97,"n":34,"players":11}}},"goat":{"duels":1796,"players":363,"summon":{"Airknight Parshath":{"set":0.05,"n":56,"players":38},"Asura Priest":{"set":0.05,"n":346,"players":81},"Berserk Gorilla":{"set":0.02,"n":61,"players":29},"Big Shield Gardna":{"set":1,"n":74,"players":34},"Blade Knight":{"set":0.02,"n":226,"players":70},"Breaker the Magical Warrior":{"set":0.01,"n":367,"players":154},"Cyber Jar":{"set":1,"n":127,"players":58},"Cyber-Stein":{"set":0.06,"n":32,"players":19},"D.D. Assailant":{"set":0.07,"n":59,"players":27},"D.D. Warrior Lady":{"set":0.19,"n":242,"players":104},"Dark Mimic LV1":{"set":0.94,"n":84,"players":50},"Dekoichi the Battlechanted Locomotive":{"set":0.84,"n":355,"players":105},"Des Koala":{"set":0.95,"n":129,"players":46},"Don Zaloog":{"set":0.18,"n":142,"players":50},"Exiled Force":{"set":0.04,"n":129,"players":65},"Gearfried the Iron Knight":{"set":0.02,"n":51,"players":19},"Goblin Attack Force":{"set":0,"n":38,"players":22},"Gravekeeper's Spy":{"set":0.92,"n":254,"players":85},"Gyaku-Gire Panda":{"set":0.14,"n":35,"players":13},"Injection Fairy Lily":{"set":0.12,"n":50,"players":29},"Jinzo":{"set":0,"n":90,"players":43},"Kycoo the Ghost Destroyer":{"set":0.03,"n":283,"players":104},"Magical Merchant":{"set":0.93,"n":54,"players":30},"Magician of Faith":{"set":0.97,"n":411,"players":133},"Man-Eater Bug":{"set":0.98,"n":61,"players":14},"Mataza the Zapper":{"set":0.03,"n":36,"players":17},"Mobius the Frost Monarch":{"set":0,"n":32,"players":13},"Morphing Jar":{"set":0.99,"n":99,"players":57},"Mystic Swordsman LV2":{"set":0.12,"n":93,"players":41},"Night Assailant":{"set":0.98,"n":149,"players":62},"Ninja Grandmaster Sasuke":{"set":0.03,"n":71,"players":38},"Skilled Dark Magician":{"set":0.02,"n":84,"players":39},"Skilled White Magician":{"set":0.19,"n":37,"players":24},"Spirit Reaper":{"set":0.81,"n":113,"players":52},"Stealth Bird":{"set":0.95,"n":60,"players":27},"Thunder Dragon":{"set":0.01,"n":76,"players":47},"Tribe-Infecting Virus":{"set":0.02,"n":134,"players":65},"Zaborg the Thunder Monarch":{"set":0,"n":50,"players":25}},"respond":{"Cyber-Stein@after-summon":{"use":0.84,"n":32,"players":19},"Injection Fairy Lily@phase":{"use":0.82,"n":74,"players":29},"Sakuretsu Armor@phase":{"use":0.81,"n":31,"players":16},"Thousand-Eyes Restrict@after-summon":{"use":0.87,"n":103,"players":51},"Thousand-Eyes Restrict@phase":{"use":0.86,"n":36,"players":20}}}};
 // LEARNED:END
 const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
 function windowKind(t) { t = t || ''; return /attacking/.test(t) ? 'attack' : /Negate it\?/.test(t) ? 'negate-summon' : /summon/i.test(t) ? 'after-summon' : /was activated/.test(t) ? 'activation' : 'phase'; }
-AI.windowKind = windowKind; AI.learned = () => LEARNED;
-function learnedSet(n) { const x = LEARNED.summon[n]; return x ? x.set : -1; }
+/* each format's brain learns only from its own players' duels (brain split step 2, 2026-12-01): LEARNED.edison, LEARNED.goat. An older
+ mixed block (summon/respond at the top) still reads, for every format */
+const NO_LEARNED = { summon: {}, respond: {} };
+const learnedOf = () => { const f = E().format ? E().format() : 'edison'; return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
+AI.windowKind = windowKind; AI.learned = () => learnedOf();
+function learnedSet(n) { const x = learnedOf().summon[n]; return x ? x.set : -1; }
 /* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
  the root"). The lookahead stops at my next free action, so it can't see what waiting buys; these say it directly. Each is small
  next to a real gain, so it decides close calls and order, never a clearly better play.
@@ -566,7 +573,7 @@ function learnedBias(g, me, k) {
     return Math.min(0, a === 'set' ? tilt(s) : -tilt(s));
   }
   if (pr.type === 'respond' && a === 'a') {
-    const c = findCard(g, +b), x = c && LEARNED.respond[E().data(c).n + '@' + windowKind(pr.text)];
+    const c = findCard(g, +b), x = c && learnedOf().respond[E().data(c).n + '@' + windowKind(pr.text)];
     return x ? tilt(x.use) : 0;
   }
   return 0;
@@ -580,7 +587,9 @@ function learnedBias(g, me, k) {
  lean on plain ATK and DEF, so they trade a Mirror Force like any card); trapRisk: how much it discounts a board it commits
  into their Set Spells and Traps (Goat); trapSamples/trapTop: checks its best few plays against guesses at their Set cards
  (TRAP_GUESS; trapSamples only switches the check on since 2026-11-27, when every guess is checked once); budget: a soft
- time limit in ms (the extra checks are skipped when there is no room, so a decision stays well under 4 s). Added
+ time limit in ms (the extra checks are skipped when there is no room, so a decision stays well under 4 s); work (2026-12-01):
+ the fixed amount of thinking that replaced it, in lines played (about what the time limit allowed on a laptop under load),
+ so a position always gets the same answer; the time limit is now only a safety net for slow phones (three times budget). Added
  2026-11-27 for Advanced and Tournament after an audit of Tournament play (build/ai_audit.js): quiesce scores every line at
  the end of the turn (finishTurn), expose counts the damage an open field lets through next turn (exposure), sanity
  swings when the direct attacks on board are lethal. The old names still work: easy = Beginner, normal = Intermediate, hard = Advanced, experienced = Tournament.
@@ -592,12 +601,13 @@ function learnedBias(g, me, k) {
 const LEVELS = {
   beginner:     { slip: 0.6, missResponse: 0.75, noise: 1000, depth: 0, width: 14, careful: 0, samples: 1, beam: 0, know: 0.3, trapRisk: 0 },
   intermediate: { slip: 0.16, missResponse: 0.35, noise: 350, depth: 0, width: 14, careful: 0.4, samples: 1, beam: 0, know: 0.65, trapRisk: 0.4 },
-  advanced:     { slip: 0.09, missResponse: 0.16, noise: 220, depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 600, quiesce: 1, expose: 1, sanity: 1 },
-  tournament:   { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 6, know: 1, trapRisk: 1, trapSamples: 2, trapTop: 4, budget: 1200, quiesce: 1, expose: 1, sanity: 1 },
+  advanced:     { slip: 0.09, missResponse: 0.16, noise: 220, depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 },
+  tournament:   { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 6, know: 1, trapRisk: 1, trapSamples: 2, trapTop: 4, budget: 1200, work: 120, quiesce: 1, expose: 1, sanity: 1 },
 };
 // four levels since 2026-11-24 (Zack cut Experienced); old names still work
 const ALIAS = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', experienced: 'tournament' };
 AI.LEVELS = Object.keys(LEVELS);
+AI.workStats = () => WSTAT;
 AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* Per-format changes to a level. Edison's Advanced keeps its first settings (a full move of lookahead), which already sat
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
@@ -630,8 +640,13 @@ function scoreAll(g, me, L, cands) {
     HIDE_SEED = seed0; return v / n;
   };
   const TGm = brainOf(E().format ? E().format() : 'edison').trapGuess, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
-  const t0 = Date.now(), budget = L.budget || Infinity; DEADLINE = t0 + budget * 2;
-  const room = cost => Date.now() - t0 + cost <= budget; // time left for an extra check of the best few
+  /* Fixed thinking (2026-12-01): with `work` set, a decision plays at most `work` lines in its first pass and extra checks, and
+   stops looking deeper at twice that, so the same position always gets the same answer on any device and in every test run
+   (a time limit made rubric scores swing from run to run). The time budget stays only as a safety net for slow phones. */
+  const t0 = Date.now(), w0 = WORK, work = L.work || 0, budget = L.budget || Infinity;
+  DEADLINE = work ? t0 + budget * 3 : t0 + budget * 2; WORK_END = work ? w0 + work * 2 : Infinity;
+  const used = () => work ? WORK - w0 : Date.now() - t0, cap = work || budget;
+  const room = cost => { const ok = used() + cost <= cap; if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
@@ -639,7 +654,7 @@ function scoreAll(g, me, L, cands) {
     return { k, v };
   });
   // the best few, checked one move deeper (Advanced and Tournament)
-  const per = (Date.now() - t0) / Math.max(1, cands.length);
+  const per = used() / Math.max(1, cands.length);
   if (L.beam && pr.type === 'idle' && scored.length > 1 && room(per * L.beam * 4)) {
     scored.sort((a, b) => b.v - a.v);
     for (const s of scored.slice(0, L.beam)) if (s.k[0] !== 'end') s.v = Math.max(s.v, score(s.k, depth + 1) + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'endbp' ? 2 : 0));
@@ -665,7 +680,8 @@ function scoreAll(g, me, L, cands) {
       }
     }
   }
-  DEADLINE = Infinity;
+  if (L.budget) { const ms = Date.now() - t0; WSTAT.n++; WSTAT.work += WORK - w0; WSTAT.ms += ms; if (Date.now() >= DEADLINE || WORK >= WORK_END) WSTAT.cut++; if (WSTAT.log) WSTAT.log.push([L.budget, WORK - w0, ms]); }
+  DEADLINE = Infinity; WORK_END = Infinity;
   for (const s of scored) s.v += learnedBias(g, me, s.k) + principleBias(g, me, s.k); // what players do in this kind of spot (LEARNED), and timing principles
   // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
   // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
@@ -701,7 +717,7 @@ function mustDo(g, me, cands, L) {
     if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
       const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
       if (outs.length <= 1) return outs[0] || null;
-      const sc = scoreAll(g, me, { ...L, budget: 300 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+      const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) return c; }
   }
@@ -715,7 +731,7 @@ function chainOrLose(g, me, cands, L) {
   let h; try { h = play(g, me, [['pass']]); rollout(h, me, true); } catch (e) { return null; }
   const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
   if (!doomed.length) return null;
-  const sc = scoreAll(g, me, { ...L, budget: 300 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
+  const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
   return sc[0].k[0] === 'pass' ? null : sc[0].k;
 }
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
@@ -793,6 +809,54 @@ AI.scoreMoves = function (g, me, level = 'tournament') {
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };
 AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = SEEN.get(g) || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };
+/* Siding between games of a match (2026-12-01, best of three with Side Decks, Zack's OK; asked for by duel-simulator).
+ AI.side(main, side, extra, info): info = { fmt, game, oppSeen: [ids of the player's cards it saw], won }. Returns { main, side },
+ the Main Deck the same size, using only its own Side Deck. Each card is scored for this matchup: its normal worth plus what
+ the opponent showed (Spells and Traps to destroy, a Graveyard to banish, Special Summons to stop, big monsters to remove, the
+ Attribute or Type they lean on), minus what has nothing to hit. Side cards then replace the weakest Main cards while they score
+ clearly better: up to 6 swaps after a loss and 3 after a win, never the deck's engine (bosses, searchers, summoners, Tuners,
+ draw). Moving a card between Main and Side keeps its count, so the banlist and the 3-copy limit hold, and a Forbidden card
+ never goes in. No Side Deck, or nothing seen: the decks come back unchanged. */
+const SIDE_KEEP = ['boss', 'searcher', 'summon_enabler', 'tuner', 'draw', 'extender'];
+function matchupTheme(seen) {
+  const T = { st: 0, gy: 0, ss: 0, big: 0, mon: 0, attr: {}, race: {} }; let n = 0;
+  for (const id of seen) { const d = E().data({ id }); if (!d || d.k === 'token') continue; n++; const R = rolesOf(d.n);
+    if (d.k === 'spell' || d.k === 'trap') { T.st++; if (R.has('floodgate') || R.has('negation')) T.st += 1; continue; }
+    T.mon++; if (d.a) T.attr[d.a] = (T.attr[d.a] || 0) + 1; if (d.r) T.race[d.r] = (T.race[d.r] || 0) + 1;
+    if ((parseInt(d.atk, 10) || 0) >= 2400 || R.has('boss')) T.big++;
+    if (R.has('revival') || R.has('recursion') || R.has('gy_effect') || R.has('mill') || CHAOS.has(d.n)) T.gy++;
+    if (R.has('recruiter') || R.has('extender') || R.has('summon_enabler') || R.has('tuner') || R.has('floater') || /synchro|fusion/i.test(d.k + ' ' + (d.sub || ''))) T.ss++; }
+  T.n = n; const top = o => { let b = null, v = 0; for (const [k, x] of Object.entries(o)) if (x > v) { b = k; v = x; } return v >= 3 && v >= T.mon * 0.5 ? b : null; };
+  T.topAttr = top(T.attr); T.topRace = top(T.race); return T;
+}
+function sideScore(id, T) {
+  const d = E().data({ id }); if (!d) return 0; const R = rolesOf(d.n), tx = cardText(d) || '', k0 = KNOW; KNOW = 1;
+  let base; try { base = cardValue(null, { id }, false); } catch (e) { base = 750; } finally { KNOW = k0; } let v = 0; // v: the matchup part
+  const share = x => T.n ? x / T.n : 0;
+  if (R.has('spot_backrow') || /destroy (1|one|all) Spell/i.test(tx)) v += share(T.st) >= 0.45 ? 700 : share(T.st) <= 0.2 ? -500 : 0;
+  if (/banish|remove (it|them|that card|.{0,20}) from play|Graveyard.{0,40}(cannot|can't)/i.test(tx) && /Graveyard/i.test(tx)) v += T.gy >= 3 ? 700 : T.gy === 0 ? -400 : 0;
+  if (/Special Summon/i.test(tx) && /(negate|cannot be Special Summoned|cannot Special Summon)/i.test(tx)) v += T.ss >= 4 ? 600 : T.ss <= 1 ? -300 : 0;
+  if ((R.has('spot_monster') || R.has('mass_removal') || R.has('steal'))) v += T.big >= 3 ? 400 : 0;
+  if (T.topAttr && new RegExp('\\b' + T.topAttr + '\\b').test(tx)) v += 500;
+  if (T.topRace && new RegExp('\\b' + T.topRace + '(s|-Type)?\\b').test(tx) && !(d.r === T.topRace)) v += 400;
+  return { v: base + v, d: v };
+}
+AI.side = function (main, side, extra, info = {}) {
+  main = [...(main || [])]; side = [...(side || [])];
+  if (!side.length || !(info.oppSeen || []).length) return { main, side };
+  const T = matchupTheme(info.oppSeen), cap = info.won ? 3 : 6, MARGIN = 200;
+  const keep = id => { const d = E().data({ id }); return !d || SIDE_KEEP.some(r => rolesOf(d.n).has(r)); };
+  // in: only Side cards that answer something it saw; out: first the Main cards that have nothing to hit here, then at most one copy
+  // of any other card, so a deck keeps its plan (Panda Burn kept siding out its own burn cards before this)
+  const inn = side.map((id, i) => ({ id, i, ...sideScore(id, T) })).filter(x => x.d > 0 && (E().data({ id: x.id }) || {}).b !== 'F').sort((a, b) => b.v - a.v);
+  const seenN = new Set(); const out = main.map((id, i) => ({ id, i, ...sideScore(id, T) })).filter(x => !keep(x.id)).sort((a, b) => (a.d < 0) - (b.d < 0) ? (b.d < 0) - (a.d < 0) : a.v - b.v)
+    .filter(x => { if (x.d < 0) return true; const n = (E().data({ id: x.id }) || {}).n; if (seenN.has(n)) return false; seenN.add(n); return true; });
+  let swaps = 0;
+  for (const a of inn) { const o = out[0]; if (!o || swaps >= cap || a.v < o.v + MARGIN) break;
+    if (E().data({ id: a.id }) && E().data({ id: o.id }) && E().data({ id: a.id }).n === E().data({ id: o.id }).n) { out.shift(); continue; }
+    main[o.i] = a.id; side[a.i] = o.id; out.shift(); swaps++; }
+  return { main, side };
+};
 AI.evaluate = (g, me) => { const k = KNOW, t = TRAPRISK, x = EXPOSE; EVAL_ME = me; KNOW = 1; TRAPRISK = 1; EXPOSE = 1; try { return evaluate(g, me); } finally { KNOW = k; TRAPRISK = t; EXPOSE = x; } };
 root.EdisonAI = AI;
 })(typeof window !== 'undefined' ? window : globalThis);

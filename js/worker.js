@@ -388,6 +388,12 @@ function handle(m) {
       if (!g || !setup) return;
       const pr = g.prompt;
       self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
+    } else if (m.type === 'side') {
+      // best of three (1.87): the computer sides between games with AI.side (game-engine), from the player's cards it saw last game
+      const seen = []; if (g) { const P = g.p[0]; for (const c of [...P.gy, ...P.ban, ...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set' && typeof cid(c) !== 'string') seen.push(String(cid(c))); }
+      let out = { main: m.main, side: m.side };
+      try { if (typeof AI !== 'undefined' && AI.side && (m.side || []).length) out = AI.side(m.main, m.side, m.extra, { fmt: m.fmt, game: m.game, oppSeen: seen, won: m.won }) || out; } catch (e) { console.error(e); }
+      self.postMessage({ type: 'side', main: (out.main || m.main).map(String), side: (out.side || m.side || []).map(String) });
     } else if (m.type === 'giveup') {
       if (g && g.winner == null) { g.winner = 1; g.why = 'You gave up.'; finishReview(); }
     }
