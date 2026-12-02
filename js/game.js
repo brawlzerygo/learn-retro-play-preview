@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=552';
-import * as S from './sfx.js?v=552';
-import * as FX from './fx.js?v=552';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=552';
-import { NOTES, verLabel } from './notes.js?v=552';
-import { BUGFIXES } from './bugfixes.js?v=552';
-import { paintMenuBg } from './menubg.js?v=552';
+import { Table } from './table.js?v=554';
+import * as S from './sfx.js?v=554';
+import * as FX from './fx.js?v=554';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=554';
+import { NOTES, verLabel } from './notes.js?v=554';
+import { BUGFIXES } from './bugfixes.js?v=554';
+import { paintMenuBg } from './menubg.js?v=554';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=552' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=554' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -835,7 +835,7 @@ function renderLists() {
   };
 }
 // the Deck Builder's views: building (Cards and Your deck) or Deck lists
-function setBView(v) { B.view = v; $('#s-build').classList.toggle('listview', v === 'lists'); if (MOBILE && v !== 'lists' && B.mtab === 'lists') B.mtab = 'pool'; if (v === 'lists') renderLists(); }
+function setBView(v) { B.view = v; $('#s-build').classList.toggle('listview', v !== 'build' && !!v); if (!MOBILE && v && v !== 'build') { renderDeckGrid(); return; } if (MOBILE && v !== 'lists' && B.mtab === 'lists') B.mtab = 'pool'; if (v === 'lists') renderLists(); }
 function openBuilder() {
   if (B.sealed) { const x = SD(); if (!x) { B.sealed = null; } else { B.fmt = x.fmt; B.deck = x.deck; B.deck.pool = x.pool; B.sealed.own = sealedOwn(x); B.sealed.pool = x.pool; renderBuilder(); return; } }
   B.fmt = B.fmt || SEL.fmt; if (!B.deck || B.deck.fmt !== B.fmt) { const mine = MY().filter(d => d.fmt === B.fmt); B.deck = mine.length ? JSON.parse(JSON.stringify(mine[0])) : newDeck(B.fmt); B.dirty = false; }
@@ -858,7 +858,7 @@ function renderBuilder() {
   if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button>`}`;
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
-  if (B.view === 'lists') setBView('lists');
+  if (B.view && B.view !== 'build') setBView(B.view);
 }
 function poolCards() {
   const f = B.fmt, q = B.q.trim().toLowerCase();
@@ -901,7 +901,15 @@ function builderPeek(e) {
   pk.classList.remove('hidden'); pk.innerHTML = `<div class="card" style="background-image:url(${artUrl(t.dataset.id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r))}</div><p>${esc(cardText(B.fmt, r))}</p>`;
   const sr = stage.getBoundingClientRect(), x = (e.clientX - sr.left) / scale; Object.assign(pk.style, x > 960 ? { left: '60px', right: '', top: '250px' } : { left: '', right: '60px', top: '250px' });
 }
+// the Deck Builder's undo (web): a snapshot of the deck before each add or remove; a move (remove + add) is one step.
+// The history belongs to the deck object, so opening, copying or starting another deck starts it fresh.
+function histPush() { if (!B.deck) return; if (B.histFor !== B.deck) { B.histFor = B.deck; B.hist = []; } const now = performance.now(); if (now - (B.histT || 0) < 40) return; B.histT = now;
+  B.hist.push(JSON.stringify({ main: B.deck.main, extra: B.deck.extra, side: B.deck.side || [] })); if (B.hist.length > 200) B.hist.shift(); }
+const canUndo = () => B.histFor === B.deck && B.hist && B.hist.length > 0;
+function deckUndo() { if (!canUndo()) return; const x = JSON.parse(B.hist.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
+addEventListener('keydown', e => { if (MOBILE || cur !== 'build' || (B.view && B.view !== 'build') || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return; if (e.target.closest && e.target.closest('input, textarea')) return; e.preventDefault(); deckUndo(); });
 function addCard(id, to) {
+  histPush();
   const r = rec(B.fmt, id); if (!r) return; const lim = cardCap(r);
   if (inDeck(id) >= lim) { S.play('error'); toast(B.sealed && lim < limitIn(B.sealed.pool, r) ? `You pulled ${lim === 1 ? 'one copy' : lim + ' copies'} of ${r.n}.` : lim === 0 ? `${r.n} is Forbidden.` : `${r.n}: ${lim === 3 ? 'three copies at most' : `at most ${lim} under the banlist`}.`); return; }
   if (to === 'side') { const sd = B.deck.side || (B.deck.side = []); if (sd.length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } sd.push(String(id)); B.dirty = true; B.lowTab = 'side'; S.play('place', { gap: 30 }); renderPool(); renderDeckSide(); return; }
@@ -911,6 +919,7 @@ function addCard(id, to) {
   into.push(String(id)); B.dirty = true; S.play('place', { gap: 30 }); renderPool(); renderDeckSide();
 }
 function removeCard(id, from) {
+  histPush();
   for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = arr.lastIndexOf(String(id)); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
 }
 // card width so n cards fit a W x H box (every copy shown, so the whole deck is on screen)
@@ -964,12 +973,14 @@ function renderDeckSide() {
   $('#bSave').onclick = saveDeck; $('#bNew').onclick = async () => { if (B.dirty && !(await ask('Start a new deck without saving this one?', 'New deck'))) return; B.deck = newDeck(f); B.dirty = false; S.play('click'); renderBuilder(); };
   $('#bDel').onclick = async () => { const all = MY(); if (!all.some(x => x.id === d.id)) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); return; } if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== d.id)); B.deck = null; S.play('destroy'); openBuilder(); };
   $('#bMine').onclick = () => myDecksDialog(f);
+  if (!MOBILE) { $('#bMine').onclick = null; }
   // Favorites in the builder: your own favorites open to edit, a favorite prebuilt deck starts a copy, like Start from a deck
   $('#bFav').onclick = () => pickDialog('Favorites', allDecks(f).filter(d => isFav(f, d.key)), async x => {
     if (x.custom) { const d = MY().find(y => 'my:' + y.id === x.key); if (!d) return; if (B.dirty && B.deck && B.deck.id !== d.id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; B.deck = JSON.parse(JSON.stringify(d)); B.dirty = false; renderBuilder(); return; }
     B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra], side: [...(x.side || [])] }; B.dirty = true; renderBuilder(); }, 'No favorites yet. Star a deck when you pick one to duel, or in Start from a deck.');
+  if (!MOBILE) { $('#bFav').onclick = null; }
   // the Deck Builder and Deck lists are two tabs (Zack, 2026-11-25: "the deck builder should have its own tab")
-  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || (b.dataset.bv === 'lists') === (B.view === 'lists')) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle(MOBILE ? 'pri' : 'on', x === b)); };
+  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || b.dataset.bv === (B.view || 'build') || (MOBILE && (b.dataset.bv === 'lists') === (B.view === 'lists'))) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle(MOBILE ? 'pri' : 'on', x === b)); };
   // Start from a deck: your own builds first, then the prebuilt decks (a player's request, 2026-12-01: "selecting one of your own builds to make
   // different variations"); either way it starts an unsaved copy, so the original is never changed
   $('#bCopy').onclick = () => { const mine = MY().filter(d => d.fmt === f).map(d => ({ ...d, name: d.name, sub: 'Yours' })); const pre = FM[f].decks.map(d => ({ ...d, sub: TIERNAME[d.tier] || d.tier }));
@@ -986,12 +997,14 @@ function renderDeckSide() {
 function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr) {
   const xl = f === 'goat' ? 'Fusion' : 'Extra', fn = f === 'goat' ? 'Goat' : 'Edison';
   $('#bBoard').innerHTML = `<div class="btitle">${B.sealed ? 'Sealed deck' : 'Deck Builder'}</div>${B.sealed ? '' : `<div class="sl wtabs" id="bView">
-    <button data-bv="build" class="${B.view !== 'lists' ? 'on' : ''}"><svg><use href="#i-cards"/></svg>Build</button><button data-bv="lists" class="${B.view === 'lists' ? 'on' : ''}"><svg><use href="#i-list"/></svg>Deck lists</button>
-    <button id="bMine"><svg><use href="#i-cards"/></svg>My decks</button><button id="bFav"><svg><use href="#i-star"/></svg>Favorites</button></div>`}`;
-  const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(probs[0])}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
+    <button data-bv="build" class="${!B.view || B.view === 'build' ? 'on' : ''}"><svg><use href="#i-cards"/></svg>Build</button><button data-bv="lists" class="${B.view === 'lists' ? 'on' : ''}"><svg><use href="#i-list"/></svg>Deck lists</button>
+    <button id="bMine" data-bv="mine" class="${B.view === 'mine' ? 'on' : ''}"><svg><use href="#i-cards"/></svg>My decks</button><button id="bFav" data-bv="favs" class="${B.view === 'favs' ? 'on' : ''}"><svg><use href="#i-star"/></svg>Favorites</button></div>`}`;
+  // the tip fits whole (Zack, 2026-12-02: "fix main deck tip"); the full problem is in its title and in the card pane
+  const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
+  const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
   $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">Your deck · <b>${fn}</b></div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div>${ready}<div class="sp"></div>
     ${B.sealed ? `<button class="wk" id="sAuto">Auto build</button><button class="wk" id="sClear">Clear</button><button class="wk" id="sPacks">Your pulls</button><button class="wk" id="sRestart">Start over</button><button class="wk pri" id="sDuel">Save and duel</button>`
-      : `<button class="wk ic" id="bCopy" title="Start from a deck" aria-label="Start from a deck"><svg><use href="#i-copy"/></svg></button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
+      : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk ic" id="bCopy" title="Start from a deck" aria-label="Start from a deck"><svg><use href="#i-copy"/></svg></button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
     <button class="wk pri sv" id="bSave">${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
   $('#bDeck').innerHTML = `<div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i><span class="bmst">Mon <b>${nMon}</b> · Spell <b>${nSp}</b> · Trap <b>${nTr}</b></span></div>
     ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or click a card on the left to read it and add it</span></div>`}
@@ -1009,7 +1022,54 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
     <div class="rsec"><div class="kick">How it works</div>
       <div class="rtp"><kbd>Click</kbd><span>Read it here</span><kbd>Drag</kbd><span>Add or remove</span><kbd>Right-click</kbd><span>Quick add or remove</span></div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
+  if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
 }
+
+/* the web's deck views (Zack, 2026-12-02: "3 decks per row and make them bigger so its not as noisy on the screen, 3x3 with pages when theres
+   more than 9 in that filter"; "cant favorite a deck in deck lists"; My decks and Favorites are their own screens): one panel, a header with
+   search and sliders, 9 big tiles a page (3 x 3), a star on every tile. */
+const GRID_PAGE = 9;
+function renderDeckGrid() {
+  const v = B.view, f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'), xl = f === 'goat' ? 'Fusion' : 'Extra'; B.ltier = B.ltier || 'all';
+  const q = (B.lq || '').trim().toLowerCase(), match = d => !q || d.name.toLowerCase().includes(q);
+  let list;
+  if (v === 'lists') list = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || a[1] - b[1]).map(x => ({ ...x[0], key: x[0].name }));
+  else if (v === 'mine') list = allDecks(f).filter(d => d.custom && match(d));
+  else list = allDecks(f).filter(d => isFav(f, d.key) && match(d));
+  const pages = Math.max(1, Math.ceil(list.length / GRID_PAGE)), gk = [v, f, B.ltier, q].join('|'); if (B.gKey !== gk) { B.gKey = gk; B.gpg = 0; } B.gpg = Math.min(B.gpg || 0, pages - 1);
+  const shown = list.slice(B.gpg * GRID_PAGE, B.gpg * GRID_PAGE + GRID_PAGE);
+  const title = { lists: 'Deck lists', mine: 'My decks', favs: 'Favorites' }[v];
+  const empty = q ? `No deck matches “${esc(q)}”.` : v === 'mine' ? 'No saved decks yet. Build one and press Save.' : v === 'favs' ? 'No favorites yet. Tap the star on any deck to add it here.' : 'No decks in this tier.';
+  const tag = d => d.custom ? `<span class="tg tt5">${esc(d.kind || 'My deck')}</span>` : `<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))}">${esc(TIERNAME[d.tier] || d.tier)}</span>`;
+  el.innerHTML = `<div class="gpanel"><div class="ghead"><div class="gt"><div class="kick">${f === 'goat' ? 'Goat' : 'Edison'}</div><div class="gtn">${title}</div></div>
+      <div class="dksearch gsearch"><svg><use href="#i-search"/></svg><input id="gQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(B.lq || '')}"></div>
+      <div class="sl cr gfmt">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
+      ${v === 'lists' ? `<div class="sl gtiers">${['all', ...tiers].map(t => `<button class="${B.ltier === t ? 'on' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}</button>`).join('')}</div>` : '<div class="sp"></div>'}</div>
+    <div class="ggrid">${shown.length ? shown.map(d => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready, fav = isFav(f, d.key);
+      return `<div class="gdeck ${ok ? '' : 'off'}" data-k="${esc(d.key)}"><div class="gfan">${kc.map((id, j) => `<div class="card" style="background-image:url(${artUrl(id)})" data-j="${j}"></div>`).join('')}</div>
+        <div class="gmeta">${tag(d)}<div class="gname">${esc(d.name)}</div><div class="gsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
+          <div class="gacts">${d.custom ? `<button class="wk sm" data-a="open">Open</button><button class="wk ic sm" data-a="ren" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="wk ic sm" data-a="copy" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><button class="wk ic sm" data-a="del" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>` : `<button class="wk sm" data-a="view">See list</button><button class="wk sm" data-a="build">Copy to build</button>`}</div></div>
+        <button class="gstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}"><svg><use href="#i-star"/></svg></button></div>`; }).join('') : `<p class="gempty">${empty}</p>`}</div>
+    <div class="gpager">${pages > 1 ? `<button class="wk ic" data-pg="-1" ${B.gpg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg></button><span><b>${B.gpg + 1}</b> / ${pages}<i>${list.length} decks</i></span><button class="wk ic" data-pg="1" ${B.gpg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg></button>` : `<span><i>${list.length} ${list.length === 1 ? 'deck' : 'decks'}</i></span>`}</div></div>`;
+  const gi = $('#gQ'); gi.oninput = () => { B.lq = gi.value; const pos = gi.selectionStart; renderDeckGrid(); const n = $('#gQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
+  el.onclick = async e => {
+    const pg = e.target.closest('[data-pg]'); if (pg) { if (pg.disabled) return; B.gpg += +pg.dataset.pg; S.play('click'); renderDeckGrid(); return; }
+    const t = e.target.closest('[data-lt]'); if (t) { B.ltier = t.dataset.lt; S.play('click'); renderDeckGrid(); return; }
+    const fm = e.target.closest('[data-lf]'); if (fm) { if (fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderDeckGrid(); } return; }
+    const card = e.target.closest('[data-k]'); if (!card) return; const d = allDecks(f).find(x => x.key === card.dataset.k) || FM[f].decks.find(x => x.name === card.dataset.k); if (!d) return;
+    const a = (e.target.closest('[data-a]') || {}).dataset?.a || (d.custom ? 'open' : 'view');
+    if (a === 'fav') { const on = toggleFav(f, d.custom ? d.key : d.name); S.play('click'); toast(on ? `${d.name} added to Favorites.` : `${d.name} removed from Favorites.`); renderDeckGrid(); return; }
+    if (a === 'view') { deckList(f, d, f === 'goat' ? 'Goat' : 'Edison', { sep: ' · ', tier: TIERNAME[d.tier] || d.tier, copy: () => gridCopy(f, d) }); return; }
+    if (a === 'build') return gridCopy(f, d);
+    const all = MY(), mine = d.custom ? all.find(x => 'my:' + x.id === d.key) : null; if (!mine) return;
+    if (a === 'open') { if (B.dirty && B.deck && B.deck.id !== mine.id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; B.fmt = f; B.deck = JSON.parse(JSON.stringify(mine)); B.dirty = false; S.play('click'); setBView('build'); renderBuilder(); return; }
+    if (a === 'ren') { const n = await askText('Rename this deck', mine.name); if (n == null || !n.trim()) return; mine.name = n.trim().slice(0, 40); mine.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === mine.id) B.deck.name = mine.name; S.play('click'); renderDeckGrid(); return; }
+    if (a === 'copy') { const n = await askText('Name the copy', (mine.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return; const c = JSON.parse(JSON.stringify(mine)); c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); renderDeckGrid(); return; }
+    if (a === 'del') { if (!(await ask(`Delete "${mine.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== mine.id)); if (B.deck && B.deck.id === mine.id) { B.deck = newDeck(f); B.dirty = false; } S.play('set'); renderDeckGrid(); return; }
+  };
+}
+async function gridCopy(f, d) { if (B.dirty && !(await ask('Replace the deck you are building with a copy of this one?', 'Copy'))) return;
+  B.fmt = f; B.deck = { ...newDeck(f), name: ('My ' + d.name).slice(0, 40), main: [...d.main], extra: [...d.extra], side: [...(d.side || [])] }; B.dirty = true; setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); }
 /* the Deck Builder's card view (Zack, 2026-11-24: "rather than the card showing up on the right when hovering... left click enlarges the card over
    the left pane where they can read it, and then have the option to add to deck with another click"): a click on a card in the pool opens it large
    over the pool with Add to deck; a click on a card in your deck opens it over your deck with Remove from deck. Right-click still adds or removes at once. */
@@ -1167,9 +1227,9 @@ function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.togg
    picked B and C): a button under the home menu and one in the duel's tool row, plus the F key anywhere; both hide while full screen */
 (function webFull() {
   if (TOUCH || !document.fullscreenEnabled || !document.documentElement.requestFullscreen) return;
-  const btns = [$('#fsHome'), $('#tFull')], upd = () => { for (const b of btns) if (b) b.hidden = !!document.fullscreenElement; };
+  const btns = [$('#fsHome'), $('#tFull'), $('#fsTop')], upd = () => { for (const b of btns) if (b) b.hidden = !!document.fullscreenElement; };
   const go = () => { S.unlock(); S.play('click'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Your browser blocked full screen.')); };
-  $('#fsBtn').onclick = go; $('#tFull').onclick = go; document.addEventListener('fullscreenchange', upd); upd();
+  $('#fsBtn').onclick = go; $('#tFull').onclick = go; $('#fsTop').onclick = go; document.addEventListener('fullscreenchange', upd); upd();
   addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) go(); });
 })();
 
@@ -1379,8 +1439,8 @@ readyP.then(async () => { const r = !RPL && !new URLSearchParams(location.search
 function resumeCard() {
   const c = $('#rsCard'); if (!c) return; const r = !RPL && readResume();
   if (!MOBILE && c.parentElement.id !== 'mainMenu') { const duel = $('#mainMenu .mi[data-go="mode"]'); if (duel) duel.after(c); }
-  heroResume(MOBILE ? r : null);   // phones and upright tablets: the Duel hero itself (option B, Zack, 2026-12-01: "keeps everything sectioned off")
-  if (!r || MOBILE) { c.hidden = true; return; }
+  heroResume(r);   // the Duel hero itself (option B, Zack, 2026-12-01: "keeps everything sectioned off"); the web home has the hero too since 2026-12-02
+  if (!r || MOBILE || $('#mHero')) { c.hidden = true; return; }
   const k = keyCards(r.fmt, r.you)[0]; c.querySelector('.th').style.backgroundImage = `url(${k != null && TILE_ART.has(+k) ? `assets/art/${k}.webp` : artUrl(k)})`;
   c.querySelector('b').textContent = `${r.you.name} vs ${r.cpu.name}`;
   c.querySelector('i').textContent = resumeLine(r);
@@ -2825,7 +2885,16 @@ function whyText(o, win) {
 
 /* the phone home screen (option A, Zack, 2026-11-29: "i love A"): a Duel hero on a daily monster's art, and a Continue row that starts the
    setup you last picked (format, your deck, the computer's deck and level) in one tap */
+// the web home's four tiles get a new monster every day too (Zack, 2026-12-02: "would want all 5 monsters on the tiles to rotate every
+// day too"): the hero keeps the page head's pick, and the tiles take the next four different crops of the same daily walk
+function webHome() {
+  if (MOBILE) return; const ids = [...TILE_ART].map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), hero = ids[(day * 7) % ids.length], used = new Set([hero]), pick = [];
+  for (let k = 1; pick.length < 4 && k < ids.length; k++) { const id = ids[(day * 7 + k * 29) % ids.length]; if (!used.has(id)) { used.add(id); pick.push(id); } }
+  $$('#s-title .wtile .art').forEach((a, i) => { if (pick[i] != null) a.style.backgroundImage = `url(assets/art/${pick[i]}.webp)`; });
+}
 function phoneHome() {
+  try { webHome(); } catch (e) { console.error(e); }
   const h = $('#mHero'); if (!h) return;
   const ids = [...TILE_ART].sort((a, b) => a - b), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
   if (!self.LR_HERO && ids.length) h.querySelector('.art').style.backgroundImage = `url(assets/art/${ids[(day * 7) % ids.length]}.webp)`;   // normally set in the page head (--hero)

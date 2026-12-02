@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=552">
+<link rel="manifest" href="manifest.webmanifest?v=554">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +17,10 @@
 <meta name="apple-mobile-web-app-title" content="LearnRetro">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@500;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=VT323&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=552">
-<link rel="stylesheet" href="css/rewind.css?v=552">
-<link rel="stylesheet" href="css/mobile.css?v=552">
-<link rel="stylesheet" href="css/site.css?v=552">
+<link rel="stylesheet" href="css/game.css?v=554">
+<link rel="stylesheet" href="css/rewind.css?v=554">
+<link rel="stylesheet" href="css/mobile.css?v=554">
+<link rel="stylesheet" href="css/site.css?v=554">
 <script src="data/tile-art.js"></script>
 <script>
 /* the phone home hero (Zack, 2026-11-29: "taking about 5 sec to load... lets get it instantly"): today's art is picked here, before the
@@ -30,13 +30,14 @@
   self.LR_HERO = src; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high'); document.head.appendChild(l);
   document.documentElement.style.setProperty('--hero', 'url(' + new URL(src, location.href).href + ')'); })();
 </script>
-<script src="js/bg-monsters.js?v=552"></script>
-<script src="js/tabtap.js?v=552"></script>
+<script src="js/bg-monsters.js?v=554"></script>
+<script src="js/tabtap.js?v=554"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
   <!-- Lucide icons (Zack, 2026-11-30: "real icons on all these buttons"): every game icon but the brand logos and the Safari how-to glyphs; i-bulb, i-bug and i-addhome first: Lucide icons (lightbulb, bug, square-plus), ISC License, Copyright (c) Lucide Icons and Contributors; originals and license in assets/icons/lucide/ (Zack, 2026-11-30: "a real bug icon and a real lightbulb icon") -->
-  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
@@ -100,6 +101,16 @@
     <div class="slab"></div><div class="slab2"></div>
     <div class="heroes"><div class="card h1" style="background-image:url(img/73580471.webp)"></div><div class="card h2" style="background-image:url(img/72989439.webp)"></div></div>
     <div class="ttl-logo"><div><div class="ttl-word"><img src="assets/logo-t4.png" alt="">Learn<span>Retro</span></div><div class="ttl-sub">PLAY</div></div></div>
+    <!-- web home, option A (Zack, 2026-12-02: "lets go with A, settings way right, stats, then full screen to the left of stats"):
+         the Duel hero on the left two thirds, four mode tiles on the right, keys top right; every monster changes daily (webHome in game.js) -->
+    <div class="wbar"></div>
+    <div class="whead"><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button></div>
+    <div class="wtiles">
+      <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>Lessons</b><small>Learn Goat and Edison</small></span></span></button>
+      <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
+      <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-target"/></svg><span><b>Practice</b><small>Set up any board</small></span></span></div>
+      <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-globe"/></svg><span><b>Online</b><small>Duel other players</small></span></span></div>
+    </div>
     <div class="mhero" id="mHero"><div class="art"></div><div class="in"><div class="t">Duel</div><div class="s">Goat or Edison, against the computer</div><button class="mplay" data-go="mode">Play now</button></div></div>
     <div class="rscard" id="rsCard" hidden><span class="th"></span><span class="tx"><small>Duel in progress</small><b></b><i></i></span><button class="rsgo">Resume</button><button class="rsx" aria-label="Discard this duel"><svg><use href="#i-x"/></svg></button></div>
     <button class="mcont" id="mCont" hidden><span class="th"></span><span class="tx"><b></b><i></i></span><span class="rm">Rematch</span></button>
@@ -313,12 +324,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=552"></script>
-<script src="data/goat.js?v=552"></script>
+<script src="data/edison.js?v=554"></script>
+<script src="data/goat.js?v=554"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=552"></script>
-<script type="module" src="js/game.js?v=552"></script>
+<script src="data/tokens.js?v=554"></script>
+<script type="module" src="js/game.js?v=554"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

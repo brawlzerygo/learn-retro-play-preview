@@ -1380,3 +1380,108 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .dkready .lv button.on{background:#ff5b1f!important;color:#140a04!important}
 /* empty spots are solid: no diagonal stripes, no dashed edges (DESIGN_LANGUAGE.md, Zack 2026-12-02) */
 .lockbar .lt i.empty,#stage.m .mdtabs.vsbar button i.empty,.dcol .seat i.empty,#stage:not(.m) .mdtabs.web button i.empty,#stage.m .mdtabs button i.empty{background:#100c0a!important;box-shadow:inset 0 0 0 1px #4a3c31!important;border:0!important}
+
+/* ===== web deck views: Deck lists, My decks, Favorites (Zack, 2026-12-02: "3 decks per row and make them bigger so its not as noisy on the
+   screen, 3x3 with pages when theres more than 9"; My decks and Favorites are their own screens; a star on every deck) ===== */
+#stage:not(.m) #s-build.listview #bListsPanel{left:40px!important;right:40px!important;top:132px!important;bottom:52px!important;display:block!important}
+#stage:not(.m) #s-build .gpanel{position:absolute;inset:0;background:rgba(23,18,15,.96);border:1px solid #4a3c31;border-radius:12px;padding:24px 28px 20px 32px;display:flex;flex-direction:column;gap:18px}
+#stage:not(.m) #s-build .gpanel::before{content:"";position:absolute;left:10px;top:25px;width:10px;height:40px;background:linear-gradient(90deg,#ff5b1f 0 4px,transparent 4px 6px,#f59e0b 6px 10px)}
+#stage:not(.m) #s-build .ghead{display:flex;align-items:center;gap:14px;min-height:46px}
+#stage:not(.m) #s-build .gt{min-width:190px}
+#stage:not(.m) #s-build .gtn{font:700 24px 'Space Grotesk';color:#f3ead9;line-height:1.15}
+#stage:not(.m) #s-build .gsearch{width:420px;height:42px;margin:0;flex:none}
+#stage:not(.m) #s-build .gsearch input{width:100%;height:42px;box-sizing:border-box;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:500 17px 'Space Grotesk';padding:0 12px 0 42px}
+#stage:not(.m) #s-build .gfmt{width:170px}
+#stage:not(.m) #s-build .gtiers{margin-left:auto;width:640px}
+#stage:not(.m) #s-build .ggrid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:16px;min-height:0}
+#stage:not(.m) #s-build .gdeck{position:relative;display:flex;gap:22px;align-items:center;padding:18px 20px;background:#100c0a;border:1px solid #4a3c31;border-radius:10px;cursor:pointer;min-height:0;overflow:hidden}
+#stage:not(.m) #s-build .gdeck:hover{border-color:#ff5b1f}
+#stage:not(.m) #s-build .gdeck.off{opacity:.5}
+#stage:not(.m) #s-build .gfan{position:relative;width:236px;height:100%;max-height:200px;flex:none}
+#stage:not(.m) #s-build .gfan .card{position:absolute;top:0;height:100%;aspect-ratio:421/614;border-radius:5px;background-size:cover;background-position:center;box-shadow:0 6px 16px rgba(0,0,0,.6);transform:none!important}
+#stage:not(.m) #s-build .gfan .card[data-j="0"]{left:0;z-index:1;opacity:.75}
+#stage:not(.m) #s-build .gfan .card[data-j="1"]{left:48px;z-index:2;opacity:.9}
+#stage:not(.m) #s-build .gfan .card[data-j="2"]{left:96px;z-index:3}
+#stage:not(.m) #s-build .gmeta{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#stage:not(.m) #s-build .gmeta .tg{position:static!important;align-self:flex-start;font:700 11px 'Space Mono',monospace!important;letter-spacing:.1em;padding:4px 8px;border-radius:5px;text-transform:uppercase;box-shadow:none!important}
+#stage:not(.m) #s-build .gname{font:700 26px/1.1 'Space Grotesk';color:#f3ead9;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-right:36px}
+#stage:not(.m) #s-build .gsub{font:400 15px 'Space Grotesk';color:#a89c8d}
+#stage:not(.m) #s-build .gacts{display:flex;gap:8px;margin-top:8px}
+#stage:not(.m) #s-build .wk.sm{height:36px;font-size:14px;padding:0 12px;box-shadow:0 3px 0 #0b0807}
+#stage:not(.m) #s-build .wk.ic.sm{width:36px;padding:0}
+#stage:not(.m) #s-build .wk.ic.sm svg{width:17px;height:17px}
+#stage:not(.m) #s-build .wk[disabled]{opacity:.35;pointer-events:none}
+#stage:not(.m) #s-build .gstar{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#stage:not(.m) #s-build .gstar svg{width:20px;height:20px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-build .gstar.on{color:#f59e0b}
+#stage:not(.m) #s-build .gstar.on svg{fill:currentColor}
+#stage:not(.m) #s-build .gstar:hover{color:#f3ead9}
+#stage:not(.m) #s-build .gempty{grid-column:1/-1;align-self:center;text-align:center;font:500 20px 'Space Grotesk';color:#a89c8d}
+#stage:not(.m) #s-build .gpager{display:flex;align-items:center;justify-content:center;gap:16px;height:40px}
+#stage:not(.m) #s-build .gpager span{font:400 14px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em}
+#stage:not(.m) #s-build .gpager b{color:#f3ead9}
+#stage:not(.m) #s-build .gpager i{font-style:normal;margin-left:12px}
+#stage:not(.m) #s-build .gpager svg{width:18px;height:18px;fill:none;stroke:currentColor}
+/* the empty Main Deck keeps the size of a full one: 4 rows of cards (Zack, 2026-12-02: "drag cards here section should be max size by default and not change size") */
+#stage:not(.m) #s-build #bDeck .dropme{height:438px;min-height:0;box-sizing:border-box}
+#stage:not(.m) #s-build #bDeck .dropme.sm{height:216px}
+#stage:not(.m) #s-build .bready.bad{max-width:none;flex:none;overflow:visible;text-overflow:clip;display:inline-flex;text-transform:uppercase;letter-spacing:.1em}
+
+
+/* ===== web home, option A (Zack, 2026-12-02: "lets go with A, settings way right, stats, then full screen to the left of stats";
+   mock-up play/mockups/home-web/A-hero-and-grid.jpg). The Duel hero on the left two thirds with Play now and Continue, Lessons / Decks /
+   Practice / Online tiles on the right, Full screen, Stats and Settings top right. Every monster changes daily. Phones keep their home. ===== */
+#stage.m #s-title .wbar,#stage.m #s-title .whead,#stage.m #s-title .wtiles{display:none!important}
+#stage:not(.m) #s-title #mainMenu,#stage:not(.m) #s-title .heroes,#stage:not(.m) #s-title .slab,#stage:not(.m) #s-title .slab2,#stage:not(.m) #s-title .bug,#stage:not(.m) #s-title .rays,#stage:not(.m) #s-title #rsCard,#stage:not(.m) #s-title #gFull{display:none!important}
+#stage:not(.m) #s-title .wbar{position:absolute;left:0;right:0;top:12px;height:96px;background:#17120f;border-bottom:1px solid #4a3c31;z-index:4}
+#stage:not(.m) #s-title .ttl-logo{position:absolute!important;left:40px!important;top:12px!important;height:96px;z-index:5;display:flex;align-items:center;transform:none!important;margin:0!important;--w:46px}
+#stage:not(.m) #s-title .ttl-logo > div{display:flex;align-items:flex-end;gap:12px}
+#stage:not(.m) #s-title .ttl-word{font-size:38px!important;line-height:1!important;display:flex;align-items:center;gap:0}
+#stage:not(.m) #s-title .ttl-word img{height:46px!important;width:auto!important;margin-right:12px}
+#stage:not(.m) #s-title .ttl-sub{font:700 12px 'Space Mono',monospace!important;letter-spacing:.16em!important;color:#a89c8d!important;margin:0 0 4px!important}
+#stage:not(.m) #s-title .whead{position:absolute;right:40px;top:12px;height:96px;z-index:5;display:flex;align-items:center;gap:14px}
+#stage:not(.m) #s-title .hk{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk';cursor:pointer;white-space:nowrap}
+#stage:not(.m) #s-title .hk:hover{border-color:#8a7560}
+#stage:not(.m) #s-title .hk:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+#stage:not(.m) #s-title .hk[hidden]{display:none}
+#stage:not(.m) #s-title .hk svg{width:20px;height:20px;fill:none;stroke:currentColor}
+#stage:not(.m) #s-title .hk kbd{font:700 11px 'Space Mono',monospace;color:#a89c8d;border:1px solid #4a3c31;border-radius:4px;padding:2px 6px}
+/* the hero */
+#stage:not(.m) #s-title .mhero{display:block!important;position:absolute;left:40px;top:132px;width:1180px;height:748px;margin:0;border-radius:12px;border:1px solid #4a3c31;overflow:hidden;background:#0d0a08;z-index:3;box-shadow:none}
+#stage:not(.m) #s-title .mhero .art{position:absolute;inset:0;background-image:var(--hero);background-size:cover;background-position:center 30%}
+#stage:not(.m) #s-title .mhero .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,10,8,.96) 0,rgba(13,10,8,.82) 38%,rgba(13,10,8,.15) 75%,rgba(13,10,8,.05))}
+#stage:not(.m) #s-title .mhero .in{position:absolute;left:56px;right:56px;bottom:52px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:0}
+#stage:not(.m) #s-title:has(#mCont:not([hidden])) .mhero .in{bottom:150px}
+#stage:not(.m) #s-title .mhero .t{font:700 88px/.95 'Space Grotesk';letter-spacing:-.02em;text-transform:uppercase;color:#f3ead9}
+#stage:not(.m) #s-title .mhero.resume .t{font-size:64px}
+#stage:not(.m) #s-title .mhero .s{font:400 22px 'Space Grotesk';color:#e8dcc8}
+#stage:not(.m) #s-title .mhero .mplay{height:72px;padding:0 44px;margin-top:10px;border:0;border-radius:8px;background:#ff5b1f;color:#140a04;box-shadow:0 5px 0 #7c2a08;font:700 24px 'Space Grotesk';letter-spacing:.04em;text-transform:uppercase;cursor:pointer;width:auto}
+#stage:not(.m) #s-title .mhero .mplay:active{transform:translateY(3px);box-shadow:0 2px 0 #7c2a08}
+#stage:not(.m) #s-title .mhero .hrrow{display:flex;gap:12px}
+#stage:not(.m) #s-title .mhero .hrrow button{height:46px;padding:0 18px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk';cursor:pointer}
+/* Continue sits at the foot of the hero */
+#stage:not(.m) #s-title .mcont{display:flex!important;position:absolute;left:96px;top:766px;width:1068px;height:82px;z-index:4;align-items:center;gap:16px;padding:0 16px;margin:0;background:#17120f;border:1px solid #4a3c31;border-radius:10px;color:#f3ead9;cursor:pointer;text-align:left;box-shadow:none}
+#stage:not(.m) #s-title .mcont[hidden]{display:none!important}
+#stage:not(.m) #s-title .mcont .th{width:56px;height:56px;border-radius:6px;background-size:cover;background-position:center;flex:none}
+#stage:not(.m) #s-title .mcont .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#stage:not(.m) #s-title .mcont b{font:700 18px 'Space Grotesk';color:#f3ead9}
+#stage:not(.m) #s-title .mcont i{font:400 12px 'Space Mono',monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#a89c8d}
+#stage:not(.m) #s-title .mcont .rm{height:46px;padding:0 18px;display:inline-flex;align-items:center;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;font:700 16px 'Space Grotesk';color:#f3ead9}
+/* the four tiles */
+#stage:not(.m) #s-title .wtiles{position:absolute;left:1240px;top:132px;width:640px;height:748px;z-index:3;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:20px}
+#stage:not(.m) #s-title .wtile{position:relative;overflow:hidden;border-radius:12px;background:#17120f;border:1px solid #4a3c31;padding:0;cursor:pointer;text-align:left;color:#f3ead9}
+#stage:not(.m) #s-title .wtile:not(.off):hover{border-color:#ff5b1f}
+#stage:not(.m) #s-title .wtile .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;opacity:.6;transition:opacity .2s}
+#stage:not(.m) #s-title .wtile:not(.off):hover .art{opacity:.75}
+#stage:not(.m) #s-title .wtile .art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,10,8,.95) 15%,rgba(13,10,8,.2))}
+#stage:not(.m) #s-title .wtile .lb{position:absolute;left:22px;right:22px;bottom:20px;display:flex;align-items:center;gap:12px}
+#stage:not(.m) #s-title .wtile .lb svg{width:26px;height:26px;fill:none;stroke:currentColor;flex:none}
+#stage:not(.m) #s-title .wtile .lb b{display:block;font:700 26px 'Space Grotesk'}
+#stage:not(.m) #s-title .wtile .lb small{display:block;font:400 14px 'Space Grotesk';color:#cfc3b2;margin-top:2px}
+#stage:not(.m) #s-title .wtile.off{cursor:default}
+#stage:not(.m) #s-title .wtile.off .art{opacity:.22;filter:grayscale(.6)}
+#stage:not(.m) #s-title .wtile.off .lb{color:#a89c8d}
+#stage:not(.m) #s-title .wtile .soon{position:absolute;top:14px;right:14px;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;color:#fbbf5a;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5);border-radius:5px;padding:4px 8px;text-transform:uppercase}
+/* the footer: one plain line on top, like the rest of the web screens now */
+#stage:not(.m) #s-title .cfoot{border-top:1px solid #4a3c31!important;border-image:none!important;background:#17120f!important}
+#stage .cf-k.off{border-style:solid!important}
