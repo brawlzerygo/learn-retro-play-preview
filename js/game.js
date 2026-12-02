@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=603';
-import * as S from './sfx.js?v=603';
-import * as FX from './fx.js?v=603';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=603';
-import { NOTES, verLabel } from './notes.js?v=603';
-import { BUGFIXES } from './bugfixes.js?v=603';
-import { paintMenuBg } from './menubg.js?v=603';
+import { Table } from './table.js?v=604';
+import * as S from './sfx.js?v=604';
+import * as FX from './fx.js?v=604';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=604';
+import { NOTES, verLabel } from './notes.js?v=604';
+import { BUGFIXES } from './bugfixes.js?v=604';
+import { paintMenuBg } from './menubg.js?v=604';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=603' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=604' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1633,7 +1633,9 @@ async function saveDeck() {
 function ask(text, yes = 'Yes', no = 'Cancel') {
   return new Promise(res => {
     S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.zIndex = 70;
-    p.innerHTML = `<h3 class="disp" style="font-size:28px">${esc(text)}</h3><div class="btns"><button class="gb" data-n>${esc(no)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(yes)}<span class="shine"></span></button></div>`;
+    // the question is the heading, anything after it a muted line (game-design, 2026-12-02: no all-caps heading on confirm dialogs)
+    const m = /^(.*?[?.!])\s+(.+)$/s.exec(text), q = m ? m[1] : text, more = m ? m[2] : '';
+    p.classList.add('askd'); p.innerHTML = `<h3 class="askq">${esc(q)}</h3>${more ? `<p class="askm">${esc(more)}</p>` : ''}<div class="btns"><button class="gb" data-n>${esc(no)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(yes)}<span class="shine"></span></button></div>`;
     stage.append(v, p); const done = r => { v.remove(); p.remove(); res(r); };
     v.onclick = () => done(false); p.onclick = e => { if (e.target.closest('[data-y]')) done(true); else if (e.target.closest('[data-n]')) done(false); };
   });
@@ -3224,7 +3226,7 @@ function postDuelBar(res, win) {
   if (!MOBILE && !$('#logp')) $('#tLog').onclick();   // phones: the board stays in view, the log is one tap away
 }
 function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results');
-  const ra = $('#resAgain'); if (ra) ra.firstChild && ra.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = matchNext() ? `Side for game ${MATCH.games.length + 1}` : 'Rematch'; }); }
+  const ra = $('#resAgain'); if (ra) ra.firstChild && ra.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = matchNext() ? (MOBILE ? `Game ${MATCH.games.length + 1}` : `Side for game ${MATCH.games.length + 1}`) : 'Rematch'; /* phones: the key is a third of the width */ }); }
 // the duel log over the results screen
 function logDialog() { if (!D || !D.log) return; S.play('click');
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg logdlg';

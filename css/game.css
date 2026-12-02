@@ -1663,3 +1663,7 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
    sentence case; the key letters (Z, H) keep their small Space Mono box */
 #stage:not(.m):not(.phone) #s-duel .tools > :not(.ico){font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none;letter-spacing:0!important}
 #stage:not(.m):not(.phone) #s-duel .tools > :not(.ico) .key{font-family:'Space Mono',monospace!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase}
+/* confirm dialogs (ask): the question in sentence case, the rest a muted line (game-design, 2026-12-02) */
+.dlg.askd .askq{margin:0;font:600 24px/1.3 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9}
+.dlg.askd .askm{margin:8px 0 0;font:400 15px/1.5 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage.m .dlg.askd .askq{font-size:20px}
