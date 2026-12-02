@@ -1489,3 +1489,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .bdn{flex:none;max-width:340px}
 #stage:not(.m) #s-build #bDhead input{width:100%;min-width:220px;text-overflow:ellipsis}
 #stage:not(.m) #s-build .wk[hidden]{display:none}
+/* the Duel hero is one button on the web: an orange edge on hover, a click anywhere opens the duel menu (Zack, 2026-12-02) */
+#stage:not(.m) #s-title .mhero{cursor:pointer;transition:border-color .15s}
+#stage:not(.m) #s-title .mhero:hover{border-color:#ff5b1f;box-shadow:0 0 0 1px #ff5b1f}

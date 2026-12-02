@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=556';
-import * as S from './sfx.js?v=556';
-import * as FX from './fx.js?v=556';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=556';
-import { NOTES, verLabel } from './notes.js?v=556';
-import { BUGFIXES } from './bugfixes.js?v=556';
-import { paintMenuBg } from './menubg.js?v=556';
+import { Table } from './table.js?v=557';
+import * as S from './sfx.js?v=557';
+import * as FX from './fx.js?v=557';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=557';
+import { NOTES, verLabel } from './notes.js?v=557';
+import { BUGFIXES } from './bugfixes.js?v=557';
+import { paintMenuBg } from './menubg.js?v=557';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=556' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=557' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2889,8 +2889,11 @@ function whyText(o, win) {
 // day too"): the hero keeps the page head's pick, and the tiles take the next four different crops of the same daily walk
 // the hover tick (Zack, 2026-12-02: "add back the ticks when hovering between modes... add ticks when hovering between single duel and best of
 // three"): one tick each time the pointer moves onto a different choice on the web home, the duel modes and the match screen
-const TICKS = '#s-title .wtile:not(.off), #s-title .hk, #s-title .mplay, #s-title .mcont, #modeRow .fmt:not(.lock), #matchRow .fmt';
+const TICKS = '#s-title .wtile:not(.off), #s-title .hk, #stage:not(.m) #s-title .mhero, #s-title .mcont, #modeRow .fmt:not(.lock), #matchRow .fmt';
 document.addEventListener('mouseover', e => { if (TOUCH) return; const t = e.target.closest && e.target.closest(TICKS); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; S.play('hover'); });
+// web: the whole Duel hero is one button (Zack, 2026-12-02: "hovering over duel tile highlight in orange, and clicking anywhere bring them to
+// duel menu"); its own keys (Resume, New duel, Discard) still do their own thing
+$('#mHero').addEventListener('click', e => { if (MOBILE || e.target.closest('button')) return; S.unlock(); S.play('click'); show('mode'); });
 function webHome() {
   if (MOBILE) return; const ids = [...TILE_ART].map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), hero = ids[(day * 7) % ids.length], used = new Set([hero]), pick = [];
