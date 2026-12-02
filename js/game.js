@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=537';
-import * as S from './sfx.js?v=537';
-import * as FX from './fx.js?v=537';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=537';
-import { NOTES, verLabel } from './notes.js?v=537';
-import { BUGFIXES } from './bugfixes.js?v=537';
-import { paintMenuBg } from './menubg.js?v=537';
+import { Table } from './table.js?v=538';
+import * as S from './sfx.js?v=538';
+import * as FX from './fx.js?v=538';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=538';
+import { NOTES, verLabel } from './notes.js?v=538';
+import { BUGFIXES } from './bugfixes.js?v=538';
+import { paintMenuBg } from './menubg.js?v=538';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=537' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=538' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -332,7 +332,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-go]'
 // title
 // the home screen's hero cards (Black Rose Dragon and Envoy) are in index.html
 const menuItems = () => $$('#mainMenu .mi:not(.lock)');
-$('#mainMenu').addEventListener('mouseover', e => { const m = e.target.closest('.mi:not(.lock)'); if (!m || m.classList.contains('on')) return; $$('#mainMenu .mi').forEach(x => x.classList.toggle('on', x === m)); S.play('hover'); });
+$('#mainMenu').addEventListener('mouseover', e => { if (e.target.closest('#fsHome')) { $$('#mainMenu .mi').forEach(x => x.classList.toggle('on', false)); return; }   // the full screen button isn't a menu item: nothing stays lit above it (Zack, 2026-12-01)
+  const m = e.target.closest('.mi:not(.lock)'); if (!m || m.classList.contains('on')) return; $$('#mainMenu .mi').forEach(x => x.classList.toggle('on', x === m)); S.play('hover'); });
 addEventListener('keydown', e => {
   if (REWIND_PICKER && (e.key === 't' || e.key === 'T') && cur !== 'duel' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { SET.theme = SET.theme === 'rewind' ? 'broadcast' : 'rewind'; saveSet(); applyTheme(); S.play('click'); if (cur === 'settings') renderSettings(); return; }
   if (cur === 'title') {
