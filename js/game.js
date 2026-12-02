@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=564';
-import * as S from './sfx.js?v=564';
-import * as FX from './fx.js?v=564';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=564';
-import { NOTES, verLabel } from './notes.js?v=564';
-import { BUGFIXES } from './bugfixes.js?v=564';
-import { paintMenuBg } from './menubg.js?v=564';
+import { Table } from './table.js?v=565';
+import * as S from './sfx.js?v=565';
+import * as FX from './fx.js?v=565';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=565';
+import { NOTES, verLabel } from './notes.js?v=565';
+import { BUGFIXES } from './bugfixes.js?v=565';
+import { paintMenuBg } from './menubg.js?v=565';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=564' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=565' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1137,7 +1137,9 @@ function sheetSwipe(z, close) {
     if (dy > 90 || fast) { z.style.transform = 'translateY(110%)'; setTimeout(() => { z.dataset.leaving = '1'; close(); }, 190); S.play('click'); } else z.style.transform = ''; };
   z.addEventListener('touchend', end); z.addEventListener('touchcancel', end);
 }
-function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null); if (z) { z.remove(); return true; } return false; }
+// on computers the card pane swaps at once: the fade-out lost the pane's id, so the old card flew to the .czoom.left spot over the card
+// list and faded there (Zack, 2026-12-02: "a big flash animation in the card pool... trying to load an entirely other popup")
+function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null); if (z) { if (!MOBILE && cur === 'build') z.dataset.leaving = '1'; z.remove(); return true; } return false; }
 // web: the card being read in the right pane is outlined wherever it shows (pool or deck)
 function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.toggle('reading', false)); if (id != null) $$(`#bPool [data-id="${id}"], #bDeck [data-id="${id}"]`).forEach(e => e.classList.add('reading')); }
 

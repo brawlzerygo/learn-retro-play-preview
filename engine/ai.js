@@ -51,7 +51,10 @@ const BRAINS = {
      small fixed amount of thinking (re-checks its best 3 plays, work 15 so its slow moves stay under half a second). Chosen from 8
      candidates (play/.audit/new-levels/i1 to i8): 150 duels each, 76% vs the locked new Beginner, 70% vs old Intermediate, 45% vs
      old Advanced, 39% vs old Tournament; rubric 76 (band 75 to 80). A work-55 version matched the players more closely but took up to
-     1.7 s on a move. Not locked yet: speed ruling pending (slowest 1 in 10 moves 81 ms vs the old Intermediate's 50 ms). */
+     1.7 s on a move; work 25 and 30 took up to 1.2 s and landed no closer (69% and 65% vs old Intermediate).
+     LOCKED 2026-12-02 on Zack's OK ("yes lock the edison intermediate") with two approved misses of the ladder rule: 70% vs old
+     Intermediate (players 76%) and 45% vs old Advanced (players 52%). Rubric 76 (band 75 to 80); 76% vs the new Beginner (65 to 85);
+     guards pass; slowest move 0.43 s (game-engine's ruling: under 1 s for Beginner and Intermediate). Goes live only with the set. */
     intermediate: { slip: 0.08, slipStyle: 'human', slipPass: 0.82, slipAttack: 0.96, slipSummon: 0.36, missResponse: 0.1, noise: 220,
       depth: 0, width: 6, width2: 6, careful: 1, samples: 1, beam: 3, know: 1, trapRisk: 1, budget: 200, work: 15, quiesce: 1, expose: 1, sanity: 1 },
   },
