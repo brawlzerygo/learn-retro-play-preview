@@ -207,7 +207,7 @@ E.newDuel = function (cfg) {
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);
   if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
-  // held for the next revision while goat-engine's sweep is reviewed (game-engine, 2026-12-01: the 1.86 hotfix ships the Edison work only)
+  // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (FMT === 'goat' && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
