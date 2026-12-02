@@ -1179,3 +1179,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .lockbar .up{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:rgba(255,91,31,.15);color:#ff8a4f;font:700 18px 'Space Grotesk',sans-serif}
 .lockbar.op .up{background:rgba(90,168,255,.15);color:#8cc4ff}
 #stage:not(.m) .lockbar .up{width:44px;height:44px;font-size:22px;top:16px;right:18px}
+/* the lock-in bar, tighter (Zack, 2026-12-01: "too much dead space below the card... make the cards height shorter and reduce the padding") */
+#stage.m .lockbar{padding:8px 10px;gap:7px}
+#stage.m .lockbar .lk{height:46px;font-size:17px}
+#stage.m .lockbar .up{top:8px;right:10px;width:30px;height:30px;font-size:16px}
+#stage.m #lockBar{margin:2px 2px 0}
+#stage.m #s-deck.locking .dk-wrap{padding-bottom:calc(var(--sab, 0px) + 6px)}
+#stage.m #s-deck.locking .keybar{display:none!important}
+#stage.m #s-deck.locking .dk-wrap{padding-bottom:calc(var(--sab, 0px) + 4px)!important}

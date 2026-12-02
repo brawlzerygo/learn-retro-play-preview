@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=524';
-import * as S from './sfx.js?v=524';
-import * as FX from './fx.js?v=524';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=524';
-import { NOTES, verLabel } from './notes.js?v=524';
-import { BUGFIXES } from './bugfixes.js?v=524';
-import { paintMenuBg } from './menubg.js?v=524';
+import { Table } from './table.js?v=526';
+import * as S from './sfx.js?v=526';
+import * as FX from './fx.js?v=526';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=526';
+import { NOTES, verLabel } from './notes.js?v=526';
+import { BUGFIXES } from './bugfixes.js?v=526';
+import { paintMenuBg } from './menubg.js?v=526';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=524' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=526' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -503,12 +503,12 @@ function lockBar(f, s, you, cpu, MYS, ready) {
   b.className = 'lockbar' + (opp ? ' op' : '');
   // nothing picked yet (Zack, 2026-12-01, mock-up A: the same size as a picked deck so nothing jumps): a card back, an arrow up to the
   // list, one line, and the Lock in button greyed out
-  if (!sel) { b.innerHTML = `<span class="up" aria-hidden="true">↑</span><div class="lt"><i class="cb"></i><div><b>${opp ? "Choose the computer's deck" : 'Choose your deck'}</b></div></div><button class="lk ghost" disabled>Lock in →</button><div class="nx" style="visibility:hidden">.</div>`; return; }
+  if (!sel) { b.innerHTML = `<span class="up" aria-hidden="true">↑</span><div class="lt"><i class="cb"></i><div><small>${opp ? 'Opponent' : 'Your deck'}</small><b>Tap a deck above</b></div></div><button class="lk ghost" disabled>Lock in →</button>`; return; }
   if (LOCK[side]) {   // this seat is done: send them to the other one
     const other = opp ? 'you' : 'cpu';
     b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
   } else b.innerHTML = `<div class="lt"><i style="${mys ? 'background-image:url(img/back.webp);background-size:cover' : artCrop(keyCards(f, d)[0])}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
-    <button class="lk" data-lock>Lock in ${mys ? 'Mystery deck' : esc(d.name)} →</button><div class="nx">${LOCK[opp ? 'you' : 'cpu'] ? 'Next: pick the level and duel' : opp ? 'Next: pick your deck' : "Next: pick the computer's deck"}</div>`;
+    <button class="lk" data-lock>Lock in ${mys ? 'Mystery deck' : esc(d.name)} →</button>`;
   b.onclick = e => {
     if (e.target.closest('[data-list]')) return opp ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
     const g = e.target.closest('[data-go]'); if (g) { const toOpp = g.dataset.go === 'cpu'; if (MOBILE) SEL.mtab = toOpp ? 'opp' : 'you'; pickingOpp = toOpp; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; return; }
