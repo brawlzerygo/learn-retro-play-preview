@@ -1624,3 +1624,43 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* Goat/Edison switch at the right of the card list's title (Zack, 2026-12-02) */
 #stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:364px;top:160px;width:132px;height:38px;z-index:4;margin:0}
 #stage:not(.m) #s-build.listview #bFmtD.pfmt{display:none}
+/* card list filters (Zack, 2026-12-02): a Filters key beside the search, a panel over the list */
+#stage:not(.m) #s-build #bBar .fltk{flex:none;height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer}
+#stage:not(.m) #s-build #bBar .fltk:hover{border-color:#8a7560}
+#stage:not(.m) #s-build #bBar .fltk.on{border-color:#ff5b1f;color:#ff8a52}
+.fltk svg{width:18px;height:18px;fill:none;stroke:currentColor}
+.fltk b{min-width:20px;height:20px;border-radius:10px;background:#ff5b1f;color:#140a04;font:700 12px 'Space Mono',monospace;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box}
+.fltp{position:absolute;z-index:45;display:flex;flex-direction:column;background:#1c1612;border:1px solid #4a3c31;border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.7);color:#f3ead9;font-family:'Space Grotesk',sans-serif;box-sizing:border-box}
+#stage:not(.m) .fltp{left:56px;top:318px;width:448px;max-height:700px}
+.fltp .fhd{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #4a3c31}
+.fltp .fhd b{font:700 18px 'Space Grotesk';margin-right:auto}
+.fltp .fclr{background:none;border:0;color:#ff8a52;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:6px}
+.fltp .fltx{width:30px;height:30px;border:1px solid #4a3c31;border-radius:7px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fltp .fltx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.fltp .fbody{overflow-y:auto;padding:4px 16px 8px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.fltp section{padding:10px 0 6px}
+.fltp h4{margin:0 0 8px;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+.fltp .fch{display:flex;flex-wrap:wrap;gap:6px}
+.fltp .fch button{height:30px;padding:0 11px;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#d9cdbd;font:600 13px 'Space Grotesk';cursor:pointer}
+.fltp .fch button:hover{border-color:#8a7560;color:#f3ead9}
+.fltp .fch button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+.fltp .frng{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.fltp .frng span{width:38px;font:700 13px 'Space Mono',monospace;color:#d9cdbd}
+.fltp .frng input{width:110px;height:34px;box-sizing:border-box;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#f3ead9;font:600 14px 'Space Grotesk';padding:0 10px;outline:none}
+.fltp .frng input:focus{border-color:#ff5b1f}
+.fltp .frng i{font-style:normal;color:#a89c8d;font-size:13px}
+.fltp .fft{padding:12px 16px 14px;border-top:1px solid #4a3c31}
+.fltp .fgo{width:100%;height:42px;border:0;border-radius:8px;background:#ff5b1f;color:#140a04;font:700 15px 'Space Grotesk';cursor:pointer;box-shadow:0 4px 0 #7c2a08}
+/* phones: the key beside the search, the panel as a bottom sheet */
+#stage.m #bBar .fltk{height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:10px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 14px 'Space Grotesk'}
+#stage.m #bBar .fltk.on{border-color:#ff5b1f;color:#ff8a52}
+#stage.m .fltp{left:0;right:0;bottom:0;max-height:82%;border-radius:16px 16px 0 0;z-index:80}
+#stage.m .fltp .fch button{height:36px;font-size:14px}
+#stage.m .fltp .frng input{font-size:16px;height:40px}
+#stage.m .fltp .fgo{height:48px}
+#stage:not(.m) #s-build #bBar .dksearch{flex:1 1 0!important;min-width:0}
+#stage:not(.m) #s-build #bBar{flex-wrap:wrap}
+#stage:not(.m) #s-build #bBar #bType{flex-basis:100%}
+#stage.m #bBar .fltk{width:52px;justify-content:center;padding:0;position:relative}
+#stage.m #bBar .fltk span{display:none}
+#stage.m #bBar .fltk b{position:absolute;top:-6px;right:-6px}
