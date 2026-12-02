@@ -5,6 +5,8 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+    { cards: ['Extra Deck'], bug: 'On phones, tapping a card in your Extra Deck during a duel did nothing, so you could not read it.', fix: 'Tapping it now opens its text, like in the Graveyard.' },
+    { cards: ['Jinzo - Returner', 'Future Fusion'], bug: 'When two Jinzo - Returners were sent to the GY at the same time (like with Future Fusion), neither offered to Special Summon a Jinzo.', fix: 'Each one now offers to Special Summon a Jinzo.' },
     { cards: ['Des Koala', 'Book of Moon'], bug: 'After your own effect, the question asked "Use your triggered effect too?" when only a Spell or Trap could be chained, so it looked like the effect was stuck.', fix: 'It now says "X was activated. Respond?" when only Spells or Traps are offered.' },
     { cards: ['Deck lists'], bug: 'Scrolling through a deck list could select a card as if it had been tapped.', fix: 'A card is only selected when you tap it; scrolling never selects one.' },
     { cards: ['Deck lists'], bug: 'On phones, tapping a card in an Edison deck list opened nothing after a Goat duel or the Goat Deck Builder.', fix: 'Every card in a deck list now opens its text, in both formats.' },
