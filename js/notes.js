@@ -22,6 +22,7 @@ export const NOTES = [
     'A full screen button on the web, under the home menu and in duels (or press F).',
     'A new home screen and a cleaner Deck Builder on computers.',
     'Deck Builder: card filters, deck tools (sort, test hand, stats, import and export), and a cleaner look.',
+    'New Goat computer levels, Beginner to Tournament, shaped on how real players play.',
   ] },
   { v: 186, date: 'Dec 1, 2026', popRev: 1, pop: [
     'Goat and Edison now follow their original rulings more closely, with many cards updated.',

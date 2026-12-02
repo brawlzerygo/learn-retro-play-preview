@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=604';
-import * as S from './sfx.js?v=604';
-import * as FX from './fx.js?v=604';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=604';
-import { NOTES, verLabel } from './notes.js?v=604';
-import { BUGFIXES } from './bugfixes.js?v=604';
-import { paintMenuBg } from './menubg.js?v=604';
+import { Table } from './table.js?v=605';
+import * as S from './sfx.js?v=605';
+import * as FX from './fx.js?v=605';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=605';
+import { NOTES, verLabel } from './notes.js?v=605';
+import { BUGFIXES } from './bugfixes.js?v=605';
+import { paintMenuBg } from './menubg.js?v=605';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=604' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=605' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -4063,7 +4063,10 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     c.toBlob(b => { const st = document.createElement('style'); st.textContent = `#stage .menubg{background:url(${URL.createObjectURL(b)}) center/cover!important;filter:none!important;transform:none!important}${mb === 'rewind' ? '' : '#stage .rays{display:none}'}`; document.head.append(st); }, 'image/jpeg', 0.9); }); }
 
 // work-in-progress note on the title screen; hidden for good once closed
-{ const w = $('#wipNote'); if (w && localStorage.getItem('lrplay:wip') !== '1') { w.hidden = false; $('#wipX').onclick = () => { w.hidden = true; localStorage.setItem('lrplay:wip', '1'); }; } }
+{ const w = $('#wipNote'); if (w && localStorage.getItem('lrplay:wip') !== '1') { w.hidden = false; $('#wipX').onclick = () => { w.hidden = true; localStorage.setItem('lrplay:wip', '1'); }; }
+  // computers: the note sits in the home screen's top bar, between the logo and the header keys, with its own Report a problem link
+  // (Zack, 2026-12-02: "move the work in progress banner to the top bar on web and make sure its on brand with our new ui")
+  if (w && !MOBILE) { $('#s-title').appendChild(w); w.classList.add('wiptop'); const sp = w.querySelector('span'); sp.innerHTML = 'Still being built. Found a bug? <a href="#" id="wipRep">Report a problem</a>'; $('#wipRep').onclick = e => { e.preventDefault(); const r = $('#cfReport'); if (r) r.click(); }; } }
 
 /* What's new pop-up (Zack, 2026-12-01: "replace the engine v2 popup with a new popup of the new version... couple quick bullet points about
    reported bugs and feature requests, see whats new"): once per version per browser, on the home screen after the game loads. The bullets

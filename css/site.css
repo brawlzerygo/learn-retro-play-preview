@@ -1802,3 +1802,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .hpop{border:1.5px solid #ff5b1f;box-shadow:0 0 0 4px rgba(255,91,31,.14),0 16px 40px rgba(0,0,0,.7)}
 #stage:not(.m) #s-build .hpop::before{border-right-color:#ff5b1f;left:-9px}
 #stage:not(.m) #s-build .hpop.lft::before{border-right:0;border-left:8px solid #ff5b1f;right:-9px;left:auto}
+/* the work-in-progress note in the home top bar on computers (Zack, 2026-12-02) */
+#stage:not(.m) #s-title > .wip.wiptop{position:absolute;left:50%;top:60px;bottom:auto;transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;gap:12px;height:46px;padding:0 6px 0 8px;box-sizing:border-box;background:#221b16;border:1px solid #4a3c31;border-radius:9px;box-shadow:0 4px 0 #0b0807;max-width:none;width:max-content}
+#stage:not(.m) #s-title > .wip.wiptop[hidden]{display:none}
+#stage:not(.m) #s-title > .wip.wiptop b{background:none;color:#ff8a52;border:1.5px solid #ff5b1f;border-radius:6px;padding:4px 9px;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase}
+#stage:not(.m) #s-title > .wip.wiptop span{font:500 14.5px 'Space Grotesk',sans-serif;color:#d9cdbd;white-space:nowrap}
+#stage:not(.m) #s-title > .wip.wiptop a{color:#ff8a52;font-weight:700;text-decoration:none}
+#stage:not(.m) #s-title > .wip.wiptop a:hover{text-decoration:underline}
+#stage:not(.m) #s-title > .wip.wiptop .wipx{position:static;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0}
+#stage:not(.m) #s-title > .wip.wiptop .wipx:hover{background:#2e241d;color:#f3ead9}
+#stage:not(.m) #s-title > .wip.wiptop .wipx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4}
