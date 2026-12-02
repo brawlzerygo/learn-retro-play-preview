@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=544';
-import * as S from './sfx.js?v=544';
-import * as FX from './fx.js?v=544';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=544';
-import { NOTES, verLabel } from './notes.js?v=544';
-import { BUGFIXES } from './bugfixes.js?v=544';
-import { paintMenuBg } from './menubg.js?v=544';
+import { Table } from './table.js?v=546';
+import * as S from './sfx.js?v=546';
+import * as FX from './fx.js?v=546';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=546';
+import { NOTES, verLabel } from './notes.js?v=546';
+import { BUGFIXES } from './bugfixes.js?v=546';
+import { paintMenuBg } from './menubg.js?v=546';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=544' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=546' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -519,7 +519,13 @@ function webCols(f, s, you, cpu, MYS, ready) {
     const label = LOCK[side] ? '✓ Locked in' : op ? 'Opponent' : 'Your deck', name = PK[side] ? (mys ? 'Mystery deck' : d.name) : 'Choose';
     const state = LOCK[side] ? 'locked' : side === act ? 'live' : 'idle';
     col.className = `dcol ${op ? 'op' : ''} ${state}`;
-    const seat = `<div class="seat"><i ${PK[side] ? `style="${bigArt(f, d, mys)}"` : 'class="empty"'}></i><span><small>${label}</small><b>${esc(name)}</b></span></div>`;
+    // redraw a column only when what it shows changes: rebuilding the locked card on every pick in the other column replayed its
+    // fade-in and reloaded the art (Zack, 2026-12-02: "it makes the big selected card art flash/reload. the image needs to stay persistent")
+    const sig = `${state}|${PK[side] ? (mys ? 'mystery' : d.key) : ''}`;
+    if (col.dataset.sig === sig && state === 'locked') continue;
+    if (col.dataset.sig === sig && state === 'live') { col.appendChild(wrap); const lb = $('#lockBar'); if (lb) col.appendChild(lb); continue; }
+    col.dataset.sig = sig;
+    const seat =`<div class="seat"><i ${PK[side] ? `style="${bigArt(f, d, mys)}"` : 'class="empty"'}></i><span><small>${label}</small><b>${esc(name)}</b></span></div>`;
     if (state === 'locked') {
       const meta = mys ? 'Revealed after the duel' : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}`;
       col.innerHTML = seat + `<div class="big"><i style="${bigArt(f, d, mys)}"></i><div class="in"><small>✓ Locked in</small><b>${esc(name)}</b><div class="mu">${meta}</div><div class="row">${mys ? '' : '<button class="gb sm" data-list>See list<span class="shine"></span></button>'}<button class="gb sm" data-chg>Change deck<span class="shine"></span></button></div></div></div>`;
@@ -552,7 +558,7 @@ function lockBar(f, s, you, cpu, MYS, ready) {
     const other = opp ? 'you' : 'cpu';
     b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(keyCards(f, d)[0])}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
   } else b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(keyCards(f, d)[0])}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
-    <button class="lk" data-lock>Lock in ${mys ? 'Mystery deck' : esc(d.name)} →</button>`;
+    <button class="lk" data-lock>Lock in${MOBILE ? ' ' + (mys ? 'Mystery deck' : esc(d.name)) : ''} →</button>`;
   b.onclick = e => {
     if (e.target.closest('[data-list]')) return opp ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
     const g = e.target.closest('[data-go]'); if (g) { const toOpp = g.dataset.go === 'cpu'; if (MOBILE) SEL.mtab = toOpp ? 'opp' : 'you'; pickingOpp = toOpp; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; return; }
