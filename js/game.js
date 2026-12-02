@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=483';
-import * as S from './sfx.js?v=483';
-import * as FX from './fx.js?v=483';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=483';
-import { NOTES, verLabel } from './notes.js?v=483';
-import { BUGFIXES } from './bugfixes.js?v=483';
-import { paintMenuBg } from './menubg.js?v=483';
+import { Table } from './table.js?v=484';
+import * as S from './sfx.js?v=484';
+import * as FX from './fx.js?v=484';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=484';
+import { NOTES, verLabel } from './notes.js?v=484';
+import { BUGFIXES } from './bugfixes.js?v=484';
+import { paintMenuBg } from './menubg.js?v=484';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=483' + ((/[?&]yv=([123])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=484' + ((/[?&]yv=([123])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1278,7 +1278,7 @@ async function anim(ev) {
   }
   if (t === 'flip') { S.play('flip'); return table.flip(ev.u, ev.id, true); }
   if (t === 'pos') {
-    if (ev.pos === 'set') { S.play('set'); await table.flip(ev.u, null, false); return table.turnTo(ev.u, true); }
+    if (ev.pos === 'set') { S.play('set'); await table.flip(ev.u, null, false); return table.turnTo(ev.u, !ev.fdAtk); }
     S.play('flip'); const c = table.cards.get(ev.u); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return table.turnTo(ev.u, ev.pos === 'def');
   }
   if (t === 'attack') {
@@ -1355,7 +1355,7 @@ async function fly2D(b, to, o = {}) {
   await an.finished.catch(() => {}); if (!o.keep) fly.remove(); return fly;
 }
 async function flyFromHand(r, ev, toSide) {
-  const zone = ev.to === 'fz' ? 'fz' : ev.to, up = ev.pos !== 'set', def = ev.to === 'm' && (ev.pos === 'def' || ev.pos === 'set');
+  const zone = ev.to === 'fz' ? 'fz' : ev.to, up = ev.pos !== 'set', def = ev.to === 'm' && (ev.pos === 'def' || (ev.pos === 'set' && !ev.fdAtk));
   const c = table.slot(toSide, zone, ev.zi), q = table.project(c), e = table.project(c.clone().setX(c.x + table.CW / 2));
   const w1 = Math.abs(e.x - q.x) * 2 * (def ? table.DEF_S : 1), opp = toSide !== 1;
   const start = ev.owner === 0 && ev.id != null ? artUrl(ev.id) : 'img/back.webp', end = up && ev.id != null ? artUrl(ev.id) : 'img/back.webp';
@@ -1456,7 +1456,7 @@ function reconcile(v) {
   D.view = v; const keep = new Set();
   v.p.forEach((P, pi) => {
     const s = side(pi);
-    const put = (c, zone, i) => { if (!c) return; keep.add(c.u); const t = table.cards.get(c.u); const def = zone === 'm' && (c.pos === 'def' || c.pos === 'set');
+    const put = (c, zone, i) => { if (!c) return; keep.add(c.u); const t = table.cards.get(c.u); const def = zone === 'm' && (c.pos === 'def' || (c.pos === 'set' && !c.fdAtk));
       if (!t || t.zone !== zone || t.i !== i || t.side !== s || t.def !== def || t.up !== c.up || (c.id != null && t.id !== c.id)) table.place(c.u, s, zone, i, { id: c.id, up: c.up, pos: c.pos, dur: 220 }); };
     P.m.forEach((c, i) => put(c, 'm', i)); P.st.forEach((c, i) => put(c, 'st', i)); put(P.fz, 'fz', 0);
     D.piles = D.piles || {};

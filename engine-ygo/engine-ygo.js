@@ -92,8 +92,8 @@ end
 /* Helpers for our Edison card scripts (scripts/edison/), loaded into every Edison duel (not a rules change, so not gated on the
    revision: the scripts that call them already load in every Edison duel). edison-engine, 2026-12-01. */
 const EDISON_HELPERS_LUA = `
--- Summoning more monsters than you have zones for (the 2010 rulings: Gladiator Beast Secutor, Wolf in Sheep's Clothing, Future Visions,
--- Forgotten Temple of the Deep, Inferno Reckless Summon, Cyber Jar under Ground Collapse): the player picks which ones fill the open
+-- Summoning more monsters than you have zones for (the 2010 rulings: Gladiator Beast Secutor, Wolf in Sheep's Clothing; YGOPro's core
+-- already does this for one Duel.SpecialSummon of a group, e.g. Forgotten Temple of the Deep): the player picks which ones fill the open
 -- zones and the rest go to the Graveyard, destroyed when the card's ruling says so. Returns the group to Special Summon.
 function Auxiliary.EdisonZoneOverflow(tp,g,destroy,ft)
   ft=ft or Duel.GetLocationCount(tp,LOCATION_MZONE)
@@ -207,7 +207,8 @@ E.newDuel = function (cfg) {
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);
   if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
-  if (FMT === 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
+  // held for the next revision while goat-engine's sweep is reviewed (game-engine, 2026-12-01: the 1.86 hotfix ships the Edison work only)
+  if (FMT === 'goat' && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
   const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return FMT === 'goat' && Y().goatVer[n] ? Y().goatVer[n] : n; };
@@ -247,6 +248,10 @@ E.newDuel = function (cfg) {
 /* ---------- reading the core ---------- */
 const QF = 1 | 2 | 256 | 512 | 131072 | 262144;   // code, position, attack, defense, counters, owner
 function q(g, p, loc) { return LIB.duelQueryLocation(g.h, { controller: coreOf(g, p), location: loc, flags: QF }); }
+/* a face-down monster reports pos 'set' whatever its Battle Position (the game draws and offers Flip Summons from that); a face-down
+ Attack Position one (Darkness Approaches: "flip it face-down, but do not change its battle position") also carries c.fdAtk = true,
+ set in sync from YGOPro's own position (edison-engine, 2026-12-01; every format since: it only reports the position, game-engine). It can't attack, is flipped face-up in Attack Position when attacked
+ and Flip Summons into Attack Position; YGOPro plays all of that, the flag only lets the game, the computer and Hints see it. */
 const posOf = (ps, zone) => !ps ? null : (ps & POS.FDD || ps & POS.FDA) ? 'set' : zone === 'm' ? (ps & POS.FUD ? 'def' : 'atk') : 'up';
 // Make our zones match the core's exactly. Cards keep their u where the code still matches; anything new gets a new u.
 function sync(g, first) {
@@ -261,10 +266,10 @@ function sync(g, first) {
   for (const p of [0, 1]) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
-      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
-    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); c.atk = r.attack; c.def = r.defense; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
-    const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
+    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; c.atk = r.attack; c.def = r.defense; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
+    const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); delete c.fdAtk; c.ctr = ctrs(r.counters); fieldOwner(g, c, r, p); return c; });
     const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); return c; })() : null;
   }
   for (const p of [0, 1]) Object.assign(g.p[p], next[p]);

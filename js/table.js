@@ -136,7 +136,7 @@ export class Table {
   // place or move a field card (zone m/st/fz) for card u; from: a world point to start at when it is new
   async place(u, side, zone, i, o) {
     const pos = this.slot(side, zone, i); pos.y = 0.012;
-    let c = this.cards.get(u); const def = zone === 'm' && (o.pos === 'def' || o.pos === 'set'); const rotY = this.pose(side, def);
+    let c = this.cards.get(u); const def = zone === 'm' && (o.pos === 'def' || (o.pos === 'set' && !o.fdAtk)); const rotY = this.pose(side, def);
     if (!c) {
       const made = this.makeCard(o.id, false); c = { ...made, id: o.id, up: false, def, side, zone, i };
       this.cards.set(u, c); this.setFace(c, o.id);

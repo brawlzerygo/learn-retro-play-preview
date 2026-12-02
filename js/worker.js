@@ -60,6 +60,7 @@ function fieldCard(c) {
   // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
   if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
   if (c.ctr) { const n = Object.values(c.ctr).reduce((a, b) => a + b, 0); if (n) o.ctr = n; }
+  if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)
   return o;
 }
 function view() {
@@ -91,7 +92,7 @@ const hooks = {
         pos: c.pos, zi: zoneIndex(c), reason: ev.reason || null, shown: searched, destroyed: !!ev.destroyed, battle: !!ev.battle });
     } else if (t === 'summon') buf.push({ ...base, us: ev.cs.map(c => c.u), how: ev.how, p: ev.p });
     else if (t === 'flip') buf.push({ ...base, u: ev.c.u, id: cid(ev.c), p: ev.p });
-    else if (t === 'pos') buf.push({ ...base, u: ev.c.u, pos: ev.c.pos, id: ev.c.pos !== 'set' ? cid(ev.c) : null });
+    else if (t === 'pos') buf.push({ ...base, u: ev.c.u, pos: ev.c.pos, fdAtk: !!ev.c.fdAtk, id: ev.c.pos !== 'set' ? cid(ev.c) : null });
     else if (t === 'attack') buf.push({ ...base, a: ev.a.u, t: ev.t ? ev.t.u : null, p: ev.p });
     else if (t === 'damage') buf.push({ ...base, p: ev.p, n: ev.n, battle: !!ev.battle, lp: g.p[ev.p].lp });
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
