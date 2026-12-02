@@ -25,7 +25,8 @@ const E = self.EdisonEngine, AI = self.EdisonAI;
 let BOOTED = !YGO;
 const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(mod => mod.default({ sync: true }).then(lib => E.boot(lib, mod)))).then(() => { BOOTED = true; });
 
-let g = null, fmt = null, level = 'intermediate', buf = [], logAt = 0, setup = null;
+const AIT = /[?&]aitime\b/.test(self.location.search);   // testing only: time each computer decision (?aitime on the page)
+let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
 // you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
@@ -177,13 +178,15 @@ function runComputer() {
   let guard = 0;
   while (g.prompt && g.prompt.p === 1 && g.winner == null && guard++ < 400) {
     let k;
-    try { k = AI.decide(g, 1, level); }
+    const t0 = AIT ? performance.now() : 0;
+    try { k = AI.decide(g, 1, lvv === 'new' ? 'new-' + level : level); }   // lvv 'new': the new levels (Goat first, Zack 2026-12-02); the picker's names stay plain
     catch (e) { console.error(e); const o = g.prompt.opts.find(o => ['pass', 'end', 'endbp', 'n'].includes(o.key)) || g.prompt.opts[0]; k = [o.key]; }
     // an answer the rules turn down (a pick of the wrong number of cards, on the YGOPro engine): try the other sizes it allows, then give up
     try { E.act(g, k); }
     catch (e) { const pr = g.prompt; if (!pr || pr.type !== 'pick') throw e; let done = false;
       for (const n of [pr.max, pr.min, ...Array.from({ length: pr.max }, (_, i) => i + 1)]) { if (done || n < pr.min) continue; try { E.act(g, pr.opts.slice(0, n).map(o => o.key)); done = true; } catch (e2) { /* next size */ } }
       if (!done) throw e; }
+    if (AIT) self.postMessage({ type: 'aitime', ms: Math.round(performance.now() - t0), fmt, level: lvv === 'new' ? 'new-' + level : level });
     post();
   }
 }
@@ -311,14 +314,14 @@ function handle(m) {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
-      fmt = m.format; level = m.level || 'intermediate'; lite = !!m.lite; noReview = !!m.noReview;
+      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview;
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
-        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; undos = R.undos || 0;
+        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0;
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
         for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
         if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
@@ -331,7 +334,7 @@ function handle(m) {
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
       const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([123])\b/.exec(self.location.search) || [])[1]) || 4);   // new duels play rules revision 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });

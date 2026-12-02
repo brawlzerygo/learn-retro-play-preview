@@ -1644,3 +1644,12 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .dlg.declare .opts .dhead{margin:10px 2px 4px;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a8998a}
 /* a clicked hand card stays raised under its menu (the bigger-hand rule above had cancelled .up on the web, 2026-12-01) */
 #stage:not(.m):not(.touch) .hc.up,#stage:not(.m) .hc.up{bottom:6px}
+
+/* the computer is thinking: a small plate under its Life Points (CPU blue, dots pulse; opacity and transform only) */
+.thinkp{position:absolute;right:36px;top:162px;z-index:6;display:flex;align-items:center;gap:7px;padding:9px 16px 9px 14px;background:rgba(22,17,14,.92);border:1px solid #2c4a6e;border-radius:10px;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+.thinkp.on{opacity:1;transform:none}
+.thinkp span{font:700 14px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#5aa8ff;margin-left:4px}
+.thinkp i{width:7px;height:7px;border-radius:50%;background:#5aa8ff;opacity:.3;animation:thinkDot 1.2s infinite}
+.thinkp i:nth-child(2){animation-delay:.2s}.thinkp i:nth-child(3){animation-delay:.4s}
+@keyframes thinkDot{40%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.thinkp i{animation:none;opacity:.8}}

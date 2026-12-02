@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+    { cards: ['Duel review'], bug: 'A short duel\'s review could read "You won in 1 turns" and "1 of the computer\'s card was destroyed".', fix: 'Both now read correctly.' },
     { cards: ['Tragoedia'], bug: 'While Tragoedia was being summoned, its ATK and DEF could show as 4294967294.', fix: 'It now shows 0 until its effect gives it a value.' },
     { cards: ['Best of three'], bug: 'Pressing Enter after game 1 of a best of three opened the results, so the match ended after one game.', fix: 'Enter now goes on to siding for the next game, like the button.' },
     { cards: ['Extra Deck'], bug: 'On phones, tapping a card in your Extra Deck during a duel did nothing, so you could not read it.', fix: 'Tapping it now opens its text, like in the Graveyard.' },

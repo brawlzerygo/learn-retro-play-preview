@@ -1072,3 +1072,6 @@ html.m.hs #stage.m{position:absolute}
 @media (prefers-reduced-motion:reduce){#stage.m .mready.grow,#stage.m .mready.grow .vs,#stage.m #s-deck.mready-on #mdFoot,#stage.m #s-deck.mready-on #duelGo{animation:none}}
 @media (max-height:640px){#stage.m .mready .big .mu{display:none}#stage.m .mready .big b{font-size:24px}#stage.m .mready .big .row{margin-top:6px}}
 #stage.m .mready .big small,#stage.m .mready .big .mu{text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8)}
+#stage.m .thinkp{right:12px;top:58px;padding:6px 11px 6px 10px;gap:5px}
+#stage.m .thinkp span{font-size:10.5px}
+#stage.m .thinkp i{width:5px;height:5px}

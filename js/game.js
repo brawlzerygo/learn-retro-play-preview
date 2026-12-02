@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=598';
-import * as S from './sfx.js?v=598';
-import * as FX from './fx.js?v=598';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=598';
-import { NOTES, verLabel } from './notes.js?v=598';
-import { BUGFIXES } from './bugfixes.js?v=598';
-import { paintMenuBg } from './menubg.js?v=598';
+import { Table } from './table.js?v=599';
+import * as S from './sfx.js?v=599';
+import * as FX from './fx.js?v=599';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=599';
+import { NOTES, verLabel } from './notes.js?v=599';
+import { BUGFIXES } from './bugfixes.js?v=599';
+import { paintMenuBg } from './menubg.js?v=599';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,12 +266,21 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=598' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
+const newWorker = () => new Worker('js/worker.js?v=599' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
 const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
-W.onmessage = e => { if (e.data && e.data.type === 'side') { const f = sideWait; sideWait = null; if (f) f(e.data); return; } if (e.data && e.data.type === 'rewindList') { const f = rewindWait; rewindWait = null; if (f) f(e.data.points || []); return; } onW(e); };
+function aiTime(m) {
+  let t; try { t = JSON.parse(localStorage.getItem('lrplay:aitime') || '{"ms":[],"plate":0}'); } catch (x) { t = { ms: [], plate: 0 }; }
+  if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
+  const a = t.ms.slice().sort((x, y) => y - x), q = f => a.length ? (a[Math.floor(a.length * f)] / 1000).toFixed(2) + ' s' : '-';
+  let el = $('#aitp'); if (!el) { el = document.createElement('div'); el.id = 'aitp'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;background:#000c;color:#7fd;font:12px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre'; document.body.appendChild(el); }
+  el.textContent = `CPU moves ${a.length}  1 in 10: ${q(0.1)}  1 in 100: ${q(0.01)}  slowest: ${q(0)}  plate shown: ${t.plate}`;
+}
+if (AITIME) addEventListener('load', () => aiTime());
+W.onmessage = e => { if (e.data && e.data.type === 'aitime') { aiTime(e.data); return; } if (e.data && e.data.type === 'side') { const f = sideWait; sideWait = null; if (f) f(e.data); return; } if (e.data && e.data.type === 'rewindList') { const f = rewindWait; rewindWait = null; if (f) f(e.data.points || []); return; } onW(e); };
 /* Crash notes (Zack, 2026-12-01, after phone players reported the game closing mid-duel on 1.84 with no details): the last error the
    page or the duel host hit is kept in this browser and goes with the next Report a problem. A duel that was still running when the
    page went away without closing normally (iOS ends a page that runs out of memory without any event) is noted on the next visit.
@@ -366,6 +375,9 @@ const LEVELS = [
   ['tournament', 'Tournament', 'Virtually no mistakes. Weighs several guesses at your hand and checks its best lines deeper, with just enough variety to stay unpredictable.'],
 ];
 if (!LEVELS.some(l => l[0] === SEL.level)) SEL.level = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', experienced: 'tournament' }[SEL.level] || 'intermediate';
+/* which formats play the new computer levels (lvv 'new' in each saved duel, so the learning sweep and analytics keep new and old apart):
+   Goat first, to gather duel data (Zack, 2026-12-02: "Yes, go ahead"); Edison stays on the old levels for now */
+const NEWLV = { goat: 'new' };
 const levelName = k => (LEVELS.find(l => l[0] === k) || LEVELS[1])[1];
 const readyDecks = f => READY ? allDecks(f).filter(d => deckInfo(f, d).ready).map(d => d.key) : [];
 async function renderFormats() {
@@ -1725,7 +1737,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1 } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1 } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
 }
@@ -1838,7 +1850,18 @@ function replayInfo(m) {
 }
 
 /* ---------- updates from the host, one at a time ---------- */
-function duelUpdate(m) { if (!D) return; for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } D.q.push(m); if (!D.busy) pump(); }
+/* the computer is thinking (Zack, 2026-12-02: the new Goat Tournament can take several seconds on a slow phone): when the computer is choosing
+   and nothing has moved for 0.7 s, a small "Computer is thinking" plate shows under its Life Points until its next move arrives */
+let thinkT = null;
+function thinking(on) {
+  clearTimeout(thinkT); thinkT = null; let el = $('#thinkp');
+  if (!on) { if (el) el.classList.remove('on'); return; }
+  const check = () => { if (!D || D.over || RP || AUTO) return; if (D.busy || D.q.length) { thinkT = setTimeout(check, 300); return; }
+    if (!el || !el.isConnected) { el = document.createElement('div'); el.id = 'thinkp'; el.className = 'thinkp'; el.innerHTML = '<i></i><i></i><i></i><span>Computer is thinking</span>'; $('#layer').appendChild(el); }
+    if (AITIME && !el.classList.contains('on')) aiTime(null); el.classList.add('on'); };
+  thinkT = setTimeout(check, 700);
+}
+function duelUpdate(m) { if (!D) return; thinking(!m.prompt && !m.over && !RP); for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } D.q.push(m); if (!D.busy) pump(); }
 async function pump() {
   D.busy = true;
   while (D.q.length) {
@@ -3004,7 +3027,7 @@ function renderReview(sm) {
   const tp = sm.turning; let turnTxt = '';
   if (tp) {
     const parts = [];
-    if (tp.lost[1]) parts.push(`${tp.lost[1]} of the computer's card${P(tp.lost[1])} ${tp.lost[1] > 1 ? 'were' : 'was'} destroyed`);
+    if (tp.lost[1]) parts.push(`${tp.lost[1] > 1 ? tp.lost[1] + ' of the computer\'s cards were' : '1 of the computer\'s cards was'} destroyed`);
     if (tp.lost[0]) parts.push(`you lost ${tp.lost[0]} card${P(tp.lost[0])}`);
     if (tp.dmg[1]) parts.push(`the computer took ${tp.dmg[1]} damage`);
     if (tp.dmg[0]) parts.push(`you took ${tp.dmg[0]} damage`);
@@ -3015,7 +3038,7 @@ function renderReview(sm) {
   }
   const t = sm.totals || {};
   const cardsUp = (t.lostTheirs || 0) - (t.lostMine || 0);
-  const why = win ? `You won in ${sm.turns} turns. ${turnTxt}` : sm.winner === -1 ? `A draw after ${sm.turns} turns. ${turnTxt}` : `You lost in ${sm.turns} turns. ${turnTxt}`;
+  const why = win ? `You won in ${sm.turns} turn${P(sm.turns)}. ${turnTxt}` : sm.winner === -1 ? `A draw after ${sm.turns} turn${P(sm.turns)}. ${turnTxt}` : `You lost in ${sm.turns} turn${P(sm.turns)}. ${turnTxt}`;
   const wellList = [...sm.good.map(g2 => `<span class="t">Turn ${g2.turn}:</span> ${esc(pastTense(g2.did))}. Right call${g2.why && g2.why.length ? `: ${esc(g2.why.join(' and '))}` : ''}.`)];
   if (t.dealt) wellList.push(`You dealt ${t.dealt} damage in total.`);
   if (cardsUp > 0) wellList.push(`You destroyed ${t.lostTheirs} of the computer's cards and lost ${t.lostMine}: ahead by ${cardsUp} in trades.`);

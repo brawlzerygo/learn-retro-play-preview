@@ -106,6 +106,17 @@ const BRAINS = {
      59% vs old Advanced (players 62). Guards pass; slowest move 0.9 s vs the old Advanced's 1.3 s in the same run. Passes every lock rule.
      LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
     advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 },
+    /* new-tournament (goat-engine, Dec 2): the old Tournament's settings (no slips, one move of look-ahead, checks its best plays
+     against guesses at Set cards), measured on game-engine's Dec 2 fix to the extra checks' allowance. Version B1: rubric 100 on the
+     8 checked positions and 94 on all 19 on 3 runs alone, 96 on a recheck after locking (misses only drafts: G-CA-3, sometimes G-SEQ-2). 100 duels each: 52% vs new
+     Advanced, 69% vs old Advanced, 81% vs old Intermediate (Tournament-band players win 75 and 92%). Guards pass. Solo speed:
+     slowest move 3.0 s, slowest 1 in 100 about 2.5 s, slowest 1 in 10 under 1.2 s. Under heavy CPU load its time limit cuts the
+     Set-card checks, so it plays weaker on a busy or slow device (55% vs old Advanced in a shared-CPU run).
+     LOCKED Dec 2 (Zack: "yes lock the goat tournament"): he approved the miss vs new Advanced (52%, rule 65 to 85%).
+     Dec 2, shipping ahead of Edison: budget 1200 -> 10000, so the time limit (twice the budget, now 20 s) is only a safety net and
+     a slow phone finishes its Set-card checks instead of cutting them. Thinking stays fixed by work: 120. Zack: "if its longer but
+     that means better decision making thats totally fine - players are used to playing humans and waiting much longer than that". */
+    tournament: { slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
@@ -228,6 +239,7 @@ function evalCore(g, me) {
   s += (best(me) - best(1 - me)) * 0.2;
   s -= exposure(g, me);
   if (goat()) s += goatTerms(g, me);
+  else if (SETRISK) s += SETRISK * setRisk(g, me);
   return s;
 }
 /* Exposure (2026-11-27): the lookahead never plays their turn, so an open field cost nothing and the computer kept
@@ -258,6 +270,13 @@ function goatTerms(g, me) {
     s += pairs * 260 + Math.min(Math.max(l, dk) - pairs, 1) * 60;
   }
   for (const p of [0, 1]) for (const c of g.p[p].gy) if (E().data(c).n === 'Sinister Serpent') s += (p === me ? 1 : -1) * 450;
+  s += setRisk(g, me);
+  return s;
+}
+/* Their Set Spells and Traps (moved out of goatTerms 2026-12-02, edison-engine): Goat always counts it; Edison only for a level
+ with setRisk (the new Edison levels), since without it the Edison computer attacked into Set Mirror Force and Set its own MST. */
+function setRisk(g, me) {
+  let s = 0; const P = g.p[me];
   const sets = g.p[1 - me].st.filter(c => c && c.pos === 'set').length;
   if (sets && TRAPRISK) {
     const mons = P.m.filter(c => c && c.pos !== 'set').map(c => cardValue(g, c, true) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1));
@@ -269,7 +288,7 @@ function goatTerms(g, me) {
   }
   return s;
 }
-let TRAPRISK = 1;
+let TRAPRISK = 1; let SETRISK = 0;
 /* Hide what `me` can't see: the opponent's hand, face-down cards, and both Decks become stand-ins. */
 let UNKNOWN = null, HIDE_SEED = 1;
 function setupUnknown() { // re-inits the engine once per card list with two stand-in cards added, keeping the format (Edison or Goat)
@@ -689,7 +708,7 @@ function attackBias(g, me, keys, careful, trapModel) {
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const depth = pr.type === 'idle' ? L.depth : 0; const w2 = L.width2 || L.width;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
