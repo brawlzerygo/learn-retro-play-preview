@@ -1687,3 +1687,15 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build #bPool{padding:9px 8px 8px}
 #stage.m #bPool .plg{grid-column:1/-1;flex-wrap:wrap;justify-content:center;padding:14px 4px 6px;font-size:14px}
 #stage.m #bPool{padding-left:8px;padding-top:8px}
+/* Back, on brand (Zack, 2026-12-02: "the back button also seems off brand... fit this ui across the whole site"): the same dark key as
+   Full screen and the header keys, Space Grotesk in sentence case, on every screen; Start over (Draft, Sealed) matches */
+#stage #gBack,#stage .restart{background:#221b16!important;border:1px solid #4a3c31!important;border-radius:8px!important;box-shadow:0 4px 0 #0b0807!important;color:#f3ead9!important;font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;transform:none}
+#stage #gBack .shine,#stage .restart .shine{display:none!important}
+#stage #gBack::before,#stage .restart::before{display:none!important}
+#stage #gBack:hover,#stage .restart:hover{border-color:#8a7560!important}
+#stage #gBack:active,#stage .restart:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #0b0807!important}
+#stage #gBack svg{fill:none;stroke:currentColor}
+#stage:not(.m) #gBack{top:37px;left:40px;height:46px;padding:0 18px 0 14px;gap:8px;font-size:16px!important;align-items:center}
+#stage:not(.m) #gBack svg{width:20px;height:20px}
+#stage:not(.m) .restart{height:46px;padding:0 18px;font-size:16px!important;display:inline-flex;align-items:center}
+#stage.m:not(.ml) #gBack{font:700 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
