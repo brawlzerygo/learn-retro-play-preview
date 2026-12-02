@@ -70,6 +70,58 @@ E.scripted = n => { const d = BYNAME.get(n); if (!d) return false; if (d.k === '
 
 /* ---------- the core and its memory ---------- */
 // any call into the core may write memory: ZT (everything from ZT up is known zero) is then unknown again
+/* Edison rules written in Lua, loaded into every Edison duel from revision 3 (edisonformat.net rules compendium, 2026-12-01).
+   It runs after utility.lua and before any card is created, so it can replace shared helpers every card script uses. */
+const EDISON_LUA = `
+-- Paying Life Points: you can't pay a cost that would leave you at 0 (no Brain Control at 800 LP)
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_LPCOST_CHANGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,1)
+e:SetValue(function(e,re,rp,val) if val>=Duel.GetLP(rp) then return Duel.GetLP(rp)+1 end return val end) Duel.RegisterEffect(e,0)
+-- Union Monsters: one Union per monster and summoned from the Spell/Trap Zone in Attack Position (the old Union rules); only six
+-- Unions also protect from card effects, the rest only from battle; no "destroy this card instead" when the Union is destroyed too
+local EFFECT_UNIONS={[67159705]=true,[23265594]=true,[42940404]=true,[78349103]=true,[31768112]=true,[65685470]=true}
+local addUnion=Auxiliary.AddUnionProcedure
+Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
+  return addUnion(c,f,true,not EFFECT_UNIONS[c:GetOriginalCode()])
+end
+local unionReplace=Auxiliary.UnionReplace
+Auxiliary.UnionReplace=function(oldrule)
+  local f=unionReplace(oldrule)
+  return function(e,re,r,rp) if e:GetHandler():IsStatus(STATUS_DESTROY_CONFIRMED) then return false end return f(e,re,r,rp) end
+end
+`;
+/* Helpers for our Edison card scripts (scripts/edison/), loaded into every Edison duel (not a rules change, so not gated on the
+   revision: the scripts that call them already load in every Edison duel). edison-engine, 2026-12-01. */
+const EDISON_HELPERS_LUA = `
+-- Summoning more monsters than you have zones for (the 2010 rulings: Gladiator Beast Secutor, Wolf in Sheep's Clothing, Future Visions,
+-- Forgotten Temple of the Deep, Inferno Reckless Summon, Cyber Jar under Ground Collapse): the player picks which ones fill the open
+-- zones and the rest go to the Graveyard, destroyed when the card's ruling says so. Returns the group to Special Summon.
+function Auxiliary.EdisonZoneOverflow(tp,g,destroy,ft)
+  ft=ft or Duel.GetLocationCount(tp,LOCATION_MZONE)
+  if ft<0 then ft=0 end
+  if #g<=ft then return g end
+  local sg=Group.CreateGroup()
+  if ft>0 then Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON) sg=g:Select(tp,ft,ft,nil) end
+  local rest=g:Clone() rest:Sub(sg)
+  if destroy then Duel.Destroy(rest,REASON_EFFECT) else Duel.SendtoGrave(rest,REASON_EFFECT) end
+  return sg
+end
+`;
+/* Goat rules written in Lua, loaded into every Goat duel from revision 3 (goatformat.com Basic Mechanics, read 2026-12-01; record in
+   GOAT_RULES.md). Like EDISON_LUA it runs after utility.lua and before any card is created. */
+const GOAT_LUA = `
+-- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
+-- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_LPCOST_CHANGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,1)
+e:SetValue(function(e,re,rp,val) if val>=Duel.GetLP(rp) then return Duel.GetLP(rp)+1 end return val end) Duel.RegisterEffect(e,0)
+-- Rule 16: an effect that draws can be activated even if it would deck a player out (Pot of Greed with 1 card left; Empty Jar)
+local canDraw=Duel.IsPlayerCanDraw
+Duel.IsPlayerCanDraw=function(p,ct) return canDraw(p) end
+-- Rule 18, State of the Unions: one Union per monster, and only Heavy Mech Support Platform also protects from card effects
+local addUnion=Auxiliary.AddUnionProcedure
+Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
+  return addUnion(c,f,true,c:GetOriginalCode()~=23265594)
+end
+`;
 E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); BASE = snap(); };
 E.ready = () => !!LIB;
 const heap = () => M.HEAPU8;
@@ -145,13 +197,17 @@ E.newDuel = function (cfg) {
    Zero-ATK monsters (0 ATK battling 0 ATK destroys both), Changing Control (you can change the position of a monster you didn't
    summon this turn), Damage Substeps (one chain only from damage calculation on), SEGOC and Early Trigger (what happened first
    triggers first: Sangan Tributed for Caius goes on the chain before Caius). Paying Life Points is set up after the duel starts */
+  // (TRIGGER_WHEN_PRIVATE_KNOWLEDGE was tried for the Trigger Locations page and reverted: it changed hand triggers like Battle Fader,
+  // Dandylion and Gorz; Fortune Lady Light's bounce case is handled in its own Edison script)
   if (FMT !== 'goat' && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
   if (board) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
   const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: 8000 };
   g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
-  // Edison, Paying Life Points: you can't pay a cost that would leave you at 0 (with 800 LP, no Brain Control); revision 3
-  if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'lpcost.lua', 'local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_LPCOST_CHANGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,1) e:SetValue(function(e,re,rp,val) if val>=Duel.GetLP(rp) then return Duel.GetLP(rp)+1 end return val end) Duel.RegisterEffect(e,0)');
+  // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
+  if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);
+  if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
+  if (FMT === 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
   const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return FMT === 'goat' && Y().goatVer[n] ? Y().goatVer[n] : n; };
@@ -215,7 +271,8 @@ function sync(g, first) {
   for (const p of [0, 1]) for (const z of ['m', 'st']) g.p[p][z].forEach(c => { if (c) c.owner = c.owner != null ? c.owner : p; });
 }
 function fieldOwner(g, c, r, p) { if (r.owner != null) c.owner = seatOf(g, r.owner); c.flags = c.flags || {}; c.flags.ctrlUntil = c.owner !== p ? 1 : null; }   // control taken (Brain Control, Snatch Steal) is counted as temporary
-function ctrs(list) { if (!list || !list.length) return undefined; const o = {}; for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; return o; }
+// counters on a card: the query gives { kind: count } (older builds a list of {type, count}); a rulings check found the game never saw them (2026-12-01)
+function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (list[k]) o[k] = list[k]; return Object.keys(o).length ? o : undefined; }
 function findAt(g, l) {   // the card at a location the core names
   if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
   if (l.location === LOC.MZONE) return P.m[l.sequence] || null;
@@ -242,7 +299,7 @@ const ourIdOrCode = c => { const d = ydata(c); return d && d.alias ? d.alias : c
 /* ---------- running the core until someone has a real choice ---------- */
 function run(g, resp) {
   use(g); g.dirty = true;
-  if (resp) LIB.duelSetResponse(g.h, resp);
+  if (resp) setResponse(g.h, resp);
   for (let guard = 0; guard < 5000; guard++) {
     const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
     let sel = null;
@@ -255,7 +312,7 @@ function run(g, resp) {
     if (!sel) { g.prompt = null; return; }
     const auto = surface(g, sel);
     if (auto === true) return;            // g.prompt is set: a real choice
-    LIB.duelSetResponse(g.h, auto);       // answered here (zones, chain order, empty windows, the steps inside one of our answers)
+    setResponse(g.h, auto);       // answered here (zones, chain order, empty windows, the steps inside one of our answers)
   }
   throw new Error('YGOPro: the duel did not reach a choice');
 }
@@ -269,7 +326,7 @@ function apply(g, m) {
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
-    case 'NEW_TURN': g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
+    case 'NEW_TURN': g.eotD = false; g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
     case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
       for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
@@ -278,6 +335,8 @@ function apply(g, m) {
       const from = m.from, to = m.to; let c = findAt(g, from);
       if (!c || (m.card && c.code !== m.card)) { const z = zoneName(from), p = from ? seatOf(g, from.controller) : 0; const P = g.p[p]; const L = z === 'm' || z === 'st' ? P[z].filter(Boolean) : z === 'fz' ? [P.fz] : z ? P[z] : []; c = (L || []).find(x => x && x.code === m.card) || null; }
       const fz = zoneName(from), tz = zoneName(to); const wasField = fz === 'm' || fz === 'st' || fz === 'fz'; const snap = c ? { faceUp: c.pos && c.pos !== 'set' } : null;
+      // Edison, End of Turn Discard (compendium, revision 3): a discard for hand size limits what can be chained until that chain ends
+      if (FMT !== 'goat' && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
@@ -318,7 +377,7 @@ function apply(g, m) {
     case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; const cs = []; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) { L.t.push(c); cs.push(c); } } if (cs.length) ev(g, { type: 'target', cs, p: L.p, link: g.chain.length }); break; }
     case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { note(g, { type: 'resolve', L }); } break; }
-    case 'CHAIN_END': g.chain = []; break;
+    case 'CHAIN_END': g.chain = []; g.eotD = false; break;
     case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d };
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
@@ -391,6 +450,14 @@ function surface(g, m) {
     case 'SELECT_CHAIN': {
       const none = { type: RT.SELECT_CHAIN, index: null };
       if (!m.selects.length) return none;
+      /* Edison End of Turn Discard: after a hand-size discard, only negation effects, Counter Traps and mandatory effects can activate
+       (White Stone of Legend's search can't be answered by Dust Tornado; Peten the Dark Clown's optional effect can't activate) */
+      if (g.eotD && !m.forced) {
+        const okSel = l => { const d = D(by(g, l)) || {}; return d.sub === 'Counter' || /negate/i.test(d.ps || d.tx || ''); };
+        const keep = m.selects.map((l, i) => okSel(l) ? i : -1).filter(i => i >= 0);
+        if (!keep.length) return none;
+        if (keep.length < m.selects.length) { const map = keep; m = { ...m, selects: keep.map(i => m.selects[i]), _map: map }; }
+      }
       // Edison ignition priority only right after your own summon: the core's other empty-chain windows for the turn player are passed
       if (FMT !== 'goat' && g.yv >= 3 && !m.forced && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
       if (FMT !== 'goat' && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
@@ -402,10 +469,12 @@ function surface(g, m) {
          your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
          own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
         const why = g.lastEv, minor = !why && !(m.spe_count > 0); if (!g.inDmg) g.lastEv = null;
-        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
+        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
-        const text = m.forced ? 'Your effects must activate: which first?' : m.spe_count > 0 && !why ? 'Use a triggered effect?' : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+        const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
+          // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
+          : m.spe_count > 0 ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated. Use your triggered effect too?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' ? 'Battle Phase. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
@@ -421,17 +490,19 @@ function surface(g, m) {
       // chance by the rules); the window passes to the opponent, keeping the game's pace
       if (!m.forced && !trig && ['chain', 'attack', 'summon'].includes(g.lastEv) && g.lastBy === p) return none;
       const why = g.lastEv; if (!g.inDmg) g.lastEv = null; // inside the Damage Step every chance stays open to both players
-      const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
+      const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
       if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
       const L = g.chain[g.chain.length - 1];
       const text = why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
         : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
-    case 'SELECT_EFFECTYN': { g.ipOk = false; /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+    case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
-      return ask(g, p, 'yesno', s || 'Yes or no?', [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
+      // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
+      const sys = { 30: 'The attack target changed. Attack again?', 31: 'Attack directly?' }[Number(m.description)];
+      return ask(g, p, 'yesno', sys || s || 'Yes or no?', [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
     case 'SELECT_OPTION': { const out = m.options.map((o, i) => { add('c' + i, { type: RT.SELECT_OPTION, index: i }); return { key: 'c' + i, label: desc(0, o) || `Option ${i + 1}` }; });
       // which summon a Normal Summon or Set uses (YGOPro asks "Option 1" = the regular one, or an extra one like Swap Frog's or Brain
       // Research Lab's): the extra one goes first, as the rulings say, so the regular one stays open for any monster (2026-12-01)
@@ -545,6 +616,14 @@ function sumFix(m, want) {
     if (sc > bs && ok(set)) { best = set; bs = sc; }
   }
   return best;
+}
+
+/* A card-order answer (which chain link first, Deck order) goes to the core as raw bytes, one per card: the ocgcore-wasm writer puts a
+   count byte in front that this core doesn't read, so every order was refused and two Tolls froze an attack (a rulings check, 2026-12-01) */
+function setResponse(h, resp) {
+  if (resp.type !== MOD.OcgResponseType.SORT_CARD || !resp.order) return LIB.duelSetResponse(h, resp);
+  const raw = h[Object.getOwnPropertySymbols(h)[0]].handle, bytes = Int8Array.from(resp.order), sp = M.stackSave();
+  try { const ptr = M.stackAlloc(bytes.length); M.HEAP8.set(bytes, ptr); M._ocgapiDuelSetResponse(raw, ptr, bytes.length); ZT = -1; } finally { M.stackRestore(sp); }
 }
 
 /* ---------- answering ---------- */
