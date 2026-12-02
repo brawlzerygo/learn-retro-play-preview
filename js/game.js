@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=585';
-import * as S from './sfx.js?v=585';
-import * as FX from './fx.js?v=585';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=585';
-import { NOTES, verLabel } from './notes.js?v=585';
-import { BUGFIXES } from './bugfixes.js?v=585';
-import { paintMenuBg } from './menubg.js?v=585';
+import { Table } from './table.js?v=586';
+import * as S from './sfx.js?v=586';
+import * as FX from './fx.js?v=586';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=586';
+import { NOTES, verLabel } from './notes.js?v=586';
+import { BUGFIXES } from './bugfixes.js?v=586';
+import { paintMenuBg } from './menubg.js?v=586';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=585' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=586' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1321,8 +1321,8 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
   document.addEventListener('mouseover', e => { if (MOBILE || TOUCH || cur !== 'build' || (B.view && B.view !== 'build')) return;
     if (e.target.closest && e.target.closest('#hpop')) { clearTimeout(tm); clearTimeout(hpHide); return; }
     const t = e.target.closest && e.target.closest('#bPool [data-id], #bDeck [data-id]');
-    if (!t) { clearTimeout(tm); onKey = null; if ($('#hpop')) hidePopSoon(); return; }
-    const key = t.dataset.id + (t.closest('#bPool') ? 'p' : t.dataset.s || 'm'); if (key === onKey) { clearTimeout(hpHide); return; } onKey = key; clearTimeout(tm);
+    if (!t) { clearTimeout(tm); onKey = null; if ($('#hpop')) hidePopSoon(); markReading(null); return; }   // off a card: its outline goes too (Zack, 2026-12-02)
+    const key = t.dataset.id + (t.closest('#bPool') ? 'p' : t.dataset.s || 'm'); if (key === onKey) { clearTimeout(hpHide); return; } onKey = key; clearTimeout(tm); markReading(null);
     if (hpSkip) { hpSkip = false; return; }
     if ($('#hpop')) hidePopSoon();
     tm = setTimeout(() => { if (t.isConnected && onKey === key) hoverPop(t); }, 220); });
