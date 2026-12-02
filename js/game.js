@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=591';
-import * as S from './sfx.js?v=591';
-import * as FX from './fx.js?v=591';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=591';
-import { NOTES, verLabel } from './notes.js?v=591';
-import { BUGFIXES } from './bugfixes.js?v=591';
-import { paintMenuBg } from './menubg.js?v=591';
+import { Table } from './table.js?v=596';
+import * as S from './sfx.js?v=596';
+import * as FX from './fx.js?v=596';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=596';
+import { NOTES, verLabel } from './notes.js?v=596';
+import { BUGFIXES } from './bugfixes.js?v=596';
+import { paintMenuBg } from './menubg.js?v=596';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=591' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=596' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -963,7 +963,7 @@ function renderPool() {
     return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${artUrl(c.id)}">${c.b ? limTag(c.b) : ''}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
-  pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE) cardZoom(t.dataset.id, 'add'); else { addCard(t.dataset.id); paintPop(); } } };   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
+  pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'add'); else { addCard(t.dataset.id); paintPop(); } } };   // tablets tap to read like phones (2026-12-02)   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
   pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); else if (!B.sealed) { addCard(t.dataset.id, 'side'); paintPop(); } };   // computers: right click adds to the Side Deck (Zack, 2026-12-02)
 }
 function builderPeek(e) {
@@ -1042,6 +1042,8 @@ function renderDeckSide() {
   if ($('#htQ')) $('#htQ').onclick = () => { B.howto = true; S.play('click'); renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
   $('#bName').oninput = e => { d.name = e.target.value; B.dirty = true; $('#bSave').textContent = 'Save'; const st = $('#bSt'); if (st) { st.className = 'bst un'; st.textContent = 'Unsaved changes'; } };
+  // phones: a long deck name shrinks to fit the title instead of being cut off (a long name showed as "MY GOAT CONTRO", 2026-12-02)
+  if (MOBILE) { const nm = $('#bName'), fit = () => { nm.style.removeProperty('font-size'); let fs = parseFloat(getComputedStyle(nm).fontSize); while (nm.scrollWidth > nm.clientWidth + 1 && fs > 15) { fs -= 1; nm.style.setProperty('font-size', fs + 'px', 'important'); } }; requestAnimationFrame(fit); nm.addEventListener('input', fit); }
   if ($('#bRen')) $('#bRen').onclick = () => { const n = $('#bName'); n.focus(); n.select(); };
   if ($('#bRedo')) $('#bRedo').onclick = deckRedo;
   if (MOBILE && $('#bUndo')) $('#bUndo').onclick = deckUndo;
@@ -1066,7 +1068,7 @@ function renderDeckSide() {
     pickDialog('Start from a deck', [...mine, ...pre], x => { B.deck = { ...newDeck(f), name: (x.sub === 'Yours' ? x.name + ' (copy)' : 'My ' + x.name).slice(0, 40), main: [...x.main], extra: [...(x.extra || [])], ...(x.side ? { side: [...x.side] } : {}) }; B.dirty = true; renderBuilder(); }); };
   }
   const dk = $('#bDeck'); dk.onclick = e => { const lt = e.target.closest('[data-lt]'); if (lt) { if (B.lowTab !== lt.dataset.lt) { B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
-    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE) cardZoom(t.dataset.id, 'remove', t.dataset.s); else clickPop(t); } };
+    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'remove', t.dataset.s); else clickPop(t); } };
   dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id); else clickPop(t); };
 }
 
@@ -1090,7 +1092,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
      numbers; the Fusion (Extra) Deck and the Side Deck are one line of 15 each under it. When the Main Deck grows past 4 rows its cards shrink
      so everything still fits without scrolling. Each part is its own drop zone. */
   const IW = 858, G = 6, G2 = 5, W2 = (IW - 14 * G2) / 15, H2 = W2 * 614 / 421, rows = Math.max(4, Math.ceil(main.length / 10));
-  const lowH = 2 * (26 + H2) + 24, availM = 742 - lowH; let W = (IW - 9 * G) / 10, H = W * 614 / 421;
+  const lowH = (B.sealed ? 1 : 2) * (26 + H2) + 24, availM = 742 - lowH; let W = (IW - 9 * G) / 10, H = W * 614 / 421;
   if (rows * H + (rows - 1) * G > availM) { H = (availM - (rows - 1) * G) / rows; W = H * 421 / 614; }
   const dk = $('#bDeck'); dk.style.setProperty('--dw', W + 'px'); dk.style.setProperty('--dh', H + 'px'); dk.style.setProperty('--w2', W2 + 'px'); dk.style.setProperty('--h2', H2 + 'px'); dk.style.setProperty('--mh', (4 * ((IW - 9 * G) / 10) * 614 / 421 + 3 * G) + 'px');
   const tileD = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
@@ -1100,7 +1102,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const readyLine = (B.sealed ? '' : `<span class="dtools"><button data-tool="sort" title="Sort by card kind, then Level and name"><svg><use href="#i-sort"/></svg>Sort</button><button data-tool="hand" title="Draw a test hand"><svg><use href="#i-hand"/></svg>Test hand</button><button data-tool="stats" title="Deck stats and opening odds"><svg><use href="#i-chart"/></svg>Stats</button></span>`) + (B.sealed ? '' : ready);
   dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i>${readyLine}</div>
     <div class="dmain2" data-zone="main">${main.length ? `<div class="dgm2">${mg}</div>` : `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>`}</div>
-    ${line(extra, '', xl + ' Deck', 'extra')}${line(side, 'side', 'Side Deck', 'side')}</div>`;
+    ${line(extra, '', xl + ' Deck', 'extra')}${B.sealed ? '' : line(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
   $('#bRead').innerHTML = `<div class="kick">Card</div>
@@ -1109,9 +1111,9 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
       <div class="rbar"><i style="flex:${nMon / tot}"></i><i style="flex:${nSp / tot}"></i><i style="flex:${nTr / tot}"></i></div>
       <div class="rlg"><span>Mon <b>${nMon}</b></span><span>Spell <b>${nSp}</b></span><span>Trap <b>${nTr}</b></span></div>
       ${probs.length ? probs.slice(0, 3).map(p => `<div class="rck bad">${esc(p)}</div>`).join('') : `<div class="rck">${chk}${main.length} cards in the Main Deck (40 to 60)</div><div class="rck">${chk}Legal under the ${fn} banlist</div>`}
-      <div class="rck">${chk}${xl} ${extra.length} of 15 · Side ${side.length} of 15</div></div>
+      <div class="rck">${chk}${xl} ${extra.length} of 15${B.sealed ? '' : ` · Side ${side.length} of 15`}</div></div>
     <div class="rsec"><div class="kick">How it works</div>
-      <div class="rtp"><kbd>Point</kbd><span>Read it here and set its copies</span><kbd>Click</kbd><span>Add to Main (Fusion/Extra cards: to that deck)</span><kbd>Right-click</kbd><span>Add to Side Deck</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>1 2 3</kbd><span>Add that many copies</span></div></div>`;
+      <div class="rtp">${TOUCH ? '<kbd>Tap</kbd><span>Read it and add or remove it</span><kbd>Hold, drag</kbd><span>Add, move or remove</span>' : `<kbd>Point</kbd><span>Read it here and set its copies</span><kbd>Click</kbd><span>Add to Main (Fusion/Extra cards: to that deck)</span>${B.sealed ? '' : '<kbd>Right-click</kbd><span>Add to Side Deck</span>'}`}${TOUCH ? '' : '<kbd>Drag</kbd><span>Add, move or remove</span><kbd>1 2 3</kbd><span>Add that many copies</span>'}</div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
   if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
   /* Zack, 2026-12-02: the card list's title names the format ("Goat cards", "Edison cards"), and the Goat/Edison switch sits at the right
@@ -1590,7 +1592,7 @@ function exportDeck() {
 // Import: paste a list ("3 Card Name", "Card Name x3", section lines) or a .ydk; cards this format can't play are listed and left out
 function importDeck() {
   const f = B.fmt, xl = f === 'goat' ? 'Fusion' : 'Extra';
-  const { p, done } = toolDlg('Import a list', `<p class="tnote">Paste a deck list, one card a line ("3 Pot of Greed" or "Pot of Greed x3"), with Main, ${xl} and Side lines if you have them. A .ydk file's text works too. It replaces this deck's cards; Undo brings them back.</p><textarea class="tta" placeholder="Main Deck&#10;3 Sangan&#10;1 Pot of Greed&#10;...&#10;Side Deck&#10;2 Nobleman of Crossout"></textarea><div class="tmsg"></div>`, `<button class="tbtn" data-a="file"><svg><use href="#i-upload"/></svg>Open a .ydk file</button><button class="tbtn pri" data-a="go"><svg><use href="#i-check"/></svg>Import</button><input type="file" accept=".ydk,.txt" hidden>`);
+  const { p, done } = toolDlg('Import a list', `<p class="tnote">Paste a deck list, one card a line ("3 Pot of Greed" or "Pot of Greed x3"), with Main, ${xl} and Side lines if you have them. A .ydk file's text works too. It replaces this deck's cards; Undo brings them back.</p><textarea class="tta" placeholder="Main Deck&#10;3 Sangan&#10;1 Pot of Greed&#10;...&#10;Side Deck&#10;2 Nobleman of Crossout"></textarea><div class="tmsg"></div>`, `<button class="tbtn" data-a="file"><svg><use href="#i-upload"/></svg>${MOBILE ? 'Open .ydk' : 'Open a .ydk file'}</button><button class="tbtn pri" data-a="go"><svg><use href="#i-check"/></svg>Import</button><input type="file" accept=".ydk,.txt" hidden>`);
   const ta = p.querySelector('textarea'), fi = p.querySelector('input[type=file]'); setTimeout(() => ta.focus(), 50);
   fi.onchange = async () => { const x = fi.files[0]; if (x) ta.value = await x.text(); };
   p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'file') return fi.click();
@@ -3792,7 +3794,7 @@ function renderPackPick(pk) {
   };
 }
 // testing only (?test in the address): the pack code, for the balance simulation in the browser console
-if (new URLSearchParams(location.search).has('test')) readyP.then(() => { self.__lr = { makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; } }; });
+if (new URLSearchParams(location.search).has('test')) readyP.then(() => { self.__lr = { makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; }, get B() { return B; }, show: x => show(x), sealedOwn }; });
 
 /* ---------- FULLY RANDOM ROLL (Zack, 2026-11-25: "graceful dice dropping a die...spinning a wheel"; then "make it feel more interactive") ----------
    1. Tap the die in Graceful Dice's hand (or Roll): it's thrown, tumbles in 3D, bounces with its shadow and settles on 1 to 6:

@@ -1547,7 +1547,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .hpop .hpr small{margin-left:auto;font:400 11px 'Space Mono',monospace;color:#a89c8d}
 #stage:not(.m) #s-build .hpop .hpf{font:400 11px 'Space Mono',monospace;color:#a89c8d;letter-spacing:.06em;padding:8px 6px 4px;border-top:1px solid #4a3c31;margin-top:6px}
 /* the card pane only shows the card now; its count and keys live in the pop-up */
-#stage:not(.m) #s-build #czoom .btns,#stage:not(.m) #s-build #czoom .cnt{display:none!important}
+#stage:not(.m):not(.touch) #s-build #czoom .btns,#stage:not(.m):not(.touch) #s-build #czoom .cnt{display:none!important}
 /* the pop-up says which click adds where (Zack, 2026-12-02: "put a visual queue for that in the popup"): a mouse with the button lit */
 #stage:not(.m) #s-build .hpop .hpr b{width:92px;display:flex;flex-direction:column;gap:3px}
 #stage:not(.m) #s-build .hpop .hpk{display:flex;align-items:center;gap:4px;font:700 9.5px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#ff8a52;font-style:normal}
