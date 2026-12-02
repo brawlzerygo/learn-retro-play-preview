@@ -1616,3 +1616,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .hpop .hpx{position:absolute;right:6px;top:6px;width:24px;height:24px;border:1px solid #4a3c31;border-radius:6px;background:#100c0a;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #stage:not(.m) #s-build .hpop .hpx:hover{color:#f3ead9;border-color:#8a7560}
 #stage:not(.m) #s-build .hpop .hpx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* the web home tiles paint as soon as the page does; the pick and download start in the head (Zack, 2026-12-02) */
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(1) .art{background-image:var(--t1)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(2) .art{background-image:var(--t2)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(3) .art{background-image:var(--t3)}
+#stage:not(.m) #s-title .wtiles > .wtile:nth-child(4) .art{background-image:var(--t4)}

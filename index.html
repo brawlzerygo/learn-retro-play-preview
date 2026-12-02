@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=578">
+<link rel="manifest" href="manifest.webmanifest?v=579">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +17,6 @@
 <meta name="apple-mobile-web-app-title" content="LearnRetro">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@500;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=VT323&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/game.css?v=578">
-<link rel="stylesheet" href="css/rewind.css?v=578">
-<link rel="stylesheet" href="css/mobile.css?v=578">
-<link rel="stylesheet" href="css/site.css?v=578">
 <script src="data/tile-art.js"></script>
 <script>
 /* the phone home hero (Zack, 2026-11-29: "taking about 5 sec to load... lets get it instantly"): today's art is picked here, before the
@@ -28,10 +24,20 @@
 (function () { var ids = (self.TILE_ART || []).map(Number).sort(function (a, b) { return a - b; }); if (!ids.length) return;
   var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), src = 'assets/art/' + ids[(day * 7) % ids.length] + '.webp';
   self.LR_HERO = src; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high'); document.head.appendChild(l);
-  document.documentElement.style.setProperty('--hero', 'url(' + new URL(src, location.href).href + ')'); })();
+  document.documentElement.style.setProperty('--hero', 'url(' + new URL(src, location.href).href + ')');
+  /* the web home's four tiles too (Zack, 2026-12-02: "these images should load instantly"): the same daily pick as webHome() in js/game.js */
+  var used = {}, pick = []; used[ids[(day * 7) % ids.length]] = 1;
+  for (var k = 1; pick.length < 4 && k < ids.length; k++) { var id = ids[(day * 7 + k * 29) % ids.length]; if (!used[id]) { used[id] = 1; pick.push(id); } }
+  if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
+    document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<script src="js/bg-monsters.js?v=578"></script>
-<script src="js/tabtap.js?v=578"></script>
+<link rel="stylesheet" href="css/game.css?v=579">
+<link rel="stylesheet" href="css/rewind.css?v=579">
+<link rel="stylesheet" href="css/mobile.css?v=579">
+<link rel="stylesheet" href="css/site.css?v=579">
+
+<script src="js/bg-monsters.js?v=579"></script>
+<script src="js/tabtap.js?v=579"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -324,12 +330,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=578"></script>
-<script src="data/goat.js?v=578"></script>
+<script src="data/edison.js?v=579"></script>
+<script src="data/goat.js?v=579"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=578"></script>
-<script type="module" src="js/game.js?v=578"></script>
+<script src="data/tokens.js?v=579"></script>
+<script type="module" src="js/game.js?v=579"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>
