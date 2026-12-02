@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=496';
+import { ICONS } from './icons.js?v=497';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const CW = 0.6, CH = 0.875, ZH = CH + 0.08;
@@ -342,6 +342,8 @@ export class Board {
     if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
     const old = this.mat.material.map; this.mat.material.map = P.tex(this.T.renderer); this.mat.material.needsUpdate = true; if (old) old.dispose();
   }
+  canScore() { return this.id === 'rewind' && !this.M.theme; }
+  setScore(sc) { const k = JSON.stringify(sc || null); if (k === this._sk) return; this._sk = k; this.score = sc || null; if (this.id === 'rewind' && !this.M.theme) this.paintMat(); }
   pileLabels(P, g, color) {
     g.fillStyle = color;
     for (const z of this.zones) if (z.zone in PILE_LABEL) { const s = z.side, ly = z.y - s * (ZH / 2 + 0.1); P.text(PILE_LABEL[z.zone], z.x, ly, 0.1, s === 1 ? 0 : Math.PI); }
@@ -383,7 +385,20 @@ export class Board {
     P.rr(0, 0, 6.7, 0.6, 0.3); g.fillStyle = '#0d0a09'; g.fill(); g.strokeStyle = 'rgba(239,227,207,.5)'; g.lineWidth = P.U(0.014); g.stroke();
     g.strokeStyle = 'rgba(255,91,31,.8)'; P.line([[-3.0, -0.24], [-0.45, -0.24]], 0.012); P.line([[0.45, -0.24], [3.0, -0.24]], 0.012);
     g.strokeStyle = rgba(THEM, 0.7); P.line([[-3.0, 0.24], [-0.45, 0.24]], 0.012); P.line([[0.45, 0.24], [3.0, 0.24]], 0.012);
-    g.fillStyle = 'rgba(239,227,207,.45)'; P.text('PLAY  ·  A SIDE', -1.15, 0, 0.09); P.text('B SIDE  ·  PLAY', 1.15, 0, 0.09, Math.PI);
+    // best of three (1.87): the match score takes the tape window's labels (Zack, 2026-12-01: "if its bo3 we should put the score here")
+    const sc = this.score;
+    if (!sc) { g.fillStyle = 'rgba(239,227,207,.45)'; P.text('PLAY  ·  A SIDE', -1.15, 0, 0.09); P.text('B SIDE  ·  PLAY', 1.15, 0, 0.09, Math.PI); }
+    else if (sc.style === 'b') {   // big numbers each side of the dial, small names outside them
+      g.fillStyle = 'rgba(239,227,207,.6)'; P.text('YOU', -1.55, 0, 0.09); P.text('COMPUTER', 1.75, 0, 0.09);
+      g.fillStyle = '#ff5b1f'; P.text(String(sc.you), -0.85, -0.01, 0.42); g.fillStyle = rgba(THEM, 1); P.text(String(sc.cpu), 0.85, -0.01, 0.42);
+      if (!this.phone) { g.fillStyle = 'rgba(239,227,207,.4)'; P.text(`GAME ${sc.game}`, -2.55, 0, 0.08); P.text('BEST OF 3', 2.6, 0, 0.08); }   // phones: past the screen edge
+    } else if (sc.style === 'c') {   // a tape counter on the left, the match on the right
+      P.rr(-1.25, 0, 1.3, 0.34, 0.05); g.fillStyle = '#1d1611'; g.fill(); g.strokeStyle = 'rgba(239,227,207,.35)'; g.lineWidth = P.U(0.01); g.stroke();
+      g.fillStyle = '#f3ead9'; P.text(`${sc.you}  –  ${sc.cpu}`, -1.25, -0.01, 0.24);
+      g.fillStyle = 'rgba(239,227,207,.55)'; P.text(`GAME ${sc.game}  ·  BEST OF 3`, 1.35, 0, 0.09);
+    } else {   // 'a': the labels say it, in the same small print
+      g.fillStyle = 'rgba(239,227,207,.7)'; P.text(`YOU ${sc.you}  ·  GAME ${sc.game}`, -1.2, 0, 0.1); P.text(`BEST OF 3  ·  CPU ${sc.cpu}`, 1.2, 0, 0.1);
+    }
     // the dial's pointer: a fixed orange notch above the dial
     g.fillStyle = '#ff5b1f'; g.beginPath(); g.moveTo(P.X(-0.05), P.Y(0.33)); g.lineTo(P.X(0.05), P.Y(0.33)); g.lineTo(P.X(0), P.Y(0.27)); g.closePath(); g.fill();
     // zones: cream outlines with a label tab at one corner, like a tape label

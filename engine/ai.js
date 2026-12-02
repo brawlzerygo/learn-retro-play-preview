@@ -589,7 +589,8 @@ function learnedBias(g, me, k) {
  (TRAP_GUESS; trapSamples only switches the check on since 2026-11-27, when every guess is checked once); budget: a soft
  time limit in ms (the extra checks are skipped when there is no room, so a decision stays well under 4 s); work (2026-12-01):
  the fixed amount of thinking that replaced it, in lines played (about what the time limit allowed on a laptop under load),
- so a position always gets the same answer; the time limit is now only a safety net for slow phones (three times budget). Added
+ so a position always gets the same answer; the time limit is now only a safety net for slow phones: no extra checks once a decision has used its budget, and no deeper
+ looks past twice it (2026-12-01, duel-simulator timed Goat's slowest turns at up to 8.5 s on a laptop with only the work cap). Added
  2026-11-27 for Advanced and Tournament after an audit of Tournament play (build/ai_audit.js): quiesce scores every line at
  the end of the turn (finishTurn), expose counts the damage an open field lets through next turn (exposure), sanity
  swings when the direct attacks on board are lethal. The old names still work: easy = Beginner, normal = Intermediate, hard = Advanced, experienced = Tournament.
@@ -644,9 +645,9 @@ function scoreAll(g, me, L, cands) {
    stops looking deeper at twice that, so the same position always gets the same answer on any device and in every test run
    (a time limit made rubric scores swing from run to run). The time budget stays only as a safety net for slow phones. */
   const t0 = Date.now(), w0 = WORK, work = L.work || 0, budget = L.budget || Infinity;
-  DEADLINE = work ? t0 + budget * 3 : t0 + budget * 2; WORK_END = work ? w0 + work * 2 : Infinity;
+  DEADLINE = t0 + budget * 2; WORK_END = work ? w0 + work * 2 : Infinity;
   const used = () => work ? WORK - w0 : Date.now() - t0, cap = work || budget;
-  const room = cost => { const ok = used() + cost <= cap; if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
+  const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < budget); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards

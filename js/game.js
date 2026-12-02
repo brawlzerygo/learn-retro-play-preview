@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=496';
-import * as S from './sfx.js?v=496';
-import * as FX from './fx.js?v=496';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=496';
-import { NOTES, verLabel } from './notes.js?v=496';
-import { BUGFIXES } from './bugfixes.js?v=496';
-import { paintMenuBg } from './menubg.js?v=496';
+import { Table } from './table.js?v=497';
+import * as S from './sfx.js?v=497';
+import * as FX from './fx.js?v=497';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=497';
+import { NOTES, verLabel } from './notes.js?v=497';
+import { BUGFIXES } from './bugfixes.js?v=497';
+import { paintMenuBg } from './menubg.js?v=497';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=496' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=497' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2540,7 +2540,12 @@ $('#matchRow').addEventListener('click', e => { const t = e.target.closest('[dat
 function recordBo3(M) { try { const a = JSON.parse(localStorage.getItem('lrplay:bo3') || '[]'); a.unshift({ at: Date.now(), fmt: M.fmt, you: M.you.name, cpu: M.cpu.name, score: M.score, won: M.score[0] > M.score[1], level: M.level }); localStorage.setItem('lrplay:bo3', JSON.stringify(a.slice(0, 200))); } catch (e) {} }
 // the score on the board
 function matchChip() {
-  let c = $('#mScore'); if (!MATCH || !D || !D.match) { if (c) c.hidden = true; return; }
+  let c = $('#mScore'); const mock = new URLSearchParams(location.search).get('scoremock');   // ?scoremock=a|b|c: mock-ups of the score on the board
+  if (mock && table && table.board) table.board.setScore({ style: mock, you: 1, cpu: 0, game: 2 });
+  if (!MATCH || !D || !D.match) { if (c) c.hidden = true; if (!mock && table && table.board && table.board.setScore) table.board.setScore(null); return; }
+  // the score as big numbers in the Rewind table's tape strip (Zack, 2026-12-01: picked B); other tables keep the corner score
+  const B2 = table && table.board && table.board.canScore && table.board.canScore();
+  if (B2) { table.board.setScore({ style: 'b', you: MATCH.score[0], cpu: MATCH.score[1], game: D.match }); if (c) c.hidden = true; return; }
   if (!c) { c = document.createElement('div'); c.id = 'mScore'; c.className = 'mscore'; $('#s-duel').appendChild(c); }
   c.hidden = false; c.innerHTML = `<span>Game ${D.match}</span><b>You ${MATCH.score[0]} – ${MATCH.score[1]}</b>`;
 }
