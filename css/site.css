@@ -1604,3 +1604,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .fsc svg{width:20px;height:20px;fill:none;stroke:currentColor}
 #stage .fsc kbd{font:700 11px 'Space Mono',monospace;color:#a89c8d;border:1px solid #4a3c31;border-radius:4px;padding:2px 6px}
 #stage:not(.m):not(.touch) .restart{right:240px;top:37px}
+/* hover pop-up again, compact, with the small mouse cues on list cards (Zack, 2026-12-02) */
+#stage:not(.m) #s-build .hpop .hpr b:has(.hpk){width:78px;display:flex;flex-direction:column;gap:2px}
+#stage:not(.m) #s-build .hpop .hpk{font-size:9px}
+/* the card list: no lift on hover, and room for the orange ring, so no card is cut off at the pane's edges (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bPool{padding:5px 5px 8px;box-sizing:border-box}
+#stage:not(.m) #s-build #bPool .pc:hover .card,#stage:not(.m) #s-build #bPool .pc:hover img{transform:none}
+#stage:not(.m) #s-build .hpop .hpr b:has(.hpk){width:88px}#stage:not(.m) #s-build .hpop .hpk{white-space:nowrap}
