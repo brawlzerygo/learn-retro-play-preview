@@ -1562,3 +1562,28 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* your deck's cards show the grab hand: they can be dragged to move or remove (Zack, 2026-12-02) */
 #stage:not(.m) #s-build #bDeck .x[data-id],#stage:not(.m) #s-build #bPool .pc{cursor:grab!important}
 #stage:not(.m) #s-build #bDeck .x[data-id]:active,#stage:not(.m) #s-build #bPool .pc:active{cursor:grabbing!important}
+
+/* ===== web Deck Builder, horizontal layout (Zack, 2026-12-02: "Yes, build it"; play/mockups/deck-horizontal/) =====
+   the Main Deck fills the width with no row numbers; the Fusion (Extra) and Side Decks are one line of 15 each; search spans the card pool;
+   Goat / Edison sits beside the deck name */
+#stage:not(.m) #s-build #bBar #bFmt{display:none!important}
+#stage:not(.m) #s-build #bBar .dksearch{flex:1 1 100%!important}
+#stage:not(.m) #s-build #bDhead .bdn{max-width:none;flex:none}
+#stage:not(.m) #s-build #bDhead input{min-width:0!important}
+#stage:not(.m) #s-build #bDhead .dfmt{width:132px;height:38px;flex:none;margin-left:6px}
+#stage:not(.m) #s-build #bDhead .wk{flex:none}
+#stage:not(.m) #s-build #bDeck .dhz{padding:0 20px}
+#stage:not(.m) #s-build #bDeck .dhz .dsecw{width:auto!important;padding-left:0!important;margin:0 0 10px!important}
+#stage:not(.m) #s-build #bDeck .dmain2{position:relative;border-radius:8px}
+#stage:not(.m) #s-build #bDeck .dgm2{display:grid;grid-template-columns:repeat(10,var(--dw));gap:6px;justify-content:center}
+#stage:not(.m) #s-build #bDeck .dgm2 .x{width:var(--dw);height:var(--dh);position:relative}
+#stage:not(.m) #s-build #bDeck .dgm2 .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dmempty2{height:var(--mh);margin:0;box-sizing:border-box;border:1px solid #4a3c31;background:#100c0a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#stage:not(.m) #s-build #bDeck .dmempty2 b{font:700 24px 'Space Grotesk';color:#f3ead9}
+#stage:not(.m) #s-build #bDeck .dmempty2 span{font:400 15px 'Space Grotesk';color:#a89c8d}
+#stage:not(.m) #s-build #bDeck .dline{position:relative;border-radius:8px;margin-top:12px}
+#stage:not(.m) #s-build #bDeck .dlrow{display:grid;grid-template-columns:repeat(15,var(--w2));gap:5px}
+#stage:not(.m) #s-build #bDeck .dlrow .x{width:var(--w2);height:var(--h2);position:relative}
+#stage:not(.m) #s-build #bDeck .dlrow .x img{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#stage:not(.m) #s-build #bDeck .dlrow .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default!important}
+#stage:not(.m) #s-build #bDeck .dmempty2{width:100%!important;transform:none!important}

@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=571';
-import * as S from './sfx.js?v=571';
-import * as FX from './fx.js?v=571';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=571';
-import { NOTES, verLabel } from './notes.js?v=571';
-import { BUGFIXES } from './bugfixes.js?v=571';
-import { paintMenuBg } from './menubg.js?v=571';
+import { Table } from './table.js?v=574';
+import * as S from './sfx.js?v=574';
+import * as FX from './fx.js?v=574';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=574';
+import { NOTES, verLabel } from './notes.js?v=574';
+import { BUGFIXES } from './bugfixes.js?v=574';
+import { paintMenuBg } from './menubg.js?v=574';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=571' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=574' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1006,24 +1006,25 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   // the tip fits whole (Zack, 2026-12-02: "fix main deck tip"); the full problem is in its title and in the card pane
   const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
-  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">Your deck · <b>${fn}</b></div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div><div class="sp"></div>
+  $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name"></div>${B.sealed ? '' : `<div class="sl cr dfmt" id="bFmtD">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>`}<div class="sp"></div>
     ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">Save and duel</button>`
       : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk" id="bCopy" title="Start from a prebuilt deck or one of yours"><svg><use href="#i-list"/></svg>Start from a deck</button><button class="wk ic" id="bNew" title="New deck" aria-label="New deck"><svg><use href="#i-plus"/></svg></button><button class="wk ic" id="bDel" title="Delete this deck" aria-label="Delete this deck"><svg><use href="#i-trash"/></svg></button>`}
     <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
-  /* Zack, 2026-12-02 (mock-up E, play/mockups/side-split/E-*.jpg): the Main Deck is one pane, 10 across; the Fusion (Extra) Deck and the
-     Side Deck sit side by side under it, 5 across and 3 rows each, stretched to the Main Deck's edges. Every card is one size, and the whole
-     deck shrinks together as the Main Deck grows (40 to 60), so it always fits without scrolling. Each part is its own drop zone. */
-  const G = 6, P = 18, rows = Math.max(4, Math.ceil(main.length / 10)), avail = 694, H0 = Math.floor((avail - (rows + 1) * G) / (rows + 3));
-  const W = Math.min(66, Math.floor(H0 * 421 / 614)), H = Math.round(W * 614 / 421), MW = 10 * W + 9 * G, PW = (MW - P) / 2, W2 = (PW - 4 * G) / 5, H2 = W2 * 614 / 421;
-  const dk = $('#bDeck'); dk.style.setProperty('--dw', W + 'px'); dk.style.setProperty('--dh', H + 'px'); dk.style.setProperty('--mw', MW + 'px'); dk.style.setProperty('--pw', PW + 'px'); dk.style.setProperty('--w2', W2 + 'px'); dk.style.setProperty('--h2', H2 + 'px'); dk.style.setProperty('--mh', (rows * H + (rows - 1) * G) + 'px');
+  /* Zack, 2026-12-02 (horizontal layout, play/mockups/deck-horizontal/): the Main Deck fills the panel's width, 10 across, with no row
+     numbers; the Fusion (Extra) Deck and the Side Deck are one line of 15 each under it. When the Main Deck grows past 4 rows its cards shrink
+     so everything still fits without scrolling. Each part is its own drop zone. */
+  const IW = 858, G = 6, G2 = 5, W2 = (IW - 14 * G2) / 15, H2 = W2 * 614 / 421, rows = Math.max(4, Math.ceil(main.length / 10));
+  const lowH = 2 * (26 + H2) + 24, availM = 742 - lowH; let W = (IW - 9 * G) / 10, H = W * 614 / 421;
+  if (rows * H + (rows - 1) * G > availM) { H = (availM - (rows - 1) * G) / rows; W = H * 421 / 614; }
+  const dk = $('#bDeck'); dk.style.setProperty('--dw', W + 'px'); dk.style.setProperty('--dh', H + 'px'); dk.style.setProperty('--w2', W2 + 'px'); dk.style.setProperty('--h2', H2 + 'px'); dk.style.setProperty('--mh', (4 * ((IW - 9 * G) / 10) * 614 / 421 + 3 * G) + 'px');
   const tileD = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
-  let mg = ''; for (let r = 0; r < rows; r++) { mg += `<span class="rn">${(r + 1) * 10}</span>`; for (let k = r * 10; k < r * 10 + 10; k++) mg += k < main.length ? tileD(main[k]) : '<div class="x gap"></div>'; }
-  const pane = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
-    return `<div class="dpane${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dpg">${g}</div></div>`; };
+  let mg = ''; for (let k = 0; k < main.length; k++) mg += tileD(main[k]);
+  const line = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
+    return `<div class="dline${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dlrow">${g}</div></div>`; };
   const readyLine = B.sealed ? '' : ready;
-  dk.innerHTML = `<div class="dsec dsecw"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i>${readyLine}</div>
-    <div class="dzone dmain" data-zone="main">${main.length ? `<div class="r10 dgm">${mg}</div>` : `<div class="dropme dmempty"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>`}</div>
-    <div class="dlow">${pane(extra, '', xl + ' Deck', 'extra')}${pane(side, 'side', 'Side Deck', 'side')}</div>`;
+  dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i>${readyLine}</div>
+    <div class="dmain2" data-zone="main">${main.length ? `<div class="dgm2">${mg}</div>` : `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>`}</div>
+    ${line(extra, '', xl + ' Deck', 'extra')}${line(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
   $('#bRead').innerHTML = `<div class="kick">Card</div>
@@ -1037,6 +1038,9 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
       <div class="rtp"><kbd>Point</kbd><span>Read it here and set its copies</span><kbd>Click</kbd><span>Add to Main (Fusion/Extra cards: to that deck)</span><kbd>Right-click</kbd><span>Add to Side Deck</span><kbd>Drag</kbd><span>Add, move or remove</span><kbd>1 2 3</kbd><span>Add that many copies</span></div></div>`;
   const z = $('#czoom'); if (z) setTimeout(() => markReading(z.dataset.id));
   if ($('#bUndo')) $('#bUndo').onclick = deckUndo;
+  if ($('#bFmtD')) $('#bFmtD').onclick = e => { const b = e.target.closest('[data-f]'); const t = b && $(`#bFmt [data-f="${b.dataset.f}"]`); if (t) t.click(); };
+  // the name field is as wide as the name, so the switch sits right beside it
+  { const nm = $('#bName'); if (nm) { const fit = () => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(nm).font; nm.style.width = Math.min(300, Math.ceil(c.measureText(nm.value || nm.placeholder || '').width + 8)) + 'px'; }; fit(); nm.addEventListener('input', fit); } }
 }
 
 /* the web's deck views (Zack, 2026-12-02: "3 decks per row and make them bigger so its not as noisy on the screen, 3x3 with pages when theres
