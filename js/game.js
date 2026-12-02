@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=557';
-import * as S from './sfx.js?v=557';
-import * as FX from './fx.js?v=557';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=557';
-import { NOTES, verLabel } from './notes.js?v=557';
-import { BUGFIXES } from './bugfixes.js?v=557';
-import { paintMenuBg } from './menubg.js?v=557';
+import { Table } from './table.js?v=558';
+import * as S from './sfx.js?v=558';
+import * as FX from './fx.js?v=558';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=558';
+import { NOTES, verLabel } from './notes.js?v=558';
+import { BUGFIXES } from './bugfixes.js?v=558';
+import { paintMenuBg } from './menubg.js?v=558';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=557' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=558' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -894,7 +894,7 @@ function renderPool() {
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'add'); };
-  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) removeCard(t.dataset.id); };
+  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); };
 }
 function builderPeek(e) {
   const t = e.target.closest('[data-id]'); const pk = $('#bPeek'); if (!t) return; const r = rec(B.fmt, t.dataset.id); if (!r) return;
@@ -988,7 +988,7 @@ function renderDeckSide() {
   }
   const dk = $('#bDeck'); dk.onclick = e => { const lt = e.target.closest('[data-lt]'); if (lt) { if (B.lowTab !== lt.dataset.lt) { B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
     if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardZoom(t.dataset.id, 'remove', t.dataset.s); };
-  dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) addCard(t.dataset.id); };
+  dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (t) removeCard(t.dataset.id, t.dataset.s === 'side' ? 'side' : 'main'); };
 }
 
 /* the web Deck Builder (Zack, 2026-12-02: mock-up C, round 4, borders C; play/mockups/builder-web/): three panels, card pool on the left
@@ -1136,13 +1136,17 @@ function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.togg
     e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id); const img = t.querySelector('img'); if (img) e.dataTransfer.setDragImage(img, img.width / 2, img.height / 2);
     drag.side = t.dataset.s === 'side'; t.classList.add('dragging'); (from === 'pool' ? deck : pool).classList.add('droppable'); };
   const end = e => { const t = e.target.closest('[data-id]'); if (t) t.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over'); drag = null; };
-  const over = (target, from) => e => { if (!drag || drag.from !== from) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; target.classList.add('over'); };
+  const over = (target, from) => e => { if (!drag || (drag.from !== from && !(target === deck && drag.from === 'deck'))) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; target.classList.add('over'); };
   const leave = target => e => { if (!target.contains(e.relatedTarget)) target.classList.remove('over'); };
   const drop = (target, from, act) => e => { if (!drag || drag.from !== from) return; e.preventDefault(); const id = drag.id, sd = drag.side, toSide = !!(e.target.closest && e.target.closest('.sidez')); end(e); act(id, from === 'pool' ? (toSide ? 'side' : null) : (sd ? 'side' : 'main')); };
   pool.addEventListener('dragstart', start('pool')); deck.addEventListener('dragstart', start('deck'));
   pool.addEventListener('dragend', end); deck.addEventListener('dragend', end);
   deck.addEventListener('dragover', over(deck, 'pool')); deck.addEventListener('dragleave', leave(deck)); deck.addEventListener('drop', drop(deck, 'pool', addCard));
   pool.addEventListener('dragover', over(pool, 'deck')); pool.addEventListener('dragleave', leave(pool)); pool.addEventListener('drop', drop(pool, 'deck', removeCard));
+  deck.addEventListener('drop', e => { if (!drag || drag.from !== 'deck') return; e.preventDefault(); const id = drag.id, sd = drag.side, toSide = !!(e.target.closest && e.target.closest('.sidez')); end(e);
+    if (toSide === sd) return;   // dropped back where it came from
+    if (toSide) { if ((B.deck.side || []).length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } removeCard(id, 'main'); addCard(id, 'side'); }
+    else { removeCard(id, 'side'); addCard(id); } });
 })();
 
 /* touch drag in the Deck Builder (Zack, 2026-11-24: touch): phones and tablets have no HTML drag and drop, so holding a card
