@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=487';
-import * as S from './sfx.js?v=487';
-import * as FX from './fx.js?v=487';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=487';
-import { NOTES, verLabel } from './notes.js?v=487';
-import { BUGFIXES } from './bugfixes.js?v=487';
-import { paintMenuBg } from './menubg.js?v=487';
+import { Table } from './table.js?v=488';
+import * as S from './sfx.js?v=488';
+import * as FX from './fx.js?v=488';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=488';
+import { NOTES, verLabel } from './notes.js?v=488';
+import { BUGFIXES } from './bugfixes.js?v=488';
+import { paintMenuBg } from './menubg.js?v=488';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,7 +263,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=487' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=488' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1552,7 +1552,7 @@ function buildStats() {
   for (const [u, c] of want) {
     let el = badges.get(u); if (!el) { el = document.createElement('div'); el.className = 'st'; $('#ov').appendChild(el); badges.set(u, el); }
     const r = rec(D.fmt, c.id), batk = r && +r.atk, bdef = r && +r.def;
-    el.innerHTML = `<b>${c.atk}</b><i>/</i>${c.def}`; el.classList.toggle('up', batk != null && c.atk > batk); el.classList.toggle('down', batk != null && c.atk < batk);
+    el.innerHTML = (c.nameAs ? `<em class="as">as ${esc(c.nameAs)}</em>` : '') + `<b>${c.atk}</b><i>/</i>${c.def}`; el.classList.toggle('up', batk != null && c.atk > batk); el.classList.toggle('down', batk != null && c.atk < batk);
   }
 }
 let pileEls = {};
@@ -1580,7 +1580,7 @@ function inspect(id) {
   const mon = !['spell', 'trap'].includes(r.k);
   const meta = mon ? [r.a, r.r, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
   const text = D.fmt === 'edison' && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
-  el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(meta)}</div><p>${esc(text)}</p>`;
+  el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div><p>${esc(text)}</p>`;
   el.classList.remove('hidden');
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
 }
@@ -1593,6 +1593,12 @@ function unhover() { if (inspPin != null) inspect(inspPin); else $('#inspect').c
 function pinInspect(id) { if (id == null) return; if (inspPin === id) { hideInspect(); return; } inspPin = id; inspect(id); }
 function inspectU(u) { const c = findU(u); if (c && c.id != null) inspect(c.id); }
 function findU(u) { if (!D.view) return null; for (const P of D.view.p) { for (const c of [...P.m, ...P.st, P.fz]) if (c && c.u === u) return c; } return null; }
+// a face-up card that plays under another name right now (Elemental HERO Prisma as "Gladiator Beast Bestiari" until the End Phase; game-engine,
+// 2026-12-01): the card view says so under the printed name
+function asLine(id) {
+  if (!D || !D.view || id == null) return ''; for (const P of D.view.p) for (const c of [...P.m, ...P.st, P.fz]) if (c && c.up && c.id === id && c.nameAs) return `<div class="asline">Plays as: <b>${esc(c.nameAs)}</b></div>`;
+  return '';
+}
 function hoverPile(p) { const P = D.view && D.view.p[p.side === 1 ? 0 : 1]; if (!P) return; if ((p.kind === 'gy' || p.kind === 'ban') && P[p.kind].length) inspect(P[p.kind][P[p.kind].length - 1].id); }
 $('#gl').addEventListener('mouseleave', () => {});
 
@@ -1671,7 +1677,7 @@ function promptRespond(pr) {
 const ZONE_NAME = { hand: 'Hand', gy: 'Graveyard', deck: 'Deck', ban: 'Banished', extra: 'Extra Deck', m: 'Field', st: 'Field', fz: 'Field' };
 function promptPick(pr) {
   const n = pr.min === pr.max ? pr.min : `${pr.min} to ${pr.max}`;
-  $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(choose ${n})</span>`;
+  $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(${pr.oneAtATime ? 'tap a card' : 'choose ' + n})</span>`;
   D.picks = new Set();
   const onField = pr.opts.every(o => o.u != null && table.has(o.u));
   const handOnly = pr.opts.every(o => o.zone === 'hand' && o.owner === 0);
@@ -1688,12 +1694,12 @@ function promptPick(pr) {
   // Red-Eyes Darkness Metal Dragon targets looked the same, so the hand copy was easy to take by mistake)
   const whereOf = o => o.zone ? `${o.owner === 1 ? "Opponent's " : ''}${ZONE_NAME[o.zone] || o.zone}` : '';
   const mixed = new Set(pr.opts.map(whereOf)).size > 1;
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">Choose ${n}.</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
-    <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>Confirm<span class="key">Enter</span><span class="shine"></span></button></div>`;
+  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') : `Choose ${n}.`}</div><div class="picks">${pr.opts.map(o => `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
+    <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime ? 'Done' : 'Confirm'}<span class="key">Enter</span><span class="shine"></span></button></div>`;
   dlgUndo(dl); $('#layer').appendChild(dl);
   const okB = dl.querySelector('[data-ok]');
   dl.onclick = e => {
-    const k = e.target.closest('[data-k]'); if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
+    const k = e.target.closest('[data-k]'); if (k && pr.oneAtATime) { S.play('click'); send([k.dataset.k]); return; } if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
     if (e.target.closest('[data-ok]') && !okB.disabled) send([...D.picks]);
   };
   dl.onmouseover = e => { const k = e.target.closest('[data-k]'); const o = k && pr.opts.find(x => x.key === k.dataset.k); if (o && o.id != null) inspect(o.id); };
@@ -1709,6 +1715,9 @@ function confirmBar(pr) {
 }
 function pickU(u) {
   const pr = D.prompt; const o = pr.opts.find(x => x.u === u); if (!o) return false;
+  // one card per step (Future Fusion's Machines, some costs and Synchro materials): each tap is that step's answer, so a second tap can't
+  // replace the first and lose a pick (a player's report, 2026-12-01)
+  if (pr.oneAtATime) { S.play('click'); send([o.key]); return true; }
   togglePick(o.key, pr);
   if (table.has(u)) table.glow(u, D.picks.has(o.key) ? 0xff7a30 : 0x7fd3ff);
   const h = $(`#hand [data-u="${u}"]`); if (h) { h.classList.toggle('play', D.picks.has(o.key)); h.classList.toggle('pick', !D.picks.has(o.key)); }
@@ -2174,7 +2183,7 @@ function cardSheet(id) {
   const v = document.createElement('div'); v.className = 'veil msv'; v.id = 'msVeil';
   const p = document.createElement('div'); p.className = 'msheet'; p.id = 'msheet';
   const mon = !['spell', 'trap'].includes(r.k);
-  p.innerHTML = `<div class="grab"></div><div class="mtop"><div class="card" style="background-image:url(${artUrl(id)})"></div><div class="mh"><h3>${esc(r.n)}</h3><div class="meta">${esc(cardMeta(r))}</div>${mon && r.atk != null ? `<div class="num disp">${esc(r.atk)}<i> / ${esc(r.def)}</i></div>` : ''}</div></div>${whyLine(id)}<p>${esc(cardText(f, r))}</p><button class="gb wide" data-x>Close<span class="shine"></span></button>`;
+  p.innerHTML = `<div class="grab"></div><div class="mtop"><div class="card" style="background-image:url(${artUrl(id)})"></div><div class="mh"><h3>${esc(r.n)}</h3>${asLine(id)}<div class="meta">${esc(cardMeta(r))}</div>${mon && r.atk != null ? `<div class="num disp">${esc(r.atk)}<i> / ${esc(r.def)}</i></div>` : ''}</div></div>${whyLine(id)}<p>${esc(cardText(f, r))}</p><button class="gb wide" data-x>Close<span class="shine"></span></button>`;
   (cur === 'duel' ? $('#layer') : stage).append(v, p);
   const close = () => closeSheet(); v.onclick = close; p.querySelector('[data-x]').onclick = close;
   let y0 = null; p.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });

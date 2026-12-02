@@ -60,6 +60,7 @@ function fieldCard(c) {
   // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
   if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
   if (c.ctr) { const n = Object.values(c.ctr).reduce((a, b) => a + b, 0); if (n) o.ctr = n; }
+  if (up && c.nameAs) o.nameAs = c.nameAs;   // plays under another name right now (Elemental HERO Prisma as a Gladiator Beast; game-engine, 2026-12-01)
   if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)
   return o;
 }
@@ -111,7 +112,7 @@ function promptFor0() {
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
-  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null,
+  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime,
     opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null };
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);

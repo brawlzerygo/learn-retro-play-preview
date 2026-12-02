@@ -560,6 +560,8 @@ html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grot
 .ct{border-radius:2px;border:0;background:var(--acc);color:#140a04;font:700 17.6px 'Space Grotesk';transform:skewX(-10deg);box-shadow:0 4px 12px rgba(0,0,0,.6)}
 .st{border-radius:2px;border:0;background:rgba(12,14,18,.94);font:700 18.5px 'Space Grotesk';letter-spacing:.02em;box-shadow:inset 0 -3px 0 var(--acc),0 4px 12px rgba(0,0,0,.6);padding:3px 12px 4px}
 .st b{color:#fff}
+.st .as{display:block;max-width:9em;overflow:hidden;text-overflow:ellipsis;font:700 .55em 'Space Mono',monospace;color:#f59e0b;letter-spacing:0;text-align:center}
+.asline{font:600 12px 'Space Mono',monospace;color:#f59e0b;margin:2px 0 4px}.asline b{color:inherit}
 .st.up b{color:#8dff9e}.st.down b{color:#ff8a7a}
 /* damage numbers */
 .pop{font:700 77.3px 'Space Grotesk';color:#ff5a3c;text-shadow:0 5px 0 #2a0a03,0 0 30px rgba(255,80,40,.7)}
