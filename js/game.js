@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=599';
-import * as S from './sfx.js?v=599';
-import * as FX from './fx.js?v=599';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=599';
-import { NOTES, verLabel } from './notes.js?v=599';
-import { BUGFIXES } from './bugfixes.js?v=599';
-import { paintMenuBg } from './menubg.js?v=599';
+import { Table } from './table.js?v=600';
+import * as S from './sfx.js?v=600';
+import * as FX from './fx.js?v=600';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=600';
+import { NOTES, verLabel } from './notes.js?v=600';
+import { BUGFIXES } from './bugfixes.js?v=600';
+import { paintMenuBg } from './menubg.js?v=600';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=599' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=600' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1856,7 +1856,7 @@ let thinkT = null;
 function thinking(on) {
   clearTimeout(thinkT); thinkT = null; let el = $('#thinkp');
   if (!on) { if (el) el.classList.remove('on'); return; }
-  const check = () => { if (!D || D.over || RP || AUTO) return; if (D.busy || D.q.length) { thinkT = setTimeout(check, 300); return; }
+  const check = () => { if (!D || D.over || RP) return; if (D.busy || D.q.length) { thinkT = setTimeout(check, 300); return; }
     if (!el || !el.isConnected) { el = document.createElement('div'); el.id = 'thinkp'; el.className = 'thinkp'; el.innerHTML = '<i></i><i></i><i></i><span>Computer is thinking</span>'; $('#layer').appendChild(el); }
     if (AITIME && !el.classList.contains('on')) aiTime(null); el.classList.add('on'); };
   thinkT = setTimeout(check, 700);
