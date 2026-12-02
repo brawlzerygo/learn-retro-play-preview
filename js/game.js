@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=566';
-import * as S from './sfx.js?v=566';
-import * as FX from './fx.js?v=566';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=566';
-import { NOTES, verLabel } from './notes.js?v=566';
-import { BUGFIXES } from './bugfixes.js?v=566';
-import { paintMenuBg } from './menubg.js?v=566';
+import { Table } from './table.js?v=568';
+import * as S from './sfx.js?v=568';
+import * as FX from './fx.js?v=568';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=568';
+import { NOTES, verLabel } from './notes.js?v=568';
+import { BUGFIXES } from './bugfixes.js?v=568';
+import { paintMenuBg } from './menubg.js?v=568';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=566' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=568' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1213,14 +1213,14 @@ function hoverPop(t, now) {
   const id = t.dataset.id, r = rec(B.fmt, id); if (!r) return; const inPool = !!t.closest('#bPool');
   if (now || !$('#czoom') || $('#czoom').dataset.id !== id) cardZoom(id, inPool ? 'add' : 'remove', inPool ? undefined : t.dataset.s, true);
   const sr = stage.getBoundingClientRect(), b = t.getBoundingClientRect();
-  hpAnchor = { id, x1: (b.left - sr.left) / scale, x2: (b.right - sr.left) / scale, y: (b.top + b.height / 2 - sr.top) / scale };
+  hpAnchor = { id, pool: inPool, x1: (b.left - sr.left) / scale, x2: (b.right - sr.left) / scale, y: (b.top + b.height / 2 - sr.top) / scale };
   paintPop();
 }
 function paintPop() {
   if (!hpAnchor || !B.deck) return; const id = hpAnchor.id, r = rec(B.fmt, id); if (!r) return; const d = B.deck, xl = B.fmt === 'goat' ? 'Fusion' : 'Extra', ex = isExtraK(r);
   const k = inDeck(id), lim = cardCap(r), into = ex ? d.extra : d.main, side = d.side || [], nIn = into.filter(x => String(x) === String(id)).length, nSd = inSide(id);
   const full = k >= lim, limTxt = lim === 0 ? 'Forbidden' : `In your deck: ${k} of ${lim}${lim === 1 ? ' · Limited' : lim === 2 ? ' · Semi-Limited' : ''}`;
-  const row = (part, label, n, total, cap) => `<div class="hpr"><b>${label}</b><div class="hpc"><button data-hp="-" data-part="${part}" ${n ? '' : 'disabled'} aria-label="Remove a copy">−</button><em>${n}</em><button data-hp="+" data-part="${part}" ${full || total >= cap ? 'disabled' : ''} aria-label="Add a copy">+</button></div><small>${part === 'side' ? 'side' : ex ? xl.toLowerCase() : 'deck'} ${total}</small></div>`;
+  const row = (part, label, n, total, cap) => `<div class="hpr"><b>${label}${hpAnchor.pool ? `<i class="hpk"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7"/>${part === 'side' ? '<path class="hpf2" d="M12 3h0a6 6 0 0 1 6 6v1h-6z"/>' : '<path class="hpf2" d="M12 3h0a6 6 0 0 0-6 6v1h6z"/>'}</svg>${part === 'side' ? 'Right-click' : 'Click'}</i>` : ''}</b><div class="hpc"><button data-hp="-" data-part="${part}" ${n ? '' : 'disabled'} aria-label="Remove a copy">−</button><em>${n}</em><button data-hp="+" data-part="${part}" ${full || total >= cap ? 'disabled' : ''} aria-label="Add a copy">+</button></div><small>${part === 'side' ? 'side' : ex ? xl.toLowerCase() : 'deck'} ${total}</small></div>`;
   let m = $('#hpop'); if (!m) { m = document.createElement('div'); m.id = 'hpop'; m.className = 'hpop'; $('#s-build').appendChild(m);
     m.addEventListener('mouseenter', () => clearTimeout(hpHide)); m.addEventListener('mouseleave', () => hidePopSoon());
     m.addEventListener('click', e => { const bt = e.target.closest('[data-hp]'); if (!bt || bt.disabled) return; const part = bt.dataset.part;
