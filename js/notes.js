@@ -9,6 +9,7 @@ export const NOTES = [
     'Read the duel log on the final board, or restart a duel with the same decks.',
     'Search decks, and star or copy your own decks in the Deck Builder.',
   ], items: [
+    'Goat and Edison now follow their original rulings more closely, with many cards updated.',
     'Tap a card and its actions open right above it, on phones and the web.',
     'Rewind: after a duel, go back to any of your plays and try a different line against the computer. Rewound duels are practice and don\'t count.',
     'When a duel ends you stay on the final board with the duel log open, then go on to the results. The results screen has the log too.',
