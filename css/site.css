@@ -1201,6 +1201,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* Mystery deck: Question's artwork, shown like any deck's art */
 #stage #mdTabs.vsbar i.mys{background-size:cover!important;background-position:center 35%!important;background-color:transparent!important;opacity:.6!important}
 #stage #mdTabs.vsbar button.on i.mys{opacity:.75!important}
-/* the Mystery row's badge, smaller (Zack, 2026-12-01: "smaller to fit more snug and clean") */
-#s-deck .dk.mysrow .mysq{width:26px;height:26px;border-radius:6px;font-size:15px}
-#s-deck .dk.mysrow .mysq svg{width:16px;height:16px}
+/* the Mystery row's badge in the favorite star's style, gold icon (Zack, 2026-12-01: picked B): the star's dark square and size, in the stars' column */
+#s-deck .dk.mysrow .mysq{width:30px;height:30px;border-radius:6px;background:rgba(10,8,7,.55);color:#fbbf5a;box-shadow:none;border:0;font-size:16px}
+#s-deck .dk.mysrow .mysq svg{width:18px;height:18px}
