@@ -1664,3 +1664,26 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #bBar .fltk{width:52px;justify-content:center;padding:0;position:relative}
 #stage.m #bBar .fltk span{display:none}
 #stage.m #bBar .fltk b{position:absolute;top:-6px;right:-6px}
+/* banlist and copy tags with real icons, and their legend (Zack, 2026-12-02: B's icons in A's circles) */
+#stage .pc .lim,#stage .tlg .lim{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#fff;border:2px solid rgba(255,255,255,.22);box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.6);font:700 12px 'Space Grotesk';line-height:1}
+#stage .lim svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#stage .lim.F svg{width:17px;height:17px}
+#stage .lim.L svg,#stage .lim.S svg{width:11px;height:11px}
+#stage .lim b{font:700 12px 'Space Grotesk'}
+#stage .lim.F{background:#c2261e}#stage .lim.L{background:#e07b0f}#stage .lim.S{background:#2f6fb3}
+#stage .pc .in:not(.own),#stage .tlg .in{min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;gap:3px;background:#ff5b1f;color:#140a04;box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.6);font:700 14px 'Space Grotesk'}
+#stage .in svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
+#stage .tlg{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font:500 13px 'Space Grotesk';color:#d9cdbd}
+#stage .tlg span:not(.lim):not(.in){margin-right:6px}
+#stage .tlg .lim,#stage .tlg .in{width:24px;height:24px;min-width:24px;padding:0;box-shadow:none;border-width:1.5px}
+#stage .tlg .lim.F svg{width:14px;height:14px}#stage .tlg .lim b{font-size:10px}#stage .tlg .lim.L svg,#stage .tlg .lim.S svg{width:9px;height:9px}
+/* web: the legend sits under the card list */
+#stage:not(.m) #s-build #bPool{bottom:104px!important}
+#stage:not(.m) #s-build #bLegend{position:absolute;left:64px;width:432px;top:986px;z-index:3}
+#stage:not(.m) #s-build.listview #bLegend{display:none}
+#stage.m #bBar .tlg{grid-column:1/-1;width:100%;padding:2px 2px 0;font-size:13px}
+#stage .tlg{gap:6px 6px;flex-wrap:nowrap}
+#stage .tlg span:not(.lim):not(.in){margin-right:4px;white-space:nowrap}
+#stage:not(.m) #s-build #bPool{padding:9px 8px 8px}
+#stage.m #bPool .plg{grid-column:1/-1;flex-wrap:wrap;justify-content:center;padding:14px 4px 6px;font-size:14px}
+#stage.m #bPool{padding-left:8px;padding-top:8px}
