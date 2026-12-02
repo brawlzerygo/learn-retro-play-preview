@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=536';
-import * as S from './sfx.js?v=536';
-import * as FX from './fx.js?v=536';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=536';
-import { NOTES, verLabel } from './notes.js?v=536';
-import { BUGFIXES } from './bugfixes.js?v=536';
-import { paintMenuBg } from './menubg.js?v=536';
+import { Table } from './table.js?v=537';
+import * as S from './sfx.js?v=537';
+import * as FX from './fx.js?v=537';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=537';
+import { NOTES, verLabel } from './notes.js?v=537';
+import { BUGFIXES } from './bugfixes.js?v=537';
+import { paintMenuBg } from './menubg.js?v=537';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,7 +266,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
-const newWorker = () => new Worker('js/worker.js?v=536' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=537' + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -545,7 +545,7 @@ function deckList(f, d, title, opts = {}) {
   v.onclick = closeDeckList; p.querySelector('#dlClose').onclick = closeDeckList; if (opts.copy) p.querySelector('#dlCopy').onclick = () => { closeDeckList(); opts.copy(); };
   if (opts.qe) { if (old) { p.style.animation = 'none'; v.style.animation = 'none'; p.querySelector('.body').scrollTop = sc; } qeWire(p); return; }
   if (!MOBILE) p.addEventListener('click', e2 => peekOver(e2, p, f));
-  if (MOBILE) p.querySelector('.body').onclick = e => { if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardSheet(t.dataset.id); };
+  if (MOBILE) p.querySelector('.body').onclick = e => { if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardSheet(t.dataset.id, f); };
 }
 function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); if (QE) { if (QE.changes && qeProbs().length && SEL[QE.f].you === QE.key) PK.you = false; QE = null; if (cur === 'deck') renderDecks(); } return true; } return false; }
 
@@ -597,7 +597,7 @@ function qeMenu(id, el) {
   if (!MOBILE) { const pr = p.getBoundingClientRect(), er = el.getBoundingClientRect(), k = pr.width / p.offsetWidth; qePlace(m, p, er.left, er.right, er.top, k); }
   m.onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const a = b.dataset.q;
     if (a === 'x') return qeClose();
-    if (a === 'read') { qeClose(); return MOBILE ? cardSheet(id) : null; }
+    if (a === 'read') { qeClose(); return MOBILE ? cardSheet(id, QE.f) : null; }
     if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') arr.splice(arr.indexOf(id), 1); else QE[z] = arr.filter(x => x !== id); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
     if (a === 'plus') return qeChange(() => { QE[z].push(id); QE.added.push(id); });
     if (a === 'toside') return qeChange(() => { QE[z].splice(QE[z].indexOf(id), 1); QE.side.push(id); });
@@ -2378,8 +2378,8 @@ $('#banMe').onclick = () => pileView(0, 'ban'); $('#banOp').onclick = () => pile
 /* ---------- phone duel input (the phone layout) ----------
    Hold a card (in your hand, on the field or a pile top) to read it in a sheet that slides up; a tap still plays. */
 function idAnyU(u) { if (!D) return null; const h = D.disp.p[0].hand.find(x => x.u === u); if (h && h.id != null) return h.id; return D.view ? idOfU(u) : null; }
-function cardSheet(id) {
-  if (id == null) return; const f = D ? D.fmt : B.fmt, r = rec(f, id); if (!r) return; closeSheet(); S.play('click');
+function cardSheet(id, fmt) {   // fmt: the format of the list the card sits in (an Edison deck list after a Goat duel read the Goat cards and opened nothing)
+  if (id == null) return; const f = fmt || (D ? D.fmt : B.fmt), r = rec(f, id); if (!r) return; closeSheet(); S.play('click');
   const v = document.createElement('div'); v.className = 'veil msv'; v.id = 'msVeil';
   const p = document.createElement('div'); p.className = 'msheet'; p.id = 'msheet';
   const mon = !['spell', 'trap'].includes(r.k);
@@ -2665,7 +2665,7 @@ async function sideScreen() {
     if (sel && sel.z !== z) { pairs.push(z === 'm' ? [i, sel.i] : [sel.i, i]); sel = null; } else sel = sel && sel.z === z && sel.i === i ? null : { z, i };
     draw();
   };
-  if (MOBILE) p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); cardSheet((t.dataset.z === 'm' ? main : side)[+t.dataset.i]); } });
+  if (MOBILE) p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); cardSheet((t.dataset.z === 'm' ? main : side)[+t.dataset.i], f); } });
   else p.addEventListener('mouseover', e => { const t = e.target.closest('[data-z]'); if (t) { /* web: read the card in the corner panel */ } });
 }
 /* after a duel (a player's request, 2026-12-01: "stay on the final board and read the log before the review screen opens"): the final board

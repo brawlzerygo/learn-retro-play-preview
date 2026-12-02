@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 1, 2026', items: [
+    { cards: ['Deck lists'], bug: 'On phones, tapping a card in an Edison deck list opened nothing after a Goat duel or the Goat Deck Builder.', fix: 'Every card in a deck list now opens its text, in both formats.' },
     { cards: ['The CPU'], bug: 'On Advanced and Tournament, the CPU sometimes ended its Battle Phase without attacking when your field was empty.', fix: 'It now weighs the attack together with the rest of its turn, so it attacks an open field far more often.' },
   ] },
   { v: 186, date: 'Dec 1, 2026', items: [
