@@ -1824,3 +1824,42 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #bDeck .dsec .dsl b{color:#ff5b1f;font-weight:700}
 #bDeck .dsec .dlegend{display:inline-flex;align-items:center;gap:12px;margin-left:6px;padding-left:14px;border-left:1px solid #4a3c31;height:24px}
 #stage:not(.m) #s-build #bDeck .dsecw .dtools button{padding-left:8px;padding-right:8px}
+/* the empty Main Deck: three ways to start (Zack, 2026-12-02: picked A) */
+#stage:not(.m) #s-build #bDeck .dmain2:has(.estart){height:487px;border:1px solid #4a3c31;border-radius:10px;background:#120e0b;box-sizing:border-box}
+#stage .estart{height:100%;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:0 34px;box-sizing:border-box}
+#stage .estart .eskick{font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff8a52}
+#stage .estart .esh{font:700 30px 'Space Grotesk';color:#f3ead9;margin-top:-12px}
+#stage .estart .estiles{display:flex;gap:14px}
+#stage .estart .estile{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:22px 20px;border-radius:12px;background:#17120f;border:1.5px solid #4a3c31;text-align:left;cursor:pointer;color:#f3ead9;font-family:'Space Grotesk'}
+#stage .estart .estile:hover{border-color:#8a7560;background:#1c1612}
+#stage .estart .estile.pri{background:linear-gradient(180deg,rgba(255,91,31,.16),rgba(255,91,31,.04));border-color:#ff5b1f}
+#stage .estart .estile.pri:hover{background:linear-gradient(180deg,rgba(255,91,31,.24),rgba(255,91,31,.08))}
+#stage .estart .esi{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#221b16;border:1px solid #4a3c31;color:#ff8a52}
+#stage .estart .estile.pri .esi{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+#stage .estart .esi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+#stage .estart .estile b{font:700 20px 'Space Grotesk'}
+#stage .estart .estile small{font:400 14.5px/1.45 'Space Grotesk';color:#a89c8d}
+#stage .estart .estour{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;cursor:pointer;font:500 14.5px 'Space Grotesk';color:#a89c8d}
+#stage .estart .estour b{color:#ff8a52}
+#stage .estart .estour:hover b{text-decoration:underline}
+#stage .estart .estour svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+#stage:not(.m) #s-build .bp1.espulse{animation:espulse 1.2s ease}
+@keyframes espulse{0%,100%{box-shadow:0 0 0 0 rgba(255,91,31,0)}30%{box-shadow:0 0 0 3px #ff5b1f}}
+/* the Deck Builder tour */
+#stage .tourhole{position:absolute;z-index:90;border-radius:12px;box-shadow:0 0 0 2px #ff5b1f,0 0 0 4000px rgba(8,6,4,.78);pointer-events:none}
+#stage .tourtip{position:absolute;z-index:91;width:420px;box-sizing:border-box;padding:18px 20px 16px;border-radius:12px;background:#1c1612;border:1.5px solid #ff5b1f;box-shadow:0 18px 44px rgba(0,0,0,.7);color:#f3ead9;font-family:'Space Grotesk'}
+#stage .tourtip::before{content:"";position:absolute;width:14px;height:14px;background:#1c1612;border:1.5px solid #ff5b1f;border-right:0;border-bottom:0}
+#stage .tourtip[data-side=b]::before{left:calc(var(--ax) - 8px);top:-9px;transform:rotate(45deg)}
+#stage .tourtip[data-side=r]::before{left:-9px;top:calc(var(--ay) - 8px);transform:rotate(-45deg)}
+#stage .tourtip[data-side=l]::before{right:-9px;top:calc(var(--ay) - 8px);transform:rotate(135deg)}
+#stage .tourtip .ttk{font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff8a52}
+#stage .tourtip .tth{font:700 22px 'Space Grotesk';margin:6px 0}
+#stage .tourtip .ttx{font:400 15px/1.5 'Space Grotesk';color:#d9cdbd}
+#stage .tourtip .ttx b{color:#f3ead9}
+#stage .tourtip .ttf{display:flex;align-items:center;gap:6px;margin-top:16px}
+#stage .tourtip .ttf i{width:7px;height:7px;border-radius:4px;background:#4a3c31}
+#stage .tourtip .ttf i.on{width:18px;background:#ff5b1f}
+#stage .tourtip .ttf span{flex:1}
+#stage .tourtip .ttf button{background:none;border:0;cursor:pointer;font:600 14px 'Space Grotesk';color:#a89c8d;padding:0 10px}
+#stage .tourtip .ttf button:empty{display:none}
+#stage .tourtip .ttf button.go{height:40px;padding:0 18px;border-radius:8px;background:#ff5b1f;color:#140a04;font-weight:700;font-size:15px;box-shadow:0 4px 0 #7c2a08}

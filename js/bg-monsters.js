@@ -72,9 +72,11 @@
     98777036, // Tragoedia
     27315304, // Mist Wurm
   ]};
+  if (typeof window !== 'undefined') window.LR_MON_POOLS = POOLS; // the Buy page's tiles pick their daily monster from these too
+
   var format = 'hub';
   var seen = {}, pool = [];
-  (format === 'hub' ? ['edison', 'goat'] : [format]).forEach(function (f) {
+  (format === 'hub' || format === 'buy' ? ['edison', 'goat'] : [format]).forEach(function (f) {
     POOLS[f].forEach(function (id) { if (!seen[id]) { seen[id] = 1; pool.push('img/' + id + '.webp'); } });
   });
 
@@ -105,6 +107,7 @@
   var now = new Date();
   var all = trios(Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5));
   var today = all[all.length - 1];
+  if (typeof window !== 'undefined') window.LR_MON_TODAY = today; // so the Buy tiles never repeat today's background monsters
 
   self.LR_BG_TODAY = today;
 })();

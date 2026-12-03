@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=608';
-import * as S from './sfx.js?v=608';
-import * as FX from './fx.js?v=608';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=608';
-import { NOTES, verLabel } from './notes.js?v=608';
-import { BUGFIXES } from './bugfixes.js?v=608';
-import { paintMenuBg } from './menubg.js?v=608';
+import { Table } from './table.js?v=609';
+import * as S from './sfx.js?v=609';
+import * as FX from './fx.js?v=609';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=609';
+import { NOTES, verLabel } from './notes.js?v=609';
+import { BUGFIXES } from './bugfixes.js?v=609';
+import { paintMenuBg } from './menubg.js?v=609';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=608' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=609' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -337,7 +337,7 @@ addEventListener('popstate', async () => {
   setTimeout(armBack, 0);
 });
 $('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show(b.dataset.tab); };
-function show(s) { if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); if (window.__fsUpd) window.__fsUpd(); }
+function show(s) { if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); if (window.__fsUpd) window.__fsUpd(); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
@@ -1136,7 +1136,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
     return `<div class="dline${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dlrow">${g}</div></div>`; };
   const readyLine = (B.sealed ? '' : `<span class="dtools"><button data-tool="sort" title="Sort by card kind, then Level and name"><svg><use href="#i-sort"/></svg>Sort</button><button data-tool="hand" title="Draw a test hand"><svg><use href="#i-hand"/></svg>Test hand</button><button data-tool="stats" title="Deck stats and opening odds"><svg><use href="#i-chart"/></svg>Stats</button></span>`) + (B.sealed ? '' : ready);
   dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck <b>· ${main.length}</b></span><span class="dlegend">${lgItem('L', '', 'Remove')}${B.sealed ? '' : lgItem('R', '', 'Move to/from Side')}</span>${readyLine}</div>
-    <div class="dmain2" data-zone="main">${main.length ? `<div class="dgm2">${mg}</div>` : `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>`}</div>
+    <div class="dmain2" data-zone="main">${main.length ? `<div class="dgm2">${mg}</div>` : (B.sealed ? `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>` : emptyStart())}</div>
     ${line(extra, '', xl + ' Deck', 'extra')}${B.sealed ? '' : line(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
@@ -1643,6 +1643,45 @@ function importDeck() {
     histPush(); Object.assign(B.deck, out); B.dirty = true; done(); renderPool(); renderDeckSide(); S.play('summon');
     toast(miss.length ? `Imported. ${miss.length} card${miss.length > 1 ? 's' : ''} not found in ${f === 'goat' ? 'Goat' : 'Edison'}: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '...' : ''}` : 'Imported.', 6000); });
 }
+
+/* the empty Main Deck on computers (Zack, 2026-12-02: picked A, play/mockups/empty-deck/A-three-ways.jpg): "How do you want to start?" with
+   three ways (Start from a deck, Import a list, Build from scratch) and a link to the Deck Builder tour. It is still a drop zone. */
+function emptyStart() {
+  const t = (a, i, h, d, pri) => `<button class="estile${pri ? ' pri' : ''}" data-es="${a}"><span class="esi"><svg><use href="#i-${i}"/></svg></span><b>${h}</b><small>${d}</small></button>`;
+  return `<div class="estart"><div class="eskick">New deck</div><div class="esh">How do you want to start?</div>
+    <div class="estiles">${t('copy', 'list', 'Start from a deck', 'Copy a prebuilt deck or one of yours, then make it your own.', 1)}${t('imp', 'upload', 'Import a list', 'Paste a deck list or open a .ydk file.')}${t('scratch', 'back', 'Build from scratch', 'Click or drag cards from the list on the left.')}</div>
+    <button class="estour" data-es="tour"><svg><use href="#i-next"/></svg>New here? <b>Take the 30-second tour</b></button></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#bDeck [data-es]'); if (!b) return; S.play('click'); const a = b.dataset.es;
+  if (a === 'copy') $('#bCopy').click(); else if (a === 'imp') importDeck(); else if (a === 'tour') deckTour(0);
+  else { const q = $('#bQ'); if (q) q.focus(); const p = $('#s-build .bp1'); if (p) { p.classList.remove('espulse'); void p.offsetWidth; p.classList.add('espulse'); } } });
+/* the Deck Builder tour (Zack, 2026-12-02: "a quick little interactive tutorial on the deck builder, just highlighting where everything is...
+   the first thing... the deck dropdown"): five steps, each spotlighting one part with a note; Next, Skip tour, Esc. Runs once on a first
+   visit to the web Deck Builder (lrplay:tour), and again from "Take the 30-second tour". */
+const TOUR = [
+  ['#bMenu', 'Start here', 'The Deck menu starts a new deck, copies a prebuilt one, imports a list and saves copies. Most players start with <b>Start from a deck</b>.'],
+  ['#s-build .bp1', 'The card list', 'Every card in this format. Search by name, filter by type, Attribute, Level and more, and switch between Goat and Edison at the top.'],
+  ['#s-build .bp2', 'Your deck', 'Your Main Deck on top, then the Fusion (Extra) and Side Decks. Drag cards in, or click a card in the list to add it.'],
+  ['#s-build .bp3', 'Read any card', 'Point at a card, in the list or in your deck, and it shows here, full size, with its text.'],
+  ['#bSave', 'Save it', 'Save keeps your deck in My decks, ready to pick before a duel. Undo and Redo sit just to its left.']];
+function deckTour(i) {
+  const old = $('#tourHole'); if (old) old.remove(); const ot = $('#tourTip'); if (ot) ot.remove(); closeDkMenu(); closePop();
+  if (i == null || i >= TOUR.length) { localStorage.setItem('lrplay:tour', '1'); return; }
+  const [sel, h, txt] = TOUR[i], el = $(sel); if (!el) return deckTour(i + 1);
+  const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 8, X = v => (v - sr.left) / scale, Y = v => (v - sr.top) / scale;
+  const box = { l: X(r.left) - pad, t: Y(r.top) - pad, w: r.width / scale + pad * 2, h: r.height / scale + pad * 2 };
+  const hole = document.createElement('div'); hole.id = 'tourHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
+  const tip = document.createElement('div'); tip.id = 'tourTip'; tip.className = 'tourtip';
+  tip.innerHTML = `<div class="ttk">Step ${i + 1} of ${TOUR.length}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${i === TOUR.length - 1 ? '' : 'Skip tour'}</button><button class="go" data-t="next">${i === TOUR.length - 1 ? 'Done' : 'Next'}</button></div>`;
+  $('#s-build').append(hole, tip);
+  // the note sits below the spotlight when there's room, otherwise beside it, always on screen
+  const tw = 420, th = tip.offsetHeight || 200; let left = box.l + box.w / 2 - tw / 2, top = box.t + box.h + 16, side = 'b';
+  if (top + th > 1060) { top = Math.max(120, box.t + box.h / 2 - th / 2); if (box.l + box.w + 16 + tw < 1900) { left = box.l + box.w + 16; side = 'r'; } else { left = box.l - 16 - tw; side = 'l'; } }
+  left = Math.max(20, Math.min(1900 - tw, left)); tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.dataset.side = side;
+  tip.style.setProperty('--ax', Math.max(20, Math.min(tw - 20, box.l + box.w / 2 - left)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min(th - 20, box.t + box.h / 2 - top)) + 'px');
+  tip.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); deckTour(b.dataset.t === 'next' ? i + 1 : null); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tourTip')) { e.stopPropagation(); deckTour(null); } }, true);
 async function saveDeck() {
   const d = B.deck;
   // a deck's first save asks for its name (Zack, 2026-11-24: "when clicking save for the first time on a deck, we should prompt them to name it")
