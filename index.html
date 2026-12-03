@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=649">
+<link rel="manifest" href="manifest.webmanifest?v=650">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,13 +32,13 @@
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=649">
-<link rel="stylesheet" href="css/rewind.css?v=649">
-<link rel="stylesheet" href="css/mobile.css?v=649">
-<link rel="stylesheet" href="css/site.css?v=649">
+<link rel="stylesheet" href="css/game.css?v=650">
+<link rel="stylesheet" href="css/rewind.css?v=650">
+<link rel="stylesheet" href="css/mobile.css?v=650">
+<link rel="stylesheet" href="css/site.css?v=650">
 
-<script src="js/bg-monsters.js?v=649"></script>
-<script src="js/tabtap.js?v=649"></script>
+<script src="js/bg-monsters.js?v=650"></script>
+<script src="js/tabtap.js?v=650"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -105,6 +105,7 @@
 <!-- phones held upright: the game is played sideways (Zack, 2026-11-24: touch + landscape) -->
 <div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>Turn your phone upright</b><span>On a phone, Learn Retro Play is played upright.</span></div>
 <div id="stage" data-scr="title">
+  <button class="acctk cnr" type="button" hidden></button>
   <div id="sabProbe" style="position:absolute;left:0;top:0;width:0;height:var(--sab,10px);visibility:hidden"></div>
 
   <!-- TITLE -->
@@ -118,7 +119,8 @@
     <!-- web home, option A (Zack, 2026-12-02: "lets go with A, settings way right, stats, then full screen to the left of stats"):
          the Duel hero on the left two thirds, four mode tiles on the right, keys top right; every monster changes daily (webHome in game.js) -->
     <div class="wbar"></div>
-    <div class="whead"><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button></div>
+    <div class="whead"><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
+    <button class="mgear" type="button" aria-label="Settings"><svg><use href="#i-cog"/></svg></button>
     <div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
       <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>learnretro.com<svg class="ext"><use href="#i-ext"/></svg></b><small>Lessons and deck guides</small></span></span></button>
@@ -317,6 +319,14 @@
     <div class="review pn" id="resReview"></div>
   </section>
 
+  <!-- PROFILE (Zack OK'd the mock-ups 2026-12-03, play/mockups/profiles/; js/account.js) -->
+  <section class="screen" id="s-profile">
+    <div class="menubg"></div><div class="lamp"></div>
+    <div class="crumbs cap"><span>Home</span><i></i><span class="on">Profile</span></div>
+    <h2 class="htitle disp">Profile</h2>
+    <div id="pfBody"></div>
+  </section>
+
   <!-- STATS -->
   <section class="screen" id="s-stats">
     <div class="menubg"></div><div class="lamp"></div>
@@ -329,7 +339,7 @@
   </section>
 
   <!-- phones: the tab bar on the menu screens (css/mobile.css) -->
-  <nav id="mTabs"><button data-tab="title" class="on"><svg><use href="#i-home"/></svg>Home</button><button data-tab="build"><svg><use href="#i-cards"/></svg>Decks</button><button data-tab="stats"><svg><use href="#i-chart"/></svg>Stats</button><button data-tab="settings"><svg><use href="#i-cog"/></svg>Settings</button></nav>
+  <nav id="mTabs"><button data-tab="title" class="on"><svg><use href="#i-home"/></svg>Home</button><button data-tab="build"><svg><use href="#i-cards"/></svg>Decks</button><button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button></nav>
   <div class="gbackbar" aria-hidden="true"></div>
   <button class="gb gback" id="gBack" aria-label="Back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>
 
@@ -341,12 +351,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=649"></script>
-<script src="data/goat.js?v=649"></script>
+<script src="data/edison.js?v=650"></script>
+<script src="data/goat.js?v=650"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=649"></script>
-<script type="module" src="js/game.js?v=649"></script>
+<script src="data/tokens.js?v=650"></script>
+<script type="module" src="js/game.js?v=650"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

@@ -1,13 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=649';
-import * as S from './sfx.js?v=649';
-import * as FX from './fx.js?v=649';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=649';
-import { NOTES, verLabel } from './notes.js?v=649';
-import { BUGFIXES } from './bugfixes.js?v=649';
-import { paintMenuBg } from './menubg.js?v=649';
+import { Table } from './table.js?v=650';
+import * as S from './sfx.js?v=650';
+import * as FX from './fx.js?v=650';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=650';
+import { NOTES, verLabel } from './notes.js?v=650';
+import { BUGFIXES } from './bugfixes.js?v=650';
+import { paintMenuBg } from './menubg.js?v=650';
+import { initAccount } from './account.js?v=650';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -138,7 +139,7 @@ if (window.visualViewport) visualViewport.addEventListener('scroll', unscroll);
 const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
 
 /* ---------- settings ---------- */
-const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big' }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
+const SET = Object.assign({ vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big', zonePick: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
 const saveSet = () => { localStorage.setItem('lrplay:set', JSON.stringify(SET)); if (SET.share === false) localStorage.removeItem('lrplay:pid'); };   // Link my duels off: forget the random id
 const SPEED = { relaxed: 1.15, normal: 1.05, fast: 0.55, instant: 0.04 };   // a touch slower card moves (Zack, 2026-11-25: "slow down the card action animations just slightly")
 const GAP = { relaxed: 1.6, normal: 1, fast: 0.55, instant: 0.04 };
@@ -156,6 +157,8 @@ const SETROWS = [
   /* the big summon cut-in only for big summons by default (a player's report, 2026-12-03: it covered the board on phones for a Level 3) */
   { k: 'cutins', name: 'Summon cut-ins', short: 'The big banner with the monster\'s art when a monster is summoned.', tip: true, vals: ['big', 'all', 'off'], lab: v => ({ big: 'big only', all: 'all', off: 'off' })[v], desc: 'Big only: Synchro, Fusion, Ritual and Tribute Summons, and Special Summons of Level 7 or higher or 2500+ ATK.\nAll: every Special and Tribute Summon.\nOff: no cut-in; the card lands on the board.' },
   { k: 'undo', name: 'Undo plays', tip: true, vals: [false, 'ask', true], lab: v => v === 'ask' ? 'ask first' : v ? 'on' : 'off', desc: 'Off: no Undo button.\nAsk first: an Undo button in duels that checks with you before it takes back your last play.\nOn: Undo takes it back right away.\nYour last play is undone with everything after it, the computer\'s replies included. Duels where you use Undo don\'t count toward your stats.' },
+  /* a player's request, 2026-12-03 (Zack: "zone selection, on or off"): off plays a card straight into a zone, middle first */
+  { k: 'zonePick', name: 'Zone selection', short: 'Choose which zone a card goes in, or let it go straight in.', tip: true, vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'On: when more than one zone is open, you tap the zone you want.\nOff: the card goes straight into an open zone, the middle one first, then the ones beside it.' },
   { k: 'share', name: 'Link my duels', tip: true, vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'Finished duels (decks and moves) are sent to Learn Retro and used only to improve the computer\'s decisions.', link: ['https://learnretro.com/privacy/', 'More on the privacy page'] },
   { k: 'table', name: 'Table', vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
@@ -270,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=649' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=650' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -309,7 +312,7 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), redrawArrows: () => { arrowKey = ''; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
-const BACK = { sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode' };
+const BACK = { sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode', profile: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
   if (closeCardZoom()) return true;
@@ -347,7 +350,7 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
   c.insertAdjacentHTML('afterbegin', '<button class="crh" data-home title="Back to the home screen">Home</button><i></i>'); } }
 homeCrumbs();
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'settings', 'duel'].includes(s);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
@@ -3286,6 +3289,7 @@ function choose(o) {
   const z = zoneFor(o);
   if (z) { // the player picks the zone; the engine places it there (E.act's zone hint)
     const P = D.view.p[0], free = P[z].map((c, i) => c ? -1 : i).filter(i => i >= 0);
+    if (free.length > 1 && SET.zonePick === false) { const zi = [2, 1, 3, 0, 4].find(i => free.includes(i)); return send([o.key], { u: o.u, to: z, zi: zi != null ? zi : free[0] }); }
     if (free.length > 1) { $('#hand').classList.add('low'); D.zoneMode = { o, z }; table.lightZones(free.map(i => ({ side: 1, zone: z, i }))); $('#prompt').innerHTML = TOUCH ? `${MOBILE ? 'Tap a lit zone' : 'Choose a zone'} for <b>${esc(nameOfU(o.u))}</b> <button class="pcx" id="zCancel">Cancel</button>` : `Choose a zone for <b>${esc(nameOfU(o.u))}</b> <span class="key">Esc</span> Cancel`; if ($('#zCancel')) $('#zCancel').onclick = e => { e.stopPropagation(); cancelZone(); }; S.play('click'); return; }
     if (free.length === 1) return send([o.key], { u: o.u, to: z, zi: free[0] });
   }
@@ -4827,3 +4831,11 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
   };
   readyP.then(() => setTimeout(tryShow, 900));
 })();
+
+/* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
+initAccount({ esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur });
+
+/* web: Settings shows the same footer as Home (Zack, 2026-12-03); one footer, moved to whichever of the two screens is open */
+/* phones: three tabs, Home, Decks, Profile; Settings sits inside Profile, reached from the gear (Zack, 2026-12-03, option B) */
+if (MOBILE) BACK.settings = 'profile';
+addEventListener('lr:show', e => { if (MOBILE) { if (e.detail === 'settings' || e.detail === 'stats') $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === 'profile')); return; } const f = $('#cFoot'), to = e.detail === 'settings' ? $('#s-settings') : e.detail === 'title' ? $('#s-title') : null; if (f && to && f.parentElement !== to) to.appendChild(f); });

@@ -462,7 +462,7 @@
 /* phones: the stripes belong to the page and scroll away with it (Zack, 2026-11-29: "they need to move with the page when
    scrolling down"); the duel, the Deck Builder and loading don't scroll, so they keep the stage's stripes */
 #stage.m:has(.screen.on:not(#s-duel):not(#s-build):not(#s-load))::before{display:none}
-#stage.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:60;pointer-events:none;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
+/* phones: the stripes across the top were removed (Zack, 2026-12-03); kept here as history */ #stage.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;z-index:60;pointer-events:none;background:linear-gradient(#ff5b1f 0 5px,transparent 5px 6px,#f59e0b 6px 10px,transparent 10px 11px,#f3ead9 11px 14px)}
 #stage.pwa.m .screen:not(#s-duel):not(#s-build):not(#s-load)::before{top:var(--sat,0px)}
 #stage.m #s-title .a2hs{height:auto!important;flex-shrink:0!important;padding-top:9px!important;padding-bottom:3px!important}   /* the title clear of the Recommended tag (Zack, 2026-11-29) */
 /* phones: the Deck Builder's lists scroll on their own layer, and off-screen cards skip layout and painting (Zack, 2026-11-29: "scrolling is choppy") */
@@ -532,54 +532,54 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .savenote{bottom:154px!important}
 /* ===== home footer, option B (Zack, 2026-11-30: "B, community row"; mock-up play/mockups/footer/) =====
    a community row (the channels and Report a problem) over one line of fine print; replaces the save note, legal block and ticker */
-#s-title .cfoot{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#100c0a;border-top:12px solid transparent;border-image:linear-gradient(#ff5b1f 0 4px,transparent 4px 8px,#f59e0b 8px 12px) 1}
-#s-title .cf-row{display:flex;align-items:center;gap:16px;padding:18px 60px 14px}
-#s-title .cf-lbl{font:700 19px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#f59e0b;margin-right:8px;white-space:nowrap}
-#s-title .cf-links{display:flex;gap:14px}
-#s-title .cf-k,#s-title .cf-rep{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:58px;padding:0 24px;border-radius:10px;font:700 23px 'Space Grotesk',sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .08s,box-shadow .08s,border-color .15s}
-#s-title .cf-k{background:#221b16;border:1px solid #4a3c31;color:#f3ead9;box-shadow:0 6px 0 #0b0807}
-#s-title .cf-k:hover{border-color:#ff5b1f}
-#s-title .cf-rep{margin-left:auto;border:0;background:#e8561c;color:#fff;box-shadow:0 6px 0 #7c2a08}
-#s-title :is(.cf-k,.cf-rep):active{transform:translateY(4px);box-shadow:0 2px 0 #0b0807}
-#s-title :is(.cf-k,.cf-rep) svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor}
-#s-title .cf-fine{display:flex;align-items:center;gap:36px;padding:12px 60px 16px;border-top:1px solid #2b231d}
-#s-title .cf-fine p{flex:1;min-width:0;margin:0;font:400 16px/1.45 'Space Grotesk',sans-serif;color:rgba(243,234,217,.5)}
-#s-title .cf-l{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-#s-title .cf-l:hover{color:#f3ead9}
-#s-title .cfoot .verbar{position:static!important;right:auto;bottom:auto;flex:none;font-size:18px}
+:is(#s-title,#s-settings) .cfoot{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#100c0a;border-top:12px solid transparent;border-image:linear-gradient(#ff5b1f 0 4px,transparent 4px 8px,#f59e0b 8px 12px) 1}
+:is(#s-title,#s-settings) .cf-row{display:flex;align-items:center;gap:16px;padding:18px 60px 14px}
+:is(#s-title,#s-settings) .cf-lbl{font:700 19px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#f59e0b;margin-right:8px;white-space:nowrap}
+:is(#s-title,#s-settings) .cf-links{display:flex;gap:14px}
+:is(#s-title,#s-settings) .cf-k,:is(#s-title,#s-settings) .cf-rep{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:58px;padding:0 24px;border-radius:10px;font:700 23px 'Space Grotesk',sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .08s,box-shadow .08s,border-color .15s}
+:is(#s-title,#s-settings) .cf-k{background:#221b16;border:1px solid #4a3c31;color:#f3ead9;box-shadow:0 6px 0 #0b0807}
+:is(#s-title,#s-settings) .cf-k:hover{border-color:#ff5b1f}
+:is(#s-title,#s-settings) .cf-rep{margin-left:auto;border:0;background:#e8561c;color:#fff;box-shadow:0 6px 0 #7c2a08}
+:is(#s-title,#s-settings) :is(.cf-k,.cf-rep):active{transform:translateY(4px);box-shadow:0 2px 0 #0b0807}
+:is(#s-title,#s-settings) :is(.cf-k,.cf-rep) svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor}
+:is(#s-title,#s-settings) .cf-fine{display:flex;align-items:center;gap:36px;padding:12px 60px 16px;border-top:1px solid #2b231d}
+:is(#s-title,#s-settings) .cf-fine p{flex:1;min-width:0;margin:0;font:400 16px/1.45 'Space Grotesk',sans-serif;color:rgba(243,234,217,.5)}
+:is(#s-title,#s-settings) .cf-l{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+:is(#s-title,#s-settings) .cf-l:hover{color:#f3ead9}
+:is(#s-title,#s-settings) .cfoot .verbar{position:static!important;right:auto;bottom:auto;flex:none;font-size:18px}
 #stage:not(.m) #s-title .mm{bottom:auto}
 .cfdlg{max-width:760px}.cfdlg .cfbody p{margin:0 0 14px;line-height:1.5;color:rgba(243,234,217,.85)}.cfdlg .cfbody a{color:#ff5b1f}
 .cfdlg .btns a.gb{text-decoration:none}
 /* phones: a card at the end of the home scroll, then the fine print centered under it */
-#stage.m #s-title .cfoot{position:relative;order:4;left:auto;right:auto;bottom:auto;flex:none;margin-top:22px;background:none;border:0}
-#stage.m #s-title .cf-row{flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px 14px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;border-top:9px solid transparent;border-image:none;box-shadow:inset 0 9px 0 -6px #ff5b1f;position:relative;overflow:hidden}
-#stage.m #s-title .cf-row::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px)}
-#stage.m #s-title .cf-row{border-top:1px solid #4a3c31;padding-top:20px;box-shadow:none}
-#stage.m #s-title .cf-lbl{font-size:11px;margin:0}
-#stage.m #s-title .cf-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#stage.m #s-title :is(.cf-k,.cf-rep){height:46px;padding:0 8px;font-size:13.5px;gap:7px;border-radius:8px}
-#stage.m #s-title .cf-k{box-shadow:0 4px 0 #0b0807}
-#stage.m #s-title .cf-rep{margin:4px 0 0;width:100%;box-shadow:0 4px 0 #7c2a08}
-#stage.m #s-title :is(.cf-k,.cf-rep) svg{width:17px;height:17px}
-#stage.m #s-title .cf-fine{flex-direction:column;gap:8px;padding:12px 4px 0;border:0}
-#stage.m #s-title .cf-fine p{font-size:11px;text-align:center}
-#stage.m #s-title .cfoot .verbar{justify-content:center;font-size:12px;margin:0}
+#stage.m :is(#s-title,#s-settings) .cfoot{position:relative;order:4;left:auto;right:auto;bottom:auto;flex:none;margin-top:22px;background:none;border:0}
+#stage.m :is(#s-title,#s-settings) .cf-row{flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px 14px;background:#221b16;border:1px solid #4a3c31;border-radius:10px;border-top:9px solid transparent;border-image:none;box-shadow:inset 0 9px 0 -6px #ff5b1f;position:relative;overflow:hidden}
+#stage.m :is(#s-title,#s-settings) .cf-row::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#ff5b1f 0 3px,transparent 3px 6px,#f59e0b 6px 9px)}
+#stage.m :is(#s-title,#s-settings) .cf-row{border-top:1px solid #4a3c31;padding-top:20px;box-shadow:none}
+#stage.m :is(#s-title,#s-settings) .cf-lbl{font-size:11px;margin:0}
+#stage.m :is(#s-title,#s-settings) .cf-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage.m :is(#s-title,#s-settings) :is(.cf-k,.cf-rep){height:46px;padding:0 8px;font-size:13.5px;gap:7px;border-radius:8px}
+#stage.m :is(#s-title,#s-settings) .cf-k{box-shadow:0 4px 0 #0b0807}
+#stage.m :is(#s-title,#s-settings) .cf-rep{margin:4px 0 0;width:100%;box-shadow:0 4px 0 #7c2a08}
+#stage.m :is(#s-title,#s-settings) :is(.cf-k,.cf-rep) svg{width:17px;height:17px}
+#stage.m :is(#s-title,#s-settings) .cf-fine{flex-direction:column;gap:8px;padding:12px 4px 0;border:0}
+#stage.m :is(#s-title,#s-settings) .cf-fine p{font-size:11px;text-align:center}
+#stage.m :is(#s-title,#s-settings) .cfoot .verbar{justify-content:center;font-size:12px;margin:0}
 #stage:not(.m) #s-title .heroes{translate:0 -76px;scale:.9}   /* the card art clear of the footer and the WIP note above it */
 #stage:not(.m) .cfdlg{width:820px}#stage:not(.m) .cfdlg .cfbody p{font-size:24px}#stage:not(.m) .cfdlg h3{margin-bottom:18px}#stage.m .cfdlg .cfbody p{font-size:15px}
 /* five channels (Zack, 2026-11-30: "add facebook and x links too"): desktop keys a touch tighter; phones three a row */
-#stage:not(.m) #s-title .cf-k{padding:0 20px;font-size:22px}#stage:not(.m) #s-title .cf-links{gap:12px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-k{padding:0 20px;font-size:22px}#stage:not(.m) :is(#s-title,#s-settings) .cf-links{gap:12px}
 /* Discord greyed out until its invite is public (Zack, 2026-11-30) */
-#s-title .cf-k.off{opacity:.38;cursor:default;box-shadow:none;border-style:dashed}#s-title .cf-k.off:hover{border-color:#4a3c31}#s-title .cf-k.off:active{transform:none}
-#s-title .cf-k b{font-weight:inherit}
+:is(#s-title,#s-settings) .cf-k.off{opacity:.38;cursor:default;box-shadow:none;border-style:dashed}:is(#s-title,#s-settings) .cf-k.off:hover{border-color:#4a3c31}:is(#s-title,#s-settings) .cf-k.off:active{transform:none}
+:is(#s-title,#s-settings) .cf-k b{font-weight:inherit}
 /* phones: icons only, six in one row (Zack, 2026-11-30: "on mobile we can just use icons so its not too cluttered") */
-#stage.m #s-title .cf-links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-#stage.m #s-title .cf-k{height:48px;padding:0}
-#stage.m #s-title .cf-k b{display:none}
-#stage.m #s-title .cf-k svg{width:22px;height:22px}
+#stage.m :is(#s-title,#s-settings) .cf-links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#stage.m :is(#s-title,#s-settings) .cf-k{height:48px;padding:0}
+#stage.m :is(#s-title,#s-settings) .cf-k b{display:none}
+#stage.m :is(#s-title,#s-settings) .cf-k svg{width:22px;height:22px}
 /* phones and the installed app: a short disclaimer line; the trademark wording and the save note's detail are in Full legal (Zack, 2026-11-30: "the disclaimer text is too long on mobile") */
-#s-title .cf-short{display:none}
-#stage.m #s-title .cf-long{display:none}#stage.m #s-title .cf-short{display:inline}
-#s-title .cf-save{display:block;margin-top:2px}   /* the save note on its own line, no dot before it (Zack, 2026-11-30) */
+:is(#s-title,#s-settings) .cf-short{display:none}
+#stage.m :is(#s-title,#s-settings) .cf-long{display:none}#stage.m :is(#s-title,#s-settings) .cf-short{display:inline}
+:is(#s-title,#s-settings) .cf-save{display:block;margin-top:2px}   /* the save note on its own line, no dot before it (Zack, 2026-11-30) */
 /* What's new: two tabs, What's new and Bug fixes (Zack, 2026-11-30) */
 #stage .rntabs{display:flex;gap:8px;margin:4px 0 16px}
 #stage .rntabs button{height:44px;padding:0 18px;border-radius:7px;border:1px solid #4a3c31;background:#221b16;color:#a89c8d;font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
@@ -592,19 +592,19 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .rntabs button{flex:1;padding:0 8px;font-size:12px}
 /* the work-in-progress note, now just above the footer's orange stripes (Zack, 2026-11-30: "move the work in progress banner to right above
    the orange line above the community section"); desktop: sits on the stripes' top edge, left-aligned with the footer; phones: in the scroll */
-#stage:not(.m) #s-title .cfoot .wip{position:absolute;left:50%;top:auto;bottom:calc(100% + 24px);transform:translateX(-50%);z-index:6;max-width:calc(100% - 120px)}
-#stage.m #s-title .cfoot .wip{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0 0 14px;box-shadow:none!important}
+#stage:not(.m) :is(#s-title,#s-settings) .cfoot .wip{position:absolute;left:50%;top:auto;bottom:calc(100% + 24px);transform:translateX(-50%);z-index:6;max-width:calc(100% - 120px)}
+#stage.m :is(#s-title,#s-settings) .cfoot .wip{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0 0 14px;box-shadow:none!important}
 #stage.m #s-title{padding-bottom:calc(var(--sab) + 84px)!important}   /* the WIP note no longer floats above the tab bar */
 #reportVeil{z-index:68!important}#reportDlg{z-index:69!important}   /* the report form above the phone tab bar (home screen) */
 #stage #reportDlg .sub{font-family:'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;line-height:1.45;color:#a89c8d}#stage.m #reportDlg .sub{font-size:14px!important}   /* a sentence, not a label: reading type (DESIGN_LANGUAGE.md) */
 #stage.m #mTabs{background:#0a0b0e!important}   /* solid: no page text showing through the tab bar (Zack, 2026-11-30) */
 /* Suggest a feature (Zack, 2026-11-30, option A): an amber key beside Report a problem, and its form's category chips */
-#s-title .cf-acts{display:flex;gap:14px;margin-left:auto}
-#s-title .cf-acts .cf-rep{margin-left:0}
-#s-title .cf-rep.cf-idea{background:#f59e0b;color:#17120f;box-shadow:0 6px 0 #7a4b06}
-#stage.m #s-title .cf-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 0}
-#stage.m #s-title .cf-acts .cf-rep{margin:0;width:100%}
-#stage.m #s-title .cf-rep.cf-idea{box-shadow:0 4px 0 #7a4b06}
+:is(#s-title,#s-settings) .cf-acts{display:flex;gap:14px;margin-left:auto}
+:is(#s-title,#s-settings) .cf-acts .cf-rep{margin-left:0}
+:is(#s-title,#s-settings) .cf-rep.cf-idea{background:#f59e0b;color:#17120f;box-shadow:0 6px 0 #7a4b06}
+#stage.m :is(#s-title,#s-settings) .cf-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 0}
+#stage.m :is(#s-title,#s-settings) .cf-acts .cf-rep{margin:0;width:100%}
+#stage.m :is(#s-title,#s-settings) .cf-rep.cf-idea{box-shadow:0 4px 0 #7a4b06}
 #reportDlg .ideacats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}
 #reportDlg .ideacat{font:700 17px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;border-radius:8px;border:1px solid #4a3c31;background:transparent;color:#d8cdbd;cursor:pointer}
 #reportDlg .ideacat.on{background:#f3ead9;color:#17120f;border-color:#f3ead9}
@@ -615,9 +615,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage #reportDlg.idea .gb.pri:hover::before{background:#fbb02e!important}
 
 /* two keys on the desktop row: a little tighter so the row fits the 1920 stage */
-#stage:not(.m) #s-title .cf-row{gap:14px;padding-right:44px;padding-left:44px}
-#stage:not(.m) #s-title .cf-k{padding:0 16px;font-size:20px}#stage:not(.m) #s-title .cf-links{gap:10px}
-#stage:not(.m) #s-title .cf-acts{gap:10px}#stage:not(.m) #s-title .cf-rep{padding:0 18px;font-size:21px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-row{gap:14px;padding-right:44px;padding-left:44px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-k{padding:0 16px;font-size:20px}#stage:not(.m) :is(#s-title,#s-settings) .cf-links{gap:10px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-acts{gap:10px}#stage:not(.m) :is(#s-title,#s-settings) .cf-rep{padding:0 18px;font-size:21px}
 /* report and idea forms (Zack, 2026-11-30: "smaller, cleaner text/font and match the rest of the button/tab language"): the form keys
    look like the home footer keys, Space Grotesk in sentence case on a flat plate, instead of the big mono caps; the idea's category
    chips sit above the text box */
@@ -1490,7 +1490,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .wtile.off .lb{color:#a89c8d}
 #stage:not(.m) #s-title .wtile .soon{position:absolute;top:14px;right:14px;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;color:#fbbf5a;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5);border-radius:5px;padding:4px 8px;text-transform:uppercase}
 /* the footer: one plain line on top, like the rest of the web screens now */
-#stage:not(.m) #s-title .cfoot{border-top:1px solid #4a3c31!important;border-image:none!important;background:#17120f!important}
+#stage:not(.m) :is(#s-title,#s-settings) .cfoot{border-top:1px solid #4a3c31!important;border-image:none!important;background:#17120f!important}
 #stage .cf-k.off{border-style:solid!important}
 /* the deck name is never covered (a Sealed overlap, 2026-12-02): the name block keeps its width, keys sit to its right */
 #stage:not(.m) #s-build .bdn{flex:none;max-width:340px}
@@ -2152,7 +2152,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .cfdlg.dcdlg .dcp{font-size:19px;line-height:1.5}
 #stage.m .cfdlg.dcdlg .btns .gb{font-size:19px;min-height:60px}
 #stage.m .cfdlg.dcdlg a.gb.dcgo svg{width:26px;height:26px}
-#stage.m #s-title .cf-links{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}   /* 7 icons in one row now that Discord is live (2026-12-03) */
+#stage.m :is(#s-title,#s-settings) .cf-links{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}   /* 7 icons in one row now that Discord is live (2026-12-03) */
 /* the speed menu: opens above the speed key */
 #stage .spdmenu{position:absolute;z-index:60;width:260px;padding:8px;border-radius:12px;background:#17120f;border:1px solid #4a3c31;box-shadow:0 18px 40px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px}
 #stage .spdmenu .k{font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a89c8d;padding:4px 8px 6px}
@@ -2231,12 +2231,12 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #mainMenu .mi.lrsite{font-size:14px!important;letter-spacing:0!important;gap:6px}
 #stage.m #mainMenu .mi.lrsite svg.ext{display:none}
 /* room for the longer learnretro.com key (2026-12-03) */
-#stage:not(.m) #s-title .cf-row{gap:12px;padding-left:44px;padding-right:44px}
-#stage:not(.m) #s-title .cf-links{gap:8px}
-#stage:not(.m) #s-title .cf-k{padding-left:13px!important;padding-right:13px!important}
-#stage:not(.m) #s-title .cf-rep{padding-left:18px!important;padding-right:18px!important}
-#stage:not(.m) #s-title .cf-acts{gap:10px}
-#stage:not(.m) #s-title .cf-k{font-size:20px!important;gap:9px!important}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-row{gap:12px;padding-left:44px;padding-right:44px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-links{gap:8px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-k{padding-left:13px!important;padding-right:13px!important}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-rep{padding-left:18px!important;padding-right:18px!important}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-acts{gap:10px}
+#stage:not(.m) :is(#s-title,#s-settings) .cf-k{font-size:20px!important;gap:9px!important}
 
 /* muted cards key (game-design, 2026-12-03) */
 #muteChip{position:absolute;left:36px;bottom:208px;width:400px;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-radius:10px;background:rgba(22,17,14,.92);border:1px solid rgba(245,158,11,.45)}
@@ -2317,3 +2317,261 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m.mline #phTrack .phd{width:2px;height:2px}
 #stage.m #phTrack .pht .phs{font-size:var(--trk-fs,11px);line-height:var(--trk-fs,11px)}
 #stage.m #ov .st.up{translate:-50% -100%}   /* the computer's ATK/DEF inside its card's lower frame, clear of the phase track */
+
+/* ---------- Profiles (js/account.js; Zack OK'd the mock-ups 2026-12-03, play/mockups/profiles/) ---------- */
+#stage .ai{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the header key: Sign in, or the initials badge and the name */
+#stage:not(.m) #s-title .whead .acctk{gap:10px}
+#stage:not(.m) #s-title .whead .acctk:not(.in){background:#ff5b1f;border-color:#ff5b1f;color:#140a04;box-shadow:0 4px 0 #7c2a08}
+#stage .acctk .abadge{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:7px;background:#ff5b1f;color:#140a04;font:700 14px 'Space Grotesk',sans-serif;flex:none}
+#stage .acctk .anm{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .acctk.ph{display:none}
+#stage.m #s-title .acctk.ph{display:inline-flex;align-items:center;gap:7px;position:absolute;right:14px;top:calc(var(--sat,0px) + 14px);z-index:6;height:40px;padding:0 13px;border-radius:9px;border:1px solid #ff5b1f;background:#ff5b1f;color:#140a04;font:700 15px 'Space Grotesk',sans-serif;box-shadow:0 3px 0 #7c2a08}
+#stage.m #s-title .acctk.ph .ai{width:17px;height:17px}
+#stage.m #s-title .acctk.ph.in{background:#221b16;border-color:#4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0b0807;padding:0 10px 0 5px}
+#stage.m #s-title .acctk.ph .abadge{width:30px;height:30px;font-size:13px}
+#stage.m #s-title .acctk.ph .anm{max-width:110px}
+/* the windows */
+#stage .dlg.acct{width:540px;max-width:calc(100% - 24px);padding:0;background:#1c1612;border:1px solid #4a3c31;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.65);color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;max-height:calc(100% - 40px);overflow:auto;z-index:80}
+#stage .acctveil{z-index:79}
+#stage .dlg.acct.webpop > .wx{display:none}
+#stage .dlg.acct .ahd{display:flex;align-items:center;gap:12px;padding:20px 24px 14px;border-bottom:1px solid #4a3c31}
+#stage .dlg.acct .ahd b{flex:1;font:700 26px 'Space Grotesk',sans-serif}
+#stage .dlg.acct .ax{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#221b16;border:1px solid #4a3c31;color:#f3ead9;cursor:pointer;padding:0}
+#stage .dlg.acct .ax .ai{width:16px;height:16px}
+#stage .dlg.acct .abd{padding:20px 24px 22px}
+#stage .dlg.acct .abd.ctr{text-align:center;padding:34px 30px 30px}
+#stage .akey{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 18px;border-radius:9px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk',sans-serif;white-space:nowrap;cursor:pointer;text-transform:none;letter-spacing:0;transition:transform .08s,filter .12s}
+#stage .akey:hover{filter:brightness(1.12)}#stage .akey:active{transform:translateY(2px);box-shadow:0 2px 0 #0b0807}
+#stage .akey.pri{background:#ff5b1f;border-color:#ff5b1f;box-shadow:0 4px 0 #7c2a08;color:#140a04}
+#stage .akey.danger{background:#c23a22;border-color:#c23a22;box-shadow:0 4px 0 #5e1608;color:#fff}
+#stage .akey.wide{width:100%}
+#stage .akey:disabled{opacity:.6;cursor:default}
+#stage .dlg.acct .aor{display:flex;align-items:center;gap:12px;margin:16px 0;color:#7d6e60;font:400 12px 'Space Mono',monospace}
+#stage .dlg.acct .aor::before,#stage .dlg.acct .aor::after{content:"";flex:1;height:1px;background:#4a3c31}
+#stage .fld{display:block;margin-bottom:14px}
+#stage .fld > span{display:block;font:600 14px 'Space Grotesk',sans-serif;margin-bottom:6px}
+#stage .fld .in .ai{width:18px;height:18px}
+#stage .fld .in{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1px solid #4a3c31;border-radius:9px;background:#100c0a;color:#a89c8d}
+#stage .fld .in:focus-within{border-color:#ff8a52}
+#stage .fld.err .in{border-color:#ff7a6b}#stage .fld.ok .in{border-color:#5a8a4e}
+#stage .fld .st{display:contents;font-style:normal}#stage .fld.err .st{color:#ff7a6b}#stage .fld.ok .st{color:#7fbf6a}
+#stage .fld input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;color:#f3ead9;font:500 16px 'Space Grotesk',sans-serif;padding:0}
+#stage .fld input::placeholder{color:#6b5d50}
+#stage .fld small{display:block;margin-top:6px;font:400 12.5px 'Space Mono',monospace;color:#a89c8d;line-height:1.45}
+#stage .fld small:empty{display:none}
+#stage .fld.err small{color:#ff8a7a}#stage .fld.ok small{color:#8fcf7a}
+#stage .dlg.acct .amute{color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;line-height:1.5;margin:0 0 14px}
+#stage .dlg.acct .amute.sm,#stage .pcard .amute.sm,#stage .pbox .amute.sm{font-size:12.5px;margin:10px 0 0}
+#stage .dlg.acct .amute.ctr{text-align:center;margin:14px 0 0}
+#stage .dlg.acct .amute.foot{margin:14px 0 0;padding-top:14px;border-top:1px solid #2e241d;font-size:13px}
+#stage .dlg.acct .amute b{color:#f3ead9}
+#stage .alink{background:none;border:0;padding:0;color:#ff8a52;font:700 inherit 'Space Grotesk',sans-serif;font-size:inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage .dlg.acct .aright{text-align:right;margin:-4px 0 14px;font-size:14px}
+#stage .dlg.acct .aerr{color:#ff8a7a;font:500 14px 'Space Grotesk',sans-serif;margin:0 0 12px}
+#stage .dlg.acct .abox{display:flex;gap:10px;align-items:center;font:500 14px 'Space Grotesk',sans-serif;margin:4px 0 16px;cursor:pointer}
+#stage .dlg.acct .abox input{position:absolute;opacity:0;pointer-events:none}
+#stage .dlg.acct .abox i{width:20px;height:20px;border-radius:5px;border:1.5px solid #6b5d50;display:flex;align-items:center;justify-content:center;color:transparent;flex:none}
+#stage .dlg.acct .abox i .ai{width:14px;height:14px;stroke-width:3}
+#stage .dlg.acct .abox input:checked + i{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+#stage .dlg.acct .abox input:focus-visible + i{outline:2px solid #ff8a52;outline-offset:2px}
+#stage .dlg.acct .aring{width:64px;height:64px;border-radius:50%;border:1.5px solid #ff5b1f;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#ff8a52}
+#stage .dlg.acct .aring .ai{width:28px;height:28px}
+#stage .dlg.acct .abig{display:block;font:700 26px 'Space Grotesk',sans-serif;margin-bottom:10px}
+#stage .alist{border:1px solid #4a3c31;border-radius:10px;overflow:hidden;margin-bottom:18px}
+#stage .alist .arow{display:flex;align-items:center;gap:12px;padding:12px 14px;color:#a89c8d}
+#stage .alist .arow + .arow{border-top:1px solid #2e241d}
+#stage .alist .arow > span{flex:1;min-width:0;color:#f3ead9;font:600 15px 'Space Grotesk',sans-serif}
+#stage .alist .arow small{display:block;font:400 12px 'Space Mono',monospace;color:#a89c8d;margin-top:2px}
+#stage .alist .arow em{font:400 13px 'Space Mono',monospace;font-style:normal}
+#stage .alist .tick{width:20px;height:20px;border-radius:5px;background:#ff5b1f;display:flex;align-items:center;justify-content:center;color:#140a04;flex:none}
+#stage .alist .tick .ai{width:14px;height:14px;stroke-width:3}
+#stage .dlg.acct .a2{display:flex;gap:10px}#stage .dlg.acct .a2 .akey{flex:1}#stage .dlg.acct .a2 .akey.pri{flex:1.5}
+#stage.m .dlg.acct{width:auto;max-width:none;border-radius:16px 16px 0 0}
+#stage.m .dlg.acct .ahd{padding:12px 20px 12px}#stage.m .dlg.acct .ahd b{font-size:22px}
+#stage.m .dlg.acct .abd{padding:16px 20px calc(var(--sab,0px) + 20px)}
+#stage.m .dlg.acct .abd.ctr{padding:22px 22px calc(var(--sab,0px) + 22px)}
+/* the profile page */
+#stage:not(.m) #pfBody{position:absolute;left:40px;right:40px;top:200px;bottom:40px;display:grid;grid-template-columns:440px minmax(0,1fr);gap:20px}
+#stage #pfBody{color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .pcard,#stage .pbox{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;padding:28px}
+#stage:not(.m) .pcard{overflow:auto}
+#stage .pbadge{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:14px;background:#ff5b1f;color:#140a04;font:700 40px 'Space Grotesk',sans-serif}
+#stage .pcard h2{margin:18px 0 4px;font:700 32px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+#stage .pcard .pmeta{margin:0 0 18px;font:400 14px 'Space Mono',monospace;color:#a89c8d}
+#stage .pcard .amute{color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif}
+#stage .pcard .psec{margin:26px 0 10px;font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage .pcard .alist + .akey{margin-bottom:6px}
+#stage .pcard .adel{display:flex;align-items:center;gap:9px;margin-top:22px;padding:18px 0 0;border:0;border-top:1px solid #2e241d;width:100%;background:none;color:#ff7a6b;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage .pcard .adel .ai{width:18px;height:18px}
+#stage .pright{display:flex;flex-direction:column;gap:20px;min-height:0}
+#stage:not(.m) .pright > .pbox:last-child{flex:1;min-height:0;overflow:auto}
+#stage .pbox .phd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage .pseg{display:flex;gap:4px;padding:4px;border:1px solid #4a3c31;border-radius:9px}
+#stage .pseg button{border:0;background:none;color:#a89c8d;padding:6px 14px;border-radius:6px;font:700 12px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#stage .pseg button.on{background:#ff5b1f;color:#140a04}
+#stage .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#stage .ptile{border:1px solid #4a3c31;border-radius:10px;padding:16px;min-width:0}
+#stage .ptile small{display:block;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+#stage .ptile b{display:block;margin:10px 0 4px;font:700 32px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .ptile i{display:block;font:400 13px 'Space Grotesk',sans-serif;font-style:normal;color:#a89c8d}
+#stage .pduels{border:1px solid #4a3c31;border-radius:10px;overflow:hidden}
+#stage .pduel{display:flex;align-items:center;gap:16px;padding:12px 16px}
+#stage .pduel + .pduel{border-top:1px solid #2e241d}
+#stage .pduel > em{width:76px;flex:none;font:700 13px 'Space Mono',monospace;font-style:normal;text-transform:uppercase}
+#stage .pduel > em.won{color:#7fbf6a}#stage .pduel > em.lost{color:#ff7a6b}#stage .pduel > em.draw{color:#a89c8d}
+#stage .pduel > div{flex:1;min-width:0}
+#stage .pduel b{display:block;font:700 16px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pduel small{display:block;font:400 13px 'Space Mono',monospace;color:#a89c8d;margin-top:2px}
+#stage.m #s-profile .htitle{display:none}
+#stage.m #pfBody{padding:calc(var(--sat,0px) + 64px) 12px calc(var(--sab,0px) + 90px);display:flex;flex-direction:column;gap:12px;height:100%;overflow:auto;box-sizing:border-box}
+#stage.m .pcard,#stage.m .pbox{padding:16px}
+#stage.m .pbadge{width:64px;height:64px;font-size:26px;border-radius:12px}
+#stage.m .pcard h2{font-size:24px;margin-top:12px}
+#stage.m .ptiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stage.m .ptile{padding:12px}#stage.m .ptile b{font-size:22px;margin:6px 0 2px}#stage.m .ptile i{font-size:12px}
+#stage.m .ptile:first-child{grid-column:1 / -1}
+#stage.m .pduel{gap:10px;padding:10px 12px}#stage.m .pduel > em{width:52px;font-size:11px}#stage.m .pduel b{font-size:14px}#stage.m .pduel small{font-size:11px}
+#stage.m .pbox .phd{flex-wrap:wrap}
+/* phones: keep the profile page above the background art */
+#stage.m #pfBody{position:relative;z-index:2}
+/* profile key: an icon only, top right (Zack, 2026-12-03: "just the profile icon on the top right"); the account row left Settings */
+#stage .acctk.cnr{display:none}
+#stage:not(.m) .acctk.cnr:not([hidden]){position:absolute;right:40px;top:37px;z-index:60;display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 16px 0 7px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 4px 0 #0b0807;color:#f3ead9;font:700 16px 'Space Grotesk';cursor:pointer;white-space:nowrap}
+#stage:not(.m) .acctk.cnr.here{border-color:#ff5b1f}
+#stage:not(.m) .acctk.cnr:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0807}
+
+/* Settings on the web wears the Home footer (Zack, 2026-12-03: "the consistent footer on settings"); the old key-hint ticker is gone,
+   and the rows tighten so the list and its description sit above the footer */
+#stage:not(.m) #s-settings .ticker{display:none}
+#stage:not(.m) #s-settings:has(.cfoot) #setList{top:220px}
+#stage:not(.m) #s-settings:has(.cfoot) #setList .vrow{height:56px!important}
+#stage:not(.m) #s-settings:has(.cfoot) .vdesc{bottom:196px;padding:14px 24px;font-size:20px}
+#stage #s-settings .cfoot .wip{display:none!important}
+
+/* the profile key, round (Zack, 2026-12-03: "people are used to circle"): a round badge plus the username on web; guests see a round
+   person icon and "Sign in". The corner copy sits right of Full screen. */
+#stage .acctk .abadge{border-radius:50%}
+#stage .acctk .abadge.anon{background:#ff5b1f;color:#140a04}
+#stage .acctk .abadge.anon .ai{width:18px;height:18px}
+#stage:not(.m) #s-title .whead .acctk{padding:0 16px 0 7px;background:#221b16;border-color:#4a3c31;color:#f3ead9;box-shadow:0 4px 0 #0b0807}
+#stage:not(.m) .acctk.cnr .anm{max-width:200px}
+#stage:not(.m):has(.acctk.cnr:not([hidden])) .fsc{right:calc(40px + var(--acw, 210px) + 12px)}
+/* phones: the gear beside the wordmark on Home opens Settings (Zack, 2026-12-03, option B) */
+#stage .mgear{display:none}
+
+#stage.m .mgear svg,#stage.m .pgear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+#stage.m #pfBody .pmhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px}
+#stage.m #pfBody .pmhead h1{margin:0;font:800 34px 'Space Grotesk',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#f3ead9}
+
+
+/* the guest card */
+#stage #pfBody .pguest{border-color:#ff5b1f;background:linear-gradient(160deg,#3a1d10,#1c1612)}
+#stage #pfBody .pgrow{display:flex;align-items:center;gap:12px}
+#stage #pfBody .pgrow h2{margin:0;font-size:21px}
+#stage #pfBody .pbadge.anon{width:52px;height:52px;border-radius:50%;background:none;border:1.5px dashed #6b5d50;color:#a89c8d;font-size:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
+#stage #pfBody .pbadge.anon .ai{width:24px;height:24px}
+#stage #pfBody .pgtx{font:500 15px 'Space Grotesk',sans-serif;line-height:1.45;margin:14px 0 14px;color:#f3ead9}
+#stage #pfBody .pgkeys{display:flex;gap:8px}#stage #pfBody .pgkeys .akey{flex:1}
+#stage .pbadge{border-radius:50%!important}
+#stage #pfBody .pbadge.anon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#stage.m::before{display:none}   /* phones: no stripes across the top (Zack, 2026-12-03) */
+
+/* phones: one gear, same size and spot on Home and Profile (Zack, 2026-12-03: "consistent across all screens... equal padding above and
+   below it"). The header row is 40 px tall with 10 px above and below; the wordmark and the PROFILE title sit centered in it. */
+#stage.m #s-title .mgear,#stage.m #pfBody .pgear{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:20px;top:calc(var(--sat,0px) + 10px);z-index:6;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;box-shadow:none}
+#stage.m #s-title{padding-top:calc(var(--sat) + 10px)!important}
+#stage.m #s-title .ttl-logo{margin-top:0!important;min-height:40px;display:flex;align-items:center}
+#stage.m #s-title .mhero{margin-top:8px}
+#stage.m #pfBody{padding-top:calc(var(--sat,0px) + 10px)}
+#stage.m #pfBody .pmhead{height:40px;margin:0 0 -2px;padding-left:8px}
+#stage.m #pfBody .pmhead h1{line-height:40px}
+#stage.m .screen::before{display:none!important}
+
+/* ---- the profile page, final (Zack, 2026-12-03: web C, phone C with B's player card; mockups/profiles/profile-v3.html) ---- */
+#stage #pfBody .amute{color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;line-height:1.5;margin:0}
+#stage #pfBody .amute.sm{font-size:12.5px;margin:10px 0 0}
+#stage #pfBody .psec{margin:18px 0 10px;font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage #pfBody .adel{display:flex;align-items:center;gap:9px;margin-top:20px;padding:16px 0 0;border:0;border-top:1px solid #2e241d;width:100%;background:none;color:#ff7a6b;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage #pfBody .adel .ai{width:18px;height:18px}
+#stage #pfBody .pacct .akey.wide{margin-top:4px}
+#stage #pfBody .pacct .akey[data-a="signout"]{margin-top:16px}
+#stage #pfBody .ai{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* win rate ring */
+#stage .pring{position:relative;flex:none;width:200px;height:200px;border-radius:50%;background:conic-gradient(#ff5b1f var(--p),#2e241d 0)}
+#stage .pring > div{position:absolute;inset:13%;border-radius:50%;background:#1c1612;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#stage .pring b{font:700 48px 'Space Grotesk',sans-serif;line-height:1}
+#stage .pring small{margin-top:6px;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+/* bars, format tiles, deck rows, last 10 */
+#stage .pbar{display:flex;align-items:center;gap:14px;margin-top:12px}
+#stage .pbar > span{width:130px;flex:none;font:600 15px 'Space Grotesk',sans-serif}
+#stage .pbar > i{flex:1;height:10px;border-radius:5px;background:#2e241d;overflow:hidden}
+#stage .pbar u{display:block;height:100%;border-radius:5px;background:#7fbf6a}#stage .pbar u.lo{background:#ff5b1f}
+#stage .pbar > em{width:110px;flex:none;text-align:right;font:400 13px 'Space Mono',monospace;font-style:normal;color:#c9bfb2}
+#stage .pbars > .pbar:first-child{margin-top:0}
+#stage .pfmts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#stage .pfmt{border:1px solid #4a3c31;border-radius:10px;padding:14px 16px;background:#100c0a}
+#stage .pfmt > div{display:flex;align-items:baseline}#stage .pfmt b{font:700 16px 'Space Grotesk',sans-serif}
+#stage .pfmt em{margin-left:auto;font:400 13px 'Space Mono',monospace;font-style:normal;color:#c9bfb2}
+#stage .pfmt strong{display:block;margin-top:4px;font:700 28px 'Space Grotesk',sans-serif}
+#stage .plist{border:1px solid #4a3c31;border-radius:10px;overflow:hidden}
+#stage .pdeck{display:flex;align-items:center;gap:12px;padding:12px 16px}#stage .pdeck + .pdeck{border-top:1px solid #2e241d}
+#stage .pdeck > div{flex:1;min-width:0}#stage .pdeck b{display:block;font:700 16px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pdeck small{display:block;font:400 12.5px 'Space Mono',monospace;color:#a89c8d;margin-top:2px}#stage .pdeck strong{font:700 20px 'Space Grotesk',sans-serif}
+#stage .plast{display:flex;gap:6px}#stage .plast i{width:22px;height:22px;border-radius:4px;background:#7fbf6a}#stage .plast i.l{background:#e0705f}
+#stage .pwatch{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;height:38px;padding:0 14px;border-radius:8px;background:#221b16;border:1px solid #4a3c31;box-shadow:0 3px 0 #0b0807;color:#f3ead9;font:700 14px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage .pwatch .ai{width:15px!important;height:15px!important}
+#stage .plink{border:0;background:none;color:#ff8a52;font:700 14px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0;padding:0}
+/* web: a left menu card beside the open section */
+#stage:not(.m) #pfBody{grid-template-columns:320px minmax(0,1fr)}
+#stage:not(.m) .pnav{display:flex;flex-direction:column;padding:28px 24px;overflow:hidden}
+#stage:not(.m) .pnav .pwho{text-align:center}
+#stage:not(.m) .pnav .pbadge{margin:0 auto}
+#stage:not(.m) .pnav h2{margin:12px 0 2px;font-size:26px}
+#stage:not(.m) .pnav .pmeta{margin:0;font-size:12px}
+#stage:not(.m) .pnavk{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+#stage:not(.m) .pnavk .akey{justify-content:flex-start;height:50px}
+#stage:not(.m) .pnav .pedit{margin-top:auto}
+#stage:not(.m) .pmain{min-height:0;min-width:0}
+#stage:not(.m) .pmain > .pbox.pfull{height:100%;box-sizing:border-box;overflow:auto}
+#stage:not(.m) .pacctbox .pacct{max-width:560px}
+#stage:not(.m) .pgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:20px;height:100%}
+#stage:not(.m) .pgrid > .pbox{grid-column:span 6;min-height:0;overflow:auto;padding:22px 24px}
+#stage:not(.m) .pgrid > .pbox.pwide{grid-column:span 8}
+#stage:not(.m) .pgrid > .pbox:last-child{grid-column:span 4}
+#stage:not(.m) .pov{display:flex;align-items:center;gap:32px}
+#stage:not(.m) .povr{flex:1;min-width:0}
+#stage:not(.m) .povr .ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage:not(.m) .pgrid .ptile b{font-size:30px}
+/* phones: the player card, then Overview, Duels and Account */
+#stage.m .pplayer{position:relative;flex:none;border-radius:14px;overflow:hidden;border:1px solid #5a3a26;background:linear-gradient(160deg,#3a1d10,#1c1612 70%);padding:20px 14px 14px}
+#stage.m .pplayer::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(180deg,#ff5b1f 0 2px,#f59e0b 2px 4px,#f3ead9 4px 5px,transparent 5px 8px)}
+#stage.m .ppen{position:absolute;right:12px;top:18px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;cursor:pointer}
+#stage.m .ppen .ai{width:16px;height:16px}
+#stage.m .pplayer .pwho{display:flex;align-items:center;gap:12px;padding-right:44px}
+#stage.m .pplayer .pbadge{width:56px;height:56px;font-size:21px;flex:none}
+#stage.m .pplayer h2{margin:0;font:700 21px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+#stage.m .pplayer .pmeta{margin:2px 0 0;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage.m .prec{display:flex;align-items:center;gap:14px;margin-top:12px}
+#stage.m .prec > div:first-child{flex:1;min-width:0}
+#stage.m .prec small{font:700 9.5px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage.m .prec b{display:block;font:700 38px 'Space Mono',monospace;letter-spacing:-.02em;line-height:1.15;color:#f3ead9}
+#stage.m .prec b span{color:#a89c8d}
+#stage.m .prec p{margin:0;font:400 12px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage.m .pring{width:100px;height:100px}
+#stage.m .pring > div{background:#22160f}
+#stage.m .pring b{font-size:24px}#stage.m .pring small{font-size:8.5px;margin-top:3px}
+#stage.m .pseg button{flex:1;height:30px;padding:0 8px}
+#stage.m .ptabs{flex:none}#stage.m .ptabs button{height:36px}
+#stage.m .ptab{display:flex;flex-direction:column;gap:10px}
+#stage.m .ptab .psec{margin:6px 0 -2px;font-size:11px}
+#stage.m .pbar{gap:10px;margin-top:9px}#stage.m .pbar > span{width:100px;font-size:13px}#stage.m .pbar > i{height:8px}#stage.m .pbar > em{width:52px;font-size:11.5px}
+#stage.m .pfmts{gap:8px}#stage.m .pfmt{padding:9px 12px}#stage.m .pfmt b{font-size:15px}#stage.m .pfmt em{font-size:12px}#stage.m .pfmt strong{font-size:22px;margin-top:0}
+#stage.m .pdeck{padding:9px 12px}#stage.m .pdeck b{font-size:14px}#stage.m .pdeck small{font-size:10.5px}#stage.m .pdeck strong{font-size:17px}
+#stage.m .pwatch{width:36px;height:36px;padding:0;box-shadow:none;color:#ff8a52}
+#stage.m .pacct .alist{margin-bottom:12px}
+#stage.m .pacct .akey{height:44px;font-size:15px}
+#stage.m .ptab{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;padding:12px;gap:8px}
+#stage.m .ptab .psec{margin:6px 0 0}
+#stage.m .ptab .psec:first-child{margin-top:0}
+#stage:not(.m) #pfBody .pfull,#stage:not(.m) .pgrid > .pbox{scrollbar-width:none}#stage:not(.m) #pfBody .pfull::-webkit-scrollbar,#stage:not(.m) .pgrid > .pbox::-webkit-scrollbar{display:none}

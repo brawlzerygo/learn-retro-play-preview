@@ -1,0 +1,432 @@
+/* Profiles (Zack OK'd game-design's mock-ups 2026-12-03, play/mockups/profiles/; server: play/server/ACCOUNTS.md).
+   Sign-in is Firebase Authentication (email and password, or Google), loaded only when a player opens Sign in or signed in before.
+   Everything else goes to our accounts Worker: the profile (username) and one saved copy of the player's game data.
+   While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
+   moment after every change. Signing out puts back what this browser had before the first sign-in here.
+   Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
+const FB_V = '12.6.0';
+const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', authDomain: 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
+  storageBucket: 'learn-retro.firebasestorage.app', messagingSenderId: '579473939191', appId: '1:579473939191:web:c750fea6ba8ac090a0d1f2' };
+const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
+const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
+// the saved data that follows the account; volume and mute stay with the device
+const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3'];
+const LOCAL_ONLY_SET = ['vol', 'muted'];
+const ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
+
+let G = null, auth = null, FB = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;
+const $ = s => document.querySelector(s);
+const st = () => { try { return JSON.parse(localStorage.getItem(ST)) || {}; } catch (e) { return {}; } };
+const setSt = o => { applying = true; try { if (o) localStorage.setItem(ST, JSON.stringify(o)); else localStorage.removeItem(ST); } finally { applying = false; } };
+const raw = k => localStorage.getItem(k);
+const put = (k, v) => { applying = true; try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } finally { applying = false; } };
+
+/* ---------- icons (Lucide, ISC; the G is Google's sign-in mark) ---------- */
+const P = { google: '<path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4" stroke="none"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853" stroke="none"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC05" stroke="none"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#EA4335" stroke="none"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', check: '<path d="M20 6 9 17l-5-5"/>', alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  cards: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>', star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>', trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  pencil: '<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/>', cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>', play: '<polygon points="6 4 18 12 6 20 6 4"/>', devices: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>' };
+const ic = n => `<svg class="ai" viewBox="0 0 24 24">${P[n]}</svg>`;
+const esc = s => G.esc(s);
+
+/* ---------- Firebase, or the test stand-in ---------- */
+async function loadAuth() {
+  if (auth) return auth;
+  if (TEST) { auth = testAuth(); return auth; }
+  const [app, a] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-auth.js`)]);
+  FB = a; auth = a.getAuth(app.initializeApp(FB_CFG));
+  try { await a.getRedirectResult(auth); } catch (e) { /* a failed Google redirect shows nothing; the player can try again */ }
+  return auth;
+}
+// the stand-in: the same calls the screens use, answered by the local test server's own tokens
+function testAuth() {
+  let cb = null; const saved = JSON.parse(sessionStorage.getItem('acctest:user') || 'null');
+  const mk = (email, verified, provider) => { const u = { uid: 'test-' + email.replace(/[^a-z0-9]/gi, '_'), email, emailVerified: verified, providerId: provider,
+    async getIdToken() { const r = await fetch(`${API}/dev/token?uid=${u.uid}&email=${encodeURIComponent(email)}&verified=${u.emailVerified ? 1 : 0}&provider=${provider}`); return (await r.json()).token; },
+    async reload() { u.emailVerified = u.emailVerified || sessionStorage.getItem('acctest:verified') === email; } };
+    return u; };
+  const t = { currentUser: saved ? mk(saved.email, saved.verified, saved.provider) : null, test: true,
+    set(u) { t.currentUser = u; sessionStorage.setItem('acctest:user', u ? JSON.stringify({ email: u.email, verified: u.emailVerified, provider: u.providerId }) : 'null'); cb && cb(u); },
+    onChange(f) { cb = f; setTimeout(() => f(t.currentUser), 0); },
+    async signUp(email, pw) { if (pw.length < 8) throw { code: 'auth/weak-password' }; t.set(mk(email, false, 'password')); },
+    async signIn(email, pw) { if (pw.length < 8) throw { code: 'auth/invalid-credential' }; t.set(mk(email, true, 'password')); },
+    async google() { t.set(mk('player@gmail.com', true, 'google.com')); },
+    async verifyMail() { setTimeout(() => sessionStorage.setItem('acctest:verified', t.currentUser.email), 1500); },
+    async reset() {}, async signOut() { t.set(null); }, async remove() { t.set(null); } };
+  return t;
+}
+// one set of calls for both
+const A = {
+  onChange: f => auth.test ? auth.onChange(f) : FB.onAuthStateChanged(auth, f),
+  signUp: (e, p) => auth.test ? auth.signUp(e, p) : FB.createUserWithEmailAndPassword(auth, e, p),
+  signIn: (e, p) => auth.test ? auth.signIn(e, p) : FB.signInWithEmailAndPassword(auth, e, p),
+  google: () => { if (auth.test) return auth.google(); const pr = new FB.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+    // the home-screen app can't open pop-ups, so it goes to Google's page and comes back
+    return matchMedia('(display-mode: standalone)').matches || navigator.standalone ? FB.signInWithRedirect(auth, pr) : FB.signInWithPopup(auth, pr); },
+  verifyMail: () => auth.test ? auth.verifyMail() : FB.sendEmailVerification(auth.currentUser),
+  reset: e => auth.test ? auth.reset(e) : FB.sendPasswordResetEmail(auth, e),
+  signOut: () => auth.test ? auth.signOut() : FB.signOut(auth),
+  remove: () => auth.test ? auth.remove() : FB.deleteUser(auth.currentUser),
+  provider: u => u.providerId === 'google.com' || (u.providerData || []).some(p => p.providerId === 'google.com') ? 'google' : 'password',
+};
+const FBERR = { 'auth/email-already-in-use': 'That email already has an account. Sign in instead.', 'auth/invalid-email': 'That email doesn\'t look right.',
+  'auth/weak-password': 'Use at least 8 characters.', 'auth/invalid-credential': 'That email and password don\'t match.', 'auth/wrong-password': 'That email and password don\'t match.',
+  'auth/user-not-found': 'No account uses that email. Create one instead.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+  'auth/popup-closed-by-user': 'The Google window was closed before signing in.', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
+  'auth/network-request-failed': 'No connection. Check your internet and try again.', 'auth/requires-recent-login': 'For safety, sign out and sign in again, then try once more.' };
+const errText = e => FBERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+
+/* ---------- the accounts Worker ---------- */
+async function api(path, method = 'GET', body) {
+  const tok = path.startsWith('/username') ? null : await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
+  const r = await fetch(API + path, { method, headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); j.status = r.status; return j;
+}
+
+/* ---------- saved data: collect, merge, apply ---------- */
+const parse = (s, d) => { try { return s == null ? d : JSON.parse(s); } catch (e) { return d; } };
+function collect() {
+  const o = {}; for (const k of SYNC) { const v = raw(k); if (v != null) o[k] = parse(v, null); }
+  if (o['lrplay:set']) { o['lrplay:set'] = { ...o['lrplay:set'] }; for (const k of LOCAL_ONLY_SET) delete o['lrplay:set'][k]; }
+  return o;
+}
+const isEmpty = d => !d || !SYNC.some(k => d[k] != null && !(Array.isArray(d[k]) && !d[k].length) && !(typeof d[k] === 'object' && !Array.isArray(d[k]) && !Object.keys(d[k]).length));
+const sameDeck = (a, b) => JSON.stringify({ ...a, saved: 0, at: 0 }) === JSON.stringify({ ...b, saved: 0, at: 0 });
+// both copies kept: decks by name (a clash keeps both, the second one renamed), duels by id, favorites and settings added together
+function merge(base, add, addWins) {
+  const out = { ...(base || {}) }; if (!add) return out;
+  const decks = [...(out['lrplay:decks'] || [])];
+  for (const d of add['lrplay:decks'] || []) {
+    if (decks.some(x => sameDeck(x, d))) continue;
+    let name = d.name, n = 2; while (decks.some(x => x.name === name && x.fmt === d.fmt)) name = `${d.name} (${n++})`;
+    decks.push({ ...d, name });
+  }
+  if (decks.length) out['lrplay:decks'] = decks;
+  const byId = new Map(); for (const m of [...(out['lrplay:matches'] || []), ...(add['lrplay:matches'] || [])]) if (m && m.id && !byId.has(m.id)) byId.set(m.id, m);
+  if (byId.size) out['lrplay:matches'] = [...byId.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 400);
+  const bo = new Map(); for (const m of [...(out['lrplay:bo3'] || []), ...(add['lrplay:bo3'] || [])]) { const k = m && (m.id || JSON.stringify(m)); if (k && !bo.has(k)) bo.set(k, m); }
+  if (bo.size) out['lrplay:bo3'] = [...bo.values()];
+  for (const k of ['lrplay:favs', 'lrplay:set', 'lrplay:sel']) if (add[k] || out[k]) out[k] = addWins ? { ...(out[k] || {}), ...(add[k] || {}) } : { ...(add[k] || {}), ...(out[k] || {}) };
+  return out;
+}
+function apply(d) {
+  for (const k of SYNC) {
+    let v = d ? d[k] : null;
+    if (k === 'lrplay:set') { const mine = parse(raw(k), {}); v = { ...(v || {}) }; for (const x of LOCAL_ONLY_SET) if (mine[x] != null) v[x] = mine[x]; }
+    put(k, v == null ? null : JSON.stringify(v));
+  }
+}
+const snapshot = () => { const o = {}; for (const k of SYNC) o[k] = raw(k); return o; };
+const restore = o => { for (const k of SYNC) put(k, o ? o[k] : null); };
+
+// every change to the saved data is written to the account a moment later (one write for a burst of changes)
+const setItem = Storage.prototype.setItem, removeItem = Storage.prototype.removeItem;
+Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
+Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
+function dirty() { const s = st(); if (!s.uid || !profile) return; if (!s.dirty) setSt({ ...s, dirty: 1 }); clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+async function push(tries = 0) {
+  const s = st(); if (!s.uid || !profile || !auth || !auth.currentUser) return;
+  const r = await api('/save', 'PUT', { data: collect(), rev }).catch(() => null);
+  if (!r) return;   // offline: still marked dirty, written next time
+  if (r.status === 200) { rev = r.rev; setSt({ ...st(), rev, dirty: 0 }); return; }
+  if (r.status === 409 && tries < 3) { const g = await api('/save'); rev = g.rev || 0; apply(merge(g.data, collect(), true)); return push(tries + 1); }
+}
+addEventListener('pagehide', () => { if (st().dirty) push(); });
+
+/* ---------- signing in, start to finish ---------- */
+// after Firebase says who it is: the profile, the username step, the one-time import, then this browser shows the account's data
+async function afterSignIn(u) {
+  user = u; const me = await api('/me');
+  if (me.status === 404) {
+    if (A.provider(u) === 'password' && !u.emailVerified) return verifyStep();
+    return nameStep();
+  }
+  if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
+  profile = me.profile; return loadSave(true);
+}
+async function loadSave(first) {
+  const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
+  const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid;
+  const newHere = s.uid !== uid;
+  if (newHere && !raw(BACKUP)) put(BACKUP, JSON.stringify(snapshot()));   // what this browser had before any account, put back on sign out
+  rev = g.rev || 0; let data = g.data, changed = false;
+  if (newHere && !asked[uid] && !isEmpty(local)) {
+    asked[uid] = 1; put(ASKED, JSON.stringify(asked));
+    if (await importStep(local)) { data = merge(data, local, false); changed = true; }
+  }
+  setSt({ uid, name: profile.username, rev, dirty: 0 });
+  if (s.uid === uid && s.dirty) { data = merge(data, local, true); changed = true; }   // changes this device made offline
+  const before = JSON.stringify(collect());
+  apply(data || {});
+  if (changed) { await push(); }
+  try { await api('/me/link-duels', 'POST', { pid: raw('lrplay:pid') || '' }); } catch (e) { /* best effort */ }
+  paint(); closeDlg();
+  // the game reads decks and settings when it starts, so a changed copy loads by starting again (on the home screen only; once a visit)
+  if (JSON.stringify(collect()) !== before && !sessionStorage.getItem('acct:reloaded')) { sessionStorage.setItem('acct:reloaded', '1'); reloadSoon(first ? `Signed in as ${profile.username}` : ''); }
+  else if (first) G.toast(`Signed in as ${profile.username}`);
+}
+function reloadSoon(msg) {
+  if (msg) sessionStorage.setItem('acct:toast', msg);
+  const go = () => { if (G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') location.reload(); else setTimeout(go, 1500); };
+  go();
+}
+async function signOut() {
+  if (!(await G.ask('Sign out? Your decks and stats stay on your account. This browser goes back to what it had saved before.', 'Sign out'))) return;
+  clearTimeout(pushT); if (st().dirty) await push();
+  try { await A.signOut(); } catch (e) {}
+  restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+  sessionStorage.setItem('acct:toast', 'Signed out'); location.reload();
+}
+async function deleteAccount() {
+  const name = profile.username;
+  const typed = await typeName(name); if (!typed) return;
+  const r = await api('/me', 'DELETE').catch(() => null);
+  if (!r || r.status !== 200) return G.toast('Couldn\'t delete it. Try again.');
+  try { await A.remove(); } catch (e) { /* Firebase may want a fresh sign-in first; the profile and saves are already gone */ }
+  restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+  sessionStorage.setItem('acct:toast', 'Your account was deleted'); location.reload();
+}
+
+/* ---------- the windows ---------- */
+let dlg = null, veil = null;
+function openDlg(html, cls = '', locked) {
+  closeDlg(true); document.querySelectorAll('.dlg.acct, .acctveil').forEach(x => x.remove());
+  veil = document.createElement('div'); veil.className = 'veil acctveil';
+  dlg = document.createElement('div'); dlg.className = 'pn dlg acct ' + cls; dlg.innerHTML = html;
+  G.stage.append(veil, dlg);
+  if (!locked) { veil.onclick = () => closeDlg(); G.phoneSheet(dlg, () => closeDlg()); }
+  else if (G.MOBILE) G.phoneSheet(dlg, () => {});
+  dlg.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape' && !locked) closeDlg(); });
+  const f = dlg.querySelector('input'); if (f && !G.PHONE) setTimeout(() => f.focus(), 60);
+  return dlg;
+}
+function closeDlg(now) { if (!dlg) return; const d = dlg, v = veil; dlg = veil = null; if (now) { d.remove(); v.remove(); } else { d.classList.add('out'); v.remove(); setTimeout(() => d.remove(), 170); } }
+const fld = (id, lab, o = {}) => `<label class="fld"><span>${lab}</span><div class="in">${ic(o.ic)}<input id="${id}" type="${o.type || 'text'}" ${o.ac ? `autocomplete="${o.ac}"` : ''} placeholder="${o.ph || ''}" ${o.max ? `maxlength="${o.max}"` : ''} autocapitalize="off" spellcheck="false"><i class="st"></i></div><small>${o.help || ''}</small></label>`;
+const key = (lab, o = {}) => `<button class="akey${o.pri ? ' pri' : ''}${o.cls ? ' ' + o.cls : ''}" ${o.d ? `data-a="${o.d}"` : ''} type="button">${o.ic ? ic(o.ic) : ''}<span>${lab}</span></button>`;
+const head = (t, x = true) => `<div class="ahd"><b>${t}</b>${x && !G.MOBILE ? `<button class="ax" data-a="close" aria-label="Close" type="button">${ic('x')}</button>` : ''}</div>`;
+const fieldState = (inp, state, msg) => { const w = inp.closest('.fld'); w.classList.toggle('err', state === 'err'); w.classList.toggle('ok', state === 'ok');
+  w.querySelector('.st').innerHTML = state === 'err' ? ic('alert') : state === 'ok' ? ic('check') : ''; if (msg != null) w.querySelector('small').textContent = msg; };
+const busy = (b, on, lab) => { if (!b) return; b.disabled = on; if (lab) b.querySelector('span').textContent = lab; };
+const errLine = (d, t) => { const e = d.querySelector('.aerr'); e.textContent = t || ''; e.hidden = !t; };
+
+function signInDlg(mode = 'in') {
+  G.S.play('click');
+  const up = mode === 'up';
+  const d = openDlg(`${head(up ? 'Create your account' : 'Sign in')}<div class="abd">
+    ${key('Continue with Google', { ic: 'google', d: 'google', cls: 'wide' })}<div class="aor">or with email</div>
+    ${fld('aEmail', 'Email', { ic: 'mail', type: 'email', ac: 'email', ph: 'you@example.com', help: up ? 'Private. Never shown to other players.' : '' })}
+    ${fld('aPw', 'Password', { ic: 'lock', type: 'password', ac: up ? 'new-password' : 'current-password', help: up ? 'At least 8 characters' : '' })}
+    ${up ? `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>I'm 13 or older</span></label>` : `<div class="aright"><button class="alink" data-a="forgot" type="button">Forgot password?</button></div>`}
+    <p class="aerr" hidden></p>
+    ${key(up ? 'Create account' : 'Sign in', { pri: 1, d: 'go', cls: 'wide' })}
+    ${up ? '<p class="amute sm">Next: check your email, then pick your username.</p>' : ''}
+    <p class="amute ctr">${up ? 'Have an account? <button class="alink" data-a="in" type="button">Sign in</button>' : 'New here? <button class="alink" data-a="up" type="button">Create an account</button>'}</p>
+    ${up ? '' : '<p class="amute foot">No account? You can keep playing. Your decks and stats stay in this browser.</p>'}</div>`, 'signin');
+  d.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'close') return closeDlg();
+    if (a === 'in' || a === 'up') return signInDlg(a);
+    const email = d.querySelector('#aEmail').value.trim(), pw = d.querySelector('#aPw').value;
+    if (a === 'forgot') { if (!email) return errLine(d, 'Type your email above first.'); try { await loadAuth(); await A.reset(email); errLine(d, ''); G.toast('If that email has an account, a reset link is on its way.'); } catch (x) { errLine(d, errText(x)); } return; }
+    if (a === 'google' && up && !d.querySelector('#aAge').checked) return errLine(d, 'Tick "I\'m 13 or older" first.');
+    if (a === 'go') {
+      if (!email) return errLine(d, 'Type your email.'); if (pw.length < (up ? 8 : 1)) return errLine(d, up ? 'Use at least 8 characters.' : 'Type your password.');
+      if (up && !d.querySelector('#aAge').checked) return errLine(d, 'Tick "I\'m 13 or older" to make an account.');
+    }
+    G.S.play('click'); errLine(d, ''); busy(b, true);
+    try {
+      await loadAuth(); watch();
+      if (a === 'google') await A.google();
+      else if (up) { await A.signUp(email, pw); await A.verifyMail(); }
+      else await A.signIn(email, pw);
+      if (up) sessionStorage.setItem('acct:age13', '1');
+      await afterSignIn(auth.currentUser);
+    } catch (x) { if (dlg === d) { busy(b, false); errLine(d, errText(x)); } }
+  };
+  d.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') d.querySelector('[data-a="go"]').click(); }));
+}
+function verifyStep() {
+  const em = user.email || '', masked = em.replace(/^(.)[^@]*/, (m, c) => c + '•••');
+  const d = openDlg(`<div class="abd ctr verify"><div class="aring">${ic('mail')}</div><b class="abig">Check your email</b>
+    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="aerr" hidden></p>
+    ${key('I verified it', { pri: 1, d: 'done', cls: 'wide' })}<p class="amute sm">No email? <button class="alink" data-a="again" type="button">Send it again</button> · <button class="alink" data-a="change" type="button">Use another email</button></p></div>`, 'verify', true);
+  d.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
+    if (b.dataset.a === 'again') { try { await A.verifyMail(); G.toast('Sent. Check your inbox and spam folder.'); } catch (x) { errLine(d, errText(x)); } return; }
+    if (b.dataset.a === 'change') { try { await A.remove(); } catch (x) { await A.signOut().catch(() => {}); } return signInDlg('up'); }
+    busy(b, true, 'Checking…');
+    try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); if (!auth.currentUser.emailVerified) { busy(b, false, 'I verified it'); return errLine(d, 'Not verified yet. Open the link in the email, then try again.'); } await afterSignIn(auth.currentUser); }
+    catch (x) { busy(b, false, 'I verified it'); errLine(d, errText(x)); }
+  };
+}
+function nameStep(rename) {
+  const d = openDlg(`${head(rename ? 'Change your username' : 'Pick a username', !!rename)}<div class="abd"><p class="amute">${rename ? 'You can change it once every 30 days.' : 'This is the name other players will see. You can change it once every 30 days.'}</p>
+    ${fld('aName', 'Username', { ic: 'user', max: 20, ph: 'Your username', ac: 'username' })}
+    ${!rename && !sessionStorage.getItem('acct:age13') ? `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>I'm 13 or older</span></label>` : ''}
+    <p class="amute sm">3 to 20 letters, numbers or underscores. Names that break our rules aren't allowed.</p><p class="aerr" hidden></p>
+    ${key(rename ? 'Save' : 'Continue', { pri: 1, d: 'go', cls: 'wide' })}</div>`, 'name', !rename);
+  const inp = d.querySelector('#aName'); let t = 0, okName = '';
+  if (rename) inp.value = profile.username;
+  inp.addEventListener('input', () => { okName = ''; clearTimeout(t); const v = inp.value.trim(); if (!v) return fieldState(inp, '', '');
+    if (v.length < 3) return fieldState(inp, 'err', 'Use 3 to 20 characters.'); if (!/^[A-Za-z0-9_]+$/.test(v)) return fieldState(inp, 'err', 'Use only letters, numbers and _ (no spaces).');
+    t = setTimeout(async () => { const r = await api('/username?name=' + encodeURIComponent(v)).catch(() => null); if (inp.value.trim() !== v || !r) return;
+      if (rename && v.toLowerCase() === profile.username.toLowerCase()) return fieldState(inp, '', 'That\'s your name now.');
+      if (r.ok) { okName = v; fieldState(inp, 'ok', 'Available.'); } else fieldState(inp, 'err', r.reason); }, 350); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') d.querySelector('[data-a="go"]').click(); });
+  d.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'close') return closeDlg();
+    const v = inp.value.trim(); if (!v) return errLine(d, 'Pick a username first.');
+    const age = d.querySelector('#aAge'); if (age && !age.checked) return errLine(d, 'Tick "I\'m 13 or older" to make an account.');
+    G.S.play('click'); errLine(d, ''); busy(b, true);
+    const r = await (rename ? api('/me/username', 'POST', { username: v }) : api('/me', 'POST', { username: v, age13: true })).catch(() => ({ error: 'No connection. Try again.' }));
+    if (!r.profile) { busy(b, false); fieldState(inp, 'err'); return errLine(d, r.error || 'Couldn\'t save it. Try again.'); }
+    profile = r.profile; setSt({ ...st(), name: profile.username });
+    if (rename) { closeDlg(); paint(); renderProfile(); return G.toast('Username changed'); }
+    try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, x.message); }
+  };
+}
+function importStep(local) {
+  return new Promise(res => {
+    const n = (k, f) => { const v = local[k]; return v ? f(v) : 0; };
+    const decks = n('lrplay:decks', v => v.length), favs = n('lrplay:favs', v => Object.values(v).reduce((a, x) => a + (Array.isArray(x) ? x.length : x ? 1 : 0), 0)), duels = n('lrplay:matches', v => v.length);
+    const rows = [['cards', 'Decks', decks ? `${decks} deck${decks > 1 ? 's' : ''}` : ''], ['star', 'Favorites', favs || ''], ['chart', 'Duels and stats', duels ? `${duels} duel${duels > 1 ? 's' : ''}` : ''], ['cog', 'Settings', '']];
+    const d = openDlg(`${head('Bring your decks and stats?', false)}<div class="abd"><p class="amute">This browser has saved progress. Add it to your account so it's on every device.</p>
+      <div class="alist">${rows.map(([i, a, b]) => `<div class="arow"><i class="tick">${ic('check')}</i>${ic(i)}<span>${a}</span><em>${b}</em></div>`).join('')}</div>
+      <div class="a2">${key('Not now', { d: 'no' })}${key('Bring them in', { pri: 1, d: 'yes', ic: 'cloud' })}</div><p class="amute sm">Asked once. Your browser copy stays as it is.</p></div>`, 'import', true);
+    d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click'); closeDlg(true); res(b.dataset.a === 'yes'); };
+  });
+}
+function typeName(name) {
+  return new Promise(res => {
+    const d = openDlg(`${head('Delete your account?')}<div class="abd"><p class="amute">This deletes your profile and everything saved to it. It can't be undone. This browser keeps what it had before you signed in.</p>
+      ${fld('aDel', `Type ${esc(name)} to confirm`, { ic: 'user', max: 20 })}<p class="aerr" hidden></p>
+      <div class="a2">${key('Cancel', { d: 'no' })}${key('Delete my account', { pri: 1, d: 'yes', ic: 'trash', cls: 'danger' })}</div></div>`, 'del');
+    d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'close' || b.dataset.a === 'no') { closeDlg(); return res(false); }
+      if (d.querySelector('#aDel').value.trim() !== name) return errLine(d, 'The name doesn\'t match.'); closeDlg(true); res(true); };
+  });
+}
+
+/* ---------- the header key, the Settings row and the profile page ---------- */
+const initials = n => (n.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?').toUpperCase();
+function paint() {
+  const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
+  const html = on ? `<span class="abadge">${esc(initials(name))}</span><span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
+  for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
+  if (G && G.cur && G.cur() === 'profile') renderProfile();
+  const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small>${on ? 'Signed in · saved to your account' : 'Decks and stats are saved in this browser only'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
+}
+let pfFmt = 'all', pfTab = 'overview';
+/* the profile page (Zack, 2026-12-03, picked from three each; play/mockups/profiles/profile-v3.html ?v=final and ?v=wc).
+   Phones: a player card (record and win rate ring) over three tabs, Overview, Duels and Account. Web: a left menu (Overview,
+   Duels and replays, Decks, Account) beside the open section. Badges join later as another tab, never a bottom tab. */
+const LVN = ['Beginner', 'Intermediate', 'Advanced', 'Tournament'];
+function pfStats(ms) {
+  const W = m => m.result === 'win', wins = ms.filter(W).length, losses = ms.filter(m => m.result === 'loss').length;
+  let best = 0, run = 0; for (const m of [...ms].reverse()) { if (W(m)) best = Math.max(best, ++run); else run = 0; }
+  const grp = k => { const g = new Map(); for (const m of ms) { const x = k(m); if (!g.has(x)) g.set(x, { n: 0, w: 0, l: 0, key: x, fmt: m.fmt }); const v = g.get(x); v.n++; if (W(m)) v.w++; else if (m.result === 'loss') v.l++; } return [...g.values()]; };
+  return { n: ms.length, wins, losses, best, last: ms.slice(0, 10).map(W), last20: ms.slice(0, 20), W,
+    decks: grp(m => m.you).sort((a, b) => b.n - a.n || b.w / b.n - a.w / a.n),
+    levels: grp(m => G.levelName(m.level)).sort((a, b) => LVN.indexOf(a.key) - LVN.indexOf(b.key)),
+    fmts: ['goat', 'edison'].map(f => { const x = ms.filter(m => m.fmt === f); return { f, n: x.length, w: x.filter(W).length, l: x.filter(m => m.result === 'loss').length }; }) };
+}
+function renderProfile() {
+  const host = $('#pfBody'); if (!host) return;
+  const s = st(), guest = !s.uid, M = G.MOBILE; if (guest && !M) { G.show('title'); return; }
+  if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
+  const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
+  const all = G.MATCHES().filter(m => !m.undos), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
+  const A0 = pfStats(all), F = pfStats(M ? all : ms);
+  const fmts = [...new Set(all.map(m => m.fmt))].map(f => f === 'goat' ? 'Goat' : 'Edison').sort().join(' and ');
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, pctS = (a, b) => b ? pct(a, b) + '%' : '—';
+  const sinceS = since ? 'Since ' + since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
+  const ring = (p, n) => `<div class="pring" style="--p:${n ? p : 0}%"><div><b>${n ? p + '%' : '—'}</b><small>win rate</small></div></div>`;
+  const seg = (list, on, attr) => `<div class="pseg">${list.map(([k, l]) => `<button ${attr}="${k}" class="${on === k ? 'on' : ''}" type="button">${l}</button>`).join('')}</div>`;
+  const fseg = seg([['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']], pfFmt, 'data-f');
+  const box = (t, inner, right = '', cls = '') => `<div class="pbox ${cls}"><div class="phd"><span>${t}</span>${right}</div>${inner}</div>`;
+  const tile = (k, n, sub) => `<div class="ptile"><small>${k}</small><b>${esc(n)}</b><i>${esc(sub)}</i></div>`;
+  const bar = v => { const p = pct(v.w, v.n); return `<div class="pbar"><span>${esc(v.key)}</span><i><u style="width:${p}%" class="${p < 50 ? 'lo' : ''}"></u></i><em>${v.w}-${v.l}${M ? '' : ' · ' + p + '%'}</em></div>`; };
+  const levels = F.levels.length ? F.levels.map(bar).join('') : '<p class="amute">Duel the computer and your record at each level shows here.</p>';
+  const fmtTiles = `<div class="pfmts">${F.fmts.map(x => `<div class="pfmt"><div><b>${x.f === 'goat' ? 'Goat' : 'Edison'}</b><em>${x.w}-${x.l}</em></div><strong>${pctS(x.w, x.n)}</strong></div>`).join('')}</div>`;
+  const deckRows = (list, n) => list.length ? `<div class="plist">${list.slice(0, n).map(d => `<div class="pdeck"><div><b>${esc(d.key)}</b><small>${d.fmt === 'goat' ? 'Goat' : 'Edison'} · ${d.w}-${d.l}</small></div><strong>${pctS(d.w, d.n)}</strong></div>`).join('')}</div>` : '<p class="amute">Your decks show here once you play.</p>';
+  const rows = []; for (const m of ms) { const l = rows[rows.length - 1]; if (m.mid && l && l.mid === m.mid) { l.games.push(m); continue; } rows.push(m.mid ? { mid: m.mid, games: [m] } : m); }
+  const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? 'today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+  const line = r => { const m = r.games ? r.games[0] : r, sc = r.games ? (m.mscore || [0, 0]) : null, res = r.games ? (sc[0] > sc[1] ? 'won' : sc[0] < sc[1] ? 'lost' : 'draw') : (m.result === 'win' ? 'won' : m.result === 'loss' ? 'lost' : 'draw');
+    const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
+    return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${m.fmt === 'goat' ? 'Goat' : 'Edison'} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
+  const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : '<p class="amute">No duels yet. Play one and it shows up here.</p>';
+  const duelNote = `<p class="amute sm">${guest ? 'Make an account and your duels follow you to every device.' : 'Signed in, your last 30 duels follow you to every device.'}</p>`;
+  const acct = `<div class="alist">
+      ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
+      ${user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}
+      <div class="arow">${ic('cloud')}<span>Decks and stats saved<small>On every device you sign in on</small></span></div></div>
+    ${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}<p class="amute sm">${renameNote()}</p>
+    ${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}
+    <button class="adel" data-a="delete" type="button">${ic('trash')}<span>Delete my account</span></button><p class="amute sm">Asks you to type your username first. This can't be undone.</p>`;
+  const last10 = F.last.length ? `<div class="plast">${F.last.map(w => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</div>` : '';
+  let html;
+  if (M) {
+    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta">Saved in this browser only</p></div></div>
+      <p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p>
+      <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
+      : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
+      <div class="pwho"><span class="pbadge">${esc(initials(name))}</span><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
+      <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.n), A0.n)}</div></div>`;
+    const tabs = seg(guest ? [['overview', 'Overview'], ['duels', 'Duels']] : [['overview', 'Overview'], ['duels', 'Duels'], ['account', 'Account']], pfTab, 'data-t').replace('class="pseg"', 'class="pseg ptabs"');
+    const body = pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
+      : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
+      : `<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
+    html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${tabs}<div class="ptab">${body}</div>`;
+  } else {
+    const nav = `<div class="pcard pnav"><div class="pwho"><span class="pbadge">${esc(initials(name))}</span><h2>${esc(name)}</h2><p class="pmeta">${sinceS}</p></div>
+      <div class="pnavk">${[['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Decks'], ['account', 'user', 'Account']].map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span></button>`).join('')}</div>
+      ${key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
+    const main = pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
+      : pfTab === 'decks' ? box('Decks', deckRows(F.decks, 40), fseg, 'pfull')
+      : pfTab === 'account' ? box('Account', `<div class="pacct">${acct}</div>`, '', 'pfull pacctbox')
+      : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.n), F.n)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
+        ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
+        ${box('Latest duels', duelList(4), '<button class="plink" data-t="duels" type="button">All duels and replays</button>', 'pwide')}
+        ${box('Top decks', deckRows(F.decks, 4))}</div>`;
+    html = nav + `<div class="pmain">${main}</div>`;
+  }
+  host.innerHTML = html;
+  host.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
+    const t = e.target.closest('[data-t]'); if (t) { pfTab = t.dataset.t; G.S.play('click'); renderProfile(); if (M) host.scrollTop = 0; return; }
+    const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
+    if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
+    if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
+    if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
+    if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); };
+}
+function renameNote() {
+  if (!profile || !profile.renamed) return 'You can change it once every 30 days.';
+  const next = new Date(Date.parse(profile.renamed) + 30 * 864e5); return next > new Date() ? `Next change: ${next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}.` : 'You can change it once every 30 days.';
+}
+
+/* ---------- start ---------- */
+let watching = false;
+function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
+export async function initAccount(g) {
+  G = g; paint();
+  document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
+    if (k.dataset.a === 'profile' || (k.classList.contains('acctk') && st().uid)) return G.show('profile');
+    signInDlg('in'); });
+  addEventListener('lr:show', e => { if (e.detail === 'profile') renderProfile(); if (e.detail === 'settings') paint();
+    /* the corner profile key on every screen but home (it has its own in the header) and the duel (Zack, 2026-12-03) */
+    const c = document.querySelector('.acctk.cnr'); if (c) { c.hidden = ['title', 'duel', 'load'].includes(e.detail); c.classList.toggle('here', e.detail === 'profile'); if (!c.hidden) requestAnimationFrame(() => c.offsetWidth && G.stage.style.setProperty('--acw', c.offsetWidth + 'px')); } });
+  setTimeout(() => sessionStorage.removeItem('acct:reloaded'), 5000);
+  const t = sessionStorage.getItem('acct:toast'); if (t) { sessionStorage.removeItem('acct:toast'); setTimeout(() => G.toast(t), 600); }
+  if (!st().uid) return;
+  try {   // signed in before: check the sign-in is still good and bring this device up to date
+    await loadAuth(); watch();
+    const u = auth.test ? auth.currentUser : await new Promise(r => { const off = FB.onAuthStateChanged(auth, x => { off(); r(x); }); });
+    if (!u) { setSt({ ...st(), uid: null }); paint(); return; }
+    user = u; const me = await api('/me'); if (me.status !== 200) return;
+    profile = me.profile; paint(); await loadSave(false);
+  } catch (e) { console.warn('account', e); }
+}
+export const account = { st, renderProfile, signInDlg };
