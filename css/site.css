@@ -1812,3 +1812,15 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title > .wip.wiptop .wipx{position:static;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:#a89c8d;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0}
 #stage:not(.m) #s-title > .wip.wiptop .wipx:hover{background:#2e241d;color:#f3ead9}
 #stage:not(.m) #s-title > .wip.wiptop .wipx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4}
+/* Deck Builder click legend (game-design's spec D, 2026-12-02; computers only): card list row under the kind tabs, icons on the Main Deck line */
+#stage:not(.m) #s-build #bPool{top:352px}
+#bLgnd{position:absolute;left:64px;top:318px;width:432px;height:26px;display:flex;align-items:center;justify-content:center;gap:18px;z-index:3}
+#stage.m #bLgnd,#stage.touch #bLgnd,#s-build.listview #bLgnd{display:none}
+.lgi{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lgi .lgm{width:17px;height:17px;flex:none;fill:none;stroke:#a89c8d;stroke-width:1.7}
+.lgi .lgm .on{fill:#ff5b1f;stroke:none}
+.lgi b{font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff8a52}
+.lgi>span{font:500 13.5px 'Space Grotesk',sans-serif;color:#d9cdbd;text-transform:none;letter-spacing:0}
+#bDeck .dsec .dsl b{color:#ff5b1f;font-weight:700}
+#bDeck .dsec .dlegend{display:inline-flex;align-items:center;gap:12px;margin-left:6px;padding-left:14px;border-left:1px solid #4a3c31;height:24px}
+#stage:not(.m) #s-build #bDeck .dsecw .dtools button{padding-left:8px;padding-right:8px}
