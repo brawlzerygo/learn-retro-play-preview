@@ -1667,3 +1667,86 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .dlg.askd .askq{margin:0;font:600 24px/1.3 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9}
 .dlg.askd .askm{margin:8px 0 0;font:400 15px/1.5 'Space Grotesk',sans-serif;color:#a89c8d}
 #stage.m .dlg.askd .askq{font-size:20px}
+/* the regular tester's asks (Zack approved 2026-12-02; game-design's spec in play/mockups/tester-asks/): what the computer did, arrows */
+.actp{position:absolute;left:50%;top:96px;translate:-50% 0;width:800px;display:flex;gap:20px;align-items:flex-start;padding:16px 22px 18px 16px;background:#16110e;border:2px solid #5aa8ff;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.55);z-index:7;cursor:pointer;pointer-events:auto;animation:actpIn .22s ease-out both}
+@keyframes actpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.actp .art{flex:none;width:96px;aspect-ratio:421/614;background-size:cover;background-position:center;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.5)}
+.actp .tx{min-width:0;display:flex;flex-direction:column;gap:8px}
+.actp .who{font:700 15px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#5aa8ff}
+.actp .act{font:700 28px/1.15 'Space Grotesk',sans-serif;color:#fbfaf7}
+.actp .tgts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.actp .tgts .tg{font:700 14px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#5aa8ff;border:1.5px solid #5aa8ff;border-radius:8px;padding:3px 10px;background:none}
+.actp .tgts .tn{font:500 21px 'Space Grotesk',sans-serif;color:#fbfaf7}
+.actp .et{font:400 18px/1.35 'Space Grotesk',sans-serif;color:#cfc6bb;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#s-duel.acting-p #prompt{visibility:hidden}
+.chainp .link > div:last-child{min-width:0;flex:1 1 auto}
+.chainp .link .s2{font-size:12px;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#arrows{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:4}   /* above the board and cards, below the panels (REVIEW-1) */
+#s-duel .lp{z-index:5}
+#arrows g.in{animation:arrIn .25s ease-out both}
+@keyframes arrIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.actp,#arrows g.in{animation:none}}
+
+/* the computer added a card to its hand: the board dims and the duel waits on OK */
+#s-duel .addv{position:absolute;inset:0;background:rgba(10,7,5,.62);z-index:58;pointer-events:auto}
+.addp{position:absolute;left:50%;top:50%;translate:-50% -50%;width:560px;z-index:59;display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 30px 28px;background:#16110e;border:2px solid #5aa8ff;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.65);animation:actpIn .22s ease-out both}
+.addp .who{font:700 17px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#5aa8ff}
+.addp .card{width:250px;aspect-ratio:421/614;background-size:cover;background-position:center;border-radius:10px;box-shadow:0 0 0 2px rgba(90,168,255,.35),0 16px 36px rgba(0,0,0,.6)}
+.addp h3{margin:2px 0 0;font:700 32px/1.15 'Space Grotesk',sans-serif;color:#fbfaf7;text-align:center}
+.addp .from{font:400 20px 'Space Grotesk',sans-serif;color:#cfc6bb;text-align:center}
+.addp .ctext{margin:0;font:400 17px/1.4 'Space Grotesk',sans-serif;color:#cfc6bb;max-height:180px;overflow:auto;text-align:left}
+.addp .keys{display:flex;gap:14px;width:100%;margin-top:6px}
+.addp .keys .gb{flex:1 1 0;justify-content:center;height:58px;font-size:20px}
+.actp .et.adl{font:700 18px 'Space Mono',monospace;letter-spacing:.06em;color:#cfc6bb;-webkit-line-clamp:1}
+.amenu.respond.about .gb .lbl{font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* duel batch 2a (game-design, 2026-12-02): the cut-in name wraps to 2 lines at most (fitName in fx.js shrinks it) */
+.fx.cutin .ci-t{right:40%}
+.fx.cutin .ci-t b{overflow-wrap:normal;word-break:normal}
+/* duel batch 2a: pile counts are small labeled tags at the zone's inner bottom corner, inside the card's lower frame */
+#ov .ct.lbl{translate:0 -100%;transform:none;height:24px;min-width:0;padding:0 8px;gap:6px;display:flex;align-items:center;border-radius:4px;border:1px solid rgba(255,91,31,.7);background:rgba(16,11,8,.92);color:#fbfaf7;font:700 15px 'Space Mono',monospace;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none;margin-top:-6px}
+#ov .ct.lbl.inl{translate:-100% -100%;margin-left:-6px}   /* inner edge on the card's right: the tag reaches left, inside the zone */
+#ov .ct.lbl.inr{margin-left:6px}
+#ov .ct.lbl i{font:700 11px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#cfc6bb}
+#ov .ct.lbl.zero{opacity:.7}
+#stage.phone #ov .ct.lbl{scale:1}
+/* an empty search (duel batch 2a): your Deck with No valid cards and Fail to find; the computer's is a blue note */
+.dlg.nofind{width:780px;max-width:calc(100% - 80px);text-align:left;padding:22px 24px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg.nofind .nfh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dlg.nofind .nfh h3{margin:0;font:700 26px 'Space Grotesk',sans-serif;color:#fbfaf7;text-transform:none;letter-spacing:0}
+.dlg.nofind .nftag{font:700 11.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff8a52;border:1px solid #ff5b1f;border-radius:4px;padding:4px 8px;white-space:nowrap}
+.dlg.nofind .nfl{display:flex;gap:10px;align-items:flex-start}
+.dlg.nofind .nfl svg,.cpunf svg{flex:none;width:20px;height:20px;fill:none;stroke:#ff8a52;stroke-width:2;margin-top:2px}
+.dlg.nofind .nfl b{font:600 18px 'Space Grotesk',sans-serif;color:#fbfaf7}
+.dlg.nofind .nfl p{margin:4px 0 0;font:400 15px/1.45 'Space Grotesk',sans-serif;color:#cfc6bb}
+.dlg.nofind .nfdeck{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-height:330px;overflow:auto;opacity:.5;padding:2px}
+.dlg.nofind .nfdeck img{width:100%;aspect-ratio:421/614;border-radius:3px;display:block}
+.dlg.nofind .nfk{display:flex;justify-content:flex-end}
+.dlg.nofind .nfk .gb{height:48px;padding:0 22px;font-size:18px}
+.cpunf{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:60;display:flex;gap:10px;align-items:flex-start;min-width:420px;max-width:560px;padding:14px 18px;background:rgba(16,11,8,.96);border:1.5px solid #7fb2ff;border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.6);cursor:pointer;animation:actpIn .2s ease-out both;transition:opacity .2s}
+.cpunf.out{opacity:0}
+.cpunf svg{stroke:#7fb2ff}
+.cpunf div{display:flex;flex-direction:column;gap:3px}
+.cpunf i{font:700 11.5px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#7fb2ff}
+.cpunf b{font:600 18px 'Space Grotesk',sans-serif;color:#fbfaf7}
+.cpunf span{font:400 15px 'Space Grotesk',sans-serif;color:#cfc6bb}
+#ov .ct.lbl[hidden]{display:none}
+#ov .ct.lbl.op{margin-top:-30px}   /* the computer's tags sit higher in the card's lower frame, clear of the mirrored mat labels under its piles */
+/* Coming up (duel batch 2a, option B): a key above your Life Points opens the panel */
+.cukey{position:absolute;left:36px;bottom:142px;z-index:7;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:6px;border:1px solid #4a3c31;background:rgba(16,11,8,.94);color:#fbfaf7;font:600 15px 'Space Grotesk',sans-serif;cursor:pointer}
+.cukey[hidden]{display:none}
+.cukey:hover,.cukey.on{border-color:#ff5b1f}
+.cukey svg,.cupan svg{flex:none;width:16px;height:16px;fill:none;stroke:#ff8a52;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cukey .chev{stroke:#cfc6bb;transition:transform .15s}.cukey.on .chev{transform:rotate(180deg)}
+.cupan{position:absolute;left:36px;bottom:186px;z-index:8;width:400px;max-height:420px;overflow:auto;padding:12px 14px;border-radius:8px;border:1px solid #4a3c31;background:rgba(16,11,8,.97);box-shadow:0 12px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px;animation:actpIn .18s ease-out both}
+.cupan .cuh{display:flex;align-items:center;gap:7px;font:700 11.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#ff8a52}
+.cupan .cui{display:flex;gap:9px;align-items:flex-start}
+.cupan .cui svg{margin-top:2px;stroke:#cfc6bb}
+.cupan .cui b{display:block;font:600 15px 'Space Grotesk',sans-serif;color:#fbfaf7}
+.cupan .cui span{display:block;font:400 13.5px/1.4 'Space Grotesk',sans-serif;color:#cfc6bb}
+.cupan .cuf{font:400 12px 'Space Grotesk',sans-serif;color:#9a8d7c;border-top:1px solid #3a2f26;padding-top:8px}
+/* game-design's review of the empty search (2026-12-02): the card's own text as a muted block, then our line; the key in sentence case */
+.dlg.nofind .nftx{margin:8px 0 0;padding:2px 0 2px 10px;border-left:2px solid #4a3c31;font:400 13.5px/1.45 'Space Grotesk',sans-serif;color:#a89c8d}
+.dlg.nofind .nftx i{display:block;font:700 10.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:#9a8d7c;margin-bottom:3px}
+.dlg.nofind .nfl p.nfours{margin:8px 0 0;font:400 14.5px/1.45 'Space Grotesk',sans-serif;color:#d9cdbd}
+.dlg.nofind .nfk .gb{font-family:'Space Grotesk',sans-serif!important;font-weight:700;text-transform:none!important;letter-spacing:0!important}
+#stage .dlg.nofind .nfk .gb,#stage .dlg.nofind .nfk .gb *{font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important}

@@ -1077,3 +1077,67 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .thinkp i{width:5px;height:5px}
 /* a row of action buttons whose text would get too small goes two across (Zack, 2026-12-02: text never bigger than its button, fit snug; fitBtns in game.js) */
 #stage.m .amenu.roomy .gb,#stage.m .dial-menu.roomy .gb{flex:1 1 40%!important;min-width:0}
+
+/* the computer's action panel on phones: full width between its hand and its Spell/Trap row (style 1B) */
+#stage.m .actp{left:12px;right:12px;width:auto;translate:none;top:calc(var(--sat) + 100px);gap:12px;padding:10px 12px 12px 10px;border-radius:12px;border-width:1.5px}
+#stage.m .actp .art{width:58px;border-radius:4px}
+#stage.m .actp .tx{gap:5px}
+#stage.m .actp .who{font-size:10.5px;letter-spacing:.14em}
+#stage.m .actp .act{font-size:17.5px}
+#stage.m .actp .tgts{gap:6px 8px}
+#stage.m .actp .tgts .tg{font-size:10.5px;padding:2px 7px;border-radius:6px}
+#stage.m .actp .tgts .tn{font-size:15px}
+#stage.m .actp .et{font-size:12.5px}
+#stage.m .amenu.respond.about .ph{display:block;order:99;flex:1 1 100%;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#cfc6bb;padding:2px 4px 0}
+#stage.m .chainp .link .s2{font-size:9.5px;max-width:130px}
+#stage.m:not(.ml) #s-duel.acting-p .chainp{display:none}
+#stage.m:not(.ml) #s-duel.acting-p .chainp.under{display:flex;top:var(--cpt)}
+#stage.m .amenu.respond.about{background:#16110e;border:1px solid #4a3c31;border-radius:14px;padding:10px;gap:10px;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+#stage.m .amenu.respond.about .ph{color:#a89c8d;padding:2px 2px 0}
+#stage.m .addp{left:34px;right:34px;width:auto;translate:0 -50%;padding:18px 18px 20px;gap:10px;border-radius:14px;border-width:1.5px}
+#stage.m .addp .who{font-size:11.5px}
+#stage.m .addp .card{width:190px;border-radius:7px}
+#stage.m .addp h3{font-size:21px}
+#stage.m .addp .from{font-size:14px}
+#stage.m .addp .keys{gap:10px}
+#stage.m .addp .keys .gb{height:48px;font-size:16px}
+#stage.m #s-duel .amenu.respond.about .ph{color:#a89c8d}
+#stage.m .hand.swipe .hc{width:80px;height:117px}
+#stage.m .hand.swipe{height:140px}
+#stage.m .actp .et.adl{font-size:12.5px}
+#stage.m .amenu.respond.about .gb .lbl{font-size:17px}
+#stage.m .amenu.respond.about .gb .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage #s-duel .amenu.respond.about .ph,#stage .amenu.respond.about .ph{color:#a89c8d!important}
+#stage.m .amenu.respond.about .gb:not(.pri){flex:1.8 1 0}
+#stage.m .amenu.respond.about .gb .lbl{font-size:15.5px}
+#stage.m .amenu.respond.about .gb:not(.pri) svg{display:none}
+#stage.m .amenu.respond.about .gb:not(.pri){padding-left:10px;padding-right:10px}
+/* response keys under the computer's panel, one rule (game-design REVIEW-1 follow-up): heading on top, the card key takes the row and
+   Pass is about 150 px; with two or more keys each gets its own line above a full-width Pass */
+#stage.m .amenu.respond.about{flex-wrap:wrap!important}
+#stage.m .amenu.respond.about .ph{order:-1!important}
+#stage.m .amenu.respond.about .gb:not(.pri){flex:1 1 0!important;min-width:0!important}
+#stage.m .amenu.respond.about .gb.pri{order:1;flex:0 0 150px!important;min-width:0!important}
+#stage.m .amenu.respond.about.multi .gb:not(.pri),#stage.m .amenu.respond.about.multi .gb.pri{flex:1 1 100%!important}
+#stage.m .amenu.respond.about .gb.pri{flex-basis:140px!important}
+#stage.m .amenu.respond.about .gb .lbl{font-size:15px}
+#stage.m .amenu.respond.about .gb:not(.pri) .key{display:none}
+#stage.m .amenu.respond.about .gb:not(.pri){padding-left:8px;padding-right:8px}
+/* duel batch 2a: on phones the cut-in name sits under the art on its own width */
+#stage.m .fx.cutin .ci-art{left:0;right:0;top:0;width:100%;height:64%;mask:linear-gradient(180deg,#000 60%,transparent);animation:none}
+#stage.m .fx.cutin .ci-t{left:16px;right:16px;top:auto;bottom:12px;translate:none;animation:fxCiTm 1.9s cubic-bezier(.2,.8,.2,1) forwards}
+#stage.m .fx.cutin .ci-t b{max-width:none;font-size:40px;line-height:.95}
+@keyframes fxCiTm{0%{translate:-40px 0;opacity:0}18%{translate:0 0;opacity:1}85%{opacity:1}100%{translate:20px 0;opacity:0}}
+#stage.m #ov .ct.lbl{height:16px;padding:0 4px;gap:3px;font-size:10.5px;border-radius:3px;margin-top:-2px}
+#stage.m #ov .ct.lbl i{font-size:8px;letter-spacing:.04em}
+#stage.m #ov .ct.lbl.inl{margin-left:-2px}#stage.m #ov .ct.lbl.inr{margin-left:2px}
+#stage.m .dlg.nofind{width:auto;max-width:none;padding:18px 16px 16px;gap:12px}
+#stage.m .dlg.nofind .nfh h3{font-size:22px}
+#stage.m .dlg.nofind .nfl b{font-size:16px}#stage.m .dlg.nofind .nfl p{font-size:14px}
+#stage.m .dlg.nofind .nfdeck{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-height:260px}
+#stage.m .dlg.nofind .nfk .gb{width:100%;justify-content:center;height:48px}
+#stage.m .cpunf{min-width:0;left:16px;right:16px;translate:0 -50%;max-width:none;padding:12px 14px}
+#stage.m .cpunf b{font-size:16px}#stage.m .cpunf span{font-size:13.5px}
+#stage.m #ov .ct.lbl.op{margin-top:-16px}
+#stage.m .cukey{left:12px;bottom:calc(var(--sab) + 292px);height:30px;font-size:13px;padding:0 10px}   /* just above the key row (ROW_B 236 + its 48) */
+#stage.m .cupan{left:12px;right:12px;width:auto;bottom:calc(var(--sab) + 328px);max-height:300px}

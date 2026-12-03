@@ -262,8 +262,10 @@ export class Table {
   unglowAll() { for (const u of [...this.glows.keys()]) this.unglow(u); }
   ringOn(u, color) {
     const c = this.cards.get(u); if (!c) return;
-    const m = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 8, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.userData.follow = u; this.scene.add(m); this.rings.push(m);
+    // the card's own outline glow in the actor's color (orange you, blue the computer), fading within 0.9 s; it replaced a white torus
+    // ring that read as a stray circle (game-design's duel batch 2a, 2026-12-02)
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
+    m.rotation.x = -Math.PI / 2; m.userData.follow = u; m.userData.t0 = performance.now(); this.scene.add(m); this.rings.push(m);
   }
   ringsOff() { for (const m of this.rings) this.scene.remove(m); this.rings = []; }
 
@@ -333,7 +335,10 @@ export class Table {
     const pulse = 0.5 + 0.5 * Math.sin(now / 220);
     const T = now / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
     for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220); }
-    for (const m of this.rings) { const c = this.cards.get(m.userData.follow); if (c) m.position.set(c.g.position.x, c.g.position.y + 0.03, c.g.position.z); m.rotation.z = now / 900; }
+    for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
+      if (!c || k >= 1) { this.scene.remove(m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
+      m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
+      m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }
     this.onFrame();
     this.renderer.render(this.scene, this.camera);
   }

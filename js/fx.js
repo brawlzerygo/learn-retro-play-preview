@@ -104,6 +104,13 @@ function lineVar(a, t, p) {
 const ATTR = { DARK: '#9b5de5', LIGHT: '#ffd86a', EARTH: '#c98a4a', WATER: '#3aa8ff', FIRE: '#ff5a2a', WIND: '#47d47a', DIVINE: '#ffe27a' };
 const colorOf = id => { const r = rec(fmt(), id); return r && ATTR[r.a] ? ATTR[r.a] : r && r.k === 'spell' ? '#2fbf8f' : r && r.k === 'trap' ? '#d04fa0' : '#ff8a3d'; };
 const nameOf = id => { const r = rec(fmt(), id); return r ? r.n : ''; };
+/* a long name in the summon cut-in fits its band (game-design's duel batch 2a, 2026-12-02): at most 2 lines, stepping the size down from
+   the normal one to a floor of 60%, the same way fitBtn fits button text */
+function fitName(b) {
+  if (!b) return; const base = parseFloat(getComputedStyle(b).fontSize); b.style.fontSize = '';
+  for (let k = 1; k >= 0.6; k -= 0.04) { b.style.fontSize = (base * k).toFixed(1) + 'px'; const lh = parseFloat(getComputedStyle(b).lineHeight) || base * k * 0.9;
+    if (b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight <= lh * 2 + 2) return; }
+}
 const el = (cls, html = '', style = '') => { const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = html; if (style) d.style.cssText = style; L.appendChild(d); return d; };
 const kill = (d, ms) => setTimeout(() => d.remove(), ms);
 const scr = u => T.cardScreen(u) || null;
@@ -137,7 +144,7 @@ export async function summon(u, id, how, p) {
   if (STYLE === 'b') {   // big: letterbox, push in, a full-width art cut-in with the name; normal: a gentle push and a name card
     if (big) {
       letterbox(true); push(pt, 1.14, 600);
-      const d = el('cutin', `<div class="ci-band" style="--c:${col}"><div class="ci-art" style="background-image:url(${artUrl(id)})"></div><div class="ci-t"><span>${label}</span><b>${name}</b></div><i class="ci-sweep"></i></div>`); kill(d, 1900);
+      const d = el('cutin', `<div class="ci-band" style="--c:${col}"><div class="ci-art" style="background-image:url(${artUrl(id)})"></div><div class="ci-t"><span>${label}</span><b>${name}</b></div><i class="ci-sweep"></i></div>`); kill(d, 1900); fitName(d.querySelector('.ci-t b'));
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
     push(pt, 1.06, 420); const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`); kill(d, 1500);
@@ -153,7 +160,7 @@ export async function summon(u, id, how, p) {
 export async function activate(u, id, p, link) {
   if (!on() || id == null) return; const pt = scr(u), name = nameOf(id), col = colorOf(id);
   if (STYLE === 'a') { kill(el(`l3 sm ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${link > 1 ? 'Chain Link ' + link : 'Activate'}</span><b>${name}</b></div>`, `--c:${col}`), 1800); return; }
-  if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div><b>${name}</b>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); kill(d, 1500); await sleep(900); return; }
+  if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); kill(d, 1500); await sleep(900); return; }
   if (pt) kill(el('stamp sm', link > 1 ? `Chain ${link}!` : 'Activate!', `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1100);
 }
 

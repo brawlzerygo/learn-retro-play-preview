@@ -190,7 +190,9 @@ const BRAINS = {
      81% vs old Intermediate, 53% vs old Tournament (players 83, 52); rubric 86 on all 19 positions on 3 runs (93 on the 8 checked);
      59% vs old Advanced (players 62). Guards pass; slowest move 0.9 s vs the old Advanced's 1.3 s in the same run. Passes every lock rule.
      LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
-    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 },
+    /* Set-card reading on (Zack, 2026-12-02: "yes turn it on for goat advanced"): lean check vs live, rubric 100 checked / 84 all (same),
+     82% vs new Intermediate (live 77%), speed the same. It counts their used Traps and reads their deck's own Traps. */
+    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
     /* new-tournament (goat-engine, Dec 2): the old Tournament's settings (no slips, one move of look-ahead, checks its best plays
      against guesses at Set cards), measured on game-engine's Dec 2 fix to the extra checks' allowance. Version B1: rubric 100 on the
      8 checked positions and 94 on all 19 on 3 runs alone, 96 on a recheck after locking (misses only drafts: G-CA-3, sometimes G-SEQ-2). 100 duels each: 52% vs new
@@ -830,6 +832,9 @@ function readGuess(g, me, TG) {
   const gone = []; for (const [n, w] of out) { const max = cardLimit(n); before += w; if (!max) continue; const left = Math.max(0, max - (seen.get(n) || 0)); if (!left) gone.push(n); const w2 = w * left / max; after += w2; if (w2 > 0) cards.push([n, w2]); }
   const q = TG ? TG.q : 0.3;
   const share = before ? Math.min(1, after / before) : 1;
+  // only the 5 likeliest Traps are played out (each guess is a line per checked play); the rest stay in q's share (2026-12-02: Goat's
+  // 8-Trap list left no allowance for any check at all, so Jinzo first and Black Luster Soldier first tied, rubric G-SEQ-1)
+  cards.sort((a, b) => b[1] - a[1]); cards.length = Math.min(cards.length, 5);
   return cards.length ? { q: q * share, cards, share, gone } : { q: 0, cards: [], share: 0, gone };
 }
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
@@ -881,7 +886,9 @@ function scoreAll(g, me, L, cands) {
    line doesn't spring it, the Trap is still waiting for a later attack, so that line keeps part of its cost (trapLive). */
   const nTrap = !(L.trapSamples && TG) ? 0 : work ? (timeOk() ? Math.min(L.trapTop || 3, Math.floor(extra(1) / Math.max(1, per * TG.cards.length))) : 0) : room(per * (L.trapTop || 3) * TG.cards.length) ? L.trapTop || 3 : 0;
   let TRAPS_CHECKED = 0;
-  if (nTrap && sets.length && pr.type === 'idle' && scored.length > 1) {
+  // a level that reads their Set cards always checks at least its best play (the allowance alone could leave none: G-SEQ-1)
+  const nTrapR = L.readSets && TG && TG.cards && TG.cards.length && timeOk() ? Math.max(1, nTrap) : nTrap;
+  if (nTrapR && sets.length && pr.type === 'idle' && scored.length > 1) {
     const w0 = Math.pow(1 - TG.q, sets.length);
     let a = (HIDE_SEED ^ 0x5bd1e995) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
     const plans = [];
@@ -898,7 +905,7 @@ function scoreAll(g, me, L, cands) {
         s.v = w0 * s.v + (1 - w0) * (t / wsum + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'pass' ? 5 : 0) + (s.k[0] === 'end' || s.k[0] === 'endbp' ? 2 : 0));
         s.trapped = true; TRAPS_CHECKED++;
       };
-      for (const s of scored.slice(0, nTrap)) check(s);
+      for (const s of scored.slice(0, nTrapR)) check(s);
       /* the play it ends up picking has always been checked against their Set cards too (readSets, 2026-12-02): with a long guess list the
        allowance covered only the best play, so a checked Caius summon (marked down for Solemn and Bottomless) lost to an unchecked
        attack into a Set Mirror Force (rubric E-RES-3, edison-engine). Up to 3 more plays get checked while an unchecked one leads. */
