@@ -3,10 +3,10 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
   { v: 188, date: 'Dec 3, 2026', pop: [
-    'You asked for it: a speed menu, and a Pause key that works at every speed.',
-    'A phase track on the center bar shows where the turn is, and lets you jump to the next phase.',
-    'Your hand keeps the order you drew it, with a Sort key, and "Don\'t ask again this turn" quiets the response prompts.',
-    'Synchro Summons are snappier: picking materials no longer waits after each click.',
+    'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',
+    'Smoother card responses, with fewer prompts to click through.',
+    'Edison deck lists updated to the recent competitive meta.',
+    'Deck Builder and Stats improvements.',
   ], items: [
     'Speed menu (Relaxed, Normal, Fast, Instant), and Pause at every speed.',
     'A phase track on the center bar: the current phase lit, the next ones a tap away.',
