@@ -8,6 +8,10 @@ export const NOTES = [
     'Mystery opponent: the computer plays a random deck, and you find out which one when the duel ends.',
     'Cards now show their counters and how many turns they have left.',
   ], items: [
+    'Duels: arrows show what each card targets, a clearer chain list, and a panel when the computer adds a card to its hand.',
+    'Coming up: a key shows what the cards on the field will do this phase and next.',
+    'When a search finds nothing, you see your Deck and tap Fail to find.',
+    'A cleaner duel screen: labeled pile counts, names that fit, and nothing overlapping on phones.',
     'Deck Builder: quicker clicks with a legend, a start screen and tour for new decks, and card slots that keep your deck steady.',
     'Best of three matches: pick Single duel or Best of three after Standard.',
     'Side Decks you can edit in the Deck Builder and the deck list, and siding between games.',

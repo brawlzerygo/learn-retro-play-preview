@@ -608,11 +608,21 @@ function surface(g, m) {
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
       const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? nameFor(c, p) : (Y().N[list[i].code] || 'Card') }; });
-      const min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
+      let min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
+      /* a Tribute pick's min and max count Tribute value, not cards: Kaiser Sea Horse counts as 2 for a LIGHT monster, so it alone can pay
+       for Blue-Eyes (a player's report R-1097, 2026-12-03: "Choose 2 cards" refused Sea Horse alone). The fewest cards that reach the
+       value is the pick's minimum; E.act tops up a short answer and the core checks the total */
+      if (t === 'SELECT_TRIBUTE') { const vs = list.map(l => l.release_param || 1).sort((a, b) => b - a); let n = 0, tot = 0; while (n < vs.length && tot < m.min) tot += vs[n++]; min = Math.max(1, n); g.trib2 = vs.some(v => v > 1); }
       const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
       const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
       g.sel.multi = { t, m, opts };
-      return ask(g, p, 'pick', HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose', opts, min, max, isCost ? { hint: 'cost' } : BAD_HINTS.has(hint) && cards.some(c => c && c.ctrl !== p && E.onField(c)) ? { hint: 'bad' } : {});
+      const txt = (HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose') + (t === 'SELECT_TRIBUTE' && g.trib2 ? ` (${m.min} Tributes needed; some cards count as 2)` : '');
+      /* a pick the core lets you back out of (choosing Tributes, an Equip Spell's target while activating it) carries cancel: true, and
+       ['cancel'] answers it (players' reports R-1098 and R-1102, 2026-12-03: no way to back out). It is not one of the opts, so the
+       computer and the hint never pick it */
+      const extra = isCost ? { hint: 'cost' } : BAD_HINTS.has(hint) && cards.some(c => c && c.ctrl !== p && E.onField(c)) ? { hint: 'bad' } : {};
+      if (m.can_cancel && t !== 'SELECT_SUM') extra.cancel = true;
+      return ask(g, p, 'pick', txt, opts, min, max, extra);
     }
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
@@ -723,7 +733,10 @@ E.act = function (g, keys, pz) {
     g.steps.picks.push(i); if (g.steps.picks.length < g.steps.n) { stepAsk(g); return g; }
     resp = g.steps.finish(g.steps.picks); g.steps = null;
   } else if (pr.type === 'pick' && sel && sel.multi) {
-    const { t, m, opts } = sel.multi; const idx = keys.map(k => opts.findIndex(o => o.key === k)).filter(i => i >= 0);
+    const { t, m, opts } = sel.multi;
+    if (keys[0] === 'cancel' && pr.cancel) { resp = { type: t === 'SELECT_TRIBUTE' ? MOD.OcgResponseType.SELECT_TRIBUTE : MOD.OcgResponseType.SELECT_CARD, indicies: null }; }
+    else {
+    const idx = keys.map(k => opts.findIndex(o => o.key === k)).filter(i => i >= 0);
     // a Tribute pick counts each card's Tribute value (most 1, some 0 or 2): top up a short answer with the next cards so it reaches the minimum
     if (t === 'SELECT_TRIBUTE') { const v = i => (m.selects[i] && m.selects[i].release_param) || 0; let tt = idx.reduce((a, i) => a + v(i), 0);
       for (let i = 0; i < opts.length && tt < m.min && idx.length < m.max; i++) if (!idx.includes(i) && v(i) > 0) { idx.push(i); tt += v(i); } }
@@ -732,6 +745,7 @@ E.act = function (g, keys, pz) {
     if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') throw new Error(`Bad answer ${JSON.stringify(keys)} to pick`);
     resp = t === 'SELECT_TRIBUTE' ? { type: MOD.OcgResponseType.SELECT_TRIBUTE, indicies: idx } : t === 'SELECT_SUM' ? { type: MOD.OcgResponseType.SELECT_SUM, indicies: idx } : { type: MOD.OcgResponseType.SELECT_CARD, indicies: idx };
     if (pr.hint === 'cost') g.costDone = true;
+    }
   } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
   else resp = sel && sel.map.get(keys[0]);
   if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);

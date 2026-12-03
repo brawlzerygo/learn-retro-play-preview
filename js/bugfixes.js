@@ -5,6 +5,9 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Screens'], bug: 'On phones, long monster names were cut off in the summon banner.', fix: 'Names now fit on up to two lines.' },
+      { cards: ['Screens'], bug: 'Pile counts sat over card art, and notices and menus could stack on top of each other.', fix: 'Counts are small labeled tags inside each zone, and only one notice shows at a time.' },
+      { cards: ['Screens'], bug: 'On small phones, the instruction at the top of the duel was cut off.', fix: 'It now wraps to two lines.' },
       { cards: ['Necrovalley'], bug: 'In Edison, Necrovalley did not stop Question, Fiber Jar, Penguin Knight or Agido.', fix: 'It now stops them too.' },
       { cards: ['Tyrant Dragon'], bug: 'Tyrant Dragon could attack a second time even after another monster had attacked.', fix: 'It now follows its text.' },
       { cards: ['Theinen the Great Sphinx', 'Pineapple Blast'], bug: 'In Edison, the game could skip your chance to use effects like these from your hand.', fix: 'You now get that chance.' },
