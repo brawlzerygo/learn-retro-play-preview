@@ -2097,7 +2097,7 @@ async function pump() {
   while (D.q.length) {
     const m = D.q.shift(); const myD = D;
     if (m.fullLog) D.log = []; const revealed = [];
-    for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); const rv = /^Computer revealed (.+)\.$/.exec(l); if (rv) revealed.push(...revealIds(rv[1])); }
+    for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); const rv = /^Computer revealed (.+)\.$/.exec(l); if (rv) revealed.push(revealIds(rv[1])); }
     clearInteract();
     for (const ev of m.events) { await pauseGate(); if (D !== myD) return; try { await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return; drawArrows();
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
@@ -2105,7 +2105,10 @@ async function pump() {
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]); }
     // a card the computer revealed that no move showed (a player's report R-1087, 2026-12-02: Super-Nimble Mega Hamster Special Summoned
     // Ryko face-down from the Deck and only the log named it): shown the same way as a searched card
-    for (const id of revealed) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); }
+    // a reveal of more than a few cards (Nobleman of Crossout on a Flip monster checks the whole Deck) is one look at all of them, not one card at a
+    // time (a player's report, Instagram 2026-12-03: after Nobleman banished Gravekeeper's Spy the game showed the computer's Deck card by card)
+    for (const ids of revealed) { if (D !== myD) return; if (ids.length > 3) { await oppShowsMany(ids, `The computer revealed ${ids.length} cards`); continue; }
+      for (const id of ids) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); } }
     if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     miniLog(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo;
@@ -2285,6 +2288,14 @@ function oppAdded(id, where) {
     p.querySelector('[data-read]').onclick = () => { S.play('click'); if (MOBILE) cardSheet(id); else { const t = p.querySelector('.ctext'); t.hidden = !t.hidden; } };
     document.addEventListener('keydown', key, true); $('#layer').append(v, p); S.play('flip');
   });
+}
+// many cards at once (a whole Deck checked by Nobleman of Crossout): one panel with every card, closed by a tap or after a few seconds
+async function oppShowsMany(ids, cap) {
+  const d = document.createElement('div'); d.className = 'oppshow many';
+  d.innerHTML = `<div class="cap">${esc(cap)}</div><div class="grid">${ids.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div><div class="hint">${TAP()} to continue</div>`;
+  $('#layer').appendChild(d); S.play('flip');
+  await new Promise(res => { let t; const done = () => { clearTimeout(t); d.onclick = null; res(); }; d.onclick = done; t = setTimeout(done, Math.max(2500, 4000 * GAP[SET.speed])); });
+  d.classList.add('out'); await waitMs(180); d.remove();
 }
 async function oppShows(id, where, cap) {
   if (D) (D.shownAt || (D.shownAt = new Map())).set(String(id), Date.now());
@@ -2559,10 +2570,13 @@ function phaseTrack() {
 }
 function placeTrack() {
   const t = $('#phTrack'); if (!t || !table) return; const V = table.camera.position.constructor, X = x => table.project(new V(x, 0, 0));
-  const inner = MATCH && MATCH !== 'new' && D && D.match ? 0.66 : 0.42, o = MOBILE ? 1.84 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels
+  const inner = MATCH && MATCH !== 'new' && D && D.match ? 0.66 : MOBILE ? 0.5 : 0.42, o = MOBILE ? 1.84 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels
   const [a, b, c, d] = [X(-o), X(-inner), X(inner), X(o)].map(p => p.x);
   Object.assign(t.querySelector('.l').style, { left: a.toFixed(0) + 'px', width: (b - a).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
   Object.assign(t.querySelector('.r').style, { left: c.toFixed(0) + 'px', width: (d - c).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
+  // small boards (the smallest iPhones): the keys shrink to fit between the reel and the dial instead of running over them (Zack, 2026-12-03)
+  if (MOBILE) for (const h of t.querySelectorAll('.pht')) { h.style.fontSize = ''; h.style.setProperty('--trk-fs', ''); const need = [...h.children].reduce((w, k) => w + k.offsetWidth + 1, 6), over = need / Math.max(1, h.clientWidth);
+    if (over > 1) h.style.setProperty('--trk-fs', Math.max(7, Math.floor(11 / over * 10) / 10) + 'px'); }
 }
 window.addEventListener('resize', () => setTimeout(placeTrack, 120));
 function setPhase(ph) { barTurn(); phaseTrack(); $('#phaseTxt').textContent = PH[ph] || ph; $('#dial').classList.toggle('op', D.tp !== 0); if (ph !== 'start') S.play('phase', { gap: 300 }); }
@@ -2718,7 +2732,10 @@ function frameOverlay() {
   const mline = MOBILE && stage.classList.contains('mline');
   // short phones (zones about 26 px apart): neighbors' stat plates are staggered, inside the top edge in even zones and inside the bottom edge
   // in odd ones, so they never touch (Zack's fit rule, 2026-12-03)
-  for (const [u, el] of badges) { const c = table.cards.get(u), top = false; el.classList.toggle('stt', !!top); const p = table.cardScreen(u, top ? -1 : 1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
+  // phones: the computer's plates sit inside its cards' lower frame, so they never hang into the middle band over the phase track (Zack,
+  // 2026-12-03: the track sits centered in that band)
+  const midY = MOBILE ? table.project(new (table.camera.position.constructor)(0, 0, 0)).y : 0;
+  for (const [u, el] of badges) { const c = table.cards.get(u), top = false; el.classList.toggle('stt', !!top); const p = table.cardScreen(u, top ? -1 : 1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; el.classList.toggle('up', MOBILE && p.y < midY); } else el.style.display = 'none'; }
   for (const [u, el] of tagEls) { const p = table.cardScreen(u, -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
 }
 

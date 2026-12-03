@@ -522,6 +522,12 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #s-duel .oppshow img{width:260px;aspect-ratio:421/614;border-radius:10px;box-shadow:0 0 0 2px #6aa8e8,0 20px 50px rgba(0,0,0,.7)}
 #s-duel .oppshow .cap{font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#f3ead9;background:#17120f;border:1px solid #6aa8e8;border-radius:6px;padding:8px 14px}
 #stage.m #s-duel .oppshow img{width:180px}#stage.m #s-duel .oppshow .cap{font-size:12px;max-width:300px;text-align:center}
+/* many revealed cards in one panel (a whole Deck checked by Nobleman of Crossout; a player's report 2026-12-03) */
+#s-duel .oppshow.many{pointer-events:auto;cursor:pointer;width:min(1100px,92%);max-height:86%;background:rgba(15,11,9,.94);border:1px solid #6aa8e8;border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#s-duel .oppshow.many .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow-y:auto;width:100%}
+#s-duel .oppshow.many .grid img{width:100%;box-shadow:0 0 0 1px rgba(106,168,232,.6);border-radius:4px}
+#s-duel .oppshow.many .hint{font:12px 'Space Mono',monospace;color:#bfb3a2}
+#stage.m #s-duel .oppshow.many{width:94%;padding:10px}#stage.m #s-duel .oppshow.many .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#stage.m #s-duel .oppshow.many .grid img{width:100%}
 /* home footer (desktop): the save note sits 16 px above the three-line legal text, no overlap (Zack, 2026-11-30: "this text is too close together") */
 #stage:not(.m) #s-title .savenote{bottom:154px!important}
 /* ===== home footer, option B (Zack, 2026-11-30: "B, community row"; mock-up play/mockups/footer/) =====
@@ -2211,7 +2217,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
    slimmer so the computer's ATK/DEF tags, which hang into the bar, never touch it */
 #phTrack{transition:opacity .15s}
 #stage:has(.fx.namecard, #layer .banner2, #layer .fx.cutin2, #layer .fx.turnc) #phTrack{visibility:hidden}
-#stage.m #phTrack .pht{height:12px;gap:0;transform:translateY(calc(-50% + 11px))}
+#stage.m #phTrack .pht{height:12px;gap:0;transform:translateY(calc(-50% + var(--trk-dy,0px)))}
 #stage.m #phTrack .phs{padding:0 5px;font-size:11px;line-height:11px}
 #stage.m #phTrack .phs.go::after{inset:-16px 0}
 
@@ -2304,3 +2310,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m:not(.ml) #s-duel .tools #tHint{position:relative;overflow:visible}
 #stage.m:not(.ml) #s-duel .tools #tHint .left{position:absolute;top:-8px;right:-3px;margin:0;font-size:0;line-height:0;z-index:2;pointer-events:none}
 #stage.m:not(.ml) #s-duel .tools #tHint .left b{display:block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font:700 11px/18px 'Space Grotesk',sans-serif;text-align:center;background:#ff5b1f;color:#16110e;box-shadow:0 0 0 2px #16110e}
+/* phase track centered in the middle band on phones (Zack, 2026-12-03: "comfortably in the middle of that section with the exact amount of
+   padding above and below"): no downward nudge (--trk-dy stays 0); each half centers its keys, so a tight fit spills evenly, never onto a reel */
+#stage.m #phTrack .pht{justify-content:center;gap:1px}
+#stage.m.mline #phTrack .phs{padding:0 4px}
+#stage.m.mline #phTrack .phd{width:2px;height:2px}
+#stage.m #phTrack .pht .phs{font-size:var(--trk-fs,11px);line-height:var(--trk-fs,11px)}
+#stage.m #ov .st.up{translate:-50% -100%}   /* the computer's ATK/DEF inside its card's lower frame, clear of the phase track */

@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 188, date: 'Dec 3, 2026', items: [
+      { cards: ['Nobleman of Crossout', "Gravekeeper's Spy"], bug: 'When the computer revealed its whole Deck (Nobleman of Crossout on a Flip monster checks both Decks), the game showed every card one at a time.', fix: 'All the revealed cards now show together in one panel; tap to continue.' },
       { cards: ['Duels'], bug: 'On most iPhones, even large ones in Safari, the phase track in the middle of the board did not show, and the Hint count sat loose beside its key.', fix: 'The phase track now shows on every phone, the Hint count is a badge on its key, and the Undo and Hint icons sit centered.' },
       { cards: ['Duels'], bug: 'Picking Synchro Materials, and other quick clicks, could wait about 2 seconds while the game checked your last play.', fix: 'That check now runs on the side, so clicks answer at once.' },
       { cards: ['Home screen'], bug: 'The Discord pop-up could open over a duel that had just started.', fix: 'It shows only on the home screen.' },
