@@ -2051,3 +2051,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* See list from Start from a deck opens on top of the picker, and closing it goes back to the picker (Zack, 2026-12-03: "the deck opened behind the menu") */
 #stage:has(#sfPanel) .dlist{z-index:96}#stage:has(#sfPanel) .veil{z-index:95}
 .sfpanel .tdsrc.sfsrc{margin:-6px 0 0}
+#stage:not(.m) #s-build .gpager .gsrc{margin:0 0 0 16px}
+#stage.m .tdsrc.lsrc{margin:4px 2px 8px}
