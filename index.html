@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=632">
+<link rel="manifest" href="manifest.webmanifest?v=634">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,13 +32,13 @@
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=632">
-<link rel="stylesheet" href="css/rewind.css?v=632">
-<link rel="stylesheet" href="css/mobile.css?v=632">
-<link rel="stylesheet" href="css/site.css?v=632">
+<link rel="stylesheet" href="css/game.css?v=634">
+<link rel="stylesheet" href="css/rewind.css?v=634">
+<link rel="stylesheet" href="css/mobile.css?v=634">
+<link rel="stylesheet" href="css/site.css?v=634">
 
-<script src="js/bg-monsters.js?v=632"></script>
-<script src="js/tabtap.js?v=632"></script>
+<script src="js/bg-monsters.js?v=634"></script>
+<script src="js/tabtap.js?v=634"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -286,6 +286,7 @@
       <button class="gb ico" id="tLog" title="Duel log"><svg><use href="#i-log"/></svg><span class="shine"></span></button>
       <button class="gb ico" id="tSpeed" title="Speed"><svg><use href="#i-fast"/></svg><span class="shine"></span></button>
       <button class="gb ico" id="tPause" hidden title="Pause the duel (P)"><svg><use href="#i-pause"/></svg><span class="shine"></span></button>
+      <button class="gb ico" id="tSort" title="Sort your hand (S)"><svg><use href="#i-sort"/></svg><span class="shine"></span></button>
       <button class="gb ico" id="tSound" title="Sound"><svg><use href="#i-sound"/></svg><span class="shine"></span></button>
       <button class="gb" id="tUndo" hidden title="Undo your last play (Z)"><svg><use href="#i-undo"/></svg>Undo<span class="key">Z</span><span class="shine"></span></button>
       <button class="gb" id="tFull" hidden><svg><use href="#i-full"/></svg>Full screen<span class="shine"></span></button>
@@ -336,12 +337,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=632"></script>
-<script src="data/goat.js?v=632"></script>
+<script src="data/edison.js?v=634"></script>
+<script src="data/goat.js?v=634"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=632"></script>
-<script type="module" src="js/game.js?v=632"></script>
+<script src="data/tokens.js?v=634"></script>
+<script type="module" src="js/game.js?v=634"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

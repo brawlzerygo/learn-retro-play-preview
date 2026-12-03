@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=632';
-import * as S from './sfx.js?v=632';
-import * as FX from './fx.js?v=632';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=632';
-import { NOTES, verLabel } from './notes.js?v=632';
-import { BUGFIXES } from './bugfixes.js?v=632';
-import { paintMenuBg } from './menubg.js?v=632';
+import { Table } from './table.js?v=634';
+import * as S from './sfx.js?v=634';
+import * as FX from './fx.js?v=634';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=634';
+import { NOTES, verLabel } from './notes.js?v=634';
+import { BUGFIXES } from './bugfixes.js?v=634';
+import { paintMenuBg } from './menubg.js?v=634';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,7 +93,7 @@ function fit() {
     const v = mview(); for (const k of ['w', 'h', 'ox', 'oy']) stage.style.setProperty('--g' + k, v[k] + 'px');
     // the prompt strip: in the open band between the computer's hand and the board when there is one, else on the center line
     stage.style.setProperty('--cx', LG.cx + 'px');
-    const top = v.oy + 237 * v.h / MV.h; if (!LAND && top - 112 >= 52) stage.style.setProperty('--py', Math.round(top - 26) + 'px'); else stage.style.removeProperty('--py'); stage.classList.toggle('mline', !LAND && top - 112 < 52); try { if (table) { table.setView(v); placeMid(); } } catch (e) { /* the table isn't made yet */ } }
+    const top = v.oy + 237 * v.h / MV.h; if (!LAND && top - 112 >= 52) stage.style.setProperty('--py', Math.round(top - 26) + 'px'); else stage.style.removeProperty('--py'); stage.classList.toggle('mline', !LAND && top - 112 < 52); try { if (table) { table.setView(v); placeMid(); placeTrack(); } } catch (e) { /* the table isn't made yet */ } }
   else scale = Math.min(innerWidth / 1920, innerHeight / 1080);
   // phones: the stage is pinned to the top-left of the real screen and fills it exactly, so the home-screen app (which runs under the status
   // bar, Zack, 2026-11-25: "pushed up and top is cut off, dead space at bottom") lines up the same as the browser; the safe-area insets
@@ -270,7 +270,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=632' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=634' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1330,7 +1330,11 @@ function sheetSwipe(z, close) {
   let y0 = 0, dy = 0, t0 = 0, on = false;
   // a drag that starts on a button, a text box, or inside a list that is scrolled down does its own thing; the grab bar always drags
   const scrolled = t => { for (let n = t; n && n !== z.parentNode; n = n.parentNode) if (n.scrollTop > 0) return true; return false; };
-  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab'); const sc = z.querySelector('.zs') || z; if (!fromBar && (sc.scrollTop > 0 || scrolled(e.target) || e.target.closest('button, textarea, input, select'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
+  z.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; const fromBar = !!e.target.closest('.grab');
+    /* only the grab line or the sheet's top strip (its title) drags it closed; a drag in the list below only scrolls it (a player's video,
+       2026-12-03: "as soon as you scroll down, it's hard to scroll back up because then the menu drops down") */
+    const top = z.getBoundingClientRect().top, fromHead = e.touches[0].clientY - top < 64 * scale;
+    if (!fromBar && (!fromHead || e.target.closest('button, textarea, input, select'))) return; on = true; y0 = e.touches[0].clientY; dy = 0; t0 = performance.now(); z.style.transition = 'none'; }, { passive: true });
   z.addEventListener('touchmove', e => { if (!on) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0 && e.cancelable) e.preventDefault(); z.style.transform = `translateY(${dy}px)`; }, { passive: false });
   const end = () => { if (!on) return; on = false; const fast = dy > 40 && dy / (performance.now() - t0) > 0.6; z.style.transition = 'transform .2s ease';
     // already off screen: skip the pop-out leave animation, which ran from 110% back up to 10px and flashed the card up the screen (Zack, 2026-11-29)
@@ -2077,12 +2081,23 @@ async function pump() {
     for (const id of revealed) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); }
     if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
-    reconcile(m.view); D.canUndo = !!m.undo;
+    miniLog(); reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt) setPrompt(m.prompt);
     else setPrompt(null);
   }
   D.busy = false; undoButton();
+}
+/* the mini log (a player's ask, 2026-12-03: "maybe a mini log just above... the last two or three actions or so, so you don't have to click
+   here every time"; "if I can make this disappear"): on computers the last 3 plays sit above your Life Points, newest at the bottom, shown
+   once each play has played out; the X hides it (remembered), and the duel menu brings it back. Phones keep the Log key: no room on the board */
+function miniLog() {
+  let b = $('#miniLog'); if (MOBILE || !D || SET.minilog === false) { if (b) b.remove(); return; }
+  const lines = (D.log || []).filter(l => !/^—/.test(l) && l.trim() && !/entered the (Draw|Standby|Main) Phase/.test(l)).slice(-3);   // phase steps that need no answer are left out; Battle and End stay if (!lines.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'miniLog'; b.className = 'pn'; $('#s-duel').appendChild(b);
+    b.onclick = e => { if (e.target.closest('[data-x]')) { SET.minilog = false; saveSet(); S.play('click'); b.remove(); toast('Recent plays hidden. Bring them back from the menu.'); } else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
+  const k = lines.join('\n'); if (b.dataset.k === k) return; b.dataset.k = k;
+  b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" data-x title="Hide recent plays"><svg><use href="#i-x"/></svg></button></div>${lines.map((l, i) => `<div class="mll${i === lines.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
 }
 const side = p => p === 0 ? 1 : -1;
 const handPoint = (p, u) => {
@@ -2395,7 +2410,16 @@ function handSwipeUI(on, n) {
 function hswThumb() { const el = $('#hand'), t = $('#hswBar i'); if (!t || !el.classList.contains('swipe')) return; const w = el.scrollWidth, v = el.clientWidth, f = Math.min(1, v / Math.max(1, w));
   t.style.width = (f * 100) + '%'; t.style.left = (w > v ? el.scrollLeft / (w - v) * (1 - f) * 100 : 0) + '%'; }
 function fanAt(i, n, step, R) { const a = (i - (n - 1) / 2) * step / R; return { x: R * Math.sin(a), y: R * (1 - Math.cos(a)), a: a * 180 / Math.PI }; }
+/* your hand keeps the order cards arrived in (a player's video, 2026-12-03: the hand reshuffled itself, "it gets a little messy refinding
+   the cards, or I might misclick a card"): new cards go on the right, cards that leave drop out, nothing else moves. Sort puts it in
+   monster / Spell / Trap order, by name, once, when you press it. */
+function stableHand(h) { const o = D.handOrder || (D.handOrder = []); const have = new Set(h.map(c => c.u));
+  D.handOrder = o.filter(u => have.has(u)); for (const c of h) if (!D.handOrder.includes(c.u)) D.handOrder.push(c.u);
+  const pos = new Map(D.handOrder.map((u, i) => [u, i])); return h.slice().sort((a, b) => pos.get(a.u) - pos.get(b.u)); }
+function sortHand() { if (!D || !D.disp) return; const h = D.disp.p[0].hand; const k = c => { const r = rec(D.fmt, c.id) || {}; return (r.k === 'spell' ? 1 : r.k === 'trap' ? 2 : 0) + ':' + (r.n || ''); };
+  D.handOrder = h.slice().sort((a, b) => k(a).localeCompare(k(b))).map(c => c.u); S.play('click'); renderHands(); }
 function renderHands(newU) {
+  D.disp.p[0].hand = stableHand(D.disp.p[0].hand);
   const h = D.disp.p[0].hand, n = h.length;
   // phones: 86-point cards fanned across the bottom, overlapping more as the hand grows
   const hw = LAND ? 74 : HW, hx = LAND ? LG.cx : SW / 2, room = LAND ? SW - LCOL - RCOL + 40 : SW - 36;
@@ -2477,7 +2501,32 @@ new MutationObserver(barTurn).observe($('#turnNo'), { childList: true, character
    Counter Traps and some effects can be used */
 function stepShow(st) { if (!D) return; if (D.step === st) return; D.step = st; const s = $('#dial .s'); $('#dial').classList.toggle('dmgstep', st === 'damage');
   barTurn(); }
-function setPhase(ph) { barTurn(); $('#phaseTxt').textContent = PH[ph] || ph; $('#dial').classList.toggle('op', D.tp !== 0); if (ph !== 'start') S.play('phase', { gap: 300 }); }
+/* the phase track (a player's ask, 2026-12-03: "have the phases listed out, like in this middle bar, and you can click through each next
+   phase as you go through"): the six phases in the tape window, Draw, Standby and Main 1 left of the dial, Battle, Main 2 and End right of
+   it; the current one is lit in the turn player's color, and on your turn the phases you can move to are keys (same as B and E) */
+const TRACK = [['draw', 'Draw', 'DP'], ['standby', 'Standby', 'SP'], ['main1', 'Main 1', 'M1'], ['battle', 'Battle', 'BP'], ['main2', 'Main 2', 'M2'], ['end', 'End', 'EP']];   // phones show the short names players use; the Phase key below says it in full
+const TRACK_KEY = { battle: 'bp', main2: 'endbp', end: 'end' };
+function phaseTrack() {
+  if (!D || !table) return; let t = $('#phTrack');
+  if (!t) { t = document.createElement('div'); t.id = 'phTrack'; t.innerHTML = '<div class="pht l"></div><div class="pht r"></div>'; $('#gl').after(t);
+    t.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !D || !D.prompt) return; e.stopPropagation(); if (D.prompt.opts.some(o => o.key === b.dataset.k)) send([b.dataset.k]); }; }
+  const ph = D.phase === 'start' ? 'draw' : D.phase, at = TRACK.findIndex(x => x[0] === ph), pr = D.prompt;
+  const can = k => pr && pr.type === 'idle' && D.tp === 0 && pr.opts.some(o => o.key === k);
+  // in Battle, End turn ends the turn straight from the Battle Phase
+  const html = list => list.map(([k, n0, sh], i0) => { const n = MOBILE ? sh : n0; const i = TRACK.findIndex(x => x[0] === k), key = TRACK_KEY[k], go = key && i > at && can(key) ? key : null;
+    return `${i0 ? '<i class="phd"></i>' : ''}${go ? `<button class="phs go" data-k="${go}" title="Go to ${n0}${go === 'bp' ? ' (B)' : go === 'end' || go === 'endbp' ? ' (E)' : ''}">${n}</button>` : `<span class="phs${i === at ? ' on' : i < at ? ' past' : ''}">${n}</span>`}`; }).join('');
+  t.querySelector('.l').innerHTML = html(TRACK.slice(0, 3)); t.querySelector('.r').innerHTML = html(TRACK.slice(3));
+  t.classList.toggle('op', D.tp !== 0); placeTrack();
+}
+function placeTrack() {
+  const t = $('#phTrack'); if (!t || !table) return; const V = table.camera.position.constructor, X = x => table.project(new V(x, 0, 0));
+  const inner = MATCH && MATCH !== 'new' && D && D.match ? 0.66 : 0.42, o = 2.02, y = X(0).y;   // between the dial (and the match score beside it) and the reels
+  const [a, b, c, d] = [X(-o), X(-inner), X(inner), X(o)].map(p => p.x);
+  Object.assign(t.querySelector('.l').style, { left: a.toFixed(0) + 'px', width: (b - a).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
+  Object.assign(t.querySelector('.r').style, { left: c.toFixed(0) + 'px', width: (d - c).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
+}
+window.addEventListener('resize', () => setTimeout(placeTrack, 120));
+function setPhase(ph) { barTurn(); phaseTrack(); $('#phaseTxt').textContent = PH[ph] || ph; $('#dial').classList.toggle('op', D.tp !== 0); if (ph !== 'start') S.play('phase', { gap: 300 }); }
 /* phase, chain and result banners: a straight Rewind plate with the stripes on top (Zack, 2026-12-03: "banner A"; duel look update),
    a Space Mono kick line over the title; no skew */
 async function banner(txt, sub, op) {
@@ -2709,10 +2758,10 @@ $('#prompt').addEventListener('click', e => { const b = e.target.closest('[data-
 function promptIdle(pr) {
   /* a free action means nothing is happening: every attack and target mark goes (a player's report, 2026-12-03: "Targeting is a bit too
      residual... the last thing to be targeted lasts until the next thing is targeted"); marks show only while an effect or attack is live */
-  if (!(D.chain && D.chain.length)) { D.arrows = []; table.ringsOff(); arrowKey = ''; } arrowsOff('attack'); drawArrows();
+  if (!(D.chain && D.chain.length)) { D.arrows = []; table.ringsOff(); arrowKey = ''; } arrowsOff('attack'); drawArrows(); phaseTrack();
   const by = optsByU(pr); D.byU = by;
   const battle = pr.text === 'Battle Phase';
-  $('#prompt').innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or end the Battle Phase on the dial' : `${esc(pr.text)}: play a card, or use the phase dial to move on`) + markPiles(by);
+  $('#prompt').innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or pick Main 2 or End in the center bar' : `${esc(pr.text)}: play a card, or pick the next phase in the center bar`) + markPiles(by);
   $$('#hand .hc').forEach(c => c.classList.toggle('play', by.has(+c.dataset.u)));
   for (const u of by.keys()) if (table.has(u)) table.glow(u, battle ? 0xff5030 : 0xff7a30);
   if (pr.opts.some(o => o.kind === 'phase')) $('#dial').classList.add('ready');
@@ -2720,7 +2769,7 @@ function promptIdle(pr) {
   /* the first-moves tip (Zack, 2026-12-03: "its intrusive"): only in a player's first 3 duels, only at a free move (never over a pick or a
      question), once per duel */
   let tipN = 0; try { tipN = +localStorage.getItem('lrplay:tipn') || 0; } catch (e) {}
-  if (SET.hintLimit !== 'off' && pr.type === 'idle' && D.turn <= 2 && !D.hintShown && tipN < 3 && !RP && !AUTO && !(MOBILE && stage.classList.contains('mline'))) { D.hintShown = true; try { localStorage.setItem('lrplay:tipn', tipN + 1); } catch (e) {} toast(`Tip: ${TAP()} a glowing card to play it. The ${MOBILE ? 'phase button' : 'dial on the right'} moves to the next phase.`, 4200); const tp = $$('.pn.toast').pop(); if (tp) { tp.classList.add('tip'); placeTip(tp); } }
+  if (SET.hintLimit !== 'off' && pr.type === 'idle' && D.turn <= 2 && !D.hintShown && tipN < 3 && !RP && !AUTO && !(MOBILE && stage.classList.contains('mline'))) { D.hintShown = true; try { localStorage.setItem('lrplay:tipn', tipN + 1); } catch (e) {} toast(`Tip: ${TAP()} a glowing card to play it. ${MOBILE ? 'The phase button moves' : 'Click a phase in the center bar to move'} to the next phase.`, 4200); const tp = $$('.pn.toast').pop(); if (tp) { tp.classList.add('tip'); placeTip(tp); } }
 }
 // every response button names its card (2026-12-01, a player's reports R-1054 and an Instagram DM: two Set Traps both read "Activate",
 // so the second Trap to chain to Heavy Storm and a second Super Rejuvenation couldn't be told apart); a label that already names it is left alone
@@ -2779,6 +2828,11 @@ function promptRespond(pr) {
   if ($('#s-duel').classList.contains('rpeek')) { $('#s-duel').classList.remove('rpeek'); const sb = $('#rShow'); if (sb) sb.remove(); }
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
   if (pr.minor && SET.autoPass !== false && !AUTO) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
+     cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
+  if (D.mute && D.mute.turn !== D.turn) D.mute = null;
+  const offer = pr.opts.filter(o => o.key !== 'pass');
+  if (D.mute && offer.length && offer.every(o => o.id != null && D.mute.ids.has(+o.id)) && !AUTO) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   const by = optsByU(pr); D.byU = by;
   const mine = D.tp === 0; // on your own turn this window is optional: any other card you click keeps you playing
   const dmg = D.step === 'damage';
@@ -2795,12 +2849,12 @@ function promptRespond(pr) {
   if (about && !fresh) box.classList.add('about'); if (pr.opts.filter(o => o.key !== 'pass').length > 1) box.classList.add('multi');
   // phones: the respond bar covers the row with the Undo button, so the bar carries its own (a player's report, 2026-12-03: couldn't undo past a response prompt)
   const rUndo = MOBILE && SET.undo && D.canUndo && !RP ? `<button class="gb sm rundo" data-undo aria-label="Undo"><svg><use href="#i-undo"/></svg></button>` : '';
-  box.innerHTML = `<div class="ph">${dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}${MOBILE && about && !fresh ? '<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>' : ''}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+  box.innerHTML = `<div class="ph">${dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}${offer.some(o => o.id != null) ? '<button class="rmute" data-mute title="Stop asking about these cards until the end of this turn"><svg><use href="#i-mute"/></svg>' + (MOBILE ? 'Not this turn' : 'Don\'t ask again this turn') + '</button>' : ''}${MOBILE && about && !fresh ? '<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>' : ''}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
     + rUndo
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}<span class="key">Space</span><span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
      "you can't minimize the pop up menus to view the board" while asked to respond) */
-  box.onclick = e => { if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
+  box.onclick = e => { if (e.target.closest('[data-mute]')) { D.mute = D.mute && D.mute.turn === D.turn ? D.mute : { turn: D.turn, ids: new Set() }; for (const o of offer) if (o.id != null) D.mute.ids.add(+o.id); S.play('click'); toast('Not asking about these cards again this turn.'); send(['pass']); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
   $('#layer').appendChild(box);
   // a card name too long for the row beside Pass (Compulsory Evacuation Device) stacks the keys full width, so the whole name shows
@@ -3188,7 +3242,7 @@ function cancelZone() { $('#hand').classList.remove('low'); D.zoneMode = null; t
 function nameOfU(u) { const h = D.disp.p[0].hand.find(x => x.u === u); const r = h ? rec(D.fmt, h.id) : null; if (r) return r.n; const c = findU(u); const r2 = c && rec(D.fmt, c.id); if (r2) return r2.n; for (const k of PILEKINDS) for (const x of D.view.p[0][k]) if (x.u === u) return (rec(D.fmt, x.id) || {}).n || 'card'; return 'this card'; }
 // the duel's own stats (damage, summons...) at each of your plays, so Rewind and Undo put them back too (a player's report, 2026-12-01)
 const statSnap = st => ({ ...st, mvp: new Map(st.mvp) });
-function send(keys, pz) { if (!D.prompt) return; if (!RP && (D.prompt.type === 'idle' || (D.prompt.type === 'respond' && keys[0] !== 'pass'))) (D.statMarks = D.statMarks || []).push(statSnap(D.stats)); S.play('click'); clearInteract(); D.prompt = null; setPrompt(null); undoButton(); W.postMessage({ type: 'act', keys, pz: pz || null }); }
+function send(keys, pz) { if (!D.prompt) return; if (!RP && (D.prompt.type === 'idle' || (D.prompt.type === 'respond' && keys[0] !== 'pass'))) (D.statMarks = D.statMarks || []).push(statSnap(D.stats)); S.play('click'); clearInteract(); D.prompt = null; setPrompt(null); undoButton(); phaseTrack(); W.postMessage({ type: 'act', keys, pz: pz || null }); }
 
 // the phase dial
 $('#dial').onclick = e => {
@@ -3205,7 +3259,7 @@ function duelKey(e) {
   // Enter or Esc on the end-of-duel bar presses its main key: Side Deck in the middle of a match, else See results (a player's report, 2026-12-02: Enter after game 1 ended the match)
   if (D && D.over && $('#postBar') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); const k = $('#postBar .gb.pri'); return k ? k.click() : goResults(); }
   const pr = D && D.prompt;
-  if (e.key === 'Escape' && closeDeckList()) return; if (e.key === 'h' || e.key === 'H') return askHint(); if ((e.key === 'p' || e.key === 'P') && D && cur === 'duel' && (PAUSED || SET.speed === 'fast' || SET.speed === 'instant')) return togglePause(); if (SET.undo && (e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U')) return askUndo();
+  if (e.key === 'Escape' && closeDeckList()) return; if (e.key === 'h' || e.key === 'H') return askHint(); if ((e.key === 'p' || e.key === 'P') && D && cur === 'duel') return togglePause(); if ((e.key === 's' || e.key === 'S') && D && cur === 'duel' && !e.metaKey && !e.ctrlKey) return sortHand(); if (SET.undo && (e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U')) return askUndo();
   if (!pr) return;
   if (e.key === 'Escape') { if (closeDeckList()) return; if (closeDuelMenu()) return; if (D.zoneMode) return cancelZone(); if (D.atkMode) return cancelAtk(); if ($("#amenu")) return closeMenu(); return duelMenu(); }
   if (pr.type === 'respond' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return send(['pass']); }
@@ -3225,18 +3279,30 @@ async function askUndo() {
   if (SET.undo === 'ask') { const myD = D; if (!(await ask('Take back your last play? Everything after it is undone too.', 'Undo'))) return; if (D !== myD || !D.canUndo || !D.prompt || D.busy) return; }   // Zack, 2026-11-29: an "are you sure?" option
   S.play('click'); D.undos = (D.undos || 0) + 1; D.canUndo = false; if (D.statMarks && D.statMarks.length) D.stats = D.statMarks.pop(); undoButton(); W.postMessage({ type: 'undo' });
 }
-$('#tSpeed').onclick = () => { const order = ['relaxed', 'normal', 'fast', 'instant']; SET.speed = order[(order.indexOf(SET.speed) + 1) % order.length]; saveSet(); table.speed = SPEED[SET.speed]; toast('Duel speed: ' + SET.speed); S.play('click'); pauseKey(); };
+/* the speed key opens a small menu of the four speeds (a player's video, 2026-12-03: cycling "accidentally go[es] to instant and then miss[es]
+   more stuff"); the current one is checked, a click picks it and closes the menu */
+function speedMenu() { let m = $('#spdMenu'); if (m) { m.remove(); return; } S.play('click');
+  m = document.createElement('div'); m.id = 'spdMenu'; m.className = 'pn spdmenu';
+  const NAMES = { relaxed: ['Relaxed', 'Time to follow every play'], normal: ['Normal', 'The usual pace'], fast: ['Fast', 'Quick moves, short pauses'], instant: ['Instant', 'No animations'] };
+  m.innerHTML = `<div class="k">Duel speed</div>` + Object.keys(NAMES).map(k => `<button class="${SET.speed === k ? 'on' : ''}" data-sp="${k}"><b>${NAMES[k][0]}</b><small>${NAMES[k][1]}</small>${SET.speed === k ? '<svg><use href="#i-check"/></svg>' : ''}</button>`).join('');
+  const b = $('#tSpeed'), sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
+  m.style.right = Math.max(12, (sr.right - r.right) / scale) + 'px'; m.style.bottom = ((sr.bottom - r.top) / scale + 10) + 'px';
+  $('#layer').appendChild(m);
+  m.onclick = e => { const x = e.target.closest('[data-sp]'); if (!x) return; SET.speed = x.dataset.sp; saveSet(); table.speed = SPEED[SET.speed]; S.play('click'); m.remove(); toast('Duel speed: ' + NAMES[SET.speed][0]); };
+  setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!e.target.closest('#spdMenu, #tSpeed')) { const mm = $('#spdMenu'); if (mm) mm.remove(); } document.removeEventListener('pointerdown', off, true); }, true), 0); }
+$('#tSpeed').onclick = speedMenu;
 /* Pause (a player's ask, 2026-12-03: "playing on fast mode... a pause button/key might be nice, so you can pause and read cards and actions"):
-   on Fast and Instant a Pause key (P) holds the duel between moves; cards can still be read while paused. Resume with the key or P again. */
+   a Pause key (P), at every speed since a later video, holds the duel between moves; cards can still be read while paused. Resume with the key or P again. */
 let PAUSED = false, pauseWake = null;
 function pauseGate() { return PAUSED ? new Promise(r => { pauseWake = r; }) : null; }
-function pauseKey() { const b = $('#tPause'); if (!b) return; const fast = SET.speed === 'fast' || SET.speed === 'instant'; b.hidden = !fast && !PAUSED; }
+function pauseKey() { const b = $('#tPause'); if (!b) return; b.hidden = false; }   // at every speed (the player's video: "I'm on normal... a pause might be nice")
 function togglePause(force) { const on = force != null ? force : !PAUSED; if (on === PAUSED) return; PAUSED = on; S.play('click');
   const b = $('#tPause'); if (b) { b.classList.toggle('pz', on); b.title = on ? 'Resume the duel (P)' : 'Pause the duel (P)'; b.querySelector('use').setAttribute('href', on ? '#i-play' : '#i-pause'); }
   $('#s-duel').classList.toggle('paused', on); let pl = $('#pausePlate');
   if (on && !pl) { pl = document.createElement('div'); pl.id = 'pausePlate'; pl.innerHTML = `<b>Paused</b><span>${MOBILE ? 'Tap Resume to carry on' : 'Press P or the play key to carry on'}</span>`; $('#layer').appendChild(pl); }
   if (!on) { if (pl) pl.remove(); if (pauseWake) { const w = pauseWake; pauseWake = null; w(); } pauseKey(); } }
 $('#tPause').onclick = () => togglePause();
+$('#tSort').onclick = () => sortHand();
 const soundIcon = () => $('#tSound use').setAttribute('href', SET.muted ? '#i-mute' : '#i-sound');
 $('#tSound').onclick = () => { SET.muted = !SET.muted; S.setMuted(SET.muted); saveSet(); soundIcon(); S.play('click'); }; soundIcon();
 $('#tLog').onclick = () => {
@@ -3257,6 +3323,8 @@ function duelMenu() {
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
+      <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">Sort my hand</span><span class="shine"></span></button>
+      ${!MOBILE && SET.minilog === false ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
@@ -3267,6 +3335,8 @@ function duelMenu() {
     if (ar && row) { changeSetting(+row.dataset.i, +ar.dataset.d); return settings(); }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'resume') return closeDuelMenu();
+    if (a === 'sort') { closeDuelMenu(); return sortHand(); }
+    if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
     if (a === 'report') { closeDuelMenu(); return openReport(); }
     if (a === 'settings') { S.play('click'); return settings(); }
     if (a === 'back') { S.play('click'); return main(); }
@@ -4615,11 +4685,13 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
   const K = 'lrplay:discord';
   try { if (new URLSearchParams(location.search).has('dcreset')) localStorage.removeItem(K); if (localStorage.getItem(K)) return; } catch (e) { return; }
   const tryShow = () => {
-    if (cur !== 'title' || document.querySelector('.cfdlg')) return setTimeout(tryShow, 1500);
+    if (cur !== 'title' || D || document.querySelector('.cfdlg')) return setTimeout(tryShow, 1500);   // home screen only, never once a duel exists
     try { localStorage.setItem(K, '1'); } catch (e) {}
     infoPanel('Discord is live!', '<p class="dcp">Join the Learn Retro Discord to talk Goat and Edison, share decks, report bugs and tell us what to build next.</p>',
       '<a class="gb dcgo" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" data-y><svg><use href="#i-dc"/></svg>Join the Discord<span class="shine"></span></a>');
     const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg');   // a bigger panel than the other info pop-ups (Zack, 2026-12-03)
+    // a duel started in the same moment (a quick Play now): close it and show it on the next visit home instead
+    const watch = setInterval(() => { if (!d || !d.isConnected) return clearInterval(watch); if (cur !== 'title') { clearInterval(watch); const y = d.querySelector('[data-y]:not(a)'); if (y) y.click(); try { localStorage.removeItem(K); } catch (e) {} setTimeout(tryShow, 1500); } }, 300);
   };
   readyP.then(() => setTimeout(tryShow, 1600));
 })();

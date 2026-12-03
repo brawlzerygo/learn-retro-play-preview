@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=632';
+import { ICONS } from './icons.js?v=634';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -420,11 +420,11 @@ export class Board {
     g.strokeStyle = rgba(THEM, 0.7); P.line([[-3.0, 0.24], [-0.45, 0.24]], 0.012); P.line([[0.45, 0.24], [3.0, 0.24]], 0.012);
     // best of three (1.87): the match score takes the tape window's labels (Zack, 2026-12-01: "if its bo3 we should put the score here")
     const sc = this.score;
-    if (!sc) { g.fillStyle = 'rgba(239,227,207,.45)'; P.text('PLAY  ·  A SIDE', -1.15, 0, 0.09); P.text('B SIDE  ·  PLAY', 1.15, 0, 0.09, Math.PI); }
-    else if (sc.style === 'b') {   // big numbers each side of the dial, small names outside them
-      g.fillStyle = 'rgba(239,227,207,.6)'; P.text('YOU', -1.55, 0, 0.09); P.text('COMPUTER', 1.75, 0, 0.09);
-      g.fillStyle = '#ff5b1f'; P.text(String(sc.you), -0.85, -0.01, 0.42); g.fillStyle = rgba(THEM, 1); P.text(String(sc.cpu), 0.85, -0.01, 0.42);
-      if (!this.phone) { g.fillStyle = 'rgba(239,227,207,.4)'; P.text(`GAME ${sc.game}`, -2.55, 0, 0.08); P.text('BEST OF 3', 2.6, 0, 0.08); }   // phones: past the screen edge
+    // the window's labels gave way to the phase track (game.js phaseTrack, 2026-12-03); the match score hugs the dial
+    if (!sc) { /* the phase track fills the window */ }
+    else if (sc.style === 'b') {   // the score beside the dial, yours in orange, theirs in the computer's color
+      g.fillStyle = '#ff5b1f'; P.text(String(sc.you), -0.52, -0.01, 0.26); g.fillStyle = rgba(THEM, 1); P.text(String(sc.cpu), 0.52, -0.01, 0.26);
+      if (!this.phone) { g.fillStyle = 'rgba(239,227,207,.45)'; P.text(`GAME ${sc.game}`, -2.95, 0, 0.075); P.text('BEST OF 3', 2.95, 0, 0.075); }   // phones: past the screen edge
     } else if (sc.style === 'c') {   // a tape counter on the left, the match on the right
       P.rr(-1.25, 0, 1.3, 0.34, 0.05); g.fillStyle = '#1d1611'; g.fill(); g.strokeStyle = 'rgba(239,227,207,.35)'; g.lineWidth = P.U(0.01); g.stroke();
       g.fillStyle = '#f3ead9'; P.text(`${sc.you}  –  ${sc.cpu}`, -1.25, -0.01, 0.24);

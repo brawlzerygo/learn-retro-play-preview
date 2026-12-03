@@ -4,6 +4,10 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
+  { v: 188, date: 'Dec 3, 2026', items: [
+      { cards: ['Duels'], bug: 'Picking Synchro Materials, and other quick clicks, could wait about 2 seconds while the game checked your last play.', fix: 'That check now runs on the side, so clicks answer at once.' },
+      { cards: ['Home screen'], bug: 'The Discord pop-up could open over a duel that had just started.', fix: 'It shows only on the home screen.' },
+  ] },
   { v: 187, date: 'Dec 2, 2026', items: [
       { cards: ['Ally of Justice Catastor'], bug: 'A monster switched from Defense to Attack Position kept its smaller Defense size on the board.', fix: 'It now grows back to full size.' },
       { cards: ['Duels'], bug: 'On phones, the Undo button was hidden whenever the game asked you to respond, so you could not take back a play there.', fix: 'The response bar now has its own Undo key.' },

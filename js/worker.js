@@ -26,6 +26,12 @@ let BOOTED = !YGO;
 const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(mod => mod.default({ sync: true }).then(lib => E.boot(lib, mod)))).then(() => { BOOTED = true; });
 
 const AIT = /[?&]aitime\b/.test(self.location.search);   // testing only: time each computer decision (?aitime on the page)
+/* The review runs on its own worker (Daniel's video, 2026-12-03: "click it here and then wait, like, two seconds and then click here"):
+   checking a choice at Tournament level takes about 2 s, and on this worker it held up your next click (a Synchro material pick waited
+   2.2 s). REVIEWER is that second copy of this file (?reviewer): it only answers {type:'rv'}. Without nested workers (tests in node)
+   the review runs here as before. */
+const REVIEWER = /[?&]reviewer\b/.test(self.location.search);
+let RV = null, rvId = 0, rvFail = false, finishing = false; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
@@ -271,7 +277,7 @@ function reviewOne(d) {
   const h = replayTo(d.at); if (!h.prompt || h.prompt.p !== 0) return;
   const scores = AI.scoreMoves(h, 0, 'tournament'); if (scores.length < 2) return;
   scores.sort((a, b) => b.v - a.v); const best = scores[0], mine = scores.find(s => keyEq(s.k, d.keys)); if (!mine) return;
-  const r = { turn: d.turn, phase: d.phase, type: d.type, did: optWords(h, d.keys) };
+  const r = { at: d.at, turn: d.turn, phase: d.phase, type: d.type, did: optWords(h, d.keys) };   // at: Undo and Rewind drop rows after their point
   /* only clear, real mistakes (2026-12-01, a player: the review's comments were mostly bad advice):
    - a line the computer couldn't play out scores -1000000; that's its own failure, not your mistake
    - activating a card against Setting that same card is timing, not a mistake (it told players to Set Card Destruction)
@@ -285,7 +291,31 @@ function reviewOne(d) {
   reviewed.push(r);
 }
 // review in small steps while you think, so the duel never waits on it
+function reviewer() {
+  if (RV || rvFail || REVIEWER) return RV;
+  if (typeof Worker === 'undefined') { rvFail = true; return null; }
+  try { RV = new Worker(self.location.href.replace(/#.*$/, '') + (self.location.search ? '&' : '?') + 'reviewer'); }
+  catch (e) { rvFail = true; return null; }
+  RV.onmessage = ({ data: m }) => {
+    if (m.type !== 'rv') return;
+    const d = inflight.get(m.id); if (!d) return;   // a choice taken back by Undo or Rewind, or an earlier duel
+    inflight.delete(m.id); if (m.r) reviewed.push(m.r);
+    if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); } }
+    else reviewSoon();
+  };
+  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear(); };   // fall back to reviewing here
+  return RV;
+}
 function reviewSoon() {
+  if (reviewer()) {   // one choice at a time on the reviewer, so it never takes more than one core
+    if (inflight.size || !pending.length || reviewBusy) return; reviewBusy = true;
+    setTimeout(() => { reviewBusy = false; if (!RV || inflight.size || !pending.length || !g) return;
+      const d = pending.shift(), id = ++rvId; inflight.set(id, d);
+      try { RV.postMessage({ type: 'rv', id, fmt, cfg: g.cfg, history: g.history.slice(0, d.at), pzs: (g.pzs || []).slice(0, d.at), d }); }
+      catch (e) { inflight.delete(id); pending.unshift(d); rvFail = true; RV = null; reviewSoon(); }
+    }, lite ? 600 : 40);
+    return;
+  }
   if (reviewBusy || !pending.length) return; reviewBusy = true;
   setTimeout(() => { try { const d = pending.shift(); if (d) reviewOne(d); } catch (e) { console.error('review', e); } reviewBusy = false; if (pending.length && g && g.prompt && g.prompt.p === 0) reviewSoon(); }, lite ? 600 : 40);
 }
@@ -310,15 +340,24 @@ function summary() {
     totals: { dealt: turns.reduce((a, t) => a + t.dmg[1], 0), taken: turns.reduce((a, t) => a + t.dmg[0], 0), lostMine: turns.reduce((a, t) => a + t.lost[0], 0), lostTheirs: turns.reduce((a, t) => a + t.lost[1], 0) } };
 }
 function finishReview() {
-  // check anything still waiting, a few at a time, then send the summary
+  // check anything still waiting, a few at a time, then send the summary (once the reviewer's last answer is in too)
+  finishing = true;
   const step = () => { for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
-    if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length }); setTimeout(step, 0); } else self.postMessage({ type: 'summary', summary: summary() }); };
+    if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length + inflight.size }); setTimeout(step, 0); }
+    else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); }
+    else self.postMessage({ type: 'reviewing', left: inflight.size }); };
   step();
 }
 
 self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
 function handle(m) {
   try {
+    if (m.type === 'rv') {   // the reviewer: check one of your choices and send back its row
+      if (fmt !== m.fmt) { E.init(CARDS(m.fmt), { format: m.fmt }); fmt = m.fmt; }
+      g = { cfg: m.cfg, history: m.history, pzs: m.pzs }; reviewed = [];
+      try { reviewOne(m.d); } catch (e) { console.error('review', e); }
+      self.postMessage({ type: 'rv', id: m.id, r: reviewed[0] || null }); return;
+    }
     if (m.type === 'init') {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
@@ -327,7 +366,7 @@ function handle(m) {
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
-      buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
+      buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : [];
@@ -370,7 +409,7 @@ function handle(m) {
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
-      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target);
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
       setup.rewound = (setup.rewound || 0) + 1;   // a rewound duel is practice: the game doesn't count or send it
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: g.log.slice(), fullLog: true, rewound: true, reset: true, undo: canUndo() });
     } else if (m.type === 'undo') {
@@ -380,7 +419,7 @@ function handle(m) {
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
-      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target);
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
       if (!m.back) { undos++; setup.undos = undos; }   // backing out of a pick (Cancel) isn't counted as an Undo
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: [m.back ? 'You backed out.' : 'You took back your last play.'], reset: true, undo: canUndo() });
     } else if (m.type === 'step') {

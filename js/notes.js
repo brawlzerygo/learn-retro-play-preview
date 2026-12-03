@@ -2,6 +2,22 @@
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 export const NOTES = [
+  { v: 188, date: 'Dec 3, 2026', pop: [
+    'You asked for it: a speed menu, and a Pause key that works at every speed.',
+    'A phase track on the center bar shows where the turn is, and lets you jump to the next phase.',
+    'Your hand keeps the order you drew it, with a Sort key, and "Don\'t ask again this turn" quiets the response prompts.',
+    'Synchro Summons are snappier: picking materials no longer waits after each click.',
+  ], items: [
+    'Speed menu (Relaxed, Normal, Fast, Instant), and Pause at every speed.',
+    'A phase track on the center bar: the current phase lit, the next ones a tap away.',
+    'A recent plays box beside your Life Points on computers.',
+    'Your hand keeps the order cards arrived in, with a Sort key.',
+    '"Don\'t ask again this turn" on the response bar.',
+    'Faster Synchro Summons and quicker clicks all duel long.',
+    'Phone sheets close only from their top, so scrolling them is easy.',
+    'A new Edison Top 5: Blackwing, Vayu Turbo, Gladiator Beasts, Hero Frog and Frog OTK.',
+    'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
+  ] },
   { v: 187, date: 'Dec 2, 2026', pop: [
     'You asked for it: best of three. Win 2 duels to take the match, and side your deck between games.',
     'Side Decks: build and edit them in the Deck Builder and the deck list. The computer sides too.',

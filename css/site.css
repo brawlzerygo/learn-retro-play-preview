@@ -2147,3 +2147,53 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .cfdlg.dcdlg .btns .gb{font-size:19px;min-height:60px}
 #stage.m .cfdlg.dcdlg a.gb.dcgo svg{width:26px;height:26px}
 #stage.m #s-title .cf-links{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}   /* 7 icons in one row now that Discord is live (2026-12-03) */
+/* the speed menu: opens above the speed key */
+#stage .spdmenu{position:absolute;z-index:60;width:260px;padding:8px;border-radius:12px;background:#17120f;border:1px solid #4a3c31;box-shadow:0 18px 40px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:4px}
+#stage .spdmenu .k{font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a89c8d;padding:4px 8px 6px}
+#stage .spdmenu button{display:grid;grid-template-columns:1fr auto;grid-template-areas:'b c' 's c';align-items:center;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:none;color:#f3ead9;cursor:pointer}
+#stage .spdmenu button:hover{background:#221b16}
+#stage .spdmenu button.on{background:#2e241d;box-shadow:inset 3px 0 0 #ff5b1f}
+#stage .spdmenu button b{grid-area:b;font:700 16px 'Space Grotesk',sans-serif}
+#stage .spdmenu button small{grid-area:s;font:500 12px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage .spdmenu button svg{grid-area:c;width:18px;height:18px;color:#ff8a52}
+/* web keys column: Log, Speed, Pause, Sort, Sound in the top row */
+#stage:not(.m):not(.phone) #s-duel .tools{grid-template-columns:repeat(5,1fr)!important;width:280px}
+#stage:not(.m):not(.phone) #s-duel .tools > :not(.ico){grid-column:1/-1}
+#stage.m #tSort{display:none}
+/* Don't ask again this turn: a quiet key on the response box's title line */
+#stage .amenu.respond .ph{display:flex;align-items:center;gap:8px}
+#stage .amenu.respond .rmute{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#1a1411;color:#a89c8d;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer;flex:none;white-space:nowrap}
+#stage .amenu.respond .rmute:hover{color:#f3ead9;border-color:#6b5326}
+#stage .amenu.respond .rmute svg{width:14px;height:14px}
+#stage.m .amenu.respond .rmute{height:32px;font-size:12px}
+#stage.m .amenu.respond .rmute + .rhide{margin-left:0}
+
+/* the phase track in the tape window (a player's ask, 2026-12-03; game.js phaseTrack) */
+#phTrack{position:absolute;inset:0;pointer-events:none;z-index:4}
+#phTrack .pht{position:absolute;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-evenly;gap:6px;height:40px}
+#phTrack .phs{font:700 17px/1 'Space Grotesk',sans-serif;letter-spacing:.02em;color:rgba(239,227,207,.42);white-space:nowrap;padding:7px 11px;border-radius:7px;border:1px solid transparent;background:none}
+#phTrack .phs.past{color:rgba(239,227,207,.26)}
+#phTrack .phs.on{color:#16110e;background:#ff5b1f}
+#phTrack.op .phs.on{background:#5aa8ff}
+#phTrack .phs.go{pointer-events:auto;cursor:pointer;color:#f3ead9;border-color:rgba(239,227,207,.45);background:rgba(239,227,207,.06)}
+#phTrack .phs.go:hover{border-color:#ff5b1f;color:#ff8a52}
+#phTrack .phd{width:4px;height:4px;border-radius:50%;background:rgba(239,227,207,.22);flex:none}
+#stage.m #phTrack .pht{gap:2px;height:30px}
+#stage.m #phTrack .phs{font-size:13px;padding:5px 6px;border-radius:5px;letter-spacing:0}
+#stage.m #phTrack .phd{width:3px;height:3px}
+#stage.m #phTrack .phs{font-size:14px;padding:5px 7px}
+#stage.m #phTrack .phs.go{position:relative}
+#stage.m #phTrack .phs.go::after{content:'';position:absolute;inset:-10px 0}   /* a 44 px tall touch target around the small key */
+
+/* the mini log above your Life Points on computers (a player's ask, 2026-12-03; game.js miniLog) */
+#miniLog{position:absolute;left:36px;bottom:208px;width:400px;padding:10px 14px 12px;z-index:6;border-radius:10px;background:rgba(22,17,14,.9);border:1px solid rgba(239,227,207,.16)}
+#miniLog .mlh{display:flex;align-items:center;justify-content:space-between;height:22px;margin-bottom:4px;font:700 12px/1 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(239,227,207,.5)}
+#miniLog .mlx{width:30px;height:30px;margin-right:-8px;display:grid;place-items:center;border:0;background:none;color:rgba(239,227,207,.55);cursor:pointer;border-radius:6px}
+#miniLog .mlx:hover{color:#f3ead9;background:rgba(239,227,207,.08)}
+#miniLog .mlx svg{width:16px;height:16px}
+#miniLog .mll{font:500 16px/1.35 'Space Grotesk',sans-serif;color:rgba(239,227,207,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0;cursor:pointer}
+#miniLog .mll.new{color:#f3ead9}
+#stage:has(#logp) #miniLog{display:none}
+#phTrack .phs{flex:none}
+#stage.m #phTrack .pht{height:24px}
+#stage.m.mline #phTrack{display:none}   /* short phones: the prompt line sits on the lane; the Phase key moves phases there */
