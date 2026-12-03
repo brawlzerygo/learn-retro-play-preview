@@ -429,7 +429,9 @@ function apply(g, m) {
     case 'LPUPDATE': { const p = seatOf(g, m.player); g.p[p].lp = m.lp; break; }
     case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
       g.why = lp0 && lp1 ? 'Both players hit 0 LP' : lp0 || lp1 ? `${PN(g, lp0 ? 0 : 1)} hit 0 LP` : g.winner >= 0 ? `${PN(g, 1 - g.winner)} lost` : 'Draw';
-      if (m.reason === 2) g.why = `${PN(g, 1 - g.winner)} couldn't draw`; log(g, g.why + '.'); break; }
+      /* a draw where both players can't draw (both Decks run out on one effect, Card Destruction) has no loser to name: it crashed here
+       in a random Goat duel, 2026-12-02 (game-engine) */
+      if (m.reason === 2) g.why = g.winner >= 0 ? `${PN(g, 1 - g.winner)} couldn't draw` : "Neither player could draw"; log(g, g.why + '.'); break; }
     case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */

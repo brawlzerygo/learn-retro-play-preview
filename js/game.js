@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=605';
-import * as S from './sfx.js?v=605';
-import * as FX from './fx.js?v=605';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=605';
-import { NOTES, verLabel } from './notes.js?v=605';
-import { BUGFIXES } from './bugfixes.js?v=605';
-import { paintMenuBg } from './menubg.js?v=605';
+import { Table } from './table.js?v=606';
+import * as S from './sfx.js?v=606';
+import * as FX from './fx.js?v=606';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=606';
+import { NOTES, verLabel } from './notes.js?v=606';
+import { BUGFIXES } from './bugfixes.js?v=606';
+import { paintMenuBg } from './menubg.js?v=606';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=605' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=606' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([1234])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([1234])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1102,7 +1102,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   $('#bDhead').innerHTML = `<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><div class="bnm"><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name">${B.sealed ? '' : '<button class="bren" id="bRen" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button>'}</div>${B.sealed ? '' : `<div class="bst ${B.dirty ? 'un' : ''}" id="bSt">${B.dirty ? '' : '<svg><use href="#i-check"/></svg>'}${stTxt}</div>`}</div><div class="sp"></div>
     ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">Save and duel</button>`
       : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk ic" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${canRedo() ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg></button><i class="tdiv"></i><button class="wk" id="bMenu" aria-haspopup="menu"><svg><use href="#i-list"/></svg>Deck<svg class="chev"><use href="#i-chev"/></svg></button><span hidden><button id="bCopy"></button><button id="bNew"></button><button id="bDel"></button></span>`}
-    <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty ? 'Save' : 'Saved'}</button>`;
+    <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty || !saved ? 'Save' : 'Saved'}</button>`;
   /* Zack, 2026-12-02 (horizontal layout, play/mockups/deck-horizontal/): the Main Deck fills the panel's width, 10 across, with no row
      numbers; the Fusion (Extra) Deck and the Side Deck are one line of 15 each under it. When the Main Deck grows past 4 rows its cards shrink
      so everything still fits without scrolling. Each part is its own drop zone. */
@@ -2339,6 +2339,37 @@ function promptIdle(pr) {
 // every response button names its card (2026-12-01, a player's reports R-1054 and an Instagram DM: two Set Traps both read "Activate",
 // so the second Trap to chain to Heavy Storm and a second Super Rejuvenation couldn't be told apart); a label that already names it is left alone
 function respName(o) { if (o.u == null) return ''; const n = nameOfU(o.u); return n && n !== 'this card' && n !== 'card' && !String(o.label).includes(n) ? esc(n) + ': ' : ''; }
+// button text always fits its button (Zack, 2026-12-02, from a player's video where "Super Rejuvenation: Activate" spilled out of the phone
+// response buttons: "the words should never be bigger than the button, and they should all fit comfortably snug based off of how long or
+// short the card text is"): each action button keeps its normal size when the label fits in at most 3 lines, and otherwise steps its own
+// font down until every word sits inside the button, never below 10px. Runs on every action menu as it appears and on resize.
+function fitBtn(b) {
+  b.style.fontSize = '';
+  const cs = getComputedStyle(b); let size = parseFloat(cs.fontSize);
+  const texts = []; const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3 && c.textContent.trim()) texts.push(c); else if (c.nodeType === 1 && !c.matches('.key,.shine,svg')) walk(c); } }; walk(b);
+  if (!texts.length) return;
+  const over = () => {
+    const br = b.getBoundingClientRect(), s = getComputedStyle(b);
+    const lo = br.left + parseFloat(s.paddingLeft) - 1, hi = br.right - parseFloat(s.paddingRight) + 1; const tops = new Set();
+    for (const t of texts) { const r = document.createRange(); r.selectNodeContents(t); for (const q of r.getClientRects()) { if (!q.width) continue; if (q.left < lo || q.right > hi) return true; tops.add(Math.round(q.top / 4)); } }
+    return tops.size > 3;
+  };
+  const base = size, ico = b.querySelector(':scope > svg'); if (ico) ico.style.display = '';
+  while (size > 12 && over()) { size -= 0.5; b.style.fontSize = size + 'px'; }
+  // still too long at 12px: drop the button's icon to give the words its room, then shrink again from the normal size
+  if (ico && over()) { ico.style.display = 'none'; size = base; b.style.fontSize = ''; while (size > 10 && over()) { size -= 0.5; b.style.fontSize = size + 'px'; } }
+  else while (size > 10 && over()) { size -= 0.5; b.style.fontSize = size + 'px'; }
+}
+const FITSEL = '.amenu .gb, .dial-menu .gb';
+function fitBtns(root) {
+  const bs = root.matches && root.matches(FITSEL) ? [root] : [...root.querySelectorAll(FITSEL)]; bs.forEach(fitBtn);
+  // a row whose label would drop under 13px gets two buttons across instead of three, then fits again (roomier beats tiny)
+  if (!MOBILE) return;
+  new Set(bs.map(b => b.closest('.amenu,.dial-menu'))).forEach(m => { if (!m || m.classList.contains('roomy')) return; const g = [...m.querySelectorAll(':scope .gb')];
+    if (g.length >= 3 && g.some(b => b.style.fontSize && parseFloat(b.style.fontSize) < 13)) { m.classList.add('roomy'); g.forEach(fitBtn); } });
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.amenu,.dial-menu') || n.querySelector('.amenu,.dial-menu') || n.matches(FITSEL))) requestAnimationFrame(() => fitBtns(n.isConnected ? n : document)); }).observe(document.body, { childList: true, subtree: true });
+addEventListener('resize', () => requestAnimationFrame(() => fitBtns(document)));
 function promptRespond(pr) {
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
   if (pr.minor && SET.autoPass !== false && !AUTO) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }

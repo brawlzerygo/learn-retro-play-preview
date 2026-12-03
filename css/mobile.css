@@ -1075,3 +1075,5 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .thinkp{right:12px;top:58px;padding:6px 11px 6px 10px;gap:5px}
 #stage.m .thinkp span{font-size:10.5px}
 #stage.m .thinkp i{width:5px;height:5px}
+/* a row of action buttons whose text would get too small goes two across (Zack, 2026-12-02: text never bigger than its button, fit snug; fitBtns in game.js) */
+#stage.m .amenu.roomy .gb,#stage.m .dial-menu.roomy .gb{flex:1 1 40%!important;min-width:0}

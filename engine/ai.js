@@ -28,6 +28,46 @@ const BRAINS = {
   'Tragoedia': 300, 'Elemental HERO Ocean': 300, 'Swap Frog': 200, 'Blackwing - Sirocco the Dawn': 200, 'Armory Arm': 300, 'Red Dragon Archfiend': 300 },
   // which Set cards to guess at when checking the best plays (none for Edison: an Edison list tested no better, 2026-11-27)
   trapGuess: null,
+  /* The Set Traps the new levels guess at (2026-12-02; only levels with setRisk read it, so the live levels are unchanged). Weight: the
+   share of the 55 Edison decks that run the Trap in the Main Deck (play/.audit/new-levels/trap-shares.mjs). Only Traps that answer my
+   plays are listed: Trap Dustshoot (49%), Call of the Haunted (36%), Dust Tornado (18%) and Return from the Different Dimension (16%)
+   are left out. q: these are 54% of the Trap copies in the decks, and some Set cards are Spells, so about half a Set card is one. */
+  setGuess: { q: 0.5, cards: [['Mirror Force', 0.71], ['Solemn Judgment', 0.71], ['Torrential Tribute', 0.6], ['Bottomless Trap Hole', 0.56],
+    ['Dimensional Prison', 0.51], ['Starlight Road', 0.33], ['Royal Oppression', 0.18]] },
+  /* Traps tied to one deck (run by 3 decks or fewer), in game-engine's readSets shape: sig = up to 3 non-Trap cards that mark the deck
+   (run by 3 decks or fewer, the ones it runs most), weight = copies / 3. Diva Hero has no marking card and is left out. */
+  deckTraps: [
+    {"deck": "Blackwing", "sig": ["Blackwing - Blizzard the Far North", "Blackwing - Bora the Spear", "Blackwing - Kalut the Moon Shadow"], "cards": [["Icarus Attack", 1]]},
+    {"deck": "Hybrid", "sig": ["Blackwing - Kalut the Moon Shadow", "Black Whirlwind", "Blackwing - Blizzard the Far North"], "cards": [["Icarus Attack", 1]]},
+    {"deck": "Hero Frog", "sig": ["Dupe Frog", "Evil HERO Malicious Edge", "Junk Synchron"], "cards": [["Raigeki Break", 1]]},
+    {"deck": "Junk Frog", "sig": ["Junk Synchron", "Dupe Frog", "Raiza the Storm Monarch"], "cards": [["Threatening Roar", 0.67]]},
+    {"deck": "Diva Hero Beat", "sig": ["Gemini Spark"], "cards": [["Hero Blast", 0.67]]},
+    {"deck": "Lightsworn", "sig": ["Solar Recharge", "Wulf, Lightsworn Beast", "Celestia, Lightsworn Angel"], "cards": [["Royal Decree", 0.67]]},
+    {"deck": "Gladiator Beast", "sig": ["Shrink", "Test Tiger", "Elemental HERO Prisma"], "cards": [["Trap Stun", 0.33], ["Gladiator Beast War Chariot", 0.67]]},
+    {"deck": "Hero Beat", "sig": ["Gemini Spark", "Elemental HERO Captain Gold", "Skyscraper"], "cards": [["Hero Blast", 0.67]]},
+    {"deck": "Norleras", "sig": ["Phantom of Chaos", "The Dark Creator", "Sky Scourge Norleras"], "cards": [["Treacherous Trap Hole", 0.33]]},
+    {"deck": "Ancient Gear", "sig": ["Ancient Gear Gadjiltron Dragon", "Geartown", "Machina Peacekeeper"], "cards": [["Raigeki Break", 1]]},
+    {"deck": "Gemini", "sig": ["Gemini Spark", "Supervise", "Blazewing Butterfly"], "cards": [["Reinforce Truth", 1], ["Ultimate Offering", 0.67], ["Imperial Iron Wall", 0.67], ["Scrap-Iron Scarecrow", 0.67]]},
+    {"deck": "Gravekeeper", "sig": ["Gravekeeper's Assailant", "Gravekeeper's Commandant", "Gravekeeper's Stele"], "cards": [["Rite of Spirit", 1]]},
+    {"deck": "Machina Roid", "sig": ["Armoroid", "Expressroid", "Drillroid"], "cards": [["Raigeki Break", 0.33]]},
+    {"deck": "Quickdraw Volcanic", "sig": ["Quickdraw Synchron", "Volcanic Rocket", "Volcanic Shell"], "cards": [["Royal Decree", 0.67]]},
+    {"deck": "Alien", "sig": ["Alien Ammonite", "Alien Shocktrooper", "Alien Warrior"], "cards": [["Imperial Iron Wall", 0.67], ["Offering to the Snake Deity", 0.67], ["Planet Pollutant Virus", 0.67]]},
+    {"deck": "Anti-Meta", "sig": ["Doomcaliber Knight", "King Tiger Wanghu", "Breaker the Magical Warrior"], "cards": [["Mind Crush", 0.33]]},
+    {"deck": "Assault Mode", "sig": ["Assault Beast", "Arcane Apprentice", "D.D. Crow"], "cards": [["Assault Mode Activate", 1]]},
+    {"deck": "Bushi", "sig": ["Kuraz the Light Monarch", "Magic Planter", "Solidarity"], "cards": [["Imperial Custom", 0.67], ["Scrubbed Raid", 1], ["Jar of Greed", 1]]},
+    {"deck": "Cloudian", "sig": ["Cloudian - Acid Cloud", "Cloudian - Altus", "Cloudian - Cirrostratus"], "cards": [["Begone, Knave!", 0.33], ["Ultimate Offering", 0.67]]},
+    {"deck": "Codarus", "sig": ["A Legendary Ocean", "Codarus", "Mother Grizzly"], "cards": [["Forgotten Temple of the Deep", 0.33]]},
+    {"deck": "Crystal Beast", "sig": ["Crystal Beacon", "Crystal Beast Sapphire Pegasus", "Crystal Beast Topaz Tiger"], "cards": [["Crystal Raigeki", 1], ["Trap Stun", 0.67]]},
+    {"deck": "Earthbound Immortal", "sig": ["Book of Life", "Earthbound Immortal Aslla piscu", "Geartown"], "cards": [["Revival of the Immortals", 0.67], ["Earthbound Wave", 1]]},
+    {"deck": "Insect", "sig": ["Aztekipede, the Worm Warrior", "Flying Kamakiri 1", "Howling Insect"], "cards": [["Lair Wire", 0.67]]},
+    {"deck": "Koa'ki Meiru", "sig": ["Core Transport Unit", "Iron Core of Koa'ki Meiru", "Koa'ki Meiru Boulder"], "cards": [["Core Reinforcement", 1], ["Iron Core Luster", 0.33]]},
+    {"deck": "Neo-Spacian", "sig": ["Convert Contact", "Cross Porter", "Neo-Spacian Aqua Dolphin"], "cards": [["Mind Crush", 0.33]]},
+    {"deck": "Morphtronic", "sig": ["Machine Duplication", "Morphtronic Boarden", "Morphtronic Celfon"], "cards": [["Morphtronic Bind", 1]]},
+    {"deck": "Ojama", "sig": ["Instant Fusion", "Junk Synchron", "Ojama Blue"], "cards": [["Treacherous Trap Hole", 0.67]]},
+    {"deck": "Psychic", "sig": ["Overdrive Teleporter", "Brain Research Lab", "Krebons"], "cards": [["Treacherous Trap Hole", 0.33]]},
+    {"deck": "Uria", "sig": ["Magic Planter", "Uria, Lord of Searing Flames", "Des Lacooda"], "cards": [["Gravity Bind", 0.33], ["Imperial Custom", 1], ["Mask of Restrict", 0.33], ["Metal Reflect Slime", 0.67], ["Nightmare Wheel", 1], ["Pole Position", 0.33], ["Wall of Revealing Light", 0.33], ["Zoma the Spirit", 1]]},
+    {"deck": "X-Saber", "sig": ["Giant Rat", "X-Saber Airbellum", "XX-Saber Emmersblade"], "cards": [["Gravity Bind", 0.33], ["Gottoms' Emergency Call", 1]]},
+  ],
   /* changes to a difficulty level for Edison. Advanced keeps its first settings (a full move of lookahead), which already sat
    well between Intermediate and Tournament here; Tournament re-checks its best 3 plays one move deeper, not 6 (2026-11-27) */
   levels: { advanced: { slip: 0.09, missResponse: 0.18, noise: 220, depth: 1, width: 10, beam: 0 }, tournament: { beam: 3 } },
@@ -63,7 +103,11 @@ const BRAINS = {
      Set its own MST, and no setting got the rubric past 82). Chosen from 12 candidates (play/.audit/new-levels/a1, a5): 100 duels
      each, 62% vs the new Intermediate, 79% vs old Intermediate, 56% vs old Advanced, 44% vs old Tournament; rubric 87 (band 85 to 90).
      work 40 (not 55) keeps it as fast as the old Advanced: p90 194 ms, p99 729 ms, slowest 1548 ms (old: 183, 653, 1565). Lock check
-     pending. */
+     2026-12-02 (play/.audit/new-levels/lock-adv/REPORT.md), 200 duels each: 63.5% vs new Intermediate, 79% vs old Intermediate, 61.5% vs
+     old Advanced, 46.5% vs old Tournament; rubric 84 on 3 runs; guards pass.
+     LOCKED 2026-12-02 on Zack's OK ("yes lock the edison advanced") with approved misses: 63.5% vs new Intermediate (rule 65 to 85),
+     79% vs old Intermediate (players 89), 61.5% vs old Advanced (players 72), rubric 84 to 87 by the dice (band 85 to 90). Passes:
+     46.5% vs old Tournament (players 50), speed within 15% of the old Advanced (slowest 1548 vs 1565 ms), guards. Goes live only with the set. */
     advanced: { slip: 0.01, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.6, missResponse: 0.02, noise: 50,
       depth: 1, width: 10, width2: 10, beam: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, setRisk: 1, budget: 600, work: 40, quiesce: 1, expose: 1, sanity: 1 },
   },
@@ -90,8 +134,40 @@ const BRAINS = {
   'Breaker the Magical Warrior': 150, 'Tribe-Infecting Virus': 500, 'D.D. Warrior Lady': 350, 'Asura Priest': 300, 'Sangan': 350, 'Mystic Tomato': 250,
   'Kycoo the Ghost Destroyer': 250, 'Skilled White Magician': 250, 'Jinzo': 900, 'Dark Magician of Chaos': 600, 'Spirit Reaper': 500, 'Night Assailant': 150,
   'Magician of Faith': 100, 'Sheep Token': 100 },
-  // Set cards to guess at when checking the best plays (Goat's common Traps)
+  // Set cards to guess at when checking the best plays (Goat's common Traps; levels without readSets)
   trapGuess: { q: 0.3, cards: [['Mirror Force', 0.35], ['Sakuretsu Armor', 0.35], ['Torrential Tribute', 0.3]] },
+  /* For a level with readSets (goat-engine, 2026-12-02): the 8 Traps that answer an attack, a summon or a face-up monster.
+   Weight = half the share of our 53 Goat deck lists that run it, half how often players had it Set in 1,937 saved Goat duels
+   (scaled to the deck share): Ring of Destruction 44 decks / 22.5% of duels, Mirror Force 31 / 13.1%, Torrential Tribute 24 / 13.1%,
+   Solemn Judgment 21 / 14.7%, Call of the Haunted 17 / 10.4%, Sakuretsu Armor 13 / 9.9%, Raigeki Break 4 / 10.1%, Magic Cylinder 3 / 5.4%.
+   Trap Dustshoot and Dust Tornado are common but answer neither an attack nor a summon, so they are left out. q 0.3: the top
+   decks run 6 or 7 Traps among 22 or 23 Spells and Traps. */
+  setGuess: { q: 0.3, cards: [['Ring of Destruction', 0.83], ['Mirror Force', 0.53], ['Torrential Tribute', 0.47], ['Solemn Judgment', 0.47],
+    ['Call of the Haunted', 0.35], ['Sakuretsu Armor', 0.31], ['Raigeki Break', 0.22], ['Magic Cylinder', 0.13]] },
+  /* Traps tied to a few decks (run by 5 decks or fewer: the Burn Traps sit in 5), in game-engine's readSets shape: sig = up to 3
+   non-Trap cards that mark the deck (run by 3 decks or fewer, the ones it runs most), weight = copies / 3. Left out as no threat
+   to an attack or summon: Jar of Greed, Trap Dustshoot, Dust Tornado, Reckless Greed, Return from the Different Dimension,
+   Mind Crush, Robbin' Goblin. Royal Decree (9 decks) and Desert Sunlight (6) are spread too wide to mark a deck. */
+  deckTraps: [
+    {"deck": "Burn", "sig": ["Giant Germ", "Big Shield Gardna"], "cards": [["Just Desserts", 1], ["Ojama Trio", 1], ["Secret Barrel", 1], ["Ceasefire", 0.33]]},
+    {"deck": "Lockdown Burn", "sig": ["Lava Golem", "Messenger of Peace", "Stealth Bird"], "cards": [["Nightmare Wheel", 1], ["Gravity Bind", 0.67], ["Ceasefire", 0.33]]},
+    {"deck": "Reasoning Gate", "sig": ["Sacred Crane", "Monster Gate", "Reasoning"], "cards": [["Ceasefire", 0.33]]},
+    {"deck": "Panda Burn", "sig": ["Gyaku-Gire Panda", "Big Shield Gardna"], "cards": [["Just Desserts", 1], ["Nightmare Wheel", 1], ["Ojama Trio", 1], ["Secret Barrel", 1], ["Gravity Bind", 0.67], ["Ceasefire", 0.33]]},
+    {"deck": "Relinquished", "sig": ["Manju of the Ten Thousand Hands", "Relinquished", "Black Illusion Ritual"], "cards": [["Phoenix Wing Wind Blast", 1]]},
+    {"deck": "Flip Control", "sig": ["Mask of Darkness", "Golem Sentry"], "cards": [["Nightmare Wheel", 1]]},
+    {"deck": "Tiger Stun", "sig": ["King Tiger Wanghu"], "cards": [["Compulsory Evacuation Device", 1], ["Light of Intervention", 0.67]]},
+    {"deck": "Drain Burn", "sig": ["Wave-Motion Cannon", "Ryu Kokki"], "cards": [["Nightmare Wheel", 1], ["Seven Tools of the Bandit", 1], ["Skill Drain", 1], ["Gravity Bind", 0.67], ["Magic Jammer", 0.67]]},
+    {"deck": "Bazoo Return", "sig": ["Bazoo the Soul-Eater", "Skilled Dark Magician"], "cards": [["Widespread Ruin", 1]]},
+    {"deck": "Stein OTK", "sig": ["Byser Shock", "Emergency Provisions", "Gear Golem the Moving Fortress"], "cards": [["Secret Barrel", 0.33]]},
+    {"deck": "Drain Beat", "sig": ["Jirai Gumo", "Zombyra the Dark", "Goblin Attack Force"], "cards": [["Skill Drain", 0.67], ["Widespread Ruin", 0.67]]},
+    {"deck": "Stall Burn", "sig": ["Nimble Momonga", "Giant Germ", "Wave-Motion Cannon"], "cards": [["Just Desserts", 1], ["Nightmare Wheel", 1], ["Ojama Trio", 1]]},
+    {"deck": "Warrior Control", "sig": ["D.D. Survivor", "My Body as a Shield", "Airknight Parshath"], "cards": [["Mirror Wall", 0.33]]},
+    {"deck": "Chaos Zombie", "sig": ["Vampire Lord", "Book of Life"], "cards": [["Bottomless Trap Hole", 0.67]]},
+    {"deck": "Jar Burn", "sig": ["Book of Taiyou", "The Shallow Grave", "Monster Reincarnation"], "cards": [["Secret Barrel", 1]]},
+    {"deck": "Heavy Slump", "sig": ["Chain Energy", "Nightmare Penguin", "Golem Sentry"], "cards": [["Compulsory Evacuation Device", 1], ["Heavy Slump", 1]]},
+    {"deck": "Bazoo Burn", "sig": ["Bazoo the Soul-Eater"], "cards": [["Just Desserts", 1], ["Ojama Trio", 1], ["Secret Barrel", 0.67], ["Ceasefire", 0.33]]},
+    {"deck": "Last Turn", "sig": ["Jowgen the Spiritualist"], "cards": [["Self-Destruct Button", 1], ["Wall of Revealing Light", 1], ["Last Turn", 0.67]]}
+  ],
   // Goat uses the shared level settings as they are
   levels: {},
   /* New levels on trial (brain split step 6; play as 'new-<level>'; players don't see them yet). new-beginner (goat-engine,
@@ -292,12 +368,12 @@ function setRisk(g, me) {
     if (mons.length) {
       const tot = mons.reduce((a, b) => a + b, 0), top = Math.max(...mons);
       const pMass = 1 - Math.pow(0.82, sets), pOne = 1 - Math.pow(0.7, sets);
-      s -= TRAPRISK * (trapLock(g, me) ? 0.2 : 1) * (pMass * (tot - top) * 0.6 + pOne * top * 0.25); // under Jinzo only a Set Spell can still hit
+      s -= TRAPRISK * SETSHARE * (trapLock(g, me) ? 0.2 : 1) * (pMass * (tot - top) * 0.6 + pOne * top * 0.25); // under Jinzo only a Set Spell can still hit
     }
   }
   return s;
 }
-let TRAPRISK = 1; let SETRISK = 0;
+let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1;
 /* Hide what `me` can't see: the opponent's hand, face-down cards, and both Decks become stand-ins. */
 let UNKNOWN = null, HIDE_SEED = 1;
 function setupUnknown() { // re-inits the engine once per card list with two stand-in cards added, keeping the format (Edison or Goat)
@@ -423,10 +499,23 @@ function greedyBattle(h, me) {
     return evaluate(h, me);
   } catch (e) { return -Infinity; }
 }
+/* My battling monster's own Damage Step effect inside a line (dmgStep, 2026-12-02, edison-engine's rubric E-RES-6): a line passed every
+ window of mine, so Injection Fairy Lily's 2000 LP for 3000 ATK never happened in the look-ahead and her attack looked like her dying.
+ For a level with dmgStep, a Damage Step window where my attacking or attacked monster offers its own activation tries each of those
+ and passing on short copies (played to the next free action and scored), then plays the best. Honest-style boosts are covered too. */
+let DMGSTEP = false;
+function dmgStep(h, me, pr) {
+  const aw = h.aw || {}, mine = new Set([aw.a, aw.t].filter(c => c && c.ctrl === me).map(c => c.u));
+  const os = mine.size ? pr.opts.filter(o => /^a:/.test(o.key) && mine.has(o.u)) : []; if (!os.length) return false;
+  const tryKey = k => { let c; try { c = E().clone(h); E().act(c, [k]); rollout(c, me, true); return evaluate(c, me); } catch (e) { return -Infinity; } finally { drop(c); } };
+  let best = 'pass', bv = tryKey('pass'); for (const o of os) { const v = tryKey(o.key); if (v > bv) { bv = v; best = o.key; } }
+  E().act(h, [best]); return true;
+}
 function rollout(h, me, autoPass) { // play forward until the next free action or a real choice for `me`
   for (let n = 0; n < 60 && h.prompt; n++) {
     const pr = h.prompt;
     if (pr.type === 'idle') return;
+    if (DMGSTEP && pr.type === 'respond' && pr.p === me && h.inDmg && dmgStep(h, me, pr)) continue;
     if (!autoPass && pr.p === me && pr.type === 'respond' && !(TRAPPLAN && TRAPPLAN.sprung)) return;
     E().act(h, TRAPPLAN && pr.type === 'respond' && pr.p !== me ? trapAnswer(h, pr, me) : defaultAnswer(h, pr));
   }
@@ -698,6 +787,7 @@ AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* New levels on trial (brain split step 6, 2026-12-01): 'new-<level>' plays the format brain's newLevels[<level>] (keys it leaves out
  come from the old level of that name). Tests and the ladder tool use these names; players only ever see the four in AI.LEVELS. */
 const levelOf = name => {
+  if (name && typeof name === 'object') return { ...LEVELS[name.base || 'tournament'], ...name }; // a test's own settings on top of a level (guards for one setting)
   if (typeof name === 'string' && name.startsWith('new-')) { const base = name.slice(4), n = (brainOf(E().format ? E().format() : 'edison').newLevels || {})[base];
     if (n && LEVELS[base]) return { ...LEVELS[base], ...n }; name = base; } // no new version yet: the old level
   const key = LEVELS[ALIAS[name] || name] ? ALIAS[name] || name : 'intermediate';
@@ -714,10 +804,38 @@ function attackBias(g, me, keys, careful, trapModel) {
   if (tu !== 'd') { const t = findCard(g, +tu); if (t && t.pos === 'set' && !known(t)) b -= 60 + 90 * careful; }
   return b;
 }
+/* Reading their Set cards (2026-12-02, Zack: "it should know that, okay, hey, they've already played Mirror Force, so they can't have it";
+ "recognition on traps that are dedicated to specific decks"). For a level with readSets, the format's Set-Trap guesses are
+ 1. counted: each Trap's weight is scaled by the copies they still can have (the banlist's limit, Forbidden 0, Limited 1,
+    Semi-Limited 2, else 3, minus the copies of theirs already seen in their Graveyard, banished or face-up), and
+ 2. read: once a card of theirs that marks a deck is seen (a deckTraps entry's sig), that deck's own Traps join the guesses.
+ The chance that a Set card is one of the guesses (q) shrinks with what is left. Levels without readSets keep the brain's fixed list. */
+const LIMIT = { F: 0, L: 1, S: 2 };
+function theirSeen(g, me) {
+  const n = new Map(), add = c => { if (!c || c.owner !== 1 - me) return; const d = E().data(c); if (d && d.n) n.set(d.n, (n.get(d.n) || 0) + 1); };
+  for (const P of g.p) { for (const c of P.gy) add(c); for (const c of P.ban) add(c); for (const c of [...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set') add(c); }
+  return n;
+}
+const LIMITS = {};
+function cardLimit(name) {
+  const k = (E().format ? E().format() : 'edison') + ':' + name; if (k in LIMITS) return LIMITS[k];
+  let b = 3; const id = trapId(name); if (id != null) { const d = E().data({ id }); if (d && d.b in LIMIT) b = LIMIT[d.b]; }
+  return (LIMITS[k] = b);
+}
+function readGuess(g, me, TG) {
+  const B = brainOf(E().format ? E().format() : 'edison'), seen = theirSeen(g, me), out = new Map();
+  for (const [n, w] of (TG && TG.cards) || []) out.set(n, (out.get(n) || 0) + w);
+  for (const d of B.deckTraps || []) if ((d.sig || []).some(n => seen.has(n))) for (const [n, w] of d.cards) out.set(n, (out.get(n) || 0) + w);
+  let before = 0, after = 0; const cards = [];
+  const gone = []; for (const [n, w] of out) { const max = cardLimit(n); before += w; if (!max) continue; const left = Math.max(0, max - (seen.get(n) || 0)); if (!left) gone.push(n); const w2 = w * left / max; after += w2; if (w2 > 0) cards.push([n, w2]); }
+  const q = TG ? TG.q : 0.3;
+  const share = before ? Math.min(1, after / before) : 1;
+  return cards.length ? { q: q * share, cards, share, gone } : { q: 0, cards: [], share: 0, gone };
+}
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; DMGSTEP = !!L.dmgStep; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const depth = pr.type === 'idle' ? L.depth : 0; const w2 = L.width2 || L.width;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
@@ -725,7 +843,9 @@ function scoreAll(g, me, L, cands) {
     if (DREW) for (let i = 1; i < L.samples; i++) { HIDE_SEED = (seed0 + i * 7919) >>> 0; v += sim(g, me, k, d, [], L.width, w2); n++; }
     HIDE_SEED = seed0; return v / n;
   };
-  const TGm = brainOf(E().format ? E().format() : 'edison').trapGuess, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
+  const TG0 = brainOf(E().format ? E().format() : 'edison').trapGuess, BR = brainOf(E().format ? E().format() : 'edison'), RG = L.readSets && (BR.setGuess || TG0 || BR.deckTraps) ? readGuess(g, me, BR.setGuess || TG0) : null, TGm = RG ? (RG.cards.length ? RG : null) : TG0, TM = !!(L.trapSamples && TGm && g.p[1 - me].st.some(c => c && c.pos === 'set'));
+  // the board's Set-card worry (setRisk, Goat's terms) eases as their likely Traps run out: never below 40%, since other Traps exist (readSets)
+  SETSHARE = RG ? 0.4 + 0.6 * RG.share : 1;
   /* Fixed thinking (2026-12-01): with `work` set, a decision plays at most `work` lines in its first pass and extra checks, and
    stops looking deeper at twice that, so the same position always gets the same answer on any device and in every test run
    (a time limit made rubric scores swing from run to run). The time budget stays only as a safety net for slow phones. */
@@ -736,6 +856,7 @@ function scoreAll(g, me, L, cands) {
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
+    if (pointlessAttackPos(g, me, k)) v -= 10; // a switch to Attack Position that does nothing (R-1044): just under the same line otherwise
     if (k[0] === 'end' || k[0] === 'endbp') v += 2;
     return { k, v };
   });
@@ -749,16 +870,17 @@ function scoreAll(g, me, L, cands) {
   const nBeam = !L.beam ? 0 : work ? (timeOk() ? Math.min(L.beam, Math.floor(extra(0.5) / Math.max(1, per * 4))) : 0) : room(per * L.beam * 4) ? L.beam : 0;
   if (nBeam && pr.type === 'idle' && scored.length > 1) {
     scored.sort((a, b) => b.v - a.v);
-    for (const s of scored.slice(0, nBeam)) if (s.k[0] !== 'end') s.v = Math.max(s.v, score(s.k, depth + 1) + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'endbp' ? 2 : 0));
+    for (const s of scored.slice(0, nBeam)) if (s.k[0] !== 'end') { s.deep = true; s.v = Math.max(s.v, score(s.k, depth + 1) + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'endbp' ? 2 : 0)); }
   }
   // the best few, checked again against a guess at their Set cards (TRAP_GUESS)
-  const TG = brainOf(E().format ? E().format() : 'edison').trapGuess;
+  const TG = TGm; // the guesses at their Set cards (read and counted for a level with readSets)
   const sets = []; g.p[1 - me].st.forEach((c, i) => { if (c && c.pos === 'set') sets.push({ zone: i, u: c.u }); });
   /* 2026-11-27: every guess in TRAP_GUESS is checked once, weighted by its share (it used to draw 2 guesses at random, so
    the same attack was taken in one decision and skipped in the next: a Chaos Sorcerer stopped attacking directly into
    two Set cards whenever both draws came up Mirror Force or Sakuretsu). In the guess where their Trap is real but a
    line doesn't spring it, the Trap is still waiting for a later attack, so that line keeps part of its cost (trapLive). */
   const nTrap = !(L.trapSamples && TG) ? 0 : work ? (timeOk() ? Math.min(L.trapTop || 3, Math.floor(extra(1) / Math.max(1, per * TG.cards.length))) : 0) : room(per * (L.trapTop || 3) * TG.cards.length) ? L.trapTop || 3 : 0;
+  let TRAPS_CHECKED = 0;
   if (nTrap && sets.length && pr.type === 'idle' && scored.length > 1) {
     const w0 = Math.pow(1 - TG.q, sets.length);
     let a = (HIDE_SEED ^ 0x5bd1e995) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
@@ -767,12 +889,23 @@ function scoreAll(g, me, L, cands) {
     const wsum = plans.reduce((x, p) => x + p.wt, 0);
     if (plans.length) {
       scored.sort((a, b) => b.v - a.v);
-      for (const s of scored.slice(0, nTrap)) {
-        let t = 0; for (const pl of plans) { TRAPPLAN = { ...pl, sprung: false }; try { t += pl.wt * score(s.k, depth); } finally { TRAPPLAN = null; } }
+      const check = s => {
+        /* a play the deeper re-check looked at is checked against their Set cards just as deep (readSets, 2026-12-02): Jinzo, then Dark
+         Armed Dragon, then its effect on their Set card is three moves, and checked one move deep the guessed Torrential Tribute made
+         Jinzo first look no better than Dark Armed Dragon first (rubric E-SEQ-2, edison-engine) */
+        const d2 = L.readSets && s.deep ? depth + 1 : depth;
+        let t = 0; for (const pl of plans) { TRAPPLAN = { ...pl, sprung: false }; try { t += pl.wt * score(s.k, d2); } finally { TRAPPLAN = null; } }
         s.v = w0 * s.v + (1 - w0) * (t / wsum + attackBias(g, me, s.k, L.careful, TM) + (s.k[0] === 'pass' ? 5 : 0) + (s.k[0] === 'end' || s.k[0] === 'endbp' ? 2 : 0));
-      }
+        s.trapped = true; TRAPS_CHECKED++;
+      };
+      for (const s of scored.slice(0, nTrap)) check(s);
+      /* the play it ends up picking has always been checked against their Set cards too (readSets, 2026-12-02): with a long guess list the
+       allowance covered only the best play, so a checked Caius summon (marked down for Solemn and Bottomless) lost to an unchecked
+       attack into a Set Mirror Force (rubric E-RES-3, edison-engine). Up to 3 more plays get checked while an unchecked one leads. */
+      if (L.readSets) for (let extraN = 0; extraN < 3; extraN++) { const top = scored.reduce((a, b) => (b.v > a.v ? b : a)); if (top.trapped) break; check(top); }
     }
   }
+  SINFO = { b: nBeam && pr.type === 'idle' && scored.length > 1 ? Math.min(nBeam, scored.length) : 0, t: TRAPS_CHECKED, tg: TRAPS_CHECKED ? (TG.cards || []).map(c => c[0]) : [], gone: RG ? RG.gone : [], n: WORK - w0, ms: Date.now() - t0, cut: Date.now() >= DEADLINE || WORK >= WORK_END, d: depth };
   if (L.budget) { const ms = Date.now() - t0; WSTAT.n++; WSTAT.work += WORK - w0; WSTAT.ms += ms; if (Date.now() >= DEADLINE || WORK >= WORK_END) WSTAT.cut++; if (WSTAT.log) WSTAT.log.push([L.budget, WORK - w0, ms]); }
   DEADLINE = Infinity; WORK_END = Infinity;
   for (const s of scored) s.v += learnedBias(g, me, s.k) + principleBias(g, me, s.k); // what players do in this kind of spot (LEARNED), and timing principles
@@ -809,12 +942,12 @@ function mustDo(g, me, cands, L) {
     const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
     if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
       const outs = cands.filter(k => k[0] !== no && !losesAfter(g, me, k));
-      if (outs.length <= 1) return outs[0] || null;
+      MUSTWHY = 'alive'; if (outs.length <= 1) return outs[0] || null;
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
-    if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) return c; }
+    if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
   }
-  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) return s; }
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   return null;
 }
 function chainOrLose(g, me, cands, L) {
@@ -844,6 +977,20 @@ function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); retu
 /* A throw-away attack (a player's report, 2026-11-30: Kycoo, 1800 ATK, attacked a face-up 1900 ATK Airknight Parshath at Advanced): attacking
  a face-up monster that wins the battle, with an attacker that gains nothing by being destroyed (not a floater or battle recruiter), is
  never a slip or a judgment wobble: no player makes it. It stays possible when the lookahead itself picks it. */
+/* A pointless switch to Attack Position (a player's report R-1044, 2026-12-01: the computer turned a Scapegoat Sheep Token to Attack
+ Position for no reason). It scored the same as the best move, because the look-ahead still made its real play afterwards and a weak
+ monster in Attack Position cost nothing in the score, so the tie plus each level's wobble picked it often, at every level. A switch to
+ Attack Position is pointless when no battle is left this turn, or when the monster beats nothing on their field (a face-down monster
+ only with 1800 or more ATK, as greedyBattle attacks one) and can't deal direct damage. No player makes it, so it is never a slip, and
+ it scores just under the same line otherwise. */
+function pointlessAttackPos(g, me, k) {
+  if (!k || !/^pos:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || !/Attack/.test(o.label || '')) return false;
+  const c = findCard(g, o.u); if (!c || c.pos !== 'def' || c.ctrl !== me) return false;
+  if (g.tp !== me || g.phase !== 'main1') return true;   // no battle left this turn: Attack Position only gives them a target
+  const A = E().atk(g, c), opp = g.p[1 - me].m.filter(Boolean);
+  if (!opp.length) return A <= 0;
+  return !opp.some(t => t.pos === 'set' ? A >= 1800 : A > (t.pos === 'atk' ? E().atk(g, t) : E().def(g, t)));
+}
 function throwAway(g, me, k) {
   if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;
   const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set') return false;
@@ -862,22 +1009,44 @@ function humanSlip(g, me, L, cands) {
   const sum = has(/^(ns|set|ss|sy|fs|ts):/); if (sum.length && Math.random() < (L.slipSummon ?? 0.72)) return pick(sum);
   return null;
 }
+/* Decision notes (2026-12-02, Zack: "configure the CPUs at each level to basically just like write down... why they're making a certain
+ decision"). AI.decide leaves a short note on each choice in AI.lastWhy, which the game saves with the duel (play/js/worker.js) and
+ play/tools/why.mjs turns into plain English:
+   w   the path: 'one' only move, 'must' a must-do play (m: alive / chain / win), 'deck' a pick from their Deck, 'slip' a planned
+       mistake (h: shaped like a player's), 'miss' a missed response, 'think' scored, 'last' the last check (lethal) overrode the score
+   top the 3 best moves as [key, score] (scores before the level's wobble), k the move played, wob the level's wobble (+/- half)
+   b, t how many top moves got the deeper re-check and the Set-card check; tg the Traps guessed; gone the Traps counted out (used up)
+   n, ms, cut lines played, milliseconds, and whether a limit cut the thinking short; f the moves struck off as pointless
+ Notes never change a choice: no extra dice are rolled. */
+let SINFO = null, MUSTWHY = null;
+AI.lastWhy = null;
 AI.decide = function (g, me, level = 'intermediate') {
-  const L = levelOf(level), pr = g.prompt;
-  const prep = prepare(g, me, L); if (prep.fixed) return prep.fixed;
-  const cands = prep.cands.filter(k => !throwAway(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const L = levelOf(level), pr = g.prompt; let why = null;
+  try {
+  MUSTWHY = null; SINFO = null;
+  const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = prep.fixed); }
+  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
-    if (L.slipStyle === 'human') { const h = humanSlip(g, me, L, cands); if (h) return h; }
-    if (pr.type === 'respond' && Math.random() < 0.6) return ['pass'];
-    if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return act[Math.floor(Math.random() * act.length)]; }
-    return cands[Math.floor(Math.random() * cands.length)];
+    why = { w: 'slip', f };
+    if (L.slipStyle === 'human') { const h = humanSlip(g, me, L, cands); if (h) { why.h = 1; return (why.k = h); } }
+    if (pr.type === 'respond' && Math.random() < 0.6) return (why.k = ['pass']);
+    if (pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) return (why.k = act[Math.floor(Math.random() * act.length)]); }
+    return (why.k = cands[Math.floor(Math.random() * cands.length)]);
   }
-  if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) return ['pass']; // didn't see the response
-  const scored = scoreAll(g, me, L, cands);
+  if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
+  /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
+   attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
+  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k)) : cands;
+  const scored = scoreAll(g, me, L, pool.length ? pool : cands);
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
-  return finish(g, me, L, best);
+  const fin = finish(g, me, L, best);
+  why = { w: fin !== best && fin && best && fin[0] !== best[0] ? 'last' : 'think', f, wob: Math.round((L.noise || 0) / 2),
+    top: scored.slice().sort((a, b) => b.v - a.v).slice(0, 3).map(s => [s.k.join(' '), Math.round(s.v)]), ...(SINFO || {}) };
+  return (why.k = fin);
+  } finally { if (why) { why.k = why.k ? why.k.join(' ') : null; AI.lastWhy = why; } else AI.lastWhy = null; }
 };
 /* The strongest move at a level with no slips or noise, for the Hint and the post-match review (play/js/worker.js):
  { keys, scores: [{k, v}] best first, must }. keys is what decide would play without its mistakes (must-do plays, candidate

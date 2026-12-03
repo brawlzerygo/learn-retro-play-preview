@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Tempest Magician', "Gravekeeper's Visionary", 'The Secret of the Bandit'], bug: 'Cards they made you discard did not count as discards, so Super Rejuvenation drew nothing for them.', fix: 'They now count as discards, as their Edison text says.' },
+      { cards: ['Screens'], bug: 'On phones, long card names on the response buttons spilled out of the button.', fix: 'Button text now always fits inside its button.' },
+    { cards: ['Scapegoat'], bug: 'The computer sometimes switched a weak monster, like a Sheep Token, to Attack Position for no reason.', fix: 'It now only switches to attack when that can win a battle or deal damage.' },
+    { cards: ['Draws'], bug: 'The game could crash when a duel ended in a draw because neither player could draw.', fix: 'A draw now ends the duel normally.' },
     { cards: ['Best of three'], bug: 'In the middle of a best of three, Rematch on the results screen (and Continue on the home screen) started a new match at 0-0, skipping siding and the loser\'s choice of who goes first.', fix: 'They now say "Side for game 2" and go on to siding for the next game.' },
     { cards: ['Super-Nimble Mega Hamster', 'Ryko, Lightsworn Hunter'], bug: 'When the CPU Special Summoned a monster face-down from its Deck with Super-Nimble Mega Hamster, the card it revealed only showed in the duel log.', fix: 'The revealed card now shows on screen, like a searched card.' },
     { cards: ['Duel keys'], bug: 'On computers, the Log, Speed and Mute keys sat over the middle of your hand, so clicking a card there could change the duel speed instead.', fix: 'The keys now stack in the bottom-right corner, clear of your hand.' },
