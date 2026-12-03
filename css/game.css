@@ -1750,3 +1750,8 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .dlg.nofind .nfl p.nfours{margin:8px 0 0;font:400 14.5px/1.45 'Space Grotesk',sans-serif;color:#d9cdbd}
 .dlg.nofind .nfk .gb{font-family:'Space Grotesk',sans-serif!important;font-weight:700;text-transform:none!important;letter-spacing:0!important}
 #stage .dlg.nofind .nfk .gb,#stage .dlg.nofind .nfk .gb *{font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important}
+/* Zack's fit rule (2026-12-03, game-design's layout check): your pile tags sit at the top inner corner, inside the card's upper frame */
+#ov .ct.lbl.me{translate:0 0;margin-top:6px}
+#ov .ct.lbl.me.inl{translate:-100% 0}
+#stage:not(.m) .pn.toast.tip{white-space:normal;max-width:600px;width:max-content;text-align:center;line-height:1.35}   /* inside the zone columns, clear of the Deck and Extra piles */
+.cukey .cun{display:none}

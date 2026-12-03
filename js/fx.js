@@ -147,7 +147,8 @@ export async function summon(u, id, how, p) {
       const d = el('cutin', `<div class="ci-band" style="--c:${col}"><div class="ci-art" style="background-image:url(${artUrl(id)})"></div><div class="ci-t"><span>${label}</span><b>${name}</b></div><i class="ci-sweep"></i></div>`); kill(d, 1900); fitName(d.querySelector('.ci-t b'));
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
-    push(pt, 1.06, 420); const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`); kill(d, 1500);
+    push(pt, 1.06, 420); for (const o of L.querySelectorAll('.fx.namecard')) o.remove();   // one name card at a time (Zack's fit rule, 2026-12-03)
+    const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`); kill(d, 1500);
     await sleep(700); release(500); return;
   }
   // Arcade: a stamp and a speed-line burst in the card's color

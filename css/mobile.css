@@ -1141,3 +1141,16 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #ov .ct.lbl.op{margin-top:-16px}
 #stage.m .cukey{left:12px;bottom:calc(var(--sab) + 292px);height:30px;font-size:13px;padding:0 10px}   /* just above the key row (ROW_B 236 + its 48) */
 #stage.m .cupan{left:12px;right:12px;width:auto;bottom:calc(var(--sab) + 328px);max-height:300px}
+/* Zack's fit rule (2026-12-03): nothing overlaps on phones */
+#stage.m #ov .ct.lbl.me{margin-top:2px}
+#stage.m:not(.ml) .lp.me{right:72px;padding-right:14px}   /* the Menu key sits beside your Life Points bar, 8 px apart, not inside it */
+#stage.m #s-duel:has(.pn.amenu) .tools,#stage.m #s-duel:has(.pn.amenu) #dial,#stage.m #s-duel:has(.pn.amenu) .cukey{visibility:hidden}   /* a card's moves take the key row while they're open */
+#stage.m .fx.namecard{display:none}   /* phones: the summoned card shows on the board; the name card crowded the prompt and Life Points */
+#stage.m.mline .prompt{white-space:normal;overflow:visible;text-overflow:clip;max-width:300px;font-size:10.5px;line-height:1.2;padding:3px 10px}   /* short phones: wraps to 2 lines instead of cutting off */
+#stage.m.mline #ov .st{translate:-50% -100%;font-size:8.5px;padding:1px 3px 2px}   /* short phones: stat plates sit inside the card's lower frame, so neighbors and the center-line prompt never touch them */
+#stage.m.mline #ov .st.stt{translate:-50% 0}   /* short phones: the computer's plates hang inside its cards' top edge */
+#stage.m.mline #ov .st{display:block;font-size:8px;line-height:1;padding:2px 3px}   /* one line, so neighbors keep their gap */
+#stage.m #ov .ct.lbl{font-size:9.5px;gap:2px;padding:0 3px}#stage.m #ov .ct.lbl i{font-size:7px}   /* narrower phone tags keep 8 px from the monster beside the pile */
+#stage.m.mline #ov .st.one{font-size:9px;padding:1px 3px 2px}#stage.m.mline #ov .st.one .dv{color:#cfe2ff}   /* one number on short phones; DEF in the defense blue */
+#stage.m.mline #ov .st.one{font-size:8px;padding:1px 2px 1px;letter-spacing:-.02em}
+#stage.m .cukey.chip{height:26px;padding:0 8px;gap:5px}#stage.m .cukey.chip span,#stage.m .cukey.chip .chev{display:none}#stage.m .cukey.chip .cun{display:inline;font:700 13px 'Space Mono',monospace;color:#fbfaf7}   /* short phones: a small clock chip under the computer's bar */

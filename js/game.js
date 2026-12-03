@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=613';
-import * as S from './sfx.js?v=613';
-import * as FX from './fx.js?v=613';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=613';
-import { NOTES, verLabel } from './notes.js?v=613';
-import { BUGFIXES } from './bugfixes.js?v=613';
-import { paintMenuBg } from './menubg.js?v=613';
+import { Table } from './table.js?v=614';
+import * as S from './sfx.js?v=614';
+import * as FX from './fx.js?v=614';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=614';
+import { NOTES, verLabel } from './notes.js?v=614';
+import { BUGFIXES } from './bugfixes.js?v=614';
+import { paintMenuBg } from './menubg.js?v=614';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,7 +118,7 @@ function tabletTurn() {
     location.reload();
   }, 450);
 }
-addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(placeComing, 50); }); fit();
+addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) pileCounts(); }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
 if (TABLET) { const at = document.querySelector('#a2hs .a2tag'); if (at) at.textContent = 'Recommended'; const rt = document.querySelector('#rotate'); if (rt) { rt.querySelector('b').textContent = 'Turn your iPad upright'; rt.querySelector('span').textContent = 'Finish this run first to switch to the sideways layout, or turn back upright to keep going.'; } }
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
 for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=613' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=614' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2205,7 +2205,7 @@ function renderComing(v) {
   const secs = (v.upcoming || []).filter(x => x.items && x.items.length), sec = secs[0]; let key = $('#cuKey');
   if (!sec || RP) { if (key) key.hidden = true; closeComing(); return; }
   if (!key) { key = document.createElement('button'); key.id = 'cuKey'; key.className = 'cukey'; $('#s-duel').appendChild(key); key.onclick = e => { e.stopPropagation(); S.play('click'); if ($('#cuPan')) closeComing(); else openComing(); }; }
-  key.hidden = false; key.innerHTML = `${cuSvg('other')}<span>Coming up: ${sec.items.length} at ${esc(sec.name)}</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
+  key.hidden = false; key.title = `Coming up: ${sec.items.length} at ${sec.name}`; key.innerHTML = `${cuSvg('other')}<b class="cun">${sec.items.length}</b><span>Coming up: ${sec.items.length} at ${esc(sec.name)}</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
   const ph = v.phase + ':' + v.turn; if (D.cuPh && D.cuPh !== ph) closeComing(); D.cuPh = ph;
   if ($('#cuPan')) openComing();   // keep an open panel current
   placeComing();
@@ -2214,6 +2214,9 @@ function renderComing(v) {
    Points plate): your Life Points plate on computers, the duel key row on phones; the open panel sits 8 px above the key */
 function placeComing() {
   const key = $('#cuKey'); if (!key || key.hidden) return;
+  const mline = MOBILE && stage.classList.contains('mline'); key.classList.toggle('chip', mline);
+  if (mline) { const op = $('#lpOp'), sr = stage.getBoundingClientRect(), ob = op ? (op.getBoundingClientRect().bottom - sr.top) / scale : 56;
+    key.style.top = (ob + 8) + 'px'; key.style.bottom = 'auto'; const p = $('#cuPan'); if (p) { p.style.top = (ob + 8 + key.offsetHeight + 8) + 'px'; p.style.bottom = 'auto'; } return; }
   const base = MOBILE ? ($('#dial') || $('#lpMe')) : $('#lpMe'); if (!base) return;
   const sr = stage.getBoundingClientRect(), top = (base.getBoundingClientRect().top - sr.top) / scale, H = sr.height / scale;
   const kb = H - (top - 12); key.style.bottom = kb + 'px'; key.style.top = 'auto';
@@ -2228,7 +2231,7 @@ function openComing() {
 function closeComing() { const p = $('#cuPan'); if (p) p.remove(); const k = $('#cuKey'); if (k) k.classList.remove('on'); }
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#cuPan')) { closeComing(); e.stopImmediatePropagation(); } }, true);
 function reconcile(v) {
-  D.view = v; const keep = new Set(); renderComing(v);
+  D.view = v; const keep = new Set(); renderComing(v); if (!D.tagFit) { D.tagFit = 1; setTimeout(() => { if (D) pileCounts(); }, 400); if (document.fonts) document.fonts.ready.then(() => { if (D) pileCounts(); }); }   // again once the tag font has loaded (it widens the tags)
   v.p.forEach((P, pi) => {
     const s = side(pi);
     const put = (c, zone, i) => { if (!c) return; keep.add(c.u); const t = table.cards.get(c.u); const def = zone === 'm' && (c.pos === 'def' || (c.pos === 'set' && !c.fdAtk));
@@ -2422,7 +2425,9 @@ function buildStats() {
   for (const [u, c] of want) {
     let el = badges.get(u); if (!el) { el = document.createElement('div'); el.className = 'st'; $('#ov').appendChild(el); badges.set(u, el); }
     const r = rec(D.fmt, c.id), batk = r && +r.atk, bdef = r && +r.def;
-    el.innerHTML = (c.nameAs ? `<em class="as">as ${esc(c.nameAs)}</em>` : '') + `<b>${c.atk}</b><i>/</i>${c.def}`; el.classList.toggle('up', batk != null && c.atk > batk); el.classList.toggle('down', batk != null && c.atk < batk);
+    // short phones (375x553, Zack 2026-12-03: "go with b"): one number, ATK in Attack Position, DEF in Defense Position; larger screens keep both
+    const one = MOBILE && stage.classList.contains('mline'), dpos = c.pos === 'def';
+    el.innerHTML = (c.nameAs ? `<em class="as">as ${esc(c.nameAs)}</em>` : '') + (one ? (dpos ? `<span class="dv">${c.def}</span>` : `<b>${c.atk}</b>`) : `<b>${c.atk}</b><i>/</i>${c.def}`); el.classList.toggle('one', one); el.classList.toggle('up', batk != null && c.atk > batk); el.classList.toggle('down', batk != null && c.atk < batk);
   }
 }
 // counters ("Spell 2") and turns left ("2 turns left") as small tags on face-up cards, monsters and Spells/Traps alike
@@ -2454,17 +2459,21 @@ function pileCounts() {
     }
     /* duel batch 2a (game-design, 2026-12-02): the count sits at a fixed inner corner of its zone, the bottom corner nearest the board's
        middle, inside the card's lower frame (never over its art), labeled "Deck 40", "GY 2" */
-    const top = table.pileTop(s, k), inner = top.x > 0 ? -1 : 1, corner = top.clone(); corner.x += inner * table.CW / 2; corner.z += table.CH / 2; const pt = table.project(corner);
-    el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px'; el.classList.toggle('inl', inner > 0); el.classList.toggle('inr', inner < 0); el.classList.toggle('op', s < 0);
+    const top = table.pileTop(s, k), inner = top.x > 0 ? -1 : 1, corner = top.clone(); corner.x += inner * table.CW / 2; corner.z += s < 0 ? table.CH / 2 : -table.CH / 2; const pt = table.project(corner);   // the corner nearest the center line: the bottom one on the computer's side, the top one on yours
+    el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px'; el.classList.toggle('inl', inner > 0); el.classList.toggle('inr', inner < 0); el.classList.toggle('op', s < 0); el.classList.toggle('me', s > 0);
     el.hidden = !n && k !== 'deck';   // game-design (2026-12-02): an empty Graveyard, banished pile or Fusion/Extra Deck shows no tag; the Deck always does
     // every tag stays at least 6 px inside the screen (a phone's left Fusion tag ran off the edge)
     if (!el.hidden) { const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;
-      if (l < 6) el.style.left = (pt.x + 6 - l) + 'px'; else if (rt > W - 6) el.style.left = (pt.x - (rt - (W - 6))) + 'px'; }
+      const wMax = Math.max(r.width / scale, MOBILE ? 48 : 96), x0 = inner > 0 ? pt.x - wMax : pt.x;   // "inl" tags reach left from the corner, "inr" ones reach right   // the widest the tag gets once its font loads
+      if (l < 12) el.style.left = (pt.x + 12 - l) + 'px'; else if (x0 + wMax > W - 12) el.style.left = (pt.x - (x0 + wMax - (W - 12))) + 'px'; }   // 12 px from the screen edges (Zack's fit rule, 2026-12-03)
   }
 }
 function frameOverlay() {
   if (!D) return; if (D.arrows && D.arrows.length) drawArrows();
-  for (const [u, el] of badges) { const p = table.cardScreen(u, 1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
+  const mline = MOBILE && stage.classList.contains('mline');
+  // short phones (zones about 26 px apart): neighbors' stat plates are staggered, inside the top edge in even zones and inside the bottom edge
+  // in odd ones, so they never touch (Zack's fit rule, 2026-12-03)
+  for (const [u, el] of badges) { const c = table.cards.get(u), top = false; el.classList.toggle('stt', !!top); const p = table.cardScreen(u, top ? -1 : 1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
   for (const [u, el] of tagEls) { const p = table.cardScreen(u, -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
 }
 
@@ -2515,6 +2524,7 @@ function setPrompt(pr) {
   if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.tp === 1 ? 'The computer is playing…' : 'Resolving…'; rib.classList.toggle('hidden', !D.view); return; }
   rib.className = 'prompt';
   if (AUTO) setTimeout(() => { if (D && D.prompt === pr) W.postMessage({ type: 'hint' }); }, 250);
+  if (pr.type !== 'idle') { const tp = $('.pn.toast.tip'); if (tp) tp.remove(); }   // the first-moves tip never sits over a pick or a question
   if (pr.type === 'idle') return promptIdle(pr);
   if (pr.type === 'respond') return promptRespond(pr);
   if (pr.type === 'pick') return promptPick(pr);
@@ -2548,7 +2558,10 @@ function promptIdle(pr) {
   for (const u of by.keys()) if (table.has(u)) table.glow(u, battle ? 0xff5030 : 0xff7a30);
   if (pr.opts.some(o => o.kind === 'phase')) $('#dial').classList.add('ready');
   if (D.pendingU != null) { const u = D.pendingU; D.pendingU = null; const os = by.get(u); if (os) { const el = $(`#hand [data-u="${u}"]`); if (el) openMenu(u, os, el); else if (table.has(u)) openMenu(u, os, null, table.cardScreen(u, -1)); } }
-  if (SET.hintLimit !== 'off' && D.turn <= 2 && !D.hintShown) { D.hintShown = true; toast(`Tip: ${TAP()} a glowing card to play it. The ${MOBILE ? 'phase button' : 'dial on the right'} moves to the next phase.`, 4200); }
+  /* the first-moves tip (Zack, 2026-12-03: "its intrusive"): only in a player's first 3 duels, only at a free move (never over a pick or a
+     question), once per duel */
+  let tipN = 0; try { tipN = +localStorage.getItem('lrplay:tipn') || 0; } catch (e) {}
+  if (SET.hintLimit !== 'off' && pr.type === 'idle' && D.turn <= 2 && !D.hintShown && tipN < 3 && !RP && !AUTO && !(MOBILE && stage.classList.contains('mline'))) { D.hintShown = true; try { localStorage.setItem('lrplay:tipn', tipN + 1); } catch (e) {} toast(`Tip: ${TAP()} a glowing card to play it. The ${MOBILE ? 'phase button' : 'dial on the right'} moves to the next phase.`, 4200); const tp = $$('.pn.toast').pop(); if (tp) { tp.classList.add('tip'); placeTip(tp); } }
 }
 // every response button names its card (2026-12-01, a player's reports R-1054 and an Instagram DM: two Set Traps both read "Activate",
 // so the second Trap to chain to Heavy Storm and a second Super Rejuvenation couldn't be told apart); a label that already names it is left alone
@@ -3275,7 +3288,20 @@ function pickPop(opp, name, cleared) {
   d.innerHTML = `<span class="ck"><svg viewBox="0 0 24 24"><path d="${cleared ? 'M6 12h12' : 'M5 12.5l4.5 4.5L19 7.5'}"/></svg></span><span class="tx"><i>${opp ? 'Opponent' : 'Your deck'}${cleared ? ' · unselected' : ''}</i><b>${esc(name)}</b></span>`;
   stage.appendChild(d); setTimeout(() => d.classList.add('out'), 1500); setTimeout(() => d.remove(), 1900);
 }
-function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'pn toast'; d.textContent = t; (cur === 'duel' ? $('#layer') : stage).appendChild(d); setTimeout(() => d.remove(), ms); }
+/* the first-moves tip clears every pile tag (game-design, 2026-12-03): on computers it sits under the prompt inside the zone columns
+   (css .toast.tip); on phones it sits in the open band above the prompt, 12 px from the computer's bar, never over your rows */
+function placeTip(d) {
+  if (!MOBILE || LAND) return; const pr = $('#prompt'), op = $('#lpOp'); if (!pr) return;
+  const sr = stage.getBoundingClientRect(), y = v => (v - sr.top) / scale, pt = y(pr.getBoundingClientRect().top), ob = op ? y(op.getBoundingClientRect().bottom) : 0, h = d.offsetHeight;
+  const hand = $('#ohand'), hb = hand ? y(hand.getBoundingClientRect().bottom) : ob, top = pt - 12 - h;
+  if (top >= Math.max(ob, hb) + 12) { d.style.bottom = 'auto'; d.style.top = top + 'px'; }
+}
+function toast(t, ms = 2600) {
+  for (const o of $$('.pn.toast')) o.remove();   // one notice at a time (Zack's fit rule, 2026-12-03): a new one replaces the last
+  const d = document.createElement('div'); d.className = 'pn toast'; d.textContent = t; (cur === 'duel' ? $('#layer') : stage).appendChild(d); setTimeout(() => d.remove(), ms);
+  // phones in a duel: the notice sits 12 px above the Coming up key (or the key row when it's hidden), never over them (Zack, 2026-12-03)
+  if (cur === 'duel' && MOBILE && !LAND) { const k = $('#cuKey'), base = k && !k.hidden ? k : $('#dial'); if (base) { const sr = stage.getBoundingClientRect(), H = sr.height / scale, top = (base.getBoundingClientRect().top - sr.top) / scale; d.style.top = 'auto'; d.style.bottom = (H - top + 12) + 'px'; } }
+}
 
 
 /* ---------- hints (Zack, 2026-11-24): the strongest play and why, with a per-duel limit set in Settings ---------- */
