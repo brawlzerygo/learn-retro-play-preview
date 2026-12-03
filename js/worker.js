@@ -32,6 +32,9 @@ let rp = null;
 // you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
 // play. undos counts them (saved with the duel, so learning can tell)
 let marks = [], undos = 0, markInfo = [], markSnap = [];
+/* the computer's decision notes (game-engine, 2026-12-02: AI.lastWhy, one per AI.decide), in order, each with `at`, its place in the
+   history, so undo and Rewind can drop the notes for moves taken back. Saved as `aiWhy` (the duel's `why` is already how it ended). */
+let aiWhy = [];
 // the review's tallies as they stood at each of your plays, so Undo and Rewind drop everything after that point (a player's report,
 // 2026-12-01: after a rewind the review counted the abandoned line's damage too, "23100 damage total")
 const tallySnap = () => ({ turnLog: new Map([...turnLog].map(([k, L]) => [k, JSON.parse(JSON.stringify(L))])), curve: curve.slice(), acts0 });
@@ -162,7 +165,7 @@ function post() {
   const vw = view(), toks = tokenDefs(vw, buf);
   // resume after a crash (Zack, 2026-12-01: "implement picking a duel up after a crash ... allowing a resume if they left their phone
   // idle"): whenever it's your choice, the duel's setup and every move so far go with the update; the game keeps the latest copy
-  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo } : undefined;
+  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy } : undefined;
   self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
@@ -179,7 +182,8 @@ function runComputer() {
   while (g.prompt && g.prompt.p === 1 && g.winner == null && guard++ < 400) {
     let k;
     const t0 = AIT ? performance.now() : 0;
-    try { k = AI.decide(g, 1, lvv === 'new' ? 'new-' + level : level); }   // lvv 'new': the new levels (Goat first, Zack 2026-12-02); the picker's names stay plain
+    const at = g.history.length;
+    try { k = AI.decide(g, 1, lvv === 'new' ? 'new-' + level : level); if (AI.lastWhy) aiWhy.push({ at, ...AI.lastWhy }); }   // lvv 'new': the new levels (Goat first, Zack 2026-12-02); the picker's names stay plain
     catch (e) { console.error(e); const o = g.prompt.opts.find(o => ['pass', 'end', 'endbp', 'n'].includes(o.key)) || g.prompt.opts[0]; k = [o.key]; }
     // an answer the rules turn down (a pick of the wrong number of cards, on the YGOPro engine): try the other sizes it allows, then give up
     try { E.act(g, k); }
@@ -319,9 +323,9 @@ function handle(m) {
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set();
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = [];
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
-        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0;
+        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : [];
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
         for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
         if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
@@ -332,7 +336,7 @@ function handle(m) {
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([123])\b/.exec(self.location.search) || [])[1]) || 4);   // new duels play rules revision 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([12345])\b/.exec(self.location.search) || [])[1]) || 5);   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
@@ -349,7 +353,7 @@ function handle(m) {
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
-      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target);
       setup.rewound = (setup.rewound || 0) + 1;   // a rewound duel is practice: the game doesn't count or send it
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: g.log.slice(), fullLog: true, rewound: true, reset: true, undo: canUndo() });
     } else if (m.type === 'undo') {
@@ -359,7 +363,7 @@ function handle(m) {
       const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
-      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target);
+      pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target);
       undos++; setup.undos = undos;
       self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: ['You took back your last play.'], reset: true, undo: canUndo() });
     } else if (m.type === 'step') {
@@ -394,7 +398,7 @@ function handle(m) {
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;
-      self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
+      self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], aiWhy: m.for === 'save' ? aiWhy : aiWhy.slice(-150), turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
     } else if (m.type === 'side') {
       // best of three (1.87): the computer sides between games with AI.side (game-engine), from the player's cards it saw last game
       const seen = []; if (g) { const P = g.p[0]; for (const c of [...P.gy, ...P.ban, ...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set' && typeof cid(c) !== 'string') seen.push(String(cid(c))); }

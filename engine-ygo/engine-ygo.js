@@ -254,6 +254,8 @@ const QF = 1 | 2 | 4 | 256 | 512 | 131072 | 262144;   // code, position, alias (
 /* the name a face-up card plays as right now, when an effect changed it (Elemental HERO Prisma as "Gladiator Beast Bestiari"): c.nameAs
  for the log and the board. E.name stays the printed name, which the computer's card knowledge uses (a report, 2026-12-01) */
 const nameAs = (r, c) => { const n = r.alias && r.alias !== r.code ? Y().N[r.alias] : null; if (n && n !== E.name(c)) c.nameAs = n; else delete c.nameAs; };
+const fromHandOrDeck = m => !!(m.selects && m.selects.length) && m.selects.every(x => x.location === LOC.HAND || x.location === LOC.DECK
+  || (x.location === LOC.SZONE && (x.position & (POS.FDD | POS.FDA))));   // a Set Spell or Trap is never an ignition (Pineapple Blast)
 function q(g, p, loc) { return LIB.duelQueryLocation(g.h, { controller: coreOf(g, p), location: loc, flags: QF }); }
 /* a face-down monster reports pos 'set' whatever its Battle Position (the game draws and offers Flip Summons from that); a face-down
  Attack Position one (Darkness Approaches: "flip it face-down, but do not change its battle position") also carries c.fdAtk = true,
@@ -499,11 +501,15 @@ function surface(g, m) {
         if (!keep.length) return none;
         if (keep.length < m.selects.length) { const map = keep; m = { ...m, selects: keep.map(i => m.selects[i]), _map: map }; }
       }
+      /* rules revision 5 (2026-12-02): nor a window whose every option activates from the hand, the Deck or a Set Spell/Trap: those are triggers or Spell Speed 2
+       (Pineapple Blast after a Marauding Captain whose effect wasn't used), (2 Theinen the Great Sphinx after Andro
+       Sphinx and Sphinx Teleia are destroyed come with spe_count 2, not 127, so the trigger step check alone passed them; the shared cards
+       check, 2026-12-02, guard in tests/shared-cards.mjs). An ignition is never offered from there in these windows. */
       // Edison ignition priority only right after your own summon: the core's other empty-chain windows for the turn player are passed
       // (never the core's trigger step, marked spe_count 127: two optional triggers at once come as a chain choice, e.g. two
       //  Jinzo - Returner sent by Future Fusion; a player's report 2026-12-02, guard in tests/edison-reports.mjs. Other windows' spe_count
       //  counts timing-bound options and still holds ignitions back: chances.mjs Stratos and Pot of Avarice)
-      if (FMT !== 'goat' && g.yv >= 3 && !m.forced && m.spe_count !== 127 && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
+      if (FMT !== 'goat' && g.yv >= 3 && !m.forced && m.spe_count !== 127 && !(g.yv >= 5 && fromHandOrDeck(m)) && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
       if (FMT !== 'goat' && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
       if (g.yv >= 2) { // a pure translation (Zack, 2026-12-01: YGOPro is the source of truth, the layer only serves what it offers)
         if (m.forced && m.selects.length === 1) return { type: RT.SELECT_CHAIN, index: 0 };   // the only legal answer

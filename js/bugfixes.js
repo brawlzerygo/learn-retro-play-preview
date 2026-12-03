@@ -5,6 +5,13 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Necrovalley'], bug: 'In Edison, Necrovalley did not stop Question, Fiber Jar, Penguin Knight or Agido.', fix: 'It now stops them too.' },
+      { cards: ['Tyrant Dragon'], bug: 'Tyrant Dragon could attack a second time even after another monster had attacked.', fix: 'It now follows its text.' },
+      { cards: ['Theinen the Great Sphinx', 'Pineapple Blast'], bug: 'In Edison, the game could skip your chance to use effects like these from your hand.', fix: 'You now get that chance.' },
+      { cards: ['Raigeki', 'Premature Burial', 'Fiber Jar', 'Dark Necrofear', 'Chain Destruction'], bug: 'Some cards in both Goat and Edison had a fix in one format but not the other.', fix: '49 fixes now apply in both formats where their rulings match.' },
+      { cards: ['Scapegoat'], bug: 'Summoning several tokens at once showed the summon effect once for each token.', fix: 'It now shows once.' },
+      { cards: ['Keldo', 'The Secret of the Bandit', "Spirit's Invitation"], bug: 'In Goat, these played by their modern text instead of their 2005 text.', fix: 'They now play by their Goat text.' },
+      { cards: ['Clear World', "Spirit's Invitation"], bug: 'They played by their modern text instead of their 2010 text.', fix: 'Clear World and Spirit\'s Invitation now play by their 2010 text.' },
       { cards: ['Tempest Magician', "Gravekeeper's Visionary", 'The Secret of the Bandit'], bug: 'Cards they made you discard did not count as discards, so Super Rejuvenation drew nothing for them.', fix: 'They now count as discards, as their Edison text says.' },
       { cards: ['Screens'], bug: 'On phones, long card names on the response buttons spilled out of the button.', fix: 'Button text now always fits inside its button.' },
     { cards: ['Scapegoat'], bug: 'The computer sometimes switched a weak monster, like a Sheep Token, to Attack Position for no reason.', fix: 'It now only switches to attack when that can win a battle or deal damage.' },
