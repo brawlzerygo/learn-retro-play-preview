@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=637';
-import * as S from './sfx.js?v=637';
-import * as FX from './fx.js?v=637';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=637';
-import { NOTES, verLabel } from './notes.js?v=637';
-import { BUGFIXES } from './bugfixes.js?v=637';
-import { paintMenuBg } from './menubg.js?v=637';
+import { Table } from './table.js?v=638';
+import * as S from './sfx.js?v=638';
+import * as FX from './fx.js?v=638';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=638';
+import { NOTES, verLabel } from './notes.js?v=638';
+import { BUGFIXES } from './bugfixes.js?v=638';
+import { paintMenuBg } from './menubg.js?v=638';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,7 +270,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=637' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=638' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -4741,12 +4741,16 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     if (was === ID || parseFloat(was) > N.v) return;
     const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
     if (!played && !new URLSearchParams(location.search).has('annreset')) { localStorage.setItem(K, ID); return; } } catch (e) { return; }
-  readyP.then(() => setTimeout(() => {
-    if (cur !== 'title' || document.querySelector('.cfdlg')) return;
+  // Discord first, then this one (Zack, 2026-12-03: "the first thing they see is join the Discord, and the second one is the version update"):
+  // wait on the home screen until the Discord pop-up has been seen and no pop-up is open
+  const dcSeen = () => { try { return !!localStorage.getItem('lrplay:discord'); } catch (e) { return true; } };
+  const tryShow = () => {
+    if (cur !== 'title' || D || document.querySelector('.cfdlg') || !dcSeen()) return setTimeout(tryShow, 1000);
     try { localStorage.setItem(K, ID); } catch (e) {}
     const lines = (N.pop || N.items.slice(0, 3));
     infoPanel(`Version ${verLabel(N.v).slice(1)} is live!`, `<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">Thanks for every report and request. They shape each update.</p>`,
       '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); setTimeout(releaseNotes, 200); });
-  }, 900));
+  };
+  readyP.then(() => setTimeout(tryShow, 900));
 })();
