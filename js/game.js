@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=625';
-import * as S from './sfx.js?v=625';
-import * as FX from './fx.js?v=625';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=625';
-import { NOTES, verLabel } from './notes.js?v=625';
-import { BUGFIXES } from './bugfixes.js?v=625';
-import { paintMenuBg } from './menubg.js?v=625';
+import { Table } from './table.js?v=626';
+import * as S from './sfx.js?v=626';
+import * as FX from './fx.js?v=626';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=626';
+import { NOTES, verLabel } from './notes.js?v=626';
+import { BUGFIXES } from './bugfixes.js?v=626';
+import { paintMenuBg } from './menubg.js?v=626';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=625' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=626' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1790,7 +1790,8 @@ function startFromPicker(f0) {
   const start = d => { if (!d) return; const own = !!d.custom; const fx = SF.fmt;
     B.fmt = fx; B.deck = { ...newDeck(fx), name: (own ? d.name + ' (copy)' : 'My ' + d.name).slice(0, 40), main: [...d.main], extra: [...(d.extra || [])], side: [...(d.side || [])] }; B.dirty = true;
     close(); S.play('click'); setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); };
-  const draw = () => {
+  const draw = keep => {
+    const g0 = p.querySelector('.sfg'), top = keep && g0 ? g0.scrollTop : 0;
     const f = SF.fmt, tiers = TIERS[f], q = SF.q.trim().toLowerCase(), all = allDecks(f);
     const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only (Zack, 2026-12-03: "not search by cards, only deck names")
     const inTab = d => SF.tab === 'all' ? true : SF.tab === 'my' ? d.custom : SF.tab === 'fav' ? !d.custom && isFav(f, d.key) || d.custom && isFav(f, d.key) : !d.custom && d.tier === SF.tab;
@@ -1805,19 +1806,21 @@ function startFromPicker(f0) {
     p.innerHTML = `<div class="sfh"><div><div class="kick">Deck Builder · ${f === 'goat' ? 'Goat' : 'Edison'}</div><h3>Start from a deck</h3></div>${MOBILE ? '' : '<button class="sfx" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}</div>
       <div class="sfs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="sfQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(SF.q)}"></div><div class="sff">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div></div>
       <div class="sft">${tabs.map(([k, n]) => `<button class="${SF.tab === k ? 'on' : ''}" data-t="${esc(k)}">${esc(n)}</button>`).join('')}${MOBILE ? '' : '<span class="sfn">Makes a copy. The original never changes.</span>'}</div>
+      ${f === 'edison' ? '<div class="tdsrc sfsrc">Deck lists from <a href="https://topdeck.gg" target="_blank" rel="noopener" data-out>TopDeck.gg</a></div>' : ''}
       <div class="sfg">${list.length ? list.map(tile).join('') : `<p class="sfe">${empty}</p>`}</div>
       <div class="sfb">${sel ? `<span class="sfbp" style="${posterBg(posterId(f, sel))}"></span><span class="sfbn"><small>Selected</small><b>${esc(sel.name)}</b></span>` : '<span class="sfbn"><small>Selected</small><b class="mute">Pick a deck above</b></span>'}<span class="sp"></span>${MOBILE ? '' : `<button class="sfk" data-list ${sel ? '' : 'disabled'}>See list</button>`}<button class="sfk pri" data-go ${sel ? '' : 'disabled'}>Start from this deck →</button></div>`;
     const qi = p.querySelector('#sfQ'); qi.oninput = () => { SF.q = qi.value; const pos = qi.selectionStart; draw(); const n = p.querySelector('#sfQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
+    if (top) p.querySelector('.sfg').scrollTop = top;
   };
   p.onclick = e => {
     if (e.target.closest('[data-x]')) { close(); return; }
     const fb = e.target.closest('[data-f]'); if (fb) { if (fb.dataset.f !== SF.fmt) { SF.fmt = fb.dataset.f; SF.sel = null; SF.tab = allDecks(SF.fmt).some(d => d.custom) ? 'my' : TIERS[SF.fmt][0]; S.play('click'); draw(); } return; }
     const tb = e.target.closest('[data-t]'); if (tb) { SF.tab = tb.dataset.t; SF.sel = null; S.play('click'); draw(); p.querySelector('.sfg').scrollTop = 0; return; }
-    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(SF.fmt).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { SF.sel = vd.key; draw(); }); return; }
+    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(SF.fmt).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { SF.sel = vd.key; draw(true); }); return; }
     const sel = SF.sel && allDecks(SF.fmt).find(d => d.key === SF.sel);
     if (e.target.closest('[data-go]')) { start(sel); return; }
     if (e.target.closest('[data-list]')) { if (sel) deckList(SF.fmt, sel, SF.fmt === 'goat' ? 'Goat' : 'Edison', { sep: ' · ', tier: sel.custom ? 'Yours' : TIERNAME[sel.tier] || sel.tier, copy: () => start(sel) }); return; }
-    const t = e.target.closest('[data-k]'); if (t) { if (SF.sel === t.dataset.k && !MOBILE && e.detail > 1) { start(sel); return; } SF.sel = t.dataset.k; S.play('click'); draw(); }
+    const t = e.target.closest('[data-k]'); if (t) { if (SF.sel === t.dataset.k && !MOBILE && e.detail > 1) { start(sel); return; } SF.sel = t.dataset.k; S.play('click'); draw(true); }
   };
   p.ondblclick = e => { const t = e.target.closest('[data-k]'); if (t && !MOBILE) { SF.sel = t.dataset.k; start(allDecks(SF.fmt).find(d => d.key === SF.sel)); } };
   draw(); if (MOBILE) phoneSheet(p, close);
