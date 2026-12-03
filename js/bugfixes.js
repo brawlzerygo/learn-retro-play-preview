@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Ally of Justice Catastor'], bug: 'A monster switched from Defense to Attack Position kept its smaller Defense size on the board.', fix: 'It now grows back to full size.' },
+      { cards: ['Duels'], bug: 'On phones, the Undo button was hidden whenever the game asked you to respond, so you could not take back a play there.', fix: 'The response bar now has its own Undo key.' },
+      { cards: ['Waboku'], bug: 'The chance to respond after a battle was labeled Damage Step, so Normal Traps looked like they could be used in the Damage Step.', fix: 'It now says the battle is over. Normal Traps still can not be used in the Damage Step.' },
+      { cards: ['Blowback Dragon'], bug: 'Coin tosses and die rolls only showed in the duel log, so it looked like no coins were flipped.', fix: 'Each toss or roll now shows its result on screen.' },
       { cards: ['Deck Builder'], bug: 'On computers, the deck list cut off its last column of cards for decks with more than 40 cards.', fix: 'Every card now fits.' },
       { cards: ['Duels'], bug: 'A direct attack drew a long arrow all the way to the Life Points.', fix: 'Attacks now show a chevron trail and brackets on the target; a direct attack lights up the Life Points instead.' },
       { cards: ['Screens'], bug: 'Deck art on the deck screen was cut from the small card image, so it looked blurry when shown large.', fix: 'It now uses sharp art crops.' },

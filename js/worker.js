@@ -74,7 +74,7 @@ function fieldCard(c) {
 }
 function view() {
   return {
-    turn: g.turnNo, tp: g.tp, phase: g.phase,
+    turn: g.turnNo, tp: g.tp, phase: g.phase, step: g.phase === 'battle' ? (g.inDmg ? 'damage' : g.inBattle ? 'battle' : null) : null,   // the Battle Phase step, for the phase key (game-design, 2026-12-03)
     // Coming up (duel batch 2a, game-engine 2026-12-02): what the cards on the field are expected to do this phase and the next; public info
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
@@ -109,6 +109,7 @@ const hooks = {
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
     else if (t === 'target') buf.push({ ...base, us: ev.cs.map(c => c.u), p: ev.p, link: ev.link });   // targets picked after the activation (Brain Control)
+    else if (t === 'coin' || t === 'dice') buf.push({ ...base, res: ev.res, p: ev.p });   // R-1111: coin tosses and die rolls show on screen
     else if (t === 'nofind') buf.push({ ...base, p: ev.p, u: ev.u, name: ev.name, from: ev.from });   // a search that found nothing (2a): the computer's shows a note; never its Deck
   },
   note(gg, n) {
@@ -353,6 +354,15 @@ function handle(m) {
     } else if (m.type === 'rewindList') {
       // Rewind (a player's request, 2026-12-01: "go back to a chosen point and play on"): every play you made, newest last
       self.postMessage({ type: 'rewindList', points: markInfo.map((x, i) => ({ i, ...x })) });
+    } else if (m.type === 'rewindPeek') {
+      // Rewind preview (a player's ask, 2026-12-03: "a view window to see the board state... before sending you there"): the board just
+      // before that play, rebuilt on a copy; the duel itself is untouched
+      const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
+      const target = marks[i], hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
+      const keep = g; let v = null; try { g = g2; v = view(); } finally { g = keep; }
+      self.postMessage({ type: 'rewindPeek', i, view: v });
     } else if (m.type === 'rewind') {
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);

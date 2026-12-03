@@ -451,7 +451,9 @@ function apply(g, m) {
     // the Damage Step is its own window for both players, the attacker included (Honest on your own attack: a player's report behind
     // guard ATK1; the "your own attack" skip below had swallowed it, 2026-12-01)
     case 'DAMAGE_STEP_START': if (g.yv >= 2) { g.lastEv = 'damage'; g.inDmg = true; } break;
-    case 'DAMAGE_STEP_END': g.inBattle = false; g.inDmg = false; if (g.yv >= 2 && g.lastEv === 'damage') g.lastEv = 'bp'; break; // the next chance is after damage, not in it
+    // the next chance is after damage, not in it: named as after the battle, never "Damage Step" (a player's report, 2026-12-03: Waboku was offered
+    // in a window labeled "Damage Step"; the core had already left it, and Waboku can't be activated in the Damage Step)
+    case 'DAMAGE_STEP_END': g.inBattle = false; g.inDmg = false; if (g.yv >= 2 && (g.lastEv === 'damage' || g.lastEv === 'battle')) g.lastEv = 'bstep'; break;
     case 'DAMAGE': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
@@ -466,8 +468,9 @@ function apply(g, m) {
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
       if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`); } break; }
     case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
-    case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); break;
-    case 'TOSS_DICE': log(g, `The die rolled ${m.results.join(', ')}.`); break;
+    // coin tosses and die rolls also go to the screen (a player's report R-1111, 2026-12-03: Blowback Dragon 'not flipping coins', the result was only in the log)
+    case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
+    case 'TOSS_DICE': log(g, `The die rolled ${m.results.join(', ')}.`); ev(g, { type: 'dice', res: m.results.slice(), p: seatOf(g, m.player) }); break;
   }
   return false;
 }
@@ -556,7 +559,7 @@ function surface(g, m) {
         const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Respond?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is starting its ${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect before it plays?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is starting its ${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect before it plays?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor }); // must activate: a choice of which first, not a response
@@ -575,7 +578,7 @@ function surface(g, m) {
       if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
       const L = g.chain[g.chain.length - 1];
       const text = why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-        : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
+        : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
     case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });

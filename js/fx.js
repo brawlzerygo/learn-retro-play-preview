@@ -114,7 +114,8 @@ function fitName(b) {
 const el = (cls, html = '', style = '') => { const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = html; if (style) d.style.cssText = style; L.appendChild(d); return d; };
 const kill = (d, ms) => setTimeout(() => d.remove(), ms);
 const scr = u => T.cardScreen(u) || null;
-let comboN = 0, comboT = 0;
+let comboN = 0, comboT = 0, CUT = 'big';
+export function setCutins(v) { CUT = v || 'big'; }   // Settings > Summon cut-ins: big | all | off
 
 /* ---------- the camera push (Cinematic): the backdrop, the 3D table and the badges scale together, so cards stay on the painted mat ---------- */
 const CAM = () => ['#scene', '#gl', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
@@ -134,7 +135,11 @@ function ambient() {
 
 /* ---------- summons ---------- */
 export async function summon(u, id, how, p) {
-  if (!on()) return; const pt = scr(u), name = nameOf(id), col = colorOf(id), big = ['synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how);
+  if (!on()) return; const pt = scr(u), name = nameOf(id), col = colorOf(id), r0 = rec(fmt(), id) || {};
+  /* the big cut-in (a player's report, 2026-12-03: it covered the board on phones for a Level 3 Test Tiger): by default only Synchro, Fusion,
+     Ritual and Tribute Summons and Special Summons of Level 7+ or 2500+ ATK; Settings > Summon cut-ins can show every summon or none */
+  const bigMon = (+r0.lv || 0) >= 7 || (+r0.atk || 0) >= 2500;
+  const big = CUT === 'off' ? false : CUT === 'all' ? ['synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how) : ['synchro', 'fusion', 'ritual', 'tribute'].includes(how) || (how === 'special' && bigMon);
   const label = { normal: 'Normal Summon', tribute: 'Tribute Summon', special: 'Special Summon', synchro: 'Synchro Summon', fusion: 'Fusion Summon', ritual: 'Ritual Summon', flip: 'Flip Summon', gemini: 'Gemini Summon' }[how] || 'Summon';
   if (STYLE === 'a') {   // a lower-third with the card art, and a ring on the card
     const d = el(`l3 ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${label}</span><b>${name}</b></div>`, `--c:${col}`); kill(d, 2200);

@@ -174,7 +174,10 @@ export class Table {
   }
   async turnTo(u, def) {
     const c = this.cards.get(u); if (!c) return; const r0 = c.g.rotation.y, r1 = this.pose(c.side, def);
-    const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; }, ease.lin); c.g.position.y = y0; c.def = def;
+    // the size follows the position too: a Defense card lies at DEF_S, so a card turned to Attack grows back to full size
+    // (a player's report, 2026-12-03: Ally of Justice Catastor stayed small in Attack Position after a position change)
+    const s0 = c.g.scale.x, s1 = def ? this.DEF_S : 1; c.base = s1;
+    const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }, ease.lin); c.g.position.y = y0; c.g.scale.set(s1, 1, s1); c.def = def;
   }
   async lunge(u, to, o = {}) {   // o.strike(ms): called as the strike starts, with its length, so the hit sound and flash land on contact
     // the attacker turns so its top edge points at the target, then strikes front first (Zack, 2026-11-30: "want the front of the card to
