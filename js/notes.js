@@ -8,6 +8,9 @@ export const NOTES = [
     'Mystery opponent: the computer plays a random deck, and you find out which one when the duel ends.',
     'Cards now show their counters and how many turns they have left.',
   ], items: [
+    'Edison decks from real tournaments: Top 5, Competitive and Rogue, with versions and event info.',
+    'A new look for duels: summon cut-ins with the monster\'s art, turn and damage call-outs, and a tape deck around the Rewind board.',
+    'The computer\'s four Edison levels are rebuilt to play more like real players at each skill level.',
     'Duels: arrows show what each card targets, a clearer chain list, and a panel when the computer adds a card to its hand.',
     'Coming up: a key shows what the cards on the field will do this phase and next.',
     'When a search finds nothing, you see your Deck and tap Fail to find.',

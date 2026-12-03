@@ -11,9 +11,10 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=615';
+import { ICONS } from './icons.js?v=617';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
 const CW = 0.6, CH = 0.875, ZH = CH + 0.08;
 let ZW = CW + 0.08, PITCH = 0.76;
 // wide zones on desktop (Zack, 2026-12-01: "make the card tiles slightly wider, like the reference, so defense position monsters still appear at
@@ -282,9 +283,37 @@ export class Board {
     this.zones = zonesOf(this.L); this.wfx = []; this.events = []; this.lpv = { 1: 8000, '-1': 8000 }; this.tp = 0; this.ph = -1;
     this.root = new THREE.Group(); T.scene.add(this.root);
     this.lights(); this.world(); this.reactLayer(); this.underlights(); this.turnRims(); this.props(); this.hookTable();
+    if (this.id === 'rewind' && !this.M.theme && TAPE) this.tapeWorld(); else for (const o of document.querySelectorAll('.tapeworld')) o.remove();
     // the mat waits for the display font so its labels are drawn in it
     const fonts = document.fonts ? Promise.race([Promise.all(['italic 800 40px "Barlow Condensed"', 'italic 900 40px "Barlow Condensed"', '700 40px "Space Mono"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
     fonts.catch(() => {}).then(() => { this.paintMat(); T.wake(); });
+  }
+
+  /* ----- the tape deck around the Rewind board (duel look update, play/mockups/duel-2b/BUILD_SPEC.md 5): a brushed console with the
+     board's center lane carried out to the screen edges as the Rewind stripes, tape reels and Side A / Side B in the margins on computers;
+     on phones a stripe frames the board and runs under the key row. A screen layer over the 3D floor with a hole where the board is, so the
+     lines stay sharp; it is placed from the camera and placed again when the window changes */
+  tapeWorld() {
+    for (const o of document.querySelectorAll('.tapeworld')) o.remove();
+    const host = document.getElementById('s-duel'), gl = document.getElementById('gl'); if (!host || !gl) return;
+    const L = document.createElement('div'); L.className = 'tapeworld'; gl.after(L); this.tw = L;
+    const P = (x, y) => this.T.project(B(x, y, 0));
+    const lay = () => {
+      if (!L.isConnected) return; const st = document.getElementById('stage'), W = host.clientWidth || st.offsetWidth, H = host.clientHeight || st.offsetHeight, [SW, SH] = this.slab, a = SW / 2 + 0.09, b = SH / 2 + 0.09;
+      const c = [P(-a, b), P(a, b), P(a, -b), P(-a, -b)].map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`);
+      L.style.clipPath = `path(evenodd,'M0 0H${W}V${H}H0Z M${c[0]} L${c[1]} L${c[2]} L${c[3]} Z')`;
+      const lane = P(0, 0).y, lx = P(-a, 0).x, rx = P(a, 0).x, top = P(0, b).y;
+      if (this.phone) {
+        const k = document.getElementById('tHint'), sr = document.getElementById('stage').getBoundingClientRect(), sc = sr.width / W;
+        const kb = k ? (k.getBoundingClientRect().bottom - sr.top) / sc : P(0, -b).y;
+        L.innerHTML = `<i class="tws" style="top:${(top - 16).toFixed(0)}px"></i><i class="tws dn" style="top:${(kb + 8).toFixed(0)}px"></i>`;
+      } else L.innerHTML = `<i class="tws" style="top:${(lane - 8).toFixed(0)}px;left:0;width:${lx.toFixed(0)}px"></i><i class="tws" style="top:${(lane - 8).toFixed(0)}px;left:${rx.toFixed(0)}px;right:0"></i>`
+        + `<i class="twr" style="left:${(lx / 2 - 70).toFixed(0)}px;top:${(lane - 230).toFixed(0)}px"></i><i class="twr" style="left:${(rx + (W - rx) / 2 - 70).toFixed(0)}px;top:${(lane + 90).toFixed(0)}px"></i>`
+        + `<div class="twl me" style="left:${Math.max(24, lx / 2 - 75).toFixed(0)}px;top:${(lane + 96).toFixed(0)}px"><b>Side A</b><span>You</span></div>`
+        + `<div class="twl op" style="right:${Math.max(24, (W - rx) / 2 - 75).toFixed(0)}px;top:${(lane - 150).toFixed(0)}px"><b>Side B</b><span>Computer</span></div>`;
+    };
+    this.twLay = lay; lay(); [150, 600, 1500].forEach(t => setTimeout(lay, t));
+    Board.cur = this; if (!Board.twBound) { Board.twBound = true; window.addEventListener('resize', () => setTimeout(() => { const b = Board.cur; if (b && b.twLay) b.twLay(); }, 80)); }
   }
 
   /* ----- the scene's light: each board sets its own tone (cards stay near white so they read) */
@@ -307,6 +336,10 @@ export class Board {
       g.strokeStyle = 'rgba(255,106,31,.10)'; g.beginPath(); g.arc(P.X(0), P.Y(0), P.U(6.2), Math.PI * 0.08, Math.PI * 0.92); g.lineWidth = P.U(0.05); g.stroke();
       g.strokeStyle = 'rgba(90,168,255,.10)'; g.beginPath(); g.arc(P.X(0), P.Y(0), P.U(6.2), Math.PI * 1.08, Math.PI * 1.92); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.07)'; P.line([[-20, 0], [20, 0]], 0.03);
+    } else if (id === 'rewind' && TAPE) {
+      // the tape deck (Zack, 2026-12-03: "let's actually go with the tape deck one. I think it's more on brand"): a plain console dark under
+      // the board; the stripes, reels and side labels are drawn crisp on a screen layer by tapeWorld()
+      g.fillStyle = '#15100d'; g.fillRect(0, 0, P.c.width, P.c.height);
     } else if (id === 'rewind') {
       // Rewind's world is the den (Zack, 2026-11-26, from the surroundings mock-ups: "i like the first one... just remove the vhs";
       // "i liked the new backdrop and the brighter squares around the board"): a plank floor, a rug in bright bands under the board, a lamp's warm light
@@ -557,7 +590,7 @@ export class Board {
     if (this.dial) { const r0 = this.dial.rotation.z, r1 = this.dialBase - k * Math.PI / 3; this.T.tween(420, e => { this.dial.rotation.z = r0 + (r1 - r0) * e; }); }
     if (this.glyphs) this.glyphs.forEach((m, j) => { m.material.color.setHex(col); this.fade(m, j === k ? 0.95 : 0.12, 300); });
   }
-  reset() { this.lpv = { 1: 8000, '-1': 8000 }; this.ph = -1; this.rimColor(); this.events.forEach(e => (e.done = true)); this.sync(); this.refresh(); }
+  reset() { this.lpv = { 1: 8000, '-1': 8000 }; this.ph = -1; this.rimColor(); this.events.forEach(e => (e.done = true)); this.sync(); this.refresh(); if (this.twLay) [0, 400].forEach(t => setTimeout(this.twLay, t)); }
 
   /* ----- lasting state: a glow under each occupied zone, the turn player's half, low LP */
   underlights() {

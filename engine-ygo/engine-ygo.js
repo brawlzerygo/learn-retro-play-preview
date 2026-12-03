@@ -754,7 +754,11 @@ E.act = function (g, keys, pz) {
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
   g.prompt = null; g.sel = null;
-  try { run(g, r); }
+  try { run(g, r);
+    /* a pick that comes straight from your own free action (an Equip Spell's target, a cost) can be backed out of even where the core
+       won't cancel it: back: true tells the game it may take the action back with its Undo (rebuild without that play), as if it was
+       never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true */
+    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && pr.type === 'idle' && g.prompt.p === pr.p) g.prompt.back = true; }
   catch (e) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so

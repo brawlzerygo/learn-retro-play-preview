@@ -5,6 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Mystic Tomato', 'Giant Rat', 'Shining Angel'], bug: 'In Edison, floaters like these could not be activated when no valid monster was left in the Deck.', fix: 'They can now be activated, as in 2010.' },
+      { cards: ['Screens'], bug: 'On computers, the response box and the card pick bar could open on top of the duel keys in the corner.', fix: 'They now open just above the keys.' },
+      { cards: ['Michizure'], bug: 'In Edison, Michizure could be activated when a monster was destroyed by battle, which the 2010 rules did not allow.', fix: 'Michizure can no longer be activated when a monster is destroyed by battle, matching its 2010 rules.' },
+      { cards: ['Jain, Lightsworn Paladin', 'Lyla, Lightsworn Sorceress', 'Skill Drain'], bug: 'Under Skill Drain, Lightsworn End Phase effects kept activating and getting negated, and the duel froze.', fix: 'Lightsworn End Phase effects no longer get stuck repeating under Skill Drain.' },
+      { cards: ['Kaiser Sea Horse'], bug: 'Kaiser Sea Horse could only count as 2 Tributes when it was your only monster.', fix: 'You can now pick it alone as both Tributes.' },
+      { cards: ['Equip Spells'], bug: 'Once you chose a Tribute Summon or an Equip Spell, there was no way to back out of choosing the Tributes or the target.', fix: 'Those choices now have a Cancel.' },
+      { cards: ['Tribute to the Doomed'], bug: 'The computer sometimes used Tribute to the Doomed on its own monster.', fix: 'It no longer makes plays that only hurt itself.' },
+      { cards: ['Scapegoat', 'Shrink'], bug: 'Right after you Set a card, tapping a Quick-Play Spell in your hand activated it at once, with no way to Set it.', fix: 'It now opens the full menu, Set included.' },
       { cards: ['Screens'], bug: 'On phones, long monster names were cut off in the summon banner.', fix: 'Names now fit on up to two lines.' },
       { cards: ['Screens'], bug: 'Pile counts sat over card art, and notices and menus could stack on top of each other.', fix: 'Counts are small labeled tags inside each zone, and only one notice shows at a time.' },
       { cards: ['Screens'], bug: 'On small phones, the instruction at the top of the duel was cut off.', fix: 'It now wraps to two lines.' },

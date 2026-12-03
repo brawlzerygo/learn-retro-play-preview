@@ -144,7 +144,12 @@ export async function summon(u, id, how, p) {
   if (STYLE === 'b') {   // big: letterbox, push in, a full-width art cut-in with the name; normal: a gentle push and a name card
     if (big) {
       letterbox(true); push(pt, 1.14, 600);
-      const d = el('cutin', `<div class="ci-band" style="--c:${col}"><div class="ci-art" style="background-image:url(${artUrl(id)})"></div><div class="ci-t"><span>${label}</span><b>${name}</b></div><i class="ci-sweep"></i></div>`); kill(d, 1900); fitName(d.querySelector('.ci-t b'));
+      /* the cream cut-in (Zack, 2026-12-03: "I love the special summon UI"; play/mockups/duel-2b/BUILD_SPEC.md): stripes, the kind of summon,
+         the name and stats, and the monster's art-only crop filling the right side (top of the plate on phones) and fading into the cream */
+      const r = rec(fmt(), id) || {}, crop = (self.TILE_ART && self.TILE_ART.includes(+id)) || (self.CUT_ART && self.CUT_ART.includes(+id));
+      const art = crop ? `background:url(assets/art/${id}.webp) 50% 30%/cover no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`;
+      const stats = r.atk != null ? `ATK ${r.atk} · DEF ${r.def ?? '?'}${r.lv ? ` · Level ${r.lv}` : ''}` : '';
+      const d = el(`cutin2 ${p ? 'op' : ''}`, `<div class="c2"><div class="c2a" style="${art}"></div><i class="c2s"></i><div class="c2t"><span>${p ? 'Computer · ' : ''}${label}</span><b>${name}</b>${stats ? `<small>${stats}</small>` : ''}</div></div>`); kill(d, 1900); fitName(d.querySelector('.c2t b'));
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
     push(pt, 1.06, 420); for (const o of L.querySelectorAll('.fx.namecard')) o.remove();   // one name card at a time (Zack's fit rule, 2026-12-03)
