@@ -20,7 +20,8 @@ export const NOTES = [
     { t: 'Pick a default deck (the pin in My decks): the Deck Builder and Choose your decks open on it.', shot: '188/default-deck', has: 'web' },
     'Home is now the first step in every step trail on computers.',
     { t: 'Siding between games: swapped cards move between Main and Side on screen.', shot: '188/siding', has: 'web' },
-    'A new Edison Top 5: Blackwing, Vayu Turbo, Gladiator Beasts, Hero Frog and Frog OTK.',
+    'Edison tiers from top players\' lists: a Top 5 of Vayu Turbo, Blackwing, Frog OTK, Gladiator Beasts and Hero Frog.',
+    { t: 'Mystery opponent: pick several categories at once. Decks with more than one build show the build name and count.', shot: '189/mystery-pool' },
     'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
   ] },
   { v: 187, date: 'Dec 2, 2026', pop: [
