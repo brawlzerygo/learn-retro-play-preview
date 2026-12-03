@@ -23,6 +23,7 @@ export const NOTES = [
     'Edison tiers from top players\' lists: a Top 5 of Vayu Turbo, Blackwing, Frog OTK, Gladiator Beasts and Hero Frog.',
     { t: 'Mystery opponent: pick several categories at once. Decks with more than one build show the build name and count.', shot: '189/mystery-pool' },
     'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
+    'Phones: the phase track shows on every iPhone, and big card reveals (like Nobleman of Crossout) fit in one scrolling panel.',
   ] },
   { v: 187, date: 'Dec 2, 2026', pop: [
     'You asked for it: best of three. Win 2 duels to take the match, and side your deck between games.',
