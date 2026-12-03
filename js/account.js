@@ -5,16 +5,17 @@
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
 const FB_V = '12.6.0';
-const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', authDomain: 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
+const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
+  authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
   storageBucket: 'learn-retro.firebasestorage.app', messagingSenderId: '579473939191', appId: '1:579473939191:web:c750fea6ba8ac090a0d1f2' };
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
 const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3'];
 const LOCAL_ONLY_SET = ['vol', 'muted'];
-const ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
+const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
 
-let G = null, auth = null, FB = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;
+let G = null, auth = null, FB = null, redirectUser = null, redirectErr = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;
 const $ = s => document.querySelector(s);
 const st = () => { try { return JSON.parse(localStorage.getItem(ST)) || {}; } catch (e) { return {}; } };
 const setSt = o => { applying = true; try { if (o) localStorage.setItem(ST, JSON.stringify(o)); else localStorage.removeItem(ST); } finally { applying = false; } };
@@ -39,7 +40,7 @@ async function loadAuth() {
   if (TEST) { auth = testAuth(); return auth; }
   const [app, a] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-auth.js`)]);
   FB = a; auth = a.getAuth(app.initializeApp(FB_CFG));
-  try { await a.getRedirectResult(auth); } catch (e) { /* a failed Google redirect shows nothing; the player can try again */ }
+  try { const r = await a.getRedirectResult(auth); redirectUser = r && r.user || null; } catch (e) { redirectErr = e; }
   return auth;
 }
 // the stand-in: the same calls the screens use, answered by the local test server's own tokens
@@ -66,7 +67,8 @@ const A = {
   signIn: (e, p) => auth.test ? auth.signIn(e, p) : FB.signInWithEmailAndPassword(auth, e, p),
   google: () => { if (auth.test) return auth.google(); const pr = new FB.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
     // the home-screen app can't open pop-ups, so it goes to Google's page and comes back
-    return matchMedia('(display-mode: standalone)').matches || navigator.standalone ? FB.signInWithRedirect(auth, pr) : FB.signInWithPopup(auth, pr); },
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { localStorage.setItem(REDIR, String(Date.now())); return FB.signInWithRedirect(auth, pr); }
+    return FB.signInWithPopup(auth, pr); },
   verifyMail: () => auth.test ? auth.verifyMail() : FB.sendEmailVerification(auth.currentUser),
   reset: e => auth.test ? auth.reset(e) : FB.sendPasswordResetEmail(auth, e),
   signOut: () => auth.test ? auth.signOut() : FB.signOut(auth),
@@ -382,10 +384,10 @@ function renderProfile() {
     html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${tabs}<div class="ptab">${body}</div>`;
   } else {
     const nav = `<div class="pcard pnav"><div class="pwho"><span class="pbadge">${esc(initials(name))}</span><h2>${esc(name)}</h2><p class="pmeta">${sinceS}</p></div>
-      <div class="pnavk">${[['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Decks'], ['account', 'user', 'Account']].map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span></button>`).join('')}</div>
+      <div class="pnavk">${[['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['account', 'user', 'Account']].map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span></button>`).join('')}</div>
       ${key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
     const main = pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
-      : pfTab === 'decks' ? box('Decks', deckRows(F.decks, 40), fseg, 'pfull')
+      : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
       : pfTab === 'account' ? box('Account', `<div class="pacct">${acct}</div>`, '', 'pfull pacctbox')
       : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.n), F.n)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
         ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
@@ -420,6 +422,14 @@ export async function initAccount(g) {
     const c = document.querySelector('.acctk.cnr'); if (c) { c.hidden = ['title', 'duel', 'load'].includes(e.detail); c.classList.toggle('here', e.detail === 'profile'); if (!c.hidden) requestAnimationFrame(() => c.offsetWidth && G.stage.style.setProperty('--acw', c.offsetWidth + 'px')); } });
   setTimeout(() => sessionStorage.removeItem('acct:reloaded'), 5000);
   const t = sessionStorage.getItem('acct:toast'); if (t) { sessionStorage.removeItem('acct:toast'); setTimeout(() => G.toast(t), 600); }
+  // back from Google's page (the home-screen app signs in by leaving the page): finish that sign-in, even on a device never signed in before
+  const back = +localStorage.getItem(REDIR) || 0;
+  if (back) { localStorage.removeItem(REDIR);
+    if (Date.now() - back < 15 * 60e3) {
+      try { await loadAuth(); watch();
+        if (redirectErr) return G.toast(errText(redirectErr));
+        const u = redirectUser || auth.currentUser; if (u) return await afterSignIn(u);
+      } catch (e) { console.warn('account', e); return G.toast(errText(e)); } } }
   if (!st().uid) return;
   try {   // signed in before: check the sign-in is still good and bring this device up to date
     await loadAuth(); watch();
