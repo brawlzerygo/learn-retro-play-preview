@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=647';
-import * as S from './sfx.js?v=647';
-import * as FX from './fx.js?v=647';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=647';
-import { NOTES, verLabel } from './notes.js?v=647';
-import { BUGFIXES } from './bugfixes.js?v=647';
-import { paintMenuBg } from './menubg.js?v=647';
+import { Table } from './table.js?v=648';
+import * as S from './sfx.js?v=648';
+import * as FX from './fx.js?v=648';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=648';
+import { NOTES, verLabel } from './notes.js?v=648';
+import { BUGFIXES } from './bugfixes.js?v=648';
+import { paintMenuBg } from './menubg.js?v=648';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,7 +270,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=647' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=648' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2292,9 +2292,11 @@ function oppAdded(id, where) {
 // many cards at once (a whole Deck checked by Nobleman of Crossout): one panel with every card, closed by a tap or after a few seconds
 async function oppShowsMany(ids, cap) {
   const d = document.createElement('div'); d.className = 'oppshow many';
-  d.innerHTML = `<div class="cap">${esc(cap)}</div><div class="grid">${ids.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div><div class="hint">${TAP()} to continue</div>`;
+  d.innerHTML = `<div class="cap">${esc(cap)}</div><div class="grid">${ids.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div><div class="hint">${TAP()} here to continue</div>`;
   $('#layer').appendChild(d); S.play('flip');
-  await new Promise(res => { let t; const done = () => { clearTimeout(t); d.onclick = null; res(); }; d.onclick = done; t = setTimeout(done, Math.max(2500, 4000 * GAP[SET.speed])); });
+  // a grid too tall for the screen scrolls like the Graveyard view and waits for the player (a Discord suggestion, 2026-12-03); taps on the grid don't close it
+  const g = d.querySelector('.grid'), scroll = g.scrollHeight > g.clientHeight + 4; if (scroll) d.classList.add('scroll');
+  await new Promise(res => { let t; const done = e => { if (scroll && e && e.target.closest('.grid')) return; clearTimeout(t); d.onclick = null; res(); }; d.onclick = done; if (!scroll) t = setTimeout(done, Math.max(2500, 4000 * GAP[SET.speed])); });
   d.classList.add('out'); await waitMs(180); d.remove();
 }
 async function oppShows(id, where, cap) {

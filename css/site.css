@@ -524,7 +524,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-duel .oppshow img{width:180px}#stage.m #s-duel .oppshow .cap{font-size:12px;max-width:300px;text-align:center}
 /* many revealed cards in one panel (a whole Deck checked by Nobleman of Crossout; a player's report 2026-12-03) */
 #s-duel .oppshow.many{pointer-events:auto;cursor:pointer;width:min(1100px,92%);max-height:86%;background:rgba(15,11,9,.94);border:1px solid #6aa8e8;border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
-#s-duel .oppshow.many .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow-y:auto;width:100%}
+#s-duel .oppshow.many{display:flex;flex-direction:column}#s-duel .oppshow.many .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow-y:auto;width:100%;min-height:0;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#s-duel .oppshow.many .hint{flex:none;padding:6px 14px;border:1px solid #6aa8e8;border-radius:6px}
 #s-duel .oppshow.many .grid img{width:100%;box-shadow:0 0 0 1px rgba(106,168,232,.6);border-radius:4px}
 #s-duel .oppshow.many .hint{font:12px 'Space Mono',monospace;color:#bfb3a2}
 #stage.m #s-duel .oppshow.many{width:94%;padding:10px}#stage.m #s-duel .oppshow.many .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#stage.m #s-duel .oppshow.many .grid img{width:100%}
