@@ -2210,7 +2210,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phase track fit fixes (1.88 hotfix): it fades while a summon name card passes over the center bar; on phones it sits a little lower and
    slimmer so the computer's ATK/DEF tags, which hang into the bar, never touch it */
 #phTrack{transition:opacity .15s}
-#stage:has(.fx.namecard) #phTrack{visibility:hidden}
+#stage:has(.fx.namecard, #layer .banner2, #layer .fx.cutin2, #layer .fx.turnc) #phTrack{visibility:hidden}
 #stage.m #phTrack .pht{height:12px;gap:0;transform:translateY(calc(-50% + 11px))}
 #stage.m #phTrack .phs{padding:0 5px;font-size:11px;line-height:11px}
 #stage.m #phTrack .phs.go::after{inset:-16px 0}
