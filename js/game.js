@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=621';
-import * as S from './sfx.js?v=621';
-import * as FX from './fx.js?v=621';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=621';
-import { NOTES, verLabel } from './notes.js?v=621';
-import { BUGFIXES } from './bugfixes.js?v=621';
-import { paintMenuBg } from './menubg.js?v=621';
+import { Table } from './table.js?v=623';
+import * as S from './sfx.js?v=623';
+import * as FX from './fx.js?v=623';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=623';
+import { NOTES, verLabel } from './notes.js?v=623';
+import { BUGFIXES } from './bugfixes.js?v=623';
+import { paintMenuBg } from './menubg.js?v=623';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=621' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=623' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1792,17 +1792,18 @@ function startFromPicker(f0) {
     close(); S.play('click'); setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); };
   const draw = () => {
     const f = SF.fmt, tiers = TIERS[f], q = SF.q.trim().toLowerCase(), all = allDecks(f);
-    const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true; return [...d.main, ...(d.extra || []), ...(d.side || [])].some(id => { const r = rec(f, id); return r && r.n.toLowerCase().includes(q); }); };
-    const inTab = d => SF.tab === 'my' ? d.custom : SF.tab === 'fav' ? !d.custom && isFav(f, d.key) || d.custom && isFav(f, d.key) : !d.custom && d.tier === SF.tab;
-    const list = all.filter(d => inTab(d) && match(d)).sort((a, b) => ((b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) || a.custom ? a.name.localeCompare(b.name) : 0));
+    const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only (Zack, 2026-12-03: "not search by cards, only deck names")
+    const inTab = d => SF.tab === 'all' ? true : SF.tab === 'my' ? d.custom : SF.tab === 'fav' ? !d.custom && isFav(f, d.key) || d.custom && isFav(f, d.key) : !d.custom && d.tier === SF.tab;
+    const tierAt = d => d.custom ? -1 : tiers.indexOf(d.tier);   // All (Zack, 2026-12-03: "start from a deck should have an 'all' option"): your decks, then the tiers in order
+    const list = all.filter(d => inTab(d) && match(d)).sort((a, b) => (SF.tab === 'all' ? tierAt(a) - tierAt(b) : 0) || ((b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) || a.custom ? a.name.localeCompare(b.name) : 0));
     if (SF.sel && !list.some(d => d.key === SF.sel)) SF.sel = null;
     const sel = SF.sel && all.find(d => d.key === SF.sel);
-    const tabs = [['my', 'My decks'], ['fav', 'Favorites'], ...tiers.map(t => [t, TIERNAME[t] || t])];
+    const tabs = [['all', 'All'], ['my', 'My decks'], ['fav', 'Favorites'], ...tiers.map(t => [t, TIERNAME[t] || t])];
     const tile = d => { const n = d.main.length, meta = d.share != null ? `${d.share}% of the meta · ${n} cards` : `${n} cards`;
       return `<div class="sftile ${d.key === SF.sel ? 'on' : ''}" data-k="${esc(d.key)}" role="button" tabindex="0"><span class="sfp" style="${posterBg(posterId(f, d))}"></span><span class="sfm"><span class="tg sm ${d.tier === tiers[0] ? 'hot' : ''}">${d.custom ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span><b>${esc(d.name)}</b>${d.versions ? verChip(d, MOBILE) : ''}${MOBILE ? '' : `<i>${meta}</i>`}</span></div>`; };
     const empty = SF.tab === 'my' ? 'No decks of your own yet.' : SF.tab === 'fav' ? 'No favorites yet. Tap the star on any deck to add it here.' : q ? `No deck matches “${esc(SF.q.trim())}” in this tab.` : 'No decks in this tier.';
     p.innerHTML = `<div class="sfh"><div><div class="kick">Deck Builder · ${f === 'goat' ? 'Goat' : 'Edison'}</div><h3>Start from a deck</h3></div>${MOBILE ? '' : '<button class="sfx" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}</div>
-      <div class="sfs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="sfQ" type="search" placeholder="${MOBILE ? 'Search decks' : 'Search decks or cards in them'}" autocomplete="off" value="${esc(SF.q)}"></div><div class="sff">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div></div>
+      <div class="sfs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="sfQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(SF.q)}"></div><div class="sff">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div></div>
       <div class="sft">${tabs.map(([k, n]) => `<button class="${SF.tab === k ? 'on' : ''}" data-t="${esc(k)}">${esc(n)}</button>`).join('')}${MOBILE ? '' : '<span class="sfn">Makes a copy. The original never changes.</span>'}</div>
       <div class="sfg">${list.length ? list.map(tile).join('') : `<p class="sfe">${empty}</p>`}</div>
       <div class="sfb">${sel ? `<span class="sfbp" style="${posterBg(posterId(f, sel))}"></span><span class="sfbn"><small>Selected</small><b>${esc(sel.name)}</b></span>` : '<span class="sfbn"><small>Selected</small><b class="mute">Pick a deck above</b></span>'}<span class="sp"></span>${MOBILE ? '' : `<button class="sfk" data-list ${sel ? '' : 'disabled'}>See list</button>`}<button class="sfk pri" data-go ${sel ? '' : 'disabled'}>Start from this deck →</button></div>`;

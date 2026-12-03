@@ -2045,3 +2045,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .sfpanel .sfk[disabled]{opacity:.45;pointer-events:none}
 #stage .sfpanel .sfs .dksearch{flex:1 1 auto!important;width:auto!important;max-width:none!important}   /* the search fills the row beside the Goat/Edison switch */
 .sfpanel .vchip b{font:700 13px 'Space Mono',monospace;color:#ff8a52}
+/* the Start from a deck list and the version list use the same thin dark scrollbar as the Deck Builder (Zack, 2026-12-03: "consistent with our other on brand scrollbars") */
+.sfpanel .sfg,.dkpop{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.sfpanel .sfg::-webkit-scrollbar,.dkpop::-webkit-scrollbar{width:8px}.sfpanel .sfg::-webkit-scrollbar-track,.dkpop::-webkit-scrollbar-track{background:transparent}.sfpanel .sfg::-webkit-scrollbar-thumb,.dkpop::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:4px}.sfpanel .sfg::-webkit-scrollbar-thumb:hover,.dkpop::-webkit-scrollbar-thumb:hover{background:#6a5442}
+#stage .dlist{z-index:100}   /* a deck list opened from a picker (Start from a deck) sits above it (Zack, 2026-12-03: "the deck opened behind the menu") */
