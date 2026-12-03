@@ -5,6 +5,8 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Deck Builder'], bug: 'On computers, the deck list cut off its last column of cards for decks with more than 40 cards.', fix: 'Every card now fits.' },
+      { cards: ['Duels'], bug: 'A direct attack drew a long arrow all the way to the Life Points.', fix: 'Attacks now show a chevron trail and brackets on the target; a direct attack lights up the Life Points instead.' },
       { cards: ['Screens'], bug: 'Deck art on the deck screen was cut from the small card image, so it looked blurry when shown large.', fix: 'It now uses sharp art crops.' },
       { cards: ['Jirai Gumo'], bug: 'When an attack asked a question before you picked a target, the button said Attack directly even with monsters on the other side.', fix: 'It now says Attack.' },
       { cards: ['Cyber Jar', 'Crimson Sentry', 'Toll', 'Swords of Concealing Light'], bug: 'In Edison, about 40 cards played by later rulings instead of their 2010 rulings.', fix: 'About 40 cards now follow their 2010 rulings in Edison (Cyber Jar, Crimson Sentry, Toll, Swords of Concealing Light and more).' },
