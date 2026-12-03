@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=617';
-import * as S from './sfx.js?v=617';
-import * as FX from './fx.js?v=617';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=617';
-import { NOTES, verLabel } from './notes.js?v=617';
-import { BUGFIXES } from './bugfixes.js?v=617';
-import { paintMenuBg } from './menubg.js?v=617';
+import { Table } from './table.js?v=618';
+import * as S from './sfx.js?v=618';
+import * as FX from './fx.js?v=618';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=618';
+import { NOTES, verLabel } from './notes.js?v=618';
+import { BUGFIXES } from './bugfixes.js?v=618';
+import { paintMenuBg } from './menubg.js?v=618';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=617' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=618' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -524,13 +524,15 @@ $('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you &&
 /* Lock in (Zack, 2026-12-01: "they click a deck, then get an indicator or button where they lock in their selection (can always go back)
    which then prompts them to pick opponents deck. it needs to be clear"): the bar under the list shows the seat being picked: nothing yet,
    a selected deck with See list and Lock in, or, once yours is locked, the step to the computer's deck. Both locked: level and Duel. */
-const artCrop = id => `background-image:url(${artUrl(id)});background-size:135.4% auto;background-position:50% 38.3%`;
+// a card's art window: the sharp 624 px art crop when we have one (Zack, 2026-12-03: "make sure that all of the card artwork ... in the deck
+// selector is all high quality"), else cut from the 421 px card image
+const artCrop = id => (typeof hasCrop === 'function' && hasCrop(id)) ? `background-image:url(assets/art/${id}.webp);background-size:cover;background-position:50% 35%` : `background-image:url(${artUrl(id)});background-size:135.4% auto;background-position:50% 38.3%`;
 /* Web deck screen, mirrored columns (Zack, 2026-12-02: "each side... basically a full menu under the header tile... the lock-in deck
    option at the bottom... while you haven't locked it in yet, it's grayed out"; picked mock-up B, mockups/deck-web2/): your column and the
    computer's, each with its seat tile on top. The side being picked holds the real search, tabs, list and lock-in bar; the side still
    waiting shows a grayed copy; a locked side folds into one big art card with See list and Change deck. Both locked: level and Duel. */
 const bigArt = (f, d, mys) => { if (mys) return `background-image:url(${MYS_IMG});background-size:cover;background-position:center`;
-  const id = keyCards(f, d)[0]; return TILE_ART.has(+id) ? `background-image:url(assets/art/${id}.webp);background-size:cover;background-position:50% 35%` : artCrop(id); };
+  return artCrop(posterId(f, d)); };   // the deck's poster, from the sharp crops
 /* Phones, both decks locked (Zack, 2026-12-02: "after both decks are locked in, lets enlarge the card art to overtake the deck list,
    smooth animation, card art stack on top of each other with the vs in between them"; picked A, mockups/ready-phone/): the two decks
    as big art cards, yours on top, VS on the seam, each with See list and Change; they grow down over the list. Redrawn only when a deck

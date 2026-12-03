@@ -5,6 +5,9 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 187, date: 'Dec 2, 2026', items: [
+      { cards: ['Screens'], bug: 'Deck art on the deck screen was cut from the small card image, so it looked blurry when shown large.', fix: 'It now uses sharp art crops.' },
+      { cards: ['Jirai Gumo'], bug: 'When an attack asked a question before you picked a target, the button said Attack directly even with monsters on the other side.', fix: 'It now says Attack.' },
+      { cards: ['Cyber Jar', 'Crimson Sentry', 'Toll', 'Swords of Concealing Light'], bug: 'In Edison, about 40 cards played by later rulings instead of their 2010 rulings.', fix: 'About 40 cards now follow their 2010 rulings in Edison (Cyber Jar, Crimson Sentry, Toll, Swords of Concealing Light and more).' },
       { cards: ['Mystic Tomato', 'Giant Rat', 'Shining Angel'], bug: 'In Edison, floaters like these could not be activated when no valid monster was left in the Deck.', fix: 'They can now be activated, as in 2010.' },
       { cards: ['Screens'], bug: 'On computers, the response box and the card pick bar could open on top of the duel keys in the corner.', fix: 'They now open just above the keys.' },
       { cards: ['Michizure'], bug: 'In Edison, Michizure could be activated when a monster was destroyed by battle, which the 2010 rules did not allow.', fix: 'Michizure can no longer be activated when a monster is destroyed by battle, matching its 2010 rules.' },
