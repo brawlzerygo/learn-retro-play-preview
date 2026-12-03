@@ -1393,7 +1393,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .gsearch input{width:100%;height:42px;box-sizing:border-box;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:500 17px 'Space Grotesk';padding:0 12px 0 42px}
 #stage:not(.m) #s-build .gfmt{width:170px}
 #stage:not(.m) #s-build .gtiers{margin-left:auto;width:640px}
-#stage:not(.m) #s-build .ggrid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:16px;min-height:0}
+#stage:not(.m) #s-build .ggrid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-content:start;gap:16px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:6px}
+#stage:not(.m) #s-build .ggrid .gdeck{content-visibility:auto;contain-intrinsic-size:auto 260px}
 #stage:not(.m) #s-build .gdeck{position:relative;display:flex;gap:22px;align-items:center;padding:18px 20px;background:#100c0a;border:1px solid #4a3c31;border-radius:10px;cursor:pointer;min-height:0;overflow:hidden}
 #stage:not(.m) #s-build .gdeck:hover{border-color:#ff5b1f}
 #stage:not(.m) #s-build .gdeck.off{opacity:.5}
@@ -2001,3 +2002,46 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .tapeworld .twl.op b{color:#7fb2ff}
 #stage:not(.m) #s-duel .prompt{height:46px!important}   /* slimmer, so it covers less of the computer's Spell/Trap row */
 #stage.m .ct.banct{white-space:nowrap;width:auto!important;min-width:0!important;max-width:none!important}   /* the Banished pile tag stays on one line, sized to its text */
+
+/* Start from a deck picker (game-design's spec play/mockups/start-from/, 2026-12-03) */
+.sfveil{position:absolute;inset:0;z-index:90;background:rgba(10,7,5,.62)}
+.sfpanel{position:absolute;z-index:91;left:50%;top:50%;translate:-50% -50%;width:1240px;height:860px;max-width:calc(100% - 48px);max-height:calc(100% - 48px);display:flex;flex-direction:column;gap:14px;padding:22px 26px 0;background:#17120f;border:1px solid #4a3c31;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.65);animation:actpIn .18s ease-out both}
+.sfpanel .sfh{display:flex;align-items:flex-start;justify-content:space-between}
+.sfpanel .kick{font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff8a52}
+.sfpanel h3{margin:4px 0 0;font:700 28px 'Space Grotesk',sans-serif;color:#fbfaf7;text-transform:none;letter-spacing:0}
+.sfpanel .sfx{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#cfc6bb;cursor:pointer}
+.sfpanel .sfx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.sfpanel .sfs{display:flex;gap:12px;align-items:center}
+.sfpanel .sfs .dksearch{flex:1 1 auto;min-width:0}
+.sfpanel .sft{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sfpanel .sft button{height:36px;padding:0 14px;border-radius:7px;border:1px solid #4a3c31;background:#100c0a;color:#d9cdbd;font:600 15px 'Space Grotesk',sans-serif;cursor:pointer}
+.sfpanel .sft button.on{background:#ff5b1f;border-color:#ff5b1f;color:#fff}
+.sfpanel .sfn{margin-left:auto;font:400 13px 'Space Grotesk',sans-serif;color:#9a8d7c}
+.sfpanel .sfg{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-content:start;padding:2px 2px 8px}
+.sfpanel .sftile{display:flex;gap:16px;align-items:center;padding:12px;border-radius:10px;border:1px solid #3a2f26;background:#100c0a;text-align:left;cursor:pointer;min-width:0;color:inherit}
+.sfpanel .sftile:hover{border-color:#6a5442}.sfpanel .sftile.on{border-color:#ff5b1f;box-shadow:0 0 0 1px #ff5b1f}
+.sfpanel .sfp{flex:none;width:120px;height:120px;border-radius:8px}
+.sfpanel .sfm{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;flex:1 1 auto}
+.sfpanel .sfm>b{font:700 20px 'Space Grotesk',sans-serif;color:#fbfaf7;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfpanel .sfm i{font:400 13px 'Space Grotesk',sans-serif;font-style:normal;color:#9a8d7c}
+.sfpanel .sfm .vchip{max-width:100%}
+.sfpanel .sfe{grid-column:1/-1;font:400 17px 'Space Grotesk',sans-serif;color:#9a8d7c;padding:20px 4px}
+.sfpanel .sfb{display:flex;align-items:center;gap:14px;margin:0 -26px;padding:14px 26px;border-top:1px solid #3a2f26}
+.sfpanel .sfbp{flex:none;width:46px;height:46px;border-radius:6px}
+.sfpanel .sfbn{display:flex;flex-direction:column;min-width:0}
+.sfpanel .sfbn small{font:700 11px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#9a8d7c}
+.sfpanel .sfbn b{font:600 19px 'Space Grotesk',sans-serif;color:#fbfaf7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfpanel .sfbn b.mute{color:#9a8d7c;font-weight:500}
+.sfpanel .sp{flex:1 1 auto}
+.sfpanel .sfb .wk{height:46px;padding:0 20px;font-size:16px}
+.sfpanel .sfb .wk[disabled]{opacity:.45;pointer-events:none}
+
+.sfpanel .sff{flex:none;display:flex;padding:3px;border-radius:9px;border:1px solid #4a3c31;background:#100c0a}
+.sfpanel .sff button{height:38px;padding:0 16px;border:0;border-radius:6px;background:transparent;color:#cfc6bb;font:700 13px 'Space Mono',monospace;letter-spacing:.08em;cursor:pointer}
+.sfpanel .sff button.on{background:#f3ead9;color:#16110e}
+.sfpanel .sfs .dksearch{height:48px}
+.sfpanel .sfk{height:46px;padding:0 20px;border-radius:8px;border:1px solid #4a3c31;background:#16110e;color:#fbfaf7;font:600 16px 'Space Grotesk',sans-serif;cursor:pointer}
+.sfpanel .sfk.pri{background:#ff5b1f;border-color:#ff5b1f;color:#fff}
+.sfpanel .sfk[disabled]{opacity:.45;pointer-events:none}
+#stage .sfpanel .sfs .dksearch{flex:1 1 auto!important;width:auto!important;max-width:none!important}   /* the search fills the row beside the Goat/Edison switch */
+.sfpanel .vchip b{font:700 13px 'Space Mono',monospace;color:#ff8a52}

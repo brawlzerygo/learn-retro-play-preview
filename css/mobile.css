@@ -1176,3 +1176,22 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #s-deck .dk.mysrow .mpool{gap:5px}
 #stage.m .ldeck .lmeta{padding-right:52px;min-width:0;width:100%;box-sizing:border-box}#stage.m .ldeck .lname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}   /* room for the (i) key; long names wrap to 2 lines (game-design, 2026-12-03) */
 #stage.m .ldeck .lmeta{padding-right:0}#stage.m .ldeck .lname{padding-right:52px;box-sizing:border-box}#stage.m .ldeck .vchip{max-width:none;flex:none;width:max-content}#stage.m .ldeck .vchip span{overflow:visible;text-overflow:clip}   /* the chip sizes to its text, never cut (game-design, 2026-12-03) */
+
+/* Start from a deck on phones: a bottom sheet, 2 tiles across */
+#stage.m .sfpanel{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;height:auto;max-width:none;max-height:88%;border-radius:16px 16px 0 0;padding:10px 14px 0;gap:10px}
+#stage.m .sfpanel h3{font-size:22px}
+#stage.m .sfpanel .sfs .sl{flex:none}
+#stage.m .sfpanel .sft{gap:6px}
+#stage.m .sfpanel .sft button{height:34px;padding:0 10px;font-size:13px}
+#stage.m .sfpanel .sfg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stage.m .sfpanel .sftile{flex-direction:column;align-items:stretch;gap:8px;padding:8px}
+#stage.m .sfpanel .sfp{width:100%;height:96px}
+#stage.m .sfpanel .sfm>b{font-size:15px}
+#stage.m .sfpanel .sfm .vchip{height:26px;font-size:12px;padding:0 8px}
+#stage.m .sfpanel .sfb{margin:0 -14px;padding:10px 14px calc(var(--sab) + 10px);gap:10px}
+#stage.m .sfpanel .sfbp{width:40px;height:40px}
+#stage.m .sfpanel .sfbn b{font-size:15px}
+#stage.m .sfpanel .sfb .wk{height:44px;padding:0 14px;font-size:14px}
+#stage.m .sfpanel .sfk{height:44px;padding:0 14px;font-size:14px}#stage.m .sfpanel .sff button{height:34px;padding:0 10px;font-size:11px}#stage.m .sfpanel .sfs .dksearch{height:42px}
+#stage.m .sfpanel .sfs{flex-wrap:wrap}#stage.m .sfpanel .sfs .dksearch{flex:1 1 100%}#stage.m .sfpanel .sff{width:100%}#stage.m .sfpanel .sff button{flex:1 1 0}   /* phones: the Goat/Edison switch on its own line under the search, never off the edge */
+#stage.m .sfpanel .vchip b{font-size:11.5px}

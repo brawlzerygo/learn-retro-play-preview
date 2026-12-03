@@ -1755,3 +1755,14 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 #ov .ct.lbl.me.inl{translate:-100% 0}
 #stage:not(.m) .pn.toast.tip{white-space:normal;max-width:600px;width:max-content;text-align:center;line-height:1.35}   /* inside the zone columns, clear of the Deck and Extra piles */
 .cukey .cun{display:none}
+
+/* attack and target marks, option B (2026-12-03) */
+#arrows .march{animation:arMarch .9s linear infinite}
+@keyframes arMarch{from{transform:translateX(calc(var(--gap) * -1))}to{transform:translateX(0)}}
+#arrows .brk.in{animation:brkIn .2s ease-out both}
+@keyframes brkIn{from{transform:scale(1.15);opacity:0}to{transform:scale(1);opacity:1}}
+#arrows .trail.in,#arrows .lab.in,#arrows .ring.in{animation:arrIn .25s ease-out both}
+#s-duel .lp.dirhit{box-shadow:0 0 0 3px var(--dc,#ff5b1f),0 0 18px var(--dc,#ff5b1f)!important}
+.dirtag{position:absolute;z-index:8;padding:4px 10px;border-radius:5px;font:700 14px 'Space Grotesk',sans-serif;color:#16110e;white-space:nowrap;pointer-events:none;animation:arrIn .25s ease-out both}
+#stage.m .dirtag{font-size:12px;padding:3px 8px}
+@media (prefers-reduced-motion:reduce){#arrows .march,#arrows .brk.in{animation:none}}
