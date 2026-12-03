@@ -9,7 +9,7 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=639">
+<link rel="manifest" href="manifest.webmanifest?v=640">
 <meta name="theme-color" content="#17120f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,13 +32,13 @@
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=639">
-<link rel="stylesheet" href="css/rewind.css?v=639">
-<link rel="stylesheet" href="css/mobile.css?v=639">
-<link rel="stylesheet" href="css/site.css?v=639">
+<link rel="stylesheet" href="css/game.css?v=640">
+<link rel="stylesheet" href="css/rewind.css?v=640">
+<link rel="stylesheet" href="css/mobile.css?v=640">
+<link rel="stylesheet" href="css/site.css?v=640">
 
-<script src="js/bg-monsters.js?v=639"></script>
-<script src="js/tabtap.js?v=639"></script>
+<script src="js/bg-monsters.js?v=640"></script>
+<script src="js/tabtap.js?v=640"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -55,6 +55,7 @@
   <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --> <svg class="lucide lucide-settings" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --> <svg class="lucide lucide-menu" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <line x1="4" x2="20" y1="12" y2="12" /> <line x1="4" x2="20" y1="6" y2="6" /> <line x1="4" x2="20" y1="18" y2="18" /></symbol>
   <symbol id="i-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --> <svg class="lucide lucide-settings" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- lucide external-link, ISC --><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- lucide pin, ISC --><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- lucide pause, ISC --><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- lucide play, ISC --><polygon points="6 3 20 12 6 21 6 3"/></symbol>
@@ -118,7 +119,7 @@
     <div class="whead"><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button></div>
     <div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
-      <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>Lessons</b><small>Learn Goat and Edison</small></span></span></button>
+      <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>learnretro.com<svg class="ext"><use href="#i-ext"/></svg></b><small>Lessons, deck guides and the blog</small></span></span></button>
       <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-globe"/></svg><span><b>Online</b><small>Duel other players</small></span></span></div>
       <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-target"/></svg><span><b>Practice</b><small>Set up any board</small></span></span></div>
     </div>
@@ -132,7 +133,7 @@
       <div class="mi" data-go="stats">Stats</div>
       <div class="mi lock"><svg class="mic"><use href="#i-globe"/></svg>Online <span class="soon">coming soon</span></div>
       <div class="mi" data-go="settings">Settings</div>
-      <div class="mi" data-href="https://learnretro.com/"><svg class="mic"><use href="#i-book"/></svg>Lessons</div>
+      <div class="mi lrsite" data-href="https://learnretro.com/"><svg class="mic"><use href="#i-book"/></svg>learnretro.com<svg class="ext"><use href="#i-ext"/></svg></div>
       <div class="fshome" id="fsHome" hidden><button class="gb pri" id="fsBtn"><svg><use href="#i-full"/></svg>Play in full screen<span class="key">F</span><span class="shine"></span></button><small>Hides the browser bars. Press Esc to leave.</small></div>
     </div>
     <button class="a2hs" id="a2hs" hidden><span class="a2tag">Recommended for phones</span><svg><use href="#i-addhome"/></svg><span>Add to home screen<small>Full screen, no browser bars, opens like an app</small></span></button>
@@ -145,7 +146,7 @@
       <div class="cf-row">
         <span class="cf-lbl">Join the community</span>
         <div class="cf-links">
-          <a class="cf-k cf-site" href="https://learnretro.com/" aria-label="learnretro.com: lessons, deck guides and the blog"><svg><use href="#i-book"/></svg><b>Lessons</b></a>
+          <a class="cf-k cf-site" href="https://learnretro.com/" aria-label="learnretro.com: lessons, deck guides and the blog"><svg><use href="#i-book"/></svg><b>learnretro.com</b></a>
           <a class="cf-k" href="https://www.youtube.com/@LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on YouTube"><svg><use href="#i-yt"/></svg><b>YouTube</b></a>
           <a class="cf-k" href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener" aria-label="Learn Retro on Instagram"><svg><use href="#i-ig"/></svg><b>Instagram</b></a>
           <a class="cf-k" href="https://www.tiktok.com/@learnretro" target="_blank" rel="noopener" aria-label="Learn Retro on TikTok"><svg><use href="#i-tt"/></svg><b>TikTok</b></a>
@@ -338,12 +339,12 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=639"></script>
-<script src="data/goat.js?v=639"></script>
+<script src="data/edison.js?v=640"></script>
+<script src="data/goat.js?v=640"></script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=639"></script>
-<script type="module" src="js/game.js?v=639"></script>
+<script src="data/tokens.js?v=640"></script>
+<script type="module" src="js/game.js?v=640"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

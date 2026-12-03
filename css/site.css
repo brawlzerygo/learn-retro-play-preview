@@ -2207,3 +2207,27 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* Home, the first step in every trail (a player's ask, 2026-12-03; game.js homeCrumbs) */
 .crumbs .crh{all:unset;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;opacity:.85;padding:6px 2px;border-bottom:1px solid currentColor}
 .crumbs .crh:hover{color:#ff5b1f;opacity:1}
+/* phase track fit fixes (1.88 hotfix): it fades while a summon name card passes over the center bar; on phones it sits a little lower and
+   slimmer so the computer's ATK/DEF tags, which hang into the bar, never touch it */
+#phTrack{transition:opacity .15s}
+#stage:has(.fx.namecard) #phTrack{visibility:hidden}
+#stage.m #phTrack .pht{height:12px;gap:0;transform:translateY(calc(-50% + 11px))}
+#stage.m #phTrack .phs{padding:0 5px;font-size:11px;line-height:11px}
+#stage.m #phTrack .phs.go::after{inset:-16px 0}
+
+/* learnretro.com link (was Lessons; Zack, 2026-12-03): a small opens-in-a-new-tab arrow beside the name */
+#stage svg.ext{width:.7em;height:.7em;margin-left:.35em;vertical-align:.02em;opacity:.75;flex:none}
+#stage.m .mi.lrsite{letter-spacing:0;font-size:15px;gap:8px;white-space:nowrap}
+#stage.m .mi.lrsite .mic{flex:none}
+/* What's new and Bug fixes scroll with the game's own scroller (Zack, 2026-12-03: "should be the one that we have in other spots"), same as .sfpanel/.dkpop */
+#stage .rnlist{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .rnlist::-webkit-scrollbar{width:8px}#stage .rnlist::-webkit-scrollbar-track{background:transparent}#stage .rnlist::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:4px}#stage .rnlist::-webkit-scrollbar-thumb:hover{background:#6a5442}
+#stage.m #mainMenu .mi.lrsite{font-size:14px!important;letter-spacing:0!important;gap:6px}
+#stage.m #mainMenu .mi.lrsite svg.ext{display:none}
+/* room for the longer learnretro.com key (2026-12-03) */
+#stage:not(.m) #s-title .cf-row{gap:12px;padding-left:44px;padding-right:44px}
+#stage:not(.m) #s-title .cf-links{gap:8px}
+#stage:not(.m) #s-title .cf-k{padding-left:13px!important;padding-right:13px!important}
+#stage:not(.m) #s-title .cf-rep{padding-left:18px!important;padding-right:18px!important}
+#stage:not(.m) #s-title .cf-acts{gap:10px}
+#stage:not(.m) #s-title .cf-k{font-size:20px!important;gap:9px!important}
