@@ -2146,3 +2146,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .cfdlg.dcdlg .dcp{font-size:19px;line-height:1.5}
 #stage.m .cfdlg.dcdlg .btns .gb{font-size:19px;min-height:60px}
 #stage.m .cfdlg.dcdlg a.gb.dcgo svg{width:26px;height:26px}
+#stage.m #s-title .cf-links{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}   /* 7 icons in one row now that Discord is live (2026-12-03) */
