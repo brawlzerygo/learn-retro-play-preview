@@ -1863,3 +1863,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .tourtip .ttf button{background:none;border:0;cursor:pointer;font:600 14px 'Space Grotesk';color:#a89c8d;padding:0 10px}
 #stage .tourtip .ttf button:empty{display:none}
 #stage .tourtip .ttf button.go{height:40px;padding:0 18px;border-radius:8px;background:#ff5b1f;color:#140a04;font-weight:700;font-size:15px;box-shadow:0 4px 0 #7c2a08}
+/* the Main Deck frame and its slot outlines once a card is in (Zack, 2026-12-02) */
+#stage:not(.m) #s-build #bDeck .dmain2{box-sizing:border-box}
+#stage:not(.m) #s-build #bDeck .dmain2.framed{padding:10px;border:1px solid #4a3c31;border-radius:10px;background:#120e0b;overflow:hidden}
+#stage:not(.m) #s-build #bDeck .dmain2.framed .dgm2{height:100%;align-content:center}
+#stage:not(.m) #s-build #bDeck .dgm2 .x.slot{background:#100c0a;border:1px solid #2e241d;border-radius:3px;box-sizing:border-box;cursor:default!important}
