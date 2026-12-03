@@ -2049,3 +2049,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .sfpanel .sfg,.dkpop{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 .sfpanel .sfg::-webkit-scrollbar,.dkpop::-webkit-scrollbar{width:8px}.sfpanel .sfg::-webkit-scrollbar-track,.dkpop::-webkit-scrollbar-track{background:transparent}.sfpanel .sfg::-webkit-scrollbar-thumb,.dkpop::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:4px}.sfpanel .sfg::-webkit-scrollbar-thumb:hover,.dkpop::-webkit-scrollbar-thumb:hover{background:#6a5442}
 #stage .dlist{z-index:100}   /* a deck list opened from a picker (Start from a deck) sits above it (Zack, 2026-12-03: "the deck opened behind the menu") */
+/* See list from Start from a deck opens on top of the picker, and closing it goes back to the picker (Zack, 2026-12-03: "the deck opened behind the menu") */
+#stage:has(#sfPanel) .dlist{z-index:96}#stage:has(#sfPanel) .veil{z-index:95}

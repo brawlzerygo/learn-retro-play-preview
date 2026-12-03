@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=623';
-import * as S from './sfx.js?v=623';
-import * as FX from './fx.js?v=623';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=623';
-import { NOTES, verLabel } from './notes.js?v=623';
-import { BUGFIXES } from './bugfixes.js?v=623';
-import { paintMenuBg } from './menubg.js?v=623';
+import { Table } from './table.js?v=625';
+import * as S from './sfx.js?v=625';
+import * as FX from './fx.js?v=625';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=625';
+import { NOTES, verLabel } from './notes.js?v=625';
+import { BUGFIXES } from './bugfixes.js?v=625';
+import { paintMenuBg } from './menubg.js?v=625';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=623' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=625' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1785,7 +1785,7 @@ function startFromPicker(f0) {
   const v = document.createElement('div'); v.id = 'sfVeil'; v.className = 'sfveil'; const p = document.createElement('div'); p.id = 'sfPanel'; p.className = 'pn sfpanel';
   stage.append(v, p);
   const close = () => { for (const x of $$('#sfPanel, #sfVeil')) x.remove(); closeDeckPop(); document.removeEventListener('keydown', key, true); };
-  const key = e => { if (e.key === 'Escape' && !$('#dkPop')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  const key = e => { if (e.key === 'Escape' && !$('#dkPop') && !$('.dlist')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };   // a deck list open on top closes first
   document.addEventListener('keydown', key, true); v.onclick = close;
   const start = d => { if (!d) return; const own = !!d.custom; const fx = SF.fmt;
     B.fmt = fx; B.deck = { ...newDeck(fx), name: (own ? d.name + ' (copy)' : 'My ' + d.name).slice(0, 40), main: [...d.main], extra: [...(d.extra || [])], side: [...(d.side || [])] }; B.dirty = true;
