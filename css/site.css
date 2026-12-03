@@ -2231,3 +2231,59 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .cf-rep{padding-left:18px!important;padding-right:18px!important}
 #stage:not(.m) #s-title .cf-acts{gap:10px}
 #stage:not(.m) #s-title .cf-k{font-size:20px!important;gap:9px!important}
+
+/* muted cards key (game-design, 2026-12-03) */
+#muteChip{position:absolute;left:36px;bottom:208px;width:400px;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-radius:10px;background:rgba(22,17,14,.92);border:1px solid rgba(245,158,11,.45)}
+#muteChip .mci{width:20px;height:20px;flex:none;color:#f5d08a}
+#muteChip .mct{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#muteChip .mct small{font:700 11px/1 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(239,227,207,.5)}
+#muteChip .mct b{font:600 15px/1.2 'Space Grotesk',sans-serif;color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#muteChip .gb{flex:none}
+#stage.m #muteChip{left:11px;right:11px;width:auto;top:106px;bottom:auto!important;height:46px;padding:0 6px 0 12px;gap:10px}
+#stage.m #muteChip .mct small{font-size:9px}
+#stage.m #muteChip .mct b{font-size:14px}
+#stage.m #muteChip .gb{height:34px;font-size:13px;padding:0 12px}
+
+/* named deck versions (game-design, 2026-12-03, Zack picked it) */
+.vchip.vnm{border-color:rgba(245,158,11,.55)}
+.vchip .vstk{flex:none;width:14px;height:14px;color:#f5b84a}
+.vchip.vnm span{color:#f3ead9}
+.vchip.vnm i{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(245,158,11,.16);color:#f5d08a;font-weight:700;display:grid;place-items:center}
+.dkpop .vrow.named{grid-template-areas:'p n c' 'p e c' 'p d c'}
+.dkpop .vrow .vn{grid-area:n;font:700 15px/1.25 'Space Grotesk',sans-serif;color:#fbfaf7}
+.dkpop .vrow.named .ve{font-size:13px;color:#cfc6bb}
+#stage.m .vchip.vnm{gap:5px;padding:0 8px}
+#stage.m .vchip.vnm .vstk{display:none}
+.dkpop .vrow .vn{justify-self:start;text-align:left}
+.dkpop .vrow.named .ve,.dkpop .vrow.named .vd{justify-self:start;text-align:left}
+.dkpop .vrow.named b{min-width:38px}
+/* Mystery pool chips: the filter tabs' shape, smaller (Zack, 2026-12-03: "shouldn't be as rounded... a tad bit smaller, so the tile itself isn't as big") */
+#stage .mpool{gap:5px;margin-top:6px}
+#stage .mpc{height:24px;padding:0 8px;border-radius:5px;border:1px solid rgba(245,158,11,.5);background:rgba(22,17,14,.6);color:#f5d08a;font:700 11px/1 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+#stage .mpc:hover{border-color:#f59e0b}
+#stage .mpc.on{background:#f59e0b;border-color:#f59e0b;color:#16110e}
+#stage.m .mpc{height:26px;padding:0 7px;font-size:11px}
+#stage.m #s-deck .dk.mysrow .mpool{gap:4px}
+#stage.m .mpc{padding:0 6px;letter-spacing:.03em;font-size:10.5px}
+#stage.m #s-deck .dk.mysrow .mpool{gap:4px;margin-top:5px}
+#stage.m #s-build .ldeck .vchip.vnm{max-width:calc(100% - 50px)}
+#stage.m #s-build .ldeck .vchip.vnm span{min-width:0}
+
+/* What's new: See it key and annotated feature shots (Zack, 2026-12-03: screenshots with notes, "if they want to like expand it")
+   a quiet key after the line; one picture open at a time, inline; a tap opens it full size over everything */
+#stage .rnlist li.hasshot{line-height:1.5}
+#stage .seeit{display:inline-flex;align-items:center;gap:5px;vertical-align:1px;margin-left:6px;height:24px;padding:0 8px;border-radius:5px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.1);color:#f5b544;font:700 11px/1 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+#stage .seeit svg{width:13px;height:13px}
+#stage .seeit:hover,#stage .seeit[aria-expanded="true"]{background:rgba(245,158,11,.22);border-color:#f59e0b}
+#stage .shotin{all:unset;display:block;position:relative;margin:10px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #4a3c31;cursor:zoom-in;animation:shotin .2s ease-out}
+#stage .shotin img{display:block;width:100%;height:auto}
+#stage .shotin span{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;background:rgba(22,17,14,.88);color:#fbfaf7;font:700 11px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+#stage .shotin span svg{width:13px;height:13px}
+@keyframes shotin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#stage .shotfull{position:absolute;inset:0;z-index:90;background:rgba(10,8,6,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;cursor:zoom-out;animation:shotin .18s ease-out}
+#stage .shotfull img{max-width:100%;max-height:calc(100% - 80px);object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#stage.m .shotfull{padding:14px 10px 20px;justify-content:flex-start;overflow:auto}
+#stage.m .shotfull img{max-height:none;width:100%}
+#stage.m .shotfull .gb{flex:0 0 auto;width:100%}
+#stage.m .seeit{height:28px;font-size:11px}
+@media (prefers-reduced-motion:reduce){#stage .shotin,#stage .shotfull{animation:none}}

@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=643';
-import * as S from './sfx.js?v=643';
-import * as FX from './fx.js?v=643';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=643';
-import { NOTES, verLabel } from './notes.js?v=643';
-import { BUGFIXES } from './bugfixes.js?v=643';
-import { paintMenuBg } from './menubg.js?v=643';
+import { Table } from './table.js?v=644';
+import * as S from './sfx.js?v=644';
+import * as FX from './fx.js?v=644';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=644';
+import { NOTES, verLabel } from './notes.js?v=644';
+import { BUGFIXES } from './bugfixes.js?v=644';
+import { paintMenuBg } from './menubg.js?v=644';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,7 +270,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=643' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=644' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -463,10 +463,12 @@ async function renderDecks() {
      mock-up B, one gold rounded outline): the chip opens this panel; the pick comes from every prebuilt tier but Casual, never your deck */
   // Edison (Zack, 2026-12-03): Mystery picks from a chosen pool (Any, Top 5, Competitive, Rogue, Casual), remembered; Goat keeps every tier but Casual
   // several pools at once (Zack, 2026-12-03: "Be able to select multiple categories for mystery match"): SEL.mpool is a list; Any clears the rest
-  const MPOOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual'];
+  // Favorites and My decks join the pool too (same player, 2026-12-03: "Add favorites and my decks to the options too... To put multiple categories into the pool")
+  const MPOOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'fav', 'my'], MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks' }, PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
   const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MPOOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
-  const mp = mpList(SEL.mpool), inMp = (L, t) => L[0] === 'any' ? MPOOLS.includes(t) : L.includes(t);
-  const mysPool = (L = mp) => decks.filter(d => info.get(d.key).ready && d.tier !== 'my' && d.key !== s.you && (f === 'edison' ? inMp(L, d.tier) : d.tier !== 'Casual')).map(d => d.key);
+  const mp = mpList(SEL.mpool);
+  const inMp = (L, d) => L[0] === 'any' ? PREBUILT.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
+  const mysPool = (L = mp) => decks.filter(d => info.get(d.key).ready && d.key !== s.you && (f === 'edison' ? inMp(L, d) : d.tier !== 'my' && d.tier !== 'Casual')).map(d => d.key);
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = keyCards(f, d)[0];
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
     || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
@@ -488,13 +490,13 @@ async function renderDecks() {
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
-    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${MYS ? 'Picked · revealed after the duel' : 'Random deck · revealed after the duel'}</div>${f === 'edison' ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${t === 'any' ? 'Any' : t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS ? '✓' : MYS_SVG}</span></div>`);
+    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${(() => { const n = mysPool().length; return f === 'edison' && !n ? 'No decks in these picks yet' : f === 'edison' ? `${MYS ? 'Picked · ' : ''}${n} decks · shown after the duel` : `${MYS ? 'Picked' : 'Random deck'} · revealed after the duel`; })()}</div>${f === 'edison' ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${MPNAME[t] || t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS ? '✓' : MYS_SVG}</span></div>`);
     $('#deckList').querySelector('[data-mysrow]').onclick = e => { e.stopPropagation();
       const pc = e.target.closest('[data-mp]'); if (pc) { const t = pc.dataset.mp, cur = mp[0] === 'any' ? [] : [...mp];
         const nx = t === 'any' ? ['any'] : mpList(cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]);
-        SEL.mpool = nx; if (MYS) { const o = mysPool(nx); if (o.length) s.cpu = o[Math.floor(Math.random() * o.length)]; } saveSel(); S.play('click'); renderDecks(); return; }
+        SEL.mpool = nx; if (MYS) { const o = mysPool(nx); if (o.length) s.cpu = o[Math.floor(Math.random() * o.length)]; else { PK.cpu = false; SEL.mystery = false; } } saveSel(); S.play('click'); renderDecks(); return; }
       if (MYS) { PK.cpu = false; LOCK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
-      const o = mysPool(); if (!o.length) return; s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
+      const o = mysPool(); if (!o.length) { toast(mp.includes('fav') && mp.length === 1 ? 'No favorite decks yet. Tap the star on a deck to add it.' : mp.includes('my') && mp.length === 1 ? 'No decks of your own yet. Build one in the Deck Builder.' : 'No decks in these picks yet.'); return; } s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
   }
   const you = deckByKey(f, s.you), cpu = deckByKey(f, s.cpu);
   if (!you || !cpu) { $('#deckSide').innerHTML = ''; return; }
@@ -848,7 +850,7 @@ function allDecks(f) {
    bar, See list, the duel) */
 const VERK = 'lrplay:ver';
 const verMap = () => { try { return JSON.parse(localStorage.getItem(VERK) || '{}'); } catch (e) { return {}; } };
-function verOf(d) { if (!d || !d.versions || d.versions.length < 2) return 0; const i = +verMap()[d.key || d.name] || 0; return i < d.versions.length ? i : 0; }
+function verOf(d) { if (!d || !d.versions || d.versions.length < 2) return 0; const i = +verMap()[d.key || d.name] || 0; return i < Math.min(d.versions.length, 5) ? i : 0; }   // a saved pick past the cap of 5 falls back to the best finish
 function setVer(key, i) { const m = verMap(); m[key] = i; try { localStorage.setItem(VERK, JSON.stringify(m)); } catch (e) {} }
 function withVer(d) { if (!d.versions) return d; const i = verOf(d), v = d.versions[i]; return { ...d, ver: i, main: v.main, extra: v.extra, side: v.side }; }
 const ORD = n => !n ? 'Top' : n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th');
@@ -859,8 +861,13 @@ const dLong = iso => { const p = dParts(iso); return p.m ? `${MON[p.m - 1]} ${p.
 const evShort = e => String(e || '').replace(/\s*-\s*Day \d+ Edison.*$/i, '').replace(/,\s*Edison World Championship Qualifier/i, ' (WCQ)');
 // a player's name as given, except an all-lowercase one gets title case ("christopher lee" becomes "Christopher Lee"); names show only in the info panel
 const titleName = n => /[A-Z]/.test(n || '') ? n : String(n || '').replace(/(^|[\s(\/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+/* named versions (Zack, 2026-12-03: "one core deck, but then there's like multiple variations... use the names of that version... a subtle, but
+   easy to find visual indicator"): the chip names the build with a gold count of builds; the list leads each row with the build's name (Zack picked it 2026-12-03) */
+const vName = v => String(v.name || '').replace(/^.+? - (?=\S)/, '');   // "Blackwing - Bora the Spear build" -> "Bora the Spear build"
+const VCAP = 5;   // versions shown per deck (Zack, 2026-12-03: "let's for right now cap the deck versions at 5")
 function verChip(d, short) {
-  const v = d.versions[verOf(d)], n = d.versions.length;
+  const v = d.versions[verOf(d)], n = Math.min(d.versions.length, VCAP);
+  if (n > 1) return `<button class="vchip vnm" data-ver="${esc(d.key || d.name)}"><svg class="vstk"><use href="#i-layers"/></svg><span>${esc(vName(v).replace(/ build$/, ''))}</span><i>${n}</i><svg class="chev"><use href="#i-chev"/></svg></button>`;
   return `<button class="vchip" data-ver="${esc(d.key || d.name)}" ${n > 1 ? '' : 'tabindex="-1"'}><b>${ORD(v.standing)}</b><span>${short ? '' : esc(evShort(v.event)) + ' · '}${dShort(v.date)}</span>${n > 1 ? `<svg class="chev"><use href="#i-chev"/></svg>${short ? '' : `<i>${verOf(d) + 1} of ${n}</i>`}` : ''}</button>`;
 }
 // one poster card per deck, art only (Zack via web-design, 2026-12-03): the deck's poster id, else its signature card; our art crop when we have one
@@ -883,7 +890,7 @@ function deckPop(cls, html, anchor, width) {
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dkPop')) { closeDeckPop(); e.stopImmediatePropagation(); } }, true);
 function openVersions(d, anchor, onPick) {
   const cur = verOf(d);
-  const p = deckPop('dkvers', `<div class="kick">${esc(d.name)} · versions</div>` + d.versions.map((v, i) => `<button class="vrow ${i === cur ? 'on' : ''}" data-vi="${i}"><b>${ORD(v.standing)}</b><span class="ve">${esc(v.event)}</span><span class="vd">${dShort(v.date)}${v.record ? ' · ' + esc(v.record) : ''}</span>${i === cur ? '<svg class="ck"><use href="#i-check"/></svg>' : ''}</button>`).join(''), anchor, 440);
+  const p = deckPop('dkvers', `<div class="kick">${esc(d.name)} · versions</div>` + d.versions.slice(0, VCAP).map((v, i) => `<button class="vrow ${i === cur ? 'on' : ''} named" data-vi="${i}"><b>${ORD(v.standing)}</b><span class="vn">${esc(vName(v))}</span><span class="ve">${esc(evShort(v.event))}</span><span class="vd">${dShort(v.date)}${v.record ? ' · ' + esc(v.record) : ''}</span>${i === cur ? '<svg class="ck"><use href="#i-check"/></svg>' : ''}</button>`).join(''), anchor, 440);
   p.onclick = e => { const b = e.target.closest('[data-vi]'); if (!b) return; setVer(d.key || d.name, +b.dataset.vi); closeDeckPop(); onPick(); };
 }
 function openInfo(d, anchor) {
@@ -2101,7 +2108,7 @@ async function pump() {
     for (const id of revealed) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); }
     if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
-    miniLog(); reconcile(m.view); D.canUndo = !!m.undo;
+    miniLog(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt) setPrompt(m.prompt);
     else setPrompt(null);
@@ -2111,6 +2118,18 @@ async function pump() {
 /* the mini log (a player's ask, 2026-12-03: "maybe a mini log just above... the last two or three actions or so, so you don't have to click
    here every time"; "if I can make this disappear"): on computers the last 3 plays sit above your Life Points, newest at the bottom, shown
    once each play has played out; the X hides it (remembered), and the duel menu brings it back. Phones keep the Log key: no room on the board */
+/* muted cards can be asked about again (same player, 2026-12-03: "the silent/mute feature for certain cards needs to be turned on and off. Once you
+   click it, you can't turn it off and choose to use the card"): while a card is muted this turn, a small key names it and Ask again unmutes it */
+function muteChip() {
+  let b = $('#muteChip'); const on = D && !D.over && !RP && D.mute && D.mute.turn === D.turn && D.mute.ids.size;
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'muteChip'; b.className = 'pn'; $('#s-duel').appendChild(b);
+    b.onclick = e => { if (!e.target.closest('[data-unmute]')) return; D.mute = null; S.play('click'); b.remove(); toast('You will be asked about these cards again.'); }; }
+  const names = [...D.mute.ids].map(id => (rec(D.fmt, id) || {}).n).filter(Boolean), k = names.join('|') + (MOBILE ? 'm' : '');
+  if (b.dataset.k !== k) { b.dataset.k = k;
+    b.innerHTML = `<svg class="mci"><use href="#i-mute"/></svg><span class="mct"><small>Muted this turn</small><b title="${esc(names.join(', '))}">${esc(names[0] || 'Cards')}${names.length > 1 ? ` +${names.length - 1}` : ''}</b></span><button class="gb sm" data-unmute>Ask again<span class="shine"></span></button>`; }
+  if (!MOBILE) { const ml = $('#miniLog'); b.style.bottom = (ml ? 208 + ml.offsetHeight + 12 : 208) + 'px'; }
+}
 function miniLog() {
   let b = $('#miniLog'); if (MOBILE || !D || SET.minilog === false) { if (b) b.remove(); return; }
   const lines = (D.log || []).filter(l => !/^—/.test(l) && l.trim() && !/entered the (Draw|Standby|Main) Phase/.test(l)).slice(-3);   // phase steps that need no answer are left out; Battle and End stay if (!lines.length) { if (b) b.remove(); return; }
@@ -2776,6 +2795,7 @@ function markPiles(by) {
 }
 $('#prompt').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b || !D) return; e.stopPropagation(); pileView(0, b.dataset.pv); });
 function promptIdle(pr) {
+  if (D.mute && D.mute.turn !== D.turn) D.mute = null; muteChip();
   /* a free action means nothing is happening: every attack and target mark goes (a player's report, 2026-12-03: "Targeting is a bit too
      residual... the last thing to be targeted lasts until the next thing is targeted"); marks show only while an effect or attack is live */
   if (!(D.chain && D.chain.length)) { D.arrows = []; table.ringsOff(); arrowKey = ''; } arrowsOff('attack'); drawArrows(); phaseTrack();
@@ -2851,6 +2871,7 @@ function promptRespond(pr) {
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
   if (D.mute && D.mute.turn !== D.turn) D.mute = null;
+  muteChip();
   const offer = pr.opts.filter(o => o.key !== 'pass');
   if (D.mute && offer.length && offer.every(o => o.id != null && D.mute.ids.has(+o.id)) && !AUTO) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   const by = optsByU(pr); D.byU = by;
@@ -2874,7 +2895,7 @@ function promptRespond(pr) {
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}<span class="key">Space</span><span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
      "you can't minimize the pop up menus to view the board" while asked to respond) */
-  box.onclick = e => { if (e.target.closest('[data-mute]')) { D.mute = D.mute && D.mute.turn === D.turn ? D.mute : { turn: D.turn, ids: new Set() }; for (const o of offer) if (o.id != null) D.mute.ids.add(+o.id); S.play('click'); toast('Not asking about these cards again this turn.'); send(['pass']); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
+  box.onclick = e => { if (e.target.closest('[data-mute]')) { D.mute = D.mute && D.mute.turn === D.turn ? D.mute : { turn: D.turn, ids: new Set() }; for (const o of offer) if (o.id != null) D.mute.ids.add(+o.id); S.play('click'); toast('Not asking about these cards again this turn. Tap Ask again to undo.'); send(['pass']); muteChip(); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
   $('#layer').appendChild(box);
   // a card name too long for the row beside Pass (Compulsory Evacuation Device) stacks the keys full width, so the whole name shows
@@ -4671,17 +4692,37 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
 // of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
+// a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
+// "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
+const ntText = x => typeof x === 'string' ? x : x.t;
+const shotSrc = x => { const want = MOBILE ? 'phone' : 'web', k = !x.has || x.has === want ? want : x.has; return `shots/${x.shot}-${k}.webp?v=${CACHE_V || 0}`; };
+const noteLi = x => typeof x === 'string' || !x.shot ? `<li>${esc(ntText(x))}</li>`
+  : `<li class="hasshot">${esc(x.t)} <button class="seeit" type="button" data-shot="${esc(shotSrc(x))}" aria-expanded="false"><svg><use href="#i-camera"/></svg>See it</button></li>`;
+function shotToggle(btn) {
+  const li = btn.closest('li'), open = li.querySelector('.shotin'); const list = btn.closest('.rnlist');
+  list.querySelectorAll('.shotin').forEach(f => { f.remove(); }); list.querySelectorAll('.seeit').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.lastChild.textContent = 'See it'; });
+  if (open) return;
+  const f = document.createElement('button'); f.type = 'button'; f.className = 'shotin'; f.title = 'Tap to see it full size';
+  f.innerHTML = `<img src="${btn.dataset.shot}" alt="" loading="lazy"><span><svg><use href="#i-expand"/></svg>Full size</span>`;
+  li.append(f); btn.setAttribute('aria-expanded', 'true'); btn.lastChild.textContent = 'Hide';
+  f.onclick = e => { e.stopPropagation(); shotFull(btn.dataset.shot); };
+  requestAnimationFrame(() => f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+}
+function shotFull(src) {
+  S.play('click'); const w = document.createElement('div'); w.className = 'shotfull'; w.innerHTML = `<img src="${src}" alt=""><button class="gb" type="button" data-x>Close<span class="shine"></span></button>`;
+  w.onclick = () => w.remove(); stage.append(w);
+}
 function releaseNotes() {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg relnotes'; p.style.zIndex = 70;
   // two tabs (Zack, 2026-11-30: "a tab in the whats new window called bug fixes ... which cards were impacted and what the problem was,
   // with a simple fix line"): What's new keeps the short general lines; Bug fixes names the cards (js/bugfixes.js, written by bug-fixes)
-  const newHTML = NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('');
+  const newHTML = NOTES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span>${n === NOTES[0] ? '<i>You have this</i>' : ''}</div><ul>${n.items.map(noteLi).join('')}</ul></section>`).join('');
   const fixHTML = BUGFIXES.map(n => `<section><div class="rnhead"><b>${verLabel(n.v)}</b><span>${esc(n.date)}</span></div><ul class="bflist">${n.items.map(x => `<li><b class="bfc">${x.cards.map(esc).join(' + ')}</b><span class="bfb">${esc(x.bug)}</span><span class="bff"><i>Fixed:</i> ${esc(x.fix)}</span></li>`).join('')}</ul></section>`).join('');
   p.innerHTML = `<h3 class="disp">What's new</h3><div class="rntabs" role="tablist"><button class="on" data-rt="new" role="tab">What's new</button><button data-rt="fix" role="tab">Bug fixes</button></div><div class="rnlist">${newHTML}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
-  stage.append(v, p); const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(); } };
-  const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
+  stage.append(v, p); const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = stage.querySelector('.shotfull'); if (f) return f.remove(); done(); } };
+  const done = () => { v.remove(); p.remove(); stage.querySelectorAll('.shotfull').forEach(f => f.remove()); document.removeEventListener('keydown', key, true); };
   document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done);
-  p.onclick = e => { if (e.target.closest('[data-y]')) return done(); const t = e.target.closest('[data-rt]'); if (!t || t.classList.contains('on')) return;
+  p.onclick = e => { if (e.target.closest('[data-y]')) return done(); const sh = e.target.closest('.seeit'); if (sh) { S.play('click'); return shotToggle(sh); } const t = e.target.closest('[data-rt]'); if (!t || t.classList.contains('on')) return;
     S.play('click'); p.querySelectorAll('[data-rt]').forEach(b => b.classList.toggle('on', b === t)); const l = p.querySelector('.rnlist'); l.innerHTML = t.dataset.rt === 'fix' ? fixHTML : newHTML; l.scrollTop = 0; };
 }
 $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releaseNotes;
@@ -4752,7 +4793,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
   const tryShow = () => {
     if (cur !== 'title' || D || document.querySelector('.cfdlg') || !dcSeen()) return setTimeout(tryShow, 1000);
     try { localStorage.setItem(K, ID); } catch (e) {}
-    const lines = (N.pop || N.items.slice(0, 3));
+    const lines = (N.pop || N.items.slice(0, 3).map(ntText));
     infoPanel(`Version ${verLabel(N.v).slice(1)} is live!`, `<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">Thanks for every report and request. They shape each update.</p>`,
       '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); setTimeout(releaseNotes, 200); });

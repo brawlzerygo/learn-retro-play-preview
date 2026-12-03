@@ -1,6 +1,8 @@
 // Release notes, newest first (Zack, 2026-11-26: a "latest release notes" page next to the version in the home screen's corner).
 // Keep each line a short general summary (Zack, 2026-11-27: no card-by-card detail). v is the version players see (167 shows as 1.67); the newest entry is the version on the home screen. The ?v= cache number can be
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
+// A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
+// files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
   { v: 188, date: 'Dec 3, 2026', pop: [
     'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',
@@ -8,16 +10,16 @@ export const NOTES = [
     'Edison deck lists updated to the recent competitive meta.',
     'Deck Builder and Stats improvements.',
   ], items: [
-    'Speed menu (Relaxed, Normal, Fast, Instant), and Pause at every speed.',
-    'A phase track on the center bar: the current phase lit, the next ones a tap away.',
-    'A recent plays box beside your Life Points on computers.',
-    'Your hand keeps the order cards arrived in, with a Sort key.',
-    '"Don\'t ask again this turn" on the response bar.',
+    { t: 'Speed menu (Relaxed, Normal, Fast, Instant), and Pause at every speed.', shot: '188/speed-pause', has: 'web' },
+    { t: 'A phase track on the center bar: the current phase lit, the next ones a tap away.', shot: '188/phase-track' },
+    { t: 'A recent plays box beside your Life Points on computers.', shot: '188/recent-plays', has: 'web' },
+    { t: 'Your hand keeps the order cards arrived in, with a Sort key.', shot: '188/sort-hand', has: 'web' },
+    { t: '"Don\'t ask again this turn" on the response bar.', shot: '188/dont-ask-again', has: 'phone' },
     'Faster Synchro Summons and quicker clicks all duel long.',
     'Phone sheets close only from their top, so scrolling them is easy.',
-    'Pick a default deck (the pin in My decks): the Deck Builder and Choose your decks open on it.',
+    { t: 'Pick a default deck (the pin in My decks): the Deck Builder and Choose your decks open on it.', shot: '188/default-deck', has: 'web' },
     'Home is now the first step in every step trail on computers.',
-    'Siding between games: swapped cards move between Main and Side on screen.',
+    { t: 'Siding between games: swapped cards move between Main and Side on screen.', shot: '188/siding', has: 'web' },
     'A new Edison Top 5: Blackwing, Vayu Turbo, Gladiator Beasts, Hero Frog and Frog OTK.',
     'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
   ] },
