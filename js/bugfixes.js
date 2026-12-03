@@ -7,6 +7,7 @@ export const BUGFIXES = [
   { v: 188, date: 'Dec 3, 2026', items: [
       { cards: ['Duels'], bug: 'Picking Synchro Materials, and other quick clicks, could wait about 2 seconds while the game checked your last play.', fix: 'That check now runs on the side, so clicks answer at once.' },
       { cards: ['Home screen'], bug: 'The Discord pop-up could open over a duel that had just started.', fix: 'It shows only on the home screen.' },
+      { cards: ['Stats'], bug: 'A best-of-three game could go missing from Stats when the next game started quickly, so a 2-1 win showed as 1-1.', fix: 'Every game is saved the moment it ends, and its review joins it when ready.' },
   ] },
   { v: 187, date: 'Dec 2, 2026', items: [
       { cards: ['Ally of Justice Catastor'], bug: 'A monster switched from Defense to Attack Position kept its smaller Defense size on the board.', fix: 'It now grows back to full size.' },

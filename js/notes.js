@@ -17,6 +17,7 @@ export const NOTES = [
     'Phone sheets close only from their top, so scrolling them is easy.',
     'Pick a default deck (the pin in My decks): the Deck Builder and Choose your decks open on it.',
     'Home is now the first step in every step trail on computers.',
+    'Siding between games: swapped cards move between Main and Side on screen.',
     'A new Edison Top 5: Blackwing, Vayu Turbo, Gladiator Beasts, Hero Frog and Frog OTK.',
     'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
   ] },

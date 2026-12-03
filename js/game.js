@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=635';
-import * as S from './sfx.js?v=635';
-import * as FX from './fx.js?v=635';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=635';
-import { NOTES, verLabel } from './notes.js?v=635';
-import { BUGFIXES } from './bugfixes.js?v=635';
-import { paintMenuBg } from './menubg.js?v=635';
+import { Table } from './table.js?v=636';
+import * as S from './sfx.js?v=636';
+import * as FX from './fx.js?v=636';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=636';
+import { NOTES, verLabel } from './notes.js?v=636';
+import { BUGFIXES } from './bugfixes.js?v=636';
+import { paintMenuBg } from './menubg.js?v=636';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,11 +270,11 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=635' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=636' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { if (D) { D.summary = m.summary; if (D.over) { recordMatch(D.over, m.summary); renderReview(m.summary); } } } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
+const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
 function aiTime(m) {
   let t; try { t = JSON.parse(localStorage.getItem('lrplay:aitime') || '{"ms":[],"plate":0}'); } catch (x) { t = { ms: [], plate: 0 }; }
   if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
@@ -455,7 +455,7 @@ async function renderDecks() {
   const q = DKQ.trim().toLowerCase(), hits = new Map();
   const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true;
     for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d.key, r.n); return true; } } return false; };
-  const list = decks.filter(d => (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (info.get(b.key).ready - info.get(a.key).ready) || tierIdx(a) - tierIdx(b) || ((b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
+  const list = decks.filter(d => (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (info.get(b.key).ready - info.get(a.key).ready) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
   const MYS = !!SEL.mystery && PK.cpu;   // a mystery opponent (a player's request, 2026-12-01): hidden until the duel ends
   const sel = pickingOpp ? (MYS ? null : s.cpu) : s.you;
   const why = r => r.problems && r.problems.length ? ' · not legal yet' : r.missing.length ? ` · ${r.missing.length} card${r.missing.length > 1 ? 's' : ''} not playable yet` : '';
@@ -915,7 +915,7 @@ function renderLists() {
   const q = (B.lq || '').trim().toLowerCase(), hits = new Map();
   const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only here (Zack, 2026-12-01: "the search should just be decks, not cards")
   // best tier first (Zack, 2026-12-01: "why is tier c before tier b?"), the list's own order within a tier
-  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
+  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].first || 0) - (a[0].first || 0) || (b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
   const xl = f === 'goat' ? 'Fusion' : 'Extra';
   el.innerHTML = `<div class="lhead"><div class="lsrow"><div class="dksearch lsearch"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search decks" autocomplete="off" enterkeyhint="search" value="${esc(B.lq || '')}"><button id="lQx" aria-label="Clear search" ${B.lq ? '' : 'hidden'}><svg><use href="#i-x"/></svg></button></div><div class="seg lfmt">${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div></div><div class="seg ltiers">${['all', ...tiers].map(t => `<button class="gb sm ${B.ltier === t ? 'pri' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('')}</div></div>
     ${f === 'edison' ? '<div class="tdsrc lsrc">Deck lists from <a href="https://topdeck.gg" target="_blank" rel="noopener" data-out>TopDeck.gg</a></div>' : ''}
@@ -1256,7 +1256,7 @@ function renderDeckGrid() {
   const v = B.view, f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'), xl = f === 'goat' ? 'Fusion' : 'Extra'; B.ltier = B.ltier || 'all';
   const q = (B.lq || '').trim().toLowerCase(), match = d => !q || d.name.toLowerCase().includes(q);
   let list;
-  if (v === 'lists') list = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
+  if (v === 'lists') list = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].first || 0) - (a[0].first || 0) || (b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
   else if (v === 'mine') list = allDecks(f).filter(d => d.custom && match(d));
   else list = allDecks(f).filter(d => isFav(f, d.key) && match(d));
   const gk = [v, f, B.ltier, q].join('|'), oldGrid = el.querySelector('.ggrid'), keepTop = B.gKey === gk && oldGrid ? oldGrid.scrollTop : 0; B.gKey = gk;
@@ -1819,7 +1819,7 @@ function startFromPicker(f0) {
     const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only (Zack, 2026-12-03: "not search by cards, only deck names")
     const inTab = d => SF.tab === 'all' ? true : SF.tab === 'my' ? d.custom : SF.tab === 'fav' ? !d.custom && isFav(f, d.key) || d.custom && isFav(f, d.key) : !d.custom && d.tier === SF.tab;
     const tierAt = d => d.custom ? -1 : tiers.indexOf(d.tier);   // All (Zack, 2026-12-03: "start from a deck should have an 'all' option"): your decks, then the tiers in order
-    const list = all.filter(d => inTab(d) && match(d)).sort((a, b) => (SF.tab === 'all' ? tierAt(a) - tierAt(b) : 0) || ((b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) || a.custom ? a.name.localeCompare(b.name) : 0));
+    const list = all.filter(d => inTab(d) && match(d)).sort((a, b) => (SF.tab === 'all' ? tierAt(a) - tierAt(b) : 0) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) || a.custom ? a.name.localeCompare(b.name) : 0));
     if (SF.sel && !list.some(d => d.key === SF.sel)) SF.sel = null;
     const sel = SF.sel && all.find(d => d.key === SF.sel);
     const tabs = [['all', 'All'], ['my', 'My decks'], ['fav', 'Favorites'], ...tiers.map(t => [t, TIERNAME[t] || t])];
@@ -3683,6 +3683,19 @@ function recordMatch(over, sm) {
     why: over.why || '', gaveUp: /gave up/.test(over.why || ''), turns: D.turn, acts: sm ? sm.acts : null, first: D.first === 0, lp: D.lp[0], oppLp: D.lp[1],
     undos: D.undos || 0, ...(MATCH && MATCH !== 'new' && MATCH.id ? { mid: MATCH.id, mscore: [...MATCH.score], mgame: MATCH.games.length } : {}), dealt: sm ? sm.totals.dealt : D.stats.dealt, taken: sm ? sm.totals.taken : null, mistakes: sm ? sm.mistakes.length : null, summary: sm || null };
   const all = MATCHES(); all.unshift(r); all.forEach((m, i) => { if (i >= 30) m.summary = null; }); localStorage.setItem('lrplay:matches', JSON.stringify(all.slice(0, 400)));
+  D.recId = r.id; PENDREC = sm ? null : r.id;
+}
+/* the computer's review of a finished game (a player's report, 2026-12-03: a best-of-three showed "Match 1-1" after he won 2-1): every game is
+   saved the moment it ends, and the review is added to that saved game when it arrives, even if the next game of the match has already
+   started. Before, a game whose review came after the next game began was never saved, and its review landed on the new game. */
+let PENDREC = null;
+function gotSummary(sm) {
+  if (!sm) return; const here = D && D.over && D.recId && D.recId === PENDREC, id = here ? D.recId : PENDREC;
+  if (D && D.over) { D.summary = sm; renderReview(sm); }
+  if (!id) return; PENDREC = null;
+  const all = MATCHES(), r = all.find(x => x.id === id); if (!r || r.summary) return;
+  Object.assign(r, { summary: all.indexOf(r) < 30 ? sm : null, acts: sm.acts, taken: sm.totals.taken, dealt: sm.totals.dealt, mistakes: sm.mistakes.length });
+  localStorage.setItem('lrplay:matches', JSON.stringify(all)); if (cur === 'stats') renderStats();
 }
 let stFmt = 'all';
 let stRecentN = 12;
@@ -3752,7 +3765,7 @@ async function endDuel(over) {
   const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
   if (REPORT_URL && SAVE_OK && !D.rewound) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
-  renderReview(D.summary || null); if (D.summary) recordMatch(over, D.summary); else setTimeout(() => { if (D && !D.recorded && D.over === over) recordMatch(over, null); }, 60000);
+  renderReview(D.summary || null); recordMatch(over, D.summary || null);   // saved now; the review joins the saved game when it's ready (gotSummary)
   postDuelBar(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', win);
 }
 /* ---------- best of three (1.87; Zack OK'd the mock-ups 2026-12-01, a player's request): first to two wins, siding between games, the
@@ -3795,16 +3808,18 @@ async function sideScreen() {
   let firstPick = youPick ? 0 : 1;
   const rows = (ids, z, slots) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
       if (i >= n) { out.push('<div class="x gap"></div>'); continue; } if (i >= ids.length) { out.push('<div class="x slot"></div>'); continue; }
-      const inPair = pairs.some(q => (z === 'm' ? q[0] : q[1]) === i), on = (z === 'm' ? selM : selS).includes(i);
-      out.push(`<div class="x${inPair ? (z === 'm' ? ' sout' : ' sin') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${i}"><img alt="" src="${artUrl(ids[i])}"></div>`); } }
+      /* a swapped card moves to the other deck on screen, into the spot of the card it replaced (a player's ask, 2026-12-03: "maybe actually
+         swap the cards in and out of the main deck visually"); tap it to swap it back */
+      const pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i), on = (z === 'm' ? selM : selS).includes(i), shown = pr ? (z === 'm' ? side[pr[1]] : main[pr[0]]) : ids[i];
+      out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${i}"${pr ? ` title="${z === 'm' ? 'Swapped in from your Side Deck' : 'Swapped out of your Main Deck'}. ${TOUCH ? 'Tap' : 'Click'} to swap it back."` : ''}><img alt="" src="${artUrl(shown)}"></div>`); } }
     return `<div class="r10">${out.join('')}</div>`; };
   const draw = () => {
     const lostTxt = M.lastW === 0 ? 'The computer lost the last game, so it picks: it goes first.' : M.lastW === 1 ? `You lost game ${M.game - 1}, so you pick` : 'That game was a draw, so you pick';
     p.innerHTML = `<div class="sh"><h2 class="disp">Game ${M.game} · Side your deck</h2><div class="sc"><b>You ${M.score[0]}</b> – <b>${M.score[1]}</b> Computer · ${esc(M.cpu.name)}</div>
-      <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}. ${TOUCH ? 'Tap' : 'Click'} a swapped card to put it back.` : 'This deck has no Side Deck. Add one in the Deck Builder or the deck list for your next match.'}</p></div>
+      <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}. Swapped cards move to the other deck; ${TOUCH ? 'tap' : 'click'} one to swap it back.` : 'This deck has no Side Deck. Add one in the Deck Builder or the deck list for your next match.'}</p></div>
       ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> out of Main <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${selM.length !== selS.length && (selM.length || selS.length) ? 'Pick the same number from each' : ''}</span><button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'} title="Put every swapped card back">Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${selM.length && selM.length === selS.length ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${selM.length && selM.length === selS.length ? ' ' + selM.length : ''}<span class="shine"></span></button></div>` : ''}
-      <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(main, 'm', main.length)}</div>
-      ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
+      <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pairs.length ? `${pairs.length} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}</div>
+      ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
       <div class="sf"><span class="who">${lostTxt}</span>${youPick ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}
       <button class="gb pri" data-go><svg><use href="#i-swords"/></svg>Start game ${M.game}<span class="shine"></span></button></div>`;
   };

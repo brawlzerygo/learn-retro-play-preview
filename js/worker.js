@@ -31,7 +31,7 @@ const AIT = /[?&]aitime\b/.test(self.location.search);   // testing only: time e
    2.2 s). REVIEWER is that second copy of this file (?reviewer): it only answers {type:'rv'}. Without nested workers (tests in node)
    the review runs here as before. */
 const REVIEWER = /[?&]reviewer\b/.test(self.location.search);
-let RV = null, rvId = 0, rvFail = false, finishing = false; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
+let RV = null, rvId = 0, rvFail = false, finishing = false, revGen = 0; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
@@ -341,8 +341,9 @@ function summary() {
 }
 function finishReview() {
   // check anything still waiting, a few at a time, then send the summary (once the reviewer's last answer is in too)
-  finishing = true;
-  const step = () => { for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
+  finishing = true; const my = ++revGen;
+  const step = () => { if (my !== revGen) return;   // a new duel started: its start already sent this game's summary
+    for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
     if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length + inflight.size }); setTimeout(step, 0); }
     else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); }
     else self.postMessage({ type: 'reviewing', left: inflight.size }); };
@@ -366,6 +367,10 @@ function handle(m) {
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
+      // the last game's review is still finishing (best of three, next game started fast): send its summary now with what's checked,
+      // so the saved game gets its own review and the old loop can't send an empty one later (a player's report, 2026-12-03)
+      if (finishing && g) { finishing = false; try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }
+      revGen++;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0 } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
