@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=646';
-import * as S from './sfx.js?v=646';
-import * as FX from './fx.js?v=646';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=646';
-import { NOTES, verLabel } from './notes.js?v=646';
-import { BUGFIXES } from './bugfixes.js?v=646';
-import { paintMenuBg } from './menubg.js?v=646';
+import { Table } from './table.js?v=647';
+import * as S from './sfx.js?v=647';
+import * as FX from './fx.js?v=647';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=647';
+import { NOTES, verLabel } from './notes.js?v=647';
+import { BUGFIXES } from './bugfixes.js?v=647';
+import { paintMenuBg } from './menubg.js?v=647';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,7 +270,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=646' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=647' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2767,7 +2767,7 @@ function setPrompt(pr) {
   D.prompt = pr; clearInteract();
   const rib = $('#prompt');
   if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.tp === 1 ? 'The computer is playing…' : 'Resolving…'; rib.classList.toggle('hidden', !D.view); return; }
-  rib.className = 'prompt';
+  rib.className = 'prompt'; rib.style.top = '';
   if (AUTO) setTimeout(() => { if (D && D.prompt === pr) W.postMessage({ type: 'hint' }); }, 250);
   if (pr.type !== 'idle') { const tp = $('.pn.toast.tip'); if (tp) tp.remove(); }   // the first-moves tip never sits over a pick or a question
   if (pr.type === 'idle') return promptIdle(pr);
@@ -2801,7 +2801,15 @@ function promptIdle(pr) {
   if (!(D.chain && D.chain.length)) { D.arrows = []; table.ringsOff(); arrowKey = ''; } arrowsOff('attack'); drawArrows(); phaseTrack();
   const by = optsByU(pr); D.byU = by;
   const battle = pr.text === 'Battle Phase';
-  $('#prompt').innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or pick Main 2 or End in the center bar' : `${esc(pr.text)}: play a card, or pick the next phase in the center bar`) + markPiles(by);
+  const pileH = markPiles(by), rib = $('#prompt');
+  rib.innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or pick Main 2 or End in the center bar' : `${esc(pr.text)}: play a card, or pick the next phase in the center bar`) + pileH;
+  /* shorter phones (most iPhones in Safari, even the big ones; Zack, 2026-12-03: "the phase tracker needs to absolutely show on every single
+     device"): the phase track keeps the center line, so the free-move line is hidden there; a play from a pile keeps its "Tap your Extra
+     Deck" link, pinned just under the computer's hand so its cards never sit on it */
+  rib.classList.add('idle');
+  if (MOBILE && stage.classList.contains('mline') && pileH) { const sr = stage.getBoundingClientRect(), bot = el => el ? (el.getBoundingClientRect().bottom - sr.top) / scale : 0;
+    const ob = Math.max(bot($('#lpOp')), ...[...document.querySelectorAll('#ohand > *')].map(bot), 56);
+    rib.innerHTML = pileH; rib.classList.add('pin'); rib.style.top = Math.round(ob + 13) + 'px'; }
   $$('#hand .hc').forEach(c => c.classList.toggle('play', by.has(+c.dataset.u)));
   for (const u of by.keys()) if (table.has(u)) table.glow(u, battle ? 0xff5030 : 0xff7a30);
   if (pr.opts.some(o => o.kind === 'phase')) $('#dial').classList.add('ready');

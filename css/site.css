@@ -2196,7 +2196,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:has(#logp) #miniLog{display:none}
 #phTrack .phs{flex:none}
 #stage.m #phTrack .pht{height:24px}
-#stage.m.mline #phTrack{display:none}   /* short phones: the prompt line sits on the lane; the Phase key moves phases there */
+/* short phones keep the phase track too (2026-12-03; see the end of this file) */
 
 /* default deck (a player's ask, 2026-12-03; game.js defDeck) */
 #s-build .gdeck .gposter{position:relative}
@@ -2287,3 +2287,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .shotfull .gb{flex:0 0 auto;width:100%}
 #stage.m .seeit{height:28px;font-size:11px}
 @media (prefers-reduced-motion:reduce){#stage .shotin,#stage .shotfull{animation:none}}
+
+/* phase track on every phone (Zack, 2026-12-03: "the phase tracker needs to absolutely show on every single device"). On shorter phones
+   (most iPhones in Safari, big ones included) the prompt used to take the center line and the track was hidden. Now the track stays: the
+   free-move line and "The computer is playing" are hidden there (the track and the glowing cards say the same), a pile play's link is
+   pinned under the computer's bar (game.js promptIdle), and the track steps aside only while a real question or a chain is on the line */
+#stage.m.mline #s-duel #prompt.idle:not(.pin),#stage.m.mline #s-duel #prompt.wait{display:none}
+#stage.m.mline #s-duel #prompt.pin{max-width:240px;padding:4px 10px;z-index:14;isolation:isolate;background:rgba(12,14,18,.94);box-shadow:inset 4px 0 0 #ff5b1f,0 6px 14px rgba(0,0,0,.45)}
+#stage.m.mline #s-duel #prompt.pin::before{display:none}
+#stage.m.mline #s-duel #prompt.pin .pilehint{margin:0}
+#stage.m.mline:has(#s-duel #prompt:not(.idle):not(.wait):not(.hidden)) #phTrack,#stage.m.mline:has(#s-duel .chainp:not(.hidden)) #phTrack{visibility:hidden}
+/* phone key row (Zack, 2026-12-03): each icon sits dead center in its key, and the hints-left count is a badge on the Hint key's corner,
+   not a loose number beside the bulb */
+#stage.m:not(.ml) #s-duel .tools:has(#tUndo:not([hidden])):has(#tHint:not([hidden])) :is(#tUndo,#tHint){gap:0;padding:0}
+#stage.m:not(.ml) #s-duel .tools .gb > svg{margin:0}
+#stage.m:not(.ml) #s-duel .tools #tHint{position:relative;overflow:visible}
+#stage.m:not(.ml) #s-duel .tools #tHint .left{position:absolute;top:-8px;right:-3px;margin:0;font-size:0;line-height:0;z-index:2;pointer-events:none}
+#stage.m:not(.ml) #s-duel .tools #tHint .left b{display:block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font:700 11px/18px 'Space Grotesk',sans-serif;text-align:center;background:#ff5b1f;color:#16110e;box-shadow:0 0 0 2px #16110e}
