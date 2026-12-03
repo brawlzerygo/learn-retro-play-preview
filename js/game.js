@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=620';
-import * as S from './sfx.js?v=620';
-import * as FX from './fx.js?v=620';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=620';
-import { NOTES, verLabel } from './notes.js?v=620';
-import { BUGFIXES } from './bugfixes.js?v=620';
-import { paintMenuBg } from './menubg.js?v=620';
+import { Table } from './table.js?v=621';
+import * as S from './sfx.js?v=621';
+import * as FX from './fx.js?v=621';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=621';
+import { NOTES, verLabel } from './notes.js?v=621';
+import { BUGFIXES } from './bugfixes.js?v=621';
+import { paintMenuBg } from './menubg.js?v=621';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=620' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=621' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2534,24 +2534,24 @@ function drawArrows() {
         const tg = document.createElement('div'); tg.className = 'dirtag'; tg.style.background = col; tg.textContent = 'Direct attack'; $('#layer').appendChild(tg);
         const r = box.getBoundingClientRect(), cx = (r.left + r.width / 2 - sr.left) / scale, top = (r.top - sr.top) / scale, bot = (r.bottom - sr.top) / scale;
         tg.style.left = cx + 'px'; if (lp === 0) { tg.style.top = (top - 10) + 'px'; tg.style.translate = '-50% -100%'; } else { tg.style.top = (bot + 10) + 'px'; tg.style.translate = '-50% 0'; } }
-      out.push(`<circle class="ring${fresh}" cx="${s.x}" cy="${s.y}" r="${Math.max(s.hw, s.hh) + 10 * sz}" fill="none" stroke="${col}" stroke-width="${3 * sz}" opacity=".55"/>`);
+      out.push(`<circle class="ring${fresh}" cx="${s.x}" cy="${s.y}" r="${Math.max(s.hw, s.hh) + (MOBILE ? 6 : 14)}" fill="none" stroke="${col}" stroke-width="${MOBILE ? 2 : 4}" opacity=".55"/>`);
       continue;
     }
     // the trail: from the source's center to the target's edge
     let dx = t.x - s.x, dy = t.y - s.y; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
     const edge = Math.min(t.hw / Math.max(Math.abs(dx), 1e-3), t.hh / Math.max(Math.abs(dy), 1e-3)) + 10 * sz, L = Math.max(0, len - edge);
-    const step = (MOBILE ? 40 : 64), n = Math.max(4, Math.floor(L / step)), gap = L / n, ang = Math.atan2(dy, dx) * 180 / Math.PI;
-    const cl = 26 * (MOBILE ? 0.6 : 1), cw = 40 * (MOBILE ? 0.6 : 1), chev = `M${cl / 2},0 L${-cl / 2},${cw / 2} L${-cl / 6},0 L${-cl / 2},${-cw / 2} Z`;
+    const step = (MOBILE ? 40 : 100), n = Math.max(4, Math.floor(L / step)), gap = L / n, ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const cl = MOBILE ? 15.6 : 42, cw = MOBILE ? 24 : 64,   /* web scaled 1.6x from the phone base (game-design, 2026-12-03) */ chev = `M${cl / 2},0 L${-cl / 2},${cw / 2} L${-cl / 6},0 L${-cl / 2},${-cw / 2} Z`;
     let marks = ''; for (let i = 1; i <= n; i++) { const d = gap * i - gap / 2; marks += `<path d="${chev}" transform="translate(${d},0)" opacity="${(0.45 + 0.55 * i / n).toFixed(2)}" fill="${col}" stroke="rgba(0,0,0,.6)" stroke-width="1.5" stroke-linejoin="round"/>`; }
     out.push(`<g class="trail${fresh}" transform="translate(${s.x},${s.y}) rotate(${ang})"><g class="march" style="--gap:${gap}px">${marks}</g></g>`);
     // brackets 6 px outside the card, arms about 14 px
-    const o = 6 * (MOBILE ? 0.7 : 1), arm = 14 * (MOBILE ? 0.7 : 1), x0 = t.x - t.hw - o, x1 = t.x + t.hw + o, y0 = t.y - t.hh - o, y1 = t.y + t.hh + o, bw = MOBILE ? 3 : 4;
+    const o = MOBILE ? 4.2 : 9, arm = MOBILE ? 9.8 : 22, x0 = t.x - t.hw - o, x1 = t.x + t.hw + o, y0 = t.y - t.hh - o, y1 = t.y + t.hh + o, bw = MOBILE ? 3 : 5;
     const br = `M${x0},${y0 + arm} L${x0},${y0} L${x0 + arm},${y0} M${x1 - arm},${y0} L${x1},${y0} L${x1},${y0 + arm} M${x1},${y1 - arm} L${x1},${y1} L${x1 - arm},${y1} M${x0 + arm},${y1} L${x0},${y1} L${x0},${y1 - arm}`;
     out.push(`<path class="brk${fresh}" style="transform-origin:${t.x}px ${t.y}px" d="${br}" fill="none" stroke="${col}" stroke-width="${bw}" stroke-linecap="round" stroke-linejoin="round"/>`);
     if (!labelled.has(a.to)) { labelled.add(a.to);
-      const lab = a.kind === 'attack' ? 'Attack' : 'Target', fs = MOBILE ? 12 : 14, lw = lab.length * fs * 0.62 + (MOBILE ? 16 : 22), lh = fs + (MOBILE ? 10 : 12);
+      const lab = a.kind === 'attack' ? 'Attack' : 'Target', fs = MOBILE ? 12 : 22, lw = lab.length * fs * 0.62 + (MOBILE ? 16 : 30), lh = MOBILE ? fs + 10 : 40;
       let ly = y0 - 10 - lh; const H = sr.height / scale; if (ly < 70 || ly < ((MOBILE ? 60 : 150))) ly = y1 + 10; if (ly + lh > H - 12) ly = y0 - 10 - lh;
-      out.push(`<g class="lab${fresh}"><rect x="${t.x - lw / 2}" y="${ly}" width="${lw}" height="${lh}" rx="${MOBILE ? 4 : 5}" fill="${col}"/><text x="${t.x}" y="${ly + lh / 2 + fs * 0.36}" text-anchor="middle" fill="#16110e" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${fs}">${lab}</text></g>`); }
+      out.push(`<g class="lab${fresh}"><rect x="${t.x - lw / 2}" y="${ly}" width="${lw}" height="${lh}" rx="${MOBILE ? 4 : 7}" fill="${col}"/><text x="${t.x}" y="${ly + lh / 2 + fs * 0.36}" text-anchor="middle" fill="#16110e" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${fs}">${lab}</text></g>`); }
   }
   svg.innerHTML = out.join('');
 }

@@ -1766,3 +1766,5 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .dirtag{position:absolute;z-index:8;padding:4px 10px;border-radius:5px;font:700 14px 'Space Grotesk',sans-serif;color:#16110e;white-space:nowrap;pointer-events:none;animation:arrIn .25s ease-out both}
 #stage.m .dirtag{font-size:12px;padding:3px 8px}
 @media (prefers-reduced-motion:reduce){#arrows .march,#arrows .brk.in{animation:none}}
+#stage:not(.m) .dirtag{font-size:22px;height:40px;line-height:40px;padding:0 16px;border-radius:7px}
+#stage:not(.m) #s-duel .lp.dirhit{box-shadow:0 0 0 4px var(--dc,#ff5b1f),0 0 22px var(--dc,#ff5b1f)!important}
