@@ -2197,3 +2197,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #phTrack .phs{flex:none}
 #stage.m #phTrack .pht{height:24px}
 #stage.m.mline #phTrack{display:none}   /* short phones: the prompt line sits on the lane; the Phase key moves phases there */
+
+/* default deck (a player's ask, 2026-12-03; game.js defDeck) */
+#s-build .gdeck .gposter{position:relative}
+#s-build .gdef{position:absolute;left:10px;top:10px;padding:5px 9px;border-radius:6px;background:#ff5b1f;color:#16110e;font:700 12px/1 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+#s-build .gpin.on,.mydecks .mdpin.on{color:#ff5b1f;border-color:#ff5b1f}
+#s-build .gpin svg,.mydecks .mdpin svg{width:18px;height:18px}
+#s-build .gdeck.isdef{box-shadow:0 0 0 2px #ff5b1f}
+/* Home, the first step in every trail (a player's ask, 2026-12-03; game.js homeCrumbs) */
+.crumbs .crh{all:unset;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;opacity:.85;padding:6px 2px;border-bottom:1px solid currentColor}
+.crumbs .crh:hover{color:#ff5b1f;opacity:1}
