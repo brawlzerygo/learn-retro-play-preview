@@ -22,7 +22,14 @@ export class Table {
 
     // phones (Zack, 2026-11-25: the phone ran hot): no forced high-power GPU, a smaller shadow map, and frames only when something changes (loop)
     this.phone = !!opts.phone;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: this.phone ? 'default' : 'high-performance' });
+    // computers: a solid canvas that keeps its last picture. A see-through canvas drawn only when something changes showed blank strips
+    // across the board in Chrome on some PCs, about once a second, with or without the zoom (a player's Discord report, 2026-12-04;
+    // R-1127, R-1155). Every board draws its own floor over the whole frame, so nothing behind the canvas needs to show through.
+    const solid = !this.phone;
+    // (three.js always asks the browser for a see-through canvas, so the solid one is made here and handed to it; null falls back)
+    const context = solid ? canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }) : null;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: context || undefined, antialias: true, alpha: !solid, preserveDrawingBuffer: solid, powerPreference: this.phone ? 'default' : 'high-performance' });
+    if (solid) r.setClearColor(0x05060a, 1);
     r.setPixelRatio(this.V.dpr); r.setSize(this.V.w, this.V.h, false);
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
@@ -110,7 +117,8 @@ export class Table {
   tween(dur, fn, e = ease.out) {
     dur = dur * this.speed;
     // a hidden tab gets no animation frames: finish at once so the duel never stalls in the background
-    return new Promise(res => { if (dur < 8 || document.hidden) { fn(1); res(); return; } this.tweens.push({ t0: performance.now(), dur, fn, e, res }); });
+    // a table thrown away (lost graphics, rotation, a board change) finishes too: its loop is gone, so a tween left waiting froze the duel (R-1153)
+    return new Promise(res => { if (dur < 8 || document.hidden || this.dead) { fn(1); res(); return; } this.tweens.push({ t0: performance.now(), dur, fn, e, res }); });
   }
   wait(ms) { return this.tween(ms, () => {}); }
   // moves a card group to a pose along a lifted arc
@@ -185,6 +193,9 @@ export class Table {
     const s0 = c.g.scale.x, s1 = def ? this.DEF_S : 1; c.base = s1;
     const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }, ease.lin); c.g.position.y = y0; c.g.scale.set(s1, 1, s1); c.def = def;
   }
+  // where a direct attack aims: straight ahead of the attacker, over the opponent's Spell/Trap row in the same column. It used the
+  // middle of a 1920x1080 screen, so attacks flew diagonally, and on phones (a 390-point stage) far off to the right (R-1140, 2026-12-03)
+  directAt(u) { const c = this.cards.get(u); if (!c) return null; const z = this.slot(-c.side, 'st', 2).z; return new THREE.Vector3(c.g.position.x, 0.3, z); }
   async lunge(u, to, o = {}) {   // o.strike(ms): called as the strike starts, with its length, so the hit sound and flash land on contact
     // the attacker turns so its top edge points at the target, then strikes front first (Zack, 2026-11-30: "want the front of the card to
     // attack the front of whatever card its attacking"); yaw first, then the pitch in the card's own frame
@@ -329,7 +340,7 @@ export class Table {
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
-  dispose() { this.dead = true; clearInterval(this.tick); document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.dead = true; clearInterval(this.tick); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
   loop(t) {
     if (this.dead) return;
     requestAnimationFrame(this.loop);
@@ -349,6 +360,17 @@ export class Table {
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
       m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }
     this.onFrame();
-    this.renderer.render(this.scene, this.camera);
+    // the Cinematic push (fx.js): a crop of the camera's view, the same picture as scaling the image about that point. Scaling the WebGL
+    // canvas with CSS made Chrome drop parts of the board (black bands, cards gone) whenever the letterbox bars came on (a player's report
+    // R-1155, 2026-12-04, likely R-1127/R-1134 too); the DOM overlays keep their CSS zoom and project() stays unzoomed, so they line up
+    let cam = this.camera; const k = this.zk || 1;
+    if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
+      vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
+    this.renderer.render(this.scene, cam);
+  }
+  // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds
+  zoom(pt, k = 1, ms = 500, e = 'out') {
+    if (pt) this.zp = { x: pt.x, y: pt.y }; if (!this.zp) return Promise.resolve(); const k0 = this.zk || 1;
+    return this.tween(ms / (this.speed || 1), t => { this.zk = k0 + (k - k0) * t; }, ease[e] || ease.out);
   }
 }

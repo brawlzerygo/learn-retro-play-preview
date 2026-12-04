@@ -5,6 +5,13 @@ let ctx = null, vol = 0.7, muted = false; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
 function ac() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
+// Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
+const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu',
+  draw: 'card', deal: 'card', place: 'card', set: 'card', flip: 'card', summon: 'card', synchro: 'card', shuffle: 'card',
+  activate: 'effect', chain: 'effect', trap: 'effect', resolve: 'effect', heal: 'effect' };   // everything else (attack, hit, destroy, LP, turn, phase, coin, win, lose): battle
+const gvol = { menu: 1, card: 1, effect: 1, battle: 1 };
+export function setGroupVolume(g, v) { if (g in gvol) gvol[g] = v; }
+const gv = name => gvol[GROUP_OF[name] || 'battle'];
 export function setMuted(m) { muted = m; }
 export function isMuted() { return muted; }
 // Tabletop set for the duel (Zack, 2026-11-24, picked from four styles: real card sounds with a light touch of magic; tools/make_sfx_samples.mjs, the t_ files);
@@ -49,12 +56,12 @@ const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 95
   win: ['triangle', 440, 1320, 1.0, .25], lose: ['sawtooth', 330, 110, 1.0, .2], shuffle: ['noise', 0, 0, .5, .2], error: ['square', 200, 160, .15, .12] };
 export function play(name, o = {}) {
   if (self.__sfxLog) self.__sfxLog.push([name, Date.now(), o.gain || 1]);   // testing only: tools that lay the sounds onto a recorded clip
-  if (muted || vol <= 0) return;
+  if (muted || vol <= 0 || gv(name) <= 0) return;
   const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return; last[name] = now;
   const c = ac(), g = c.createGain(); g.connect(out);
-  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * (o.gain || 1) * mp[2]; s.connect(g); s.start(); return; }
+  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * gv(name) * (o.gain || 1) * mp[2]; s.connect(g); s.start(); return; }
   const [type, f0, f1, len, gain] = SYN[name] || SYN.click; const t = c.currentTime;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * vol * (o.gain || 1)), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * vol * gv(name) * (o.gain || 1)), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   if (type === 'noise') {
     const n = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
     const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'hit' || name === 'destroy' ? 900 : 2600; s.connect(f); f.connect(g); s.start(t);

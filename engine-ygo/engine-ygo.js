@@ -26,7 +26,8 @@ const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to dis
   518: 'Choose a card to equip', 520: 'Choose a monster to take control of', 521: 'Choose a monster to change position', 522: 'Choose a face-up Attack Position monster',
   523: 'Choose a face-up Defense Position monster', 524: 'Choose a face-down Attack Position monster', 525: 'Choose a face-down Defense Position monster',
   526: 'Choose a card to confirm', 527: 'Choose a card for the field', 529: 'Choose a card for its effect', 549: 'Choose the attack target', 550: 'Choose an effect to activate',
-  551: 'Choose a target', 552: 'Choose a coin side', 60: 'Heads', 61: 'Tails', 553: 'Choose a number', 555: 'Choose a card to apply' };
+  551: 'Choose a target', 552: 'Choose a coin side', 60: 'Heads', 61: 'Tails', 553: 'Choose a number', 555: 'Choose a card to apply',
+  70: 'Monster', 71: 'Spell', 72: 'Trap' };   // card types to declare (Vampire Lady...): they read "Option 1/2/3" before (a player's report R-1168, 2026-12-04)
 const COST_HINTS = new Set([500, 501, 503, 504]);
 /* removal hints (destroy, banish, send, bounce, take control): when the choice includes the opponent's cards on the field, the prompt
  is marked 'bad' like our engine's targets, so the computer's lookahead aims it at their cards (2026-12-01: weighing Black Luster
@@ -47,6 +48,9 @@ function ourId(code) { // a Goat-era version or an alias stands for its card; to
   if (GVBACK.has(+code)) return GVBACK.get(+code);
   if (d && d.alias && BYID.has(String(d.alias))) return d.alias;
   if (d && (d.type & TYPE.TOKEN)) { const ta = root.TOKEN_ART || {}; for (const [k, ids] of Object.entries(ta)) if (ids.includes(code)) return k; return 'tok-' + code; }
+  // our list has a few cards under an id YGOPro doesn't know (Barrel Dragon: ours 81480461, YGOPro 81480460). codeFor() sends them
+  // in by name, so map them back by name too, or the card has no data or art and shows blank (players' reports, 2026-12-04)
+  const nm = Y().N[code], ours = nm && BYNAME.get(nm); if (ours && BYID.has(String(ours.id))) return +ours.id;
   return code;
 }
 const ATTR = { 1: 'EARTH', 2: 'WATER', 4: 'FIRE', 8: 'WIND', 16: 'LIGHT', 32: 'DARK', 64: 'DIVINE' };
@@ -326,9 +330,28 @@ function searchFrom(c) {
   const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.split(/(?<=\.)\s+/).find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
+// does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
+function couldTake(pile, what) {
+  const w = String(what || ''), kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
+  if (!kind) return null;
+  if (/"[^"]+"|with the same name|named/i.test(w)) return null;   // archetype or name searches: left to the old message
+  const num = re => { const m = w.match(re); return m ? +m[1] : null; };
+  const atkMax = num(/ATK of (\d+)(?: points)? or less|(\d+) or less ATK/i) ?? num(/(\d+) or less ATK/i), defMax = num(/DEF of (\d+)(?: points)? or less|(\d+) or less DEF/i);
+  const lvMax = num(/Level (\d+) or (?:lower|less)/i), attr = (w.match(/\b(LIGHT|DARK|EARTH|WATER|FIRE|WIND|DIVINE)\b/) || [])[1], type = (w.match(/\b([A-Z][a-z]+(?:-[A-Z][a-z]+)?)-Type\b/) || [])[1];
+  const n = v => parseInt(v, 10);
+  return pile.some(c => { const d = D(c) || {};
+    const isM = !!d.k && d.k !== 'spell' && d.k !== 'trap'; if (kind === 'm' ? !isM : d.k !== kind) return false;
+    if (atkMax != null && !(n(d.atk) <= atkMax)) return false; if (defMax != null && !(n(d.def) <= defMax)) return false;
+    if (lvMax != null && !(n(d.lv) <= lvMax)) return false; if (attr && d.a !== attr) return false; if (type && d.r !== type) return false; return true; });
+}
 function noFind(g, L) {
   if (!g.cfg || !g.cfg.nofind || !g.solving || g.solving.L !== L || L.negated || !L.c) return;   // only when the game asks for it (cfg.nofind): saved duels replay unchanged
   const s = searchFrom(L.c); if (!s || g.solving.out.has(s.from + L.p)) return;
+  /* a card the effect could have taken is there: the search didn't come up empty, the effect's condition wasn't met (Last Will with no
+   monster of yours sent to the GY this turn), so it just had no effect: no "found no valid card" and no Fail to find pause (a player's
+   report R-1163, 2026-12-04). Only when the clause's limits can be read; otherwise the old message stands. Guard NF3 in tests/nofind.mjs. */
+  const could = couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what);
+  if (could) { log(g, `${E.name(L.c)} had no effect.`); return; }
   const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what };
   ev(g, e); log(g, `${E.name(L.c)} found no valid card${s.from === 'deck' ? ' in the Deck' : ' in the GY'}.`);
   if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e;
@@ -390,8 +413,8 @@ function apply(g, m) {
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
-    case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
-    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
+    case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.prevPh = null; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
+    case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { if (ph !== g.phase) g.prevPh = ph === 'draw' ? null : g.phase; g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
       for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
@@ -415,7 +438,10 @@ function apply(g, m) {
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */
       if ((fz === 'hand' || fz === 'm') && m.reason & (R.DISCARD | R.RELEASE) && /Dragon/.test((D(c) || {}).r || '')) {
         if (!g.dOut || g.dOut[0] !== g.turnNo) g.dOut = [g.turnNo, 0, 0]; g.dOut[1 + prevCtrl]++; }
-      if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      /* a token leaving the field goes nowhere (no tz): it still gets its line, or Jowgen destroying Sheep Tokens looked like it did
+       nothing (a player's report, R-1173, 2026-12-04) */
+      if (wasField && !tz && fz === 'm') log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : 'left the field'}.`);
+      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
       else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
@@ -467,6 +493,11 @@ function apply(g, m) {
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
       if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`); } break; }
+    /* the top cards of a Deck shown to both players (Cyber Jar, Morphing Jar #2...): the core sends CONFIRM_DECKTOP with the Deck's owner as
+     player; it used to log nothing, so Cyber Jar's 5 cards each were never shown (game-design, 2026-12-04) */
+    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
+      const ours = l => { const c = findAt(g, l); if (c && +c.code === +l.code) return E.name(c); const d = g.p[by].deck.find(x => x && +x.code === +l.code); return d ? E.name(d) : (Y().N[l.code] || '?'); };
+      log(g, `${PN(g, by)} revealed ${cs.map(ours).join(', ')}.`); } break; }
     case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
     // coin tosses and die rolls also go to the screen (a player's report R-1111, 2026-12-03: Blowback Dragon 'not flipping coins', the result was only in the log)
     case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
@@ -477,6 +508,9 @@ function apply(g, m) {
 
 /* ---------- the core's questions as our prompts ---------- */
 const by = (g, l) => findAt(g, l);
+/* the Level a card in hand has right now (Cost Down lowers it): the summon label read the printed Level, so a Level 5 at Level 3 still
+   said "Tribute Summon" though the core summons it with no Tribute (a player's report R-1161, 2026-12-04: "Cost Down did nothing") */
+const lvNow = (g, l, c) => { try { const r = LIB.duelQuery(g.h, { flags: 16, controller: l.controller, location: l.location, sequence: l.sequence }); if (r && r.level != null) return r.level & 0xff; } catch (e) {} return E.lv(c); };
 const uOf = (g, l) => { const c = by(g, l); return c ? c.u : null; };
 // a series of choices inside one YGOPro question (an order, counters, zones): asked one step at a time; the answers are recorded like any
 // other, so a duel replays exactly. items: [{c (a card) or label, have (how many times it can be picked)}]
@@ -497,7 +531,7 @@ function surface(g, m) {
   switch (t) {
     case 'SELECT_IDLECMD': {
       const A = MOD.SelectIdleCMDAction, out = [];
-      m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = E.lv(c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: lv >= 5 && g.p[seatOf(g, m.player)].m.some(Boolean) ? 'Tribute Summon' : 'Normal Summon' }); /* no monster of yours to Tribute: it can only be a summon without Tributes (Blackwing - Sirocco the Dawn, a marketing screenshot 2026-12-01) */ add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
+      m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = lvNow(g, l, c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: lv >= 5 && g.p[seatOf(g, m.player)].m.some(Boolean) ? 'Tribute Summon' : 'Normal Summon' }); /* no monster of yours to Tribute: it can only be a summon without Tributes (Blackwing - Sirocco the Dawn, a marketing screenshot 2026-12-01) */ add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
       m.monster_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'set:' + c.u, u: c.u, kind: 'set', label: 'Set face-down' }); add('set:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_MONSTER_SET, index: i }); });
       m.special_summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const syn = c.zone === 'extra' && (D(c) || {}).k === 'synchro'; const k = (syn ? 'syn:' : 'sp:') + c.u; out.push({ key: k, u: c.u, kind: syn ? 'syn' : 'sp', label: syn ? 'Synchro Summon' : 'Special Summon' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPECIAL_SUMMON, index: i }); });
       m.pos_changes.forEach((l, i) => { const c = by(g, l); if (!c) return; const flip = c.pos === 'set'; const k = (flip ? 'flip:' : 'pos:') + c.u; out.push({ key: k, u: c.u, kind: flip ? 'flip' : 'pos', label: flip ? 'Flip Summon' : c.pos === 'atk' ? 'Change to Defense' : 'Change to Attack' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_POS_CHANGE, index: i }); });
@@ -549,17 +583,23 @@ function surface(g, m) {
          your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
          own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
         const why = g.lastEv, minor = !why && !(m.spe_count > 0); if (!g.inDmg) g.lastEv = null;
-        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }; });
+        const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
         /* the core's spe_count is not a trigger count (inside a chain it is every option offered); its trigger step, where optional
          triggers are offered, is marked 0x7f. Only that is "a triggered effect": Book of Moon alone after Des Koala's flip was asked as
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
         const trigStep = m.spe_count === 0x7f;
-        const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
+        /* both phases named, "from its Battle Phase to Main Phase 2" (Zack, 2026-12-04: "yes add both"); the first phase of a turn has
+         no phase before it that turn, so it keeps "to its Draw Phase" */
+        const phaseMove = (g, why) => { const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
+          return from ? `from its ${from} to ${to}` : `to its ${to}`; };
+        /* the opponent's phase chance comes after the turn player's and before the new phase is played: "is moving to its ...",
+         not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
+        const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is starting its ${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect before it plays?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
@@ -597,7 +637,9 @@ function surface(g, m) {
         return ask(g, p, 'choose', 'Which Normal Summon does this use?', out); }
       // a coin call (Heads/Tails are system strings 60 and 61; they read "Option 1 / Option 2" before, seen replaying a player's report R-1039, 2026-12-01)
       if (m.options.length === 2 && m.options.every(o => [60, 61].includes(Number(o)))) return ask(g, p, 'choose', 'Call the coin toss', out);
-      if (out.length === 1) return g.sel.map.get('c0'); return ask(g, p, 'choose', 'Choose an effect', out); }
+      if (out.length === 1) return g.sel.map.get('c0');
+      if (m.options.every(o => [70, 71, 72].includes(Number(o)))) return ask(g, p, 'choose', 'Declare a card type', out);
+      return ask(g, p, 'choose', 'Choose an effect', out); }
     case 'SELECT_POSITION': {
       const ps = [[POS.FUA, 'Attack Position'], [POS.FUD, 'Defense Position'], [POS.FDD, 'Face-down Defense Position'], [POS.FDA, 'Face-down Attack Position']].filter(([b]) => m.positions & b);
       if (ps.length === 1) return { type: RT.SELECT_POSITION, position: ps[0][0] };

@@ -19,6 +19,7 @@ export const NOTES = [
     'Older duels can be watched too, when Link my duels was on.',
     { t: 'Share a replay with a link anyone can open, or download it.', shot: '189/replays', has: 'web' },
     'Settings: Zone selection. Turn it off and cards go straight into an open zone.',
+    'From your asks: shuffle your hand, mute one effect for the rest of the phase, minimize pop-ups to the edge of the screen, and a setting to OK each CPU play.',
     'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
     'My reports: see our answers to your bug reports and ideas in your Profile, and reply to them.',
     'Profile pictures: pick any monster\'s art as your picture.',

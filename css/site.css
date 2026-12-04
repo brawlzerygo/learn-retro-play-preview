@@ -527,6 +527,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #s-duel .oppshow.many{display:flex;flex-direction:column}#s-duel .oppshow.many .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow-y:auto;width:100%;min-height:0;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#s-duel .oppshow.many .hint{flex:none;padding:6px 14px;border:1px solid #6aa8e8;border-radius:6px}
 #s-duel .oppshow.many .grid img{width:100%;box-shadow:0 0 0 1px rgba(106,168,232,.6);border-radius:4px}
 #s-duel .oppshow.many .hint{font:12px 'Space Mono',monospace;color:#bfb3a2}
+#s-duel .oppshow.many.grp{width:min(760px,92%)}#s-duel .oppshow.many.grp .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#s-duel .oppshow.many.grp .gl{grid-column:1/-1;font:700 12px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6aa8e8;padding-top:4px}
+#s-duel .oppshow.many.grp .gl.me{color:#ff5b1f}#s-duel .oppshow.many.grp .gl.me~img{box-shadow:0 0 0 1px rgba(255,91,31,.7)}#s-duel .oppshow.many.grp .gl:not(.me)~img{box-shadow:0 0 0 1px rgba(106,168,232,.6)}
+#stage.m #s-duel .oppshow.many.grp .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #stage.m #s-duel .oppshow.many{width:94%;padding:10px}#stage.m #s-duel .oppshow.many .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#stage.m #s-duel .oppshow.many .grid img{width:100%}
 /* home footer (desktop): the save note sits 16 px above the three-line legal text, no overlap (Zack, 2026-11-30: "this text is too close together") */
 #stage:not(.m) #s-title .savenote{bottom:154px!important}
@@ -2007,6 +2011,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .tapeworld .twl.op{text-align:right}
 #stage .tapeworld .twl.op b{color:#7fb2ff}
 #stage:not(.m) #s-duel .prompt{height:46px!important}   /* slimmer, so it covers less of the computer's Spell/Trap row */
+/* the longest prompts ("The computer is moving from its Battle Phase to Main Phase 2...", Zack 2026-12-04) ran under the computer's Life
+   Points panel at 1100 px: keep the bar clear of it (stage x 460-1460) and let only a prompt that long wrap to two balanced lines */
+#stage:not(.m) #s-duel .prompt{max-width:1000px;white-space:normal;text-wrap:balance;line-height:1.2;height:auto!important;min-height:46px;padding-top:6px;padding-bottom:6px}
 #stage.m .ct.banct{white-space:nowrap;width:auto!important;min-width:0!important;max-width:none!important}   /* the Banished pile tag stays on one line, sized to its text */
 
 /* Start from a deck picker (game-design's spec play/mockups/start-from/, 2026-12-03) */
@@ -2199,6 +2206,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #miniLog .mlx svg{width:16px;height:16px}
 #miniLog .mll{font:500 16px/1.35 'Space Grotesk',sans-serif;color:rgba(239,227,207,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0;cursor:pointer}
 #miniLog .mll.new{color:#f3ead9}
+#miniLog .mlh{cursor:pointer}
+#miniLog.min{width:auto;padding:4px 6px 4px 14px}
+#miniLog.min .mlh{margin-bottom:0;gap:10px}
 #stage:has(#logp) #miniLog{display:none}
 #phTrack .phs{flex:none}
 #stage.m #phTrack .pht{height:24px}
@@ -2745,6 +2755,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .mrst.s-nb{background:#173447;color:#8fd0f0}
 #stage .mrst.s-info{background:#4d2410;color:#ff9a66}
 #stage .mrst.s-plan{background:#35264d;color:#c9a8ff}
+#stage .mrst.s-have{background:#163f2c;color:#6fe3a6}
 #stage .mrst.s-wont{background:#262220;color:#8c8178}
 #stage .mrempty{margin:8px 0}
 #stage .mrdh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -2909,107 +2920,95 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .lp .em::after{box-shadow:inset 0 0 0 2px var(--you)}
 #stage.m .lp.op .em::after{box-shadow:inset 0 0 0 2px var(--opp)}
 
-/* ---------- XP and the Ranks tab (1.90; Zack OK'd the mock-ups 2026-12-04, play/mockups/xp/; js/ranks.js) ---------- */
-/* rank frames: one per rarity, around the profile picture */
-#stage .rf{--rs:40px;display:inline-flex;flex:none;width:var(--rs);height:var(--rs);border-radius:50%;padding:3px;box-sizing:border-box}
-#stage .rf>.pa{flex:1;border-radius:50%;border:2px solid #141010;background:#2e241d center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#f3ead9;font:700 calc(var(--rs) * .38) 'Space Grotesk',sans-serif}
-#stage .r-common{background:#7d6e60}
-#stage .r-rare{background:linear-gradient(135deg,#e8eef5,#8fa3b8,#e8eef5)}
-#stage .r-super{background:conic-gradient(from 30deg,#7fd3ff,#c9a8ff,#ffd36b,#7fd3ff)}
-#stage .r-ultra{background:linear-gradient(135deg,#fff1a8,#d79a1e 45%,#fff1a8 70%,#b97a10)}
-#stage .r-secret{background:conic-gradient(#ff6b6b,#ffd36b,#8fe07a,#6bd0ff,#c9a8ff,#ff6b6b);box-shadow:0 0 12px #c9a8ff88}
-#stage .r-legend{background:conic-gradient(#ff5b1f,#ffb36b,#ff5b1f,#7c2a08,#ff5b1f);box-shadow:0 0 16px #ff5b1f99}
-#stage .rk{display:inline-flex;align-items:center;font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;white-space:nowrap}
-#stage .k-common{background:#2e241d;color:#c9bfb2}#stage .k-rare{background:#26303a;color:#d6e2ee}#stage .k-super{background:#2b2640;color:#c9b8ff}
-#stage .k-ultra{background:#3d2e0c;color:#ffd36b}#stage .k-secret{background:#3a1f35;color:#ffb3e6}#stage .k-legend{background:#4d2410;color:#ff9a66}
-#stage .xpbar{height:10px;border-radius:5px;background:#2e241d;overflow:hidden}
-#stage .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5b1f,#ffb36b);border-radius:5px;transition:width .6s ease}
-#stage .xpl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2e241d;font:500 14px 'Space Grotesk',sans-serif;color:#f3ead9;text-transform:none;letter-spacing:0}
-#stage .xpl span{flex:1;min-width:0}
-#stage .xpl b{margin-left:auto;font:700 14px 'Space Mono',monospace;color:#ffb36b;white-space:nowrap}#stage .xpl b.xm{color:#f3ead9}
-#stage .bi{width:30px;height:30px;border-radius:8px;background:#2e241d;display:flex;align-items:center;justify-content:center;flex:none;color:#ff8a52;font:700 12px 'Space Mono',monospace;font-style:normal}
-#stage .xplnk{background:none;border:0;padding:0;color:#ff8a52;font:inherit;text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0}
 
-/* the results screen's XP block */
-#stage .xpbox{background:#1c1612;border:1px solid #4a3c31;border-radius:12px;padding:14px 16px;color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
-#stage .xpbox .xphd{display:flex;justify-content:space-between;align-items:center;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d;margin-bottom:4px}
-#stage .xpbox .xphd em{font-style:normal;color:#ffb36b;letter-spacing:.06em}
-#stage .xpbox .xpl:first-of-type{border-top:0}
-#stage .xpbox .xpwhy,#stage .xpbox .xpnote{margin:8px 0 0;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d}
-#stage .xpbox .xptot{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid #4a3c31;margin-top:4px;padding-top:10px}
-#stage .xpbox .xptot span{font:700 16px 'Space Grotesk',sans-serif}
-#stage .xpbox .xptot b{font:700 28px 'Space Mono',monospace;color:#ff8a52}
-#stage .xpbox .xplv{display:flex;align-items:center;gap:10px;margin:8px 0}
-#stage .xpbox .xplv .xplt{flex:1;font:700 14px 'Space Grotesk',sans-serif}#stage .xpbox .xplv i{font-style:normal;color:#a89c8d}#stage .xpbox .xplv u{text-decoration:none;color:#ff8a52}
-#stage .xpbox .xplv small{font:400 12px 'Space Mono',monospace;color:#a89c8d}
-#stage .xpbox .xpup{font:700 10.5px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#ffb36b;background:#3d2e0c;padding:4px 8px;border-radius:6px}
-/* web results: the left column scrolls if the XP block makes it tall */
-#stage:not(.m) #s-results .resc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
-#stage:not(.m) #s-results .xpbox{margin:0 0 14px}
+/* Confirm computer plays (Settings): a bar under the board names the computer's play and waits for OK */
+#s-duel .cpuok{position:absolute;left:50%;bottom:250px;translate:-50% 0;z-index:58;display:flex;align-items:center;gap:16px;max-width:760px;padding:12px 14px 12px 12px;background:#16110e;border:1px solid #6aa8e8;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+#s-duel .cpuok .art{flex:none;width:58px;aspect-ratio:421/614;background-size:cover;border-radius:5px;cursor:pointer;box-shadow:0 0 0 1px rgba(106,168,232,.6)}
+#s-duel .cpuok p{margin:0;font:500 19px/1.3 'Space Grotesk',sans-serif;color:#f3ead9}
+#s-duel .cpuok .gb{flex:none;height:50px;padding:0 20px;font-size:18px}
+#stage.m #s-duel .cpuok{left:12px;right:12px;width:auto;max-width:none;translate:none;bottom:auto;top:50%;margin-top:-44px;gap:10px;padding:8px 8px 8px 8px}
+#stage.m #s-duel .cpuok .art{width:44px}#stage.m #s-duel .cpuok p{font-size:15px}#stage.m #s-duel .cpuok .gb{height:44px;padding:0 16px;font-size:16px}
 
-/* the Ranks screen */
-#stage #rkBody{color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
-#stage:not(.m) #rkBody{position:absolute;left:40px;right:40px;top:200px;bottom:40px;display:grid;grid-template-columns:460px minmax(0,1fr);gap:20px}
-#stage:not(.m) #rkBody .rkcol{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:4px}
-#stage.m #s-ranks .htitle{display:none}
-#stage.m #rkBody{position:relative;z-index:2;padding:calc(var(--sat,0px) + 64px) 12px calc(var(--sab,0px) + 90px);display:flex;flex-direction:column;gap:12px;height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:none}
-#stage #rkBody .rkcard{display:flex;gap:16px;align-items:center;border:1px solid #4a3c31;border-top:3px solid #ff5b1f;border-radius:12px;background:linear-gradient(160deg,#2a1a10,#1c1612);padding:18px}
-#stage #rkBody .rkme{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-#stage #rkBody .rkme > b{font:700 22px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage #rkBody .rkme > div:first-of-type{display:flex;align-items:center;gap:8px}
-#stage #rkBody .rklv{font:700 14px 'Space Mono',monospace}
-#stage #rkBody .rkxp{display:flex;justify-content:space-between;gap:8px;font:400 12px 'Space Mono',monospace;color:#a89c8d}
-#stage #rkBody .rknext{margin:-6px 2px 0;font:400 12.5px 'Space Mono',monospace;color:#a89c8d}
-#stage #rkBody .rkbox{background:#1c1612;border:1px solid #4a3c31;border-radius:12px;padding:16px}
-#stage #rkBody .rkbh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
-#stage #rkBody .rkbh b{font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
-#stage #rkBody .rkbh small{font:400 12px 'Space Grotesk',sans-serif;color:#a89c8d}
-#stage #rkBody .rkmute{margin:8px 0 0;font:400 13px 'Space Grotesk',sans-serif;color:#a89c8d;line-height:1.45}
-#stage #rkBody .rkctl{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-#stage #rkBody .rkdd{position:relative;display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px}
-#stage #rkBody .rkdd small{font:700 10px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d;padding-left:2px}
-#stage #rkBody .rkddb{display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px;padding:0 12px;border:1px solid #ff5b1f;border-radius:9px;background:#221812;color:#f3ead9;font:700 15px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
-#stage #rkBody .rkddb svg{width:18px;height:18px;fill:none;stroke:#ff8a52;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#stage #rkBody .rkddm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#1c1612;border:1px solid #4a3c31;border-radius:10px;padding:6px;box-shadow:0 14px 30px rgba(0,0,0,.55)}
-#stage #rkBody .rkddm button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:7px;background:none;color:#f3ead9;font:600 14.5px 'Space Grotesk',sans-serif;cursor:pointer;text-align:left;text-transform:none;letter-spacing:0}
-#stage #rkBody .rkddm button:hover,#stage #rkBody .rkddm button.on{background:#2a1d14}#stage #rkBody .rkddm button.on{color:#ff8a52}
-#stage #rkBody .rkddm em{font:400 12px 'Space Mono',monospace;font-style:normal;color:#a89c8d}
-#stage #rkBody .rkddm hr{border:0;border-top:1px solid #2e241d;margin:4px 6px}
-#stage #rkBody .rkseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #4a3c31;border-radius:9px;padding:3px;gap:3px;height:42px;box-sizing:border-box;min-width:200px}
-#stage #rkBody .rkseg button{border:0;border-radius:6px;background:none;color:#c9bfb2;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer;padding:0 10px;text-transform:none;letter-spacing:0;white-space:nowrap}
-#stage #rkBody .rkseg button.on{background:#ff5b1f;color:#140a04}
-#stage #rkBody .lb{border:1px solid #4a3c31;border-radius:10px;overflow:hidden}
-#stage #rkBody .lb > .rkmute{margin:0;padding:14px}
-#stage #rkBody .lr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #2e241d}
-#stage #rkBody .lr:first-child{border-top:0}
-#stage #rkBody .lr .n{width:28px;flex:none;font:700 13px 'Space Mono',monospace;color:#a89c8d;text-align:right}
-#stage #rkBody .lr .lrn{flex:1;min-width:0}
-#stage #rkBody .lr .lrn b{display:block;font:700 15px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage #rkBody .lr .lrn small{display:block;font:700 12px 'Space Mono',monospace;color:#ffb36b}
-#stage #rkBody .lr .lv{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;font:700 12px 'Space Mono',monospace}
-#stage #rkBody .lr.me{background:#24170f;box-shadow:inset 3px 0 0 #ff5b1f}
-#stage #rkBody .rkgap{text-align:center;color:#6b5d50;font:700 12px 'Space Mono',monospace;padding:2px 0;border-top:1px solid #2e241d}
-#stage #rkBody .rkfoot{margin:10px 2px 0;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d}
-#stage #rkBody .rkrec{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2e241d}
-#stage #rkBody .rkrec:first-of-type{border-top:0}
-#stage #rkBody .rkrec > div{flex:1;min-width:0}
-#stage #rkBody .rkrec b{display:block;font:700 14.5px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage #rkBody .rkrec small{display:block;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d;margin-top:2px}
-#stage #rkBody .rkrec em{font:700 14px 'Space Mono',monospace;font-style:normal;color:#ffb36b}
-#stage #rkBody .rkladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center}
-#stage #rkBody .rkladder > div{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.45}
-#stage #rkBody .rkladder > div.got{opacity:.8}#stage #rkBody .rkladder > div.cur{opacity:1}
-#stage #rkBody .rkladder b{font:700 12px 'Space Grotesk',sans-serif;margin-top:4px}
-#stage #rkBody .rkladder small{font:400 10.5px 'Space Mono',monospace;color:#a89c8d}
-#stage #rkBody .rkhow .xpl:first-child{border-top:0}
-#stage.m #rkBody .rkladder{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
-#stage.m #rkBody .rkcard{padding:14px;gap:12px}
-#stage.m #rkBody .rkme > b{font-size:19px}
-#stage.m #rkBody .rkseg{min-width:0;flex:1}
-#stage.m #s-results .xpbox{order:1;flex:none;margin:14px 0 4px;position:relative;z-index:1}
-/* the header's Ranks key (1.90) made the keys wider: the WIP note sits after the logo instead of centered, so they never touch */
-#stage:not(.m) #s-title > .wip.wiptop{left:430px;transform:translateY(-50%)}
-/* web: a compact Mode dropdown on the right beside This week / All time (Zack likes compact web sizes; xp-web.jpg) */
-#stage:not(.m) #rkBody .rkctl{justify-content:flex-end;flex-wrap:nowrap}
-#stage:not(.m) #rkBody .rkdd{flex:none;width:240px;min-width:0}
-#stage:not(.m) #rkBody .rkseg{min-width:220px}
+/* Minimize, never close: a minimized panel is a slim tab on its screen edge (game.js minTab; Recent plays folds into the same tab) */
+#s-duel .mintab{position:absolute;top:430px;z-index:31;display:flex;flex-direction:column;align-items:center;gap:10px;width:38px;padding:14px 0;border:1px solid rgba(239,227,207,.2);background:rgba(22,17,14,.94);color:#f3ead9;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#s-duel .mintab.r{right:0;border-right:0;border-radius:10px 0 0 10px}#s-duel .mintab.l{left:0;border-left:0;border-radius:0 10px 10px 0}
+#s-duel .mintab svg{width:16px;height:16px;flex:none;color:#ff5b1f}#s-duel .mintab span{writing-mode:vertical-rl;font:700 12px/1 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+#s-duel .mintab.r span{transform:rotate(180deg)}#s-duel .mintab:hover{background:#231b16}
+#stage.m #s-duel .mintab{top:calc(var(--sat, 0px) + 160px);width:34px;padding:12px 0}
+#miniLog.min{left:0;bottom:420px;width:38px;padding:14px 0;border-left:0;border-radius:0 10px 10px 0}
+#miniLog.min .mlh{flex-direction:column-reverse;height:auto;gap:10px;margin:0}
+#miniLog.min .mlh span{writing-mode:vertical-rl;transform:rotate(180deg);color:#f3ead9}
+#miniLog.min .mlx{margin:0;width:24px;height:24px;color:#ff5b1f}
+
+/* a mute on each card's row in the respond box: don't ask about this card again this phase */
+.amenu.respond .omute{margin-left:auto;margin-right:6px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:rgba(239,227,207,.55);flex:none}
+.amenu.respond .omute:hover{color:#f3ead9;background:rgba(239,227,207,.12)}.amenu.respond .omute svg{width:17px;height:17px}
+#stage.m .amenu.respond .omute{width:38px;height:38px}
+/* Start of your turn: Wait for me (players' asks, Dec 4): the lower-third Start turn bar, orange like your side */
+#s-duel .cpuok.stwait{border-color:#ff5b1f;padding:12px 12px 12px 22px;gap:14px}
+#s-duel .cpuok.stwait p b{color:#ff5b1f;font-weight:700}
+#s-duel .cpuok.stwait .gb svg{width:18px;height:18px;margin-right:6px}
+#stage.m #s-duel .cpuok.stwait{padding:8px 8px 8px 14px}
+#stage.m #s-duel .cpuok.stwait p{font-size:15px}
+/* sound group rows sit under Sound effects, indented */
+#setList .vrow.vsub > span:first-child{padding-left:22px;opacity:.85}
+#setList .vrow.vsub > span:first-child::before{content:'';display:inline-block;width:10px;height:1px;background:currentColor;opacity:.5;margin-right:8px;vertical-align:middle}
+#stage:has(#stWait) #thinkp{display:none}
+#stage:has(#stWait) #prompt{visibility:hidden}
+#stage.m #setList .vrow.vsub > span:first-child{padding-left:12px}
+/* Duel keys picker (web; Discord ask, Dec 4) */
+.kpick{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:90;width:560px;padding:26px 28px}
+.kpick .ksub{margin:4px 0 14px;color:#cdbfa9;font:400 16px 'Space Grotesk',sans-serif}
+.kpick .klist{display:flex;flex-direction:column;gap:6px}
+.kpick .krow{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;border-radius:8px;background:rgba(255,255,255,.04);font:500 18px 'Space Grotesk',sans-serif;color:#f3ead9}
+.kpick .krow.wait{box-shadow:0 0 0 1px #ff5b1f}
+.kpick .kkey{min-width:150px;justify-content:center;font-family:'Space Mono',monospace}
+.kpick .krow.wait .kkey{color:#ff5b1f}
+.kpick .kmsg{min-height:22px;margin:10px 0 6px;color:#ff8a5c;font:400 15px 'Space Grotesk',sans-serif}
+.kpick .btns{display:flex;gap:10px;justify-content:flex-end}
+/* favorite cards in the Deck Builder (Dec 4): a star on each card (web: shows on hover, always when on), a Favorites tab, a star in the zoom */
+#stage #bPool .pc .pcfav{position:absolute;right:4px;bottom:4px;z-index:3;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #4a3c31;background:rgba(20,14,10,.88);color:#d9cdbd;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s}
+#stage #bPool .pc .pcfav .star{width:17px;height:17px}
+#stage #bPool .pc:hover .pcfav,#stage #bPool .pc .pcfav:focus-visible,#stage #bPool .pc .pcfav.on{opacity:1}
+#stage #bPool .pc .pcfav.on{color:#f5b301;border-color:#f5b301}
+#stage #bPool .pc .pcfav:hover{color:#f5b301}
+#stage.m #bPool .pc .pcfav{width:24px;height:24px;right:3px;bottom:3px;pointer-events:none}
+#stage.m #bPool .pc .pcfav:not(.on){display:none}
+#stage.m #bPool .pc .pcfav .star{width:14px;height:14px}
+#stage #bPool .cfempty{grid-column:1/-1;padding:18px 4px;color:#a89c8d;font:400 17px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage #czoom h3 .zfav{display:inline-grid;place-items:center;vertical-align:middle;margin-left:10px;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid #4a3c31;background:#1c1612;color:#d9cdbd;cursor:pointer}
+#stage #czoom h3 .zfav .star{width:20px;height:20px}
+#stage #czoom h3 .zfav.on{color:#f5b301;border-color:#f5b301}
+#stage.m #bType .star{width:18px;height:18px;display:block}
+/* Stats: Recent duels search and filters, and the Boxes picker (Dec 4) */
+#stage .strf{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+#stage .strf .strq{flex:1 1 200px;min-width:0}
+#stage .strf .strq input{height:40px;font-size:16px;padding-left:40px}
+#stage .strf .strq svg{width:18px;height:18px}
+#stage .strf .stsel select{appearance:none;-webkit-appearance:none;height:40px;padding:0 34px 0 12px;border-radius:8px;border:1px solid #4a3c31;background:#17120f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff8a52' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f3ead9;font:500 15px 'Space Grotesk',sans-serif;cursor:pointer;outline:none}
+#stage .strf .stsel select:focus{border-color:#ff5b1f}
+#stage .stnone{margin:6px 0 10px;color:#a89c8d;font:400 16px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .sfmt .stbx{margin-left:10px}
+#stage .sfmt .stbx svg{width:16px;height:16px;margin-right:6px}
+#stage .stbxp{position:absolute;z-index:40;width:300px;padding:14px 16px;background:#1c1612;border:1px solid #4a3c31;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55);color:#f3ead9;text-transform:none;letter-spacing:0}
+#stage .stbxp .stbxr{display:flex;align-items:center;gap:10px;padding:7px 2px;font:500 16px 'Space Grotesk',sans-serif;cursor:pointer}
+#stage .stbxp input{width:18px;height:18px;accent-color:#ff5b1f;cursor:pointer}
+#stage .stbxp input:disabled{cursor:default;opacity:.6}
+#stage .stbxp .mute{margin:8px 0 0;font-size:13px}
+#stage.m .stbxp{left:12px;right:12px;width:auto;top:calc(var(--sat,0px) + 150px)}
+#stage.m .strf{gap:6px}
+#stage.m .strf .strq{flex:1 1 100%}
+#stage.m .strf .stsel{flex:1 1 0;min-width:0}
+#stage.m .strf .stsel select{width:100%;font-size:16px;padding-right:28px;background-position:right 8px center}
+#stage.m .sfmt .stbx{margin-left:6px;flex:0 0 auto;padding:0 12px}
+#stage.m .sfmt .stbx .lbl{display:none}
+#stage.m .sfmt .stbx svg{margin:0;width:20px;height:20px}
+#stage.m #stBody .sttab .mrow td:first-child{white-space:nowrap}
+/* Settings scroll (1.89 hotfix v691, 2026-12-04): 17 rows outgrew the 1080 stage, so the list and the in-duel Settings scroll on their own */
+#stage:not(.m) #setList{bottom:200px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:6px}
+#stage:not(.m) #s-settings:has(.cfoot) #setList{bottom:300px}
+#stage .pmenu .pset{max-height:640px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:6px}
+#stage.m #pauseMenu:has(.pset){display:flex;flex-direction:column;overflow:hidden}
+#stage.m #pauseMenu .pset{flex:1 1 auto;min-height:0;max-height:none;padding-right:4px}
+#stage.m #pauseMenu:has(.pset) .btns{flex:none}
+:is(#setList,.pmenu .pset)::-webkit-scrollbar{width:8px}:is(#setList,.pmenu .pset)::-webkit-scrollbar-track{background:transparent}:is(#setList,.pmenu .pset)::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}

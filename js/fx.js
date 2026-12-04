@@ -95,7 +95,7 @@ async function shatterVar(u) {
 }
 // attack line options, drawn in screen space over the table
 function lineVar(a, t, p) {
-  const pa = scr(a), pt = t != null ? scr(t) : T.project(T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pa || !pt) return;
+  const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pa || !pt) return;
   const dx = pt.x - pa.x, dy = pt.y - pa.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
   if (VAR.line === 2) kill(el('vguide', '<i></i><b></b>', `left:${pa.x}px;top:${pa.y}px;width:${len}px;transform:rotate(${ang}deg)`), 900);
   if (VAR.line === 3) kill(el('vbrk', '<i></i><i></i><i></i><i></i>', `left:${pt.x}px;top:${pt.y}px`), 900);
@@ -118,12 +118,14 @@ let comboN = 0, comboT = 0, CUT = 'big';
 export function setCutins(v) { CUT = v || 'big'; }   // Settings > Summon cut-ins: big | all | off
 
 /* ---------- the camera push (Cinematic): the backdrop, the 3D table and the badges scale together, so cards stay on the painted mat ---------- */
-const CAM = () => ['#scene', '#gl', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
+// the 3D table zooms inside its own renderer (table.zoom): a CSS scale on the WebGL canvas broke the board in Chrome (R-1155, 2026-12-04)
+const CAM = () => ['#scene', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
 async function push(pt, k = 1.12, ms = 520) {
   if (STYLE !== 'b' || !pt) return;
+  if (T && T.zoom) T.zoom(pt, k, ms, 'out');
   for (const e of CAM()) { e.style.transformOrigin = `${pt.x}px ${pt.y}px`; e.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.2,1)`; e.style.transform = `scale(${k})`; }
 }
-function release(ms = 600) { if (STYLE !== 'b') return; for (const e of CAM()) { e.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`; e.style.transform = ''; } }
+function release(ms = 600) { if (STYLE !== 'b') return; if (T && T.zoom) T.zoom(null, 1, ms, 'inOut'); for (const e of CAM()) { e.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`; e.style.transform = ''; } }
 function letterbox(onn) { if (STYLE !== 'b') return; document.getElementById('s-duel').classList.toggle('lbox', onn); }
 
 /* ---------- ambient life around the table ---------- */
@@ -177,7 +179,7 @@ export async function activate(u, id, p, link) {
 
 /* ---------- attacks: before the lunge (wind-up) and at the hit ---------- */
 export async function attackStart(a, t, p) {
-  if (!on()) return; const pa = scr(a), pt = t != null ? scr(t) : T.project(T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pa) return;
+  if (!on()) return; const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pa) return;
   if (STYLE === 'b') { letterbox(true); push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); }
   if (VAR.line) { lineVar(a, t, p); return; }
   // the streak: a beam of light from attacker to target, drawn on, then gone
@@ -185,7 +187,7 @@ export async function attackStart(a, t, p) {
   kill(el(`streak s${STYLE}`, '', `left:${pa.x}px;top:${pa.y}px;width:${len}px;transform:rotate(${ang}deg);--c:${p === 0 ? '#ff8a3d' : '#7fb8ff'}`), 900);
 }
 export async function attackHit(a, t, p, direct) {
-  if (!on()) return; const pt = t != null ? scr(t) : T.project(T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pt) return;
+  if (!on()) return; const pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pt) return;
   const col = p === 0 ? '#ffb070' : '#9fd0ff';
   kill(el('impact', '<i></i><i></i>', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 800);
   if (STYLE === 'b') { const f = el('flash'); kill(f, 260); await sleep(140); }   // hit-stop

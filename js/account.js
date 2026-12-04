@@ -272,7 +272,7 @@ function signInDlg(mode = 'in') {
 function verifyStep() {
   const em = user.email || '', masked = em.replace(/^(.)[^@]*/, (m, c) => c + '•••');
   const d = openDlg(`<div class="abd ctr verify"><div class="aring">${ic('mail')}</div><b class="abig">Check your email</b>
-    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="aerr" hidden></p>
+    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="amute sm">It comes from Learn Retro (noreply@learn-retro.firebaseapp.com) and can take a few minutes. Not there? Check your spam or junk folder.</p><p class="aerr" hidden></p>
     ${key('I verified it', { pri: 1, d: 'done', cls: 'wide' })}<p class="amute sm">No email? <button class="alink" data-a="again" type="button">Send it again</button> · <button class="alink" data-a="change" type="button">Use another email</button></p></div>`, 'verify', true);
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
@@ -352,9 +352,7 @@ const initials = n => (n.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?').toUppe
    game-design's spec notes/sessions/game-design/specs/profile-picture.md, mock-ups play/mockups/pfp/): any monster's art as a round crop.
    Saved as the card id in lrplay:pfp, which syncs with the account like the decks (guests keep it in this browser). No pick = initials. */
 const pfpGet = () => { try { const v = localStorage.getItem('lrplay:pfp'); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
-const pfpSet = id => { try { if (id) localStorage.setItem('lrplay:pfp', JSON.stringify(String(id))); else localStorage.removeItem('lrplay:pfp'); } catch (e) {}
-  // the leaderboards show it too (1.90): the server keeps a copy, signed in only
-  if (st().uid && auth && auth.currentUser) api('/me/pfp', 'POST', { pfp: id ? String(id) : null }).catch(() => {}); };
+const pfpSet = id => { try { if (id) localStorage.setItem('lrplay:pfp', JSON.stringify(String(id))); else localStorage.removeItem('lrplay:pfp'); } catch (e) {} };
 // the badge: the picture when there is one, else the initials (or the guest icon)
 const avatar = (cls, name, guest) => { const id = pfpGet(), sty = id && G && G.pfp ? G.pfp.style(id) : '';
   return sty ? `<span class="${cls} pfimg" style="${sty}"></span>` : guest ? `<span class="${cls} anon">${ic('user')}</span>` : `<span class="${cls}">${esc(initials(name))}</span>`; };
@@ -510,8 +508,8 @@ function renameNote() {
    Phones: a fourth Profile tab, Reports, and a sheet per report. Web: My reports in the Profile menu, list and answer side by side.
    An unread answer puts an orange dot on Profile and Reports and gives Home a one-time pop-up (js/game.js). */
 const RP = { list: null, unread: 0, busy: null, kind: 'all', sel: null };
-const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', wont: 'Won\'t do' };
-const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', 'wont-do': 'wont' };
+const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', have: 'Already in the game', wont: 'Won\'t do' };
+const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', exists: 'have', 'wont-do': 'wont' };   // exists: a fix or feature the game already has (game-design spec, Dec 4)
 const rpCls = r => RPCODE[r.answer] || 'rec';
 const rpVer = v => v ? (v / 100).toFixed(2) : '';
 const rpChip = r => { const c = rpCls(r); return `<span class="mrst s-${c}">${c === 'fix' && r.fixedV ? 'Fixed in ' + rpVer(r.fixedV) : RPST[c]}</span>`; };
@@ -685,8 +683,7 @@ function watch() { if (watching) return; watching = true; A.onChange(u => { if (
 export async function initAccount(g) {
   G = g;
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
-  G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
-  G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
+  G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
   G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();

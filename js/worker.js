@@ -494,6 +494,10 @@ function handle(m) {
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) { marks.push(g.history.length); markInfo.push(playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, for undo and Rewind
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
+    } else if (m.type === 'costpeek') {
+      // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
+      let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
+      postMessage({ type: 'costpeek', id: m.id, cost });
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
       // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the

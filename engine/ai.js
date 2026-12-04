@@ -301,6 +301,11 @@ const isFlipMon = d => !!(d && (d.flip || /\bFlip\b/.test(d.ab || '')));
 // counted 0.9 against 0.8 in the hand, so Setting any Spell looked better than holding it
 function setShare(c, i) { const d = E().data(c); if (!goat()) return d.k === 'trap' || d.sub === 'Quick-Play' ? 0.9 : 0.5; return (d.k === 'trap' || d.sub === 'Quick-Play' ? 0.85 : 0.5) - (i >= 2 ? 0.08 * (i - 1) : 0); } // the 3rd Set card on is more Heavy Storm bait
 function chaosFuel(g, p) { let l = 0, dk = 0; for (const c of g.p[p].gy) { const d = E().data(c); if (d.k === 'spell' || d.k === 'trap') continue; if (d.a === 'LIGHT') l++; else if (d.a === 'DARK') dk++; } return Math.min(l, dk); }
+// a Spell or Trap that only changes ATK until the end of the turn (no destroy, draw, negate, summon or other lasting effect)
+const TB_ATK = /ATK/, TB_TURN = /until the end of (this|the) turn|until the End Phase|during this turn|this turn/i,
+  TB_OTHER = /destroy|draw|negat|Special Summon|banish|remove .*from play|return|discard|add |cannot be destroyed|damage|Tribute|control/i;
+function tempBoostOnly(c) { const d = c && E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
+  const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || ''; return TB_ATK.test(t) && TB_TURN.test(t) && !TB_OTHER.test(t); }
 function evaluate(g, me) {
   if (g.winner != null) return g.winner === me ? 1e7 : g.winner === -1 ? 0 : -1e7;
   // a boost that ends this turn is worth nothing when no battle is left in it for me to use it in: the opponent's turn outside the
@@ -623,6 +628,9 @@ function candidates(g, pr) {
     if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
+    // no Attack Position summon into a bigger monster (a tester's report, 2026-12-04): a Normal Summon face-up that their face-up monster
+    // outclasses, with nothing to gain this turn, becomes a Set. Guard AI28.
+    opts = opts.filter(o => !(o.kind === 'ns' && opts.some(x => x.kind === 'set' && x.u === o.u) && outclassed(g, pr.p, o.u)));
   }
   if (pr.type === 'idle' && g.tp === pr.p) {
     /* a Spell that isn't a Quick-Play is Set only to save it from the hand-size discard (more than 6 cards), and never when it can be
@@ -630,6 +638,23 @@ function candidates(g, pr) {
     const canAct = new Set(opts.filter(o => /^a:/.test(o.key)).map(o => o.u)), big = g.p[pr.p].hand.length > 6;
     opts = opts.filter(o => { if (o.kind !== 'setst') return true; const c = findCard(g, o.u), d = c && E().data(c) || {};
       return d.k !== 'spell' || d.sub === 'Quick-Play' || (big && !canAct.has(o.u)); });
+  }
+  /* a Spell or Trap whose only effect is an ATK change for this turn (Rush Recklessly, Shrink, Reinforcements, Mask of Weakness...) is not
+   used when no battle is left in the turn for it to matter: any End Phase, my own Main Phase 2, or the opponent's turn outside its Battle
+   Phase (players' reports 2026-11-30 and R-1114, 2026-12-04: Rush Recklessly in the player's Draw Phase). evaluate()'s end-of-turn boost
+   rule reads c.mods, which the YGOPro engine never fills, so the check is made here, from the card's own text. Guard AI26. */
+  if (pr.type === 'respond' || pr.type === 'idle') {
+    const noBattle = g.phase === 'end' || (g.tp === pr.p && g.phase === 'main2') || (g.tp !== pr.p && g.phase !== 'battle');
+    if (noBattle) opts = opts.filter(o => !(/^a:/.test(o.key) && tempBoostOnly(findCard(g, o.u))));
+  }
+  /* a card whose effect was negated earlier this turn is not activated again this turn: under a lasting negation (Light-Imprisoning
+   Mirror on a LIGHT, Skill Drain, Spell Canceller) every try is negated the same way, and the lookahead scored the free retry as
+   no worse than passing, so it looped (a player's report R-1166, 2026-12-04: Honest's bounce under Light-Imprisoning Mirror, again
+   and again until the player quit). Read from this turn's log. Guard AI27. */
+  if (pr.type === 'respond' || pr.type === 'idle') {
+    const lg = g.log || []; let i = lg.length - 1; while (i >= 0 && !/^\u2014 Turn /.test(lg[i])) i--;
+    const neg = new Set(lg.slice(i + 1).map(l => (String(l).match(/^(.+)'s effect was negated\.$/) || [])[1]).filter(Boolean));
+    if (neg.size) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && neg.has(E().name(c))); });
   }
   // Super Rejuvenation with no Dragon discarded or Tributed this turn draws nothing (dragonDraws)
   if (dragonDraws(g, pr.p) === 0) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && E().name(c) === 'Super Rejuvenation'); });
@@ -647,6 +672,18 @@ function weakFlip(g, u) {
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
 const DRAW_FIRST = new Set(['Pot of Greed', 'Graceful Charity', 'Upstart Goblin', 'Allure of Darkness', 'Destiny Draw', 'Cards of Consonance', 'Trade-In', 'Pot of Avarice']);
 function drawSpell(g, u) { const c = findCard(g, u), d = c && E().data(c); return !!d && d.k === 'spell' && c.zone === 'hand' && DRAW_FIRST.has(d.n); }
+/* a monster I'd Normal Summon face-up that their face-up monsters outclass (one has more ATK) and that gets nothing from being face-up
+ this turn: no attack it wins (Main Phase 2 has none), no summon effect, no Tuner (Synchro material), no face-up-only effect, not a
+ floater that wants to be destroyed. Defense or a Set protects it instead (a tester's report, 2026-12-04). */
+function outclassed(g, me, u) {
+  const c = findCard(g, u), d = c && E().data(c); if (!d) return false;
+  const opp = g.p[1 - me].m.filter(Boolean), up = opp.filter(x => x.pos !== 'set'), A = parseInt(d.atk, 10) || 0;
+  if (!up.some(x => (E().atk(g, x) || 0) > A)) return false;
+  const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || '', R = rolesOf(d.n);
+  if (/(?:when|if) this card is (?:Normal |Tribute )?Summoned/i.test(t) || /Tuner/.test(d.ab || '') || R.has('floater') || faceUpOnly(g, u) || strongFace(g, u)) return false;
+  if (g.phase === 'main1' && opp.some(x => x.pos === 'set' || (x.pos === 'def' ? (parseInt((E().data(x) || {}).def, 10) || 0) < A : (E().atk(g, x) || 0) < A))) return false;
+  return true;
+}
 function faceUpOnly(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const R = rolesOf(d.n);
   return !R.has('wall') && (R.has('floodgate') || (R.has('negation') && (R.has('boss') || R.has('beatstick')))); }
 function strongFace(g, u) { const c = findCard(g, u), d = c && E().data(c); if (!d || isFlipMon(d)) return false; const s = learnedSet(d.n); return s >= 0 && s <= LEARN_FACEUP; }
@@ -946,7 +983,7 @@ function scoreAll(g, me, L, cands) {
   3. Chain it or lose it (2026-11-30, a player's report R-1015: Gladiator Beast Gyzarus's effect targeted the computer's Set
      Bottomless Trap Hole, which could answer Gyzarus right then, and Intermediate passed and lost it): when passing a
      response window would take one of my Set Spells or Traps off the field unused, and it can be activated now, activate it,
-     unless that scores worse than losing it.
+     unless losing it scores clearly better (by more than CHAIN_TIE; R-1154: near ties go to using it).
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
@@ -975,8 +1012,13 @@ function chainOrLose(g, me, cands, L) {
   const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set'); });
   if (!doomed.length) return null;
   const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
-  return sc[0].k[0] === 'pass' ? null : sc[0].k;
+  // the card is gone either way, so near ties go to using it: the score is read at the next free action, before a later phase, so a card
+  // whose worth comes later (Threatening Roar stops this turn's attacks) looked as good as losing it (a player's report R-1154, 2026-12-04:
+  // Tournament passed Roar to Heavy Storm at 4845 to 4840, then took the attacks). Passing still wins when it is clearly better.
+  const pass = sc.find(s => s.k[0] === 'pass'), best = sc.find(s => s.k[0] !== 'pass');
+  return best && best.v >= pass.v - CHAIN_TIE ? best.k : null;
 }
+const CHAIN_TIE = 120;
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 /* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
  AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the
