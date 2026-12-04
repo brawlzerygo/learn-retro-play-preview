@@ -2905,3 +2905,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 :where(#stage),:where(#stage) *{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage .pfgrid,#stage .mrthr,#stage .mrrep textarea{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage .pfgrid::-webkit-scrollbar,#stage .mrthr::-webkit-scrollbar{width:8px}#stage .pfgrid::-webkit-scrollbar-track,#stage .mrthr::-webkit-scrollbar-track{background:transparent}#stage .pfgrid::-webkit-scrollbar-thumb,#stage .mrthr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:4px}
+/* phones: the duel picture's ring is thinner on the small circles (Zack, 2026-12-04: "the circle shouldn't be so thick on mobile") */
+#stage.m .lp .em::after{box-shadow:inset 0 0 0 2px var(--you)}
+#stage.m .lp.op .em::after{box-shadow:inset 0 0 0 2px var(--opp)}
