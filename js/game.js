@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=653';
-import * as S from './sfx.js?v=653';
-import * as FX from './fx.js?v=653';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=653';
-import { NOTES, verLabel } from './notes.js?v=653';
-import { BUGFIXES } from './bugfixes.js?v=653';
-import { paintMenuBg } from './menubg.js?v=653';
-import { initAccount } from './account.js?v=653';
+import { Table } from './table.js?v=654';
+import * as S from './sfx.js?v=654';
+import * as FX from './fx.js?v=654';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=654';
+import { NOTES, verLabel } from './notes.js?v=654';
+import { BUGFIXES } from './bugfixes.js?v=654';
+import { paintMenuBg } from './menubg.js?v=654';
+import { initAccount } from './account.js?v=654';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,11 +273,11 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=653' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=654' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
+const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { if (m.ok === false) { rpClose(); S.play('error'); return toast('This duel can\u2019t be replayed: it was played on an older version of the game.', 6000); } RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
 function aiTime(m) {
   let t; try { t = JSON.parse(localStorage.getItem('lrplay:aitime') || '{"ms":[],"plate":0}'); } catch (x) { t = { ms: [], plate: 0 }; }
   if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
@@ -1970,7 +1970,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
 }
@@ -2059,7 +2059,7 @@ let RPIDS = new Map();   // id -> starred, for the Stats and Profile rows (fille
 const rpIndex = () => rpAll().then(a => { RPIDS = new Map(a.map(r => [r.id, !!r.star])); return a; });
 readyP.then(rpIndex);
 // the fields a replay needs (the host's setup plus every move); review notes and the log are left out
-const rpData = d => { const o = {}; for (const k of ['format', 'level', 'decks', 'seed', 'first', 'board', 'standbyWin', 'drawWin', 'yv', 'nofind', 'lvv', 'engine', 'v', 'history', 'pzs', 'winner']) if (d[k] !== undefined) o[k] = d[k]; return o; };
+const rpData = d => { const o = {}; for (const k of ['format', 'level', 'decks', 'seed', 'first', 'board', 'standbyWin', 'drawWin', 'yv', 'nofind', 'lvv', 'engine', 'v', 'history', 'pzs', 'winner', 'turn', 'why']) if (d[k] !== undefined) o[k] = d[k]; return o; };
 async function storeReplay(data, id, over) {
   if (!id || !data || !Array.isArray(data.history)) return; const m = MATCHES().find(x => x.id === id) || {};
   const r = { id, at: m.at || Date.now(), mid: m.mid || null, fmt: data.format, you: m.you || data.decks[0].name, cpu: m.cpu || data.decks[1].name, level: data.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: m.turns || 0, star: false, data: rpData(data) };
@@ -2108,9 +2108,31 @@ async function rpShare(r) {
   p.onclick = async e => { if (e.target.closest('[data-x]')) return close(); if (e.target.closest('[data-dl]')) return rpDownload(r);
     if (e.target.closest('[data-copy]')) { const inp = p.querySelector('input'); try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch (x) { inp.select(); toast('Select the link and copy it.'); } S.play('click'); } };
 }
-// open a saved replay: from Results, Stats or the Profile duel rows
+/* past duels from Learn Retro's saved duels (1.89; Zack, 2026-12-03: "old duels" watchable as replays): every duel sent with Link my duels on
+   is kept with this browser's random id, and signed in with the account, so it can be read back here or on any device you sign in on.
+   A row in Stats or Profile is matched to its saved duel by decks, result, turns and time. */
+let RPREM = null, RPREMP = null;
+async function rpRemote(force) {
+  if (RPREM && !force) return RPREM; if (RPREMP) return RPREMP;
+  const acct = G_ACCT(); let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
+  RPREMP = (async () => { try { const tok = acct ? await acct.token() : null; if (!acct || (!pid && !tok)) return (RPREM = []);
+      const x = await fetch(acct.API + '/duels/mine', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ pid }) });
+      const j = x.ok ? await x.json() : {}; RPREM = (j.duels || []).map(d => ({ ...d, t: Date.parse(d.created) })); } catch (e) { RPREM = []; } finally { RPREMP = null; } return RPREM; })();
+  return RPREMP;
+}
+const G_ACCT = () => (typeof ACCTG !== 'undefined' && ACCTG.acct) || null;
+function rpMatchRemote(m) { if (!RPREM || !m) return null; let best = null, bd = 6e5;
+  for (const d of RPREM) { if (d.you !== m.you || d.cpu !== m.cpu || d.result !== m.result || (d.turns && m.turns && d.turns !== m.turns)) continue; const dt = Math.abs(d.t - (m.at || 0)); if (dt < bd) { bd = dt; best = d; } }
+  return best; }
+async function rpFetchRemote(d) { const acct = G_ACCT(); if (!acct) return null; let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
+  try { const tok = await acct.token(); const x = await fetch(acct.API + '/duels/one', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ id: d.id, pid }) });
+    return x.ok ? (await x.json()).data : null; } catch (e) { return null; } }
+// open a saved replay: from Results, Stats or the Profile duel rows; a duel with no replay in this browser is looked up in your saved duels
 async function watchReplay(id, from) {
-  const r = await rpGet(id); if (!r) { S.play('error'); return toast(MATCHES().some(m => m.id === id && m.at < RP_SINCE) ? 'This duel was played before replays existed.' : 'This replay isn’t saved on this device. Replays stay in the browser that played them.', 5000); }
+  let r = await rpGet(id);
+  if (!r) { const m = MATCHES().find(x => x.id === id); await rpRemote(); const d = rpMatchRemote(m);
+    if (d) { toast('Loading the replay…', 1500); const data = await rpFetchRemote(d); if (data) return playReplay(data, { from, meta: { id: null, you: m.you, cpu: m.cpu, fmt: m.fmt, level: m.level, result: m.result, at: m.at, turns: m.turns, remote: d.id } }); } }
+  if (!r) { S.play('error'); return toast(MATCHES().some(m => m.id === id && m.at < RP_SINCE) ? 'This duel was played before replays existed.' : 'This replay isn’t saved on this device. Replays stay in the browser that played them.', 5000); }
   playReplay(r.data, { from, meta: r });
 }
 const RP_SINCE = 1796342400000;   // 2026-12-04: duels before this have no replay
@@ -3908,10 +3930,11 @@ function gotSummary(sm) {
 }
 /* Stats > Recent duels: Watch, a star, and ⋯ (Share link, Download, Review) on each duel that has a replay; a best-of-three row plays its last game, ⋯ lists every game */
 function rpCell(m, games) {
-  const has = RPIDS.has(m.id), star = (games || [m]).some(g => RPIDS.get(g.id));
+  const has = RPIDS.has(m.id) || !!rpMatchRemote(m), star = (games || [m]).some(g => RPIDS.get(g.id));
   if (!has) return `<td class="rpc"><span class="rpold">${m.at && m.at < RP_SINCE ? 'Played before replays existed' : ''}</span></td>`;
-  const ids = (games || []).map(g => g.id).join(',');
-  return `<td class="rpc"><button class="rpw" data-rw="watch" data-id="${m.id}" title="Watch the replay"><svg><use href="#i-play"/></svg>${MOBILE ? '' : '<span>Watch</span>'}</button><button class="rps${star ? ' on' : ''}" data-rw="star" data-id="${m.id}" title="${star ? 'Starred: kept' : 'Star to keep it'}" aria-label="Star"><svg><use href="#i-star"/></svg></button><button class="rpd" data-rw="more" data-id="${m.id}" data-g="${ids}" aria-label="More"><svg><use href="#i-dots"/></svg></button></td>`;
+  const ids = (games || []).map(g => g.id).join(','), watch = `<button class="rpw" data-rw="watch" data-id="${m.id}" title="Watch the replay"><svg><use href="#i-play"/></svg>${MOBILE ? '' : '<span>Watch</span>'}</button>`;
+  if (!RPIDS.has(m.id)) return `<td class="rpc">${watch}</td>`;   // a past duel from your saved duels: watch only (star and download once it's opened)
+  return `<td class="rpc">${watch}<button class="rps${star ? ' on' : ''}" data-rw="star" data-id="${m.id}" title="${star ? 'Starred: kept' : 'Star to keep it'}" aria-label="Star"><svg><use href="#i-star"/></svg></button><button class="rpd" data-rw="more" data-id="${m.id}" data-g="${ids}" aria-label="More"><svg><use href="#i-dots"/></svg></button></td>`;
 }
 async function rpMore(id, games) {
   S.play('click'); const r = await rpGet(id); if (!r) return toast('This replay isn’t saved on this device.'); const m = MATCHES().find(x => x.id === id) || {};
@@ -5011,7 +5034,10 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-initAccount({ esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile') });
+const ACCTG = { esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile') };
+initAccount(ACCTG);
+// past duels saved with Learn Retro: fetched once the home screen is up, then Stats shows Watch on them
+readyP.then(() => setTimeout(() => rpRemote().then(() => { if (cur === 'stats') renderStats(); }), 2500));
 
 /* web: Settings shows the same footer as Home (Zack, 2026-12-03); one footer, moved to whichever of the two screens is open */
 /* phones: three tabs, Home, Decks, Profile; Settings sits inside Profile, reached from the gear (Zack, 2026-12-03, option B) */

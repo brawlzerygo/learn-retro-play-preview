@@ -2662,7 +2662,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* share window, Stats keys */
 .rpshare .rplink{display:flex;gap:8px;margin:14px 0}.rpshare input{flex:1;min-width:0;height:44px;border-radius:8px;border:1px solid #4a3c31;background:#211a15;color:#f3ead9;padding:0 12px;font:14px 'Space Mono',monospace}
 .rpshare .rpkeep{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #3a2f27;padding-top:14px;color:rgba(243,234,217,.7)}
-.ph.rph2{display:flex;align-items:center;justify-content:space-between;gap:10px}.ph.rph2 .gb{height:34px;font-size:13px!important;padding:0 10px;display:flex;align-items:center;gap:6px}.ph.rph2 .gb svg{width:16px;height:16px}
+.ph.rph2{display:flex;align-items:center;gap:10px}.ph.rph2 .gb{margin-left:auto}.ph.rph2 .gb{height:34px;font-size:13px!important;padding:0 10px;display:flex;align-items:center;gap:6px}.ph.rph2 .gb svg{width:16px;height:16px}
 .sttab td.rpc{white-space:nowrap;text-align:right}
 .rpc button{height:34px;min-width:34px;border:1px solid #4a3c31;border-radius:7px;background:#211a15;color:#f3ead9;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;margin-left:4px;cursor:pointer;font:700 13px 'Space Mono',monospace;vertical-align:middle}
 .rpc .rpw{background:#ff5b1f;border-color:#ff5b1f;color:#16110e}

@@ -440,6 +440,8 @@ let watching = false;
 function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
 export async function initAccount(g) {
   G = g;
+  // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
+  G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   const fd = sessionStorage.getItem('acct:fade'); if (fd) { sessionStorage.removeItem('acct:fade'); fade(fd, 'hold').then(() => fade(null, 'out')); }
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();

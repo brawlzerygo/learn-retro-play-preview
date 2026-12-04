@@ -184,6 +184,7 @@ function moveText(h, keys) {
   if (pr.type === 'respond') t = 'Chain: ' + t.replace(/^Activate /, '');
   return { text: t.slice(0, 90) };
 }
+let rpEnd = null;
 function moveList() {
   const h = E.newDuel({ ...g.cfg, quiet: true }), out = [];
   for (let i = 0; i < rp.h.length && h.prompt; i++) {
@@ -192,9 +193,10 @@ function moveList() {
     const last = out[out.length - 1];
     if (w && w.join && last && last.p === at.p && last.turn === at.turn) { last.text += (last.joined ? ', ' : ': ') + w.text; last.joined = true; last.to = i + 1; }
     else if (w && !w.join) out.push({ i, to: i + 1, ...at, text: w.text });
-    E.act(h, keys, rp.pz[i] || undefined);
+    try { E.act(h, keys, rp.pz[i] || undefined); } catch (e) { rpEnd = { broken: true }; return []; }
     const L = out[out.length - 1]; if (L) { for (const p of [0, 1]) { const d = lp[p] - h.p[p].lp; if (d > 0) (L.dmg = L.dmg || []).push([p, d]); } L.to = Math.max(L.to, i + 1); }
   }
+  rpEnd = { turn: h.turnNo, winner: h.winner, done: !h.prompt || h.winner != null, lp: [h.p[0].lp, h.p[1].lp] };
   return out.map(x => ({ i: x.i, to: x.to, p: x.p, turn: x.turn, phase: x.phase, text: x.text + (x.dmg ? x.dmg.map(([p, d]) => ` · ${d} damage to ${p === 0 ? 'you' : 'the computer'}`).join('') : '') }));
 }
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
@@ -424,7 +426,12 @@ function handle(m) {
       // the opening hands were dealt before the hooks were attached: send them as draws
       for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
-      if (rp) { let moves = []; try { moves = moveList(); } catch (e) { console.error('moves', e); } self.postMessage({ type: 'rmoves', moves }); }
+      if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
+        // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up
+        // with no winner yet). A duel from an older engine revision can drift; it's refused rather than shown wrong
+        const x = m.replay.expect, e2 = rpEnd || {}; let ok = !e2.broken;
+        if (ok && x) { if (x.turn && e2.turn !== x.turn) ok = false; else if (x.winner != null && e2.winner !== x.winner && !(e2.winner == null && /gave up|quit|restart/i.test(x.why || ''))) ok = false; }
+        self.postMessage({ type: 'rmoves', moves, ok, end: e2 }); }
     } else if (m.type === 'seek') {
       // replays (1.89): jump to a move. The duel is rebuilt from its seed up to move n, with no animations, and the board redrawn as it is there
       if (!rp || !g) return; const n = Math.max(0, Math.min(rp.h.length, m.to | 0));
