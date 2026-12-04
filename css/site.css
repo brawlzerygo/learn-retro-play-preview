@@ -2850,8 +2850,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .pfpen{width:22px;height:22px}#stage.m .pfpen .ai{width:11px;height:11px}
 #stage:not(.m) .pnav .pfpk{margin:0 auto}
 #stage .pnav .pfpk .pbadge{margin:0}
-#stage .lp .em.pfem{clip-path:circle(50%)}
-#stage .lp .em.pfem::after{clip-path:circle(50%)}
+/* duel emblems are circles for everyone since profile pictures (Zack, 2026-12-04), set in game.css .lp .em */
 /* the picker */
 #stage .pfpdlg{display:flex;flex-direction:column;padding:22px 20px 0;text-align:left}
 #stage .pfpdlg h3.disp{margin:0;font:700 24px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;color:#f3ead9}
