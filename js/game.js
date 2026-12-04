@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=664';
-import * as S from './sfx.js?v=664';
-import * as FX from './fx.js?v=664';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=664';
-import { NOTES, verLabel } from './notes.js?v=664';
-import { BUGFIXES } from './bugfixes.js?v=664';
-import { paintMenuBg } from './menubg.js?v=664';
-import { initAccount } from './account.js?v=664';
+import { Table } from './table.js?v=665';
+import * as S from './sfx.js?v=665';
+import * as FX from './fx.js?v=665';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=665';
+import { NOTES, verLabel } from './notes.js?v=665';
+import { BUGFIXES } from './bugfixes.js?v=665';
+import { paintMenuBg } from './menubg.js?v=665';
+import { initAccount } from './account.js?v=665';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=664' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=665' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2051,7 +2051,7 @@ function heroResume(r) {
    Every finished duel keeps its replay in this browser (IndexedDB): the last 30, plus up to 20 starred ones that are never dropped.
    A replay is the duel's setup and moves, played back on the real board by the duel host, so it shows exactly what happened. The
    player is a panel on the left (web) or a bar at the bottom (phones) over today's board; the board itself is unchanged.
-   ?replay=<id> opens a shared link (30 days); on localhost ?replay=<saved duel> still opens play/.duels/<id>.json (tools/duels.mjs). */
+   ?replay=<id> opens a shared link (permanent); on localhost ?replay=<saved duel> still opens play/.duels/<id>.json (tools/duels.mjs). */
 const RP_KEEP = 30, RP_STARS = 20;
 const rpDB = (() => { let p = null; return () => p || (p = new Promise((res, rej) => { try { const q = indexedDB.open('lrplay-replays', 1); q.onupgradeneeded = () => q.result.createObjectStore('r', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); })();
 function rpTx(mode, fn) { return rpDB().then(db => new Promise((res, rej) => { const t = db.transaction('r', mode), q = fn(t.objectStore('r')); t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); })); }
@@ -2094,7 +2094,7 @@ function rpOpenFile(f) {
 function rpPickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => rpOpenFile(i.files[0]); i.click(); }
 addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
 addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f || !/json/i.test(f.type + f.name)) return; e.preventDefault(); if (cur === 'duel' && D && !D.over && !RP) return toast('Finish or quit this duel first.'); rpOpenFile(f); });
-// a share link (30 days): the replay goes to the report Worker (POST /share) and comes back as a short id
+// a share link (permanent, Zack 2026-12-03): the replay goes to the report Worker (POST /share) and comes back as a short id
 async function rpShare(r) {
   if (SET.share === false) return toast('Turn on Link my duels in Settings to share a replay.');
   S.play('click'); let id = r.shareId || null;
@@ -2103,9 +2103,9 @@ async function rpShare(r) {
     r.shareId = id; if (r.id) rpGet(r.id).then(x => x && rpTx('readwrite', s => s.put({ ...x, shareId: id }))); }
   const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}?replay=${id}`;
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'pn dlg rpshare'; p.style.zIndex = 80;
-  p.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Share this replay</h3><p class="mute">Anyone with the link can watch this duel for 30 days. It shows the board the way you saw it.</p>
+  p.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Share this replay</h3><p class="mute">Anyone with the link can watch this duel. It shows the board the way you saw it.</p>
     <div class="rplink"><input readonly value="${esc(link)}" aria-label="Replay link"><button class="gb pri" data-copy><svg><use href="#i-copy"/></svg>Copy<span class="shine"></span></button></div>
-    <div class="rpkeep"><span>Want to keep it longer?</span><button class="gb sm" data-dl><svg><use href="#i-download"/></svg>Download file<span class="shine"></span></button></div>`;
+    <div class="rpkeep"><span>Want your own copy?</span><button class="gb sm" data-dl><svg><use href="#i-download"/></svg>Download file<span class="shine"></span></button></div>`;
   stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = async e => { if (e.target.closest('[data-x]')) return close(); if (e.target.closest('[data-dl]')) return rpDownload(r);
     if (e.target.closest('[data-copy]')) { const inp = p.querySelector('input'); try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch (x) { inp.select(); toast('Select the link and copy it.'); } S.play('click'); } };
@@ -2252,7 +2252,7 @@ if (RPL) (async () => {
   } catch (e) { toast('Could not load that replay: ' + e.message, 8000); }
 })();
 function rpExpired() { history.replaceState(null, '', location.pathname); const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg rpshare';
-  p.innerHTML = `<h3 class="disp">This replay has expired</h3><p class="mute">Shared replays last 30 days. Ask for the downloaded file instead.</p><div class="btns"><button class="gb pri" data-go="mode">Play a duel<span class="shine"></span></button><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
+  p.innerHTML = `<h3 class="disp">This replay isn’t available</h3><p class="mute">The link may be mistyped, or the replay was removed. Ask for the downloaded file instead.</p><div class="btns"><button class="gb pri" data-go="mode">Play a duel<span class="shine"></span></button><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.onclick = e => { if (e.target.closest('[data-x],[data-go]')) close(); }; phoneSheet(p, close); }
 
 /* ---------- updates from the host, one at a time ---------- */
