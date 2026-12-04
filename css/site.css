@@ -2668,3 +2668,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 
 /* replays, Show both hands: the computer's hand comes down so its cards can be read (Zack, 2026-12-03) */
 #stage.rpreveal:not(.m):not(.ml) .ohand{top:22px;z-index:45}
+#stage:not(.m) .rpshare>.wx{top:12px;right:12px;width:40px;height:40px}#stage:not(.m) .rpshare>.wx svg{width:18px;height:18px}
