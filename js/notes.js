@@ -24,6 +24,7 @@ export const NOTES = [
     { t: 'Mystery opponent: pick several categories at once. Decks with more than one build show the build name and count.', shot: '189/mystery-pool' },
     'Clearer duels on phones, a Pause key, Damage Step shown, Rewind preview, faster siding, tidier Stats, and a Discord link.',
     'Phones: the phase track shows on every iPhone, and big card reveals (like Nobleman of Crossout) fit in one scrolling panel.',
+    'Start from a deck opens on All, and picking a deck no longer leaves a blank screen.',
   ] },
   { v: 187, date: 'Dec 2, 2026', pop: [
     'You asked for it: best of three. Win 2 duels to take the match, and side your deck between games.',

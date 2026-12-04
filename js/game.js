@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=656';
-import * as S from './sfx.js?v=656';
-import * as FX from './fx.js?v=656';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=656';
-import { NOTES, verLabel } from './notes.js?v=656';
-import { BUGFIXES } from './bugfixes.js?v=656';
-import { paintMenuBg } from './menubg.js?v=656';
-import { initAccount } from './account.js?v=656';
+import { Table } from './table.js?v=658';
+import * as S from './sfx.js?v=658';
+import * as FX from './fx.js?v=658';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=658';
+import { NOTES, verLabel } from './notes.js?v=658';
+import { BUGFIXES } from './bugfixes.js?v=658';
+import { paintMenuBg } from './menubg.js?v=658';
+import { initAccount } from './account.js?v=658';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=656' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=658' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -315,7 +315,8 @@ window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => s
 const BACK = { sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode', profile: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
-  if (closeCardZoom()) return true;
+  // the Deck Builder's right-hand card on computers is part of the page, not a pop-up: Back goes home in one click (Zack, 2026-12-03)
+  if (!(cur === 'build' && !MOBILE) && closeCardZoom()) return true;
   // the screen before: a sealed run or box -> its pool's pack page -> the Sealed home; a draft -> its theme list (classic pools) or the Draft home
   if (cur === 'sealed' && !sMenu) { const x = SD(); sMenu = true; if (x) return (renderPackPick(x.pool), true); renderSealed(true); return true; }
   if (cur === 'sealed' && sPick) { sPick = false; renderSealed(true); return true; }
