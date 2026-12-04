@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=661';
-import * as S from './sfx.js?v=661';
-import * as FX from './fx.js?v=661';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=661';
-import { NOTES, verLabel } from './notes.js?v=661';
-import { BUGFIXES } from './bugfixes.js?v=661';
-import { paintMenuBg } from './menubg.js?v=661';
-import { initAccount } from './account.js?v=661';
+import { Table } from './table.js?v=662';
+import * as S from './sfx.js?v=662';
+import * as FX from './fx.js?v=662';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=662';
+import { NOTES, verLabel } from './notes.js?v=662';
+import { BUGFIXES } from './bugfixes.js?v=662';
+import { paintMenuBg } from './menubg.js?v=662';
+import { initAccount } from './account.js?v=662';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=661' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=662' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2174,7 +2174,7 @@ function replayBar(rp) {   // the player, built once the duel host has started t
     <div class="rpspd" role="group" aria-label="Speed">${[1, 2, 4].map(s => `<button data-spd="${s}" class="${s === 1 ? 'on' : ''}">${s}x</button>`).join('')}</div>
     <div class="rpsw"><button class="sw" role="switch" aria-checked="false" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div><div class="rpset"></div>
     <small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${rp.meta && rp.meta.id && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share link</span></button>` : ''}${!rp.shared ? `<button class="gb" data-rp="dl">${ic('download')}<span>Download</span></button>` : ''}</div>`;
+    <div class="rpfoot">${!rp.shared ? `<button class="gb" data-rp="dl">${ic('download')}<span>Download</span></button>` : ''}${rp.meta && (rp.meta.id || rp.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share</span></button>` : ''}</div>`;
   $('#s-duel').appendChild(el);
   el.addEventListener('click', e => { const s = e.target.closest('[data-spd]'); if (s) { RP.speed = +s.dataset.spd; el.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', b === s)); S.play('click'); return; }
     const mv = e.target.closest('[data-mi]'); if (mv) return rpSeek(RP.moves[+mv.dataset.mi].to);
@@ -2194,7 +2194,7 @@ function replayCmd(k) {
   if (k === 'close') return rpClose();
   if (k === 'restart') return rpSeek(0);
   if (k === 'reveal') { RP.reveal = !RP.reveal; stage.classList.toggle('rpreveal', RP.reveal); W.postMessage({ type: 'reveal', on: RP.reveal }); S.play('click'); return rpRender(); }
-  if (k === 'share') return rpShare(RP.meta.id ? { ...RP.meta, data: rpData(RP) } : RP.meta);
+  if (k === 'share') { if (!RP.meta.data) RP.meta.data = rpData(RP); return rpShare(RP.meta); }   // a replay loaded from the account (meta.remote) shares too
   if (k === 'dl') return rpDownload({ ...RP.meta, data: rpData(RP) });
   if (k === 'more') return rpSheet();
   if (k === 'play') { if (i >= total) rpSeek(0); RP.play = !RP.play; S.play('click'); rpRender(); if (RP.play) replayTick(); return; }
@@ -2236,7 +2236,7 @@ function rpRender() {
 // phones: the ⋯ sheet holds the moves, Share, Download and Show both hands
 function rpSheet() { S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg rpsheet'; p.style.zIndex = 70;
   p.innerHTML = `<div class="rpsw"><button class="sw" role="switch" aria-checked="${!!RP.reveal}" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div><div class="rpset"></div><small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${RP.meta && RP.meta.id && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Download file</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
+    <div class="rpfoot">${RP.meta && (RP.meta.id || RP.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Download file</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
   $('#s-duel').append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = e => { const mv = e.target.closest('[data-mi]'); if (mv) { close(); return rpSeek(RP.moves[+mv.dataset.mi].to); } const k = e.target.closest('[data-rp]'); if (!k) return; if (k.dataset.rp !== 'reveal') close(); replayCmd(k.dataset.rp); };
   rpRender(); }

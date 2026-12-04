@@ -2599,7 +2599,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* ---------- replays (1.89, duel-simulator; Zack's pick B, the study panel: play/mockups/replays/BUILD_SPEC.md). Over today's board; the board is unchanged ---------- */
 #stage.rpl #tHint,#stage.rpl #tUndo,#stage.rpl #prompt,#stage.rpl #thinkp,#stage.rpl #miniLog,#stage.rpl #muteChip,#stage.rpl #tMenu,#stage.rpl .rundo,#stage.rpl #hintPanel,#stage.rpl #postBar,#stage.rpl #rplBar{display:none!important}
 #stage.rpl:not(.m) .lp.me{left:448px}
-.rpp{position:absolute;left:24px;top:24px;bottom:24px;width:400px;z-index:40;display:flex;flex-direction:column;gap:14px;padding:18px 18px 16px;background:rgba(23,18,15,.97);border:1px solid #4a3c31;border-radius:12px;color:#f3ead9;font-family:'Space Grotesk',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.rpp{position:absolute;left:10px;top:24px;bottom:24px;width:352px;z-index:40;display:flex;flex-direction:column;gap:14px;padding:18px 18px 16px;background:rgba(23,18,15,.97);border:1px solid #4a3c31;border-radius:12px;color:#f3ead9;font-family:'Space Grotesk',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .rpp .rph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .rpp .rph b{display:block;font-size:20px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
 .rpp .rph b i{font-style:normal;font-weight:400;color:rgba(243,234,217,.5)}
@@ -2664,3 +2664,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .rpc button{height:44px;min-width:44px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .psync{margin-top:10px}
+
+/* replays, Show both hands: the computer's hand comes down so its cards can be read (Zack, 2026-12-03) */
+#stage.rpreveal:not(.m):not(.ml) .ohand{top:22px;z-index:45}
