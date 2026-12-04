@@ -450,6 +450,28 @@ function renderProfile() {
     if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
     if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); };
 }
+/* the signed-in profile key on the web opens a short menu (Zack, 2026-12-03: "when they click profile ... go to profile ... duels and
+   replays, deck stats, account, and sign out"); phones keep the Profile tab */
+let amenu = null;
+function closeAcctMenu() { if (!amenu) return; amenu.remove(); amenu = null; document.removeEventListener('pointerdown', amOut, true); document.removeEventListener('keydown', amKey, true); }
+const amOut = e => { if (amenu && !amenu.contains(e.target) && !e.target.closest('.acctk')) closeAcctMenu(); };
+const amKey = e => { if (e.key === 'Escape' && amenu) { e.preventDefault(); e.stopPropagation(); closeAcctMenu(); } };
+function acctMenu(k) {
+  if (amenu) return closeAcctMenu(); G.S.play('click');
+  const name = (profile && profile.username) || st().name || '', items = [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['account', 'cog', 'Account']];
+  const m = document.createElement('div'); m.className = 'acmenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<div class="acmh"><span class="abadge">${esc(initials(name))}</span><b>${esc(name)}</b></div>
+    ${items.map(([t, i, l]) => `<button type="button" role="menuitem" data-t="${t}">${ic(i)}<span>${l}</span></button>`).join('')}
+    <hr><button type="button" role="menuitem" data-a="signout">${ic('out')}<span>Sign out</span></button>`;
+  const sr = G.stage.getBoundingClientRect(), sc = sr.width / (G.stage.offsetWidth || sr.width), r = k.getBoundingClientRect();
+  m.style.top = ((r.bottom - sr.top) / sc + 8) + 'px'; m.style.right = ((sr.right - r.right) / sc) + 'px';
+  G.stage.appendChild(m); amenu = m;
+  document.addEventListener('pointerdown', amOut, true); document.addEventListener('keydown', amKey, true);
+  m.onclick = e => { const b = e.target.closest('button'); if (!b) return; G.S.play('click'); closeAcctMenu();
+    if (b.dataset.a === 'signout') return signOut();
+    pfTab = b.dataset.t; if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
+}
+addEventListener('lr:show', () => closeAcctMenu());
 function renameNote() {
   if (!profile || !profile.renamed) return 'You can change it once every 30 days.';
   const next = new Date(Date.parse(profile.renamed) + 30 * 864e5); return next > new Date() ? `Next change: ${next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}.` : 'You can change it once every 30 days.';
@@ -464,6 +486,7 @@ export async function initAccount(g) {
   G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
+    if (st().uid && !G.MOBILE && k.classList.contains('acctk')) return acctMenu(k);   // web: a short menu under the key (Zack, 2026-12-03)
     if (k.dataset.a === 'profile' || (k.classList.contains('acctk') && st().uid)) return G.show('profile');
     signInDlg('in'); });
   addEventListener('lr:show', e => { if (e.detail === 'profile') renderProfile(); if (e.detail === 'settings') paint();

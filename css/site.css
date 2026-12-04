@@ -2676,3 +2676,14 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .cfdlg.wldlg .wlsign{margin:18px 0 0;font:600 1em 'Space Grotesk',sans-serif}.cfdlg.wldlg .wlsign small{display:block;font:400 .75em 'Space Mono',monospace;opacity:.7;margin-top:2px}
 #stage:not(.m) .cfdlg.wldlg .dcp{font-size:24px}#stage:not(.m) .cfdlg.wldlg .wllist{font-size:22px}#stage:not(.m) .cfdlg.wldlg .wlsign{font-size:24px}
 #stage.m .cfdlg.wldlg .dcp{font-size:17px}#stage.m .cfdlg.wldlg .wllist{font-size:16px}#stage.m .cfdlg.wldlg .wlsign{font-size:17px}
+/* the signed-in profile key's menu on the web (Zack, 2026-12-03) */
+#stage .acmenu{position:absolute;z-index:75;min-width:250px;padding:8px;background:#1d1713;border:1px solid #4a3c31;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:'Space Grotesk',sans-serif;color:#f3ead9;animation:acmIn .14s ease-out}
+@keyframes acmIn{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){#stage .acmenu{animation:none}}
+#stage .acmenu .acmh{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;border-bottom:1px solid #3a2f27;margin-bottom:6px}
+#stage .acmenu .acmh .abadge{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:7px;background:#ff5b1f;color:#140a04;font:700 14px 'Space Grotesk',sans-serif}
+#stage .acmenu .acmh b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+#stage .acmenu button{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font:500 15px 'Space Grotesk',sans-serif;text-align:left;cursor:pointer}
+#stage .acmenu button:hover,#stage .acmenu button:focus-visible{background:#2a211b;outline:none}
+#stage .acmenu button .ai{width:18px;height:18px;opacity:.8;flex:none}
+#stage .acmenu hr{border:0;border-top:1px solid #3a2f27;margin:6px 0}
