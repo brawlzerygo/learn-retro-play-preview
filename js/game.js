@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=652';
-import * as S from './sfx.js?v=652';
-import * as FX from './fx.js?v=652';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=652';
-import { NOTES, verLabel } from './notes.js?v=652';
-import { BUGFIXES } from './bugfixes.js?v=652';
-import { paintMenuBg } from './menubg.js?v=652';
-import { initAccount } from './account.js?v=652';
+import { Table } from './table.js?v=653';
+import * as S from './sfx.js?v=653';
+import * as FX from './fx.js?v=653';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=653';
+import { NOTES, verLabel } from './notes.js?v=653';
+import { BUGFIXES } from './bugfixes.js?v=653';
+import { paintMenuBg } from './menubg.js?v=653';
+import { initAccount } from './account.js?v=653';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,11 +273,11 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=652' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=653' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
+const onW = e => { const m = e.data; if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP) saveResume(m.resume); if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else reportForm(m.data); } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
 function aiTime(m) {
   let t; try { t = JSON.parse(localStorage.getItem('lrplay:aitime') || '{"ms":[],"plate":0}'); } catch (x) { t = { ms: [], plate: 0 }; }
   if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
@@ -1970,7 +1970,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1 } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: rp ? rp.seed : Math.floor(Math.random() * 2 ** 31), first, lite: MOBILE, replay: rp ? { history: rp.history, pzs: rp.pzs, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
 }
@@ -2045,42 +2045,187 @@ function heroResume(r) {
   const mc = $('#mCont'); if (mc) mc.hidden = true;
 }
 
-/* ---------- replays of saved duels (localhost only; Zack, 2026-11-29: "are we able to see replays of all duels?") ----------
-   node tools/duels.mjs get <id> saves a duel to play/.duels/<id>.json; open http://localhost:8801/?replay=<id> to watch it on the real
-   board: Next (→), Play/Pause (Space), x10 (Shift+→), Restart. The computer's hand and Set cards are listed, with the next move. */
-const RPL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('replay');
-let RP = null;
-if (RPL) (async () => {
-  try { const r = await (await fetch('.duels/' + encodeURIComponent(RPL) + '.json?t=' + Date.now())).json(); const d = r.data ? JSON.parse(r.data) : r;
-    await readyP;
-    if (d.engine !== 'ygo') { toast('This duel was saved before 1.84, on the old engine, so it can no longer be replayed here.', 8000); return; }
-    await sleep(300); RP = { ...d, play: false, info: null }; startDuel(RP); }
-  catch (e) { toast('Could not load replay ' + RPL + ': ' + e.message, 8000); }
-})();
-function replayBar(rp) {
-  let bar = $('#rplBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'rplBar'; document.body.appendChild(bar); }
-  bar.style.cssText = 'position:fixed;z-index:9999;left:12px;top:12px;max-width:430px;background:rgba(16,12,10,.94);color:#f3ead9;border:1px solid #4a3c31;border-radius:8px;padding:10px 12px;font:13px/1.45 "Space Mono",monospace;box-shadow:0 6px 0 #0b0807';
-  bar.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button data-r="next">Next</button><button data-r="play">Play</button><button data-r="ten">x10</button><button data-r="restart">Restart</button></div><div id="rplTxt"></div>`;
-  bar.querySelectorAll('button').forEach(b => { b.style.cssText = 'font:inherit;padding:4px 10px;border-radius:5px;border:0;background:#e8561c;color:#fff;cursor:pointer'; });
-  bar.onclick = e => { const k = e.target.dataset && e.target.dataset.r; if (k) replayCmd(k); };
-  addEventListener('keydown', e => { if (!RP) return; if (e.key === 'ArrowRight') { e.preventDefault(); replayCmd(e.shiftKey ? 'ten' : 'next'); } else if (e.key === ' ') { e.preventDefault(); replayCmd('play'); } }, true);
-  const who = `${esc(rp.decks[0].name)} (player) vs ${esc(rp.decks[1].name)} (computer, ${esc(levelName(rp.level))})`;
-  $('#rplTxt').innerHTML = who;
-  rp.who = who;
+/* ---------- replays (1.89; Zack picked the study panel, 2026-12-02: "yes with share links"; play/mockups/replays/BUILD_SPEC.md) ----------
+   Every finished duel keeps its replay in this browser (IndexedDB): the last 30, plus up to 20 starred ones that are never dropped.
+   A replay is the duel's setup and moves, played back on the real board by the duel host, so it shows exactly what happened. The
+   player is a panel on the left (web) or a bar at the bottom (phones) over today's board; the board itself is unchanged.
+   ?replay=<id> opens a shared link (30 days); on localhost ?replay=<saved duel> still opens play/.duels/<id>.json (tools/duels.mjs). */
+const RP_KEEP = 30, RP_STARS = 20;
+const rpDB = (() => { let p = null; return () => p || (p = new Promise((res, rej) => { try { const q = indexedDB.open('lrplay-replays', 1); q.onupgradeneeded = () => q.result.createObjectStore('r', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); })();
+function rpTx(mode, fn) { return rpDB().then(db => new Promise((res, rej) => { const t = db.transaction('r', mode), q = fn(t.objectStore('r')); t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); })); }
+const rpGet = id => rpTx('readonly', s => s.get(id)).catch(() => null);
+const rpAll = () => rpTx('readonly', s => s.getAll()).then(a => a || []).catch(() => []);
+let RPIDS = new Map();   // id -> starred, for the Stats and Profile rows (filled at load and after every change)
+const rpIndex = () => rpAll().then(a => { RPIDS = new Map(a.map(r => [r.id, !!r.star])); return a; });
+readyP.then(rpIndex);
+// the fields a replay needs (the host's setup plus every move); review notes and the log are left out
+const rpData = d => { const o = {}; for (const k of ['format', 'level', 'decks', 'seed', 'first', 'board', 'standbyWin', 'drawWin', 'yv', 'nofind', 'lvv', 'engine', 'v', 'history', 'pzs', 'winner']) if (d[k] !== undefined) o[k] = d[k]; return o; };
+async function storeReplay(data, id, over) {
+  if (!id || !data || !Array.isArray(data.history)) return; const m = MATCHES().find(x => x.id === id) || {};
+  const r = { id, at: m.at || Date.now(), mid: m.mid || null, fmt: data.format, you: m.you || data.decks[0].name, cpu: m.cpu || data.decks[1].name, level: data.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: m.turns || 0, star: false, data: rpData(data) };
+  try { await rpTx('readwrite', s => s.put(r));
+    const all = (await rpAll()).sort((a, b) => b.at - a.at); let n = 0; const drop = all.filter(x => !x.star && ++n > RP_KEEP).map(x => x.id);
+    if (drop.length) await rpTx('readwrite', s => { drop.forEach(k => s.delete(k)); return null; });
+    await rpIndex(); if (cur === 'stats') renderStats(); } catch (e) { console.error('replay save', e); }
 }
+// a star keeps a replay out of the rolling 30 (a player's ask, 2026-12-03); a best-of-three match is starred as one, all its games
+async function rpStar(id) {
+  const all = await rpAll(), r = all.find(x => x.id === id); if (!r) return toast('This replay isn’t saved on this device.');
+  const grp = r.mid ? all.filter(x => x.mid === r.mid) : [r], on = !r.star;
+  if (on && all.filter(x => x.star).length + grp.length > RP_STARS) { S.play('error'); return toast(`You can star up to ${RP_STARS} replays. Unstar one first.`); }
+  await rpTx('readwrite', s => { grp.forEach(x => s.put({ ...x, star: on })); return null; }); await rpIndex(); S.play('click');
+  toast(on ? 'Starred. This replay won’t be dropped.' : 'Unstarred. It goes back to the last 30.'); return on;
+}
+function rpFileName(r) { const d = new Date(r.at || Date.now()).toISOString().slice(0, 10), clean = x => String(x || '').replace(/[^\w -]+/g, '').trim().slice(0, 30); return `Learn Retro replay ${clean(r.you)} vs ${clean(r.cpu)} ${d}.json`; }
+function rpDownload(r) {
+  const body = JSON.stringify({ lrReplay: 1, meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at, turns: r.turns }, data: r.data });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = rpFileName(r); document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.play('click'); toast('Replay file saved. Open it any time with Open a replay file in Stats.');
+}
+// a replay file: picked with Open a replay file, or dropped anywhere on the game
+function rpOpenFile(f) {
+  if (!f) return; const rd = new FileReader();
+  rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {} if (!j || !j.lrReplay || !j.data || !Array.isArray(j.data.history)) { S.play('error'); return toast('That file isn’t a Learn Retro replay.'); }
+    playReplay(j.data, { from: cur === 'duel' ? 'title' : cur || 'title', meta: { ...j.meta, file: true } }); };
+  rd.readAsText(f);
+}
+function rpPickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => rpOpenFile(i.files[0]); i.click(); }
+addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f || !/json/i.test(f.type + f.name)) return; e.preventDefault(); if (cur === 'duel' && D && !D.over && !RP) return toast('Finish or quit this duel first.'); rpOpenFile(f); });
+// a share link (30 days): the replay goes to the report Worker (POST /share) and comes back as a short id
+async function rpShare(r) {
+  if (SET.share === false) return toast('Turn on Link my duels in Settings to share a replay.');
+  S.play('click'); let id = r.shareId || null;
+  if (!id) { try { const x = await fetch(REPORT_URL + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at }, data: r.data }) }); const j = await x.json(); id = x.ok && j.id; } catch (e) { id = null; }
+    if (!id) { S.play('error'); return toast('Couldn’t make a link right now. Download the file instead.', 5000); }
+    r.shareId = id; if (r.id) rpGet(r.id).then(x => x && rpTx('readwrite', s => s.put({ ...x, shareId: id }))); }
+  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}?replay=${id}`;
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'pn dlg rpshare'; p.style.zIndex = 80;
+  p.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Share this replay</h3><p class="mute">Anyone with the link can watch this duel for 30 days. It shows the board the way you saw it.</p>
+    <div class="rplink"><input readonly value="${esc(link)}" aria-label="Replay link"><button class="gb pri" data-copy><svg><use href="#i-copy"/></svg>Copy<span class="shine"></span></button></div>
+    <div class="rpkeep"><span>Want to keep it longer?</span><button class="gb sm" data-dl><svg><use href="#i-download"/></svg>Download file<span class="shine"></span></button></div>`;
+  stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
+  p.onclick = async e => { if (e.target.closest('[data-x]')) return close(); if (e.target.closest('[data-dl]')) return rpDownload(r);
+    if (e.target.closest('[data-copy]')) { const inp = p.querySelector('input'); try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch (x) { inp.select(); toast('Select the link and copy it.'); } S.play('click'); } };
+}
+// open a saved replay: from Results, Stats or the Profile duel rows
+async function watchReplay(id, from) {
+  const r = await rpGet(id); if (!r) { S.play('error'); return toast(MATCHES().some(m => m.id === id && m.at < RP_SINCE) ? 'This duel was played before replays existed.' : 'This replay isn’t saved on this device. Replays stay in the browser that played them.', 5000); }
+  playReplay(r.data, { from, meta: r });
+}
+const RP_SINCE = 1796342400000;   // 2026-12-04: duels before this have no replay
+let RP = null, RPPREV = null;
+async function playReplay(data, o) {
+  if (!data || !Array.isArray(data.history) || !data.decks) return toast('That replay can’t be opened.');
+  if (data.engine !== 'ygo') return toast('This duel was saved before 1.84, on the old engine, so it can no longer be replayed.', 6000);
+  if (D && !D.over && !RP) return toast('Finish or quit this duel first.');
+  S.unlock(); if (!RP) RPPREV = { D, MATCH, scr: o.from || cur || 'title' };
+  RP = { ...data, play: false, info: null, moves: [], reveal: false, speed: 1, from: o.from || 'title', meta: o.meta || {}, shared: !!o.shared, shareId: o.shareId || (o.meta && o.meta.shareId) || null };
+  stage.classList.add('rpl'); startDuel(RP);
+}
+function rpClose() {
+  if (!RP) return; const back = RPPREV || { scr: 'title' }; RP.play = false; RP = null; stage.classList.remove('rpl', 'rpreveal');
+  for (const id of ['rpPanel', 'rpBar', 'rpEnd']) { const el = $('#' + id); if (el) el.remove(); }
+  W.postMessage({ type: 'giveup' }); duelLive(false);
+  D = back.D || null; MATCH = back.MATCH || null; RPPREV = null; if (D) D.rpWatched = true;   // the host now holds the replay, so Rewind of the duel you just played is gone
+  const rw = $('#resRew'); if (rw && D) rw.hidden = true;
+  if (location.search.includes('replay=')) history.replaceState(null, '', location.pathname);
+  S.play('click'); show(['results', 'stats', 'profile', 'title', 'settings'].includes(back.scr) ? (back.scr === 'results' && !D ? 'title' : back.scr) : 'title');
+  if (back.scr === 'stats') renderStats();
+}
+const rpWho = () => RP && RP.shared ? 'Player' : 'You';
+const rpResult = () => { const w = RP.meta.result || (RP.winner === 0 ? 'win' : RP.winner === 1 ? 'loss' : RP.winner === -1 ? 'draw' : null); return w === 'win' ? `${rpWho()} won` : w === 'loss' ? `${rpWho()} lost` : w === 'draw' ? 'Draw' : ''; };
+function replayBar(rp) {   // the player, built once the duel host has started the replay
+  for (const id of ['rpPanel', 'rpBar', 'rplBar']) { const el = $('#' + id); if (el) el.remove(); }
+  const ic = n => `<svg><use href="#i-${n}"/></svg>`, track = `<div class="rptrack" data-rp="seek"><div class="rpticks"></div><div class="rpfill"></div><i class="rpknob"></i></div>`;
+  const el = document.createElement('div'); el.className = 'pn ' + (MOBILE ? 'rpb' : 'rpp'); el.id = MOBILE ? 'rpBar' : 'rpPanel';
+  if (MOBILE) el.innerHTML = `<div class="rpt"><b class="rppos">Replay</b><span class="rpph"></span><span class="rplp"></span></div>${track}
+    <div class="rpkeys"><button class="gb ico" data-rp="restart" aria-label="Restart">${ic('redo2')}</button><button class="gb pri rpwide" data-rp="play">${ic('play')}<span>Play</span></button><button class="gb rpwide" data-rp="next">${ic('next')}<span>Next</span></button><button class="gb ico" data-rp="ten" aria-label="Ten moves">x10</button><button class="gb ico" data-rp="more" aria-label="More">${ic('dots')}</button></div>`;
+  else el.innerHTML = `<div class="rph"><div><small class="rpk">Replay${rpResult() ? ' · ' + rpResult() : ''}</small><b>${esc(rp.decks[0].name)}</b><b><i>vs</i> ${esc(rp.decks[1].name)}</b></div><button class="rpx" data-rp="close" aria-label="Close replay (Esc)">${ic('x')}</button></div>
+    ${track}<div class="rpkeys"><button class="gb ico" data-rp="restart" aria-label="Restart (Home)" title="Restart (Home)">${ic('redo2')}</button><button class="gb pri rpwide" data-rp="play" title="Play or pause (Space)">${ic('play')}<span>Play</span></button><button class="gb" data-rp="next" title="Next move (Right arrow)">${ic('next')}<span>Next</span></button><button class="gb" data-rp="ten" title="Ten moves (Shift + Right arrow)">x10</button></div>
+    <div class="rpspd" role="group" aria-label="Speed">${[1, 2, 4].map(s => `<button data-spd="${s}" class="${s === 1 ? 'on' : ''}">${s}x</button>`).join('')}</div>
+    <div class="rpsw"><button class="sw" role="switch" aria-checked="false" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div><div class="rpset"></div>
+    <small class="rpk">Moves</small><div class="rpmoves"></div>
+    <div class="rpfoot">${rp.meta && rp.meta.id && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share link</span></button>` : ''}${!rp.shared ? `<button class="gb" data-rp="dl">${ic('download')}<span>Download</span></button>` : ''}</div>`;
+  $('#s-duel').appendChild(el);
+  el.addEventListener('click', e => { const s = e.target.closest('[data-spd]'); if (s) { RP.speed = +s.dataset.spd; el.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', b === s)); S.play('click'); return; }
+    const mv = e.target.closest('[data-mi]'); if (mv) return rpSeek(RP.moves[+mv.dataset.mi].to);
+    const k = e.target.closest('[data-rp]'); if (!k) return;
+    if (k.dataset.rp === 'seek') { const b = k.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); return rpSeek(Math.round(f * ((RP.info && RP.info.total) || RP.history.length))); }
+    replayCmd(k.dataset.rp); });
+  rpRender();
+}
+addEventListener('keydown', e => { if (!RP || cur !== 'duel' || e.target.closest && e.target.closest('input,textarea')) return;
+  const k = e.key === 'ArrowRight' ? (e.shiftKey ? 'ten' : 'next') : e.key === ' ' ? 'play' : e.key === 'Home' ? 'restart' : e.key === 'Escape' ? 'close' : null;
+  if (!k) { if (/^[a-z]$/i.test(e.key) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); } return; }   // the duel's own keys (Hint, Undo...) do nothing in a replay
+  e.preventDefault(); e.stopImmediatePropagation(); replayCmd(k); }, true);
+const rpCur = () => (RP && RP.info ? RP.info.i : 0);
+function rpSeek(n) { if (!RP) return; RP.play = false; if (D) { D.over = null; D.q = []; } const end = $('#rpEnd'); if (end) end.remove(); S.play('click'); W.postMessage({ type: 'seek', to: n }); rpRender(); }
 function replayCmd(k) {
-  if (!RP) return;
-  if (k === 'restart') { location.reload(); return; }
-  if (k === 'play') { RP.play = !RP.play; const b = document.querySelector('#rplBar [data-r=play]'); if (b) b.textContent = RP.play ? 'Pause' : 'Play'; if (RP.play) replayTick(); return; }
-  W.postMessage({ type: 'step', n: k === 'ten' ? 10 : 1 });
+  if (!RP) return; const mv = RP.moves, i = rpCur(), total = (RP.info && RP.info.total) || RP.history.length;
+  if (k === 'close') return rpClose();
+  if (k === 'restart') return rpSeek(0);
+  if (k === 'reveal') { RP.reveal = !RP.reveal; stage.classList.toggle('rpreveal', RP.reveal); W.postMessage({ type: 'reveal', on: RP.reveal }); S.play('click'); return rpRender(); }
+  if (k === 'share') return rpShare(RP.meta.id ? { ...RP.meta, data: rpData(RP) } : RP.meta);
+  if (k === 'dl') return rpDownload({ ...RP.meta, data: rpData(RP) });
+  if (k === 'more') return rpSheet();
+  if (k === 'play') { if (i >= total) rpSeek(0); RP.play = !RP.play; S.play('click'); rpRender(); if (RP.play) replayTick(); return; }
+  if (k === 'ten') { const j = mv.findIndex(x => x.i >= i), t = j < 0 ? total : (mv[Math.min(mv.length - 1, j + 9)] || {}).to || total; RP.play = false; return rpSeek(j < 0 || j + 9 >= mv.length ? total : t); }
+  if (k === 'next') { RP.play = false; rpRender(); rpNext(); }
 }
-function replayTick() { if (!RP || !RP.play) return; if (D && !D.busy && !D.q.length) { if (RP.info && (RP.info.over || RP.info.i >= RP.info.total)) { RP.play = false; return; } W.postMessage({ type: 'step', n: 1 }); } setTimeout(replayTick, 700); }
-function replayInfo(m) {
-  if (!RP) return; RP.info = m; const t = $('#rplTxt'); if (!t) return;
-  const list = a => a.length ? a.map(esc).join(', ') : 'none';
-  t.innerHTML = `${RP.who}<br>Move ${m.i} of ${m.total} · turn ${m.turn}, ${esc(m.phase || '')}${m.over ? ' · <b>duel over</b>' : ''}<br>Computer's hand: ${list(m.cpuHand)}<br>Computer's Set cards: ${list(m.cpuSet)}` +
-    (m.next ? `<br><span style="color:#f59e0b">Next: ${m.next.p === 0 ? 'player' : 'computer'} · ${esc(m.next.text)} → ${esc(m.next.pick)}</span>` : '');
+function rpNext() { const i = rpCur(), total = (RP.info && RP.info.total) || RP.history.length; if (i >= total || (D && (D.busy || D.q.length))) return false;
+  const m = RP.moves.find(x => x.i >= i), n = Math.max(1, (m ? m.to : total) - i); W.postMessage({ type: 'step', n }); return true; }
+function replayTick() { if (!RP || !RP.play) return; const total = (RP.info && RP.info.total) || RP.history.length;
+  if (rpCur() >= total) { RP.play = false; return rpRender(); }
+  if (D && !D.busy && !D.q.length) rpNext();
+  setTimeout(replayTick, Math.round(900 / (RP.speed || 1))); }
+function replayInfo(m) { if (!RP) return; RP.info = m; rpRender(); if (m.over || m.i >= m.total) rpEndCard(); }
+// the end of a replay: the result, and Play now on a shared link
+function rpEndCard() { if (!RP || $('#rpEnd')) return; RP.play = false; rpRender();
+  if (!RP.shared && !MOBILE) return;
+  const c = document.createElement('div'); c.id = 'rpEnd'; c.className = 'pn rpend'; c.innerHTML = `<b class="disp">${esc(rpResult() || 'Replay over')}</b>${RP.shared ? '<p>Learn Retro Play is free. Duel the computer in Edison and Goat.</p>' : ''}<div class="btns">${RP.shared ? '<button class="gb pri" data-e="play">Play now<span class="shine"></span></button>' : ''}<button class="gb" data-e="again">${'Watch again'}<span class="shine"></span></button><button class="gb" data-e="close">Close<span class="shine"></span></button></div>`;
+  $('#s-duel').appendChild(c);
+  c.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; c.remove(); if (b.dataset.e === 'again') return rpSeek(0); if (b.dataset.e === 'play' && RPPREV) RPPREV.scr = 'title'; rpClose(); };
 }
+const PHN = p => PH[p] || p || '';
+function rpMovesHTML() { const mv = RP.moves, i = rpCur(); let at = -1; mv.forEach((x, k) => { if (x.i < i) at = k; }); let g = '', h = '';
+  mv.forEach((x, k) => { const gk = `T${x.turn} · ${PHN(x.phase)}`; if (gk !== g) { g = gk; h += `<div class="rpg">${esc(gk)}</div>`; }
+    h += `<button class="rpm${k === at ? ' cur' : k > at ? ' fut' : ''}" data-mi="${k}"><b class="${x.p ? 'op' : 'me'}">${x.p ? 'Computer' : rpWho()}</b><span>${esc(x.text)}</span></button>`; });
+  return h || '<p class="mute">Loading the moves…</p>'; }
+function rpRender() {
+  if (!RP) return; const el = $('#rpPanel') || $('#rpBar'); if (!el) return; const inf = RP.info || { i: 0, total: RP.history.length }, total = inf.total || 1, f = Math.min(1, inf.i / total);
+  el.querySelector('.rpfill').style.transform = `scaleX(${f})`; el.querySelector('.rpknob').style.left = (f * 100) + '%';
+  const tk = el.querySelector('.rpticks'); const key = RP.moves.length + '/' + total; if (tk.dataset.k !== key) { tk.dataset.k = key; const seen = new Set();
+    tk.innerHTML = RP.moves.filter(x => !seen.has(x.turn) && seen.add(x.turn)).map(x => `<i style="left:${(x.i / total * 100).toFixed(2)}%">${MOBILE ? '' : `<em>T${x.turn}</em>`}</i>`).join(''); }
+  const pb = el.querySelector('[data-rp="play"]'); if (pb) pb.innerHTML = `<svg><use href="#i-${RP.play ? 'pause' : 'play'}"/></svg><span>${RP.play ? 'Pause' : 'Play'}</span>`;
+  const mvIdx = RP.moves.filter(x => x.i < inf.i).length;
+  if (MOBILE) { el.querySelector('.rpph').textContent = inf.turn ? `T${inf.turn} · ${PHN(inf.phase)}` : ''; el.querySelector('.rplp').innerHTML = D && D.view ? `${rpWho()} <b>${D.view.p[0].lp}</b>` : ''; el.querySelector('.rppos').textContent = `Move ${mvIdx}/${RP.moves.length}`; }
+  const ml = document.querySelector('.rpmoves'); if (ml) { const k = RP.moves.length + ':' + mvIdx; if (ml.dataset.k !== k) { ml.dataset.k = k; ml.innerHTML = rpMovesHTML(); const c = ml.querySelector('.cur'); if (c && (c.offsetTop < ml.scrollTop + 30 || c.offsetTop + c.offsetHeight > ml.scrollTop + ml.clientHeight)) ml.scrollTop = c.offsetTop - ml.clientHeight / 3; } }
+  const sw = document.querySelector('[data-rp="reveal"]'); if (sw) sw.setAttribute('aria-checked', String(!!RP.reveal));
+  document.querySelectorAll('.rpset').forEach(s => { const ids = RP.reveal && inf.cpuSetIds ? inf.cpuSetIds.filter(x => x != null) : [];
+    s.innerHTML = ids.length ? `<small>Computer's Set cards</small><div>${ids.map(id => `<i style="background-image:url(${artUrl(id)})" title="${esc((rec(D.fmt, id) || {}).n || '')}"></i>`).join('')}</div>` : ''; s.hidden = !ids.length; });
+}
+// phones: the ⋯ sheet holds the moves, Share, Download and Show both hands
+function rpSheet() { S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg rpsheet'; p.style.zIndex = 70;
+  p.innerHTML = `<div class="rpsw"><button class="sw" role="switch" aria-checked="${!!RP.reveal}" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div><div class="rpset"></div><small class="rpk">Moves</small><div class="rpmoves"></div>
+    <div class="rpfoot">${RP.meta && RP.meta.id && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Download file</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
+  $('#s-duel').append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
+  p.onclick = e => { const mv = e.target.closest('[data-mi]'); if (mv) { close(); return rpSeek(RP.moves[+mv.dataset.mi].to); } const k = e.target.closest('[data-rp]'); if (!k) return; if (k.dataset.rp !== 'reveal') close(); replayCmd(k.dataset.rp); };
+  rpRender(); }
+// a shared link, or (localhost) a saved duel from tools/duels.mjs
+const RPL = new URLSearchParams(location.search).get('replay');
+if (RPL) (async () => {
+  await readyP; await sleep(300);
+  try {
+    if (/^[A-Za-z0-9]{10}$/.test(RPL)) { const x = await fetch(REPORT_URL + '/share/' + RPL); if (x.status === 410 || x.status === 404) return rpExpired(); const j = await x.json(); return playReplay(j.data, { from: 'title', shared: true, meta: j.meta || {}, shareId: RPL }); }
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return rpExpired();
+    const r = await (await fetch('.duels/' + encodeURIComponent(RPL) + '.json?t=' + Date.now())).json(); const d = r.data ? JSON.parse(r.data) : r;
+    playReplay(d, { from: 'title', meta: { result: d.result } });
+  } catch (e) { toast('Could not load that replay: ' + e.message, 8000); }
+})();
+function rpExpired() { history.replaceState(null, '', location.pathname); const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg rpshare';
+  p.innerHTML = `<h3 class="disp">This replay has expired</h3><p class="mute">Shared replays last 30 days. Ask for the downloaded file instead.</p><div class="btns"><button class="gb pri" data-go="mode">Play a duel<span class="shine"></span></button><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
+  stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.onclick = e => { if (e.target.closest('[data-x],[data-go]')) close(); }; phoneSheet(p, close); }
 
 /* ---------- updates from the host, one at a time ---------- */
 /* the computer is thinking (Zack, 2026-12-02: the new Goat Tournament can take several seconds on a slow phone): when the computer is choosing
@@ -2506,7 +2651,9 @@ function renderHands(newU) {
   [...oe.children].forEach((c, i) => {
     if (FAN) { const f = fanAt(i, on, MOBILE ? Math.min(26, 220 / Math.max(1, on)) : Math.min(78, 460 / Math.max(1, on)), MOBILE ? 420 : 1100), cw = c.offsetWidth || (MOBILE ? 40 : 96);
       c.style.left = ((MOBILE ? (LAND ? LG.cx : SW / 2) : 300) + f.x - cw / 2) + 'px'; c.style.translate = `0 ${-f.y}px`; c.style.transform = `rotate(${-f.a}deg) translateZ(0)`; }
-    else { c.style.left = (ox + i * os) + 'px'; c.style.translate = ''; c.style.transform = 'rotate(0deg) translateZ(0)'; } });
+    else { c.style.left = (ox + i * os) + 'px'; c.style.translate = ''; c.style.transform = 'rotate(0deg) translateZ(0)'; }
+    const hv = RP && RP.reveal && D.view && D.view.p[1].hand[i], id = hv && hv.id != null ? hv.id : null; let a = c.querySelector('.rva');   // replays: Show both hands
+    if (id != null) { if (!a) { a = document.createElement('i'); a.className = 'rva'; c.appendChild(a); } a.style.backgroundImage = `url(${artUrl(id)})`; } else if (a) a.remove(); });
   $('#hcOp').textContent = on;
 }
 $('#hand').addEventListener('mouseover', e => { const c = e.target.closest('.hc'); if (c) { const h = D && D.disp.p[0].hand.find(x => x.u === +c.dataset.u); if (h) inspect(h.id); } });
@@ -3458,6 +3605,10 @@ for (const bg of $$('.menubg')) (self.LR_BG_TODAY || []).forEach((src, i) => { c
    is play/server/report-worker.js on Cloudflare; with no address set, the buttons stay hidden. */
 const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://learn-retro-report.brawlzerygo.workers.dev';
 { const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
+// the results screen's replay keys (1.89): the replay is saved a moment after the duel ends, so each key waits for it
+{ const go = async (k, tries = 0) => { const id = D && D.recId; if (!id) return; const r = await rpGet(id); if (!r) { if (tries < 6) return setTimeout(() => go(k, tries + 1), 300); return toast('This duel has no replay.'); }
+    if (k === 'w') watchReplay(id, 'results'); else if (k === 's') rpShare(r); else rpDownload(r); };
+  const w = $('#resWatch'), sh = $('#resShare'), dl = $('#resDl'); if (w) w.onclick = () => go('w'); if (sh) sh.onclick = () => go('s'); if (dl) dl.onclick = () => go('d'); }
 // saved duels (Zack, 2026-11-29: "yes build it with the random id"): every finished duel goes to the same Worker (POST /duel) unless
 // (Zack, 2026-11-29: "if its on, we get their duels and random id, but if its off, no random id"): Settings > Link my duels adds pid,
 // a random id made once in this browser, so one player's duels can be read together; off sends the duel with no id and forgets the id
@@ -3468,6 +3619,7 @@ const SAVE_OK = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!new U
 function playerId() { let id = localStorage.getItem('lrplay:pid'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('lrplay:pid', id); } return id; }
 function saveDuel(data) {
   const over = D && D.saveOver; if (!over) return; D.saveOver = null;
+  storeReplay(data, D.recId, over); if (!REPORT_URL || !SAVE_OK) return;
   const body = { ...data, pid: SET.share !== false ? playerId() : '', level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', why: over.why || '', device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' };
   fetch(REPORT_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 }).catch(() => {});
 }
@@ -3754,6 +3906,26 @@ function gotSummary(sm) {
   Object.assign(r, { summary: all.indexOf(r) < 30 ? sm : null, acts: sm.acts, taken: sm.totals.taken, dealt: sm.totals.dealt, mistakes: sm.mistakes.length });
   localStorage.setItem('lrplay:matches', JSON.stringify(all)); if (cur === 'stats') renderStats();
 }
+/* Stats > Recent duels: Watch, a star, and ⋯ (Share link, Download, Review) on each duel that has a replay; a best-of-three row plays its last game, ⋯ lists every game */
+function rpCell(m, games) {
+  const has = RPIDS.has(m.id), star = (games || [m]).some(g => RPIDS.get(g.id));
+  if (!has) return `<td class="rpc"><span class="rpold">${m.at && m.at < RP_SINCE ? 'Played before replays existed' : ''}</span></td>`;
+  const ids = (games || []).map(g => g.id).join(',');
+  return `<td class="rpc"><button class="rpw" data-rw="watch" data-id="${m.id}" title="Watch the replay"><svg><use href="#i-play"/></svg>${MOBILE ? '' : '<span>Watch</span>'}</button><button class="rps${star ? ' on' : ''}" data-rw="star" data-id="${m.id}" title="${star ? 'Starred: kept' : 'Star to keep it'}" aria-label="Star"><svg><use href="#i-star"/></svg></button><button class="rpd" data-rw="more" data-id="${m.id}" data-g="${ids}" aria-label="More"><svg><use href="#i-dots"/></svg></button></td>`;
+}
+async function rpMore(id, games) {
+  S.play('click'); const r = await rpGet(id); if (!r) return toast('This replay isn’t saved on this device.'); const m = MATCHES().find(x => x.id === id) || {};
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg rpmore'; p.style.zIndex = 70;
+  const gs = games.length > 1 ? games.map((g, k) => RPIDS.has(g) ? `<button class="gb wide" data-o="watch" data-id="${g}"><svg><use href="#i-play"/></svg><span class="lbl">Watch game ${k + 1}</span><span class="shine"></span></button>` : '').join('') : '';
+  p.innerHTML = `<h3 class="disp">${esc(r.you)} vs ${esc(r.cpu)}</h3><div class="opts">${gs}
+    ${SET.share !== false ? '<button class="gb wide" data-o="share"><svg><use href="#i-share"/></svg><span class="lbl">Share link</span><span class="shine"></span></button>' : ''}
+    <button class="gb wide" data-o="dl"><svg><use href="#i-download"/></svg><span class="lbl">Download</span><span class="shine"></span></button>
+    ${m.summary ? '<button class="gb wide" data-o="review"><svg><use href="#i-chart"/></svg><span class="lbl">Review</span><span class="shine"></span></button>' : ''}</div><div class="btns"><button class="gb" data-x>Close<span class="shine"></span></button></div>`;
+  stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
+  p.onclick = e => { const b = e.target.closest('[data-o],[data-x]'); if (!b) return; close(); const o = b.dataset.o;
+    if (o === 'watch') return watchReplay(b.dataset.id, cur); if (o === 'share') return rpShare(r); if (o === 'dl') return rpDownload(r);
+    if (o === 'review') { const tr = document.querySelector(`#stBody tr[data-m="${id}"]`); if (tr) tr.click(); } };
+}
 let stFmt = 'all';
 let stRecentN = 12;
 function renderStats() {
@@ -3794,10 +3966,13 @@ function renderStats() {
   $('#stBody').innerHTML = `<div class="sttiles">${tile(ms.length, 'Duels')}${bo3Tile}${tile(`${wins}–${losses}${draws ? '–' + draws : ''}`, 'Wins–losses')}${tile(pct(wins, ms.length), 'Win rate')}${tile(cur ? `${cur}${curType === 'win' ? 'W' : 'L'}` : '—', 'Current streak')}${tile(best, 'Best win streak')}${tile(avgTurns ? avgTurns.toFixed(1) : '—', 'Avg turns to win')}${tile(avgActs ? Math.round(avgActs) : '—', 'Avg moves to win')}${tile(avgMist != null ? avgMist.toFixed(1) : '—', 'Clear mistakes a duel')}</div>
     <div class="stcols"><div>${table('By computer level', levelRows, 'Level')}${table('By your deck', deckRows, 'Deck')}${table('By opponent deck', oppRows, 'Opponent')}${table('Going first or second', firstRows, 'Turn order')}</div>
     <div><div class="stbox pn"><div class="ph">Insights</div><ul class="ins">${ins.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-    <div class="stbox pn"><div class="ph">Recent duels</div><table class="sttab"><tr><th>Result</th><th>Your deck</th><th>Opponent</th><th>Level</th><th>Turns</th></tr>${recent.map(m => { if (m.games) { const g0 = m.games[0], sc = g0.mscore || [0, 0], done = Math.max(sc[0], sc[1]) >= 2, won = sc[0] > sc[1];
-        return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b></td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td></tr>`; }
-      return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td></tr>`; }).join('')}</table>${rows.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rows.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
-  $('#stBody').onclick = e => { if (e.target.closest('[data-more]')) { stRecentN += 20; S.play('click'); return renderStats(); } const r = e.target.closest('tr[data-m]'); if (!r) return; const m = MATCHES().find(x => x.id === r.dataset.m); if (!m || !m.summary) return; S.play('click');
+    <div class="stbox pn"><div class="ph rph2">Recent duels<button class="gb sm" data-rpfile><svg><use href="#i-upload"/></svg>Open a replay file<span class="shine"></span></button></div><table class="sttab"><tr><th>Result</th><th>Your deck</th><th>Opponent</th><th>Level</th><th>Turns</th><th><span class="sr">Replay</span></th></tr>${recent.map(m => { if (m.games) { const g0 = m.games[0], sc = g0.mscore || [0, 0], done = Math.max(sc[0], sc[1]) >= 2, won = sc[0] > sc[1];
+        return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b></td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td>${rpCell(m.games[m.games.length - 1], m.games)}</tr>`; }
+      return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td>${rpCell(m)}</tr>`; }).join('')}</table>${rows.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rows.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review. The last ${RP_KEEP} duels keep a replay; star one to keep it longer.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
+  $('#stBody').onclick = e => { if (e.target.closest('[data-more]')) { stRecentN += 20; S.play('click'); return renderStats(); }
+    if (e.target.closest('[data-rpfile]')) return rpPickFile();
+    const rb = e.target.closest('[data-rw]'); if (rb) { e.stopPropagation(); const a = rb.dataset.rw, id = rb.dataset.id;
+      if (a === 'watch') return watchReplay(id, 'stats'); if (a === 'star') return rpStar(id).then(() => renderStats()); if (a === 'more') return rpMore(id, (rb.dataset.g || '').split(',').filter(Boolean)); return; } const r = e.target.closest('tr[data-m]'); if (!r) return; const m = MATCHES().find(x => x.id === r.dataset.m); if (!m || !m.summary) return; S.play('click');
     const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.cssText = 'z-index:60;width:900px;max-height:900px;overflow:auto';
     p.innerHTML = `<div class="review" id="resReview" style="position:static;width:auto;padding:0"></div><div class="btns"><button class="gb sm" data-x>Close<span class="shine"></span></button></div>`;
     stage.append(v, p); const prev = $('#s-results #resReview'); if (prev) prev.id = 'resReviewMain'; renderReview(m.summary); p.querySelector('.review').id = 'stReview'; if (prev) prev.id = 'resReview';
@@ -3806,7 +3981,8 @@ function renderStats() {
 
 /* ---------- results ---------- */
 async function endDuel(over) {
-  if (!D || D.over) return; D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  if (!D || D.over) return; if (RP) { D.over = over; clearInteract(); setPrompt(null); return rpEndCard(); }   // a replay reached its end: no result, nothing saved
+  D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
     return startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); }
   if (D.mystery) { D.mystery = false; $('#whoOp').textContent = 'Computer · ' + D.cpuDeck.name; $('#emOp').style.backgroundImage = `url(${artUrl(keyCards(D.fmt, D.cpuDeck)[0])})`; toast(`The mystery deck was ${D.cpuDeck.name}.`); }
@@ -3821,8 +3997,10 @@ async function endDuel(over) {
   $('#resHero').innerHTML = `<div class="cap mute" style="font-size:18px">Turn ${D.turn} · ${D.fmt === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}</div><div class="disp">${MATCH && MATCH.done && !RP ? (MATCH.score[0] > MATCH.score[1] ? 'Match won' : 'Match lost') : win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat'}</div><p>${MATCH && !RP ? `Best of three · You ${MATCH.score[0]}–${MATCH.score[1]} · ` : ''}${esc(whyText(over, win))}</p>`;
   const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
-  if (REPORT_URL && SAVE_OK && !D.rewound) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
   renderReview(D.summary || null); recordMatch(over, D.summary || null);   // saved now; the review joins the saved game when it's ready (gotSummary)
+  // the duel's setup and moves: kept as this duel's replay in this browser (1.89), and sent to Learn Retro when Link my duels allows it
+  if (!D.rewound) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
+  { const rw = $('#resRew'); if (rw) rw.hidden = false; }
   postDuelBar(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', win);
 }
 /* ---------- best of three (1.87; Zack OK'd the mock-ups 2026-12-01, a player's request): first to two wins, siding between games, the
@@ -3910,7 +4088,7 @@ function postDuelBar(res, win) {
     if (a === 'log') { $('#tLog').onclick(); } if (a === 'rew') rewindPick(); if (a === 'res') goResults(); if (a === 'side') { b.remove(); const l = $('#logp'); if (l) l.remove(); sideScreen(); } };
   if (!MOBILE && !$('#logp')) $('#tLog').onclick();   // phones: the board stays in view, the log is one tap away
 }
-function goResults() { const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results');
+function goResults() { { const sh = $('#resShare'); if (sh) sh.hidden = SET.share === false; } const b = $('#postBar'); if (b) b.remove(); const l = $('#logp'); if (l) l.remove(); S.play('click'); show('results');
   const ra = $('#resAgain'); if (ra) ra.firstChild && ra.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = matchNext() ? (MOBILE ? `Game ${MATCH.games.length + 1}` : `Side for game ${MATCH.games.length + 1}`) : 'Rematch'; /* phones: the key is a third of the width */ }); }
 // the duel log over the results screen
 function logDialog() { if (!D || !D.log) return; S.play('click');
@@ -4833,7 +5011,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-initAccount({ esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur });
+initAccount({ esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile') });
 
 /* web: Settings shows the same footer as Home (Zack, 2026-12-03); one footer, moved to whichever of the two screens is open */
 /* phones: three tabs, Home, Decks, Profile; Settings sits inside Profile, reached from the gear (Zack, 2026-12-03, option B) */

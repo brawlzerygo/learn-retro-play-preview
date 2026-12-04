@@ -2480,10 +2480,16 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phones: one gear, same size and spot on Home and Profile (Zack, 2026-12-03: "consistent across all screens... equal padding above and
    below it"). The header row is 40 px tall with 10 px above and below; the wordmark and the PROFILE title sit centered in it. */
 #stage.m #s-title .mgear,#stage.m #pfBody .pgear{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:20px;top:calc(var(--sat,0px) + 10px);z-index:6;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;box-shadow:none}
-#stage.m #s-title{padding-top:calc(var(--sat) + 10px)!important}
+/* phone home, option A (Zack, 2026-12-03: "A, about 1.5x"): with the top stripes gone, everything moves up and the logo is about 1.5x; the gear lines up with it */
+#stage.m #s-title .ttl-logo{--w:30px!important;margin-top:0!important}
+#stage.m #s-title .ttl-word{font-size:34px!important}
+#stage.m #s-title .mgear{top:calc(var(--sat,0px) + 4px)}
+#stage.m #s-title .mhero{margin-top:12px!important}
+#stage.m #s-title,#stage.pwa.m #s-title{padding-top:calc(var(--sat) + 4px)!important}
 #stage.m #s-title .ttl-logo{margin-top:0!important;min-height:40px;display:flex;align-items:center}
-#stage.m #s-title .mhero{margin-top:8px}
-#stage.m #pfBody{padding-top:calc(var(--sat,0px) + 10px)}
+#stage.m #s-title .mhero{margin-top:12px}
+#stage.m #pfBody{padding-top:calc(var(--sat,0px) + 4px)}
+#stage.m #pfBody .pgear{top:calc(var(--sat,0px) + 4px)}   /* same spot as Home's gear */
 #stage.m #pfBody .pmhead{height:40px;margin:0 0 -2px;padding-left:8px}
 #stage.m #pfBody .pmhead h1{line-height:40px}
 #stage.m .screen::before{display:none!important}
@@ -2596,3 +2602,71 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .acctfade small{display:block;font:700 13px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a89c8d;margin-bottom:8px}
 .acctfade b{display:block;font:800 44px 'Space Grotesk',sans-serif;color:#ff5b1f}
 @media (prefers-reduced-motion:reduce){.acctfade{transition:none}}
+
+/* ---------- replays (1.89, duel-simulator; Zack's pick B, the study panel: play/mockups/replays/BUILD_SPEC.md). Over today's board; the board is unchanged ---------- */
+#stage.rpl #tHint,#stage.rpl #tUndo,#stage.rpl #prompt,#stage.rpl #thinkp,#stage.rpl #miniLog,#stage.rpl #muteChip,#stage.rpl #tMenu,#stage.rpl .rundo,#stage.rpl #hintPanel,#stage.rpl #postBar,#stage.rpl #rplBar{display:none!important}
+#stage.rpl:not(.m) .lp.me{left:448px}
+.rpp{position:absolute;left:24px;top:24px;bottom:24px;width:400px;z-index:40;display:flex;flex-direction:column;gap:14px;padding:18px 18px 16px;background:rgba(23,18,15,.97);border:1px solid #4a3c31;border-radius:12px;color:#f3ead9;font-family:'Space Grotesk',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.rpp .rph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rpp .rph b{display:block;font-size:20px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.rpp .rph b i{font-style:normal;font-weight:400;color:rgba(243,234,217,.5)}
+.rpk{display:block;font:700 12px/1.2 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,234,217,.55);margin-bottom:4px}
+.rpx{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid #4a3c31;border-radius:8px;background:#211a15;color:#f3ead9;cursor:pointer}
+.rpx svg,.rpw svg,.rps svg,.rpd svg{width:18px;height:18px}
+.rptrack{position:relative;height:28px;cursor:pointer;flex:none;margin:0 6px}
+.rptrack::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#3a2f27}
+.rpfill{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#ff5b1f;transform-origin:0 50%;transform:scaleX(0)}
+.rpknob{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ff5b1f;box-shadow:0 0 0 3px rgba(255,91,31,.25);pointer-events:none}
+.rpticks i{position:absolute;top:6px;width:2px;height:10px;margin-left:-1px;background:#5a4a3d;pointer-events:none}
+.rpticks em{position:absolute;top:13px;left:50%;transform:translateX(-50%);font:700 10px/1 'Space Mono',monospace;font-style:normal;color:rgba(243,234,217,.45)}
+.rpticks i:nth-child(n){} .rpp .rpticks i:not(:first-child):not(:nth-child(3n+1)) em{display:none}
+.rpkeys{display:flex;gap:8px;flex:none}
+.rpkeys .gb{height:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px!important}
+.rpkeys .gb.ico{width:44px;padding:0;flex:none}
+.rpkeys .gb svg{width:18px;height:18px}
+.rpkeys .rpwide{flex:1}
+.rpp .rpkeys .gb:not(.ico){flex:1}
+.rpkeys .gb.pri{color:#16110e!important}
+.rpspd{display:flex;gap:4px;align-self:flex-start;background:#211a15;border:1px solid #3a2f27;border-radius:8px;padding:3px;flex:none}
+.rpspd button{border:0;background:none;color:rgba(243,234,217,.6);font:700 13px/1 'Space Mono',monospace;padding:7px 12px;border-radius:6px;cursor:pointer}
+.rpspd button.on{background:#3a2f27;color:#f3ead9}
+.rpsw{display:flex;align-items:center;gap:10px;font-size:15px;flex:none}
+.rpsw small{color:rgba(243,234,217,.5);font-size:13px;margin-left:4px}
+.rpsw .sw{position:relative;width:44px;height:26px;flex:none;border-radius:13px;border:1px solid #4a3c31;background:#211a15;cursor:pointer;padding:0}
+.rpsw .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8a7a6a;transition:transform .15s}
+.rpsw .sw[aria-checked="true"]{background:#ff5b1f;border-color:#ff5b1f}
+.rpsw .sw[aria-checked="true"] i{transform:translateX(18px);background:#16110e}
+.rpset{flex:none}.rpset small{display:block;font:700 11px/1.2 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(243,234,217,.5);margin-bottom:6px}
+.rpset div{display:flex;gap:6px;flex-wrap:wrap}.rpset i{width:44px;height:64px;border-radius:3px;background:center/100% 100% no-repeat}
+.rpmoves{position:relative;flex:1;min-height:0;overflow:auto;margin:0 -8px;padding:0 8px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.rpmoves::-webkit-scrollbar{width:6px}.rpmoves::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}
+.rpg{font:700 12px/1 'Space Mono',monospace;letter-spacing:.08em;color:#ff8a52;padding:12px 0 6px;position:sticky;top:0;background:rgba(23,18,15,.98)}
+.rpm{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:#f3ead9;font:400 14px/1.35 'Space Grotesk',sans-serif;padding:6px 8px 6px 11px;border-radius:6px;cursor:pointer;border-left:3px solid transparent}
+.rpm b{flex:none;width:72px;font-weight:700}.rpm b.me{color:#ff8a52}.rpm b.op{color:#7fb2ff}
+.rpm:hover{background:#221b16}.rpm.cur{background:#2e241d;border-left-color:#ff5b1f}.rpm.fut{opacity:.45}
+.rpfoot{display:flex;gap:8px;flex:none}.rpfoot .gb{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px!important}.rpfoot .gb svg{width:18px;height:18px}
+.rpend{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;padding:26px 30px;text-align:center;border-radius:12px;background:rgba(23,18,15,.97);border:1px solid #4a3c31;color:#f3ead9;max-width:460px}
+.rpend b{font-size:34px;display:block;margin-bottom:8px}.rpend p{margin:0 0 16px;color:rgba(243,234,217,.7)}.rpend .btns{display:flex;gap:10px;justify-content:center}
+#stage.rpl:not(.m) .rpend{left:calc(50% + 212px)}
+.ohand .card .rva{position:absolute;inset:0;z-index:1;border-radius:inherit;background:center/100% 100% no-repeat}
+/* phones: the bar along the bottom, where the duel's own keys sit (hidden in a replay) */
+#stage.m.rpl #tLog,#stage.m.rpl #tPause,#stage.m.rpl #dial,#stage.m.rpl .lp.me{visibility:hidden}
+#stage.m.rpl #hand{translate:0 -64px}
+.rpb .rplp{color:#f3ead9}.rpb .rplp b{font-size:14px}
+.rpb{position:absolute;left:10px;right:10px;bottom:calc(var(--sab,0px) + 6px);z-index:40;padding:10px 12px 12px;border-radius:12px;background:rgba(23,18,15,.97);border:1px solid #4a3c31;color:#f3ead9;display:flex;flex-direction:column;gap:6px}
+.rpb .rpt{display:flex;justify-content:space-between;font:700 12px/1.2 'Space Mono',monospace;letter-spacing:.06em;color:rgba(243,234,217,.8)}
+.rpb .rpt span{color:#ff8a52}
+.rpb .rptrack{height:22px}.rpb .rptrack::before,.rpb .rpfill{top:7px}.rpb .rpknob{top:2px}.rpb .rpticks i{top:4px}
+.rpsheet{display:flex;flex-direction:column;gap:12px;max-height:80vh}.rpsheet .rpmoves{max-height:46vh;margin:0}
+.rpsheet .rpfoot{flex-wrap:wrap}
+/* share window, Stats keys */
+.rpshare .rplink{display:flex;gap:8px;margin:14px 0}.rpshare input{flex:1;min-width:0;height:44px;border-radius:8px;border:1px solid #4a3c31;background:#211a15;color:#f3ead9;padding:0 12px;font:14px 'Space Mono',monospace}
+.rpshare .rpkeep{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #3a2f27;padding-top:14px;color:rgba(243,234,217,.7)}
+.ph.rph2{display:flex;align-items:center;justify-content:space-between;gap:10px}.ph.rph2 .gb{height:34px;font-size:13px!important;padding:0 10px;display:flex;align-items:center;gap:6px}.ph.rph2 .gb svg{width:16px;height:16px}
+.sttab td.rpc{white-space:nowrap;text-align:right}
+.rpc button{height:34px;min-width:34px;border:1px solid #4a3c31;border-radius:7px;background:#211a15;color:#f3ead9;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;margin-left:4px;cursor:pointer;font:700 13px 'Space Mono',monospace;vertical-align:middle}
+.rpc .rpw{background:#ff5b1f;border-color:#ff5b1f;color:#16110e}
+.rpc .rps.on{color:#ffc94a;border-color:#7a5a20}.rpc .rps.on svg{fill:#ffc94a}
+.rpc .rpold{font-size:12px;color:rgba(243,234,217,.4)}
+#stage.m .rpc button{height:44px;min-width:44px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

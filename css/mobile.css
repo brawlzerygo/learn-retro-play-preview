@@ -1216,3 +1216,7 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #s-duel.rpeek #actp,#stage.m #s-duel.rpeek .amenu.respond{visibility:hidden}
 #stage.m .rshow{white-space:nowrap;width:auto;display:inline-flex;align-items:center;border:1px solid #ff5b1f;border-radius:10px;box-shadow:0 4px 0 #7a2a0c,0 10px 24px rgba(0,0,0,.5);cursor:pointer;position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--sab,0px) + 70px);z-index:45;height:46px;padding:0 18px;gap:8px;font:700 16px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;background:#ff5b1f;color:#17120f;border-color:#ff5b1f}
 #stage.m .rshow svg{width:18px;height:18px}
+
+/* the buttons of a pick sheet stay on screen: with 5 or more cards (Pot of Avarice, Return from the Different Dimension, Salvage) Confirm sat
+   under the cards, off the bottom of the phone, and players read it as stuck (players' reports R-1116, R-1123, 2026-12-03) */
+#stage.m .dlg .btns{position:sticky;bottom:calc(-18px - var(--sab));z-index:3;margin:16px -18px calc(-18px - var(--sab));padding:12px 18px calc(12px + var(--sab));background:linear-gradient(to top,#16110e 80%,rgba(22,17,14,0))}
