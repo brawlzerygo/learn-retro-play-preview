@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=655';
-import * as S from './sfx.js?v=655';
-import * as FX from './fx.js?v=655';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=655';
-import { NOTES, verLabel } from './notes.js?v=655';
-import { BUGFIXES } from './bugfixes.js?v=655';
-import { paintMenuBg } from './menubg.js?v=655';
-import { initAccount } from './account.js?v=655';
+import { Table } from './table.js?v=656';
+import * as S from './sfx.js?v=656';
+import * as FX from './fx.js?v=656';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=656';
+import { NOTES, verLabel } from './notes.js?v=656';
+import { BUGFIXES } from './bugfixes.js?v=656';
+import { paintMenuBg } from './menubg.js?v=656';
+import { initAccount } from './account.js?v=656';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=655' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=656' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -353,7 +353,8 @@ document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [
 function show(s) { if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
+// an empty data-go is a panel's own button (Start from this deck, Start game), never a screen: show('') blanked the whole game (Zack, 2026-12-03)
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
 // title
 // the home screen's hero cards (Black Rose Dragon and Envoy) are in index.html
 const menuItems = () => $$('#mainMenu .mi:not(.lock)');
@@ -1817,8 +1818,8 @@ function ask(text, yes = 'Yes', no = 'Cancel') {
    (Zack: the mock-up's Top 5 showed a Competitive deck). The copy takes the picked version's Main, Extra and Side. */
 const SF = { fmt: null, tab: null, q: '', sel: null };
 function startFromPicker(f0) {
-  SF.fmt = f0; SF.q = ''; SF.sel = null; const mine = () => allDecks(SF.fmt).filter(d => d.custom);
-  SF.tab = mine().length ? 'my' : TIERS[SF.fmt][0];
+  SF.fmt = f0; SF.q = ''; SF.sel = null;
+  SF.tab = 'all';   // opens on All (Zack, 2026-12-03)
   for (const x of $$('#sfPanel, #sfVeil')) x.remove();
   const v = document.createElement('div'); v.id = 'sfVeil'; v.className = 'sfveil'; const p = document.createElement('div'); p.id = 'sfPanel'; p.className = 'pn sfpanel';
   stage.append(v, p);
@@ -1852,7 +1853,7 @@ function startFromPicker(f0) {
   };
   p.onclick = e => {
     if (e.target.closest('[data-x]')) { close(); return; }
-    const fb = e.target.closest('[data-f]'); if (fb) { if (fb.dataset.f !== SF.fmt) { SF.fmt = fb.dataset.f; SF.sel = null; SF.tab = allDecks(SF.fmt).some(d => d.custom) ? 'my' : TIERS[SF.fmt][0]; S.play('click'); draw(); } return; }
+    const fb = e.target.closest('[data-f]'); if (fb) { if (fb.dataset.f !== SF.fmt) { SF.fmt = fb.dataset.f; SF.sel = null; SF.tab = 'all'; S.play('click'); draw(); } return; }
     const tb = e.target.closest('[data-t]'); if (tb) { SF.tab = tb.dataset.t; SF.sel = null; S.play('click'); draw(); p.querySelector('.sfg').scrollTop = 0; return; }
     const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(SF.fmt).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { SF.sel = vd.key; draw(true); }); return; }
     const sel = SF.sel && allDecks(SF.fmt).find(d => d.key === SF.sel);
