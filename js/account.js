@@ -168,13 +168,25 @@ async function loadSave(first) {
   try { await api('/me/link-duels', 'POST', { pid: raw('lrplay:pid') || '' }); } catch (e) { /* best effort */ }
   paint(); closeDlg();
   // the game reads decks and settings when it starts, so a changed copy loads by starting again (on the home screen only; once a visit)
-  if (JSON.stringify(collect()) !== before && !sessionStorage.getItem('acct:reloaded')) { sessionStorage.setItem('acct:reloaded', '1'); reloadSoon(first ? `Signed in as ${profile.username}` : ''); }
-  else if (first) G.toast(`Signed in as ${profile.username}`);
+  if (JSON.stringify(collect()) !== before && !sessionStorage.getItem('acct:reloaded')) { sessionStorage.setItem('acct:reloaded', '1'); reloadSoon(first ? `Signed in as ${profile.username}` : '', first); }
+  else if (first) { await fade(profile.username, 'in'); fade(null, 'out'); G.toast(`Signed in as ${profile.username}`); }
 }
-function reloadSoon(msg) {
+function reloadSoon(msg, welcome) {
   if (msg) sessionStorage.setItem('acct:toast', msg);
-  const go = () => { if (G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') location.reload(); else setTimeout(go, 1500); };
+  const go = async () => { if (G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') {
+    if (welcome) { sessionStorage.setItem('acct:fade', profile.username); await fade(profile.username, 'in'); } location.reload(); } else setTimeout(go, 1500); };
   go();
+}
+/* a plain fade after making or signing in to an account, so the page doesn't snap (Zack, 2026-12-03: "a really simple fade... not an
+   instant snap"): the screen fades to dark with "Welcome, <username>", the game reloads under it if it must, then it fades away */
+function fade(name, dir) {
+  let v = document.querySelector('.acctfade');
+  if (!v) { v = document.createElement('div'); v.className = 'acctfade'; document.body.appendChild(v); }
+  if (name) v.innerHTML = `<div><small>Welcome,</small><b>${esc(name)}</b></div>`;
+  const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (dir === 'hold') { v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; return new Promise(r => setTimeout(r, slow ? 500 : 0)); }
+  if (dir === 'in') { v.classList.remove('out'); void v.offsetWidth; v.classList.add('on'); return new Promise(r => setTimeout(r, slow ? 900 : 300)); }
+  v.classList.add('out'); setTimeout(() => v.remove(), slow ? 600 : 0); return Promise.resolve();
 }
 async function signOut() {
   if (!(await G.ask('Sign out? Your decks and stats stay on your account. This browser goes back to what it had saved before.', 'Sign out'))) return;
@@ -368,6 +380,20 @@ function renderProfile() {
     ${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}<p class="amute sm">${renameNote()}</p>
     ${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}
     <button class="adel" data-a="delete" type="button">${ic('trash')}<span>Delete my account</span></button><p class="amute sm">Asks you to type your username first. This can't be undone.</p>`;
+  // web Account: four cards filling the page (Zack, 2026-12-03, picked B; play/mockups/profiles/account-fill.html ?o=b)
+  const nDecks = (parse(raw('lrplay:decks'), []) || []).length, nDuels = G.MATCHES().length;
+  const acctWeb = `<div class="pacg">
+      <div class="pcd"><div class="psec">Sign-in</div><div class="alist">
+        ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
+        ${user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}</div></div>
+      <div class="pcd"><div class="psec">Username</div><div class="pun">${esc(name)}</div><p class="amute sm">${renameNote()}</p>${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}</div>
+      <div class="pcd"><div class="psec">Saved to your account</div><div class="alist">
+        <div class="arow">${ic('cards')}<span>Decks saved</span><em>${nDecks}</em></div>
+        <div class="arow">${ic('play')}<span>Duels recorded</span><em>${nDuels}</em></div>
+        <div class="arow">${ic('cloud')}<span>Settings</span><em>Synced</em></div></div>
+        <p class="amute sm">On every device you sign in on.</p></div>
+      <div class="pcd"><div class="psec">Leave</div>${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}<p class="amute sm">Your decks and stats stay in your account.</p>
+        <button class="adel" data-a="delete" type="button">${ic('trash')}<span>Delete my account</span></button><p class="amute sm">Asks you to type your username first. This can't be undone.</p></div></div>`;
   const last10 = F.last.length ? `<div class="plast">${F.last.map(w => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</div>` : '';
   let html;
   if (M) {
@@ -388,7 +414,7 @@ function renderProfile() {
       ${key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
     const main = pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
       : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
-      : pfTab === 'account' ? box('Account', `<div class="pacct">${acct}</div>`, '', 'pfull pacctbox')
+      : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
       : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.n), F.n)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
         ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
         ${box('Latest duels', duelList(4), '<button class="plink" data-t="duels" type="button">All duels and replays</button>', 'pwide')}
@@ -413,7 +439,9 @@ function renameNote() {
 let watching = false;
 function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
 export async function initAccount(g) {
-  G = g; paint();
+  G = g;
+  const fd = sessionStorage.getItem('acct:fade'); if (fd) { sessionStorage.removeItem('acct:fade'); fade(fd, 'hold').then(() => fade(null, 'out')); }
+  paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
     if (k.dataset.a === 'profile' || (k.classList.contains('acctk') && st().uid)) return G.show('profile');
     signInDlg('in'); });

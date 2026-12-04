@@ -2575,3 +2575,24 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .ptab .psec{margin:6px 0 0}
 #stage.m .ptab .psec:first-child{margin-top:0}
 #stage:not(.m) #pfBody .pfull,#stage:not(.m) .pgrid > .pbox{scrollbar-width:none}#stage:not(.m) #pfBody .pfull::-webkit-scrollbar,#stage:not(.m) .pgrid > .pbox::-webkit-scrollbar{display:none}
+
+/* profile Account on the web: four cards (Zack, 2026-12-03, picked B) */
+#stage:not(.m) .pacctbox .pacct{max-width:none}
+#stage:not(.m) .pacg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+#stage:not(.m) .pacg .pcd{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;padding:22px 24px}
+#stage:not(.m) #pfBody .pacg .psec{margin:0 0 14px}
+#stage:not(.m) .pacg .alist{margin-bottom:10px}
+#stage:not(.m) .pacg .arow em{margin-left:auto;font:700 18px 'Space Mono',monospace;color:#f3ead9}
+#stage:not(.m) .pacg .pun{font:700 34px 'Space Grotesk',sans-serif;color:#f3ead9;margin:2px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage:not(.m) #pfBody .pacg .amute.sm{margin:6px 0 14px}
+#stage:not(.m) .pacg .akey.wide{width:100%;margin:0}
+#stage:not(.m) .pacg .phr{border-top:1px solid #2e241d;margin:18px 0 14px}
+#stage:not(.m) #pfBody .pacg .adel{margin-top:18px}
+
+/* the fade after signing in (account.js fade) */
+.acctfade{position:fixed;inset:0;z-index:99999;background:#120e0b;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease;pointer-events:none}
+.acctfade.on{opacity:1;pointer-events:auto}.acctfade.out{opacity:0;transition-duration:.55s}
+.acctfade div{text-align:center;font-family:'Space Grotesk',sans-serif;color:#f3ead9}
+.acctfade small{display:block;font:700 13px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a89c8d;margin-bottom:8px}
+.acctfade b{display:block;font:800 44px 'Space Grotesk',sans-serif;color:#ff5b1f}
+@media (prefers-reduced-motion:reduce){.acctfade{transition:none}}
