@@ -148,7 +148,7 @@ async function afterSignIn(u) {
     return nameStep();
   }
   if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
-  profile = me.profile; await loadSave(true); termsCheck();
+  profile = me.profile; return loadSave(true);
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
@@ -223,7 +223,8 @@ const fieldState = (inp, state, msg) => { const w = inp.closest('.fld'); w.class
   w.querySelector('.st').innerHTML = state === 'err' ? ic('alert') : state === 'ok' ? ic('check') : ''; if (msg != null) w.querySelector('small').textContent = msg; };
 const busy = (b, on, lab) => { if (!b) return; b.disabled = on; if (lab) b.querySelector('span').textContent = lab; };
 // one box for the age rule and the terms (Zack, 2026-12-03: "let's not do 2 checkboxes"); TERMS is the date on learnretro.com/terms,
-// saved on the profile, so a change to the terms asks once again (termsStep)
+// saved on the profile. Asked only when a profile is made, never of guests or existing profiles (Zack, 2026-12-03: "the terms only
+// need to be agreed to if they're creating a profile")
 const TERMS = '2026-12-03', TERMS_URL = 'https://learnretro.com/terms/', PRIV_URL = 'https://learnretro.com/privacy/';
 const agreeBox = (txt = 'I\'m 13 or older and agree to the') => `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>${txt} <a href="${TERMS_URL}" target="_blank" rel="noopener">Terms of Service</a> and <a href="${PRIV_URL}" target="_blank" rel="noopener">Privacy Policy</a></span></label>`;
 const AGREE_ERR = 'Tick the box to agree first.';
@@ -277,22 +278,6 @@ function verifyStep() {
     busy(b, true, 'Checking…');
     try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); if (!auth.currentUser.emailVerified) { busy(b, false, 'I verified it'); return errLine(d, 'Not verified yet. Open the link in the email, then try again.'); } await afterSignIn(auth.currentUser); }
     catch (x) { busy(b, false, 'I verified it'); errLine(d, errText(x)); }
-  };
-}
-// a profile made before these terms (or before a change to them) agrees once, in one small step
-function termsCheck(n = 0) { if (!profile || profile.terms === TERMS || n > 200) return; if (dlg) return setTimeout(() => termsCheck(n + 1), 1500); setTimeout(() => { if (profile && profile.terms !== TERMS && !dlg) termsStep(); else termsCheck(n + 1); }, 600); }   // waits for any open prompt (like Bring your decks) to close
-function termsStep() {
-  const d = openDlg(`${head('Our terms', false)}<div class="abd"><p class="amute">Learn Retro has Terms of Service now. They're short and in plain words. Tick the box to keep using your profile.</p>
-    ${agreeBox()}<p class="aerr" hidden></p>${key('Continue', { pri: 1, d: 'go', cls: 'wide' })}
-    <p class="amute sm">Don't agree? <button class="alink" data-a="out" type="button">Sign out</button> and keep playing without a profile.</p></div>`, 'terms', true);
-  d.onclick = async e => {
-    const b = e.target.closest('[data-a]'); if (!b) return;
-    if (b.dataset.a === 'out') { closeDlg(); return signOut(); }
-    if (!d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
-    G.S.play('click'); errLine(d, ''); busy(b, true);
-    const r = await api('/me/terms', 'POST', { terms: TERMS }).catch(() => ({ error: 'No connection. Try again.' }));
-    if (!r.profile) { busy(b, false); return errLine(d, r.error || 'Couldn\'t save it. Try again.'); }
-    profile = r.profile; closeDlg(); G.toast('Thanks. You\'re all set.');
   };
 }
 function nameStep(rename) {
@@ -506,7 +491,7 @@ export async function initAccount(g) {
       sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
     try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
     const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; paint(); await loadSave(false); termsCheck();
+    profile = me.profile; paint(); await loadSave(false);
   } catch (e) { console.warn('account', e); }
 }
 export const account = { st, renderProfile, signInDlg };
