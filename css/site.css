@@ -595,8 +595,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) :is(#s-title,#s-settings) .cfoot .wip{position:absolute;left:50%;top:auto;bottom:calc(100% + 24px);transform:translateX(-50%);z-index:6;max-width:calc(100% - 120px)}
 #stage.m :is(#s-title,#s-settings) .cfoot .wip{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0 0 14px;box-shadow:none!important}
 #stage.m #s-title{padding-bottom:calc(var(--sab) + 84px)!important}   /* the WIP note no longer floats above the tab bar */
-#reportVeil{z-index:68!important}#reportDlg{z-index:69!important}   /* the report form above the phone tab bar (home screen) */
-#stage #reportDlg .sub{font-family:'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;line-height:1.45;color:#a89c8d}#stage.m #reportDlg .sub{font-size:14px!important}   /* a sentence, not a label: reading type (DESIGN_LANGUAGE.md) */
+:is(#reportVeil,.repveil){z-index:68!important}:is(#reportDlg,.repdlg){z-index:69!important}   /* the report form above the phone tab bar (home screen) */
+#stage :is(#reportDlg,.repdlg) .sub{font-family:'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;line-height:1.45;color:#a89c8d}#stage.m :is(#reportDlg,.repdlg) .sub{font-size:14px!important}   /* a sentence, not a label: reading type (DESIGN_LANGUAGE.md) */
 #stage.m #mTabs{background:#0a0b0e!important}   /* solid: no page text showing through the tab bar (Zack, 2026-11-30) */
 /* Suggest a feature (Zack, 2026-11-30, option A): an amber key beside Report a problem, and its form's category chips */
 :is(#s-title,#s-settings) .cf-acts{display:flex;gap:14px;margin-left:auto}
@@ -605,14 +605,14 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m :is(#s-title,#s-settings) .cf-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 0}
 #stage.m :is(#s-title,#s-settings) .cf-acts .cf-rep{margin:0;width:100%}
 #stage.m :is(#s-title,#s-settings) .cf-rep.cf-idea{box-shadow:0 4px 0 #7a4b06}
-#reportDlg .ideacats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}
-#reportDlg .ideacat{font:700 17px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;border-radius:8px;border:1px solid #4a3c31;background:transparent;color:#d8cdbd;cursor:pointer}
-#reportDlg .ideacat.on{background:#f3ead9;color:#17120f;border-color:#f3ead9}
-#stage.m #reportDlg .ideacats{gap:7px;margin:10px 0 0}
-#stage.m #reportDlg .ideacat{font-size:12px;padding:0 10px;min-height:40px}
-#stage #reportDlg.idea .gb.pri{color:#17120f!important;text-shadow:none}
-#stage #reportDlg.idea .gb.pri::before{background:#f59e0b!important;border-color:#f59e0b;box-shadow:0 5px 0 #7a4b06!important}
-#stage #reportDlg.idea .gb.pri:hover::before{background:#fbb02e!important}
+:is(#reportDlg,.repdlg) .ideacats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}
+:is(#reportDlg,.repdlg) .ideacat{font:700 17px 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;border-radius:8px;border:1px solid #4a3c31;background:transparent;color:#d8cdbd;cursor:pointer}
+:is(#reportDlg,.repdlg) .ideacat.on{background:#f3ead9;color:#17120f;border-color:#f3ead9}
+#stage.m :is(#reportDlg,.repdlg) .ideacats{gap:7px;margin:10px 0 0}
+#stage.m :is(#reportDlg,.repdlg) .ideacat{font-size:12px;padding:0 10px;min-height:40px}
+#stage :is(#reportDlg,.repdlg).idea .gb.pri{color:#17120f!important;text-shadow:none}
+#stage :is(#reportDlg,.repdlg).idea .gb.pri::before{background:#f59e0b!important;border-color:#f59e0b;box-shadow:0 5px 0 #7a4b06!important}
+#stage :is(#reportDlg,.repdlg).idea .gb.pri:hover::before{background:#fbb02e!important}
 
 /* two keys on the desktop row: a little tighter so the row fits the 1920 stage */
 #stage:not(.m) :is(#s-title,#s-settings) .cf-row{gap:14px;padding-right:44px;padding-left:44px}
@@ -621,31 +621,31 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* report and idea forms (Zack, 2026-11-30: "smaller, cleaner text/font and match the rest of the button/tab language"): the form keys
    look like the home footer keys, Space Grotesk in sentence case on a flat plate, instead of the big mono caps; the idea's category
    chips sit above the text box */
-#stage #reportDlg .btns{display:flex;gap:12px;margin-top:16px}
-#stage #reportDlg .btns .gb{flex:1;justify-content:center;height:54px;padding:0 18px;font:700 20px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
-#stage #reportDlg .btns .gb .lbl{font:inherit!important;letter-spacing:0!important;text-transform:none!important}
-#stage #reportDlg .btns .gb::before{border-radius:8px!important}
-#stage.m #reportDlg .btns{gap:8px;margin-top:12px}
-#stage.m #reportDlg .btns .gb{height:46px;font-size:15px!important;padding:0 12px}
-#stage.m #reportDlg .btns .gb::before{box-shadow:0 4px 0 #0b0807!important}
-#stage.m #reportDlg .btns .gb.pri::before{box-shadow:0 4px 0 #7c2a08!important}
-#stage.m #reportDlg.idea .btns .gb.pri::before{box-shadow:0 4px 0 #7a4b06!important}
-#stage #reportDlg .ideacats{margin:6px 0 4px}
+#stage :is(#reportDlg,.repdlg) .btns{display:flex;gap:12px;margin-top:16px}
+#stage :is(#reportDlg,.repdlg) .btns .gb{flex:1;justify-content:center;height:54px;padding:0 18px;font:700 20px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#stage :is(#reportDlg,.repdlg) .btns .gb .lbl{font:inherit!important;letter-spacing:0!important;text-transform:none!important}
+#stage :is(#reportDlg,.repdlg) .btns .gb::before{border-radius:8px!important}
+#stage.m :is(#reportDlg,.repdlg) .btns{gap:8px;margin-top:12px}
+#stage.m :is(#reportDlg,.repdlg) .btns .gb{height:46px;font-size:15px!important;padding:0 12px}
+#stage.m :is(#reportDlg,.repdlg) .btns .gb::before{box-shadow:0 4px 0 #0b0807!important}
+#stage.m :is(#reportDlg,.repdlg) .btns .gb.pri::before{box-shadow:0 4px 0 #7c2a08!important}
+#stage.m :is(#reportDlg,.repdlg).idea .btns .gb.pri::before{box-shadow:0 4px 0 #7a4b06!important}
+#stage :is(#reportDlg,.repdlg) .ideacats{margin:6px 0 4px}
 /* the shared phone sheet grab bar (phoneSheet in game.js): a 44 px wide line with a tall touch strip, on every bottom sheet */
 #stage.m .psheet>.grab{display:flex;justify-content:center;align-items:center;height:22px;margin:-10px 0 4px;touch-action:none;cursor:grab;width:auto;background:none}
 #stage.m .psheet>.grab::before{content:"";width:44px;height:5px;border-radius:3px;background:#5a4a3d}
 /* computers: the report and idea forms as real desktop popups (Zack, 2026-11-30): wider, a close button in the corner, chips on
    one line, and normal-width keys at the bottom right instead of the phone's full-width pair */
-#stage:not(.m) #reportDlg{width:860px!important;padding:34px 38px 32px!important}
-#stage:not(.m) .webpop>.wx,#stage:not(.m) #reportDlg .wx,#stage:not(.m) .rpshare>.wx{position:absolute;top:22px;right:22px;width:52px;height:52px;display:grid;place-items:center;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;cursor:pointer}
-#stage:not(.m) .webpop>.wx:hover,#stage:not(.m) #reportDlg .wx:hover,#stage:not(.m) .rpshare>.wx:hover{border-color:#8a7560}
-#stage:not(.m) .webpop>.wx svg,#stage:not(.m) #reportDlg .wx svg,#stage:not(.m) .rpshare>.wx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-#stage:not(.m) .webpop>h3,#stage:not(.m) #reportDlg h3{padding-right:70px}
+#stage:not(.m) :is(#reportDlg,.repdlg){width:860px!important;padding:34px 38px 32px!important}
+#stage:not(.m) .webpop>.wx,#stage:not(.m) :is(#reportDlg,.repdlg) .wx,#stage:not(.m) .rpshare>.wx{position:absolute;top:22px;right:22px;width:52px;height:52px;display:grid;place-items:center;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;cursor:pointer}
+#stage:not(.m) .webpop>.wx:hover,#stage:not(.m) :is(#reportDlg,.repdlg) .wx:hover,#stage:not(.m) .rpshare>.wx:hover{border-color:#8a7560}
+#stage:not(.m) .webpop>.wx svg,#stage:not(.m) :is(#reportDlg,.repdlg) .wx svg,#stage:not(.m) .rpshare>.wx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#stage:not(.m) .webpop>h3,#stage:not(.m) :is(#reportDlg,.repdlg) h3{padding-right:70px}
 
-#stage:not(.m) #reportDlg .ideacats{flex-wrap:nowrap;gap:10px}
-#stage:not(.m) #reportDlg .ideacat{font-size:15px;padding:10px 14px;white-space:nowrap}
-#stage:not(.m) #reportDlg .btns{display:flex;justify-content:flex-end;gap:14px;margin-top:22px}
-#stage:not(.m) #reportDlg .btns .gb{flex:none;min-width:190px;height:58px;font-size:21px!important}
+#stage:not(.m) :is(#reportDlg,.repdlg) .ideacats{flex-wrap:nowrap;gap:10px}
+#stage:not(.m) :is(#reportDlg,.repdlg) .ideacat{font-size:15px;padding:10px 14px;white-space:nowrap}
+#stage:not(.m) :is(#reportDlg,.repdlg) .btns{display:flex;justify-content:flex-end;gap:14px;margin-top:22px}
+#stage:not(.m) :is(#reportDlg,.repdlg) .btns .gb{flex:none;min-width:190px;height:58px;font-size:21px!important}
 /* the Roadmap link beside What's new (Zack, 2026-11-30); opens learnretro.com/roadmap in a new tab */
 #verRoad{text-decoration:none}#verRoad:hover{text-decoration:underline;text-underline-offset:4px}
 /* long choices wrap inside their dialog on the web too (R-1030) */

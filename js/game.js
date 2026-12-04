@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=674';
-import * as S from './sfx.js?v=674';
-import * as FX from './fx.js?v=674';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=674';
-import { NOTES, verLabel } from './notes.js?v=674';
-import { BUGFIXES } from './bugfixes.js?v=674';
-import { paintMenuBg } from './menubg.js?v=674';
-import { initAccount } from './account.js?v=674';
+import { Table } from './table.js?v=675';
+import * as S from './sfx.js?v=675';
+import * as FX from './fx.js?v=675';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=675';
+import { NOTES, verLabel } from './notes.js?v=675';
+import { BUGFIXES } from './bugfixes.js?v=675';
+import { paintMenuBg } from './menubg.js?v=675';
+import { initAccount } from './account.js?v=675';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=674' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=675' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -3672,8 +3672,8 @@ const rpSignLine = () => ACCTG.reports && ACCTG.signedIn && !ACCTG.signedIn() &&
 const rpSent = () => { if (!ACCTG.reports) return ''; setTimeout(() => ACCTG.reports.load(true), 800); return ' Our answer shows up in Profile, Reports.'; };
 function reportForm(data, general) {
   if ((!general && !D) || $('#reportDlg')) return;
-  const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
-  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report'; dl.id = 'reportDlg';
+  const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
+  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report repdlg'; dl.id = 'reportDlg';
   const cards = general ? [] : seenCards();
   // optional area chips on the home form only (Zack, 2026-11-30): they sort reports that come with no duel; "Crash or freeze" flags the
   // game-breaking ones. Sent in the card column, like an idea's category. The duel form sends the duel and a card pick instead.
@@ -3718,8 +3718,8 @@ function reportForm(data, general) {
 const IDEA_CATS = ['Cards & decks', 'Duels', 'Game modes', 'Look & feel', 'Other'];
 function ideaForm() {
   if ($('#reportDlg')) return;
-  const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
-  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report idea'; dl.id = 'reportDlg';
+  const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
+  const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report idea repdlg'; dl.id = 'reportDlg';
   dl.innerHTML = `<h3 class="disp">Suggest a feature</h3>
     <div class="ideacats">${IDEA_CATS.map(c => `<button class="ideacat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label for="repText">What would you like to see?</label>
