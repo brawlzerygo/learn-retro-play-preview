@@ -2705,3 +2705,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .cfdlg.annup h3{font-size:28px;line-height:1.1}
 #stage.m .cfdlg.annup .dcp,#stage.m .cfdlg.annup .annlist li{font-size:18px}
 #stage.m .cfdlg.annup .annfoot{font-size:16px}
+
+/* the finished draft's info panel shares the class name of the deck-info button (.dinfo, 36 px), which squeezed it into a sliver with the
+   name box and Save buttons off the screen (a player's report R-1119, 2026-12-03, PC): the panel keeps its own size */
+.ddone .dinfo,.ddone .dinfo:hover{flex:1 1 auto;width:auto;height:auto;display:flex;place-items:normal;border:0;border-radius:0;background:none;color:inherit;cursor:auto}
+#stage.m .ddone .dinfo{flex:none}

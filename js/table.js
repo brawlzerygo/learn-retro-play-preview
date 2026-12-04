@@ -43,6 +43,10 @@ export class Table {
     this.loader = new THREE.TextureLoader(); this.tex = new Map();
     // draw on demand: anything that changes the scene marks it dirty (adds, removes, a texture arriving, any table method that isn't a read)
     this.hot = 0; this.wake = () => { this.hot = performance.now() + 350; };
+    /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
+     the board that stayed until something moved): redraw at once when the context comes back, and once a second while idle on computers */
+    canvas.addEventListener('webglcontextlost', e => e.preventDefault(), false);
+    canvas.addEventListener('webglcontextrestored', () => { this.renderer.shadowMap.needsUpdate = true; this.hot = performance.now() + 1500; }, false);
     { const sa = this.scene.add.bind(this.scene), sr = this.scene.remove.bind(this.scene); this.scene.add = (...a) => { this.wake(); return sa(...a); }; this.scene.remove = (...a) => { this.wake(); return sr(...a); }; }
     { const ld = this.loader.load.bind(this.loader); this.loader.load = (u, ok, pr, er) => ld(u, t => { this.wake(); if (ok) ok(t); }, pr, er); }
     // canvasHidden runs every idle frame: if it woke the table, one lit glow kept it drawing at 60 fps with shadows (2026-11-26 audit)
@@ -333,7 +337,7 @@ export class Table {
     // nothing moving: skip the frame. Glows, rings and lit zones only shimmer, so they draw at 30 fps (20 on phones) without the shadow pass
     const busy = now < this.hot, ambient = this.glows.size || this.rings.length || this.zones.some(z => z.visible);
     // (the clock check comes before canvasHidden, whose offsetParent read can force a layout: once per shimmer frame, not every frame)
-    if (!busy) { if (!ambient || now - (this.lastDraw || 0) < (this.phone ? 50 : 33) || this.canvasHidden()) return; }
+    if (!busy) { const refresh = !this.phone && now - (this.lastDraw || 0) > 1000; if ((!ambient && !refresh) || now - (this.lastDraw || 0) < (this.phone ? 50 : 33) || this.canvasHidden()) return; }
     this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
     const pulse = 0.5 + 0.5 * Math.sin(now / 220);
     const T = now / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
