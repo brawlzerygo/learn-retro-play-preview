@@ -352,7 +352,9 @@ const initials = n => (n.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?').toUppe
    game-design's spec notes/sessions/game-design/specs/profile-picture.md, mock-ups play/mockups/pfp/): any monster's art as a round crop.
    Saved as the card id in lrplay:pfp, which syncs with the account like the decks (guests keep it in this browser). No pick = initials. */
 const pfpGet = () => { try { const v = localStorage.getItem('lrplay:pfp'); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
-const pfpSet = id => { try { if (id) localStorage.setItem('lrplay:pfp', JSON.stringify(String(id))); else localStorage.removeItem('lrplay:pfp'); } catch (e) {} };
+const pfpSet = id => { try { if (id) localStorage.setItem('lrplay:pfp', JSON.stringify(String(id))); else localStorage.removeItem('lrplay:pfp'); } catch (e) {}
+  // the leaderboards show it too (1.90): the server keeps a copy, signed in only
+  if (st().uid && auth && auth.currentUser) api('/me/pfp', 'POST', { pfp: id ? String(id) : null }).catch(() => {}); };
 // the badge: the picture when there is one, else the initials (or the guest icon)
 const avatar = (cls, name, guest) => { const id = pfpGet(), sty = id && G && G.pfp ? G.pfp.style(id) : '';
   return sty ? `<span class="${cls} pfimg" style="${sty}"></span>` : guest ? `<span class="${cls} anon">${ic('user')}</span>` : `<span class="${cls}">${esc(initials(name))}</span>`; };
@@ -683,7 +685,8 @@ function watch() { if (watching) return; watching = true; A.onChange(u => { if (
 export async function initAccount(g) {
   G = g;
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
-  G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');   // the 1.89 pop-up's Create a profile key (js/game.js)
+  G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
+  G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
   G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();

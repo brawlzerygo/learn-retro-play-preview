@@ -13,7 +13,7 @@ html.m,html.m body{background:#0b0c10;overflow:hidden;height:100%}
 
 /* the tab bar and Back */
 #mTabs{display:none}
-#stage.m[data-scr=title] #mTabs,#stage.m[data-scr=build] #mTabs,#stage.m[data-scr=stats] #mTabs,#stage.m[data-scr=settings] #mTabs,#stage.m[data-scr=profile] #mTabs{display:flex}
+#stage.m[data-scr=title] #mTabs,#stage.m[data-scr=build] #mTabs,#stage.m[data-scr=stats] #mTabs,#stage.m[data-scr=settings] #mTabs,#stage.m[data-scr=profile] #mTabs,#stage.m[data-scr=ranks] #mTabs{display:flex}
 #stage.m #mTabs{position:absolute;left:0;right:0;bottom:0;z-index:45;height:calc(var(--sab) + 58px);padding:6px 8px var(--sab);background:rgba(10,11,14,.97);border-top:1px solid rgba(255,255,255,.08)}
 #stage.m #mTabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#9aa0a8;font:700 9.2px 'Space Grotesk';letter-spacing:.12em;text-transform:uppercase}
 #stage.m #mTabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

@@ -2908,3 +2908,104 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phones: the duel picture's ring is thinner on the small circles (Zack, 2026-12-04: "the circle shouldn't be so thick on mobile") */
 #stage.m .lp .em::after{box-shadow:inset 0 0 0 2px var(--you)}
 #stage.m .lp.op .em::after{box-shadow:inset 0 0 0 2px var(--opp)}
+
+/* ---------- XP and the Ranks tab (1.90; Zack OK'd the mock-ups 2026-12-04, play/mockups/xp/; js/ranks.js) ---------- */
+/* rank frames: one per rarity, around the profile picture */
+#stage .rf{--rs:40px;display:inline-flex;flex:none;width:var(--rs);height:var(--rs);border-radius:50%;padding:3px;box-sizing:border-box}
+#stage .rf>.pa{flex:1;border-radius:50%;border:2px solid #141010;background:#2e241d center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#f3ead9;font:700 calc(var(--rs) * .38) 'Space Grotesk',sans-serif}
+#stage .r-common{background:#7d6e60}
+#stage .r-rare{background:linear-gradient(135deg,#e8eef5,#8fa3b8,#e8eef5)}
+#stage .r-super{background:conic-gradient(from 30deg,#7fd3ff,#c9a8ff,#ffd36b,#7fd3ff)}
+#stage .r-ultra{background:linear-gradient(135deg,#fff1a8,#d79a1e 45%,#fff1a8 70%,#b97a10)}
+#stage .r-secret{background:conic-gradient(#ff6b6b,#ffd36b,#8fe07a,#6bd0ff,#c9a8ff,#ff6b6b);box-shadow:0 0 12px #c9a8ff88}
+#stage .r-legend{background:conic-gradient(#ff5b1f,#ffb36b,#ff5b1f,#7c2a08,#ff5b1f);box-shadow:0 0 16px #ff5b1f99}
+#stage .rk{display:inline-flex;align-items:center;font:700 10.5px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;white-space:nowrap}
+#stage .k-common{background:#2e241d;color:#c9bfb2}#stage .k-rare{background:#26303a;color:#d6e2ee}#stage .k-super{background:#2b2640;color:#c9b8ff}
+#stage .k-ultra{background:#3d2e0c;color:#ffd36b}#stage .k-secret{background:#3a1f35;color:#ffb3e6}#stage .k-legend{background:#4d2410;color:#ff9a66}
+#stage .xpbar{height:10px;border-radius:5px;background:#2e241d;overflow:hidden}
+#stage .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5b1f,#ffb36b);border-radius:5px;transition:width .6s ease}
+#stage .xpl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2e241d;font:500 14px 'Space Grotesk',sans-serif;color:#f3ead9;text-transform:none;letter-spacing:0}
+#stage .xpl span{flex:1;min-width:0}
+#stage .xpl b{margin-left:auto;font:700 14px 'Space Mono',monospace;color:#ffb36b;white-space:nowrap}#stage .xpl b.xm{color:#f3ead9}
+#stage .bi{width:30px;height:30px;border-radius:8px;background:#2e241d;display:flex;align-items:center;justify-content:center;flex:none;color:#ff8a52;font:700 12px 'Space Mono',monospace;font-style:normal}
+#stage .xplnk{background:none;border:0;padding:0;color:#ff8a52;font:inherit;text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0}
+
+/* the results screen's XP block */
+#stage .xpbox{background:#1c1612;border:1px solid #4a3c31;border-radius:12px;padding:14px 16px;color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .xpbox .xphd{display:flex;justify-content:space-between;align-items:center;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d;margin-bottom:4px}
+#stage .xpbox .xphd em{font-style:normal;color:#ffb36b;letter-spacing:.06em}
+#stage .xpbox .xpl:first-of-type{border-top:0}
+#stage .xpbox .xpwhy,#stage .xpbox .xpnote{margin:8px 0 0;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage .xpbox .xptot{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid #4a3c31;margin-top:4px;padding-top:10px}
+#stage .xpbox .xptot span{font:700 16px 'Space Grotesk',sans-serif}
+#stage .xpbox .xptot b{font:700 28px 'Space Mono',monospace;color:#ff8a52}
+#stage .xpbox .xplv{display:flex;align-items:center;gap:10px;margin:8px 0}
+#stage .xpbox .xplv .xplt{flex:1;font:700 14px 'Space Grotesk',sans-serif}#stage .xpbox .xplv i{font-style:normal;color:#a89c8d}#stage .xpbox .xplv u{text-decoration:none;color:#ff8a52}
+#stage .xpbox .xplv small{font:400 12px 'Space Mono',monospace;color:#a89c8d}
+#stage .xpbox .xpup{font:700 10.5px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#ffb36b;background:#3d2e0c;padding:4px 8px;border-radius:6px}
+/* web results: the left column scrolls if the XP block makes it tall */
+#stage:not(.m) #s-results .resc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage:not(.m) #s-results .xpbox{margin:0 0 14px}
+
+/* the Ranks screen */
+#stage #rkBody{color:#f3ead9;font-family:'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage:not(.m) #rkBody{position:absolute;left:40px;right:40px;top:200px;bottom:40px;display:grid;grid-template-columns:460px minmax(0,1fr);gap:20px}
+#stage:not(.m) #rkBody .rkcol{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding-right:4px}
+#stage.m #s-ranks .htitle{display:none}
+#stage.m #rkBody{position:relative;z-index:2;padding:calc(var(--sat,0px) + 64px) 12px calc(var(--sab,0px) + 90px);display:flex;flex-direction:column;gap:12px;height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:none}
+#stage #rkBody .rkcard{display:flex;gap:16px;align-items:center;border:1px solid #4a3c31;border-top:3px solid #ff5b1f;border-radius:12px;background:linear-gradient(160deg,#2a1a10,#1c1612);padding:18px}
+#stage #rkBody .rkme{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#stage #rkBody .rkme > b{font:700 22px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage #rkBody .rkme > div:first-of-type{display:flex;align-items:center;gap:8px}
+#stage #rkBody .rklv{font:700 14px 'Space Mono',monospace}
+#stage #rkBody .rkxp{display:flex;justify-content:space-between;gap:8px;font:400 12px 'Space Mono',monospace;color:#a89c8d}
+#stage #rkBody .rknext{margin:-6px 2px 0;font:400 12.5px 'Space Mono',monospace;color:#a89c8d}
+#stage #rkBody .rkbox{background:#1c1612;border:1px solid #4a3c31;border-radius:12px;padding:16px}
+#stage #rkBody .rkbh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+#stage #rkBody .rkbh b{font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage #rkBody .rkbh small{font:400 12px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage #rkBody .rkmute{margin:8px 0 0;font:400 13px 'Space Grotesk',sans-serif;color:#a89c8d;line-height:1.45}
+#stage #rkBody .rkctl{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#stage #rkBody .rkdd{position:relative;display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px}
+#stage #rkBody .rkdd small{font:700 10px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d;padding-left:2px}
+#stage #rkBody .rkddb{display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px;padding:0 12px;border:1px solid #ff5b1f;border-radius:9px;background:#221812;color:#f3ead9;font:700 15px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage #rkBody .rkddb svg{width:18px;height:18px;fill:none;stroke:#ff8a52;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage #rkBody .rkddm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#1c1612;border:1px solid #4a3c31;border-radius:10px;padding:6px;box-shadow:0 14px 30px rgba(0,0,0,.55)}
+#stage #rkBody .rkddm button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:7px;background:none;color:#f3ead9;font:600 14.5px 'Space Grotesk',sans-serif;cursor:pointer;text-align:left;text-transform:none;letter-spacing:0}
+#stage #rkBody .rkddm button:hover,#stage #rkBody .rkddm button.on{background:#2a1d14}#stage #rkBody .rkddm button.on{color:#ff8a52}
+#stage #rkBody .rkddm em{font:400 12px 'Space Mono',monospace;font-style:normal;color:#a89c8d}
+#stage #rkBody .rkddm hr{border:0;border-top:1px solid #2e241d;margin:4px 6px}
+#stage #rkBody .rkseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #4a3c31;border-radius:9px;padding:3px;gap:3px;height:42px;box-sizing:border-box;min-width:200px}
+#stage #rkBody .rkseg button{border:0;border-radius:6px;background:none;color:#c9bfb2;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer;padding:0 10px;text-transform:none;letter-spacing:0;white-space:nowrap}
+#stage #rkBody .rkseg button.on{background:#ff5b1f;color:#140a04}
+#stage #rkBody .lb{border:1px solid #4a3c31;border-radius:10px;overflow:hidden}
+#stage #rkBody .lb > .rkmute{margin:0;padding:14px}
+#stage #rkBody .lr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #2e241d}
+#stage #rkBody .lr:first-child{border-top:0}
+#stage #rkBody .lr .n{width:28px;flex:none;font:700 13px 'Space Mono',monospace;color:#a89c8d;text-align:right}
+#stage #rkBody .lr .lrn{flex:1;min-width:0}
+#stage #rkBody .lr .lrn b{display:block;font:700 15px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage #rkBody .lr .lrn small{display:block;font:700 12px 'Space Mono',monospace;color:#ffb36b}
+#stage #rkBody .lr .lv{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;font:700 12px 'Space Mono',monospace}
+#stage #rkBody .lr.me{background:#24170f;box-shadow:inset 3px 0 0 #ff5b1f}
+#stage #rkBody .rkgap{text-align:center;color:#6b5d50;font:700 12px 'Space Mono',monospace;padding:2px 0;border-top:1px solid #2e241d}
+#stage #rkBody .rkfoot{margin:10px 2px 0;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage #rkBody .rkrec{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2e241d}
+#stage #rkBody .rkrec:first-of-type{border-top:0}
+#stage #rkBody .rkrec > div{flex:1;min-width:0}
+#stage #rkBody .rkrec b{display:block;font:700 14.5px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage #rkBody .rkrec small{display:block;font:400 12.5px 'Space Grotesk',sans-serif;color:#a89c8d;margin-top:2px}
+#stage #rkBody .rkrec em{font:700 14px 'Space Mono',monospace;font-style:normal;color:#ffb36b}
+#stage #rkBody .rkladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center}
+#stage #rkBody .rkladder > div{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.45}
+#stage #rkBody .rkladder > div.got{opacity:.8}#stage #rkBody .rkladder > div.cur{opacity:1}
+#stage #rkBody .rkladder b{font:700 12px 'Space Grotesk',sans-serif;margin-top:4px}
+#stage #rkBody .rkladder small{font:400 10.5px 'Space Mono',monospace;color:#a89c8d}
+#stage #rkBody .rkhow .xpl:first-child{border-top:0}
+#stage.m #rkBody .rkladder{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
+#stage.m #rkBody .rkcard{padding:14px;gap:12px}
+#stage.m #rkBody .rkme > b{font-size:19px}
+#stage.m #rkBody .rkseg{min-width:0;flex:1}
+#stage.m #s-results .xpbox{order:1;flex:none;margin:14px 0 4px;position:relative;z-index:1}
+/* the header's Ranks key (1.90) made the keys wider: the WIP note sits after the logo instead of centered, so they never touch */
+#stage:not(.m) #s-title > .wip.wiptop{left:430px;transform:translateY(-50%)}
