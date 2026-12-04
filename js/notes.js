@@ -4,6 +4,23 @@
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
+  { v: 189, date: 'Dec 3, 2026', popTitle: 'Profiles and replays are here!', popCta: 'profile',
+    popLead: 'Make a free Learn Retro profile and take your game with you.',
+    popFoot: 'Everything you\'ve saved in this browser comes with you when you make one.',
+    pop: [
+    'Your decks, duels and stats are saved to your profile, on every device you sign in on.',
+    'Watch replays of your duels, including ones you played before today.',
+    'Share any replay with a link, or download it.',
+  ], items: [
+    { t: 'Profiles: sign in with Google or email to keep your decks, stats and settings on every device.', shot: '189/profile' },
+    'Making a profile brings in the decks, stats and settings already saved in this browser.',
+    { t: 'A profile page with your duels, deck stats and account settings. On computers, the profile key in the corner opens a short menu.', shot: '189/profile-menu', has: 'web' },
+    'Replays: watch any of your duels again, step by step, with both hands shown if you like.',
+    'Older duels can be watched too, when Link my duels was on.',
+    { t: 'Share a replay with a link anyone can open, or download it.', shot: '189/replays', has: 'web' },
+    'Settings: Zone selection. Turn it off and cards go straight into an open zone.',
+    'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
+  ] },
   { v: 188, date: 'Dec 3, 2026', pop: [
     'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',
     'Smoother card responses, with fewer prompts to click through.',

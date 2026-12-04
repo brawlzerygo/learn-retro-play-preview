@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=669';
-import * as S from './sfx.js?v=669';
-import * as FX from './fx.js?v=669';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=669';
-import { NOTES, verLabel } from './notes.js?v=669';
-import { BUGFIXES } from './bugfixes.js?v=669';
-import { paintMenuBg } from './menubg.js?v=669';
-import { initAccount } from './account.js?v=669';
+import { Table } from './table.js?v=670';
+import * as S from './sfx.js?v=670';
+import * as FX from './fx.js?v=670';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=670';
+import { NOTES, verLabel } from './notes.js?v=670';
+import { BUGFIXES } from './bugfixes.js?v=670';
+import { paintMenuBg } from './menubg.js?v=670';
+import { initAccount } from './account.js?v=670';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=669' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=670' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2285,7 +2285,8 @@ async function pump() {
     // time (a player's report, Instagram 2026-12-03: after Nobleman banished Gravekeeper's Spy the game showed the computer's Deck card by card)
     for (const ids of revealed) { if (D !== myD) return; if (ids.length > 3) { await oppShowsMany(ids, `The computer revealed ${ids.length} cards`); continue; }
       for (const id of ids) { if (D !== myD) return; if (!(D.shownAt && Date.now() - (D.shownAt.get(String(id)) || 0) < 5000)) await oppShows(id, '', 'The computer revealed this'); } }
-    if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); if (!m.rewound) toast('You took back your last play.'); }
+    // an undo or rewind redraws the board from the view: attack and target marks from the undone plays go too (a player's report R-1125, 2026-12-03)
+    if (m.reset) { D.chain = []; renderChain(); table.ringsOff(); D.arrows = []; arrowKey = ''; drawArrows(); if (!m.rewound) toast('You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     miniLog(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo;
     if (m.over) { D.busy = false; return endDuel(m.over); }
@@ -3095,7 +3096,7 @@ function promptRespond(pr) {
   if (about && !fresh) box.classList.add('about'); if (pr.opts.filter(o => o.key !== 'pass').length > 1) box.classList.add('multi');
   // phones: the respond bar covers the row with the Undo button, so the bar carries its own (a player's report, 2026-12-03: couldn't undo past a response prompt)
   const rUndo = MOBILE && SET.undo && D.canUndo && !RP ? `<button class="gb sm rundo" data-undo aria-label="Undo"><svg><use href="#i-undo"/></svg></button>` : '';
-  box.innerHTML = `<div class="ph">${dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}${offer.some(o => o.id != null) ? '<button class="rmute" data-mute title="Stop asking about these cards until the end of this turn"><svg><use href="#i-mute"/></svg>' + (MOBILE ? 'Not this turn' : 'Don\'t ask again this turn') + '</button>' : ''}${MOBILE && about && !fresh ? '<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>' : ''}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}${offer.some(o => o.id != null) ? '<button class="rmute" data-mute title="Stop asking about these cards until the end of this turn"><svg><use href="#i-mute"/></svg>' + (MOBILE ? 'Not this turn' : 'Don\'t ask again this turn') + '</button>' : ''}${MOBILE && about && !fresh ? '<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>' : ''}</div>` + pr.opts.filter(o => o.key !== 'pass').map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span><span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
     + rUndo
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}<span class="key">Space</span><span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
@@ -5054,9 +5055,16 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     if (cur !== 'title' || D || document.querySelector('.cfdlg') || !dcSeen()) return setTimeout(tryShow, 1000);
     try { localStorage.setItem(K, ID); } catch (e) {}
     const lines = (N.pop || N.items.slice(0, 3).map(ntText));
-    infoPanel(`Version ${verLabel(N.v).slice(1)} is live!`, `<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">Thanks for every report and request. They shape each update.</p>`,
-      '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
-    const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); setTimeout(releaseNotes, 200); });
+    // a version can carry its own title, lead line and a Create a profile key (1.89, Zack, 2026-12-03: "title it profiles are here ... the top
+    // button, just create a profile"); a player already signed in gets See what's new instead
+    const cta = N.popCta === 'profile' && ACCTG.signUp && !ACCTG.signedIn();
+    infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
+      cta ? `<button class="gb" data-annup>${ACCTG.userIc || ''}Create a profile<span class="shine"></span></button><button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`
+        : '<button class="gb" data-annwn><svg><use href="#i-list"/></svg>See what\'s new<span class="shine"></span></button>');
+    const close = () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); };
+    const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { close(); setTimeout(releaseNotes, 200); });
+    const u = document.querySelector('[data-annup]'); if (u) { const d = u.closest('.cfdlg'); d.classList.add('annup'); u.classList.add('pri'); const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
+      u.addEventListener('click', () => { close(); setTimeout(() => ACCTG.signUp(), 200); }); }
   };
   readyP.then(() => setTimeout(tryShow, 900));
 })();

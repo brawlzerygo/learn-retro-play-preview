@@ -4,8 +4,15 @@
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
-  { v: 188, date: 'Dec 3, 2026', items: [
+  { v: 189, date: 'Dec 3, 2026', items: [
       { cards: ['Pot of Avarice', 'Return from the Different Dimension', 'Salvage'], bug: 'On phones, when an effect asked you to pick 5 or more cards, Confirm sat below the cards, off the bottom of the screen, so the duel looked stuck.', fix: 'Confirm and Cancel now stay at the bottom of the screen.' },
+      { cards: ['Jinzo - Returner', 'Future Fusion'], bug: 'With two Returners sent at once, the second one\'s pick showed both Jinzos alike, so picking the same one made it fail and only one Jinzo came back.', fix: 'The Jinzo the first Returner already chose is now marked "already targeted".' },
+      { cards: ['Black Luster Soldier - Envoy of the Beginning'], bug: 'When its attack flipped a monster with an effect (Gravekeeper\'s Spy), the second attack was offered as a "Respond?" to that monster, so it was easy to pass it by mistake.', fix: 'It now says your own effect can activate.' },
+      { cards: ['Duels'], bug: 'A big Graveyard view could not scroll, so cards near the bottom and their buttons (Blackwing - Vayu) were out of reach.', fix: 'The Graveyard and Banished view now scrolls.' },
+      { cards: ['Duels'], bug: 'After Undo, attack arrows from the undone play stayed on the board.', fix: 'Undo now clears them.' },
+      { cards: ['Graceful Charity', 'Pot of Greed', 'Card Destruction'], bug: 'The duel review and Hints named the exact cards a draw card would have drawn you, which nobody could know.', fix: 'They now say how many cards it draws, and only name cards you search for.' },
+  ] },
+  { v: 188, date: 'Dec 3, 2026', items: [
       { cards: ['Nobleman of Crossout', "Gravekeeper's Spy"], bug: 'When the computer revealed its whole Deck (Nobleman of Crossout on a Flip monster checks both Decks), the game showed every card one at a time.', fix: 'All the revealed cards now show together in one panel; tap to continue.' },
       { cards: ['Duels'], bug: 'On most iPhones, even large ones in Safari, the phase track in the middle of the board did not show, and the Hint count sat loose beside its key.', fix: 'The phase track now shows on every phone, the Hint count is a badge on its key, and the Undo and Hint icons sit centered.' },
       { cards: ['Duels'], bug: 'Picking Synchro Materials, and other quick clicks, could wait about 2 seconds while the game checked your last play.', fix: 'That check now runs on the side, so clicks answer at once.' },

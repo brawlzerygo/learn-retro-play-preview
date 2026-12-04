@@ -558,11 +558,13 @@ function surface(g, m) {
         const trigStep = m.spe_count === 0x7f;
         const text = m.forced ? 'Your effects must activate: which first?' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
-          : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Respond?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+          : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is starting its ${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect before it plays?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
-        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor }); // must activate: a choice of which first, not a response
+        /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
+         "Attack again" came as "Gravekeeper's Spy was activated. Respond?", he passed it as a response and lost the second attack) */
+        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p) }); // must activate: a choice of which first, not a response
       }
       if (m.forced) return { type: RT.SELECT_CHAIN, index: 0 };   // an effect that must activate (a mandatory trigger) just does, as in our engine
       // the windows our engine asks in: a summon, an activation, an attack, the start of a phase, the Damage Step; others pass quietly
@@ -610,7 +612,10 @@ function surface(g, m) {
     case 'SELECT_PLACE': return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
-      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? nameFor(c, p) : (Y().N[list[i].code] || 'Card') }; });
+      /* a card an earlier chain link already targets says so: two Jinzo - Returners each pick a Jinzo, and the two Jinzos look the same, so
+       the second could pick the first one's and fizzle (players' reports R-1117 and R-1129, 2026-12-03: "won't summon multiple Jinzos") */
+      const aimed = new Set(); for (const L of g.chain) for (const x of (L.t || [])) if (x) aimed.add(x.u);
+      const opts = cards.map((c, i) => { const u = c ? c.u : 900000 + i; return { key: 'u' + u, u, label: c ? nameFor(c, p) + (aimed.has(c.u) && g.chain.length ? ' (already targeted)' : '') : (Y().N[list[i].code] || 'Card') }; });
       let min = t === 'SELECT_SUM' ? 1 : m.min, max = t === 'SELECT_SUM' ? list.length : m.max;
       /* a Tribute pick's min and max count Tribute value, not cards: Kaiser Sea Horse counts as 2 for a LIGHT monster, so it alone can pay
        for Blue-Eyes (a player's report R-1097, 2026-12-03: "Choose 2 cards" refused Sea Horse alone). The fewest cards that reach the

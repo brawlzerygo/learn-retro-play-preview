@@ -130,7 +130,7 @@ function promptFor0() {
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
-  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, cancel: !!pr.cancel, back: !!pr.back,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
+  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
     opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null };
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);
@@ -277,7 +277,10 @@ function whyBetter(h0, kBest, kOther) {
   const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
   add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
-  add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
+  // their hand only compares when both lines stop in the same turn: ending your turn lets them draw, so a line that stays in your
+  // turn always looked like it "takes a card from their hand" (Zack, 2026-12-03: Graceful Charity vs ending the turn)
+  const sameTurn = hb.turnNo === ho.turnNo && hb.tp === ho.tp;
+  if (sameTurn) add((o1.hand - b1.hand) * 600, `it takes ${o1.hand - b1.hand === 1 ? 'a card' : `${o1.hand - b1.hand} cards`} from their hand`);
   // what the cards themselves do (Zack, 2026-12-01: "this description doesnt say why"): a face-up effect only one line has,
   // a strong card one line saves for later, a card one line adds to your hand
   const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
@@ -287,13 +290,20 @@ function whyBetter(h0, kBest, kOther) {
   for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
     add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }
   const handB = new Set(hb.p[0].hand.map(c => c.u)), handO = new Set(ho.p[0].hand.map(c => c.u)), deck0 = new Set(h0.p[0].deck.map(c => c.u));
+  /* a card from your Deck is named only when it was searched (you pick it). A draw is a guess at your Deck order (the review plays the
+   line on a shuffled copy), so drawn cards are only counted (Zack, 2026-12-03: "it wouldnt know he wouldve drawn" Black Luster Soldier) */
+  const used = (k => { const m = /^a:(\d+):/.exec(k && k[0] || ''); if (!m) return null; const u = +m[1]; for (const P of h0.p) for (const z of ['hand', 'm', 'st', 'gy']) { const c = P[z].find(x => x && x.u === u); if (c) return c; } return null; })(kBest);
+  const utx = used ? (d => String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || ''))(E.data(used) || {}) : '';
+  const drawsBest = used && (R(used).has('draw') || /\bdraws?\b/i.test(utx)); let drawn = 0;
   for (const c of hb.p[0].hand) { if (handO.has(c.u)) continue; const r = R(c);
-    if (deck0.has(c.u)) add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`);
+    if (deck0.has(c.u)) { if (drawsBest) drawn++; else add(1000, `it gains you a card: ${nm(c)} comes from your Deck to your hand`); }
     else if (r.has('boss')) add(950, `it saves ${nm(c)} for a later turn`); }
+  if (drawn) add(1000 * drawn, `it draws you ${drawn === 1 ? 'a card' : `${drawn} cards`}`);
   // a play that opens up another (Sirocco the Dawn makes Bora the Spear's Special Summon possible; a marketing screenshot, 2026-12-01)
   if (hb.prompt && hb.prompt.p === 0 && hb.prompt.type === 'idle' && h0.prompt && h0.prompt.type === 'idle') {
     const had = new Set(h0.prompt.opts.map(o => o.kind + ':' + o.u));
-    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u));
+    // never a card the line drew: what you'd draw is a guess (only a searched card, picked by you, can be named)
+    const opened = hb.prompt.opts.filter(o => o.u != null && ['sp', 'ns', 'act', 'syn'].includes(o.kind) && !had.has(o.kind + ':' + o.u) && !(drawsBest && deck0.has(o.u)));
     if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ').replace(/^using /, 'use ').replace(/^Setting /, 'Set ')} next`);
   }
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does

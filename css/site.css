@@ -2687,3 +2687,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .acmenu button:hover,#stage .acmenu button:focus-visible{background:#2a211b;outline:none}
 #stage .acmenu button .ai{width:18px;height:18px;opacity:.8;flex:none}
 #stage .acmenu hr{border:0;border-top:1px solid #3a2f27;margin:6px 0}
+/* 1.89 pop-up: Create a profile is the top key, full width; See what's new and Close share the row under it (Zack, 2026-12-03) */
+#stage .cfdlg.annup .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stage .cfdlg.annup .btns>*{width:100%;min-width:0;flex:none;justify-content:center;margin:0}
+.cfdlg.annup .btns [data-annup]{grid-column:1/-1;order:-1}
+#stage.m .cfdlg.annup .btns>*{padding-left:10px;padding-right:10px}
+.cfdlg.annup h3{text-wrap:balance}
+
+/* the Graveyard / Banished view scrolls: the deck list rule above it (.dlist .body{overflow:hidden}, decks fit without scrolling) also hid
+   the bottom of a big Graveyard, and the play buttons under its cards with it (a player's report R-1121, 2026-12-03: Vayu's effect out of reach) */
+.dlist.gyv .body{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--acc-lo) transparent}
