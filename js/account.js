@@ -168,25 +168,14 @@ async function loadSave(first) {
   try { await api('/me/link-duels', 'POST', { pid: raw('lrplay:pid') || '' }); } catch (e) { /* best effort */ }
   paint(); closeDlg();
   // the game reads decks and settings when it starts, so a changed copy loads by starting again (on the home screen only; once a visit)
-  if (JSON.stringify(collect()) !== before && !sessionStorage.getItem('acct:reloaded')) { sessionStorage.setItem('acct:reloaded', '1'); reloadSoon(first ? `Signed in as ${profile.username}` : '', first); }
-  else if (first) { await fade(profile.username, 'in'); fade(null, 'out'); G.toast(`Signed in as ${profile.username}`); }
+  if (JSON.stringify(collect()) !== before && !sessionStorage.getItem('acct:reloaded')) { sessionStorage.setItem('acct:reloaded', '1'); reloadSoon(first ? `Signed in as ${profile.username}` : ''); }
+  else if (first) G.toast(`Signed in as ${profile.username}`);   // a plain sign-in, no welcome screen (Zack, 2026-12-03: "we can scrap that welcome animation")
 }
-function reloadSoon(msg, welcome) {
+function reloadSoon(msg) {
   if (msg) sessionStorage.setItem('acct:toast', msg);
   const go = async () => { if (G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') {
-    if (welcome) { sessionStorage.setItem('acct:fade', profile.username); await fade(profile.username, 'in'); } location.reload(); } else setTimeout(go, 1500); };
+    location.reload(); } else setTimeout(go, 1500); };
   go();
-}
-/* a plain fade after making or signing in to an account, so the page doesn't snap (Zack, 2026-12-03: "a really simple fade... not an
-   instant snap"): the screen fades to dark with "Welcome, <username>", the game reloads under it if it must, then it fades away */
-function fade(name, dir) {
-  let v = document.querySelector('.acctfade');
-  if (!v) { v = document.createElement('div'); v.className = 'acctfade'; document.body.appendChild(v); }
-  if (name) v.innerHTML = `<div><small>Welcome,</small><b>${esc(name)}</b></div>`;
-  const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (dir === 'hold') { v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; return new Promise(r => setTimeout(r, slow ? 500 : 0)); }
-  if (dir === 'in') { v.classList.remove('out'); void v.offsetWidth; v.classList.add('on'); return new Promise(r => setTimeout(r, slow ? 900 : 300)); }
-  v.classList.add('out'); setTimeout(() => v.remove(), slow ? 600 : 0); return Promise.resolve();
 }
 async function signOut() {
   if (!(await G.ask('Sign out? Your decks and stats stay on your account. This browser goes back to what it had saved before.', 'Sign out'))) return;
@@ -449,7 +438,6 @@ export async function initAccount(g) {
   G = g;
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
   G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
-  const fd = sessionStorage.getItem('acct:fade'); if (fd) { sessionStorage.removeItem('acct:fade'); fade(fd, 'hold').then(() => fade(null, 'out')); }
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
     if (k.dataset.a === 'profile' || (k.classList.contains('acctk') && st().uid)) return G.show('profile');
