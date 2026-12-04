@@ -2802,3 +2802,103 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .mrk{flex:none}
 #stage .mrsheet .psec,#stage .mrside .psec{display:block;margin:0 0 6px;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
 #stage .mrah .psec{margin:0;color:#ff8a52}
+
+/* ---------- My reports reply threads (1.89 hotfix, duel-simulator; game-design's spec my-reports-threads.md, mockups/my-reports/threads.html) ---------- */
+#stage .mrst.s-wait{background:#4a3a12;color:#ffd36b}
+#stage .mrtr{display:flex;align-items:center;gap:12px}
+#stage .mrtr .mrtl{flex:1;min-width:0;margin:8px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .mrtr .mrst{flex:none}
+#stage .mrdh .mrc{white-space:nowrap}
+#stage .mrthr{display:flex;flex-direction:column;gap:12px}
+#stage .mrthr .mrq{margin:0}
+#stage .mrbh{display:flex;gap:8px;align-items:baseline;margin-bottom:4px;font:400 11px 'Space Mono',monospace;color:#a89c8d;white-space:normal}
+#stage .mrbh b{font:700 11px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#f3ead9}
+#stage .mrq .mrbh{margin-bottom:6px}
+#stage .mrb{max-width:86%;padding:12px 14px;border-radius:10px;font:400 15px/1.45 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage .mrb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#stage .mrb.team{align-self:flex-start;background:#100c0a;border:1px solid #4a3c31}
+#stage .mrb.team .mrbh b{color:#ff8a52}
+#stage .mrb.me{align-self:flex-end;background:#2a1a10;border:1px solid #5a3a22}
+#stage .mrwait{margin:2px 0 0;font-size:14px}
+#stage .mrfoot{display:flex;flex-direction:column;gap:6px;padding-top:12px;margin-top:12px;border-top:1px solid #2e241d}
+#stage .mrsent{margin:0;color:#c9bfb2;font:400 13px 'Space Grotesk',sans-serif}
+#stage .mrerr{margin:0;color:#ff8a7a;font:400 13px/1.4 'Space Grotesk',sans-serif}
+#stage .mrerr[hidden],#stage .mrcnt2[hidden]{display:none}
+#stage .mrcnt2{align-self:flex-end;font:400 11px 'Space Mono',monospace;color:#a89c8d}
+#stage .mrrep{display:flex;gap:10px;align-items:flex-end}
+#stage .mrrep textarea{flex:1;min-width:0;box-sizing:border-box;resize:none;padding:11px 13px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#f3ead9;font:400 15px/1.4 'Space Grotesk',sans-serif;outline:none;overflow-y:auto}
+#stage .mrrep textarea:focus{border-color:#ff8a52}
+#stage .mrrep .gb{flex:none;height:46px;min-width:88px;justify-content:center;font:700 16px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#stage .mrrep .gb .lbl{font:inherit!important;letter-spacing:0!important;text-transform:none!important}
+#stage .mrrep.off{opacity:.45;pointer-events:none}
+/* web: the thread scrolls in the right column, the reply box stays at its bottom */
+#stage:not(.m) .mrside{display:flex;flex-direction:column;min-height:0;overflow:hidden!important}
+#stage:not(.m) .mrside .mrthr{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:4px}
+/* phones: the sheet is a column; the thread scrolls and the reply box sits at the bottom (above the keyboard) */
+#stage.m .mrsheet{display:flex;flex-direction:column;overflow:hidden}
+#stage.m .mrsheet .mrthr{flex:1;min-height:0;overflow:auto;padding-bottom:4px}
+#stage.m .mrsheet .mrfoot{flex:none}
+#stage.m .mrsheet .mrtr .mrtl{font-size:21px}
+#stage.m .mrrep textarea{font-size:16px}
+
+/* ---------- Profile pictures (1.89 hotfix, duel-simulator; game-design's spec profile-picture.md, option A, mockups/pfp/) ---------- */
+#stage .pfimg{background-color:#2e241d!important;background-repeat:no-repeat;border-radius:50%!important;color:transparent!important;font-size:0!important;box-shadow:inset 0 0 0 2px rgba(255,91,31,.85)}
+#stage .pfpk{position:relative;flex:none;display:inline-flex;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
+#stage .pfpk:focus-visible{outline:2px solid #ff8a52;outline-offset:3px}
+#stage .pfpen{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#ff5b1f;box-shadow:0 0 0 3px #17120f}
+#stage .pfpen .ai{width:13px;height:13px;stroke:#140a04;stroke-width:2.4;fill:none}
+#stage.m .pfpen{width:22px;height:22px}#stage.m .pfpen .ai{width:11px;height:11px}
+#stage:not(.m) .pnav .pfpk{margin:0 auto}
+#stage .pnav .pfpk .pbadge{margin:0}
+#stage .lp .em.pfem{clip-path:circle(50%)}
+#stage .lp .em.pfem::after{clip-path:circle(50%)}
+/* the picker */
+#stage .pfpdlg{display:flex;flex-direction:column;padding:22px 20px 0;text-align:left}
+#stage .pfpdlg h3.disp{margin:0;font:700 24px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0;color:#f3ead9}
+#stage .pfsub{margin:4px 0 14px;color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .pfsrch{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+#stage .pfq{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid #4a3c31;border-radius:8px;background:#100c0a}
+#stage .pfq .ai{width:17px;height:17px;flex:none;stroke:#a89c8d;fill:none;stroke-width:2}
+#stage .pfq input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#f3ead9;font:400 16px 'Space Grotesk',sans-serif}
+#stage .pfq:focus-within{border-color:#ff8a52}
+#stage .pfchips{display:flex;gap:6px;flex-wrap:wrap}
+#stage .pfchips button{height:34px;padding:0 12px;border-radius:6px;border:1px solid #4a3c31;background:transparent;color:#c9bfb2;font:700 11px 'Space Mono',monospace;letter-spacing:.06em;cursor:pointer}
+#stage .pfchips button.on{background:#2a1d14;border-color:#ff8a52;color:#f3ead9}
+#stage .pfgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px;align-content:start;overflow:auto;min-height:0;flex:1;padding:4px 2px 14px;scrollbar-width:thin}
+#stage .pfo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;background:none;color:#c9bfb2;cursor:pointer;min-width:0;font:400 12px/1.2 'Space Grotesk',sans-serif}
+#stage .pfo i{display:block;width:100%;max-width:120px;aspect-ratio:1;border-radius:50%;background-color:#2e241d;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:box-shadow .15s}
+#stage .pfo span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;width:100%;overflow-wrap:anywhere}
+#stage .pfo:hover i{box-shadow:inset 0 0 0 2px rgba(255,138,82,.6)}
+#stage .pfo.on i{box-shadow:0 0 0 3px #ff5b1f}
+#stage .pfo.on span{color:#f3ead9;font-weight:700}
+#stage .pfmore{grid-column:1/-1;height:42px;border-radius:8px;border:1px solid #4a3c31;background:#17120f;color:#f3ead9;font:700 14px 'Space Grotesk',sans-serif;cursor:pointer}
+#stage .pfnone{grid-column:1/-1;margin:8px 0}
+/* phones: a tall sheet, the pick and Use this in a bar at the bottom */
+#stage.m .pfpdlg{height:86%;max-height:86%;overflow:hidden}
+#stage.m .pfmain{display:flex;flex-direction:column;flex:1;min-height:0}
+#stage.m .pfside-m{flex:none;margin:0 -20px;padding:10px 20px calc(10px + var(--sab,0px));border-top:1px solid #2e241d;background:#17120f}
+#stage .pfbar{display:flex;align-items:center;gap:10px;min-height:48px}
+#stage .pfbar i{flex:none;width:40px;height:40px;border-radius:50%;background-repeat:no-repeat;box-shadow:0 0 0 2px #ff5b1f}
+#stage .pfbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 15px 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage .pfbar .akey{flex:none;height:46px;padding:0 18px}
+/* web: a wide modal, grid on the left and the pick on the right */
+#stage:not(.m) .pfpdlg{flex-direction:row;gap:0;width:1400px;height:900px;padding:0}
+#stage:not(.m) .pfmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:34px 30px 0 34px;border-right:1px solid #2e241d}
+#stage:not(.m) .pfpdlg h3.disp{font-size:36px}
+#stage:not(.m) .pfsub{font-size:16px}
+#stage:not(.m) .pfsrch{flex-direction:row;align-items:center}
+#stage:not(.m) .pfq{flex:1;height:48px}
+#stage:not(.m) .pfgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 16px}
+#stage:not(.m) .pfo{font-size:14px}
+#stage:not(.m) .pfside{width:360px;flex:none;display:flex;flex-direction:column;align-items:center;padding:110px 30px 30px;text-align:center}
+#stage .pfbig{display:block;width:230px;height:230px;border-radius:50%;background-repeat:no-repeat;box-shadow:0 0 0 4px #ff5b1f}
+#stage .pfbig.none{display:grid;place-items:center;background:#ff5b1f;color:#140a04;font:700 80px 'Space Grotesk',sans-serif;font-style:normal;box-shadow:none}
+#stage .pfside h3{margin:20px 0 2px;font:700 24px 'Space Grotesk',sans-serif;color:#f3ead9;text-transform:none;letter-spacing:0}
+#stage .pfk{margin:0;color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .pfhow{display:flex;align-items:center;gap:10px;margin:26px 0 4px}
+#stage .pfhow .abadge{width:44px;height:44px;border-radius:50%;display:inline-block}
+#stage .pfhow b{font:700 18px 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage .pfkeys{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:10px}
+#stage .pfkeys .akey{height:56px;justify-content:center}
+#stage .pfkeys .akey.dis{opacity:.45;pointer-events:none}
+#stage .mrtr .mrtl,#stage .pfpdlg h3.disp{text-transform:none!important;letter-spacing:0!important}

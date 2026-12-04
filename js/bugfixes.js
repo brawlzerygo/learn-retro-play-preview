@@ -2,7 +2,8 @@
 // so which cards were impacted and what the problem was, with a simple fix line"). Unlike NOTES (short general lines), each entry here
 // names the cards. v matches the version in notes.js (182 shows as 1.82). Each item: cards (names as printed), bug (what went wrong, from
 // the player's side), fix (what it does now). Plain words, no em dashes, no player names. The computer opponent is called "the CPU" here (Zack, 2026-11-30). The bug-fixes session adds the lines for every
-// fix bundle; duel-simulator owns the tab itself.
+// fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
+// puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
       { cards: ['Report a problem', 'Suggest a feature'], bug: 'Closing either form flashed a second window behind it for a split second.', fix: 'The form now closes cleanly.' },

@@ -20,7 +20,8 @@ export const NOTES = [
     { t: 'Share a replay with a link anyone can open, or download it.', shot: '189/replays', has: 'web' },
     'Settings: Zone selection. Turn it off and cards go straight into an open zone.',
     'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
-    'My reports: see our answers to your bug reports and ideas in your Profile.',
+    'My reports: see our answers to your bug reports and ideas in your Profile, and reply to them.',
+    'Profile pictures: pick any monster\'s art as your picture.',
     'The welcome note now links to Learn Retro\'s and Zack\'s Instagram.',
   ] },
   { v: 188, date: 'Dec 3, 2026', pop: [

@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=677';
-import * as S from './sfx.js?v=677';
-import * as FX from './fx.js?v=677';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=677';
-import { NOTES, verLabel } from './notes.js?v=677';
-import { BUGFIXES } from './bugfixes.js?v=677';
-import { paintMenuBg } from './menubg.js?v=677';
-import { initAccount } from './account.js?v=677';
+import { Table } from './table.js?v=678';
+import * as S from './sfx.js?v=678';
+import * as FX from './fx.js?v=678';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=678';
+import { NOTES, verLabel } from './notes.js?v=678';
+import { BUGFIXES } from './bugfixes.js?v=678';
+import { paintMenuBg } from './menubg.js?v=678';
+import { initAccount } from './account.js?v=678';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -244,6 +244,14 @@ const rec = (f, id) => id == null ? null : (CARD[f].get(String(id)) || TOK[id] |
 // menu tile art (Zack, 2026-11-25): the art-only crop from assets/art/ (tools/build_tile_art.mjs), or the full card cropped to its art box
 const TILE_ART = new Set((self.TILE_ART || []).map(Number));
 const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-image:url(assets/art/${id}.webp)"></div>` : `<div class="art framed" style="background-image:url(${artUrl(id)})"></div>`;
+// profile pictures (1.89 hotfix, account.js pfpPicker): a monster's art as a round crop, the art-only file when there is one,
+// else the full card zoomed to its art box (the box sits at 50..371 x 111..432 on our 421x614 card images)
+const pfpStyle = id => TILE_ART.has(+id) ? `background-image:url(assets/art/${+id}.webp);background-size:cover;background-position:center 28%` : `background-image:url(${artUrl(+id)});background-size:131% auto;background-position:50% 37.9%`;
+let PFPMON = null;
+const pfpMonsters = () => PFPMON || (PFPMON = (() => { const m = new Map();
+  for (const f in CARD) for (const c of CARD[f].values()) if (!['spell', 'trap', 'token'].includes(c.k)) { const x = m.get(c.id); if (x) x.f.push(f); else m.set(c.id, { id: c.id, n: c.n, k: c.k, f: [f] }); }
+  return [...m.values()]; })());
+const pfpMine = () => { try { const v = localStorage.getItem('lrplay:pfp'); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 // a token with no art of its own gets a plain drawn token card (a player's report, 2026-11-30: Insect Queen's token was a black card):
 // the Rewind look, its name, Attribute, Type, Level and ATK/DEF from the engine (TOK, filled by the duel host's toks)
 const TOKTILE = new Map();
@@ -273,7 +281,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=677' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=678' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -1971,6 +1979,8 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   setLP(0, 8000, true); setLP(1, 8000, true);
   $('#emMe').style.backgroundImage = `url(${artUrl(keyCards(f, youDeck)[0])})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : artUrl(keyCards(f, cpuDeck)[0])})`;
   $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name);
+  // replays show the player's profile picture in their emblem (profile pictures, 1.89 hotfix); duels keep the deck's card
+  { const pf = stage.classList.contains('rpl') && pfpMine(); $('#emMe').classList.toggle('pfem', !!pf); if (pf) $("#emMe").setAttribute("style", pfpStyle(pf)); else { $("#emMe").style.backgroundSize = ""; $("#emMe").style.backgroundPosition = ""; } }
   $('#hcMe').textContent = 0; $('#hcOp').textContent = 0; $('#turnNo').textContent = 1; $('#phaseTxt').textContent = 'Draw';
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
@@ -5078,7 +5088,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-const ACCTG = { esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
+const ACCTG = { pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
   ideaForm, reportForm: () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true) };
 initAccount(ACCTG);
 

@@ -13,7 +13,7 @@ const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctes
 const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
 const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
 // the saved data that follows the account; volume and mute stay with the device
-const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3'];
+const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
 const LOCAL_ONLY_SET = ['vol', 'muted'];
 const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
 
@@ -31,6 +31,7 @@ const P = { google: '<path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0
   cards: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>', star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>', trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   pencil: '<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/>', cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>', play: '<polygon points="6 4 18 12 6 20 6 4"/>', devices: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>' };
 const ic = n => `<svg class="ai" viewBox="0 0 24 24">${P[n]}</svg>`;
@@ -347,9 +348,17 @@ function typeName(name) {
 
 /* ---------- the header key, the Settings row and the profile page ---------- */
 const initials = n => (n.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?').toUpperCase();
+/* Profile pictures (Zack, 2026-12-04: "only of Yu-Gi-Oh card artwork... I don't want to give them the ability to upload a photo"; picked A,
+   game-design's spec notes/sessions/game-design/specs/profile-picture.md, mock-ups play/mockups/pfp/): any monster's art as a round crop.
+   Saved as the card id in lrplay:pfp, which syncs with the account like the decks (guests keep it in this browser). No pick = initials. */
+const pfpGet = () => { try { const v = localStorage.getItem('lrplay:pfp'); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const pfpSet = id => { try { if (id) localStorage.setItem('lrplay:pfp', JSON.stringify(String(id))); else localStorage.removeItem('lrplay:pfp'); } catch (e) {} };
+// the badge: the picture when there is one, else the initials (or the guest icon)
+const avatar = (cls, name, guest) => { const id = pfpGet(), sty = id && G && G.pfp ? G.pfp.style(id) : '';
+  return sty ? `<span class="${cls} pfimg" style="${sty}"></span>` : guest ? `<span class="${cls} anon">${ic('user')}</span>` : `<span class="${cls}">${esc(initials(name))}</span>`; };
 function paint() {
   const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
-  const html = on ? `<span class="abadge">${esc(initials(name))}</span><span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
+  const html = on ? `${avatar('abadge', name)}<span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
   for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
   if (G && G.cur && G.cur() === 'profile') renderProfile();
   const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small>${on ? 'Signed in · saved to your account' : 'Decks and stats are saved in this browser only'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
@@ -425,7 +434,7 @@ function renderProfile() {
       <p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p>
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
-      <div class="pwho"><span class="pbadge">${esc(initials(name))}</span><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
+      <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
       <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.n), A0.n)}</div></div>`;
     const tabs = seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
@@ -436,7 +445,7 @@ function renderProfile() {
     html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${tabs}<div class="ptab">${body}</div>`;
   } else {
     const navItems = (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
-    const nav = `<div class="pcard pnav"><div class="pwho"><span class="pbadge${guest ? ' anon' : ''}">${guest ? ic('user') : esc(initials(name))}</span><h2>${esc(name)}</h2><p class="pmeta">${guest ? 'Saved in this browser only' : sinceS}</p></div>
+    const nav = `<div class="pcard pnav"><div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name, guest)}<i class="pfpen">${ic('pencil')}</i></button><h2>${esc(name)}</h2><p class="pmeta">${guest ? 'Saved in this browser only' : sinceS}</p></div>
       <div class="pnavk">${navItems.map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span>${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
       ${guest ? key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' }) + key('Sign in', { d: 'signin', cls: 'wide' }) : key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
     const main = pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
@@ -449,13 +458,15 @@ function renderProfile() {
         ${box('Top decks', deckRows(F.decks, 4))}</div>`;
     html = nav + `<div class="pmain">${main}</div>`;
   }
-  host.innerHTML = html;
+  host.innerHTML = html; { const side = host.querySelector('.mrside'); if (side) rpWire(side); }
   host.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
     const rk = e.target.closest('[data-rk]'); if (rk) { RP.kind = rk.dataset.rk; RP.sel = null; G.S.play('click'); return renderProfile(); }
     const rr = e.target.closest('[data-mr]'); if (rr) { G.S.play('click'); const r = (RP.list || []).find(x => x.id === rr.dataset.mr); if (!r) return;
       if (M) return rpSheet(r); RP.sel = r.id; rpRead([r.id]); return renderProfile(); }
     const t = e.target.closest('[data-t]'); if (t) { pfTab = t.dataset.t; G.S.play('click'); renderProfile(); if (M) host.scrollTop = 0; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
+    if (b.dataset.a === 'pfp') return pfpPicker();
+    if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
@@ -472,8 +483,9 @@ function acctMenu(k) {
   if (amenu) return closeAcctMenu(); G.S.play('click');
   const name = (profile && profile.username) || st().name || '', items = [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'cog', 'Account']].filter(x => MYREP || x[0] !== 'reports');
   const m = document.createElement('div'); m.className = 'acmenu'; m.setAttribute('role', 'menu');
-  m.innerHTML = `<div class="acmh"><span class="abadge">${esc(initials(name))}</span><b>${esc(name)}</b></div>
+  m.innerHTML = `<div class="acmh">${avatar('abadge', name)}<b>${esc(name)}</b></div>
     ${items.map(([t, i, l]) => `<button type="button" role="menuitem" data-t="${t}">${ic(i)}<span>${l}</span>${t === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}
+    <button type="button" role="menuitem" data-a="pfp">${ic('image')}<span>Change picture</span></button>
     <hr><button type="button" role="menuitem" data-a="signout">${ic('out')}<span>Sign out</span></button>`;
   const sr = G.stage.getBoundingClientRect(), sc = sr.width / (G.stage.offsetWidth || sr.width), r = k.getBoundingClientRect();
   m.style.top = ((r.bottom - sr.top) / sc + 8) + 'px'; m.style.right = ((sr.right - r.right) / sc) + 'px';
@@ -481,6 +493,7 @@ function acctMenu(k) {
   document.addEventListener('pointerdown', amOut, true); document.addEventListener('keydown', amKey, true);
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; G.S.play('click'); closeAcctMenu();
     if (b.dataset.a === 'signout') return signOut();
+    if (b.dataset.a === 'pfp') return pfpPicker();
     pfTab = b.dataset.t; if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
 }
 addEventListener('lr:show', () => closeAcctMenu());
@@ -530,17 +543,63 @@ function rpDots() {
 function rpRows(list, big) {
   return list.map(r => `<button class="mrrow${r.unread ? ' unread' : ''}${big && RP.sel === r.id ? ' sel' : ''}" data-mr="${esc(r.id)}" type="button">
     <span class="mrt"><b>${esc(r.id)}</b><span class="mrk">${r.kind === 'idea' ? 'IDEA' : 'BUG'}</span><span class="mrc">${esc(r.card || (r.kind === 'idea' ? 'Idea' : 'General'))} · ${rpDate(r.created)}</span></span>
-    <span class="mrw">“${esc(r.text || '')}”</span>${rpChip(r)}</button>`).join('');
+    <span class="mrw">“${esc(r.text || '')}”</span>${rpChipT(r)}</button>`).join('');
+}
+/* Reply threads (Zack, 2026-12-04: "respond to the person ... hey, I need more info. And then they can reply back"; game-design's spec
+   notes/sessions/game-design/specs/my-reports-threads.md, mock-ups play/mockups/my-reports/threads.html): an opened report is a thread,
+   the player's report quoted first, then our messages (left) and theirs (right), with a reply box at the bottom. */
+const RPLIM = 600;
+const rpChipT = r => r.waiting ? '<span class="mrst s-wait">Waiting on us</span>' : rpChip(r);
+function rpThread(r) {
+  const th = (r.thread || []).slice(), texts = new Set(th.filter(m => m.who === 'team').map(m => m.text));
+  if (r.note && !texts.has(r.note)) th.push({ who: 'team', text: r.note, at: r.answered || r.created });   // the answer itself, when it isn't a thread row
+  th.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  return th;
 }
 function rpDetail(r, M) {
-  const meta = [r.format ? (r.format === 'goat' ? 'Goat' : 'Edison') : '', rpDate(r.created)].filter(Boolean).join(' · ');
-  const ans = r.answer ? `<div class="mrans"><div class="mrah"><span class="psec">Our answer</span>${rpChip(r)}</div>${r.note ? `<p>${esc(r.note)}</p>` : ''}${r.answered ? `<small>Answered ${rpDate(r.answered)}</small>` : ''}</div>`
-    : `<div class="mrans"><div class="mrah"><span class="psec">Our answer</span>${rpChip(r)}</div><p class="amute">We have it and we read every one. Our answer shows up here.</p></div>`;
-  return `<div class="mrdh"><b>${esc(r.id)}</b><span class="mrk">${r.kind === 'idea' ? 'IDEA' : 'BUG'}</span><span class="mrc">${esc(meta)}</span></div>
-    <h3 class="mrtl">${esc(r.card || (r.kind === 'idea' ? 'Your idea' : 'Your report'))}</h3>
-    <div class="psec">You wrote</div><blockquote class="mrq">“${esc(r.text || '')}”</blockquote>${ans}
-    <div class="mrkeys">${M ? key('Got it', { pri: 1, d: 'rpok', cls: 'wide' }) : key(r.kind === 'idea' ? 'Suggest another' : 'Report again', { d: r.kind === 'idea' ? 'rpidea' : 'mrnew', ic: r.kind === 'idea' ? 'star' : 'alert' })}</div>`;
+  const meta = [r.format ? (r.format === 'goat' ? 'Goat' : 'Edison') : '', rpDate(r.created), r.v ? 'v' + r.v : ''].filter(Boolean).join(' · ');
+  const th = rpThread(r);
+  const msgs = th.map(m => m.who === 'team'
+    ? `<div class="mrb team"><div class="mrbh"><b>Learn Retro</b>${rpDate(m.at)}</div><p>${esc(m.text)}</p></div>`
+    : `<div class="mrb me"><div class="mrbh"><b>You</b>${rpDate(m.at)}</div><p>${esc(m.text)}</p></div>`).join('');
+  const quiet = th.some(m => m.who === 'team') ? '' : '<p class="amute mrwait">We have it and we read every one. Our answer shows up here.</p>';
+  const sent = RP.sent === r.id ? '<p class="mrsent">Sent. You\'ll get a dot and a pop-up when we answer.</p>' : '';
+  const lim = RP.lim === r.id;
+  return `<div class="mrhead"><div class="mrdh"><b>${esc(r.id)}</b><span class="mrk">${r.kind === 'idea' ? 'IDEA' : 'BUG'}</span><span class="mrc">${esc(meta)}</span></div>
+    <div class="mrtr"><h3 class="mrtl">${esc(r.card || (r.kind === 'idea' ? 'Your idea' : 'Your report'))}</h3>${rpChipT(r)}</div></div>
+    <div class="mrthr"><blockquote class="mrq"><div class="mrbh"><b>You</b>${rpDate(r.created)}</div>“${esc(r.text || '')}”</blockquote>${msgs}${quiet}</div>
+    <div class="mrfoot">${sent}<p class="mrerr"${lim ? '' : ' hidden'}>${lim ? 'You\'ve sent 10 replies on this report today. You can reply again tomorrow.' : ''}</p><small class="mrcnt2" hidden>0 / ${RPLIM}</small>
+    <div class="mrrep${lim ? ' off' : ''}"><textarea rows="1" maxlength="${RPLIM}" placeholder="${r.waiting ? 'Add more…' : 'Reply…'}"${lim ? ' disabled' : ''} aria-label="Reply to ${esc(r.id)}"></textarea>
+    <button class="gb pri" type="button" data-a="mrsend" data-id="${esc(r.id)}"${lim ? ' disabled' : ''}><span class="lbl">Send</span><span class="shine"></span></button></div></div>`;
 }
+// the reply box: grows to 4 lines, counter once typing, keys stay in the box (no game shortcuts), Cmd/Ctrl+Enter sends
+function rpWire(root) {
+  const ta = root.querySelector('.mrrep textarea'); if (!ta) return;
+  const cnt = root.querySelector('.mrcnt2'), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, ta.dataset.max || 9999) + 'px'; };
+  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20, pad = ta.offsetHeight - ta.clientHeight + (parseFloat(getComputedStyle(ta).paddingTop) || 0) * 2; ta.dataset.max = Math.round(lh * 4 + pad);
+  ta.oninput = () => { grow(); if (cnt) { cnt.hidden = !ta.value.length; cnt.textContent = ta.value.length + ' / ' + RPLIM; } const er = root.querySelector('.mrerr'); if (er && !RP.lim) er.hidden = true; };
+  ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const b = root.querySelector('[data-a="mrsend"]'); if (b) b.click(); } };
+  ta.onkeyup = ta.onkeypress = e => e.stopPropagation();
+  const th = root.querySelector('.mrthr'); if (th) th.scrollTop = th.scrollHeight;
+}
+async function rpSend(root, id, redraw) {
+  const r = (RP.list || []).find(x => x.id === id), ta = root.querySelector('.mrrep textarea'), b = root.querySelector('[data-a="mrsend"]'), er = root.querySelector('.mrerr');
+  if (!r || !ta || !b || b.disabled) return;
+  const text = ta.value.trim(); if (!text) { er.hidden = false; er.textContent = 'Write something before you send.'; ta.focus(); return; }
+  b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…';
+  let res = null, status = 0;
+  try {
+    let tok = null; try { tok = st().uid && auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) {}
+    const q = await fetch(API + '/reports/reply', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ pid: rpPid(), id, text }) });
+    status = q.status; res = await q.json().catch(() => null);
+  } catch (e) {}
+  if (status === 429) { RP.lim = id; return redraw(); }
+  if (!res || !res.at) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send'; er.hidden = false; er.textContent = 'Couldn\'t send. Check your connection and try again.'; return; }
+  (r.thread = r.thread || []).push({ who: 'player', text, at: res.at }); r.waiting = true; RP.sent = id;
+  if (res.replyId && !TEST) fetch(RPT_URL + '/reply-notice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ replyId: res.replyId }) }).catch(() => {});   // posts it to #game-reports once
+  redraw();
+}
+const RPT_URL = 'https://learn-retro-report.brawlzerygo.workers.dev';
 function rpBody(M) {
   const L = RP.list;
   if (!L) { rpLoad(); return '<p class="amute">Loading your reports…</p>'; }
@@ -559,15 +618,64 @@ function rpBody(M) {
 }
 function rpSheet(r) {
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69;
-  const p = document.createElement('div'); p.className = 'pn dlg mrsheet'; p.style.zIndex = 70; p.innerHTML = rpDetail(r, true);
-  const done = () => { v.remove(); p.remove(); renderProfile(); };
-  G.stage.append(v, p); G.phoneSheet(p, done); v.onclick = done;
-  p.onclick = e => { if (e.target.closest('[data-a="rpok"]')) { G.S.play('click'); done(); } };
+  const p = document.createElement('div'); p.className = 'pn dlg mrsheet'; p.style.zIndex = 70;
+  const draw = () => { const keep = p.querySelector('.grab'); p.innerHTML = rpDetail(r, true); if (keep) p.prepend(keep); rpWire(p); };
+  const done = () => { RP.sent = null; v.remove(); p.remove(); renderProfile(); };
+  draw(); G.stage.append(v, p); G.phoneSheet(p, done); rpWire(p); v.onclick = done;
+  p.onclick = e => { const s = e.target.closest('[data-a="mrsend"]'); if (s) { G.S.play('click'); rpSend(p, s.dataset.id, draw); } };
   rpRead([r.id]);
 }
 // the Home pop-up (js/game.js) reads these: the unread answers, fixed ones first
 const rpPending = () => (RP.list || []).filter(r => r.unread).sort((a, b) => (b.answer === 'fixed') - (a.answer === 'fixed'));
 function rpOpen() { pfTab = 'reports'; RP.kind = 'all'; RP.sel = null; if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); }
+
+/* the picker: phones a bottom sheet, web a modal with the pick shown large on the right (option A: round art crops) */
+const PFP_POP = ['Blue-Eyes White Dragon', 'Dark Magician', 'Black Luster Soldier - Envoy of the Beginning', 'Breaker the Magical Warrior', 'Sangan', 'Jinzo', 'Tsukuyomi', 'Dark Armed Dragon',
+  'Black Rose Dragon', 'Stardust Dragon', 'Goyo Guardian', 'Blackwing - Shura the Blue Flame', 'Chaos Sorcerer', 'Airknight Parshath', 'Red-Eyes B. Dragon', 'Cyber Dragon', 'Judgment Dragon',
+  'Elemental HERO Stratos', 'Gorz the Emissary of Darkness', 'Thought Ruler Archfiend', 'Brionac, Dragon of the Ice Barrier', 'Exodia the Forbidden One', 'Summoned Skull', 'Dandylion'];
+function pfpPicker() {
+  if (!G.pfp || document.querySelector('.pfpdlg')) return;
+  const M = G.MOBILE, all = G.pfp.monsters(), byId = new Map(all.map(c => [String(c.id), c])), byName = new Map(all.map(c => [c.n, c]));
+  let tab = 'pop', q = '', pick = pfpGet(), more = 0;
+  const name = (profile && profile.username) || st().name || 'You';
+  const mine = () => { const ids = new Set(); try { for (const d of JSON.parse(localStorage.getItem('lrplay:decks') || '[]')) for (const k of ['main', 'extra', 'side']) for (const id of d[k] || []) if (byId.has(String(id))) ids.add(String(id)); } catch (e) {} return [...ids].map(id => byId.get(id)); };
+  const list = () => {
+    if (q) { const w = q.toLowerCase(); return all.filter(c => c.n.toLowerCase().includes(w)).sort((a, b) => a.n.toLowerCase().indexOf(w) - b.n.toLowerCase().indexOf(w) || a.n.localeCompare(b.n)); }
+    if (tab === 'pop') return PFP_POP.map(n => byName.get(n)).filter(Boolean);
+    if (tab === 'mine') return mine();
+    return all.filter(c => c.f.includes(tab)).sort((a, b) => G.pfp.crop(b.id) - G.pfp.crop(a.id) || a.n.localeCompare(b.n));
+  };
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 71;
+  const d = document.createElement('div'); d.className = 'pn dlg pfpdlg' + (M ? '' : ' webpop'); d.style.zIndex = 72;
+  const tile = c => `<button class="pfo${String(c.id) === pick ? ' on' : ''}" data-pf="${c.id}" type="button"><i style="${G.pfp.style(c.id)}"></i><span>${esc(c.n)}</span></button>`;
+  const grid = () => { const L = list(), cap = 48 + more * 48; const empty = tab === 'mine' && !q ? 'No monsters in your saved decks yet.' : 'No monsters match that.';
+    return L.length ? L.slice(0, cap).map(tile).join('') + (L.length > cap ? `<button class="pfmore" data-a="pfmore" type="button">Show more (${L.length - cap})</button>` : '') : `<p class="amute pfnone">${empty}</p>`; };
+  const side = () => { const c = pick && byId.get(pick); const kind = c ? [c.k === 'normal' ? 'Normal' : c.k[0].toUpperCase() + c.k.slice(1), c.f.length > 1 ? 'Goat and Edison' : c.f[0] === 'goat' ? 'Goat' : 'Edison'].join(' · ') : '';
+    return M ? (c ? `<div class="pfbar"><i style="${G.pfp.style(c.id)}"></i><b>${esc(c.n)}</b>${key('Use this', { pri: 1, d: 'pfuse' })}</div>` : `<div class="pfbar"><span class="amute">Tap a monster to pick it.</span></div>`)
+      : `<div class="pfside">${c ? `<i class="pfbig" style="${G.pfp.style(c.id)}"></i><h3>${esc(c.n)}</h3><p class="pfk">${esc(kind)}</p><div class="pfhow">${`<span class="abadge pfimg" style="${G.pfp.style(c.id)}"></span>`}<b>${esc(name)}</b></div><p class="pfk">How others see you</p>` : `<i class="pfbig none">${esc(initials(name))}</i><p class="pfk">Pick a monster on the left.</p>`}
+        <div class="pfkeys">${key('Use this picture', { pri: 1, d: 'pfuse', cls: 'wide' + (c ? '' : ' dis') })}${pfpGet() ? key('Remove picture', { d: 'pfclear', cls: 'wide' }) : ''}${key('Cancel', { d: 'pfx', cls: 'wide' })}</div></div>`; };
+  const chips = () => [['pop', 'Popular'], ['goat', 'Goat'], ['edison', 'Edison'], ['mine', 'My decks']].map(([k, l]) => `<button class="${tab === k && !q ? 'on' : ''}" data-pt="${k}" type="button">${l}</button>`).join('');
+  d.innerHTML = `${M ? '' : `<button class="wx" type="button" data-a="pfx" aria-label="Close">${ic('x')}</button>`}<div class="pfmain"><h3 class="disp">Profile picture</h3><p class="pfsub">Any monster's art. Search or pick one below.</p>
+    <div class="pfsrch"><label class="pfq">${ic('search')}<input type="search" placeholder="Search monsters" aria-label="Search monsters" autocomplete="off"></label><div class="pseg pfchips">${chips()}</div></div>
+    <div class="pfgrid">${grid()}</div></div>${M ? `<div class="pfside-m">${side()}</div>` : side()}`;
+  const redraw = (g = 1) => { if (g) d.querySelector('.pfgrid').innerHTML = grid(); d.querySelector('.pfchips').innerHTML = chips(); const s0 = d.querySelector(M ? '.pfside-m' : '.pfside'); if (M) s0.innerHTML = side(); else s0.outerHTML = side(); };
+  const close = () => { v.remove(); d.remove(); };
+  G.stage.append(v, d); G.phoneSheet(d, close); v.onclick = close;
+  const inp = d.querySelector('input'); let t0 = 0;
+  inp.oninput = () => { clearTimeout(t0); t0 = setTimeout(() => { q = inp.value.trim(); more = 0; redraw(); }, 120); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') close(); }; inp.onkeyup = inp.onkeypress = e => e.stopPropagation();
+  d.onclick = e => {
+    const o = e.target.closest('[data-pf]'); if (o) { G.S.play('click'); pick = o.dataset.pf; d.querySelectorAll('.pfo.on').forEach(x => x.classList.remove('on')); o.classList.add('on'); return redraw(0); }
+    const t = e.target.closest('[data-pt]'); if (t) { G.S.play('click'); tab = t.dataset.pt; q = ''; inp.value = ''; more = 0; d.querySelector('.pfgrid').scrollTop = 0; return redraw(); }
+    const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
+    if (b.dataset.a === 'pfmore') { more++; return redraw(); }
+    if (b.dataset.a === 'pfx') return close();
+    if (b.dataset.a === 'pfclear') { pfpSet(null); close(); return pfpDone('Picture removed.'); }
+    if (b.dataset.a === 'pfuse' && pick) { pfpSet(pick); close(); return pfpDone('Profile picture saved.'); }
+  };
+  if (!M) setTimeout(() => inp.focus(), 60);
+}
+function pfpDone(msg) { paint(); if (G.cur && G.cur() === 'profile') renderProfile(); G.toast && G.toast(msg); }
 
 /* ---------- start ---------- */
 let watching = false;
