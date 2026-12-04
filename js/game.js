@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=666';
-import * as S from './sfx.js?v=666';
-import * as FX from './fx.js?v=666';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=666';
-import { NOTES, verLabel } from './notes.js?v=666';
-import { BUGFIXES } from './bugfixes.js?v=666';
-import { paintMenuBg } from './menubg.js?v=666';
-import { initAccount } from './account.js?v=666';
+import { Table } from './table.js?v=667';
+import * as S from './sfx.js?v=667';
+import * as FX from './fx.js?v=667';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=667';
+import { NOTES, verLabel } from './notes.js?v=667';
+import { BUGFIXES } from './bugfixes.js?v=667';
+import { paintMenuBg } from './menubg.js?v=667';
+import { initAccount } from './account.js?v=667';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=666' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=667' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -5025,7 +5025,9 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
       <p class="dcp">Join the Learn Retro community on Discord to:</p><ul class="wllist"><li>talk Goat and Edison</li><li>share your decks</li><li>report bugs</li><li>tell us what to build next</li></ul>
       <p class="wlsign">Zack<small>Founder of Learn Retro</small></p>`,
       '<a class="gb dcgo" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" data-y><svg><use href="#i-dc"/></svg>Join the Discord<span class="shine"></span></a>');
-    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg', 'wldlg');
+    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'wldlg');
+      // Join the Discord is the orange key, Close the plain one (Zack, 2026-12-03: "that'll encourage people to actually click join")
+      const j = d.querySelector('a.dcgo'), c = d.querySelector('button.pri[data-y]'); if (j) j.classList.add('pri'); if (c) c.classList.remove('pri'); }
   };
   readyP.then(() => setTimeout(tryShow, 1200));
 })();
