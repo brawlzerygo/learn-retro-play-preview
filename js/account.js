@@ -152,12 +152,13 @@ async function afterSignIn(u) {
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
-  const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid;
+  // asked once per profile, not per login: a deleted and remade profile keeps its Firebase login, and must be asked again (Zack, 2026-12-03)
+  const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid, ak = uid + ':' + (profile.created || '');
   const newHere = s.uid !== uid;
   if (newHere && !raw(BACKUP)) put(BACKUP, JSON.stringify(snapshot()));   // what this browser had before any account, put back on sign out
   rev = g.rev || 0; let data = g.data, changed = false;
-  if (newHere && !asked[uid] && !isEmpty(local)) {
-    asked[uid] = 1; put(ASKED, JSON.stringify(asked));
+  if (newHere && !asked[ak] && !isEmpty(local)) {
+    asked[ak] = 1; put(ASKED, JSON.stringify(asked));
     if (await importStep(local)) { data = merge(data, local, false); changed = true; }
   }
   setSt({ uid, name: profile.username, rev, dirty: 0 });
@@ -299,16 +300,31 @@ function nameStep(rename) {
     try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, x.message); }
   };
 }
-function importStep(local) {
+function importStep(local, again) {
   return new Promise(res => {
     const n = (k, f) => { const v = local[k]; return v ? f(v) : 0; };
     const decks = n('lrplay:decks', v => v.length), favs = n('lrplay:favs', v => Object.values(v).reduce((a, x) => a + (Array.isArray(x) ? x.length : x ? 1 : 0), 0)), duels = n('lrplay:matches', v => v.length);
     const rows = [['cards', 'Decks', decks ? `${decks} deck${decks > 1 ? 's' : ''}` : ''], ['star', 'Favorites', favs || ''], ['chart', 'Duels and stats', duels ? `${duels} duel${duels > 1 ? 's' : ''}` : ''], ['cog', 'Settings', '']];
     const d = openDlg(`${head('Bring your decks and stats?', false)}<div class="abd"><p class="amute">This browser has saved progress. Add it to your account so it's on every device.</p>
       <div class="alist">${rows.map(([i, a, b]) => `<div class="arow"><i class="tick">${ic('check')}</i>${ic(i)}<span>${a}</span><em>${b}</em></div>`).join('')}</div>
-      <div class="a2">${key('Not now', { d: 'no' })}${key('Bring them in', { pri: 1, d: 'yes', ic: 'cloud' })}</div><p class="amute sm">Asked once. Your browser copy stays as it is.</p></div>`, 'import', true);
+      <div class="a2">${key('Not now', { d: 'no' })}${key('Bring them in', { pri: 1, d: 'yes', ic: 'cloud' })}</div><p class="amute sm">${again ? 'Added to what your account already has.' : 'Asked once. You can do it later from Profile, Duels.'} Your browser copy stays as it is.</p></div>`, 'import', true);
     d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click'); closeDlg(true); res(b.dataset.a === 'yes'); };
   });
+}
+// Profile, Duels: bring in this browser's own decks and stats any time (Zack, 2026-12-03: "offer an option... to sync browser data, just in
+// case"). Signed in, the browser shows the account's copy, so "this browser's" is the copy it had before signing in (BACKUP).
+function browserData() {
+  const b = parse(raw(BACKUP), null); if (!b) return {};
+  const o = {}; for (const k of SYNC) { const v = parse(b[k], null); if (v != null) o[k] = v; }
+  if (o['lrplay:set']) { o['lrplay:set'] = { ...o['lrplay:set'] }; for (const k of LOCAL_ONLY_SET) delete o['lrplay:set'][k]; }
+  return o;
+}
+async function syncBrowser() {
+  const local = browserData();
+  if (isEmpty(local)) return G.toast('This browser had nothing saved before you signed in.');
+  if (!(await importStep(local, true))) return;
+  apply(merge(collect(), local, false)); await push();
+  reloadSoon('Your decks and stats from this browser were added');
 }
 function typeName(name) {
   return new Promise(res => {
@@ -368,7 +384,8 @@ function renderProfile() {
     const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
     return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${m.fmt === 'goat' ? 'Goat' : 'Edison'} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
   const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : '<p class="amute">No duels yet. Play one and it shows up here.</p>';
-  const duelNote = `<p class="amute sm">${guest ? 'Make an account and your duels follow you to every device.' : 'Signed in, your last 30 duels follow you to every device.'}</p>`;
+  const duelNote = `<p class="amute sm">${guest ? 'Make an account and your duels follow you to every device.' : 'Signed in, your last 30 duels follow you to every device.'}</p>`
+    + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
   const acct = `<div class="alist">
       ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
       ${user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}
@@ -424,7 +441,7 @@ function renderProfile() {
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
-    if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); };
+    if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); };
 }
 function renameNote() {
   if (!profile || !profile.renamed) return 'You can change it once every 30 days.';

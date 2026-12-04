@@ -2663,3 +2663,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .rpc .rpold{font-size:12px;color:rgba(243,234,217,.4)}
 #stage.m .rpc button{height:44px;min-width:44px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.psync{margin-top:10px}
