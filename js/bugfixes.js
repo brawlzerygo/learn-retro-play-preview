@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Deck Builder', 'Command Knight'], bug: '12 Goat-legal cards were missing from the Goat card pool, including Command Knight.', fix: "They're all in now." },
+      { cards: ['Duels'], bug: "On phones, the opponent's Banished count covered their leftmost monster.", fix: 'It is now a small Ban tag on the edge of the Graveyard.' },
       { cards: ['Report a problem', 'Suggest a feature'], bug: 'Closing either form flashed a second window behind it for a split second.', fix: 'The form now closes cleanly.' },
       { cards: ['Deck Builder'], bug: 'On phones, the buttons on a card (Add to deck, Add to Side Deck, Close) ran off the right edge of the screen.', fix: 'They now sit in two rows that fit the screen.' },
       { cards: ['Sealed'], bug: 'On phones, the Pick button on the pack picker ran off the screen, Start over covered the pack and Your pulls titles, and Auto build was cut off.', fix: 'Each one now fits on the screen.' },

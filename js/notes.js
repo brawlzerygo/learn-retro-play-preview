@@ -22,7 +22,6 @@ export const NOTES = [
     'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
     'My reports: see our answers to your bug reports and ideas in your Profile, and reply to them.',
     'Profile pictures: pick any monster\'s art as your picture.',
-    'The welcome note now links to Learn Retro\'s and Zack\'s Instagram.',
   ] },
   { v: 188, date: 'Dec 3, 2026', pop: [
     'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',

@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=679';
-import * as S from './sfx.js?v=679';
-import * as FX from './fx.js?v=679';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=679';
-import { NOTES, verLabel } from './notes.js?v=679';
-import { BUGFIXES } from './bugfixes.js?v=679';
-import { paintMenuBg } from './menubg.js?v=679';
-import { initAccount } from './account.js?v=679';
+import { Table } from './table.js?v=681';
+import * as S from './sfx.js?v=681';
+import * as FX from './fx.js?v=681';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=681';
+import { NOTES, verLabel } from './notes.js?v=681';
+import { BUGFIXES } from './bugfixes.js?v=681';
+import { paintMenuBg } from './menubg.js?v=681';
+import { initAccount } from './account.js?v=681';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -281,7 +281,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=679' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=681' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2906,9 +2906,14 @@ function pileCounts() {
     // 2026-12-01). It becomes a labeled tag on the Graveyard pile's inner corner that opens the banished cards
     if (MOBILE && k === 'ban') {
       if (!el.classList.contains('banct')) { el.classList.add('banct'); el.onclick = e => { e.stopPropagation(); S.play('click'); pileView(s === 1 ? 0 : 1, 'ban'); }; }
-      el.innerHTML = `<i>Banished</i>${n}`; el.hidden = !n;
-      const g0 = table.pileTop(s, 'gy').clone(); g0.x -= s * table.CW / 2; g0.z += s * table.CH * 0.32; const q = table.project(g0);
-      el.style.left = q.x + 'px'; el.style.top = q.y + 'px'; continue;
+      // it sits ON the Graveyard card, centered at its outer edge, short ("Ban 2"): beside the pile it reached over the nearest Monster
+      // zone and covered a monster while picking targets (a player's report R-1148, 2026-12-04, Lava Golem's Tributes)
+      el.innerHTML = `<i>Ban</i>${n}`; el.hidden = !n;
+      const g0 = table.pileTop(s, 'gy').clone(); g0.z += s * table.CH * 0.36; const q = table.project(g0);
+      el.style.left = q.x + 'px'; el.style.top = q.y + 'px';
+      if (!el.hidden) { const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;
+        if (l < 4) el.style.left = (q.x + 4 - l) + 'px'; else if (rt > W - 4) el.style.left = (q.x - (rt - (W - 4))) + 'px'; }
+      continue;
     }
     /* duel batch 2a (game-design, 2026-12-02): the count sits at a fixed inner corner of its zone, the bottom corner nearest the board's
        middle, inside the card's lower frame (never over its art), labeled "Deck 40", "GY 2" */
