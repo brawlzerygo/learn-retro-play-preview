@@ -2697,3 +2697,11 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* the Graveyard / Banished view scrolls: the deck list rule above it (.dlist .body{overflow:hidden}, decks fit without scrolling) also hid
    the bottom of a big Graveyard, and the play buttons under its cards with it (a player's report R-1121, 2026-12-03: Vayu's effect out of reach) */
 .dlist.gyv .body{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--acc-lo) transparent}
+/* 1.89 pop-up text bigger (Zack, 2026-12-03: "make the text bigger on the pop-up"); the panel takes the Discord pop-up's size on computers */
+#stage:not(.m) .cfdlg.annup .annlist{gap:14px}
+#stage:not(.m) .cfdlg.annup .annlist li{font-size:28px}
+#stage:not(.m) .cfdlg.annup .annlist li::before{width:11px;height:11px}
+#stage:not(.m) .cfdlg.annup .annfoot{font-size:24px;line-height:1.4}
+#stage.m .cfdlg.annup h3{font-size:28px;line-height:1.1}
+#stage.m .cfdlg.annup .dcp,#stage.m .cfdlg.annup .annlist li{font-size:18px}
+#stage.m .cfdlg.annup .annfoot{font-size:16px}
