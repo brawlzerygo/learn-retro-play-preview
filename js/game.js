@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=660';
-import * as S from './sfx.js?v=660';
-import * as FX from './fx.js?v=660';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=660';
-import { NOTES, verLabel } from './notes.js?v=660';
-import { BUGFIXES } from './bugfixes.js?v=660';
-import { paintMenuBg } from './menubg.js?v=660';
-import { initAccount } from './account.js?v=660';
+import { Table } from './table.js?v=661';
+import * as S from './sfx.js?v=661';
+import * as FX from './fx.js?v=661';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=661';
+import { NOTES, verLabel } from './notes.js?v=661';
+import { BUGFIXES } from './bugfixes.js?v=661';
+import { paintMenuBg } from './menubg.js?v=661';
+import { initAccount } from './account.js?v=661';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=660' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=661' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2114,12 +2114,16 @@ async function rpShare(r) {
    is kept with this browser's random id, and signed in with the account, so it can be read back here or on any device you sign in on.
    A row in Stats or Profile is matched to its saved duel by decks, result, turns and time. */
 let RPREM = null, RPREMP = null;
+// the player's saved duels on the server, asked again once signed in: a first ask before sign-in finished loading used only this
+// browser's id and found nothing for a duel tied to the account (Zack, 2026-12-03), and a cached answer is kept for 2 minutes at most
+let RPREMTOK = false, RPREMAT = 0;
 async function rpRemote(force) {
-  if (RPREM && !force) return RPREM; if (RPREMP) return RPREMP;
-  const acct = G_ACCT(); let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
-  RPREMP = (async () => { try { const tok = acct ? await acct.token() : null; if (!acct || (!pid && !tok)) return (RPREM = []);
+  const acct = G_ACCT(); let tok = null; try { tok = acct ? await acct.token() : null; } catch (e) {}
+  if (RPREM && !force && (RPREMTOK || !tok) && Date.now() - RPREMAT < 120000) return RPREM; if (RPREMP) return RPREMP;
+  let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
+  RPREMP = (async () => { try { if (!acct || (!pid && !tok)) return (RPREM = []);
       const x = await fetch(acct.API + '/duels/mine', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ pid }) });
-      const j = x.ok ? await x.json() : {}; RPREM = (j.duels || []).map(d => ({ ...d, t: Date.parse(d.created) })); } catch (e) { RPREM = []; } finally { RPREMP = null; } return RPREM; })();
+      const j = x.ok ? await x.json() : {}; RPREM = (j.duels || []).map(d => ({ ...d, t: Date.parse(d.created) })); RPREMTOK = !!tok; RPREMAT = Date.now(); } catch (e) { RPREM = RPREM || []; } finally { RPREMP = null; } return RPREM; })();
   return RPREMP;
 }
 const G_ACCT = () => (typeof ACCTG !== 'undefined' && ACCTG.acct) || null;
