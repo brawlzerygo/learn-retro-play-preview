@@ -9,8 +9,8 @@ const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our ow
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
   storageBucket: 'learn-retro.firebasestorage.app', messagingSenderId: '579473939191', appId: '1:579473939191:web:c750fea6ba8ac090a0d1f2' };
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
-// My reports is off on the live game until 1.90 ships with its accounts Worker; on everywhere else (localhost, preview)
-const MYREP = location.hostname !== 'play.learnretro.com' && !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
+// My reports is on everywhere since the 1.89 hotfix (Zack, 2026-12-04: "turn it on and push it live")
+const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
 const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3'];

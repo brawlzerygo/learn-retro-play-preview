@@ -5,6 +5,7 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Report a problem', 'Suggest a feature'], bug: 'Closing either form flashed a second window behind it for a split second.', fix: 'The form now closes cleanly.' },
       { cards: ['Deck Builder'], bug: 'On phones, the buttons on a card (Add to deck, Add to Side Deck, Close) ran off the right edge of the screen.', fix: 'They now sit in two rows that fit the screen.' },
       { cards: ['Sealed'], bug: 'On phones, the Pick button on the pack picker ran off the screen, Start over covered the pack and Your pulls titles, and Auto build was cut off.', fix: 'Each one now fits on the screen.' },
       { cards: ['Duels'], bug: 'On some phones the board could turn all white mid-duel when the phone ran low on memory.', fix: 'The board now rebuilds itself and the duel carries on.' },
