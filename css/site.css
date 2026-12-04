@@ -2669,3 +2669,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* replays, Show both hands: the computer's hand comes down so its cards can be read (Zack, 2026-12-03) */
 #stage.rpreveal:not(.m):not(.ml) .ohand{top:22px;z-index:45}
 #stage:not(.m) .rpshare>.wx{top:12px;right:12px;width:40px;height:40px}#stage:not(.m) .rpshare>.wx svg{width:18px;height:18px}
+#stage .dlg.acct .abox a{color:#ff8a5c;text-decoration:underline;text-underline-offset:2px}#stage .dlg.acct .abox span{line-height:1.4}
+/* welcome pop-up after a new profile (Zack, 2026-12-03) */
+.cfdlg.wldlg .dcp+.dcp{margin-top:14px}
+.cfdlg.wldlg .wllist{margin:8px 0 0;padding-left:1.2em;line-height:1.5}
+.cfdlg.wldlg .wlsign{margin:18px 0 0;font:600 1em 'Space Grotesk',sans-serif}.cfdlg.wldlg .wlsign small{display:block;font:400 .75em 'Space Mono',monospace;opacity:.7;margin-top:2px}
+#stage:not(.m) .cfdlg.wldlg .dcp{font-size:24px}#stage:not(.m) .cfdlg.wldlg .wllist{font-size:22px}#stage:not(.m) .cfdlg.wldlg .wlsign{font-size:24px}
+#stage.m .cfdlg.wldlg .dcp{font-size:17px}#stage.m .cfdlg.wldlg .wllist{font-size:16px}#stage.m .cfdlg.wldlg .wlsign{font-size:17px}

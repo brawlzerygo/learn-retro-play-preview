@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=665';
-import * as S from './sfx.js?v=665';
-import * as FX from './fx.js?v=665';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=665';
-import { NOTES, verLabel } from './notes.js?v=665';
-import { BUGFIXES } from './bugfixes.js?v=665';
-import { paintMenuBg } from './menubg.js?v=665';
-import { initAccount } from './account.js?v=665';
+import { Table } from './table.js?v=666';
+import * as S from './sfx.js?v=666';
+import * as FX from './fx.js?v=666';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=666';
+import { NOTES, verLabel } from './notes.js?v=666';
+import { BUGFIXES } from './bugfixes.js?v=666';
+import { paintMenuBg } from './menubg.js?v=666';
+import { initAccount } from './account.js?v=666';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=665' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=666' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -5008,6 +5008,26 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     const watch = setInterval(() => { if (!d || !d.isConnected) return clearInterval(watch); if (cur !== 'title') { clearInterval(watch); const y = d.querySelector('[data-y]:not(a)'); if (y) y.click(); try { localStorage.removeItem(K); } catch (e) {} setTimeout(tryShow, 1500); } }, 300);
   };
   readyP.then(() => setTimeout(tryShow, 1600));
+})();
+
+/* Welcome pop-up (Zack, 2026-12-03: "right after they sign up ... welcome to Learn Retro ... almost like a note from the founder ... link the
+   Discord"): once, on the home screen, right after a new profile is made (account.js sets lrplay:welcome). It invites them to the Discord,
+   so the Discord pop-up is marked seen too. ?welcome shows it for testing. */
+(() => {
+  const K = 'lrplay:welcome';
+  try { if (new URLSearchParams(location.search).has('welcome')) localStorage.setItem(K, '1'); } catch (e) { return; }
+  const pending = () => { try { return localStorage.getItem(K) === '1'; } catch (e) { return false; } };
+  const tryShow = () => {
+    if (!pending()) return setTimeout(tryShow, 3000);   // set later, when a profile is made in this visit
+    if (cur !== 'title' || D || document.querySelector('.cfdlg, .dlg.acct')) return setTimeout(tryShow, 1200);
+    try { localStorage.removeItem(K); localStorage.setItem('lrplay:discord', '1'); } catch (e) {}
+    infoPanel('Welcome to Learn Retro!', `<p class="dcp">Thanks for making a profile. I built Learn Retro so anyone can learn and play the classic Yu-Gi-Oh! formats, for free.</p>
+      <p class="dcp">Join the Learn Retro community on Discord to:</p><ul class="wllist"><li>talk Goat and Edison</li><li>share your decks</li><li>report bugs</li><li>tell us what to build next</li></ul>
+      <p class="wlsign">Zack<small>Founder of Learn Retro</small></p>`,
+      '<a class="gb dcgo" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" data-y><svg><use href="#i-dc"/></svg>Join the Discord<span class="shine"></span></a>');
+    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg', 'wldlg');
+  };
+  readyP.then(() => setTimeout(tryShow, 1200));
 })();
 
 /* What's new pop-up (Zack, 2026-12-01: "replace the engine v2 popup with a new popup of the new version... couple quick bullet points about

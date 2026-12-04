@@ -148,7 +148,7 @@ async function afterSignIn(u) {
     return nameStep();
   }
   if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
-  profile = me.profile; return loadSave(true);
+  profile = me.profile; await loadSave(true); termsCheck();
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
@@ -222,6 +222,11 @@ const head = (t, x = true) => `<div class="ahd"><b>${t}</b>${x && !G.MOBILE ? `<
 const fieldState = (inp, state, msg) => { const w = inp.closest('.fld'); w.classList.toggle('err', state === 'err'); w.classList.toggle('ok', state === 'ok');
   w.querySelector('.st').innerHTML = state === 'err' ? ic('alert') : state === 'ok' ? ic('check') : ''; if (msg != null) w.querySelector('small').textContent = msg; };
 const busy = (b, on, lab) => { if (!b) return; b.disabled = on; if (lab) b.querySelector('span').textContent = lab; };
+// one box for the age rule and the terms (Zack, 2026-12-03: "let's not do 2 checkboxes"); TERMS is the date on learnretro.com/terms,
+// saved on the profile, so a change to the terms asks once again (termsStep)
+const TERMS = '2026-12-03', TERMS_URL = 'https://learnretro.com/terms/', PRIV_URL = 'https://learnretro.com/privacy/';
+const agreeBox = (txt = 'I\'m 13 or older and agree to the') => `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>${txt} <a href="${TERMS_URL}" target="_blank" rel="noopener">Terms of Service</a> and <a href="${PRIV_URL}" target="_blank" rel="noopener">Privacy Policy</a></span></label>`;
+const AGREE_ERR = 'Tick the box to agree first.';
 const errLine = (d, t) => { const e = d.querySelector('.aerr'); e.textContent = t || ''; e.hidden = !t; };
 
 function signInDlg(mode = 'in') {
@@ -231,7 +236,7 @@ function signInDlg(mode = 'in') {
     ${key('Continue with Google', { ic: 'google', d: 'google', cls: 'wide' })}<div class="aor">or with email</div>
     ${fld('aEmail', 'Email', { ic: 'mail', type: 'email', ac: 'email', ph: 'you@example.com', help: up ? 'Private. Never shown to other players.' : '' })}
     ${fld('aPw', 'Password', { ic: 'lock', type: 'password', ac: up ? 'new-password' : 'current-password', help: up ? 'At least 8 characters' : '' })}
-    ${up ? `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>I'm 13 or older</span></label>` : `<div class="aright"><button class="alink" data-a="forgot" type="button">Forgot password?</button></div>`}
+    ${up ? agreeBox() : `<div class="aright"><button class="alink" data-a="forgot" type="button">Forgot password?</button></div>`}
     <p class="aerr" hidden></p>
     ${key(up ? 'Create account' : 'Sign in', { pri: 1, d: 'go', cls: 'wide' })}
     ${up ? '<p class="amute sm">Next: check your email, then pick your username.</p>' : ''}
@@ -243,10 +248,10 @@ function signInDlg(mode = 'in') {
     if (a === 'in' || a === 'up') return signInDlg(a);
     const email = d.querySelector('#aEmail').value.trim(), pw = d.querySelector('#aPw').value;
     if (a === 'forgot') { if (!email) return errLine(d, 'Type your email above first.'); try { await loadAuth(); await A.reset(email); errLine(d, ''); G.toast('If that email has an account, a reset link is on its way.'); } catch (x) { errLine(d, errText(x)); } return; }
-    if (a === 'google' && up && !d.querySelector('#aAge').checked) return errLine(d, 'Tick "I\'m 13 or older" first.');
+    if (a === 'google' && up && !d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
     if (a === 'go') {
       if (!email) return errLine(d, 'Type your email.'); if (pw.length < (up ? 8 : 1)) return errLine(d, up ? 'Use at least 8 characters.' : 'Type your password.');
-      if (up && !d.querySelector('#aAge').checked) return errLine(d, 'Tick "I\'m 13 or older" to make an account.');
+      if (up && !d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
     }
     G.S.play('click'); errLine(d, ''); busy(b, true);
     try {
@@ -274,10 +279,26 @@ function verifyStep() {
     catch (x) { busy(b, false, 'I verified it'); errLine(d, errText(x)); }
   };
 }
+// a profile made before these terms (or before a change to them) agrees once, in one small step
+function termsCheck(n = 0) { if (!profile || profile.terms === TERMS || n > 200) return; if (dlg) return setTimeout(() => termsCheck(n + 1), 1500); setTimeout(() => { if (profile && profile.terms !== TERMS && !dlg) termsStep(); else termsCheck(n + 1); }, 600); }   // waits for any open prompt (like Bring your decks) to close
+function termsStep() {
+  const d = openDlg(`${head('Our terms', false)}<div class="abd"><p class="amute">Learn Retro has Terms of Service now. They're short and in plain words. Tick the box to keep using your profile.</p>
+    ${agreeBox()}<p class="aerr" hidden></p>${key('Continue', { pri: 1, d: 'go', cls: 'wide' })}
+    <p class="amute sm">Don't agree? <button class="alink" data-a="out" type="button">Sign out</button> and keep playing without a profile.</p></div>`, 'terms', true);
+  d.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'out') { closeDlg(); return signOut(); }
+    if (!d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
+    G.S.play('click'); errLine(d, ''); busy(b, true);
+    const r = await api('/me/terms', 'POST', { terms: TERMS }).catch(() => ({ error: 'No connection. Try again.' }));
+    if (!r.profile) { busy(b, false); return errLine(d, r.error || 'Couldn\'t save it. Try again.'); }
+    profile = r.profile; closeDlg(); G.toast('Thanks. You\'re all set.');
+  };
+}
 function nameStep(rename) {
   const d = openDlg(`${head(rename ? 'Change your username' : 'Pick a username', !!rename)}<div class="abd"><p class="amute">${rename ? 'You can change it once every 30 days.' : 'This is the name other players will see. You can change it once every 30 days.'}</p>
     ${fld('aName', 'Username', { ic: 'user', max: 20, ph: 'Your username', ac: 'username' })}
-    ${!rename && !sessionStorage.getItem('acct:age13') ? `<label class="abox"><input type="checkbox" id="aAge"><i>${ic('check')}</i><span>I'm 13 or older</span></label>` : ''}
+    ${!rename && !sessionStorage.getItem('acct:age13') ? agreeBox() : ''}
     <p class="amute sm">3 to 20 letters, numbers or underscores. Names that break our rules aren't allowed.</p><p class="aerr" hidden></p>
     ${key(rename ? 'Save' : 'Continue', { pri: 1, d: 'go', cls: 'wide' })}</div>`, 'name', !rename);
   const inp = d.querySelector('#aName'); let t = 0, okName = '';
@@ -291,12 +312,13 @@ function nameStep(rename) {
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'close') return closeDlg();
     const v = inp.value.trim(); if (!v) return errLine(d, 'Pick a username first.');
-    const age = d.querySelector('#aAge'); if (age && !age.checked) return errLine(d, 'Tick "I\'m 13 or older" to make an account.');
+    const age = d.querySelector('#aAge'); if (age && !age.checked) return errLine(d, AGREE_ERR);
     G.S.play('click'); errLine(d, ''); busy(b, true);
-    const r = await (rename ? api('/me/username', 'POST', { username: v }) : api('/me', 'POST', { username: v, age13: true })).catch(() => ({ error: 'No connection. Try again.' }));
+    const r = await (rename ? api('/me/username', 'POST', { username: v }) : api('/me', 'POST', { username: v, age13: true, terms: TERMS })).catch(() => ({ error: 'No connection. Try again.' }));
     if (!r.profile) { busy(b, false); fieldState(inp, 'err'); return errLine(d, r.error || 'Couldn\'t save it. Try again.'); }
     profile = r.profile; setSt({ ...st(), name: profile.username });
     if (rename) { closeDlg(); paint(); renderProfile(); return G.toast('Username changed'); }
+    try { localStorage.setItem('lrplay:welcome', '1'); } catch (x) {}   // the welcome note from Zack shows once on the home screen (game.js)
     try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, x.message); }
   };
 }
@@ -484,7 +506,7 @@ export async function initAccount(g) {
       sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
     try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
     const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; paint(); await loadSave(false);
+    profile = me.profile; paint(); await loadSave(false); termsCheck();
   } catch (e) { console.warn('account', e); }
 }
 export const account = { st, renderProfile, signInDlg };
