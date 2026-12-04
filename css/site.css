@@ -2902,3 +2902,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .pfkeys .akey{height:56px;justify-content:center}
 #stage .pfkeys .akey.dis{opacity:.45;pointer-events:none}
 #stage .mrtr .mrtl,#stage .pfpdlg h3.disp{text-transform:none!important;letter-spacing:0!important}
+/* Brand scrollbar everywhere (Zack, 2026-12-04: "anytime we're making anything that can scroll, the scroll bar has to fit our design language"): thin, dark brown #4a3c31 thumb, clear track. :where() keeps this at zero specificity, so a rule that hides a scrollbar still wins. */
+:where(#stage),:where(#stage) *{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .pfgrid,#stage .mrthr,#stage .mrrep textarea{scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .pfgrid::-webkit-scrollbar,#stage .mrthr::-webkit-scrollbar{width:8px}#stage .pfgrid::-webkit-scrollbar-track,#stage .mrthr::-webkit-scrollbar-track{background:transparent}#stage .pfgrid::-webkit-scrollbar-thumb,#stage .mrthr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:4px}
