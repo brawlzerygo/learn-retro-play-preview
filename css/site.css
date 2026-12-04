@@ -3009,3 +3009,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-results .xpbox{order:1;flex:none;margin:14px 0 4px;position:relative;z-index:1}
 /* the header's Ranks key (1.90) made the keys wider: the WIP note sits after the logo instead of centered, so they never touch */
 #stage:not(.m) #s-title > .wip.wiptop{left:430px;transform:translateY(-50%)}
+/* web: a compact Mode dropdown on the right beside This week / All time (Zack likes compact web sizes; xp-web.jpg) */
+#stage:not(.m) #rkBody .rkctl{justify-content:flex-end;flex-wrap:nowrap}
+#stage:not(.m) #rkBody .rkdd{flex:none;width:240px;min-width:0}
+#stage:not(.m) #rkBody .rkseg{min-width:220px}
