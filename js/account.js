@@ -198,11 +198,18 @@ async function signOut() {
 async function deleteAccount() {
   const name = profile.username;
   const typed = await typeName(name); if (!typed) return;
-  const r = await api('/me', 'DELETE').catch(() => null);
-  if (!r || r.status !== 200) return G.toast('Couldn\'t delete it. Try again.');
-  try { await A.remove(); } catch (e) { /* Firebase may want a fresh sign-in first; the profile and saves are already gone */ }
-  restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
-  sessionStorage.setItem('acct:toast', 'Your account was deleted'); location.reload();
+  // the sign-in goes first: Firebase only deletes a sign-in from the last few minutes, and when it refused, the profile was already gone
+  // and the email stayed taken with no profile (a player's report, 2026-12-03). A refusal now leaves everything in place.
+  const tok = await auth.currentUser.getIdToken().catch(() => null);
+  if (!tok) return G.toast('Couldn\'t delete it. Try again.');
+  const local = msg => { restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null; sessionStorage.setItem('acct:toast', msg); location.reload(); };
+  try { await A.remove(); } catch (x) {
+    if (x && x.code === 'auth/requires-recent-login') { try { await A.signOut(); } catch (e) {} return local('For safety, sign in again, then delete your account from Account'); }
+    return G.toast(errText(x));
+  }
+  const del = () => fetch(API + '/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).then(r => r.status).catch(() => 0);
+  if ((await del()) !== 200) await del();   // the token still works for a while after the sign-in is gone
+  local('Your account was deleted');
 }
 
 /* ---------- the windows ---------- */
@@ -465,7 +472,13 @@ export async function initAccount(g) {
     await loadAuth(); watch();
     const u = auth.test ? auth.currentUser : await new Promise(r => { const off = FB.onAuthStateChanged(auth, x => { off(); r(x); }); });
     if (!u) { setSt({ ...st(), uid: null }); paint(); return; }
-    user = u; const me = await api('/me'); if (me.status !== 200) return;
+    user = u;
+    // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
+    // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
+    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+      sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
+    try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
+    const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
     profile = me.profile; paint(); await loadSave(false);
   } catch (e) { console.warn('account', e); }
 }
