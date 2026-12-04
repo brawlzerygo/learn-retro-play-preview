@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself.
 export const BUGFIXES = [
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Deck Builder'], bug: 'On phones, the buttons on a card (Add to deck, Add to Side Deck, Close) ran off the right edge of the screen.', fix: 'They now sit in two rows that fit the screen.' },
+      { cards: ['Sealed'], bug: 'On phones, the Pick button on the pack picker ran off the screen, Start over covered the pack and Your pulls titles, and Auto build was cut off.', fix: 'Each one now fits on the screen.' },
+      { cards: ['Duels'], bug: 'On some phones the board could turn all white mid-duel when the phone ran low on memory.', fix: 'The board now rebuilds itself and the duel carries on.' },
+      { cards: ['Rewind'], bug: 'Tapping Rewind to here after a duel left a black screen that ignored taps.', fix: 'Rewind now puts you straight back into the duel at the play you picked.' },
       { cards: ['Draft'], bug: 'On computers, the finished draft screen squeezed its panel into a thin strip, so the deck name and the Save buttons were off the screen.', fix: 'The panel shows in full again.' },
       { cards: ['Duels'], bug: 'On some computers, dark bands or lines could stay across the board after card animations.', fix: 'The board now repaints itself, so a damaged picture clears within a second.' },
       { cards: ['Pot of Avarice', 'Return from the Different Dimension', 'Salvage'], bug: 'On phones, when an effect asked you to pick 5 or more cards, Confirm sat below the cards, off the bottom of the screen, so the duel looked stuck.', fix: 'Confirm and Cancel now stay at the bottom of the screen.' },

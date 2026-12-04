@@ -2674,6 +2674,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .cfdlg.wldlg .dcp+.dcp{margin-top:14px}
 .cfdlg.wldlg .wllist{margin:8px 0 0;padding-left:1.2em;line-height:1.5}
 .cfdlg.wldlg .wlsign{margin:18px 0 0;font:600 1em 'Space Grotesk',sans-serif}.cfdlg.wldlg .wlsign small{display:block;font:400 .75em 'Space Mono',monospace;opacity:.7;margin-top:2px}
+/* Instagram links under Zack's name (Zack, 2026-12-03: "under my name... a link to my Instagram... also link our Instagram"), quiet until hovered */
+.cfdlg.wldlg .wlig{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}.cfdlg.wldlg .wlig a{display:inline-flex;align-items:center;gap:6px;font:400 .7em 'Space Mono',monospace;color:inherit;opacity:.75;text-decoration:none}.cfdlg.wldlg .wlig a:hover{opacity:1;color:#FF5B1F}.cfdlg.wldlg .wlig svg{width:1.05em;height:1.05em;fill:currentColor;flex:none}
 #stage:not(.m) .cfdlg.wldlg .dcp{font-size:24px}#stage:not(.m) .cfdlg.wldlg .wllist{font-size:22px}#stage:not(.m) .cfdlg.wldlg .wlsign{font-size:24px}
 #stage.m .cfdlg.wldlg .dcp{font-size:17px}#stage.m .cfdlg.wldlg .wllist{font-size:16px}#stage.m .cfdlg.wldlg .wlsign{font-size:17px}
 /* the signed-in profile key's menu on the web (Zack, 2026-12-03) */
@@ -2710,3 +2712,93 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
    name box and Save buttons off the screen (a player's report R-1119, 2026-12-03, PC): the panel keeps its own size */
 .ddone .dinfo,.ddone .dinfo:hover{flex:1 1 auto;width:auto;height:auto;display:flex;place-items:normal;border:0;border-radius:0;background:none;color:inherit;cursor:auto}
 #stage.m .ddone .dinfo{flex:none}
+/* phones: "Start over" sat on the centered pack and pulls titles ("PACK 10 OF 10", "YOUR PULLS"; found on live 1.89 at 402 pt, 2026-12-04):
+   a compact button the size of Back, and the title kept clear of both, shrinking a little on narrow phones */
+#stage.m:not(.ml) .restart{height:33px;padding:0 10px;font:700 13px 'Space Grotesk',sans-serif!important;display:inline-flex;align-items:center;top:calc(var(--sat) + 16px)}
+#stage.m:not(.ml):has(#gBack.on) .screen.on:has(> .restart:not([hidden])):not(#x) > .htitle{padding-left:104px!important;padding-right:104px!important;white-space:nowrap;font-size:clamp(20px,5.8vw,27px)!important}
+/* phones: the Deck Builder card sheet's three buttons (Add to deck, Add to Side Deck, Close) sat in one row and ran off the right edge
+   (found on live 1.89 at 402 pt, 2026-12-04): two columns, the main button on its own row when there are three */
+#stage.m #s-build .czoom .btns{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#stage.m #s-build .czoom .btns .gb{min-width:0;white-space:normal;line-height:1.1;text-align:center}
+#stage.m #s-build .czoom .btns .gb:only-of-type,#stage.m #s-build .czoom .btns .gb.pri:nth-last-child(odd){grid-column:1/-1}
+
+/* ---------- My reports (1.90, duel-simulator; game-design's spec, mockups/my-reports/) ---------- */
+#stage .mrhd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#stage .mrhd .psec{margin:0 auto 0 0}
+#stage .mrchips button em{font-style:normal;opacity:.7;margin-left:4px}
+#stage .mrnew{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#ff5b1f;color:#140a04;font:700 11px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+#stage .mrlist{border:1px solid #4a3c31;border-radius:10px;overflow:hidden}
+#stage .mrrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;width:100%;padding:14px 16px;border:0;border-left:3px solid transparent;background:none;color:#f3ead9;text-align:left;cursor:pointer;font:400 15px 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .mrrow + .mrrow{border-top:1px solid #2e241d}
+#stage .mrrow:hover{background:#211a15}
+#stage .mrrow.unread{background:#24170f;border-left-color:#ff5b1f}
+#stage .mrrow.sel{background:#2a1d14;box-shadow:inset 0 0 0 1px #ff5b1f}
+#stage .mrt{display:flex;align-items:center;gap:8px;min-width:0;grid-column:1}
+#stage .mrt b{font:700 13px 'Space Mono',monospace;color:#f3ead9}
+#stage .mrk{padding:1px 6px;border:1px solid #4a3c31;border-radius:4px;font:700 10px 'Space Mono',monospace;letter-spacing:.1em;color:#a89c8d}
+#stage .mrc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13px 'Space Grotesk',sans-serif;color:#a89c8d}
+#stage .mrw{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9bfb2;font-size:14px}
+#stage .mrrow > .mrst{grid-column:2;grid-row:1 / span 2}
+#stage .mrst{display:inline-flex;align-items:center;white-space:nowrap;padding:4px 10px;border-radius:6px;font:700 11px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;background:#2e241d;color:#c9bfb2}
+#stage .mrst.s-look{background:#4a3a12;color:#ffd36b}
+#stage .mrst.s-fix{background:#2f4a28;color:#a6e08f}
+#stage .mrst.s-nb{background:#173447;color:#8fd0f0}
+#stage .mrst.s-info{background:#4d2410;color:#ff9a66}
+#stage .mrst.s-plan{background:#35264d;color:#c9a8ff}
+#stage .mrst.s-wont{background:#262220;color:#8c8178}
+#stage .mrempty{margin:8px 0}
+#stage .mrdh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#stage .mrdh b{font:700 13px 'Space Mono',monospace}
+#stage .mrtl{margin:12px 0 14px;font:700 24px 'Space Grotesk',sans-serif;color:#f3ead9;overflow-wrap:anywhere}
+#stage .mrhd2,#stage .mrq + .psec{margin-top:0}
+#stage .mrq{margin:6px 0 16px;padding:12px 14px;border-left:3px solid #4a3c31;background:#171210;border-radius:0 8px 8px 0;color:#c9bfb2;font:400 15px/1.45 'Space Grotesk',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#stage .mrans{padding:16px;border:1px solid #4a3c31;border-radius:10px;background:#100c0a;color:#f3ead9;font:400 15px/1.5 'Space Grotesk',sans-serif}
+#stage .mrah{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff8a52}
+#stage .mrans p{margin:0 0 8px}
+#stage .mrans small{display:block;font:400 12px 'Space Mono',monospace;color:#a89c8d}
+#stage .mrkeys{display:flex;gap:10px;margin-top:18px}
+#stage .mrkeys .akey{flex:1}
+/* web: list beside the open report */
+#stage:not(.m) .mrweb{display:grid;grid-template-columns:640px minmax(0,1fr);gap:24px;height:100%;min-height:0}
+#stage:not(.m) .mrweb > div{min-height:0;overflow:auto;scrollbar-width:none}
+#stage:not(.m) .mrside{border:1px solid #4a3c31;border-radius:12px;padding:22px 24px;background:#17120f}
+#stage:not(.m) .pmain > .pbox.mrbox{overflow:hidden}
+#stage:not(.m) .pnavk .mrcnt{margin-left:auto;padding:2px 8px;border-radius:99px;background:#ff5b1f;color:#140a04;font:700 11px 'Space Mono',monospace;font-style:normal}
+#stage .pmenu .mrcnt{margin-left:auto;padding:1px 7px;border-radius:99px;background:#ff5b1f;color:#140a04;font:700 10px 'Space Mono',monospace;font-style:normal}
+/* unread dots: the Profile tab, the account key, the Reports tab */
+#stage.m #mTabs [data-tab="profile"]{position:relative}
+#stage.m #mTabs [data-tab="profile"].mrdot::after{content:"";position:absolute;top:6px;left:calc(50% + 10px);width:8px;height:8px;border-radius:50%;background:#ff5b1f;box-shadow:0 0 0 2px rgba(10,11,14,.97)}
+#stage .acctk{position:relative}
+#stage .acctk.mrdot::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#ff5b1f;box-shadow:0 0 0 2px #140a04}
+#stage .mrnd{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#ff5b1f;vertical-align:middle}
+#stage .pseg button.on .mrnd{background:#140a04}
+/* phones */
+#stage.m .ptabs.p4 button{padding:0 4px;font-size:10.5px;letter-spacing:.06em}
+#stage.m .mrhd{margin-bottom:8px;gap:8px}
+#stage.m .mrhd .mrchips{flex:1}
+#stage.m .mrrow{padding:12px;gap:4px 10px}
+#stage.m .mrt b{font-size:12px}
+#stage.m .mrst{font-size:10px;padding:3px 8px}
+#stage.m .mrsheet{max-height:86%;overflow:auto}
+#stage.m .mrsheet .mrtl{font-size:21px}
+#stage.m .mrkeys .akey{height:46px}
+/* report and idea forms: the sign-in line */
+#stage .mrsign{display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;padding:10px 12px;border:1px solid #4a3c31;border-radius:8px;background:#17120f;color:#c9bfb2;font:400 13px/1.45 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .mrsign svg{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:#ff8a52;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .mrsign p{margin:0}
+#stage .mrlnk{border:0;background:none;padding:0;color:#ff8a52;font:700 13px 'Space Grotesk',sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-transform:none;letter-spacing:0}
+/* Home pop-up for new answers */
+#stage .mrpop{text-align:left}
+#stage .mrph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#stage .mrpi{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:#2e241d}
+#stage .mrpi svg{width:20px;height:20px;fill:none;stroke:#ff8a52;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .mrpi.fix{background:#2f4a28}#stage .mrpi.fix svg{stroke:#a6e08f}
+#stage .mrpop h4{margin:0 0 6px;font:700 18px 'Space Grotesk',sans-serif;color:#f3ead9;text-transform:none;letter-spacing:0}
+#stage .mrpop p{margin:0 0 6px;color:#c9bfb2;font:400 14px/1.45 'Space Grotesk',sans-serif;text-transform:none;letter-spacing:0}
+#stage .mrmore{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #2e241d;color:#a89c8d;font:400 13px 'Space Grotesk',sans-serif}
+#stage:not(.m) .pmain > .pbox.mrbox{display:flex;flex-direction:column}
+#stage:not(.m) .mrbox > .mrweb{flex:1;height:auto}
+#stage .mrt b{white-space:nowrap;flex:none}
+#stage .mrk{flex:none}
+#stage .mrsheet .psec,#stage .mrside .psec{display:block;margin:0 0 6px;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage .mrah .psec{margin:0;color:#ff8a52}

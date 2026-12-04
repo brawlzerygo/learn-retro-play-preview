@@ -1,14 +1,14 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=673';
-import * as S from './sfx.js?v=673';
-import * as FX from './fx.js?v=673';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=673';
-import { NOTES, verLabel } from './notes.js?v=673';
-import { BUGFIXES } from './bugfixes.js?v=673';
-import { paintMenuBg } from './menubg.js?v=673';
-import { initAccount } from './account.js?v=673';
+import { Table } from './table.js?v=674';
+import * as S from './sfx.js?v=674';
+import * as FX from './fx.js?v=674';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=674';
+import { NOTES, verLabel } from './notes.js?v=674';
+import { BUGFIXES } from './bugfixes.js?v=674';
+import { paintMenuBg } from './menubg.js?v=674';
+import { initAccount } from './account.js?v=674';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,7 +273,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=673' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=674' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -355,7 +355,8 @@ function show(s) { if (s !== 'build' && typeof deckTour === 'function' && docume
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 // an empty data-go is a panel's own button (Start from this deck, Start game), never a screen: show('') blanked the whole game (Zack, 2026-12-03)
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
+// only a real screen: a panel's own data-go (Rewind to here carried the play's number) blanked the game as show('1') (live 1.89, phone, 2026-12-03)
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go && document.getElementById('s-' + b.dataset.go)) { S.unlock(); show(b.dataset.go); } const h = e.target.closest('[data-href]'); if (h) open(h.dataset.href, '_blank'); });
 // title
 // the home screen's hero cards (Black Rose Dragon and Envoy) are in index.html
 const menuItems = () => $$('#mainMenu .mi:not(.lock)');
@@ -1913,6 +1914,8 @@ async function makeTable() {
   if (MOBILE) placeMid();
 }
 // turning a phone mid-duel: a fresh table (and canvas) for the new layout's camera, then every card, pile and highlight put back
+// the 3D table lost its graphics context and it didn't come back (table.js): build a new one in place, at most once every 10 s
+let glRebuiltAt = 0; addEventListener('lr:gllost', () => { if (!table || Date.now() - glRebuiltAt < 10000) return; glRebuiltAt = Date.now(); rebuildTable(); });
 async function rebuildTable() {
   const old = table; table = null; old.dispose();
   const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
@@ -2774,8 +2777,8 @@ function renderChain() {
   el.classList.remove('hidden');
   el.innerHTML = `<div class="ph">Chain · resolves top down</div>` + [...D.chain].reverse().map(L => `<div class="link ${L.p === 0 ? '' : 'op'} ${L.res ? 'res' : ''}" data-id="${L.id}"><div class="no disp">${L.link}</div><div class="card" style="background-image:url(${artUrl(L.id)})"></div><div><div class="t">${esc(L.name)}</div><div class="s">${L.p === 0 ? 'You' : 'Computer'}${L.res ? ' · resolving' : ''}</div><div class="s2">Activated${(L.targets || []).length ? ' · targets ' + esc(L.targets.map(tName).join(', ')) : ''}</div></div></div>`).join('');
 }
-/* ---------- what the computer did, and arrows (the regular tester's asks, Zack approved 2026-12-02; game-design's build spec,
-   play/mockups/tester-asks/BUILD_SPEC.md) ---------- */
+/* ---------- what the computer did, and arrows (a player's asks, Zack approved 2026-12-02; game-design's build spec,
+   the build spec in mockups/) ---------- */
 const idOnTable = u => { const c = table && table.cards.get(u); return c && c.id != null ? c.id : (findU(u) || {}).id; };
 // the last thing each side did that a response window can be about: only the computer's is shown, so your own play clears it
 function setAct(p, a) { D.act = p === 1 ? { ...a, p } : null; }
@@ -3664,6 +3667,9 @@ function reportClose() { const v = $('#reportVeil'), p = $('#reportDlg'); if (v)
 const BUG_CATS = ['Crash or freeze', 'Cards & rules', 'Screens', 'Decks & saving', 'Other'];
 // the duel form's chips (Zack, 2026-12-01: "add 'crash' in the report a problem submission options"): sent as cat, beside the card pick
 const DUEL_CATS = ['Crash or freeze', 'Cards & rules', 'Computer', 'Screens', 'Other'];
+// My reports (Zack, 2026-12-04; game-design's spec): signed out, the home forms say where answers show, with a Sign in link
+const rpSignLine = () => ACCTG.reports && ACCTG.signedIn && !ACCTG.signedIn() && ACCTG.signIn ? `<div class="mrsign"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><p><button class="mrlnk" type="button" data-r="signin">Sign in</button> to hear back on any device when it's fixed. Without signing in, answers show on this device only, in Profile, Reports.</p></div>` : '';
+const rpSent = () => { if (!ACCTG.reports) return ''; setTimeout(() => ACCTG.reports.load(true), 800); return ' Our answer shows up in Profile, Reports.'; };
 function reportForm(data, general) {
   if ((!general && !D) || $('#reportDlg')) return;
   const v = document.createElement('div'); v.className = 'veil'; v.id = 'reportVeil';
@@ -3677,7 +3683,7 @@ function reportForm(data, general) {
     <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: Pot of Greed didn\'t let me draw three cards' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
     ${cards.length ? `<label>Which card? <span class="opt">(optional)</span></label><div class="repcards">${cards.map(id => { const r = rec(D.fmt, id); return `<button class="repcard" data-card="${esc(r.n)}" title="${esc(r.n)}"><i style="background-image:url(${artUrl(id)})"></i><span>${esc(r.n)}</span></button>`; }).join('')}</div>` : ''}
     <p class="sub">Describe what happened and what you expected instead. ${general ? 'The report also includes the game version and your device type.' : 'The report also includes this duel\'s moves so we can replay it.'}</p>
-    <p class="err" hidden></p>
+    <p class="err" hidden></p>${general ? rpSignLine() : ''}
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div>`;
   const where = cur === 'duel' && !general ? $('#layer') : stage; where.append(v, dl);
   phoneSheet(dl, reportClose);
@@ -3692,15 +3698,16 @@ function reportForm(data, general) {
     if (c) { card = card === c.dataset.card ? '' : c.dataset.card; dl.querySelectorAll('[data-card]').forEach(x => x.classList.toggle('on', x.dataset.card === card)); return S.play('click'); }
     const b = e.target.closest('[data-r]'); if (!b) return;
     if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
+    if (b.dataset.r === 'signin') { S.play('click'); reportClose(); return ACCTG.signIn(); }
     const text = ta.value.trim(), err = dl.querySelector('.err');
     if (!text && (general || !card)) { err.hidden = false; err.textContent = general ? 'Write a few words first.' : 'Write a few words or pick the card first.'; return; }
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
     const crash = crashRead();   // the last crash this browser saw goes with the report (both forms)
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(general ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: cat, device: devName() } : { ...data, text, card, cat, crash, device: devName() }) });
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(general ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: cat, device: devName(), pid: playerId() } : { ...data, text, card, cat, crash, device: devName(), pid: playerId() }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
       if (crash) try { localStorage.removeItem(CRASH_K); } catch (x) {}
-      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}. Mention it if you message us.</p>
+      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}.${rpSent()}</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
@@ -3718,7 +3725,7 @@ function ideaForm() {
     <label for="repText">What would you like to see?</label>
     <textarea id="repText" maxlength="600" rows="3" placeholder="Example: make me draw all five pieces of Exodia on turn one"></textarea>
     <p class="sub">Describe the idea and why it would help. We read every one, and popular ideas go on the roadmap.</p>
-    <p class="err" hidden></p>
+    <p class="err" hidden></p>${rpSignLine()}
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send idea</span><span class="shine"></span></button></div>`;
   stage.append(v, dl); phoneSheet(dl, reportClose);
   const ta = dl.querySelector('textarea'); ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') reportClose(); };
@@ -3730,13 +3737,14 @@ function ideaForm() {
     if (c) { cat = cat === c.dataset.cat ? '' : c.dataset.cat; dl.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === cat)); return S.play('click'); }
     const b = e.target.closest('[data-r]'); if (!b) return;
     if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
+    if (b.dataset.r === 'signin') { S.play('click'); reportClose(); return ACCTG.signIn(); }
     const text = ta.value.trim(), err = dl.querySelector('.err');
     if (!text) { err.hidden = false; err.textContent = 'Write a few words first.'; return; }
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web' }) });
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web', pid: playerId() }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
-      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}. Mention it if you message us.</p>
+      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}.${rpSent()}</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">Done</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send idea'; err.hidden = false; err.textContent = `Couldn't send (${x.message}). Try again.`; }
   };
@@ -4146,11 +4154,11 @@ function rewindPick() { if (!D) return; S.play('click'); rewindWait = pts => {
   /* tapping a play shows the board just before it, with Rewind to here (a player's ask, 2026-12-03: "if you click on it and it drops down into a
      screenshot of the game state, and asks you if that's where you want to rewind to before sending you there"); this replaces the old are-you-sure box */
   p.onclick = e => { if (e.target.closest('[data-x]')) { S.play('click'); return close(); }
-    const go = e.target.closest('[data-go]'); if (go) { const i = +go.dataset.go, pt = pts.find(x => x.i === i); close(); doRewind(i, pt); return; }
+    const go = e.target.closest('[data-rwgo]'); if (go) { const i = +go.dataset.rwgo, pt = pts.find(x => x.i === i); close(); doRewind(i, pt); return; }
     const r = e.target.closest('[data-r]'); if (!r) return; const i = +r.dataset.r, pt = pts.find(x => x.i === i); S.play('click');
     const open = p.querySelector('.rwprev'); if (open) { const was = open.dataset.i; open.remove(); p.querySelectorAll('.rwon').forEach(x => x.classList.remove('rwon')); if (was === String(i)) return; }
     r.classList.add('rwon'); const box = document.createElement('div'); box.className = 'rwprev'; box.dataset.i = i; box.innerHTML = '<div class="mute rwload">Loading the board…</div>'; r.after(box);
-    peekWait = d => { if (!box.isConnected) return; box.innerHTML = `${d.view ? miniBoard(d.view) : ''}<p class="mute rwnote">The board just before "${esc(pt ? pt.what : 'this play')}". Everything after it is dropped, and the rest is practice that won't count.</p><button class="gb pri wide" data-go="${i}">Rewind to here<span class="shine"></span></button>`; const gb = box.querySelector('[data-go]'); (gb || box).scrollIntoView({ block: 'end' }); };
+    peekWait = d => { if (!box.isConnected) return; box.innerHTML = `${d.view ? miniBoard(d.view) : ''}<p class="mute rwnote">The board just before "${esc(pt ? pt.what : 'this play')}". Everything after it is dropped, and the rest is practice that won't count.</p><button class="gb pri wide" data-rwgo="${i}">Rewind to here<span class="shine"></span></button>`; const gb = box.querySelector('[data-rwgo]'); (gb || box).scrollIntoView({ block: 'end' }); };
     W.postMessage({ type: 'rewindPeek', i }); };
 }; W.postMessage({ type: 'rewindList' }); }
 function doRewind(i, pt) {
@@ -5024,7 +5032,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     try { localStorage.removeItem(K); localStorage.setItem('lrplay:discord', '1'); } catch (e) {}
     infoPanel('Welcome to Learn Retro!', `<p class="dcp">Thanks for making a profile. I built Learn Retro so anyone can learn and play the classic Yu-Gi-Oh! formats, for free.</p>
       <p class="dcp">Join the Learn Retro community on Discord to:</p><ul class="wllist"><li>talk Goat and Edison</li><li>share your decks</li><li>report bugs</li><li>tell us what to build next</li></ul>
-      <p class="wlsign">Zack<small>Founder of Learn Retro</small></p>`,
+      <p class="wlsign">Zack<small>Founder of Learn Retro</small><span class="wlig"><a href="https://www.instagram.com/brawlzer.ygo/" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg>brawlzer.ygo</a><a href="https://www.instagram.com/learnretroygo/" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg>learnretroygo</a></span></p>`,
       '<a class="gb dcgo" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" data-y><svg><use href="#i-dc"/></svg>Join the Discord<span class="shine"></span></a>');
     const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'wldlg');
       // Join the Discord is the orange key, Close the plain one (Zack, 2026-12-03: "that'll encourage people to actually click join")
@@ -5070,8 +5078,38 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-const ACCTG = { esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile') };
+const ACCTG = { esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
+  ideaForm, reportForm: () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true) };
 initAccount(ACCTG);
+
+/* My reports pop-up (Zack, 2026-12-04; game-design's spec): when one of the player's reports or ideas has a new answer, the home screen
+   shows it once, after the Discord and version pop-ups. It leads with one answer (fixed ones first) and counts the rest; Close and
+   See my reports both mark them read. */
+(() => {
+  const verDue = () => { try { const N = NOTES[0]; if (!N) return false; const id = N.v + (N.popRev ? 'r' + N.popRev : ''), was = localStorage.getItem('lrplay:seenv') || '';
+    return was !== id && !(parseFloat(was) > N.v); } catch (e) { return false; } };
+  const dcSeen = () => { try { return !!localStorage.getItem('lrplay:discord'); } catch (e) { return true; } };
+  let shown = new Set(), waits = 0;
+  const tryShow = () => {
+    const R = ACCTG.reports; if (!R) return ++waits < 6 ? setTimeout(tryShow, 3000) : null;   // off on the live game until 1.90
+    const list = R.pending().filter(r => !shown.has(r.id)); if (!list.length) return setTimeout(tryShow, 5000);
+    if (cur !== 'title' || D || document.querySelector('.cfdlg, .dlg.acct, #reportDlg') || verDue() || !dcSeen()) return setTimeout(tryShow, 1500);
+    const r = list[0], more = list.length - 1, fixed = r.answer === 'fixed', idea = r.kind === 'idea';
+    const head = fixed ? 'Your report was fixed' : idea ? 'We answered your idea' : 'We answered your report';
+    const title = r.card || (idea ? 'Your idea' : 'Your report');
+    infoPanel(head, `<div class="mrpop"><div class="mrph"><span class="mrpi${fixed ? ' fix' : ''}"><svg viewBox="0 0 24 24">${fixed ? '<path d="M20 6 9 17l-5-5"/>' : '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'}</svg></span>${R.chip(r)}</div>
+      <h4>${esc(title)}</h4><p class="dcp">${r.note ? esc(r.note) : `Thanks for ${esc(r.id)}. Open My reports to see our answer.`}</p>
+      ${more ? `<div class="mrmore">${R.chip(list[1])}<span>And ${more} more answer${more === 1 ? '' : 's'}${list[1].card ? ': ' + esc(list[1].card) : ''}</span></div>` : ''}</div>`,
+      '<button class="gb" data-mrsee><svg><use href="#i-list"/></svg>See my reports<span class="shine"></span></button>');
+    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'mrdlg');
+      const see = d.querySelector('[data-mrsee]'), c = d.querySelector('button.pri[data-y]'); if (see) see.classList.add('pri'); if (c) c.classList.remove('pri');
+      if (see) see.addEventListener('click', () => { const y = d.querySelector('[data-y]'); if (y) y.click(); setTimeout(() => R.open(), 200); }); }
+    for (const x of list) shown.add(x.id);
+    R.read(list.map(x => x.id));
+    setTimeout(tryShow, 5000);
+  };
+  readyP.then(() => setTimeout(tryShow, 2500));
+})();
 // past duels saved with Learn Retro: fetched once the home screen is up, then Stats shows Watch on them
 readyP.then(() => setTimeout(() => rpRemote().then(() => { if (cur === 'stats') renderStats(); }), 2500));
 

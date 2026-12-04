@@ -1667,7 +1667,7 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .dlg.askd .askq{margin:0;font:600 24px/1.3 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9}
 .dlg.askd .askm{margin:8px 0 0;font:400 15px/1.5 'Space Grotesk',sans-serif;color:#a89c8d}
 #stage.m .dlg.askd .askq{font-size:20px}
-/* the regular tester's asks (Zack approved 2026-12-02; game-design's spec in play/mockups/tester-asks/): what the computer did, arrows */
+/* a player's asks (Zack approved 2026-12-02; game-design's spec in mockups/): what the computer did, arrows */
 .actp{position:absolute;left:50%;top:96px;translate:-50% 0;width:800px;display:flex;gap:20px;align-items:flex-start;padding:16px 22px 18px 16px;background:#16110e;border:2px solid #5aa8ff;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.55);z-index:7;cursor:pointer;pointer-events:auto;animation:actpIn .22s ease-out both}
 @keyframes actpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .actp .art{flex:none;width:96px;aspect-ratio:421/614;background-size:cover;background-position:center;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.5)}

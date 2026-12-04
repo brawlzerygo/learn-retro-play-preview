@@ -812,7 +812,7 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .mixbar{flex-wrap:nowrap;gap:8px;padding:12px 10px 10px;bottom:calc(var(--sab) + 6px);margin-top:6px}
 #stage.m .mixbar .mx-n{flex:none;flex-basis:auto;font-size:12px;line-height:1.1;max-width:84px;white-space:normal}#stage.m .mixbar .mx-n b{font-size:26px;display:block}
 #stage.m .mixbar .dprog{position:absolute;left:10px;right:10px;top:5px;order:0;flex-basis:auto;height:3px}#stage.m .mixbar .dprog i{height:3px}
-#stage.m .mixbar #mixClear{flex:none;padding:0 14px}#stage.m .mixbar #mixGo{flex:1;font-size:18px;white-space:nowrap}
+#stage.m .mixbar #mixClear{flex:none;padding:0 12px}#stage.m .mixbar #mixGo{flex:1 1 0;min-width:0;font-size:clamp(13px,3.9vw,16.5px);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage.m #s-sealed .tscroll{padding-bottom:20px}
 /* a solid strip behind Back, so scrolled content never runs under the button (Zack, 2026-11-26: "back button overlaps") */
 #stage.m:has(#gBack.on) .gbackbar{display:block;position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 52px);z-index:39;pointer-events:none;background:linear-gradient(rgba(9,10,13,.97) 78%,rgba(9,10,13,0))}
@@ -863,7 +863,7 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #s-sealed[data-step=pulls] .pulls .pl{min-width:0;width:auto;height:auto}
 #stage.m #s-sealed[data-step=pulls] .pulls .card{width:100%;height:auto;aspect-ratio:421/614}
 #stage.m #s-sealed[data-step=pulls] #sealBody > .row{position:sticky;bottom:calc(var(--sab) + 6px);z-index:6;display:flex;gap:8px;padding:10px;margin-top:12px;background:rgba(16,18,22,.95);border-radius:4px;box-shadow:inset 0 0 0 1px var(--pnl-edge)}
-#stage.m #s-sealed[data-step=pulls] #sealBody > .row .gb{flex:1;justify-content:center;font-size:16px;padding:0 10px;height:48px}
+#stage.m #s-sealed[data-step=pulls] #sealBody > .row .gb{flex:1 1 0;min-width:0;justify-content:center;font-size:15px;letter-spacing:.02em!important;line-height:1.1;padding:0 8px;height:48px;white-space:normal;text-align:center}#stage.m #s-sealed[data-step=pulls] #sealBody > .row .gb .key{display:none}
 #stage.m #s-sealed[data-step=pulls] #sealBody > .row .dtoss{display:none}
 #stage.m #s-sealed[data-step=pulls] .dsub .dpool{font-size:13px}
 /* stats tables fit the phone: the win bar goes (the % stays), headers and names may wrap */

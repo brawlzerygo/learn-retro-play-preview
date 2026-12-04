@@ -45,8 +45,10 @@ export class Table {
     this.hot = 0; this.wake = () => { this.hot = performance.now() + 350; };
     /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
      the board that stayed until something moved): redraw at once when the context comes back, and once a second while idle on computers */
-    canvas.addEventListener('webglcontextlost', e => e.preventDefault(), false);
-    canvas.addEventListener('webglcontextrestored', () => { this.renderer.shadowMap.needsUpdate = true; this.hot = performance.now() + 1500; }, false);
+    // a context the browser never gives back (phones under memory pressure: the field turned all white, a player's report R-1138, 2026-12-04)
+    // asks the game to build a fresh table after 2.5 s
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; setTimeout(() => { if (this.lost && !this.dead) dispatchEvent(new CustomEvent('lr:gllost')); }, 2500); }, false);
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.renderer.shadowMap.needsUpdate = true; this.hot = performance.now() + 1500; }, false);
     { const sa = this.scene.add.bind(this.scene), sr = this.scene.remove.bind(this.scene); this.scene.add = (...a) => { this.wake(); return sa(...a); }; this.scene.remove = (...a) => { this.wake(); return sr(...a); }; }
     { const ld = this.loader.load.bind(this.loader); this.loader.load = (u, ok, pr, er) => ld(u, t => { this.wake(); if (ok) ok(t); }, pr, er); }
     // canvasHidden runs every idle frame: if it woke the table, one lit glow kept it drawing at 60 fps with shadows (2026-11-26 audit)

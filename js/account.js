@@ -9,6 +9,8 @@ const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our ow
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
   storageBucket: 'learn-retro.firebasestorage.app', messagingSenderId: '579473939191', appId: '1:579473939191:web:c750fea6ba8ac090a0d1f2' };
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
+// My reports is off on the live game until 1.90 ships with its accounts Worker; on everywhere else (localhost, preview)
+const MYREP = location.hostname !== 'play.learnretro.com' && !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
 const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3'];
@@ -148,7 +150,7 @@ async function afterSignIn(u) {
     return nameStep();
   }
   if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
-  profile = me.profile; return loadSave(true);
+  profile = me.profile; rpLoad(true); return loadSave(true);
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
@@ -368,7 +370,9 @@ function pfStats(ms) {
 }
 function renderProfile() {
   const host = $('#pfBody'); if (!host) return;
-  const s = st(), guest = !s.uid, M = G.MOBILE; if (guest && !M) { G.show('title'); return; }
+  const s = st(), guest = !s.uid, M = G.MOBILE;
+  // a web guest only reaches the profile page for My reports (the Home pop-up and the report forms send them there)
+  if (guest && !M && pfTab !== 'reports') { G.show('title'); return; }
   if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
   const all = G.MATCHES().filter(m => !m.undos), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
@@ -423,16 +427,20 @@ function renderProfile() {
       : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
       <div class="pwho"><span class="pbadge">${esc(initials(name))}</span><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
       <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.n), A0.n)}</div></div>`;
-    const tabs = seg(guest ? [['overview', 'Overview'], ['duels', 'Duels']] : [['overview', 'Overview'], ['duels', 'Duels'], ['account', 'Account']], pfTab, 'data-t').replace('class="pseg"', 'class="pseg ptabs"');
-    const body = pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
+    const tabs = seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
+      .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
+    const body = pfTab === 'reports' ? rpBody(true)
+      : pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
       : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
       : `<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
     html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${tabs}<div class="ptab">${body}</div>`;
   } else {
-    const nav = `<div class="pcard pnav"><div class="pwho"><span class="pbadge">${esc(initials(name))}</span><h2>${esc(name)}</h2><p class="pmeta">${sinceS}</p></div>
-      <div class="pnavk">${[['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['account', 'user', 'Account']].map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span></button>`).join('')}</div>
-      ${key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
-    const main = pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
+    const navItems = (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
+    const nav = `<div class="pcard pnav"><div class="pwho"><span class="pbadge${guest ? ' anon' : ''}">${guest ? ic('user') : esc(initials(name))}</span><h2>${esc(name)}</h2><p class="pmeta">${guest ? 'Saved in this browser only' : sinceS}</p></div>
+      <div class="pnavk">${navItems.map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span>${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
+      ${guest ? key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' }) + key('Sign in', { d: 'signin', cls: 'wide' }) : key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
+    const main = pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
+      : pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
       : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
       : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
       : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.n), F.n)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
@@ -443,11 +451,15 @@ function renderProfile() {
   }
   host.innerHTML = html;
   host.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
+    const rk = e.target.closest('[data-rk]'); if (rk) { RP.kind = rk.dataset.rk; RP.sel = null; G.S.play('click'); return renderProfile(); }
+    const rr = e.target.closest('[data-mr]'); if (rr) { G.S.play('click'); const r = (RP.list || []).find(x => x.id === rr.dataset.mr); if (!r) return;
+      if (M) return rpSheet(r); RP.sel = r.id; rpRead([r.id]); return renderProfile(); }
     const t = e.target.closest('[data-t]'); if (t) { pfTab = t.dataset.t; G.S.play('click'); renderProfile(); if (M) host.scrollTop = 0; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
+    if (b.dataset.a === 'mrnew' || b.dataset.a === 'rpidea') { G.show('title'); return setTimeout(() => b.dataset.a === 'rpidea' ? G.ideaForm() : G.reportForm(), 350); }
     if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); };
 }
 /* the signed-in profile key on the web opens a short menu (Zack, 2026-12-03: "when they click profile ... go to profile ... duels and
@@ -458,10 +470,10 @@ const amOut = e => { if (amenu && !amenu.contains(e.target) && !e.target.closest
 const amKey = e => { if (e.key === 'Escape' && amenu) { e.preventDefault(); e.stopPropagation(); closeAcctMenu(); } };
 function acctMenu(k) {
   if (amenu) return closeAcctMenu(); G.S.play('click');
-  const name = (profile && profile.username) || st().name || '', items = [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['account', 'cog', 'Account']];
+  const name = (profile && profile.username) || st().name || '', items = [['overview', 'user', 'Profile'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'cog', 'Account']].filter(x => MYREP || x[0] !== 'reports');
   const m = document.createElement('div'); m.className = 'acmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<div class="acmh"><span class="abadge">${esc(initials(name))}</span><b>${esc(name)}</b></div>
-    ${items.map(([t, i, l]) => `<button type="button" role="menuitem" data-t="${t}">${ic(i)}<span>${l}</span></button>`).join('')}
+    ${items.map(([t, i, l]) => `<button type="button" role="menuitem" data-t="${t}">${ic(i)}<span>${l}</span>${t === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}
     <hr><button type="button" role="menuitem" data-a="signout">${ic('out')}<span>Sign out</span></button>`;
   const sr = G.stage.getBoundingClientRect(), sc = sr.width / (G.stage.offsetWidth || sr.width), r = k.getBoundingClientRect();
   m.style.top = ((r.bottom - sr.top) / sc + 8) + 'px'; m.style.right = ((sr.right - r.right) / sc) + 'px';
@@ -477,13 +489,94 @@ function renameNote() {
   const next = new Date(Date.parse(profile.renamed) + 30 * 864e5); return next > new Date() ? `Next change: ${next.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}.` : 'You can change it once every 30 days.';
 }
 
+/* ---------- My reports (Zack, 2026-12-04: "Yes, build them"; play/mockups/my-reports/, game-design's spec in
+   notes/sessions/game-design/specs/my-reports.md; server: play/server/ACCOUNTS.md "My reports").
+   The player's own bug reports and ideas with our answer, found by this browser's random id (pid) and, signed in, the account.
+   Phones: a fourth Profile tab, Reports, and a sheet per report. Web: My reports in the Profile menu, list and answer side by side.
+   An unread answer puts an orange dot on Profile and Reports and gives Home a one-time pop-up (js/game.js). */
+const RP = { list: null, unread: 0, busy: null, kind: 'all', sel: null };
+const RPST = { rec: 'Received', look: 'Looking into it', fix: 'Fixed', nb: 'Not a bug', info: 'Need more info', plan: 'Planned', wont: 'Won\'t do' };
+const RPCODE = { looking: 'look', fixed: 'fix', 'not-bug': 'nb', 'need-info': 'info', planned: 'plan', 'wont-do': 'wont' };
+const rpCls = r => RPCODE[r.answer] || 'rec';
+const rpVer = v => v ? (v / 100).toFixed(2) : '';
+const rpChip = r => { const c = rpCls(r); return `<span class="mrst s-${c}">${c === 'fix' && r.fixedV ? 'Fixed in ' + rpVer(r.fixedV) : RPST[c]}</span>`; };
+const rpDate = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const rpPid = () => { try { return localStorage.getItem('lrplay:pid'); } catch (e) { return null; } };
+async function rpCall(path, body = {}) {
+  let tok = null; try { tok = st().uid && auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) {}
+  const pid = rpPid(); if (!pid && !tok) return null;
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ pid, ...body }) });
+  return r.ok ? r.json() : null;
+}
+function rpLoad(force) {
+  if (!MYREP) return Promise.resolve(null);
+  if (RP.busy && !force) return RP.busy;
+  RP.busy = (async () => {
+    try { const j = await rpCall('/reports/mine'); if (j && Array.isArray(j.reports)) { RP.list = j.reports; RP.unread = j.reports.filter(r => r.unread).length; } } catch (e) {}
+    if (!RP.list) RP.list = []; rpDots(); if (G.cur && G.cur() === 'profile' && pfTab === 'reports') renderProfile(); return RP.list; })();
+  return RP.busy;
+}
+function rpRead(ids) {   // opening a report (or the Home pop-up) clears its new-answer mark here at once, and on the server
+  const set = ids ? new Set(ids) : null; let n = 0;
+  for (const r of RP.list || []) if (r.unread && (!set || set.has(r.id))) { r.unread = false; n++; }
+  if (!n) return; RP.unread = (RP.list || []).filter(r => r.unread).length; rpDots();
+  rpCall('/reports/read', ids ? { ids } : {}).catch(() => {});
+}
+function rpDots() {
+  const on = RP.unread > 0;
+  const t = document.querySelector('#mTabs [data-tab="profile"]'); if (t) t.classList.toggle('mrdot', on);
+  for (const b of document.querySelectorAll('.acctk')) b.classList.toggle('mrdot', on);
+}
+function rpRows(list, big) {
+  return list.map(r => `<button class="mrrow${r.unread ? ' unread' : ''}${big && RP.sel === r.id ? ' sel' : ''}" data-mr="${esc(r.id)}" type="button">
+    <span class="mrt"><b>${esc(r.id)}</b><span class="mrk">${r.kind === 'idea' ? 'IDEA' : 'BUG'}</span><span class="mrc">${esc(r.card || (r.kind === 'idea' ? 'Idea' : 'General'))} · ${rpDate(r.created)}</span></span>
+    <span class="mrw">“${esc(r.text || '')}”</span>${rpChip(r)}</button>`).join('');
+}
+function rpDetail(r, M) {
+  const meta = [r.format ? (r.format === 'goat' ? 'Goat' : 'Edison') : '', rpDate(r.created)].filter(Boolean).join(' · ');
+  const ans = r.answer ? `<div class="mrans"><div class="mrah"><span class="psec">Our answer</span>${rpChip(r)}</div>${r.note ? `<p>${esc(r.note)}</p>` : ''}${r.answered ? `<small>Answered ${rpDate(r.answered)}</small>` : ''}</div>`
+    : `<div class="mrans"><div class="mrah"><span class="psec">Our answer</span>${rpChip(r)}</div><p class="amute">We have it and we read every one. Our answer shows up here.</p></div>`;
+  return `<div class="mrdh"><b>${esc(r.id)}</b><span class="mrk">${r.kind === 'idea' ? 'IDEA' : 'BUG'}</span><span class="mrc">${esc(meta)}</span></div>
+    <h3 class="mrtl">${esc(r.card || (r.kind === 'idea' ? 'Your idea' : 'Your report'))}</h3>
+    <div class="psec">You wrote</div><blockquote class="mrq">“${esc(r.text || '')}”</blockquote>${ans}
+    <div class="mrkeys">${M ? key('Got it', { pri: 1, d: 'rpok', cls: 'wide' }) : key(r.kind === 'idea' ? 'Suggest another' : 'Report again', { d: r.kind === 'idea' ? 'rpidea' : 'mrnew', ic: r.kind === 'idea' ? 'star' : 'alert' })}</div>`;
+}
+function rpBody(M) {
+  const L = RP.list;
+  if (!L) { rpLoad(); return '<p class="amute">Loading your reports…</p>'; }
+  const bugs = L.filter(r => r.kind !== 'idea').length, ideas = L.length - bugs;
+  const shown = L.filter(r => RP.kind === 'all' || (RP.kind === 'idea' ? r.kind === 'idea' : r.kind !== 'idea'));
+  const chips = `<div class="pseg mrchips">${[['all', 'All', L.length], ['bug', 'Bugs', bugs], ['idea', 'Ideas', ideas]].map(([k, l, n]) => `<button data-rk="${k}" class="${RP.kind === k ? 'on' : ''}" type="button">${l} ${n}</button>`).join('')}</div>`;
+  const nnew = RP.unread ? `<span class="mrnew">${RP.unread} new</span>` : '';
+  const empty = '<p class="amute mrempty">No reports yet. Use Report a problem or Suggest a feature on Home, and our answers show up here.</p>';
+  const note = st().uid ? '' : `<p class="amute sm">Answers show on this device only. <button class="plink" data-a="signin" type="button">Sign in</button> to see them on any device.</p>`;
+  if (M) return `<div class="mrhd">${chips}${nnew}</div>${shown.length ? `<div class="mrlist">${rpRows(shown)}</div>` : empty}${note}`;
+  if (!RP.sel || !shown.some(r => r.id === RP.sel)) RP.sel = shown[0] ? shown[0].id : null;
+  const sel = shown.find(r => r.id === RP.sel);
+  if (sel && sel.unread) setTimeout(() => rpRead([sel.id]), 1200);   // shown on the right for a moment counts as read
+  return `<div class="mrweb"><div><div class="mrhd">${chips}</div>${shown.length ? `<div class="mrlist">${rpRows(shown, 1)}</div>` : empty}${note}</div>
+    <div class="mrside">${sel ? rpDetail(sel, false) : ''}</div></div>`;
+}
+function rpSheet(r) {
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69;
+  const p = document.createElement('div'); p.className = 'pn dlg mrsheet'; p.style.zIndex = 70; p.innerHTML = rpDetail(r, true);
+  const done = () => { v.remove(); p.remove(); renderProfile(); };
+  G.stage.append(v, p); G.phoneSheet(p, done); v.onclick = done;
+  p.onclick = e => { if (e.target.closest('[data-a="rpok"]')) { G.S.play('click'); done(); } };
+  rpRead([r.id]);
+}
+// the Home pop-up (js/game.js) reads these: the unread answers, fixed ones first
+const rpPending = () => (RP.list || []).filter(r => r.unread).sort((a, b) => (b.answer === 'fixed') - (a.answer === 'fixed'));
+function rpOpen() { pfTab = 'reports'; RP.kind = 'all'; RP.sel = null; if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); }
+
 /* ---------- start ---------- */
 let watching = false;
 function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
 export async function initAccount(g) {
   G = g;
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
-  G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');   // the 1.89 pop-up's Create a profile key (js/game.js)
+  G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');   // the 1.89 pop-up's Create a profile key (js/game.js)
+  if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
   G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
@@ -494,6 +587,8 @@ export async function initAccount(g) {
     /* the corner profile key on every screen but home (it has its own in the header) and the duel (Zack, 2026-12-03) */
     const c = document.querySelector('.acctk.cnr'); if (c) { c.hidden = ['title', 'duel', 'load'].includes(e.detail); c.classList.toggle('here', e.detail === 'profile'); if (!c.hidden) requestAnimationFrame(() => c.offsetWidth && G.stage.style.setProperty('--acw', c.offsetWidth + 'px')); } });
   setTimeout(() => sessionStorage.removeItem('acct:reloaded'), 5000);
+  // My reports: look once the game is up (signed-in players load again below, once the account is checked)
+  setTimeout(() => { if (!st().uid) rpLoad(); }, 2000);
   const t = sessionStorage.getItem('acct:toast'); if (t) { sessionStorage.removeItem('acct:toast'); setTimeout(() => G.toast(t), 600); }
   // back from Google's page (the home-screen app signs in by leaving the page): finish that sign-in, even on a device never signed in before
   const back = +localStorage.getItem(REDIR) || 0;
@@ -515,7 +610,7 @@ export async function initAccount(g) {
       sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
     try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
     const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; paint(); await loadSave(false);
+    profile = me.profile; paint(); rpLoad(true); await loadSave(false);
   } catch (e) { console.warn('account', e); }
 }
 export const account = { st, renderProfile, signInDlg };
