@@ -41,6 +41,8 @@ let marks = [], undos = 0, markInfo = [], markSnap = [];
 /* the computer's decision notes (game-engine, 2026-12-02: AI.lastWhy, one per AI.decide), in order, each with `at`, its place in the
    history, so undo and Rewind can drop the notes for moves taken back. Saved as `aiWhy` (the duel's `why` is already how it ended). */
 let aiWhy = [];
+let told = [];
+const deck0 = d => ({ name: d.name, main: d.main.map(Number), extra: (d.extra || []).map(Number) });   // Why? (Hotfix v695): what the game told the player about cards they couldn't use, last 50; kept across Undo, saved with the duel and sent with a report
 // the review's tallies as they stood at each of your plays, so Undo and Rewind drop everything after that point (a player's report,
 // 2026-12-01: after a rewind the review counted the abandoned line's damage too, "23100 damage total")
 const tallySnap = () => ({ turnLog: new Map([...turnLog].map(([k, L]) => [k, JSON.parse(JSON.stringify(L))])), curve: curve.slice(), acts0 });
@@ -75,12 +77,13 @@ function fieldCard(c) {
   if (up && c.ctr) { const l = Object.entries(c.ctr).filter(([, k]) => k > 0).map(([t, k]) => ({ n: (c.ctrNames && c.ctrNames[t]) || 'Counter', k })); if (l.length) o.ctrs = l; }
   if (up && c.turnsLeft != null) o.turns = c.turnsLeft;
   if (up && c.nameAs) o.nameAs = c.nameAs;   // plays under another name right now (Elemental HERO Prisma as a Gladiator Beast; game-engine, 2026-12-01)
+  if (up && c.negated) { o.negated = true; if (c.negBy) o.negBy = c.negBy; }   // effects negated right now, and by what when known (game-engine, 2026-12-04)
   if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)
   return o;
 }
 function view() {
   return {
-    turn: g.turnNo, tp: g.tp, phase: g.phase, step: g.phase === 'battle' ? (g.inDmg ? 'damage' : g.inBattle ? 'battle' : null) : null,   // the Battle Phase step, for the phase key (game-design, 2026-12-03)
+    turn: g.turnNo + (g.turnAdd || 0), tp: g.tp, phase: g.phase, step: g.phase === 'battle' ? (g.inDmg ? 'damage' : g.inBattle ? 'battle' : null) : null,   // the Battle Phase step, for the phase key (game-design, 2026-12-03)
     // Coming up (duel batch 2a, game-engine 2026-12-02): what the cards on the field are expected to do this phase and the next; public info
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
@@ -131,7 +134,7 @@ function promptFor0() {
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
   return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
-    opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null };
+    opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null, ...(o.spot ? { spot: o.spot } : {}) };   // spot: a zone to light (Special Summon zone pick)
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);
       if (c && (seen(c) || revealed || c.zone === 'deck' && c.owner === 0)) { r.id = cid(c); r.zone = c.zone; r.owner = c.owner; } else if (c) { r.zone = c.zone; r.owner = c.owner; }
@@ -207,7 +210,7 @@ function post() {
   const vw = view(), toks = tokenDefs(vw, buf);
   // resume after a crash (Zack, 2026-12-01: "implement picking a duel up after a crash ... allowing a resume if they left their phone
   // idle"): whenever it's your choice, the duel's setup and every move so far go with the update; the game keeps the latest copy
-  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy } : undefined;
+  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy, told } : undefined;
   self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
@@ -219,7 +222,7 @@ function post() {
 }
 // the computer answers its own prompts, one update per answer so the game can animate each
 function runComputer() {
-  if (rp) return;
+  if (rp || frozen) return;
   let guard = 0;
   while (g.prompt && g.prompt.p === 1 && g.winner == null && guard++ < 400) {
     let k;
@@ -239,7 +242,7 @@ function runComputer() {
 
 /* ---------- the review: your choices checked in the background, turns summarised, for hints and the post-match summary ---------- */
 const MISTAKE = 900;          // a clear mistake costs at least about one card's worth on the computer's scale (Zack: clear mistakes only)
-let lite = false, noReview = false;            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
+let lite = false, noReview = false, frozen = false;   // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
 let pending = [], reviewed = [], turnLog = new Map(), curve = [], acts0 = 0, reviewBusy = false;
 const keyEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function optWords(h, keys) { // a plain description of an answer: "Normal Summon Sangan", "Breaker the Magical Warrior attacks Dupe Frog"
@@ -344,7 +347,9 @@ function reviewer() {
     if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); } }
     else reviewSoon();
   };
-  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear(); };   // fall back to reviewing here
+  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear();   // fall back to reviewing here
+    // the duel is already over and its review was waiting on this reviewer: finish the rest here, or the results screen waits forever (R-1203, 2026-12-04)
+    if (finishing) finishReview(); };
   return RV;
 }
 function reviewSoon() {
@@ -387,7 +392,11 @@ function finishReview() {
     for (let i = 0; i < 3 && pending.length; i++) { try { reviewOne(pending.shift()); } catch (e) { console.error(e); } }
     if (pending.length) { self.postMessage({ type: 'reviewing', left: pending.length + inflight.size }); setTimeout(step, 0); }
     else if (!inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); }
-    else self.postMessage({ type: 'reviewing', left: inflight.size }); };
+    else { self.postMessage({ type: 'reviewing', left: inflight.size });
+      // waiting on the reviewer's last answer: if it never comes (stuck or crashed without an error), send the review with what's checked
+      // rather than leave the results screen on "Reviewing your duel..." (R-1203, 2026-12-04)
+      setTimeout(() => { if (my !== revGen || !finishing || !inflight.size) return; inflight.clear(); finishing = false;
+        try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }, 45000); } };
   step();
 }
 
@@ -404,7 +413,7 @@ function handle(m) {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
-      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview;
+      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview;
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };
@@ -413,10 +422,10 @@ function handle(m) {
       if (finishing && g) { finishing = false; try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }
       revGen++;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = [];
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null; marks = []; undos = 0; markInfo = []; markSnap = []; aiWhy = []; told = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
-        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : [];
-        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+        const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : []; told = Array.isArray(R.told) ? R.told.slice(-50) : [];
+        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
         for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
         if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
         g.hooks = hooks; logAt = g.log.length;
@@ -425,16 +434,19 @@ function handle(m) {
       }
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
+      // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
+      const ssZone = (m.replay ? m.replay.ssZone : m.ssZone) === 0 ? 0 : undefined;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
       const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([12345])\b/.exec(self.location.search) || [])[1]) || 5);   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, yv, board: m.board || undefined, ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, standbyWin, drawWin, yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
-      for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
+      // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
+      if (!m.start) for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
       if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
         // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up
@@ -460,7 +472,7 @@ function handle(m) {
       // before that play, rebuilt on a copy; the duel itself is untouched
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       const target = marks[i], hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       const keep = g; let v = null; try { g = g2; v = view(); } finally { g = keep; }
       self.postMessage({ type: 'rewindPeek', i, view: v });
@@ -468,7 +480,7 @@ function handle(m) {
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
@@ -478,7 +490,7 @@ function handle(m) {
       if (!canUndo() || !g.prompt || g.prompt.p !== 0) return;
       const target = marks.pop(); markInfo.pop(); tallyBack(markSnap.pop());
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
@@ -494,6 +506,15 @@ function handle(m) {
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && m.keys[0] !== 'pass'))) { marks.push(g.history.length); markInfo.push(playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, for undo and Rewind
       E.act(g, m.keys, m.pz || undefined); post(); runComputer();
+    } else if (m.type === 'checksetup') {
+      // Practice mode (v1.90): the engine's check of a setup before Play (E.checkSetup, game-engine Dec 5): one plain line per problem
+      let lines = []; try { if (!g || fmt !== m.format) { fmt = m.format; E.init(CARDS(fmt), { format: fmt }); } lines = E.checkSetup({ decks: [deck0(m.you), deck0(m.cpu)], board: m.board, start: m.start, first: m.first }); } catch (e) { lines = ['This setup could not be checked: ' + (e && e.message || e)]; }
+      postMessage({ type: 'checksetup', id: m.id, lines });
+    } else if (m.type === 'why') {
+      // (the real duel, never a copy: the probe needs it and puts the core's memory back after)
+      // Why can't I do this? (option B, Hotfix v695): the engine's reasons for a card the player tapped (E.why, game-engine Dec 5). Never changes the duel
+      let res = null; try { if (g && !rp) { const last0 = g.told && g.told[g.told.length - 1]; res = E.why(g, 0, m.u, { record: !!m.record }); if (m.record && g.told && g.told.length && g.told[g.told.length - 1] !== last0) { told.push(g.told[g.told.length - 1]); if (told.length > 50) told.shift(); } } } catch (e) { console.error(e); res = null; }
+      postMessage({ type: 'why', id: m.id, res });
     } else if (m.type === 'costpeek') {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
@@ -520,7 +541,7 @@ function handle(m) {
     } else if (m.type === 'report') {
       if (!g || !setup) return;
       const pr = g.prompt;
-      self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], aiWhy: m.for === 'save' ? aiWhy : aiWhy.slice(-150), turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
+      self.postMessage({ type: 'report', for: m.for || 'report', data: { ...setup, v: +V || 0, history: g.history, pzs: g.pzs || [], aiWhy: m.for === 'save' ? aiWhy : aiWhy.slice(-150), told: told.slice(-20), turn: g.turnNo, phase: g.phase, waiting: pr ? { p: pr.p, type: pr.type, text: pr.text || '' } : null, winner: g.winner, log: g.log.slice(-30) } });
     } else if (m.type === 'side') {
       // best of three (1.87): the computer sides between games with AI.side (game-engine), from the player's cards it saw last game
       const seen = []; if (g) { const P = g.p[0]; for (const c of [...P.gy, ...P.ban, ...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set' && typeof cid(c) !== 'string') seen.push(String(cid(c))); }

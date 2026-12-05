@@ -5,7 +5,19 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Duels'], bug: 'With Cinematic effects on, the board could flash missing strips during the zoom on a big play.', fix: 'The zoom now draws the whole board in one go, so no more strips.', dc: 'no more missing strips across the board during the Cinematic zoom' },
+    ] },
   { v: 189, date: 'Dec 3, 2026', items: [
+      { cards: ['Brain Control', 'Duels'], bug: 'On phones, after picking a target like Brain Control\'s, tapping a lit zone could do nothing, so the duel was stuck on "Tap a lit zone".', fix: 'Taps now always land on the zone you see.', group: 'Phone layouts', dc: 'lit zone taps no longer miss after picking a target' },
+      { cards: ['Duel review'], bug: 'After a long duel, the review could stay on "Reviewing your duel" and never load.', fix: 'The review now always loads, with every play it had time to check.', group: 'Duel review' },
+      { cards: ['Brionac, Dragon of the Ice Barrier'], bug: 'After your first discard, Brionac asked "Choose a card", which looked like a Deck search.', fix: 'It now says "Choose a card to discard", or none to finish.' },
+      { cards: ['Duels'], bug: 'Right after a win, the game could show an error in the background.', fix: 'Fixed.', dc: 'no more error right after a win' },
+      { cards: ['Duels'], bug: 'On phones, the CPU\'s monsters showed their ATK in green, as if it had gone up.', fix: 'ATK only shows green when it really went up.', group: 'Phone layouts', dc: 'the CPU\'s ATK no longer shows green unless it went up' },
+      { cards: ['Deck versions'], bug: 'A tournament deck\'s picked version could quietly change when the deck lists updated.', fix: 'Your pinned version now stays put. If it leaves the lists, the game says so and uses the best finish.', group: 'Deck screen' },
+      { cards: ['Icarus Attack', 'Duels'], bug: 'When a cost or effect asked you to pick a card on the field, like Icarus Attack\'s Tribute, it was hard to see which cards you could pick.', fix: 'Those cards now glow brighter and are named in the prompt and on buttons.' },
+      { cards: ['Duel keys'], bug: 'With your own keys set, the Confirm button still showed Enter, and Space also started your turn on the Start of your turn screen.', fix: 'The Confirm button shows your key, and only your Start turn key starts the turn.', group: 'Duel keys' },
+      { cards: ['Draft', 'Sealed', 'Random and Jank'], bug: 'After Save and duel, pressing Duel said to lock in your deck first, even though you had just picked it.', fix: 'Save and duel now locks in your deck, so you only pick the computer\'s deck and duel.', group: 'Deck screen' },
       { cards: ['Settings'], bug: 'The Settings screen and the Settings in the duel menu could not scroll, so the bottom settings were out of reach.', fix: 'Both lists now scroll, so every setting can be reached.' },
       { cards: ['Duels'], bug: 'When two of your effects triggered at once, the choice to order them did not name each card.', fix: 'The choice now names each card, so you can pick which resolves first.' },
       { cards: ['Barrel Dragon'], bug: 'Drawing Barrel Dragon showed a blank black card in the hand that could not be tapped or played.', fix: 'Barrel Dragon now shows and plays normally.' },

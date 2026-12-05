@@ -10,7 +10,11 @@
 (function (root) {
 'use strict';
 const E = {}; let LIB = null, M = null, MOD = null, BASE = null, ACTIVE = null;
+let LUAOUT = null;   // E.why's probe: Debug.Message lines from a Lua query, caught here instead of logged
 let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
+// Perfect Circle ('pc', Jan 2008) plays the Goat rules: MODE_GOAT, GOAT_LUA and the Goat-era card versions (PERFECT_CIRCLE_RULES.md;
+// game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
+const GOATLIKE = () => FMT === 'goat' || FMT === 'pc';
 const Y = () => root.YGO_DATA;
 const LOC = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64, OVERLAY: 128 };
 const POS = { FUA: 1, FDA: 2, FUD: 4, FDD: 8 };
@@ -19,7 +23,8 @@ const TYPE = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, 
 const PH = { 1: 'draw', 2: 'standby', 4: 'main1', 8: 'battle', 16: 'battle', 32: 'battle', 64: 'battle', 128: 'battle', 256: 'main2', 512: 'end' };
 const PHNAME = { draw: 'Draw Phase', standby: 'Standby Phase', main1: 'Main Phase 1', battle: 'Battle Phase', main2: 'Main Phase 2', end: 'End Phase' };
 // the core's "select" hints (system strings), the ones a prompt needs
-const HINTMSG = { 500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
+const HINTMSG = { 19209662758913: 'Choose a card to discard', /* Ice Barrier discard costs (Brionac, Trishula...) use aux.Stringid(CARD_REVEALER_ICEBARRIER,1); unmapped it read "Choose a card" and a player took Brionac's second discard for a Deck search (R-1200, 2026-12-04) */
+  500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
   504: 'Choose a card to send to the GY', 505: 'Choose a card to return to the hand', 506: 'Choose a card to add to your hand', 507: 'Choose a card to return to the Deck',
   508: 'Choose a monster to Normal Summon', 509: 'Choose a monster to Special Summon', 510: 'Choose a card to Set', 511: 'Choose a Fusion Material',
   512: 'Choose a Synchro Material', 514: 'Choose a face-up card', 515: 'Choose a face-down card', 516: 'Choose an Attack Position monster', 517: 'Choose a Defense Position monster',
@@ -191,46 +196,59 @@ E.newDuel = function (cfg) {
   const g = { cfg, yv: cfg.yv || E.defaultYv || 1, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
     turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null };
   const board = cfg.board || null;
+  /* Practice mode (Zack picked option B, 2026-12-05; spec play/mockups/practice-dec5/SPEC.md): cfg.start = { phase: 'draw' | 'main1' |
+   'battle', turn: N, fromDeck: true } with cfg.first for who goes first. phase 'draw' gives the first player its draw; turn 1 keeps the
+   no-attack-on-turn-1 rule (any other turn, or no start, allows attacks like every preset board); turn is shown as g.turnNo + g.turnAdd.
+   fromDeck takes each placed card out of that side's Deck (or Extra Deck), so counts and copy limits stay true; a card the Deck doesn't
+   hold is still placed and listed in g.setupAny. Per card on the field: setTurn (Set this turn), summoned (arrived this turn); per side:
+   nsUsed. Guard tests/practice.mjs. */
+  const start = board && cfg.start || null;
+  g.turnAdd = start && start.turn > 1 ? (start.turn | 0) - 1 : 0; g.setupAny = [];
   const s = (cfg.seed >>> 0) || 1;
   // a preset board starts in Main Phase 1 with exactly the hand it lists: no first draw, battles allowed from turn 1 (like our engine's turn: 3)
-  let mode = (FMT === 'goat' ? MOD.OcgDuelMode.MODE_GOAT : MOD.OcgDuelMode.MODE_MR2) | (board ? MOD.OcgDuelMode.ATTACK_FIRST_TURN : 0n);
+  let mode = (GOATLIKE() ? MOD.OcgDuelMode.MODE_GOAT : MOD.OcgDuelMode.MODE_MR2) | (board && !(start && start.turn === 1) ? MOD.OcgDuelMode.ATTACK_FIRST_TURN : 0n);
   /* revision 3 (2026-12-01, a player's report: Red-Eyes Darkness Metal Dragon's effect before the opponent's Bottomless Trap Hole):
    Edison ignition priority, per the Edison rules compendium (edisonformat.net, Ignition Priority): right after a monster is
    successfully summoned, the turn player can activate any ignition effect as Chain Link 1, on the field or in the Graveyard
    (Plaguespreader Zombie after Vorse Raider), but not when the summon started a chain or something triggered off it, and not after a
    chain resolves (that's Goat's rule). The core's TCG flag offers it after every empty-chain moment; SELECT_CHAIN below keeps only
    the moment right after a summon (g.ipOk). Goat keeps its own rule (MODE_GOAT: after a summon or a chain, a face-up monster's) */
-  if (FMT !== 'goat' && g.yv >= 3) mode |= 0x400000000n;   // DUEL_TCG_FAST_EFFECT_IGNITION (not named in the WASM binding)
+  if (!GOATLIKE() && g.yv >= 3) mode |= 0x400000000n;   // DUEL_TCG_FAST_EFFECT_IGNITION (not named in the WASM binding)
   /* revision 3 also takes the Edison rules compendium's other core rules (edisonformat.net/rules/compendium, 2026-12-01):
    Zero-ATK monsters (0 ATK battling 0 ATK destroys both), Changing Control (you can change the position of a monster you didn't
    summon this turn), Damage Substeps (one chain only from damage calculation on), SEGOC and Early Trigger (what happened first
    triggers first: Sangan Tributed for Caius goes on the chain before Caius). Paying Life Points is set up after the duel starts */
   // (TRIGGER_WHEN_PRIVATE_KNOWLEDGE was tried for the Trigger Locations page and reverted: it changed hand triggers like Battle Fader,
   // Dandylion and Gorz; Fortune Lady Light's bounce case is handled in its own Edison script)
-  if (FMT !== 'goat' && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
-  if (board) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
+  if (!GOATLIKE() && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
+  if (board && !(start && start.phase === 'draw')) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
   const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: 8000 };
-  g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (root.YGO_DEBUG) console.warn('ygo', x); } });
+  g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
-  if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);
-  if (FMT !== 'goat' && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
+  if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
+  if (!GOATLIKE() && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
-  if (FMT === 'goat' && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
+  if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
-  const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return FMT === 'goat' && Y().goatVer[n] ? Y().goatVer[n] : n; };
+  const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return GOATLIKE() && Y().goatVer[n] ? Y().goatVer[n] : n; };
   const byName = n => { const d = BYNAME.get(n); if (!d) throw new Error('Unknown card ' + n); return d.id; };
   for (const p of [0, 1]) {
     const dk = cfg.decks[p], b = board && board[p] || {};
     // the Deck, bottom first (YGOPro deals from the top: the last card added)
     // YGOPro deals the Deck in the order it is given: shuffle it here from the duel's seed (each player's own stream)
-    const main = dk.main.map(codeFor);
+    const main = dk.main.map(codeFor), extraCodes = (dk.extra || []).map(codeFor);
+    if (start && start.fromDeck) {   // practice: every placed card comes out of its side's Deck or Extra Deck when that pile holds it
+      const placed = [...(b.hand || []), ...(b.gy || []), ...(b.ban || []), ...(b.m || []), ...(b.st || []), b.fz].filter(Boolean);
+      for (const x of placed) { const nm0 = typeof x === 'string' ? x : x.n, code = codeFor(byName(nm0)), d = BYNAME.get(nm0) || {};
+        const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
+        if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
     if (!cfg.noShuffle) { let a = (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
-    for (const code of (dk.extra || []).map(codeFor)) put(p, code, LOC.EXTRA, 0, POS.FDD);
+    for (const code of extraCodes) put(p, code, LOC.EXTRA, 0, POS.FDD);
     if (board) {
       const nm = x => codeFor(byName(typeof x === 'string' ? x : x.n));
       for (const x of b.hand || []) put(p, nm(x), LOC.HAND, 0, POS.FDA);
@@ -245,16 +263,64 @@ E.newDuel = function (cfg) {
   }
   // preset Life Points: a line of Lua run in the duel (the core has no setting for it)
   if (board) for (const p of [0, 1]) if (board[p] && board[p].lp != null) LIB.loadScript(g.h, 'lp' + p + '.lua', `Duel.SetLP(${coreOf(g, p)},${board[p].lp | 0})`);
+  if (start) { const lua = practiceLua(g, cfg); if (lua) LIB.loadScript(g.h, 'practice.lua', lua); }
   LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
   sync(g, true);
   run(g, null);
   // a preset board: pass the windows before the first Main Phase, so the duel opens where the board was set up
   if (board) for (let i = 0; i < 20 && g.prompt && g.prompt.type === 'respond' && g.phase !== 'main1'; i++) { E.act(g, ['pass']); g.history = []; g.pzs = []; }
+  if (start) practiceStart(g, cfg, start);
   return g;
 };
 
+// practice: the field state a setup asks for (set at the first Main Phase, before any play), then the start phase
+// the field state a setup asks for: one Lua effect that runs once at the start of the first Draw Phase, before the core lists any play
+function practiceLua(g, cfg) {
+  const lines = [], first = cfg.first === 1 ? 1 : 0;
+  for (const p of [0, 1]) { const b = cfg.board[p] || {}, cp = coreOf(g, p);
+    (b.m || []).forEach((x, i) => { if (!x || typeof x !== 'object' || !(x.setTurn || x.summoned)) return; const seq = x.zi != null ? x.zi : i;
+      lines.push(`do local c=Duel.GetFieldCard(${cp},LOCATION_MZONE,${seq}) if c then c:SetStatus(STATUS_SUMMON_TURN,true) ${x.setTurn ? 'c:SetStatus(STATUS_SET_TURN,true)' : ''} end end`); });
+    (b.st || []).forEach((x, i) => { if (!x || typeof x !== 'object' || !x.setTurn) return; const seq = x.zi != null ? x.zi : i;
+      lines.push(`do local c=Duel.GetFieldCard(${cp},LOCATION_SZONE,${seq}) if c then c:SetStatus(STATUS_SET_TURN,true) end end`); });
+    if (b.nsUsed && p === first) lines.push(`Duel.IncreaseSummonedCount()`); }
+  if (!lines.length) return '';
+  return `local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START+PHASE_DRAW) e:SetCountLimit(1)
+e:SetOperation(function(e) ${lines.join(' ')} e:Reset() end) Duel.RegisterEffect(e,0)`;
+}
+function practiceStart(g, cfg, start) {
+  for (const p of [0, 1]) { const b = cfg.board[p] || {};
+    if (b.nsUsed && p === g.tp) g.ns[p] = 1;
+    (b.m || []).forEach((x, i) => { const c = x && typeof x === 'object' && (x.setTurn || x.summoned) && g.p[p].m[x.zi != null ? x.zi : i]; if (c) c.turnIn = g.turnNo; });
+    (b.st || []).forEach((x, i) => { const c = x && typeof x === 'object' && x.setTurn && g.p[p].st[x.zi != null ? x.zi : i]; if (c) c.turnIn = g.turnNo; }); }
+  if (start.phase === 'battle' && g.prompt && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp')) {
+    E.act(g, ['bp']); for (let i = 0; i < 20 && g.prompt && g.prompt.type === 'respond'; i++) E.act(g, ['pass']); }
+  g.history = []; g.pzs = [];
+}
+/* Practice: check a setup before Play (spec item 8). One plain line per problem, [] when it's fine: zone limits, Extra Deck monsters only
+ on the field, in the Graveyard, banished or in the Extra Deck, copy limits (this format's banlist) across Deck, Extra Deck, hand, field,
+ Graveyard and banished, Life Points above 0. */
+E.checkSetup = cfg => {
+  const out = [], who = p => p === 0 ? 'Your' : "The computer's", lim = d => d.b === 'F' ? 0 : d.b === 'L' ? 1 : d.b === 'S' ? 2 : 3;
+  for (const p of [0, 1]) { const b = (cfg.board || [])[p] || {}, dk = cfg.decks[p] || { main: [], extra: [] }, count = new Map();
+    const nm = x => typeof x === 'string' ? x : x && x.n;
+    if ((b.m || []).filter(Boolean).length > 5) out.push(`${who(p)} side has more than 5 monsters.`);
+    if ((b.st || []).filter(Boolean).length > 5) out.push(`${who(p)} side has more than 5 Spell and Trap Cards.`);
+    if (b.lp != null && !(b.lp > 0)) out.push(`${who(p)} Life Points must be above 0.`);
+    for (const x of [...(b.hand || []), ...(b.deckTop || [])]) { const d = BYNAME.get(nm(x)) || {}; if (['synchro', 'fusion'].includes(d.k)) out.push(`${d.n} is an Extra Deck monster, so it can't be in ${p === 0 ? 'your' : "the computer's"} hand or Deck.`); }
+    const add = n => { if (n) count.set(n, (count.get(n) || 0) + 1); };
+    const byId = id => (BYID.get(String(id)) || {}).n;
+    if (cfg.start && cfg.start.fromDeck) { [...dk.main, ...(dk.extra || [])].forEach(id => add(byId(id))); for (const a of g0Any(cfg, p)) add(a); }
+    else { [...dk.main, ...(dk.extra || [])].forEach(id => add(byId(id))); [...(b.hand || []), ...(b.gy || []), ...(b.ban || []), ...(b.m || []), ...(b.st || []), b.fz].filter(Boolean).forEach(x => add(nm(x))); }
+    for (const [n, k] of count) { const d = BYNAME.get(n); if (d && k > lim(d)) out.push(`${who(p)} cards have ${k} copies of ${n}; the limit is ${lim(d)}.`); } }
+  return [...new Set(out)];
+};
+// the placed cards a side's Deck doesn't hold (they add copies), for the copy-limit check
+function g0Any(cfg, p) { const b = cfg.board[p] || {}, dk = cfg.decks[p], main = dk.main.map(String), ex = (dk.extra || []).map(String), any = [];
+  for (const x of [...(b.hand || []), ...(b.gy || []), ...(b.ban || []), ...(b.m || []), ...(b.st || []), b.fz].filter(Boolean)) { const n = typeof x === 'string' ? x : x.n, d = BYNAME.get(n) || {};
+    const pile = ['synchro', 'fusion'].includes(d.k) ? ex : main, i = pile.indexOf(String(d.id)); if (i >= 0) pile.splice(i, 1); else any.push(n); }
+  return any; }
 /* ---------- reading the core ---------- */
-const QF = 1 | 2 | 4 | 256 | 512 | 131072 | 262144;   // code, position, alias (current name), attack, defense, counters, owner
+const QF = 1 | 2 | 4 | 256 | 512 | 131072 | 262144 | 524288;   // code, position, alias (current name), attack, defense, counters, owner, status
 /* the name a face-up card plays as right now, when an effect changed it (Elemental HERO Prisma as "Gladiator Beast Bestiari"): c.nameAs
  for the log and the board. E.name stays the printed name, which the computer's card knowledge uses (a report, 2026-12-01) */
 const nameAs = (r, c) => { const n = r.alias && r.alias !== r.code ? Y().N[r.alias] : null; if (n && n !== E.name(c)) c.nameAs = n; else delete c.nameAs; };
@@ -281,14 +347,23 @@ function sync(g, first) {
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
       const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
-    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
+    const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); delete c.fdAtk; if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); c.ctr = ctrs(f.counters); c.ctrNames = ctrNames(c); return c; })() : null;
   }
   for (const p of [0, 1]) Object.assign(g.p[p], next[p]);
   for (const p of [0, 1]) for (const z of ['m', 'st']) g.p[p][z].forEach(c => { if (c) c.owner = c.owner != null ? c.owner : p; });
-  timers(g);
+  negCauses(g); timers(g);
 }
+/* Negated monsters (Zack's queue, 2026-12-04: "Mark negated monsters"): a face-up monster whose effects are negated right now carries
+ c.negated = true, read from YGOPro's own disabled status (Skill Drain, Fiendish Chain, Breakthrough Skill, a Synchro Vayu brought out),
+ so the game never guesses from names; c.negBy names the cause when it's a face-up card that negates by itself (NEG_BY), set after
+ the field is read (negCauses). Guard neg-mark.mjs. */
+const STATUS_DISABLED = 0x1;
+function negMark(c, r) { if (c.pos !== 'set' && r.status != null && (r.status & STATUS_DISABLED)) c.negated = true; else { delete c.negated; delete c.negBy; } }
+const NEG_BY = { 'Skill Drain': () => true, 'Light-Imprisoning Mirror': d => d.a === 'LIGHT', 'Shadow-Imprisoning Mirror': d => d.a === 'DARK' };
+function negCauses(g) { const up = []; for (const P of g.p) for (const x of [...P.st, P.fz]) if (x && x.pos === 'up' && NEG_BY[E.name(x)]) up.push(E.name(x));
+  for (const P of g.p) for (const c of P.m) if (c && c.negated) { const d = D(c) || {}, n = up.find(k => NEG_BY[k](d)); if (n) c.negBy = n; else delete c.negBy; } }
 function fieldOwner(g, c, r, p) { if (r.owner != null) c.owner = seatOf(g, r.owner); c.flags = c.flags || {}; c.flags.ctrlUntil = c.owner !== p ? 1 : null; }   // control taken (Brain Control, Snatch Steal) is counted as temporary
 // counters on a card: the query gives { kind: count } (older builds a list of {type, count}); a rulings check found the game never saw them (2026-12-01)
 /* Counter labels (2026-12-01, for the card badges): each counter's name comes from the text of the card holding it ("Spell Counter",
@@ -407,9 +482,13 @@ const SELECTS = new Set(['SELECT_IDLECMD', 'SELECT_BATTLECMD', 'SELECT_CHAIN', '
 let MT = null; const T = () => MT || (MT = Object.fromEntries(Object.entries(MOD.OcgMessageType).map(([k, v]) => [v, k])));
 
 // one message from the core: update the duel, write the log, tell the game what happened; returns true for a choice
+/* field changes, counted for quieter phase changes (spec 6b, Zack 2026-12-04: "yes"): a phase window where none of these happened
+ since your last chance is marked minor, so Fewer response prompts passes it */
+const FIELD_EV = new Set(['MOVE', 'SUMMONING', 'SPSUMMONING', 'FLIPSUMMONING', 'SET', 'POS_CHANGE', 'CHAINING', 'ATTACK', 'DAMAGE', 'PAY_LPCOST', 'RECOVER', 'ADD_COUNTER', 'REMOVE_COUNTER', 'EQUIP', 'SWAP', 'FIELD_DISABLED']);
 function apply(g, m) {
   const t = T()[m.type];
   if (SELECTS.has(t)) return true;
+  if (FIELD_EV.has(t)) g.evN = (g.evN || 0) + 1;
   switch (t) {
     case 'RETRY': throw new Error('YGOPro refused that answer');
     case 'HINT': if (m.hint_type === 3) g.selHint = Number(m.hint); break;
@@ -423,7 +502,7 @@ function apply(g, m) {
       if (!c || (m.card && c.code !== m.card)) { const z = zoneName(from), p = from ? seatOf(g, from.controller) : 0; const P = g.p[p]; const L = z === 'm' || z === 'st' ? P[z].filter(Boolean) : z === 'fz' ? [P.fz] : z ? P[z] : []; c = (L || []).find(x => x && x.code === m.card) || null; }
       const fz = zoneName(from), tz = zoneName(to); const wasField = fz === 'm' || fz === 'st' || fz === 'fz'; const snap = c ? { faceUp: c.pos && c.pos !== 'set' } : null;
       // Edison, End of Turn Discard (compendium, revision 3): a discard for hand size limits what can be chained until that chain ends
-      if (FMT !== 'goat' && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
+      if (!GOATLIKE() && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
@@ -519,7 +598,7 @@ function steps(g, p, n, items, text, finish, repeat = false) {
 }
 function stepAsk(g) {
   const S = g.steps, used = i => S.picks.filter(x => x === i).length;
-  const opts = S.items.map((it, i) => ({ i, it })).filter(({ i, it }) => used(i) < (S.repeat ? it.have : 1)).map(({ i, it }) => ({ key: 's' + i, u: it.c ? it.c.u : undefined, label: it.c ? E.name(it.c) : it.label }));
+  const opts = S.items.map((it, i) => ({ i, it })).filter(({ i, it }) => used(i) < (S.repeat ? it.have : 1)).map(({ i, it }) => ({ key: 's' + i, u: it.c ? it.c.u : undefined, label: it.c ? E.name(it.c) : it.label, ...(it.spot ? { spot: it.spot } : {}) }));
   g.sel = { steps: true, map: new Map() }; return ask(g, S.p, 'choose', S.text + (S.n > 1 ? ` (${S.picks.length + 1} of ${S.n})` : ''), opts);
 }
 function ask(g, p, type, text, opts, min = 1, max = 1, extra = {}) { g.prompt = { p, type, text, opts, min: Math.min(min, opts.length), max: Math.min(max, opts.length), ...extra }; return true; }
@@ -573,8 +652,8 @@ function surface(g, m) {
       // (never the core's trigger step, marked spe_count 127: two optional triggers at once come as a chain choice, e.g. two
       //  Jinzo - Returner sent by Future Fusion; a player's report 2026-12-02, guard in tests/edison-reports.mjs. Other windows' spe_count
       //  counts timing-bound options and still holds ignitions back: chances.mjs Stratos and Pot of Avarice)
-      if (FMT !== 'goat' && g.yv >= 3 && !m.forced && m.spe_count !== 127 && !(g.yv >= 5 && fromHandOrDeck(m)) && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
-      if (FMT !== 'goat' && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
+      if (!GOATLIKE() && g.yv >= 3 && !m.forced && m.spe_count !== 127 && !(g.yv >= 5 && fromHandOrDeck(m)) && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
+      if (!GOATLIKE() && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
       if (g.yv >= 2) { // a pure translation (Zack, 2026-12-01: YGOPro is the source of truth, the layer only serves what it offers)
         if (m.forced && m.selects.length === 1) return { type: RT.SELECT_CHAIN, index: 0 };   // the only legal answer
         // copies of the same effect that must activate (two Sangans Tributed together): every order is the same, so there's nothing to ask
@@ -582,7 +661,15 @@ function surface(g, m) {
         /* minor (Skip minor chances may pass it): only a window where nothing new happened since your last chance. A chance right after
          your own play is a real one (2026-12-01, players' reports: a second Trap chained to Heavy Storm, Injection Fairy Lily on its
          own attack, Tribe-Infecting Virus's priority after its summon), and a waiting trigger (a second Gladiator Beast tag-out) never is */
-        const why = g.lastEv, minor = !why && !(m.spe_count > 0); if (!g.inDmg) g.lastEv = null;
+        const why = g.lastEv; if (!g.inDmg) g.lastEv = null;
+        /* quieter phase changes (spec 6b): a phase window is minor too when nothing on the field changed since your last chance, except
+         the opponent's End Phase, your last chance before their turn ends (MST on a card they Set), and the opponent's Battle Phase while
+         they have a monster in Attack Position, your chance before attacks come (PH3 in tests/edison-reports.mjs). The pass is saved in the duel's
+         history like any answer, so replays play the same */
+        if (!g.seen) g.seen = [null, null];
+        const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
+        const minor = !why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f;   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
+        if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
@@ -651,7 +738,18 @@ function surface(g, m) {
         free.push({ place: { player: q, location: off < 8 ? LOC.MZONE : LOC.SZONE, sequence: off % 8 }, label: `${q === m.player ? 'Your' : "Your opponent's"} ${off < 8 ? 'Monster' : 'Spell & Trap'} Zone ${off % 8 + 1}` }); }
         if (free.length > (m.count || 1)) return steps(g, p, m.count || 1, free.map(f => ({ label: f.label, have: 1 })), 'Choose a zone that can\'t be used', picks => ({ type: RT.SELECT_DISFIELD, places: picks.map(i => free[i].place) })); }
       // falls through: one zone left to choose (or the old revision), as before
-    case 'SELECT_PLACE': return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
+    case 'SELECT_PLACE': if (t === 'SELECT_PLACE' && g.cfg && g.cfg.ssZone === p && !(g.pz && g.pz.zi != null && !g.pzUsed)) {
+        /* the player picks the zone for a Special Summon an effect makes (Zack's queue, 2026-12-04: "Pick the zone for Special Summons"):
+         with cfg.ssZone set to the player's seat (Zone selection on, saved with the duel like standbyWin), a monster placed with no zone
+         tapped first asks which open Monster Zone, one pick per monster, the opponent's zones too when the summon goes to their field.
+         A zone tapped before the action (pz: Normal Summons, Sets, hand Special Summons) is used once, as before. Guard ss-zone.mjs. */
+        const free = []; for (let b = 0; b < 32; b++) if (!(m.field_mask & (1 << b))) { const q = b >= 16 ? 1 - m.player : m.player, off = b % 16; if (off >= 5) continue;
+          free.push({ place: { player: q, location: LOC.MZONE, sequence: off }, label: `${q === m.player ? 'Your' : "Your opponent's"} Monster Zone ${off + 1}`, zone: { side: seatOf(g, q), z: 'm', i: off } }); }
+        const n = m.count || 1, allM = free.length && [...Array(32).keys()].every(b => (m.field_mask & (1 << b)) || b % 16 < 5);
+        if (allM && free.length > n) return steps(g, p, n, free.map(f => ({ label: f.label, have: 1, spot: f.zone })), 'Choose a zone for the summoned monster', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => free[i].place) }));
+      }
+      if (g.pz && g.pz.zi != null) g.pzUsed = true;
+      return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
       /* a card an earlier chain link already targets says so: two Jinzo - Returners each pick a Jinzo, and the two Jinzos look the same, so
@@ -778,7 +876,7 @@ E.act = function (g, keys, pz) {
   const pr = g.prompt; if (!pr) throw new Error('No question waiting');
   if (pr.nofind && g.ftfHold) { if (keys[0] !== 'ftf') throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
     g.history.push(keys); g.pzs.push(pz || null); const h = g.ftfHold; g.ftfHold = null; g.prompt = h.prompt; g.sel = h.sel; g.steps = h.steps; return g; }
-  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
+  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
     const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
@@ -828,7 +926,7 @@ E.clone = function (g) {
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
   const h = { ...g, p: g.p.map(P => ({ ...P, hand: P.hand.map(cc), deck: P.deck.map(cc), extra: P.extra.map(cc), gy: P.gy.map(cc), ban: P.ban.map(cc), m: P.m.map(cc), st: P.st.map(cc), fz: cc(P.fz) })),
     chain: g.chain.map(L => ({ ...L, c: cc(L.c), t: (L.t || []).map(cc) })), history: g.history.slice(), pzs: g.pzs.slice(), log: g.log.slice(), hooks: null, dirty: false, mem: g.mem,
-    aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice(), dOut: g.dOut ? g.dOut.slice() : null };
+    aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice(), dOut: g.dOut ? g.dOut.slice() : null, told: g.told ? g.told.slice() : undefined };
   if (g.sel) { h.sel = { ...g.sel, map: new Map(g.sel.map) }; }
   if (g.steps) h.steps = { ...g.steps, picks: g.steps.picks.slice() };
   if (g.ftfHold) h.ftfHold = { prompt: { ...g.ftfHold.prompt, opts: g.ftfHold.prompt.opts.slice() }, sel: g.ftfHold.sel ? { ...g.ftfHold.sel, map: new Map(g.ftfHold.sel.map) } : null, steps: g.ftfHold.steps ? { ...g.ftfHold.steps, picks: g.ftfHold.steps.picks.slice() } : null }; // its own answers: a copy's tries must not reach the real duel
@@ -911,6 +1009,159 @@ E.upcoming = g => {
 };
 E.dragonsOut = (g, p) => g.dOut && g.dOut[0] === g.turnNo ? g.dOut[1 + p] : 0; // Super Rejuvenation's count for this turn
 E.idleOpts = g => g.prompt && g.prompt.type === 'idle' ? g.prompt.opts : [];
+/* Why can't I do this? (live rulings; Zack picked option B, 2026-12-04, for v1.90; spec play/mockups/live-rulings-dec4/SPEC.md).
+ YGOPro only says what is legal. E.why(g, p, u) says why a play a card could normally make isn't offered right now: for each action kind
+ the card has (ns, set, sp, syn, act, setst, atk, pos, flip) either ok, or a list of reasons { code, by, n }: code from the spec's 25,
+ by = the card causing it ({ u, n, p }, so the game can ring it), n = the numbers for the sentence. The plain words live in the game.
+ Locks from cards are read from the core itself (a Lua query on a throwaway copy of its memory: which effect stops this, and whose
+ card it is), so any lock card works, not a list of names; the turn rules, costs and summon conditions are read from the duel.
+ The duel is never changed: the probe's memory is thrown away. Guard tests/why.mjs. */
+const WHY_KINDS = { hand: { monster: ['ns', 'set', 'sp'], spell: ['act', 'setst'], trap: ['setst'] }, m: ['atk', 'pos', 'act'], st: ['act'], fz: ['act'], extra: ['syn'], gy: ['sp', 'act'] };
+function probe(g, lua) {   // run a Lua query on the duel's core memory, then put the memory back exactly as it was
+  if (ACTIVE === g && g.dirty) save(g); const mem = g.mem; use(g); LUAOUT = [];
+  let out; try { LIB.loadScript(g.h, 'lr-why.lua', lua); } finally { out = LUAOUT; LUAOUT = null; load(mem); ACTIVE = g; g.dirty = false; }
+  return out;
+}
+const CORE_LOC = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, gy: LOC.GRAVE, extra: LOC.EXTRA, ban: LOC.REMOVED };
+function whyLua(g, p, c) {
+  const cp = coreOf(g, p), P = g.p[c.ctrl], loc = CORE_LOC[c.zone];
+  const seq = c.zone === 'm' ? P.m.indexOf(c) : c.zone === 'st' ? P.st.indexOf(c) : c.zone === 'fz' ? 5 : P[c.zone].indexOf(c);
+  const find = (c.zone === 'm' || c.zone === 'st' || c.zone === 'fz') ? `Duel.GetFieldCard(${coreOf(g, c.ctrl)},${loc},${seq})`
+    : `Duel.GetFieldGroup(${coreOf(g, c.ctrl)},${loc},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst()`;
+  return `local tp=${cp} local c=${find} if not c then return end
+local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil
+  if h then Debug.Message('W|'..k..'|'..h:GetControler()..'|'..h:GetLocation()..'|'..h:GetSequence()..'|'..(x or '')) else Debug.Message('W|'..k..'||||'..(x or '')) end end
+local function each(k,f,...) for _,e in ipairs({...}) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local ok=true if f then local s,r=pcall(f,e) ok=(not s) or r end if ok then out(k,e) end end end end
+local te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE)
+local function tgok(e) local f=e:GetTarget() if not f then return true end return f(e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) end
+local function valok(e) local v=e:GetValue() if type(v)~='function' then return true end return v(e,te,tp) end
+each('no_tribute',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_RELEASE))
+each('no_normal_summon',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMON))
+each('no_set_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_MSET))
+each('no_special_summon',tgok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
+each('no_banish',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE))
+each('cant_activate',valok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_ACTIVATE))
+each('cant_activate',nil,c:IsHasEffect(EFFECT_CANNOT_TRIGGER))
+each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK))
+each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK_ANNOUNCE))
+each('forced_pos',nil,c:IsHasEffect(EFFECT_SET_POSITION))
+each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_CHANGE_POSITION))
+each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_FLIP_SUMMON))
+if c:IsLocation(LOCATION_ONFIELD) and c:IsFaceup() then each('effects_negated',nil,c:IsHasEffect(EFFECT_DISABLE)) end
+local opt=0 local ok,list=pcall(function() return {c:GetCardEffect()} end)
+if ok then for _,e in ipairs(list) do local s,r=pcall(function() return e:CheckCountLimit(tp) end) if s and r==false then opt=1 end end end
+Debug.Message('S|'..(c:IsStatus(STATUS_SUMMON_TURN) and 1 or 0)..'|'..(c:IsStatus(STATUS_FORM_CHANGED) and 1 or 0)..'|'..(c:IsLocation(LOCATION_MZONE) and c:GetAttackAnnouncedCount() or 0)..'|'..opt)
+local all={} for q=0,1 do local gg=Duel.GetFieldGroup(q,LOCATION_ONFIELD,0) local y=gg:GetFirst() while y do all[#all+1]=y y=gg:GetNext() end end
+for _,x in ipairs(all) do
+  if x~=c then local pr={x:IsHasEffect(EFFECT_CANNOT_BE_EFFECT_TARGET)} local hit=false
+    for _,e in ipairs(pr) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local v=e:GetValue() local s,r=true,true if type(v)=='function' then s,r=pcall(v,e,te,tp) end if (not s) or r then hit=true out('T'..x:GetControler()..'.'..x:GetLocation()..'.'..x:GetSequence(),e) end end end
+    if not hit then Debug.Message('T|'..x:GetControler()..'|'..x:GetLocation()..'|'..x:GetSequence()..'|'..'|1') end end
+end`;
+}
+const RULE_TEXT = { lp: /pay (\d+) (?:Life Points|LP)/i, discard: /discard (\d+|one|two|a) cards?/i };
+const NUM = w => ({ one: 1, a: 1, two: 2 })[String(w).toLowerCase()] || +w || 1;
+E.why = function (g, p, u, opts = {}) {
+  let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
+  for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
+  if (!c || c.ctrl !== p) return null;
+  const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
+  let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
+  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /special summon(?:ed)? (?:this card|it)|cannot be normal summoned/i.test(txt));
+  if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
+  if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
+  if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
+  if (c.zone === 'm') { if (c.pos === 'set') kinds = ['flip', ...kinds.filter(a => a !== 'pos' && a !== 'act')]; if (d.k === 'synchro' || /fusion|ritual/.test(d.k)) { /* same as other monsters */ } }
+  const offered = new Set(pr && pr.p === p ? pr.opts.filter(o => o.u === u).map(o => o.kind === 'syn' ? 'syn' : o.kind) : []);
+  const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip'));
+  const res = { u, n: E.name(c), zone: c.zone, acts: [] }, need = kinds.filter(a => !has(a));
+  for (const a of kinds) if (has(a)) res.acts.push({ act: a, ok: true });
+  if (!need.length) return res;
+  // what the core says: locks by card (with whose card), the card's own state, and what effects could target
+  const W = [], T = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
+  try { for (const line of probe(g, whyLua(g, p, c))) { const f = line.split('|');
+    if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl } : null;
+      if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
+      else W.push({ code: f[1], by }); }
+    else if (f[0] === 'S') st = { summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
+    else if (f[0] === 'T') { const x = findAt(g, { controller: +f[1], location: +f[2], sequence: +f[3] }); if (x) T.push({ x, ok: f[4] === '1' }); } } } catch (e) { if (root.YGO_DEBUG) console.warn('why probe', e); }
+  const lock = (code, fn) => { const l = W.filter(w => w.code === code && (!fn || fn(w))); const seen = new Set(); return l.filter(w => { const key = w.by ? w.by.u : '-'; if (seen.has(key)) return false; seen.add(key); return true; }); };
+  const P = g.p[p], mine = P.m.filter(Boolean), freeM = P.m.filter(x => !x).length, freeST = P.st.filter(x => !x).length;
+  const main = g.phase === 'main1' || g.phase === 'main2', myTurn = g.tp === p, lv = E.lv(c), chainUp = g.chain.length > 0;
+  const gyMon = P.gy.map(x => D(x) || {}).filter(x => x.k && x.k !== 'spell' && x.k !== 'trap');
+  const forAct = a => { const R = [];
+    const add = (code, by, n) => R.push({ code, ...(by ? { by } : {}), ...(n ? { n } : {}) });
+    const turnGate = () => { if (!myTurn) { add('not_your_turn'); return true; } if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return true; } if (chainUp) { add('spell_speed', null, { chain: g.chain.length }); return true; } return false; };
+    if (a === 'ns' || a === 'set') {
+      if (turnGate()) return R;
+      if (/cannot be normal summoned(?: or set)?/i.test(txt)) { add('summon_condition', null, { rule: 'special_only' }); return R; }
+      for (const w of lock(a === 'ns' ? 'no_normal_summon' : 'no_set_lock')) add('no_normal_summon', w.by);
+      if (g.ns[p] >= 1) add('ns_used', null, { used: g.ns[p] });
+      const trib = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
+      if (trib) { const ml = lock('no_tribute'); if (ml.length) { for (const w of ml) add('no_tribute', w.by, { need: trib }); }
+        else if (mine.length < trib) add('tributes_needed', null, { need: trib, have: mine.length }); }
+      else if (!freeM) add('zones_full', null, { zone: 'monster' });
+      return R; }
+    if (a === 'sp' || a === 'syn') {
+      if (turnGate()) return R;
+      for (const w of lock('no_special_summon')) add(w.by && E.name(findU(g, w.by.u)) === "Koa'ki Meiru Drago" ? 'no_ss_lightdark' : 'no_special_summon', w.by, { attr: d.a });
+      if (R.length) return R;
+      if (!freeM) { add('zones_full', null, { zone: 'monster' }); return R; }
+      if (a === 'syn') { const tun = mine.filter(x => /tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set'), non = mine.filter(x => !/tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set');
+        add('synchro_materials', null, { level: lv, tuners: tun.length, nonTuners: non.length, levels: [...tun, ...non].map(x => E.lv(x)) }); return R; }
+      if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
+      if (R.length) return R;
+      const L = gyMon.filter(x => x.a === 'LIGHT').length, Dk = gyMon.filter(x => x.a === 'DARK').length;
+      if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
+      else if (/exactly 3 DARK/i.test(txt)) add('summon_condition', null, { rule: 'exactly_3_dark', dark: Dk });
+      else if (/1 LIGHT and 1 DARK/i.test(txt)) add('summon_condition', null, { rule: 'light_dark', light: L, dark: Dk });
+      else if (/4 or more "Lightsworn" monsters/i.test(txt)) add('summon_condition', null, { rule: 'lightsworn_4', have: new Set(gyMon.filter(x => /Lightsworn/.test(x.n)).map(x => x.n)).size });
+      else add('summon_condition', null, { rule: 'own' });
+      return R; }
+    if (a === 'pos' || a === 'flip') {
+      if (!myTurn) { add('not_your_turn'); return R; }
+      if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
+      for (const w of lock('no_pos_change')) add('no_pos_change', w.by);
+      if (R.length) return R;
+      if (st.summonTurn || c.turnIn === g.turnNo) add('summoned_this_turn', null, { flip: a === 'flip' });
+      else if (st.formChanged) add('pos_changed');
+      else if (st.attacked) add('already_attacked');
+      return R; }
+    if (a === 'atk') {
+      if (!myTurn) { add('not_your_turn'); return R; }
+      if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
+      if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
+      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
+      if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
+      if (st.attacked) add('already_attacked');
+      return R; }
+    // activations: from the hand, a Set card, a face-up card's effect, a monster's effect
+    const isTrap = d.k === 'trap', qp = /quick-play/i.test(d.sub || d.ty || ''), counter = /counter/i.test(d.sub || '');
+    for (const w of lock('cant_activate')) add(isTrap ? 'cant_activate_trap' : 'cant_activate_spell', w.by);
+    if (R.length) return R;
+    if (a === 'setst') { if (!myTurn) add('not_your_turn'); else if (!main) add('wrong_phase', null, { phase: g.phase, need: 'main' }); else if (chainUp) add('spell_speed'); else if (d.sub !== 'Field' && !freeST) add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    if (c.zone === 'm' || ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set')) { const neg = lock('effects_negated'); if (neg.length) { for (const w of neg) add('effects_negated', w.by); return R; } }
+    if ((isTrap || qp) && c.zone === 'st' && c.pos === 'set' && c.turnIn === g.turnNo) { add('set_this_turn', null, { kind: isTrap ? 'trap' : 'quickplay' }); return R; }
+    if (k === 'spell' && !qp && (!myTurn || chainUp)) { add(myTurn ? 'spell_speed' : 'not_your_turn'); return R; }
+    if (k === 'spell' && c.zone === 'hand' && !myTurn) { add('not_your_turn'); return R; }
+    if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
+    if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    if (st.opt) { add('once_per_turn'); return R; }
+    const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
+    const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
+    if (R.length) return R;
+    if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
+      const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
+      const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: 'wrong_kind' };
+      const fails = cand.map(why);
+      if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
+    if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
+    return R; };
+  for (const a of need) { const R = forAct(a); res.acts.push(R.length ? { act: a, ok: false, why: R } : { act: a, ok: false, why: [{ code: 'unknown' }] }); }
+  if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }
+  return res;
+};
+E._probe = (g, lua) => probe(g, lua); E._whyLua = whyLua;   // tests only
+function findU(g, u) { for (const P of g.p) { for (const z of ['hand', 'm', 'st', 'gy', 'extra', 'ban', 'deck']) for (const x of P[z]) if (x && x.u === u) return x; if (P.fz && P.fz.u === u) return P.fz; } return null; }
 E.YGO = true;
 root.EdisonEngineYGO = E;
 })(typeof self !== 'undefined' ? self : globalThis);

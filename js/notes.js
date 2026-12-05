@@ -4,6 +4,22 @@
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
+  // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
+  { v: 190, date: 'Dec 5, 2026', pop: [
+    ['Why can\'t I do this?', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
+    ['Practice mode.', 'Set up any board, hand and Graveyard, then duel the computer from there.'],
+    ['Keyboard keys.', 'Pick cards and change phases from the keyboard, and mute one card at a time in the Play now box.'],
+    ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],
+  ], items: [
+    'Why can\'t I do this? Tap a card you can\'t use: its menu shows what\'s locked and a Why? key (? on a keyboard) that names the card or rule stopping it and points to it on the board.',
+    'Report a problem from that window and it fills in the card and what the game said.',
+    'Practice mode, in the Play menu: set up both sides\' hands, fields, Graveyards, banished cards and Life Points by hand or at random, pick who goes first and the phase, then duel the computer.',
+    'In Practice, Restart puts the board back any time, Undo is always on, and practice duels never count toward stats.',
+    'Save your setups and come back to them later.',
+    'Test hands: duel any deck with a random opening hand, or press Duel with this hand in the Deck Builder\'s Test hand.',
+    'Keyboard: 1 to 9 pick hand cards, Q W E R T your monsters, A S D F G your Spells and Traps, M goes to Main Phase 2. The keys show on the cards and phases.',
+    'The Play now box: each card has its own mute that lasts the turn, and 1 to 9 pick its cards.',
+  ] },
   { v: 189, date: 'Dec 3, 2026', popTitle: 'Profiles and replays are here!', popCta: 'profile',
     popLead: 'Make a free Learn Retro profile and take your game with you.',
     popFoot: 'Everything you\'ve saved in this browser comes with you when you make one.',
@@ -23,7 +39,9 @@ export const NOTES = [
     'Phones: when an effect asks you to pick lots of cards, Confirm stays on screen.',
     'My reports: see our answers to your bug reports and ideas in your Profile, and reply to them.',
     'Profile pictures: pick any monster\'s art as your picture.',
+    'Deck Builder: pick any card in a deck as its picture, and pin a tournament deck\'s version or save a copy of it to My decks.',
     'In duels, both players\' pictures are now circles, to match profile pictures.',
+    'From your asks: deck folders, a Small hand setting, sort by ATK or DEF, card search that reads card text, pick the zone for Special Summons, a Reckless Greed counter, a mark on negated monsters, and fewer prompts when a phase changes and nothing happened.',
   ] },
   { v: 188, date: 'Dec 3, 2026', pop: [
     'Duel and board improvements on web and phones: a cleaner layout, a phase track and a speed menu with Pause.',

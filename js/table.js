@@ -273,10 +273,10 @@ export class Table {
         }`,
     });
   }
-  glow(u, color = 0xff7a30) {
-    const c = this.cards.get(u); if (!c) return; if (this.glows.has(u)) { this.glows.get(u).material.uniforms.uColor.value.setHex(color); return; }
+  glow(u, color = 0xff7a30, amp = 1) {   // amp: how strong; cards you can pick for a cost or effect glow brighter (R-1170, Dec 4)
+    const c = this.cards.get(u); if (!c) return; if (this.glows.has(u)) { const g = this.glows.get(u); g.material.uniforms.uColor.value.setHex(color); g.userData.amp = amp; return; }
     const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
-    m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); this.scene.add(m); this.glows.set(u, m);
+    m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); m.userData.amp = amp; this.scene.add(m); this.glows.set(u, m);
   }
   unglow(u) { const m = this.glows.get(u); if (m) { this.scene.remove(m); this.glows.delete(u); } }
   unglowAll() { for (const u of [...this.glows.keys()]) this.unglow(u); }
@@ -341,6 +341,13 @@ export class Table {
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
   dispose() { this.dead = true; clearInterval(this.tick); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
+  // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
+  zoomView(z = 1, a = 0.43) {
+    const W = this.V.w, H = this.V.h;
+    if (z === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2, a * (H - h), w, h); }
+    this.camera.updateMatrixWorld(); this.wake();
+  }
   loop(t) {
     if (this.dead) return;
     requestAnimationFrame(this.loop);
@@ -354,7 +361,7 @@ export class Table {
     this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
     const pulse = 0.5 + 0.5 * Math.sin(now / 220);
     const T = now / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
-    for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220); }
+    for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
     for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
       if (!c || k >= 1) { this.scene.remove(m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
@@ -366,6 +373,7 @@ export class Table {
     let cam = this.camera; const k = this.zk || 1;
     if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
       vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
+    if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
     this.renderer.render(this.scene, cam);
   }
   // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds
