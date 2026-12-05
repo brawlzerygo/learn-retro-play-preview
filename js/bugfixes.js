@@ -10,6 +10,7 @@ export const BUGFIXES = [
     ] },
   { v: 189, date: 'Dec 3, 2026', items: [
       { cards: ['Brain Control', 'Duels'], bug: 'On phones, after picking a target like Brain Control\'s, tapping a lit zone could do nothing, so the duel was stuck on "Tap a lit zone".', fix: 'Taps now always land on the zone you see.', group: 'Phone layouts', dc: 'lit zone taps no longer miss after picking a target' },
+      { cards: ['Scapegoat', "Gravekeeper's Spy"], bug: 'When Scapegoat stopped a Special Summon from the Deck, the game said the card "found no valid card", as if the Deck had none.', fix: 'It now says the Summon was blocked and names the card stopping it.', group: 'Duels', dc: 'blocked Summons now name the card stopping them' },
       { cards: ['Duel review'], bug: 'After a long duel, the review could stay on "Reviewing your duel" and never load.', fix: 'The review now always loads, with every play it had time to check.', group: 'Duel review' },
       { cards: ['Brionac, Dragon of the Ice Barrier'], bug: 'After your first discard, Brionac asked "Choose a card", which looked like a Deck search.', fix: 'It now says "Choose a card to discard", or none to finish.' },
       { cards: ['Duels'], bug: 'Right after a win, the game could show an error in the background.', fix: 'Fixed.', dc: 'no more error right after a win' },

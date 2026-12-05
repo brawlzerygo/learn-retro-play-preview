@@ -409,13 +409,16 @@ function searchFrom(c) {
 function couldTake(pile, what) {
   const w = String(what || ''), kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
   if (!kind) return null;
-  if (/"[^"]+"|with the same name|named/i.test(w)) return null;   // archetype or name searches: left to the old message
-  const num = re => { const m = w.match(re); return m ? +m[1] : null; };
+  if (/with the same name|named/i.test(w)) return null;   // name-matching searches: left to the old message
+  // an archetype or name in quotes ("Gravekeeper's" monster): the card's name must contain it (R-1210, Zack picked option C 2026-12-05)
+  const q = (w.match(/"([^"]+)"/) || [])[1], qn = q && q.toLowerCase();
+  const num = re => { const m = w.match(re); const v = m && (m[1] ?? m[2]); return v != null ? +v : null; };   // either alternative's number
   const atkMax = num(/ATK of (\d+)(?: points)? or less|(\d+) or less ATK/i) ?? num(/(\d+) or less ATK/i), defMax = num(/DEF of (\d+)(?: points)? or less|(\d+) or less DEF/i);
   const lvMax = num(/Level (\d+) or (?:lower|less)/i), attr = (w.match(/\b(LIGHT|DARK|EARTH|WATER|FIRE|WIND|DIVINE)\b/) || [])[1], type = (w.match(/\b([A-Z][a-z]+(?:-[A-Z][a-z]+)?)-Type\b/) || [])[1];
   const n = v => parseInt(v, 10);
   return pile.some(c => { const d = D(c) || {};
     const isM = !!d.k && d.k !== 'spell' && d.k !== 'trap'; if (kind === 'm' ? !isM : d.k !== kind) return false;
+    if (qn && !String(d.n || '').toLowerCase().includes(qn)) return false;
     if (atkMax != null && !(n(d.atk) <= atkMax)) return false; if (defMax != null && !(n(d.def) <= defMax)) return false;
     if (lvMax != null && !(n(d.lv) <= lvMax)) return false; if (attr && d.a !== attr) return false; if (type && d.r !== type) return false; return true; });
 }
@@ -426,10 +429,30 @@ function noFind(g, L) {
    monster of yours sent to the GY this turn), so it just had no effect: no "found no valid card" and no Fail to find pause (a player's
    report R-1163, 2026-12-04). Only when the clause's limits can be read; otherwise the old message stands. Guard NF3 in tests/nofind.mjs. */
   const could = couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what);
+  /* a fitting card is there but the effect Special Summons and the player can't Special Summon right now (Scapegoat's "You cannot Summon
+   other monsters the turn you activate this card"): say so and name the card stopping it, instead of "found no valid card" or "had no
+   effect" (R-1210, Gravekeeper's Spy after Scapegoat; Zack picked option C, 2026-12-05). Read from the core with the same throwaway-memory
+   probe as E.why, so any lock card works. Guard NF4 in tests/nofind.mjs. */
+  if (could && /special summon/i.test(s.what)) { const lock = spLock(g, L.p);
+    if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock };
+      ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} stops Summons this turn.`);
+      if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e; return; } }
   if (could) { log(g, `${E.name(L.c)} had no effect.`); return; }
   const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what };
   ev(g, e); log(g, `${E.name(L.c)} found no valid card${s.from === 'deck' ? ' in the Deck' : ' in the GY'}.`);
   if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e;
+}
+// the card stopping a player's Special Summons right now (its name), or null; a blanket lock only (Scapegoat, not "from the Extra Deck")
+function spLock(g, p) {
+  let out; try { out = probe(g, `local tp=${coreOf(g, p)}
+local c=Duel.GetFieldGroup(tp,LOCATION_DECK,0):Filter(Card.IsMonster,nil):GetFirst() if not c then return end
+for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
+  if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
+    if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
+    if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
+  const m = (out || []).map(x => String(x).match(/^L\|(\d+)/)).find(Boolean); if (!m) return null;
+  const code = +m[1], d = code && ydata(code);
+  const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
 }
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
@@ -456,7 +479,7 @@ const ourIdOrCode = c => { const d = ydata(c); return d && d.alias ? d.alias : c
 function ftfPause(g) {
   const e = g.ftfWait; if (!e || !g.prompt) return; g.ftfWait = null;
   g.ftfHold = { prompt: g.prompt, sel: g.sel, steps: g.steps };
-  g.prompt = { p: e.p, type: 'choose', text: `${e.name} found no valid card${e.from === 'deck' ? ' in your Deck' : ' in your Graveyard'}.`, opts: [{ key: 'ftf', label: 'Fail to find' }], min: 1, max: 1, nofind: e };
+  g.prompt = { p: e.p, type: 'choose', text: e.why ? `${e.name} couldn't Special Summon: ${e.why} stops Summons this turn.` : `${e.name} found no valid card${e.from === 'deck' ? ' in your Deck' : ' in your Graveyard'}.`, opts: [{ key: 'ftf', label: 'Fail to find' }], min: 1, max: 1, nofind: e };
   g.sel = null; g.steps = null;
 }
 function run(g, resp) {

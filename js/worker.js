@@ -119,7 +119,7 @@ const hooks = {
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
     else if (t === 'target') buf.push({ ...base, us: ev.cs.map(c => c.u), p: ev.p, link: ev.link });   // targets picked after the activation (Brain Control)
     else if (t === 'coin' || t === 'dice') buf.push({ ...base, res: ev.res, p: ev.p });   // R-1111: coin tosses and die rolls show on screen
-    else if (t === 'nofind') buf.push({ ...base, p: ev.p, u: ev.u, name: ev.name, from: ev.from });   // a search that found nothing (2a): the computer's shows a note; never its Deck
+    else if (t === 'nofind') buf.push({ ...base, p: ev.p, u: ev.u, name: ev.name, from: ev.from, ...(ev.why ? { why: ev.why } : {}) });   // a search that found nothing (2a): the computer's shows a note; never its Deck
   },
   note(gg, n) {
     const L = n.L;
@@ -141,7 +141,7 @@ function promptFor0() {
       return r; }),
     // a declared name (Mind Crush, Prohibition): every name in the pool, the client shows a search box; a private reveal (Celfon): the cards' art
     declare: !!pr.declare, suggested: pr.suggested || 0,
-    ...(pr.nofind ? { nofind: { name: pr.nofind.name, from: pr.nofind.from, what: pr.nofind.what || '', id: (byU.get(pr.nofind.u) && cid(byU.get(pr.nofind.u))) || null }, deck: g.p[0].deck.map(c => cid(c)).sort((a, b) => String(a).localeCompare(String(b))) } : {}),
+    ...(pr.nofind ? { nofind: { name: pr.nofind.name, from: pr.nofind.from, what: pr.nofind.what || '', ...(pr.nofind.why ? { why: pr.nofind.why } : {}), id: (byU.get(pr.nofind.u) && cid(byU.get(pr.nofind.u))) || null }, deck: g.p[0].deck.map(c => cid(c)).sort((a, b) => String(a).localeCompare(String(b))) } : {}),
     reveal: pr.reveal ? pr.reveal.map(u => byU.get(u)).filter(Boolean).map(cid) : null,
     // the rest of a hand the effect revealed (Trap Dustshoot shows the whole hand but you pick a monster; players' reports R-1061, R-1056,
     // 2026-12-01): shown beside the choices, greyed out

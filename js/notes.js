@@ -5,9 +5,10 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
-  { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings and Practice are here!', pop: [
+  { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
     ['Practice mode.', 'Set up any board, hand and Graveyard, then duel the computer from there.'],
+    ['Music and new sounds.', 'Menu and duel music, plus new card, summon and battle sounds.'],
     ['Keyboard keys.', 'Pick cards and change phases from the keyboard, and mute one card at a time in the Play now box.'],
     ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],
   ], items: [
@@ -17,8 +18,10 @@ export const NOTES = [
     'In Practice, Restart puts the board back any time, Undo is always on, and practice duels never count toward stats.',
     'Save your setups and come back to them later.',
     'Test hands: duel any deck with a random opening hand, or press Duel with this hand in the Deck Builder\'s Test hand.',
-    'Keyboard: 1 to 9 pick hand cards, Q W E R T your monsters, A S D F G your Spells and Traps, M goes to Main Phase 2. The keys show on the cards and phases.',
+    'Keyboard: 1 to 9 pick hand cards, Q W E R T your monsters, A S D F G your Spells and Traps, M goes to Main Phase 2. Key labels on the cards can be turned on in Settings, Duel keys.',
     'The Play now box: each card has its own mute that lasts the turn, and 1 to 9 pick its cards.',
+    'Music: a menu theme, a duel theme that turns tense when either player is at 2000 Life Points or less, and win and lose themes. Set its volume in Settings, Music.',
+    'New sound effects: cards sound like cards, battles like swords, and each kind of summon (Normal, Tribute, Synchro, by effect) has its own hit.',
   ] },
   { v: 189, date: 'Dec 3, 2026', popTitle: 'Profiles and replays are here!', popCta: 'profile',
     popLead: 'Make a free Learn Retro profile and take your game with you.',

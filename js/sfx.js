@@ -1,18 +1,19 @@
 /* Learn Retro Play: sound effects. Original sounds in assets/sfx/<name>.mp3 (made for this game); until a file exists,
  a short synthesized stand-in plays so every action still has a sound. */
-const NAMES = ['click', 'nav', 'hover', 'deal', 'draw', 'place', 'set', 'flip', 'summon', 'synchro', 'activate', 'chain', 'resolve', 'attack', 'hit', 'destroy', 'lp', 'heal', 'turn', 'phase', 'win', 'lose', 'shuffle', 'error', 'coin', 'clash', 'direct', 'trap', 'dice', 'wheel', 'pack'];
+const NAMES = ['click', 'nav', 'hover', 'deal', 'draw', 'place', 'set', 'flip', 'summon', 'synchro', 'activate', 'chain', 'resolve', 'attack', 'hit', 'destroy', 'lp', 'heal', 'turn', 'phase', 'win', 'lose', 'shuffle', 'error', 'coin', 'clash', 'direct', 'trap', 'dice', 'wheel', 'pack', 'tribute', 'special', 'negate', 'gy', 'select', 'open', 'toggle', 'back', 'confirm', 'levelup'];
 let ctx = null, vol = 0.7, muted = false; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
 function ac() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
 // Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
-const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu',
+const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu', select: 'menu', open: 'menu', toggle: 'menu', back: 'menu', confirm: 'menu', levelup: 'menu',
+  tribute: 'card', special: 'card', gy: 'card', negate: 'effect',
   draw: 'card', deal: 'card', place: 'card', set: 'card', flip: 'card', summon: 'card', synchro: 'card', shuffle: 'card',
   activate: 'effect', chain: 'effect', trap: 'effect', resolve: 'effect', heal: 'effect' };   // everything else (attack, hit, destroy, LP, turn, phase, coin, win, lose): battle
 const gvol = { menu: 1, card: 1, effect: 1, battle: 1 };
 export function setGroupVolume(g, v) { if (g in gvol) gvol[g] = v; }
 const gv = name => gvol[GROUP_OF[name] || 'battle'];
-export function setMuted(m) { muted = m; }
+export function setMuted(m) { muted = m; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
 export function isMuted() { return muted; }
 // Tabletop set for the duel (Zack, 2026-11-24, picked from four styles: real card sounds with a light touch of magic; tools/make_sfx_samples.mjs, the t_ files);
 // the menu click, screen change and hover are Tabletop too (Zack picked the A options, 2026-11-24: t_click, t_nav, t_hover);
@@ -40,8 +41,13 @@ Object.assign(MAP, { draw: ['v_draw', 1, .8], deal: ['v_draw', 1.1, .55], phase:
   chain: ['c_chain', 1, .7], resolve: ['c_resolve', 1, .4], attack: ['c_atk', 1, .6], clash: ['c_clash', 1, .75], direct: ['c_direct', 1, .8],
   hit: ['c_direct', 1, .6], destroy: ['c_destroy', 1, .65], lp: ['c_lp', 1, .35], heal: ['c_heal', 1, .55], turn: ['c_turn', 1, .65],
   coin: ['c_coin', 1, .85], win: ['c_win', 1, .75], lose: ['c_lose', 1, .7], shuffle: ['c_shuffle', 1, .65], dice: ['c_dice', 1, .8], pack: ['c_pack', 1, .75] });
+// The 1.90 set (Zack picked every sound across three demo rounds, 2026-12-05; game-design's spec sound-and-music-190.md): x_ files, already
+// leveled, so they play at one gain. Cards sound like cards, battles like swords, summons hit hard (Tribute and Synchro harder). The limiter stays.
+for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin', 'confirm', 'deal', 'destroy', 'dice', 'direct', 'draw', 'error', 'flip', 'gy', 'heal', 'hover',
+  'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
+Object.assign(MAP, { nav: ['x_open', 1, .6], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
-const SFX_V = 7;
+const SFX_V = 8;
 export async function load() {
   const files = [...new Set(Object.values(MAP).map(m => m[0]))];
   await Promise.all(files.map(async f => {
@@ -55,11 +61,10 @@ const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 95
   destroy: ['noise', 0, 0, .4, .5], lp: ['triangle', 600, 300, .25, .2], heal: ['sine', 500, 900, .3, .2], turn: ['sine', 440, 660, .35, .2], phase: ['sine', 660, 660, .12, .12],
   win: ['triangle', 440, 1320, 1.0, .25], lose: ['sawtooth', 330, 110, 1.0, .2], shuffle: ['noise', 0, 0, .5, .2], error: ['square', 200, 160, .15, .12] };
 export function play(name, o = {}) {
-  if (self.__sfxLog) self.__sfxLog.push([name, Date.now(), o.gain || 1]);   // testing only: tools that lay the sounds onto a recorded clip
   if (muted || vol <= 0 || gv(name) <= 0) return;
   const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return; last[name] = now;
   const c = ac(), g = c.createGain(); g.connect(out);
-  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * gv(name) * (o.gain || 1) * mp[2]; s.connect(g); s.start(); return; }
+  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * gv(name) * (o.gain || 1) * mp[2]; s.connect(g); s.start(); if (self.__sfxLog) self.__sfxLog.push([mp[0], Date.now(), g.gain.value, s.playbackRate.value]); return; }   // __sfxLog: testing only, lays the real sounds onto a recorded clip
   const [type, f0, f1, len, gain] = SYN[name] || SYN.click; const t = c.currentTime;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * vol * gv(name) * (o.gain || 1)), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   if (type === 'noise') {
@@ -67,4 +72,29 @@ export function play(name, o = {}) {
     const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'hit' || name === 'destroy' ? 900 : 2600; s.connect(f); f.connect(g); s.start(t);
   } else { const o2 = c.createOscillator(); o2.type = type; o2.frequency.setValueAtTime(f0, t); o2.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); o2.connect(g); o2.start(t); o2.stop(t + len + .02); }
 }
-export function unlock() { ac(); }
+export function unlock() { const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
+
+/* ---------- Music (1.90; the game had none before): a menu loop, a duel loop, a tense loop at 2000 LP or less, and win and lose stings.
+   Loaded after first paint (1 to 1.5 MB each), started only after the first tap or click like every sound, ~1 s crossfades, its own volume
+   (Settings > Music) and the master mute. Files in assets/music/m2_*.mp3 (game-design's build, Zack's picks). */
+const MUS = { menu: 'm2_menu', duel: 'm2_duel', tense: 'm2_tense', win: 'm2_win', lose: 'm2_lose' }, mbuf = {};
+let mvol = 0.6, mOut = null, mWant = null, mCur = null, mLoading = null;   // mCur: { name, src, g }
+function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
+export function loadMusic() {
+  if (!mLoading) mLoading = Promise.all(Object.entries(MUS).map(async ([k, f]) => { try { const r = await fetch(`assets/music/${f}.mp3?v=${SFX_V}`); if (!r.ok) return; const ab = await r.arrayBuffer(); mbuf[k] = await mnode().decodeAudioData(ab); if (mWant === k) music(k); } catch (e) { /* no music, the game still plays */ } }));
+  return mLoading;
+}
+function mstop(x, fade) { if (!x) return; const t = ctx.currentTime; try { x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(0, t + fade); x.src.stop(t + fade + .05); } catch (e) {} }
+// music('menu' | 'duel' | 'tense' | null): crossfade to that loop; 'win' / 'lose' stop the loop and play the sting once
+export function music(name, fade = 1) {
+  mWant = name;
+  if (!ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
+  if (mCur && mCur.name === name) return;
+  const c = mnode(), b = name && mbuf[name]; if (name && !b) { loadMusic(); return; }
+  mstop(mCur, fade); mCur = null; if (!name) return;
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = name !== 'win' && name !== 'lose'; s.connect(g); g.connect(mOut);
+  const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (s.loop ? fade : .05)); s.start(t);
+  mCur = { name, src: s, g }; if (self.__sfxLog) self.__sfxLog.push(['music:' + MUS[name], Date.now(), mOut.gain.value, s.loop ? 1 : 0]); if (!s.loop) s.onended = () => { if (mCur && mCur.src === s) mCur = null; };
+}
+export function musicNow() { return mWant; }
+export function setMusicVolume(v) { mvol = v; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
