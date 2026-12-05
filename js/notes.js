@@ -20,7 +20,7 @@ export const NOTES = [
     { t: 'Test hands: duel any deck with a random opening hand, or press Duel with this hand in the Deck Builder\'s Test hand.', shot: '190/test-hands', has: 'web' },
     { t: 'Keyboard: 1 to 9 pick hand cards, Q W E R T your monsters, A S D F G your Spells and Traps, M goes to Main Phase 2. Key labels on the cards can be turned on in Settings, Duel keys.', shot: '190/keys', has: 'web' },
     { t: 'The Play now box: each card has its own mute that lasts the turn, and 1 to 9 pick its cards.', shot: '190/playnow', has: 'web' },
-    { t: 'Music: a menu theme, a duel theme that turns tense when either player is at 2000 Life Points or less, and win and lose themes. Set its volume in Settings, Music.', shot: '190/music' },
+    { t: 'Music: a menu theme, new music and sound effects have launched. Set its volume in Settings, Music.', shot: '190/music' },
     { t: 'New sound effects: cards sound like cards, battles like swords, and each kind of summon (Normal, Tribute, Synchro, by effect) has its own hit.', noshot: 'sounds, nothing to picture' },
   ] },
   { v: 189, date: 'Dec 3, 2026', popTitle: 'Profiles and replays are here!', popCta: 'profile',
