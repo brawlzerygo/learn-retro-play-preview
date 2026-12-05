@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=719';
-import * as S from './sfx.js?v=719';
-import * as FX from './fx.js?v=719';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=719';
-import { NOTES, verLabel } from './notes.js?v=719';
-import { BUGFIXES } from './bugfixes.js?v=719';
-import { paintMenuBg } from './menubg.js?v=719';
-import { initAccount } from './account.js?v=719';
-import { initRanks, xpAfterDuel } from './ranks.js?v=719';
+import { Table } from './table.js?v=720';
+import * as S from './sfx.js?v=720';
+import * as FX from './fx.js?v=720';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=720';
+import { NOTES, verLabel } from './notes.js?v=720';
+import { BUGFIXES } from './bugfixes.js?v=720';
+import { paintMenuBg } from './menubg.js?v=720';
+import { initAccount } from './account.js?v=720';
+import { initRanks, xpAfterDuel } from './ranks.js?v=720';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,7 +363,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=719' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=720' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -5932,7 +5932,6 @@ function prStartSheet() {
   const { p, done } = toolDlg('Start from this setup', '', `<button class="tbtn" data-x>Back to setup</button><button class="tbtn pri" data-go2="play"><svg><use href="#i-play"/></svg>Play</button>`, 'prsheet');
   const draw = (lines) => { const a = prDeck(P, 0), b = prDeck(P, 1);
     p.querySelector('.tdb').innerHTML = `<div class="prsum">${miniBoard(prView0(P))}<div><b>${esc(a.name)} <span class="mute">vs</span> <span class="op">${esc(b.name)}</span></b><small>${esc(prLine(P))}</small><small class="prlp">LP ${P.sides[0].lp} / ${P.sides[1].lp}</small></div></div>
-      <small class="cap">The other side is played by</small><div class="seg prseg"><button class="on">The computer</button><button disabled title="Coming soon">You (both sides) <span class="prsoon">Soon</span></button></div>
       <small class="cap">Computer level</small><div class="seg prseg">${lv.map(([k, t]) => `<button class="${P.level === k ? 'on' : ''}" data-lv="${k}">${t}</button>`).join('')}</div>
       <small class="cap">Restart deals</small><div class="seg prseg"><button class="${P.deal !== 'new' ? 'on' : ''}" data-deal="same">The same cards</button><button class="${P.deal === 'new' ? 'on' : ''}" data-deal="new">A new shuffle</button></div>
       <p class="prnote"><span class="prnc">Not counted</span>${RANKS_ON ? 'No stats, XP or Ranks' : 'Not counted in your stats'}. Hints are off; Undo is on.</p>${lines && lines.length ? `<div class="prbad"><b>Fix this first:</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}`; };
