@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=721';
-import * as S from './sfx.js?v=721';
-import * as FX from './fx.js?v=721';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=721';
-import { NOTES, verLabel } from './notes.js?v=721';
-import { BUGFIXES } from './bugfixes.js?v=721';
-import { paintMenuBg } from './menubg.js?v=721';
-import { initAccount } from './account.js?v=721';
-import { initRanks, xpAfterDuel } from './ranks.js?v=721';
+import { Table } from './table.js?v=722';
+import * as S from './sfx.js?v=722';
+import * as FX from './fx.js?v=722';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=722';
+import { NOTES, verLabel } from './notes.js?v=722';
+import { BUGFIXES } from './bugfixes.js?v=722';
+import { paintMenuBg } from './menubg.js?v=722';
+import { initAccount } from './account.js?v=722';
+import { initRanks, xpAfterDuel } from './ranks.js?v=722';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -369,7 +369,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=721' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=722' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -857,9 +857,11 @@ function qeSwap(id) {
 }
 
 /* ---------- card detail text, shared by every card list ---------- */
-function cardMeta(r) {
+/* ATK and DEF on their own bold line in the hover card pop-ups, ATK in the orange accent (Zack's queue card, Dec 5: "Clearer ATK and DEF in the card pop-up") */
+const statRow = r => ['spell', 'trap'].includes(r.k) ? '' : `<div class="stl"><b class="sa">ATK ${esc(r.atk ?? '?')}</b><b class="sd">DEF ${esc(r.def ?? '?')}</b></div>`;
+function cardMeta(r, noStats) {
   const mon = !['spell', 'trap'].includes(r.k);
-  return mon ? [r.a, r.r, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
+  return mon ? [r.a, r.r, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, noStats ? null : `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
 }
 const cardText = (f, r) => (f === 'edison' || f === 'goat') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
 
@@ -914,7 +916,7 @@ function peekOver(e, p, f) {
   const pk = p.querySelector('#dlPeek'); if (!pk) return;
   if (e.target.closest('[data-pkx]') || (!e.target.closest('[data-id]') && !e.target.closest('#dlPeek'))) { pk.classList.add('hidden'); return; }   // its X, or a click away from the cards, closes it
   const t = e.target.closest('[data-id]'); if (!t || t.closest('#dlPeek')) return; const r = rec(f, t.dataset.id); if (!r) return; pk.classList.remove('hidden'); S.play('click');
-  pk.innerHTML = `<button class="gb sm ico pkx" data-pkx title="Close"><svg><use href="#i-x"/></svg><span class="shine"></span></button><div class="card" style="background-image:url(${artUrl(t.dataset.id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r))}</div><p>${esc(cardText(f, r))}</p>`;
+  pk.innerHTML = `<button class="gb sm ico pkx" data-pkx title="Close"><svg><use href="#i-x"/></svg><span class="shine"></span></button><div class="card" style="background-image:url(${artUrl(t.dataset.id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r, 1))}</div>${statRow(r)}<p>${esc(cardText(f, r))}</p>`;
   const right = e.clientX - stage.getBoundingClientRect().left > stage.getBoundingClientRect().width / 2; pk.style.left = right ? '40px' : ''; pk.style.right = right ? '' : '40px';
 }
 
@@ -1293,7 +1295,7 @@ function renderPool() {
 }
 function builderPeek(e) {
   const t = e.target.closest('[data-id]'); const pk = $('#bPeek'); if (!t) return; const r = rec(B.fmt, t.dataset.id); if (!r) return;
-  pk.classList.remove('hidden'); pk.innerHTML = `<div class="card" style="background-image:url(${artUrl(t.dataset.id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r))}</div><p>${esc(cardText(B.fmt, r))}</p>`;
+  pk.classList.remove('hidden'); pk.innerHTML = `<div class="card" style="background-image:url(${artUrl(t.dataset.id)})"></div><h4>${esc(r.n)}</h4><div class="meta">${esc(cardMeta(r, 1))}</div>${statRow(r)}<p>${esc(cardText(B.fmt, r))}</p>`;
   const sr = stage.getBoundingClientRect(), x = (e.clientX - sr.left) / scale; Object.assign(pk.style, x > 960 ? { left: '60px', right: '', top: '250px' } : { left: '', right: '60px', top: '250px' });
 }
 // the Deck Builder's undo (web): a snapshot of the deck before each add or remove; a move (remove + add) is one step.
@@ -1501,7 +1503,7 @@ function renderDeckGrid() {
       return `<div class="gdeck ${ok ? '' : 'off'}${isDef ? ' isdef' : ''}" data-k="${esc(d.key)}"><div class="gposter" data-a="pic" title="Change the deck picture" style="${posterBg(posterId(f, d))}">${isDef ? '<span class="gdef">Default</span>' : ''}<i class="gpic"><svg><use href="#i-pencil"/></svg></i></div>
         <div class="gmeta">${tag(d)}<div class="gname">${esc(d.name)}</div>${d.versions ? verChip(d, false) : ''}<div class="gsub" ${d.versions ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
           <div class="gacts">${d.custom ? `<button class="wk sm" data-a="open">Open</button><button class="wk ic sm gpin${isDef ? ' on' : ''}" data-a="def" title="${isDef ? 'Your default deck: the Deck Builder and Choose your decks open on it. Click to unpin.' : 'Make this your default deck'}" aria-label="Default deck"><svg><use href="#i-pin"/></svg></button><button class="wk ic sm${d.folder ? ' on' : ''}" data-a="fold" title="${d.folder ? `In ${esc(d.folder)}. Move to folder` : 'Move to folder'}" aria-label="Move to folder"><svg><use href="#i-folder"/></svg></button><button class="wk ic sm" data-a="ren" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="wk ic sm" data-a="copy" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><button class="wk ic sm" data-a="del" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>` : `<button class="wk sm" data-a="view">See list</button><button class="wk sm" data-a="build">Copy to build</button>`}</div></div>
-        ${d.versions ? `<button class="dinfo gin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="gstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}"><svg><use href="#i-star"/></svg></button></div>`; }).join('') : `<p class="gempty">${empty}</p>`}</div>
+        ${d.versions ? `<button class="dinfo gin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="gstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${STAR(fav)}</button></div>`; }).join('') : `<p class="gempty">${empty}</p>`}</div>
     <div class="gpager"><span><i>${list.length} ${list.length === 1 ? 'deck' : 'decks'}${fc ? ` in ${esc(fc)}` : ''}</i></span>${v === 'lists' && srcCredit(f) ? `<span class="tdsrc gsrc">${srcCredit(f)}</span>` : ''}</div></div>`;
   // three rows fill the panel's height (the tiles keep their 3 x 3 size); a filter change starts at the top, a star or rename keeps the spot
   const gg = el.querySelector('.ggrid'); if (gg) { gg.style.gridAutoRows = Math.max(120, Math.floor((gg.clientHeight - 32) / 3)) + 'px'; gg.scrollTop = keepTop; }
@@ -1540,7 +1542,7 @@ function cardZoom(id, mode, zone, quiet) {
   const paint = () => { const k = inDeck(id), lim = cardCap(r), full = mode === 'add' ? k >= lim : k <= 0, sideFull = (B.deck.side || []).length >= 15;
     const side = B.sealed ? '' : mode === 'add' ? `<button class="gb" data-z="side" ${full || sideFull ? 'disabled' : ''}>Add to Side Deck<span class="shine"></span></button>`
       : zone === 'side' ? `<button class="gb" data-z="tomain">Move to deck<span class="shine"></span></button>` : `<button class="gb" data-z="toside" ${sideFull ? 'disabled' : ''}>Move to Side Deck<span class="shine"></span></button>`;
-    z.innerHTML = `${MOBILE ? '<div class="grab" aria-hidden="true"></div>' : ''}<img class="zc" alt="" src="${artUrl(id)}"><div class="zi"><h3 class="disp">${esc(r.n)}${B.sealed ? '' : `<button class="zfav${isCFav(B.fmt, id) ? ' on' : ''}" data-z="fav" aria-label="Favorite card" title="${isCFav(B.fmt, id) ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(isCFav(B.fmt, id))}</button>`}</h3><div class="meta">${esc(cardMeta(r))}</div>
+    z.innerHTML = `${MOBILE ? '<div class="grab" aria-hidden="true"></div>' : ''}<img class="zc" alt="" src="${artUrl(id)}"><div class="zi"><h3 class="disp">${esc(r.n)}${B.sealed ? '' : `<button class="zfav${isCFav(B.fmt, id) ? ' on' : ''}" data-z="fav" aria-label="Favorite card" title="${isCFav(B.fmt, id) ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(isCFav(B.fmt, id))}</button>`}</h3><div class="meta">${esc(cardMeta(r, !MOBILE))}</div>${MOBILE ? '' : statRow(r)}
       <p>${esc(cardText(B.fmt, r))}</p>
       <div class="cnt">${lim === 0 ? 'Forbidden under this banlist' : `In your deck: <b>${k}</b> of ${lim}${inSide(id) ? ` (${inSide(id)} in the Side Deck)` : ''}${r.b ? ` (${r.b === 'L' ? 'Limited' : 'Semi-Limited'})` : ''}`}</div>
       <div class="btns"><button class="gb pri" data-z="go" ${full ? 'disabled' : ''}>${mode === 'add' ? 'Add to deck' : zone === 'side' ? 'Remove from Side' : 'Remove from deck'}<span class="shine"></span></button>${side}
@@ -3350,9 +3352,9 @@ let lastId = null;
 function inspect(id) {
   if (id == null) return; lastId = id; const r = rec(D.fmt, id); if (!r) return; const el = $('#inspect');
   const mon = !['spell', 'trap'].includes(r.k);
-  const meta = mon ? [r.a, r.r, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
+  const meta = cardMeta(r, 1);
   const text = (D.fmt === 'edison' || D.fmt === 'goat') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
-  el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div><p>${esc(text)}</p>`;
+  el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}<p>${esc(text)}</p>`;
   el.classList.remove('hidden');
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
 }
@@ -5242,7 +5244,7 @@ function renderSealed(anim) {
 function cardZoomRead(f, id, info) {
   closeCardZoom(); const r = rec(f, id); if (!r) return; S.play('click');
   const z = document.createElement('div'); z.className = 'pn czoom read'; z.id = 'czoom';
-  z.innerHTML = `<img class="zc" alt="" src="${artUrl(id)}"><div class="zi"><h3 class="disp">${esc(r.n)}</h3><div class="meta">${esc(cardMeta(r))}</div>
+  z.innerHTML = `<img class="zc" alt="" src="${artUrl(id)}"><div class="zi"><h3 class="disp">${esc(r.n)}</h3><div class="meta">${esc(cardMeta(r, !MOBILE))}</div>${MOBILE ? '' : statRow(r)}
     <p>${esc(cardText(f, r))}</p>${info ? `<div class="cnt">${info}</div>` : ''}
     <div class="btns"><button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`;
   $('.screen.on').appendChild(z);

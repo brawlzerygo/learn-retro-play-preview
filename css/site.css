@@ -3414,3 +3414,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prlive{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #ff5b1f;border-radius:10px;background:rgba(255,91,31,.08)}
 .prlive span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.prlive b{font-size:15px}.prlive small{color:#a89c8d;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prlive .gb{flex:none;width:auto;min-width:0;height:38px;padding:0 14px;font-size:13px}
+/* ATK and DEF line in the hover card pop-ups (Dec 5 queue card): bold, ATK in the orange accent, DEF in the panel's text color */
+.stl{display:flex;gap:16px;margin-top:6px;font:700 16px 'Space Grotesk',sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.stl .sa{color:var(--acc,#ff6a1f)}.stl .sd{color:inherit}
+#stage.th-rewind .inspect .stl{font-size:24px;margin-top:8px}
+#stage.phone .inspect .stl{font-size:26px}
+#stage:not(.m) #s-build #czoom .stl,#stage:not(.m) .czoom .stl{font-size:18px;margin-top:8px}
