@@ -3408,3 +3408,5 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prshow .sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8a7a6a;transition:transform .15s}
 .prshow .sw[aria-checked="true"]{background:#ff5b1f;border-color:#ff5b1f}
 .prshow .sw[aria-checked="true"] i{transform:translateX(18px);background:#16110e}
+#stage.noranks [data-go="ranks"],#stage.noranks #mTabs [data-tab="ranks"]{display:none!important}
+.prc.prback{background-image:url(../img/back.webp)!important}

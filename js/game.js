@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=715';
-import * as S from './sfx.js?v=715';
-import * as FX from './fx.js?v=715';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=715';
-import { NOTES, verLabel } from './notes.js?v=715';
-import { BUGFIXES } from './bugfixes.js?v=715';
-import { paintMenuBg } from './menubg.js?v=715';
-import { initAccount } from './account.js?v=715';
-import { initRanks, xpAfterDuel } from './ranks.js?v=715';
+import { Table } from './table.js?v=717';
+import * as S from './sfx.js?v=717';
+import * as FX from './fx.js?v=717';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=717';
+import { NOTES, verLabel } from './notes.js?v=717';
+import { BUGFIXES } from './bugfixes.js?v=717';
+import { paintMenuBg } from './menubg.js?v=717';
+import { initAccount } from './account.js?v=717';
+import { initRanks, xpAfterDuel } from './ranks.js?v=717';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,7 +363,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=715' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=717' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -402,6 +402,8 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
+// XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
+const RANKS_ON = false;
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: 'format', format: 'mode', deck: 'match', stats: 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -4633,7 +4635,7 @@ async function endDuel(over) {
   const tiles = [[lpYou, 'Life Points left'], [st.biggest, 'Biggest hit'], [st.destroyed, "Computer's cards destroyed"], [D.turn, 'Turns'], [st.summons, 'Summons'], [st.chains, 'Cards activated']];
   $('#resTiles').innerHTML = tiles.map(([n, l]) => `<div class="tile pn"><div class="n disp">${n}</div><div class="l">${l}</div></div>`).join('');
   { const xb = $('#resXp'); xb.hidden = true; xb.innerHTML = ''; D.xpf = null;
-    if (!RP && !D.rewound && !over.restart) { const f = xpFacts(over); D.xpf = { ...f, xk: xpKey() }; D.xpH = xpAfterDuel(f, xb); } }
+    if (RANKS_ON && !RP && !D.rewound && !over.restart) { const f = xpFacts(over); D.xpf = { ...f, xk: xpKey() }; D.xpH = xpAfterDuel(f, xb); } }
   renderReview(D.summary || null); recordMatch(over, D.summary || null);   // saved now; the review joins the saved game when it's ready (gotSummary)
   // the duel's setup and moves: kept as this duel's replay in this browser (1.89), and sent to Learn Retro when Link my duels allows it
   if (!D.rewound) { D.saveOver = over; W.postMessage({ type: 'report', for: 'save' }); }
@@ -5683,7 +5685,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
 const ACCTG = { pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
   ideaForm, reportForm: () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true) };
-initAccount(ACCTG); initRanks(ACCTG);
+initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('noranks');
 
 /* My reports pop-up (Zack, 2026-12-04; game-design's spec): when one of the player's reports or ideas has a new answer, the home screen
    shows it once, after the Discord and version pop-ups. It leads with one answer (fixed ones first) and counts the rest; Close and
@@ -5768,7 +5770,7 @@ function renderPractice() {
         <button class="gb wide" data-a="test"><svg><use href="#i-hand"/></svg>Test hands<span class="shine"></span></button></div></div>
     </div>
     <div class="prcol wide">
-      <div class="prhd"><span class="cap">My setups</span><small>${list.length ? `${list.length} saved in this browser` : 'none yet'}</small><span class="prnc">Practice never counts toward stats or XP</span></div>
+      <div class="prhd"><span class="cap">My setups</span><small>${list.length ? `${list.length} saved in this browser` : 'none yet'}</small><span class="prnc">Practice never counts toward stats${RANKS_ON ? ' or XP' : ''}</span></div>
       <div class="prsvl">${list.length ? list.map(tile).join('') : '<p class="mute prnone">Save a setup from the editor and it shows here, ready to play again.</p>'}</div>
       <div class="prhd"><span class="cap">Ready-made boards</span><span class="prsoon">Coming soon</span></div>
       <div class="prrm">${[['Opening hands', 44095762], ['Mid-game', 40737112], ['Endgames', 44508094], ['Comebacks', 19613556]].map(([t, id]) => `<div class="prrmt">${tileBg(id)}<span>${t}</span></div>`).join('')}</div>
@@ -5802,13 +5804,13 @@ function prEdit() {
         <label><span>Your deck</span><select id="prYou">${opt(P.you)}</select></label><label><span>Computer's deck</span><select id="prCpu">${opt(P.cpu)}</select></label></div>
       ${MOBILE ? '' : '<div class="prprev" id="prPrev"></div>'}
       <div class="prtools"><button class="gb" data-t="swap"><svg><use href="#i-turn"/></svg>Swap sides<span class="shine"></span></button><button class="gb" data-t="clear"><svg><use href="#i-trash"/></svg>Clear board<span class="shine"></span></button><button class="gb" data-t="save"><svg><use href="#i-save"/></svg>Save setup<span class="shine"></span></button></div>
-      <p class="prnote"><span class="prnc">Not counted</span>Practice duels never count toward stats, XP or Ranks. Hints are off.</p>
+      <p class="prnote"><span class="prnc">Not counted</span>Practice duels never count toward ${RANKS_ON ? 'stats, XP or Ranks' : 'your stats'}. Hints are off.</p>
     </div>
     <div class="prright">
       <div class="seg prside">${[0, 1].map(s => { const d = prDeck(P, s); return `<button class="${prTab === s ? 'on' : ''} ${s ? 'op' : ''}" data-side="${s}">${s ? 'Computer' : 'You'}${d ? ` · ${esc(d.name)}` : ''}</button>`; }).join('')}</div>
       <div class="prlist">
         <div class="prar prlp"><div class="prah"><b>Life Points</b></div><div class="prstep"><button data-lp="-500" aria-label="Lower">−</button><input id="prLP" inputmode="numeric" value="${Sd.lp}"><button data-lp="500" aria-label="Raise">+</button></div></div>
-        ${row('Hand', `${Sd.hand.length} card${Sd.hand.length === 1 ? '' : 's'}`, pile('hand', Sd.hand), 'hand', prTab === 1 ? `<label class="prshow"><button class="sw" role="switch" aria-checked="${!!P.showCpu}" data-t="showcpu"><i></i></button><span>Show hand</span></label>` : '')}
+        ${row('Hand', `${Sd.hand.length} card${Sd.hand.length === 1 ? '' : 's'}`, prTab === 1 && !P.showCpu ? pile('hand', Sd.hand).replace(/class="prc /g, 'class="prc prback ').replace(/title="[^"]*"/g, 'title="Hidden card: tap to remove"') : pile('hand', Sd.hand), 'hand', prTab === 1 ? `<label class="prshow"><button class="sw" role="switch" aria-checked="${!!P.showCpu}" data-t="showcpu"><i></i></button><span>Show hand</span></label>` : '')}
         ${row('Monster Zones', `${mc} of 5`, zones('m', Sd.m), 'm')}
         ${row('Spell & Trap Zones', `${sc} of 5`, zones('st', Sd.st), 'st')}
         ${row('Field Spell', Sd.fz ? '1' : 'empty', Sd.fz ? `<span class="prz">${art(Sd.fz.id)}<em>Face-up</em><button class="prx" data-rmz="fz" data-i="0" aria-label="Remove"><svg><use href="#i-x"/></svg></button></span>` : plus('fz'), 'fz')}
@@ -5928,7 +5930,7 @@ function prStartSheet() {
       <small class="cap">The other side is played by</small><div class="seg prseg"><button class="on">The computer</button><button disabled title="Coming soon">You (both sides) <span class="prsoon">Soon</span></button></div>
       <small class="cap">Computer level</small><div class="seg prseg">${lv.map(([k, t]) => `<button class="${P.level === k ? 'on' : ''}" data-lv="${k}">${t}</button>`).join('')}</div>
       <small class="cap">Restart deals</small><div class="seg prseg"><button class="${P.deal !== 'new' ? 'on' : ''}" data-deal="same">The same cards</button><button class="${P.deal === 'new' ? 'on' : ''}" data-deal="new">A new shuffle</button></div>
-      <p class="prnote"><span class="prnc">Not counted</span>No stats, XP or Ranks. Hints are off; Undo is on.</p>${lines && lines.length ? `<div class="prbad"><b>Fix this first:</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}`; };
+      <p class="prnote"><span class="prnc">Not counted</span>${RANKS_ON ? 'No stats, XP or Ranks' : 'Not counted in your stats'}. Hints are off; Undo is on.</p>${lines && lines.length ? `<div class="prbad"><b>Fix this first:</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}`; };
   draw();
   const key = e => { if (e.key === 'Enter' && p.isConnected) { e.preventDefault(); go(); } }; document.addEventListener('keydown', key);
   const go = async () => { const lines = await prCheck(P); if (!p.isConnected) return; if (lines.length) { S.play('error'); return draw(lines); }
