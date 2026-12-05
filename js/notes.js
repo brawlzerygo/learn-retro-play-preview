@@ -5,8 +5,8 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 export const NOTES = [
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
-  { v: 190, date: 'Dec 5, 2026', pop: [
-    ['Why can\'t I do this?', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
+  { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings and Practice are here!', pop: [
+    ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],
     ['Practice mode.', 'Set up any board, hand and Graveyard, then duel the computer from there.'],
     ['Keyboard keys.', 'Pick cards and change phases from the keyboard, and mute one card at a time in the Play now box.'],
     ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],

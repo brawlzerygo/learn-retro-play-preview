@@ -3400,3 +3400,4 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .prnote{font-size:12px}#stage.m .prnote .prnc{font-size:10px}
 .prtools .gb{text-transform:none!important;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;height:36px!important}.prtools .gb svg{width:15px;height:15px}
 #stage.m .prtools .gb{font-size:12px!important}
+.anndlg h3.disp{text-wrap:balance;padding-right:56px}
