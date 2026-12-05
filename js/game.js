@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=717';
-import * as S from './sfx.js?v=717';
-import * as FX from './fx.js?v=717';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=717';
-import { NOTES, verLabel } from './notes.js?v=717';
-import { BUGFIXES } from './bugfixes.js?v=717';
-import { paintMenuBg } from './menubg.js?v=717';
-import { initAccount } from './account.js?v=717';
-import { initRanks, xpAfterDuel } from './ranks.js?v=717';
+import { Table } from './table.js?v=718';
+import * as S from './sfx.js?v=718';
+import * as FX from './fx.js?v=718';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=718';
+import { NOTES, verLabel } from './notes.js?v=718';
+import { BUGFIXES } from './bugfixes.js?v=718';
+import { paintMenuBg } from './menubg.js?v=718';
+import { initAccount } from './account.js?v=718';
+import { initRanks, xpAfterDuel } from './ranks.js?v=718';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,7 +363,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=717' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=718' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2245,8 +2245,9 @@ async function resumeDuel(r) {
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first: r.first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [8000, 8000], turn: 0, phase: '', tp: r.first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], resuming: true }; D.xpt = xpTrack(r.xpt);
   SEL.level = r.data.setup.level || SEL.level; MATCH = r.match || null;
-  table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); if (table.board) table.board.reset();
-  $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
+  if (old && you && cpu) { D.seen = old.seen; D.disp = old.disp; D.view = old.view; }
+  else { table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); if (table.board) table.board.reset();
+  $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden'); }
   D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
   $('#emMe').style.backgroundImage = `url(${artUrl(keyCards(f, youDeck)[0])})`; $('#emOp').style.backgroundImage = `url(${artUrl(keyCards(f, cpuDeck)[0])})`;
   $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + cpuDeck.name;
@@ -5798,6 +5799,7 @@ function prEdit() {
   const row = (t, n, body, area, extra = '') => `<div class="prar"><div class="prah"><b>${t}</b><small>${n}</small>${extra}${area ? `<button class="prrnd" data-rnd="${area}"><svg><use href="#i-redo"/></svg>Random</button>` : ''}</div><div class="prcards">${body}</div></div>`;
   const mc = Sd.m.filter(Boolean).length, sc = Sd.st.filter(Boolean).length;
   const segb = (k, v, t) => `<button class="${P[k] === v ? 'on' : ''}" data-set="${k}" data-v="${v}">${t}</button>`;
+  const scr0 = [$('#prBody'), $('#prBody .prlist')].map(e => e ? e.scrollTop : 0);   // a change keeps the list where it was (Zack, 2026-12-05: no jump to the top)
   $('#prBody').innerHTML = `<div class="predit">
     <div class="prleft">
       <div class="prdecks">${MOBILE ? '<button class="gb preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg><span class="shine"></span></button>' : ''}<div class="seg prfmt">${['edison', 'goat'].map(x => `<button class="${f === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
@@ -5824,6 +5826,7 @@ function prEdit() {
       </div>
       <button class="gb pri wide prnext" data-t="next"><svg><use href="#i-next"/></svg>Next: pick the duel<span class="key">Enter</span><span class="shine"></span></button>
     </div></div>`;
+  { const bd = $('#prBody'), ls = $('#prBody .prlist'); if (bd) bd.scrollTop = scr0[0]; if (ls) ls.scrollTop = scr0[1]; }
   const body = $('#prBody'), redo = () => { prDraftSave(); prEdit(); };
   $('#prYou').onchange = e => { P.you = e.target.value || null; redo(); };
   $('#prCpu').onchange = e => { P.cpu = e.target.value || null; redo(); };
@@ -6019,7 +6022,7 @@ async function prPvStart(P) {
   if (cur !== 'practice' || prView !== 'edit' || !stage.classList.contains('prpv') && !stage.classList.contains('prpvm')) return;
   const key = JSON.stringify([P.fmt, P.you, P.cpu, P.sides, P.first, P.phase, P.turn, !!P.showCpu]); if (key === prPvKey && D && D.preview) return prPvHits(); prPvKey = key;
   await ensureTable(); if (!table || cur !== 'practice') return;
-  const f = P.fmt, you = prDeck(P, 0), cpu = prDeck(P, 1);
+  const f = P.fmt, you = prDeck(P, 0), cpu = prDeck(P, 1), old = D && D.preview && D.fmt === P.fmt ? D : null;   // same format: update the drawn board in place, no flash
   D = { seen: new Set(), fmt: f, you: you ? you.name : '', cpu: cpu ? cpu.name : '', youDeck: you, cpuDeck: cpu, first: P.first, q: [], busy: false, prompt: null, view: null, disp: { p: [{ hand: [], deck: 0 }, { hand: [], deck: 0 }] }, lp: [8000, 8000], turn: 0, phase: '', tp: P.first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], preview: true, practice: { preview: true, showCpu: !!P.showCpu }, rewound: true, recorded: true };
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); if (table.board) table.board.reset();
