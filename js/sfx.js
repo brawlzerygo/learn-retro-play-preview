@@ -47,7 +47,7 @@ for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin'
   'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
 Object.assign(MAP, { nav: ['x_open', 1, .6], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
-const SFX_V = 8;
+const SFX_V = 9;
 export async function load() {
   const files = [...new Set(Object.values(MAP).map(m => m[0]))];
   await Promise.all(files.map(async f => {
@@ -81,7 +81,12 @@ const MUS = { menu: 'm2_menu', duel: 'm2_duel', tense: 'm2_tense', win: 'm2_win'
 let mvol = 0.6, mOut = null, mWant = null, mCur = null, mLoading = null;   // mCur: { name, src, g }
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
 export function loadMusic() {
-  if (!mLoading) mLoading = Promise.all(Object.entries(MUS).map(async ([k, f]) => { try { const r = await fetch(`assets/music/${f}.mp3?v=${SFX_V}`); if (!r.ok) return; const ab = await r.arrayBuffer(); mbuf[k] = await mnode().decodeAudioData(ab); if (mWant === k) music(k); } catch (e) { /* no music, the game still plays */ } }));
+  if (mLoading) return mLoading;
+  const one = async k => { try { const r = await fetch(`assets/music/${MUS[k]}.mp3?v=${SFX_V}`); if (!r.ok) return; const ab = await r.arrayBuffer(); mbuf[k] = await mnode().decodeAudioData(ab); if (mWant === k) music(k); } catch (e) { /* no music, the game still plays */ } };
+  // the menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome visitors, the
+  // installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens"); the first tap stays the fallback
+  mLoading = one('menu').then(() => { const c = mnode(); if (c.state !== 'running') c.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); })
+    .then(() => Promise.all(Object.keys(MUS).filter(k => k !== 'menu').map(one)));
   return mLoading;
 }
 function mstop(x, fade) { if (!x) return; const t = ctx.currentTime; try { x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(0, t + fade); x.src.stop(t + fade + .05); } catch (e) {} }

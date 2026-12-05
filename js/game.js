@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=722';
-import * as S from './sfx.js?v=722';
-import * as FX from './fx.js?v=722';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=722';
-import { NOTES, verLabel } from './notes.js?v=722';
-import { BUGFIXES } from './bugfixes.js?v=722';
-import { paintMenuBg } from './menubg.js?v=722';
-import { initAccount } from './account.js?v=722';
-import { initRanks, xpAfterDuel } from './ranks.js?v=722';
+import { Table } from './table.js?v=723';
+import * as S from './sfx.js?v=723';
+import * as FX from './fx.js?v=723';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=723';
+import { NOTES, verLabel } from './notes.js?v=723';
+import { BUGFIXES } from './bugfixes.js?v=723';
+import { paintMenuBg } from './menubg.js?v=723';
+import { initAccount } from './account.js?v=723';
+import { initRanks, xpAfterDuel } from './ranks.js?v=723';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,7 +165,7 @@ const GAP = { relaxed: 1.6, normal: 1, fast: 0.55, instant: 0.04 };
 const BEAT = { relaxed: 1100, normal: 450, fast: 160, instant: 0 };   // ms after each computer play
 if (SET.paceV !== 2) { SET.speed = 'relaxed'; SET.paceV = 2; localStorage.setItem('lrplay:set', JSON.stringify(SET)); }   // once: everyone starts on Relaxed
 S.setVolume(SET.vol / 100); S.setMuted(SET.muted); S.setMusicVolume((SET.music ?? 60) / 100); applyGroupVols(); S.load();
-setTimeout(() => S.loadMusic(), 2500);   // music loads after first paint (1.90)
+setTimeout(() => { musicFor(); S.loadMusic(); }, 300);   // music loads right after first paint, the menu track first (1.90)
 // which music plays: the menu loop off the duel, the duel loop in it, the tense loop at 2000 LP or less; the end screen keeps its sting
 function musicFor() { if (cur === 'load' || cur === 'results') return; if (cur === 'duel' && D && !D.preview) { if (D.over) return; return S.music(D.lp[0] <= 2000 || D.lp[1] <= 2000 ? 'tense' : 'duel'); } S.music('menu'); }
 addEventListener('lr:show', () => musicFor());
@@ -369,7 +369,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=722' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=723' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
