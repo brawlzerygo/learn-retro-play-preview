@@ -88,7 +88,7 @@ function view() {
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
-      hand: P.hand.map(c => i === 0 || (rp && rp.reveal) ? { u: c.u, id: cid(c) } : { u: c.u }),
+      hand: P.hand.map(c => i === 0 || (rp && rp.reveal) || showCpu ? { u: c.u, id: cid(c) } : { u: c.u }),
       deck: P.deck.length,
       extra: i === 0 ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),
@@ -242,7 +242,8 @@ function runComputer() {
 
 /* ---------- the review: your choices checked in the background, turns summarised, for hints and the post-match summary ---------- */
 const MISTAKE = 900;          // a clear mistake costs at least about one card's worth on the computer's scale (Zack: clear mistakes only)
-let lite = false, noReview = false, frozen = false;   // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
+let lite = false, noReview = false, frozen = false, showCpu = false;   // showCpu: Practice's Show hand switch, the computer's hand face up
+   // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
 let pending = [], reviewed = [], turnLog = new Map(), curve = [], acts0 = 0, reviewBusy = false;
 const keyEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function optWords(h, keys) { // a plain description of an answer: "Normal Summon Sangan", "Breaker the Magical Warrior attacks Dupe Frog"
@@ -413,7 +414,7 @@ function handle(m) {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
       self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
-      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview;
+      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };

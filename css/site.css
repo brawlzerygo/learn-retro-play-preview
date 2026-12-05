@@ -3401,3 +3401,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prtools .gb{text-transform:none!important;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;height:36px!important}.prtools .gb svg{width:15px;height:15px}
 #stage.m .prtools .gb{font-size:12px!important}
 .anndlg h3.disp{text-wrap:balance;padding-right:56px}
+/* Practice setup: Show hand switch on the computer's Hand row (off = face down, like a real duel) */
+.prshow{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font:600 13px 'Space Grotesk';color:#d8ccbb;cursor:pointer;white-space:nowrap}
+.prshow+.prrnd{margin-left:8px}
+.prshow .sw{position:relative;width:42px;height:24px;border-radius:12px;border:1px solid #4a3c31;background:#100c0a;padding:0;cursor:pointer;flex:none}
+.prshow .sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8a7a6a;transition:transform .15s}
+.prshow .sw[aria-checked="true"]{background:#ff5b1f;border-color:#ff5b1f}
+.prshow .sw[aria-checked="true"] i{transform:translateX(18px);background:#16110e}

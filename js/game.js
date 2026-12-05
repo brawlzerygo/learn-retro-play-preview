@@ -1,15 +1,15 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=714';
-import * as S from './sfx.js?v=714';
-import * as FX from './fx.js?v=714';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=714';
-import { NOTES, verLabel } from './notes.js?v=714';
-import { BUGFIXES } from './bugfixes.js?v=714';
-import { paintMenuBg } from './menubg.js?v=714';
-import { initAccount } from './account.js?v=714';
-import { initRanks, xpAfterDuel } from './ranks.js?v=714';
+import { Table } from './table.js?v=715';
+import * as S from './sfx.js?v=715';
+import * as FX from './fx.js?v=715';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=715';
+import { NOTES, verLabel } from './notes.js?v=715';
+import { BUGFIXES } from './bugfixes.js?v=715';
+import { paintMenuBg } from './menubg.js?v=715';
+import { initAccount } from './account.js?v=715';
+import { initRanks, xpAfterDuel } from './ranks.js?v=715';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,7 +363,7 @@ const artUrl = id => id == null ? 'img/back.webp' : typeof id === 'string' && TO
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=714' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=715' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([12345])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([12345])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null; const readyP = new Promise(r => { W.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; W.removeEventListener('message', h); r(); } }); });
 W.postMessage({ type: 'init' });
@@ -2221,7 +2221,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.hintsUsed = 0; hintButton();
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
   if (PRX) toast(PRX.test ? 'Test hands: not counted. Restart deals the same hand; the menu has New hand.' : 'Practice: not counted. Restart and Edit setup are in the menu.', 3800);
@@ -3010,7 +3010,7 @@ function renderHands(newU) {
     if (FAN) { const f = fanAt(i, on, MOBILE ? Math.min(26, 220 / Math.max(1, on)) : Math.min(78, 460 / Math.max(1, on)), MOBILE ? 420 : 1100), cw = c.offsetWidth || (MOBILE ? 40 : 96);
       c.style.left = ((MOBILE ? (LAND ? LG.cx : SW / 2) : 300) + f.x - cw / 2) + 'px'; c.style.translate = `0 ${-f.y}px`; c.style.transform = `rotate(${-f.a}deg) translateZ(0)`; }
     else { c.style.left = (ox + i * os) + 'px'; c.style.translate = ''; c.style.transform = 'rotate(0deg) translateZ(0)'; }
-    const hv = RP && RP.reveal && D.view && D.view.p[1].hand[i], id = hv && hv.id != null ? hv.id : null; let a = c.querySelector('.rva');   // replays: Show both hands
+    const hv = (RP && RP.reveal || D.practice && D.practice.showCpu) && D.view && D.view.p[1].hand[i], id = hv && hv.id != null ? hv.id : null; let a = c.querySelector('.rva');   // replays: Show both hands
     if (id != null) { if (!a) { a = document.createElement('i'); a.className = 'rva'; c.appendChild(a); } a.style.backgroundImage = `url(${artUrl(id)})`; } else if (a) a.remove(); });
   $('#hcOp').textContent = on;
 }
@@ -5793,7 +5793,7 @@ function prEdit() {
   const plus = (area, i = '') => `<button class="prp" data-add="${area}" data-i="${i}" aria-label="Add a card"><svg><use href="#i-plus"/></svg></button>`;
   const pile = (area, arr) => `${arr.map((id, i) => art(id, '', `data-rm="${area}" data-i="${i}" title="${esc(prR(P, id).n || '')}: tap to remove"`)).join('')}${plus(area)}`;
   const zones = (area, arr) => arr.map((c, i) => c ? `<span class="prz">${art(c.id, c.pos === 'set' ? 'set' : c.pos === 'def' ? 'def' : '', `data-cyc="${area}" data-i="${i}" title="Tap to change position"`)}<em>${area === 'm' ? { atk: 'Attack', def: 'Defense', set: 'Set' }[c.pos] : c.pos === 'set' ? 'Set' : 'Face-up'}</em><button class="prx" data-rmz="${area}" data-i="${i}" aria-label="Remove"><svg><use href="#i-x"/></svg></button></span>` : '').join('') + (arr.some(c => !c) ? plus(area) : '');
-  const row = (t, n, body, area) => `<div class="prar"><div class="prah"><b>${t}</b><small>${n}</small>${area ? `<button class="prrnd" data-rnd="${area}"><svg><use href="#i-redo"/></svg>Random</button>` : ''}</div><div class="prcards">${body}</div></div>`;
+  const row = (t, n, body, area, extra = '') => `<div class="prar"><div class="prah"><b>${t}</b><small>${n}</small>${extra}${area ? `<button class="prrnd" data-rnd="${area}"><svg><use href="#i-redo"/></svg>Random</button>` : ''}</div><div class="prcards">${body}</div></div>`;
   const mc = Sd.m.filter(Boolean).length, sc = Sd.st.filter(Boolean).length;
   const segb = (k, v, t) => `<button class="${P[k] === v ? 'on' : ''}" data-set="${k}" data-v="${v}">${t}</button>`;
   $('#prBody').innerHTML = `<div class="predit">
@@ -5808,7 +5808,7 @@ function prEdit() {
       <div class="seg prside">${[0, 1].map(s => { const d = prDeck(P, s); return `<button class="${prTab === s ? 'on' : ''} ${s ? 'op' : ''}" data-side="${s}">${s ? 'Computer' : 'You'}${d ? ` · ${esc(d.name)}` : ''}</button>`; }).join('')}</div>
       <div class="prlist">
         <div class="prar prlp"><div class="prah"><b>Life Points</b></div><div class="prstep"><button data-lp="-500" aria-label="Lower">−</button><input id="prLP" inputmode="numeric" value="${Sd.lp}"><button data-lp="500" aria-label="Raise">+</button></div></div>
-        ${row('Hand', `${Sd.hand.length} card${Sd.hand.length === 1 ? '' : 's'}`, pile('hand', Sd.hand), 'hand')}
+        ${row('Hand', `${Sd.hand.length} card${Sd.hand.length === 1 ? '' : 's'}`, pile('hand', Sd.hand), 'hand', prTab === 1 ? `<label class="prshow"><button class="sw" role="switch" aria-checked="${!!P.showCpu}" data-t="showcpu"><i></i></button><span>Show hand</span></label>` : '')}
         ${row('Monster Zones', `${mc} of 5`, zones('m', Sd.m), 'm')}
         ${row('Spell & Trap Zones', `${sc} of 5`, zones('st', Sd.st), 'st')}
         ${row('Field Spell', Sd.fz ? '1' : 'empty', Sd.fz ? `<span class="prz">${art(Sd.fz.id)}<em>Face-up</em><button class="prx" data-rmz="fz" data-i="0" aria-label="Remove"><svg><use href="#i-x"/></svg></button></span>` : plus('fz'), 'fz')}
@@ -5845,6 +5845,7 @@ function prEdit() {
     if (d.t === 'save') return prSaveSetup(P);
     if (d.t === 'next') return prStartSheet();
     if (d.t === 'eye') return prPvPhone(P);
+    if (d.t === 'showcpu') { P.showCpu = !P.showCpu; S.play('click'); return redo(); }
   };
   if (!MOBILE) prPvStage(P);
 }
@@ -5940,7 +5941,7 @@ function prStartSheet() {
 function prPlay(P, newShuffle, seed) {
   const you = prDeck(P, 0), cpu = prDeck(P, 1); if (!you || !cpu) return toast('One of these decks is gone. Pick it again in the setup.');
   SEL.level = P.level || SEL.level;
-  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { setup: JSON.parse(JSON.stringify(P)), board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
+  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { setup: JSON.parse(JSON.stringify(P)), showCpu: !!P.showCpu, board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
 }
 function prRestart(newShuffle) { if (!D || !D.practice) return; const X = D.practice; S.play('shuffle');
   const shuffle = newShuffle != null ? newShuffle : X.setup.deal === 'new';
@@ -6014,18 +6015,18 @@ function prPvPlace() {   // fit the 1920x1080 duel screen into the preview box
 function prPvStage(P) { stage.classList.add('prpv'); prPvPlace(); clearTimeout(prPvT); prPvT = setTimeout(() => prPvStart(P), prPvKey ? 120 : 0); }
 async function prPvStart(P) {
   if (cur !== 'practice' || prView !== 'edit' || !stage.classList.contains('prpv') && !stage.classList.contains('prpvm')) return;
-  const key = JSON.stringify([P.fmt, P.you, P.cpu, P.sides, P.first, P.phase, P.turn]); if (key === prPvKey && D && D.preview) return prPvHits(); prPvKey = key;
+  const key = JSON.stringify([P.fmt, P.you, P.cpu, P.sides, P.first, P.phase, P.turn, !!P.showCpu]); if (key === prPvKey && D && D.preview) return prPvHits(); prPvKey = key;
   await ensureTable(); if (!table || cur !== 'practice') return;
   const f = P.fmt, you = prDeck(P, 0), cpu = prDeck(P, 1);
   D = { seen: new Set(), fmt: f, you: you ? you.name : '', cpu: cpu ? cpu.name : '', youDeck: you, cpuDeck: cpu, first: P.first, q: [], busy: false, prompt: null, view: null, disp: { p: [{ hand: [], deck: 0 }, { hand: [], deck: 0 }] }, lp: [8000, 8000], turn: 0, phase: '', tp: P.first,
-    chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], preview: true, practice: { preview: true }, rewound: true, recorded: true };
+    chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], preview: true, practice: { preview: true, showCpu: !!P.showCpu }, rewound: true, recorded: true };
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); if (table.board) table.board.reset();
   $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
   setLP(0, P.sides[0].lp, true); setLP(1, P.sides[1].lp, true);
   $('#emMe').style.backgroundImage = you ? `url(${artUrl(keyCards(f, you)[0])})` : ''; $('#emOp').style.backgroundImage = cpu ? `url(${artUrl(keyCards(f, cpu)[0])})` : '';
   $('#whoMe').textContent = 'You · ' + (you ? you.name : 'pick a deck'); $('#whoOp').textContent = 'Computer · ' + (cpu ? cpu.name : 'pick a deck');
   $('#hcMe').textContent = 0; $('#hcOp').textContent = 0; $('#turnNo').textContent = P.turn; setPrompt(null);
-  if (you && cpu) W.postMessage({ type: 'start', format: f, you: { name: you.name, main: you.main, extra: you.extra }, cpu: { name: cpu.name, main: cpu.main, extra: cpu.extra }, level: 'beginner', lvv: NEWLV[f], board: prBoard(P), seed: 7, first: P.first, start: prStart(P), noReview: true, preview: true });
+  if (you && cpu) W.postMessage({ type: 'start', format: f, you: { name: you.name, main: you.main, extra: you.extra }, cpu: { name: cpu.name, main: cpu.main, extra: cpu.extra }, level: 'beginner', lvv: NEWLV[f], board: prBoard(P), seed: 7, first: P.first, start: prStart(P), noReview: true, preview: true, showCpu: !!P.showCpu });
   else { if (you) table.setPile(1, 'deck', you.main.length, null); if (cpu) table.setPile(-1, 'deck', cpu.main.length, null); }
   setTimeout(prPvHits, 60);
 }
