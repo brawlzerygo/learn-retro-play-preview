@@ -244,7 +244,8 @@ E.newDuel = function (cfg) {
       for (const x of placed) { const nm0 = typeof x === 'string' ? x : x.n, code = codeFor(byName(nm0)), d = BYNAME.get(nm0) || {};
         const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
         if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
-    if (!cfg.noShuffle) { let a = (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+    // yv 6: each player gets their own shuffle (before, the float product rounded away p*97 and mirror matches dealt both Decks in the same order: a player's report, R-1236, 2026-12-05)
+    if (!cfg.noShuffle) { let a = g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
@@ -385,7 +386,9 @@ function timers(g, tick) {
     if (!c.tl || c.tl.at !== c.turnIn) c.tl = { left: T[0], at: c.turnIn };
     if (tick && (T[1] === 'turn' ? tick === 'turn' : tick === T[1].replace(/^(opp|own)/, '').toLowerCase() && (T[1].startsWith('opp') ? g.tp !== c.ctrl : g.tp === c.ctrl))) c.tl.left = Math.max(0, c.tl.left - 1);
     c.turnsLeft = c.tl.left; } }
-function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (list[k]) o[k] = list[k]; return Object.keys(o).length ? o : undefined; }
+// the core library's query keys each counter by its count and stores the type as the value (it reads the two halves swapped): turned
+// back to { type: count } here (R-1223, 2026-12-05: Skilled White Magician showed 1 Spell Counter after 3 Spells)
+function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (+k && list[k]) o[list[k]] = (o[list[k]] || 0) + +k; return Object.keys(o).length ? o : undefined; }
 function findAt(g, l) {   // the card at a location the core names
   if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
   if (l.location === LOC.MZONE) return P.m[l.sequence] || null;
@@ -399,15 +402,18 @@ const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location ==
  zone found no valid card. The game is told (event 'nofind'); for the seat in cfg.ftfSeat (the player) the duel also pauses on a single
  "Fail to find" choice, so they see their Deck with nothing valid in it. The computer's search tells only that it found nothing: no
  Deck contents. Read from the card's period text (its Edison or Goat wording), not from the core, which says nothing when a search is empty. */
-const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search)[^.]*?from (?:your|their own|the owner's)? ?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
+const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search|choose)[^.]*?from (?:your|their own|the owner's)? ?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
 function searchFrom(c) {
-  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, ''), m = tx.match(SEARCH_RE); if (!m) return null;
+  // the trigger condition before a colon isn't the search: Wulf's "If this card is sent from your Deck to the GY:" read as a Deck search
+  // and logged "found no valid card in the Deck" after it summoned itself (R-1249, 2026-12-05). Guard NF5 in tests/nofind.mjs.
+  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = tx.match(SEARCH_RE); if (!m) return null;
   const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.split(/(?<=\.)\s+/).find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
 function couldTake(pile, what) {
-  const w = String(what || ''), kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
+  const w = String(what || ''); if (/Spell\/Trap/i.test(w)) return null;   // either kind (Magical Hats): left to the old message
+  const kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
   if (!kind) return null;
   if (/with the same name|named/i.test(w)) return null;   // name-matching searches: left to the old message
   // an archetype or name in quotes ("Gravekeeper's" monster): the card's name must contain it (R-1210, Zack picked option C 2026-12-05)
@@ -487,6 +493,7 @@ function run(g, resp) {
   if (resp) setResponse(g.h, resp);
   for (let guard = 0; guard < 5000; guard++) {
     const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
+    g.dirty = true;   // the core moved on: a probe here (noFind's spLock) must save this memory, not an older copy (a probe clears dirty; R-1221 froze rewinding to it)
     let sel = null;
     if (root.YGO_TRACE) for (const m of msgs) root.YGO_TRACE(g, m); // debugging: every core message (tests only)
     for (const m of msgs) { const r = apply(g, m); if (r) sel = m; }
@@ -518,7 +525,11 @@ function apply(g, m) {
     case 'NEW_TURN': g.eotD = false; if (g.later) g.later = g.later.filter(d => dueTurn(d) >= g.turnNo + 1); g.turnNo++; g.prevPh = null; g.tp = seatOf(g, m.player); g.ns = [0, 0]; timers(g, 'turn'); log(g, `— Turn ${g.turnNo}: ${PN(g, g.tp)} —`); g.lastEv = 'turn'; break;
     case 'NEW_PHASE': { g.ipOk = false; const ph = PH[m.phase] || g.phase; if (m.phase === 32) { g.lastEv = 'damage'; break; } if (ph !== g.phase || m.phase === 8) { if (ph !== g.phase) g.prevPh = ph === 'draw' ? null : g.phase; g.phase = ph; if (ph !== 'draw') log(g, `${PN(g, g.tp)} entered the ${PHNAME[ph]}.`); if (ph === 'standby' || ph === 'end') timers(g, ph); ev(g, { type: 'phase', ph, tp: g.tp }); g.lastEv = 'phase'; } break; }
     case 'DRAW': { const p = seatOf(g, m.player), P = g.p[p];
-      for (let i = 0; i < m.drawn.length; i++) { const c = P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
+      /* the drawn card by name, the top-most copy first: after a shuffle (Pot of Avarice puts 5 monsters on top and then shuffles) our Deck
+         order is stale until sync(), and popping the top drew a returned monster, which then turned into the real card in the hand
+         (a player's video, Dec 5). Falls back to the top card when the name isn't known */
+      for (let i = 0; i < m.drawn.length; i++) { const code = m.drawn[i] && m.drawn[i].code; let k = -1; if (code) for (let j = P.deck.length - 1; j >= 0; j--) if (P.deck[j] && P.deck[j].code === code) { k = j; break; }
+        const c = k >= 0 ? P.deck.splice(k, 1)[0] : P.deck.pop(); if (!c) break; c.zone = 'hand'; P.hand.push(c); ev(g, { type: 'move', c, from: 'deck', to: 'hand', reason: 'draw', prevCtrl: p }); }
       log(g, `${PN(g, p)} drew ${m.drawn.length === 1 ? 'a card' : m.drawn.length + ' cards'}.`); break; }
     case 'MOVE': {
       const from = m.from, to = m.to; let c = findAt(g, from);
@@ -709,7 +720,7 @@ function surface(g, m) {
         const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?` : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
@@ -798,13 +809,17 @@ function surface(g, m) {
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
       const opts = m.select_cards.map((l, i) => { const c = by(g, l); const u = c ? c.u : 900000 + i; add('u' + u, { type: RT.SELECT_UNSELECT_CARD, index: i }); return { key: 'u' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
+      /* the cards already picked come back as choices, so tapping one un-picks it before the pick is done (Future Fusion, Hotfix v730):
+         the core counts them after the cards to pick (index select_cards.length + j). They ride in pr.unpick, never in opts, so the computer
+         and the Hint never un-pick. pr.last: this pick completes the set and the core finishes on it, so the game holds it until Confirm */
+      const unpick = (m.unselect_cards || []).map((l, j) => { const c = by(g, l); const u = c ? c.u : 910000 + j; add('x' + u, { type: RT.SELECT_UNSELECT_CARD, index: m.select_cards.length + j }); return { key: 'x' + u, u, label: c ? nameFor(c, p) : 'Card' }; });
       if (m.can_finish) add('done', { type: RT.SELECT_UNSELECT_CARD, index: null });
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;
       /* one at a time: say which pick this is, so a player doesn't tap several and lose all but one (Future Fusion's Machines, a report
        2026-12-01); the game takes each tap as that step's answer */
       const done = (m.unselect_cards || []).length, cap = m.max || 0, step = cap > 1 ? ` (pick ${done + 1}${cap ? ' of up to ' + cap : ''}, one at a time)` : '';
-      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1 });
+      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
     }
     case 'SELECT_COUNTER': if (g.yv >= 2) return steps(g, p, m.count, m.cards.map((l, i) => ({ c: by(g, l), have: l.count })), 'Remove a counter from which card?',
         picks => { const out = m.cards.map(() => 0); for (const i of picks) out[i]++; return { type: RT.SELECT_COUNTER, counters: out }; }, true);
@@ -921,7 +936,8 @@ E.act = function (g, keys, pz) {
     }
   } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
   else resp = sel && sel.map.get(keys[0]);
-  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+  // name what was on offer, so a crash report shows whether the game sent a key from an older choice (a Discord report, 2026-12-05)
+  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
@@ -930,8 +946,9 @@ E.act = function (g, keys, pz) {
   try { run(g, r);
     /* a pick that comes straight from your own free action (an Equip Spell's target, a cost) can be backed out of even where the core
        won't cancel it: back: true tells the game it may take the action back with its Undo (rebuild without that play), as if it was
-       never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true */
-    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && pr.type === 'idle' && g.prompt.p === pr.p) g.prompt.back = true; }
+       never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true. Each later step of the same
+       pick keeps back: a one-at-a-time Tribute pick lost Cancel once the first monster was picked (a player's report R-1276, 2026-12-06) */
+    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && g.prompt.p === pr.p && (pr.type === 'idle' || (pr.type === 'pick' && pr.back))) g.prompt.back = true; }
   catch (e) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so
@@ -1052,7 +1069,7 @@ function whyLua(g, p, c) {
   const find = (c.zone === 'm' || c.zone === 'st' || c.zone === 'fz') ? `Duel.GetFieldCard(${coreOf(g, c.ctrl)},${loc},${seq})`
     : `Duel.GetFieldGroup(${coreOf(g, c.ctrl)},${loc},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst()`;
   return `local tp=${cp} local c=${find} if not c then return end
-local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil
+local function out(k,e,x) local h=e and e.GetHandler and e:GetHandler() or nil local o=e and e.GetOwner and e:GetOwner() or nil if h and o and o~=h and o.GetLocation and o:IsLocation(LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED) then h=o end
   if h then Debug.Message('W|'..k..'|'..h:GetControler()..'|'..h:GetLocation()..'|'..h:GetSequence()..'|'..(x or '')) else Debug.Message('W|'..k..'||||'..(x or '')) end end
 local function each(k,f,...) for _,e in ipairs({...}) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local ok=true if f then local s,r=pcall(f,e) ok=(not s) or r end if ok then out(k,e) end end end end
 local te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE)
@@ -1063,6 +1080,7 @@ each('no_normal_summon',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMO
 each('no_set_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_MSET))
 each('no_special_summon',tgok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
 each('no_banish',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE))
+for x in aux.Next(Duel.GetFieldGroup(tp,LOCATION_GRAVE,0)) do each('no_banish',nil,x:IsHasEffect(EFFECT_CANNOT_REMOVE)) end
 each('cant_activate',valok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_ACTIVATE))
 each('cant_activate',nil,c:IsHasEffect(EFFECT_CANNOT_TRIGGER))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK))
@@ -1102,7 +1120,7 @@ E.why = function (g, p, u, opts = {}) {
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
   const W = [], T = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
   try { for (const line of probe(g, whyLua(g, p, c))) { const f = line.split('|');
-    if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl } : null;
+    if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone } : null;
       if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
       else W.push({ code: f[1], by }); }
     else if (f[0] === 'S') st = { summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
@@ -1172,9 +1190,16 @@ E.why = function (g, p, u, opts = {}) {
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     if (R.length) return R;
+    // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
+    // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
+    if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
-      const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: 'wrong_kind' };
+      const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
+      /* say why a card can't be picked when the text shows it (a player's report, R-1253, 2026-12-05: Brain Control called Mataza the Zapper
+       and the player's own Giant Rat 'not the right kind of card'): control can't switch, it's on the wrong side, else the old wording */
+      const kindWhy = x => /take control|control of/i.test(txt) && /control of this[^.]*cannot (?:switch|change)/i.test(TXT(x)) ? 'no_switch'
+        : /target[^.;]*your opponent controls/i.test(txt) && x.ctrl === p ? 'yours' : /target[^.;]*\byou control/i.test(txt) && x.ctrl !== p ? 'theirs' : 'wrong_kind';
       const fails = cand.map(why);
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }

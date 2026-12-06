@@ -1259,3 +1259,15 @@ html.m.hs #stage.m{position:absolute}
 /* Special Summon zone pick mid-chain: the "Tap a lit zone" line shows where the chain panel sits (the chain is waiting on the pick) */
 #stage.m:not(.ml) #s-duel.chaining.spotpick .prompt{visibility:visible}
 #stage.m:not(.ml) #s-duel.spotpick #chainp{visibility:hidden}
+/* Next phase button: left of the phase dial on phones (players' asks, Dec 5) */
+#stage.m .tools #phNext{position:relative;left:auto;top:auto;translate:none;height:44px;font-size:16px;padding:0 12px;gap:4px;flex:none}
+#stage.m .tools:has(#phNext:not([hidden])) #tHint{gap:0;width:44px;padding:0;justify-content:center}
+#stage.m .tools:has(#phNext:not([hidden])) #tHint .lbl{display:none}   /* Hint keeps its bulb while Next phase is there */
+#stage.m .tools:has(#phNext:not([hidden])) #tHint svg{width:20px;height:20px}
+#stage.m .tools:has(#phNext:not([hidden])) #tPause{display:none}   /* nothing to pause on your own turn */
+#stage.m .tools #phNext{flex:1 1 auto;min-width:0;justify-content:center;font-size:15px;padding:0 8px}
+#stage.ml #phNext{right:0;left:0;top:calc(100% + 8px);bottom:auto;height:42px;justify-content:center}
+#stage.m .dlg.nofind .nfh{padding-right:104px;gap:8px}#stage.m .dlg.nofind .nfh h3{white-space:nowrap}
+#stage.m .tdrag{width:96px;height:140px}
+#stage.m .amenu .whymlist .lockd{height:auto!important;min-height:44px!important;max-height:none!important;padding-block:8px!important}#stage.m .amenu .whymlist .lockd .lbl{white-space:normal;overflow:visible}
+#stage.m .amenu .whymlist .lockd small{font-size:13px}

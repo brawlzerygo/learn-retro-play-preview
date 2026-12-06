@@ -1,7 +1,17 @@
 /* Learn Retro Play: sound effects. Original sounds in assets/sfx/<name>.mp3 (made for this game); until a file exists,
  a short synthesized stand-in plays so every action still has a sound. */
 const NAMES = ['click', 'nav', 'hover', 'deal', 'draw', 'place', 'set', 'flip', 'summon', 'synchro', 'activate', 'chain', 'resolve', 'attack', 'hit', 'destroy', 'lp', 'heal', 'turn', 'phase', 'win', 'lose', 'shuffle', 'error', 'coin', 'clash', 'direct', 'trap', 'dice', 'wheel', 'pack', 'tribute', 'special', 'negate', 'gy', 'select', 'open', 'toggle', 'back', 'confirm', 'levelup'];
-let ctx = null, vol = 0.7, muted = false; const buf = {}, last = {};
+// Keep sound muted when testing (Zack, 2026-12-05: "when testing, all audio should be muted for me so i dont hear it"): on localhost,
+// 127.0.0.1 or in an automated browser (navigator.webdriver) the game makes no sound, whatever Settings say, unless the address has ?sound=1.
+// The live and preview sites are unaffected. Guard: tools/test_silent.mjs.
+export function testSilent(loc = globalThis.location, nav = globalThis.navigator) {
+  try {
+    const h = loc && loc.hostname, test = h === 'localhost' || h === '127.0.0.1' || !!(nav && nav.webdriver === true);
+    return test && new URLSearchParams(loc ? loc.search : '').get('sound') !== '1';
+  } catch (e) { return false; }
+}
+export const TEST_SILENT = testSilent();
+let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
 function ac() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
@@ -13,7 +23,7 @@ const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dic
 const gvol = { menu: 1, card: 1, effect: 1, battle: 1 };
 export function setGroupVolume(g, v) { if (g in gvol) gvol[g] = v; }
 const gv = name => gvol[GROUP_OF[name] || 'battle'];
-export function setMuted(m) { muted = m; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
+export function setMuted(m) { muted = !!m || TEST_SILENT; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
 export function isMuted() { return muted; }
 // Tabletop set for the duel (Zack, 2026-11-24, picked from four styles: real card sounds with a light touch of magic; tools/make_sfx_samples.mjs, the t_ files);
 // the menu click, screen change and hover are Tabletop too (Zack picked the A options, 2026-11-24: t_click, t_nav, t_hover);
@@ -47,7 +57,7 @@ for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin'
   'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
 Object.assign(MAP, { nav: ['x_open', 1, .6], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
-const SFX_V = 9;
+const SFX_V = 10;
 export async function load() {
   const files = [...new Set(Object.values(MAP).map(m => m[0]))];
   await Promise.all(files.map(async f => {
@@ -74,32 +84,98 @@ export function play(name, o = {}) {
 }
 export function unlock() { const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
 
-/* ---------- Music (1.90; the game had none before): a menu loop, a duel loop, a tense loop at 2000 LP or less, and win and lose stings.
-   Loaded after first paint (1 to 1.5 MB each), started only after the first tap or click like every sound, ~1 s crossfades, its own volume
-   (Settings > Music) and the master mute. Files in assets/music/m2_*.mp3 (game-design's build, Zack's picks). */
-const MUS = { menu: 'm2_menu', duel: 'm2_duel', tense: 'm2_tense', win: 'm2_win', lose: 'm2_lose' }, mbuf = {};
-let mvol = 0.6, mOut = null, mWant = null, mCur = null, mLoading = null;   // mCur: { name, src, g }
+/* ---------- Music (1.90; playlists since the 1.90 hotfix): menu, duel and tense playlists, and win and lose stings.
+   Zack (Dec 5): the single loop "tails off and then just restarts the same song"; he wants "a good handful of tracks... that cycle through
+   cleanly". Each m3_ file (game-design's build, playlists.json beside them) is a seamless loop stitched to 150 s or more with no fade at the
+   end. A list plays in order and, 3 s before a track ends, crossfades into the next (after the last, back to the first); never loop=true.
+   Only the current and next track are kept decoded (about 65 MB each). Switching lists keeps the 1 s crossfade, and each list remembers
+   its place, so a new duel starts on the next duel track. Starts only after the first tap where the browser asks for one; own volume
+   (Settings > Music) and the master mute. */
+const PL = {
+  menu: ['m3_bgm01hero', 'm3_bgm06adventure1', 'm3_bgm00hero', 'm3_bgm04town0', 'm3_bgm05castle1'],
+  duel: ['m3_bgm07battle1', 'm3_bgm07battle2', 'm3_bgm14chase', 'm3_bgm07battle3', 'm3_bgm07battle4'],
+  tense: ['m3_bgm08boss1', 'm3_bgm08boss2'],
+}, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = { menu: 0, duel: 0, tense: 0 }, mbuf = {}, mreq = {}, XF = 3;
+let mvol = 0.5, mOut = null, mWant = null, mCur = null, mLoading = null, mTimer = 0;   // mCur: { name, file, src, g, end, next }
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
+const mfile = name => PL[name] ? PL[name][mpos[name] % PL[name].length] : MUS[name];
+const mnext = name => PL[name][(mpos[name] + 1) % PL[name].length];
+function mload(f) {
+  if (mbuf[f]) return Promise.resolve(mbuf[f]);
+  return mreq[f] || (mreq[f] = fetch(`assets/music/${f}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(ab => mnode().decodeAudioData(ab)).then(b => { delete mreq[f]; return (mbuf[f] = b); })
+    .catch(() => { delete mreq[f]; return null; }));   // no music, the game still plays
+}
+// keep only what can play next: the stings, the playing track and the one after it, and the track the game is waiting to start
+function mprune() {
+  const keep = new Set([MUS.win, MUS.lose]);
+  if (mCur) { keep.add(mCur.file); if (mCur.next) keep.add(mCur.next.file); if (PL[mCur.name]) keep.add(mnext(mCur.name)); }
+  if (mWant) keep.add(mfile(mWant));
+  for (const f of Object.keys(mbuf)) if (!keep.has(f)) delete mbuf[f];
+}
 export function loadMusic() {
   if (mLoading) return mLoading;
-  const one = async k => { try { const r = await fetch(`assets/music/${MUS[k]}.mp3?v=${SFX_V}`); if (!r.ok) return; const ab = await r.arrayBuffer(); mbuf[k] = await mnode().decodeAudioData(ab); if (mWant === k) music(k); } catch (e) { /* no music, the game still plays */ } };
-  // the menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome visitors, the
-  // installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens"); the first tap stays the fallback
-  mLoading = one('menu').then(() => { const c = mnode(); if (c.state !== 'running') c.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); })
-    .then(() => Promise.all(Object.keys(MUS).filter(k => k !== 'menu').map(one)));
+  // the first menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome
+  // visitors, the installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens")
+  mLoading = mload(mfile(mWant && PL[mWant] ? mWant : 'menu')).then(() => {
+    const c = mnode(), go = () => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
+    if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go();
+  }).then(() => Promise.all([mload(MUS.win), mload(MUS.lose)]));
   return mLoading;
 }
-function mstop(x, fade) { if (!x) return; const t = ctx.currentTime; try { x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(0, t + fade); x.src.stop(t + fade + .05); } catch (e) {} }
-// music('menu' | 'duel' | 'tense' | null): crossfade to that loop; 'win' / 'lose' stop the loop and play the sting once
+function mstop(x, fade) {
+  if (!x) return; const t = ctx.currentTime;
+  if (x.next) { const y = x.next; x.next = null; try { y.src.onended = null; y.g.gain.cancelScheduledValues(t); y.g.gain.setValueAtTime(y.g.gain.value, t); y.g.gain.linearRampToValueAtTime(0, t + fade); y.src.stop(t + fade + .05); } catch (e) {} }
+  try { x.src.onended = null; x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(0, t + fade); x.src.stop(t + fade + .05); } catch (e) {}
+}
+function mplay(name, file, b, at, fade) {
+  const s = ctx.createBufferSource(), g = ctx.createGain(), sting = !PL[name]; s.buffer = b; s.connect(g); g.connect(mOut);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (sting ? .05 : fade));
+  const off = !sting && self.__musSkip ? Math.max(0, b.duration - self.__musSkip) : 0;   // test hook: start near the end to hear the joins
+  s.start(at, off);
+  const x = { name, file, src: s, g, end: at + b.duration - off, next: null };
+  // a track that ends with nothing after it (a sting, or the next file failed to load): clear it, and a playlist tries its next track
+  s.onended = () => { if (mCur !== x) return; mCur = null; if (!sting && mWant === name) { mpos[name]++; music(name); } };
+  return x;
+}
+function mlog(x) { if (self.__sfxLog) self.__sfxLog.push(['music:' + x.file, Date.now(), mOut.gain.value, PL[x.name] ? 1 : 0]); }
+// line up the next track in the audio clock, so the 3 s crossfade lands on time even when a background tab slows timers down
+function mchain(x) {
+  mload(mnext(x.name)).then(b => {
+    if (mCur !== x || !b || !ctx) return;
+    const at = Math.max(ctx.currentTime + .1, x.end - XF), nf = mnext(x.name);
+    x.g.gain.setValueAtTime(1, at); x.g.gain.linearRampToValueAtTime(0, at + XF);
+    const y = mplay(x.name, nf, b, at, XF); x.next = y;
+    clearTimeout(mTimer);
+    mTimer = setTimeout(() => { if (mCur !== x) return; x.src.onended = null; mpos[x.name]++; mCur = y; mlog(y); mprune(); mchain(y); }, Math.max(0, (at - ctx.currentTime) * 1000));
+  });
+}
+// music('menu' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
 export function music(name, fade = 1) {
   mWant = name;
   if (!ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
   if (mCur && mCur.name === name) return;
-  const c = mnode(), b = name && mbuf[name]; if (name && !b) { loadMusic(); return; }
-  mstop(mCur, fade); mCur = null; if (!name) return;
-  const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = name !== 'win' && name !== 'lose'; s.connect(g); g.connect(mOut);
-  const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (s.loop ? fade : .05)); s.start(t);
-  mCur = { name, src: s, g }; if (self.__sfxLog) self.__sfxLog.push(['music:' + MUS[name], Date.now(), mOut.gain.value, s.loop ? 1 : 0]); if (!s.loop) s.onended = () => { if (mCur && mCur.src === s) mCur = null; };
+  mnode();
+  if (mCur) { if (PL[mCur.name]) mpos[mCur.name]++; clearTimeout(mTimer); mstop(mCur, fade); mCur = null; }
+  if (!name) return;
+  const file = mfile(name), b = mbuf[file];
+  if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx.state === 'running') music(name, fade); }); return; }
+  const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune();
+  if (PL[name]) mchain(x);
 }
 export function musicNow() { return mWant; }
 export function setMusicVolume(v) { mvol = v; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
+
+/* Welcome screen TV sounds (visual-design's round 7 room, Zack OK'd 2026-12-06): made here, no files. 'on' is a low thump and a burst of
+   static as the TV switches on, played only when sound is already allowed (a first visit on the web has had no tap yet); 'click' is a
+   click, a rising tone and static as the player goes in. Follows mute, the master volume and the menu volume. */
+export function tv(kind) {
+  if (muted || vol <= 0 || gvol.menu <= 0) return; if (kind === 'on' && (!ctx || ctx.state !== 'running')) return;
+  try { const A = ac(), n = A.currentTime, on = kind === 'on', k = vol * gvol.menu, st = n + (on ? .3 : 0);
+    const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = A.createBufferSource(); ns.buffer = b; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = on ? 3200 : 5200;
+    const g = A.createGain(); g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(.12 * k, n + (on ? .35 : .02)); g.gain.exponentialRampToValueAtTime(.0001, n + (on ? 1.1 : .45));
+    ns.connect(bp).connect(g).connect(out); ns.start(st);
+    const o = A.createOscillator(), og = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(on ? 70 : 180, st); o.frequency.exponentialRampToValueAtTime(on ? 38 : 900, n + (on ? .6 : .5));
+    og.gain.setValueAtTime(.3 * k, n); og.gain.exponentialRampToValueAtTime(.0001, n + (on ? .75 : .55)); o.connect(og).connect(out); o.start(st); o.stop(n + 1.2); } catch (e) {}
+}

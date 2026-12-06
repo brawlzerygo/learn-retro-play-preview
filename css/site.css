@@ -735,8 +735,14 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m[data-bar=a] .dial{right:16px!important;width:130px!important}
 /* B: the Phase key carries the turn. Log | Hint ...... Phase (Turn N) */
 #stage.m[data-bar=b] .turnm{display:none!important}
-#stage.m[data-bar=b] #s-duel .tools{left:16px!important;right:174px!important;width:auto!important}
-#stage.m[data-bar=b] .dial{right:16px!important;width:150px!important}
+#stage.m[data-bar=b] #s-duel .tools{left:16px!important;right:134px!important;width:auto!important}
+#stage.m[data-bar=b] .dial{right:16px!important;width:112px!important}
+/* Undo and Hint stay full 42 px keys beside the next-phase key (R-1274, iPhone: with Undo on they were squeezed to 18 px each; the dial gave up 38 px) */
+#stage.m[data-bar=b]:not(.ml) #s-duel .tools:has(#tUndo:not([hidden])):has(#tHint:not([hidden])) :is(#tUndo,#tHint){flex:0 0 42px!important;min-width:42px!important}
+/* the next-phase key's longest labels (End turn, End phase) fit inside it: tighter gaps and a slimmer arrow (Zack, 2026-12-06: "end turn text is off the button") */
+#stage.m[data-bar=b]:not(.ml) #s-duel .tools{gap:6px!important}
+#stage.m[data-bar=b]:not(.ml) #phNext{padding:0 6px!important;gap:2px!important}
+#stage.m[data-bar=b]:not(.ml) #phNext svg{width:14px!important;height:14px!important;flex:0 0 14px!important}
 /* C: quiet. The turn as plain text, Log and Hint as round icon keys, Phase the one big key */
 #stage.m[data-bar=c] .turnm{left:12px!important;width:50px!important}
 #stage.m[data-bar=c] .turnm::before{background:none!important;border:0!important;box-shadow:none!important}
@@ -1109,7 +1115,10 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* counters and turns left on cards (1.87) */
 .ctag{position:absolute;translate:-50% -60%;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;z-index:4}
 .ctag b{white-space:nowrap;padding:3px 9px;border-radius:4px;background:rgba(13,10,8,.92);box-shadow:inset 0 0 0 1.5px #f59e0b;color:#fde3b0;font:700 15px 'Space Mono',monospace;letter-spacing:.04em}
+/* Spell/Trap tags: centered on the card itself (R-1255) */
+.ctag.mid{translate:-50% -50%}
 #stage.m .ctag b{font-size:9.5px;padding:1px 5px;box-shadow:inset 0 0 0 1px #f59e0b}
+#stage.m .ctag.mid b{font-size:8px;letter-spacing:0;padding:1px 3px}   /* phones: fits the card's own width, so two side by side don't overlap (R-1255) */
 .asline.tagline{color:#fde3b0}
 /* Mystery opponent panel: one gold rounded outline (Zack, 2026-12-01) */
 .mysp{margin:6px 2px;padding:16px 16px;border-radius:12px;border:2px solid #f59e0b;background:rgba(245,158,11,.08);text-align:center}
@@ -2180,6 +2189,13 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .amenu.respond .rmute svg{width:14px;height:14px}
 #stage.m .amenu.respond .rmute{height:32px;font-size:12px}
 #stage.m .amenu.respond .rmute + .rhide{margin-left:0}
+/* web: the response box hides too, so the board under it can be read (a player's Discord report, 2026-12-05) */
+#stage:not(.m) .amenu.respond .rhide{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#1a1411;color:#d9cdbd;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer;flex:none;white-space:nowrap}
+#stage .amenu.respond .rhide + .rmute{margin-left:0}
+#stage:not(.m) .amenu.respond .rhide svg{width:14px;height:14px}
+#stage:not(.m) #s-duel.rpeek .amenu.respond{visibility:hidden}
+#stage:not(.m) .rshow{position:absolute;right:48px;bottom:300px;z-index:45;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border:1px solid #ff5b1f;border-radius:10px;background:#16110e;color:#fff;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 4px 0 #7a2a0c,0 10px 24px rgba(0,0,0,.5)}
+#stage:not(.m) .rshow svg{width:18px;height:18px}
 
 /* the phase track in the tape window (a player's ask, 2026-12-03; game.js phaseTrack) */
 #phTrack{position:absolute;inset:0;pointer-events:none;z-index:4}
@@ -3256,6 +3272,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 :is(#reportDlg,.repdlg) .wtold p{margin:0}
 #stage.whyon #inspect{visibility:hidden}
 #stage .whypanel .btns .gb .lbl{font-size:15px}
+#stage .whypanel::before,#stage .whypanel::after{display:none!important}   /* the panel draws its own rounded outline: no plate corners or top stripe peeking out (Zack, Dec 5) */
+#stage .whypanel .btns .gb .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage .whytag.below{transform:translate(-50%,25%)}
 
 /* ---------- Practice mode (1.90, option B; js/game.js "PRACTICE MODE") ---------- */
@@ -3287,8 +3305,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prdecks{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .prdecks label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px}.prdecks label span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
 .prdecks select,.prsel select{appearance:none;-webkit-appearance:none;height:40px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff8a52' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:#f3ead9;font:500 15px 'Space Grotesk';padding:0 38px 0 12px;cursor:pointer}
-.prleft .seg button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
-.prleft .seg button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
+.prleft .seg button,#prFmtM button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
+.prleft .seg button.on,#prFmtM button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}
 .prsheet .seg button[disabled]{opacity:.5;cursor:default}
 .prprev{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #4a3c31;border-radius:12px;background:radial-gradient(ellipse at center,#241b15,#120e0b)}
 .pvs{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:10px;border:1px solid transparent}.pvs.cur{border-color:#ff5b1f55}.pvs.op.cur{border-color:#6aa8e855}
@@ -3391,13 +3409,21 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.prpvm #s-practice::before,#stage.prpvm #s-practice::after{display:none!important}
 
 /* phone setup: eye key in the header, start options in one row */
-#stage.m #s-practice .preye{position:fixed;top:calc(var(--sat,0px) + 26px);right:14px;width:44px;height:40px;padding:0;justify-content:center;z-index:42}
-#stage.m #s-practice .preye svg{margin:0}
+/* phones, Set up the board (Zack, 2026-12-05: "Practice ui needs cleanup on phones", "Overlapping buttons"): the top row is Back on the left
+   and the format key on the right, both below the safe area; the setup starts under that row and scrolls to the real bottom; the deck
+   pickers get a row each with the board eye inside the Your deck field; the three tools fit their labels */
+#stage.m #s-practice #prBody{bottom:0;padding-bottom:calc(var(--sab) + 16px)}#stage.m #s-practice.pedit #prBody{top:calc(var(--sat) + 62px)}
+#stage.m #s-practice.pedit .prfmt{position:absolute;top:calc(var(--sat) + 16px);right:14px;height:32px;z-index:42}
+#stage.m #s-practice.pedit .prfmt button{height:32px;padding:0 12px;font-size:13px;border-radius:5px}
+#stage.m .prdecks{flex-direction:column;align-items:stretch;gap:12px}#stage.m .prdecks label{min-width:0;width:100%}
+#stage.m .prselw{position:relative}#stage.m .prselw select{width:100%;padding-right:84px;background-position:right 54px center}
+#stage.m #s-practice .preye{position:absolute;top:6px;right:1px;height:28px;min-height:0;margin:0;width:44px;box-shadow:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-left:1px solid #4a3c31;border-radius:0 6px 6px 0;background:transparent;color:#f3eadf;cursor:pointer}
+#stage.m #s-practice .preye svg{width:20px;height:20px;margin:0}
 #stage.m .prstart{flex-wrap:wrap;gap:8px}#stage.m .prstart>div{flex-direction:row}#stage.m .prstart .cap{display:none}
 #stage.m .prstart>div:nth-child(1),#stage.m .prstart>div:nth-child(2){flex:1 1 0;min-width:0}#stage.m .prstart .seg{width:100%}#stage.m .prstart .seg button{flex:1 1 auto;padding:0 5px;min-width:0;white-space:nowrap;font-size:13px}
 #stage.m .prstart>div:nth-child(3){flex-basis:100%;align-items:center;gap:10px}#stage.m .prstart>div:nth-child(3)::before{content:'Turn';font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
-#stage.m .prtools{flex-wrap:nowrap;gap:6px}#stage.m .prtools .gb{flex:1 1 0;min-width:0;height:40px;padding:0 6px;font-size:11px;letter-spacing:.04em}#stage.m .prtools .gb svg{width:14px;height:14px}
-#stage.m .prnote{font-size:12px}#stage.m .prnote .prnc{font-size:10px}
+#stage.m .prtools{flex-wrap:nowrap;gap:6px}#stage.m .prtools .gb{flex:1 1 0;min-width:0;height:40px;padding:0 6px;gap:5px;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none;white-space:nowrap;justify-content:center}#stage.m .prtools .gb svg{width:14px;height:14px;margin:0;flex:none}
+#stage.m .prnote{font-size:12px}#stage.m .prnote .prnc{font-size:10px;display:table;margin:0 0 6px}
 .prtools .gb{text-transform:none!important;font:600 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;height:36px!important}.prtools .gb svg{width:15px;height:15px}
 #stage.m .prtools .gb{font-size:12px!important}
 .anndlg h3.disp{text-wrap:balance;padding-right:56px}
@@ -3420,3 +3446,94 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.th-rewind .inspect .stl{font-size:24px;margin-top:8px}
 #stage.phone .inspect .stl{font-size:26px}
 #stage:not(.m) #s-build #czoom .stl,#stage:not(.m) .czoom .stl{font-size:18px;margin-top:8px}
+
+/* "New" tag on the Practice tile, web and phones (Zack, 2026-12-05: "add a 'new' tag on the practice tile on both web and phones"); the Coming soon tag's shape in the brand orange */
+#stage #s-title .soon.new,#stage #mainMenu .mi .soon.new{color:#ff8a52!important;background:rgba(255,91,31,.16)!important;border:1px solid rgba(255,91,31,.6)!important;box-shadow:none!important}
+
+/* version pop-up on phones (Zack, 2026-12-05: "the discord banner pushed down the close button on phones popup... what's new button and
+   close button need to be a bit smaller on phones"): the two keys share one row at 44 px, so the Discord row has room above them */
+#stage.m .cfdlg.anndlg:not(.annup) .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stage.m .cfdlg.anndlg .btns .gb{min-height:44px!important;height:44px;font-size:14px!important;padding:0 10px;margin:0;width:100%;min-width:0;justify-content:center}
+#stage.m .cfdlg.anndlg .btns .gb svg{width:16px;height:16px}
+#muteChip{flex-direction:column;align-items:stretch;gap:8px}#muteChip .mrw{display:flex;align-items:center;gap:12px}
+/* ATK and DEF under the name in the card menu (Hotfix v730) */
+.amenu.mpop .mpstl{margin:2px 4px 2px;font-size:15px;gap:14px;white-space:nowrap}
+#stage.m .amenu.mpop .mpstl{font-size:13px;margin:0 4px 2px}
+/* Hide on the computer's effect pop-up (a player's video, 2026-12-05); hiding it also hides the response box, Show the response brings both back */
+.actp .aphide{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#1a1411;color:#d9cdbd;font:600 12px 'Space Grotesk',sans-serif;cursor:pointer;z-index:2}
+.actp .aphide svg{width:14px;height:14px}
+.actp:has(.aphide) .tx{padding-right:70px}
+#stage.m .actp .aphide{top:8px;right:8px;height:30px;font-size:12px}
+#s-duel.rpeek #actp{visibility:hidden}
+.addp:has(.seeb){padding-top:62px}
+.addp .seeb{position:absolute;top:14px;right:14px;z-index:2;height:34px!important;padding:0 12px!important;font-size:12px!important;gap:6px}
+.addp .seeb svg{width:14px;height:14px}
+
+/* the phase being left blinks while the opponent's move-on window is open (a player's videos, Dec 5) */
+#phTrack.leaving .phs.on{animation:phleave 1s ease-in-out infinite}
+@keyframes phleave{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#phTrack.leaving .phs.on{animation:none}}
+
+/* the Start turn bar lies over your Spell/Trap row: clicks on its text reach the cards under it, only its buttons take clicks (a player's videos, Dec 5) */
+.cpuok.stwait{pointer-events:none}
+.cpuok.stwait button{pointer-events:auto}
+.addp[hidden],.addv[hidden]{display:none!important}
+/* Duel keys: a switch per group (a player's video, 2026-12-05) */
+.kpick .kglbl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kpick .kgsw{height:26px!important;min-width:52px;padding:0 10px!important;font-size:12px!important}
+.kpick .kgsw.off{color:#8a7d72}
+.kpick .kgbody.kgdim{opacity:.4;pointer-events:none}
+.kpick .kfixed .kkey{min-width:0!important;padding:0 10px!important}
+/* Duel keys on shorter screens (a player's photo, Discord Dec 5, iPad): the whole box scrolled, and its background (the panel's ::before)
+   scrolled away with it, so the lower rows and the Reset/Done keys looked outside the box. The box now stays put and only the key list
+   scrolls inside it; the title and the Reset and Done keys always show */
+#stage .dlg.kpick{overflow:visible!important;max-height:none!important}
+.kpick .kcols{max-height:calc(var(--kph,1020px) - 300px);overflow-y:auto;overflow-x:hidden;padding-right:6px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage.phone .kpick{--kph:690px}
+/* Back on phones sat one layer under the screen title (40 vs the title's 41), so once a screen finished sliding in, the full-width title
+   took every tap meant for Back (a player's report R-1260, Dec 5: "the Back button doesn't work sometimes" on the Play setup screens).
+   Back now sits above the title and still under the bottom tabs (45) */
+#stage.m #gBack{z-index:42}
+/* arrows to read the next card in the card panel and the phone card sheet (R-1220, Hotfix v732) */
+.rnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 2px;pointer-events:auto}
+.rnav .gb.sm{width:44px;height:36px;min-width:0;padding:0;display:grid;place-items:center}
+.rnav .gb svg{width:18px;height:18px}
+.rnav span{font:700 13px 'Space Mono',monospace;color:#a8998a;letter-spacing:.06em;min-width:70px;text-align:center}
+.msheet .rnav{margin:14px 0 4px}
+.msheet .rnav .gb.sm{width:56px;height:44px}
+.kspace .khelp{margin:8px 2px 4px}
+/* a picked card in a one-at-a-time pick (Future Fusion): a thick orange frame, a dark wash and a Picked check, easy to tell from the rest
+   (a player's Instagram DM, Dec 5) */
+.dlg .pk.picked .card{box-shadow:0 0 0 5px #ff5b1f,0 0 28px rgba(255,91,31,.75)!important;filter:brightness(.72)}
+.dlg .pk.picked{color:#ff8a5c}
+#stage .dlg .pk .pkwhere.pkok{background:#ff5b1f;color:#16110e;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+#stage .dlg .pk .pkwhere.pkok svg{width:13px;height:13px;stroke-width:3}
+/* side decking: hover a card to read it (web) */
+.sidescr .sdpeek{position:absolute;z-index:5;right:40px;top:290px;width:300px;max-height:calc(100% - 160px);overflow:hidden;padding:14px;border-radius:8px;background:rgba(13,10,8,.96);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none;display:flex;flex-direction:column;gap:6px}
+.sidescr .sdpeek.left{right:auto;left:40px}
+.sidescr .sdpeek[hidden]{display:none}
+.sidescr .sdpeek img{width:180px;align-self:center;aspect-ratio:421/614;border-radius:4px}
+.sidescr .sdpeek h4{margin:4px 0 0;font-size:17px;color:#f3ead9}
+.sidescr .sdpeek .meta{font:400 12px 'Space Mono',monospace;color:#b9ab98}
+.sidescr .sdpeek p{margin:0;font-size:13px;line-height:1.4;color:#e6dccb;overflow:hidden}
+/* Welcome screen (visual-design's round 7 room, Zack OK'd 2026-12-06; js/welcome.js): the room picture, the live TV screen over it, the key */
+#welcome{position:fixed;inset:0;z-index:100000;overflow:hidden;background:#0b0807;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+#welcome .wstage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#welcome .wroom{position:absolute;inset:0;width:100%;height:100%;display:block}
+#welcome .wscr{position:absolute;left:0;top:0;width:640px;height:640px;transform-origin:0 0;border-radius:60px;overflow:hidden}
+#welcome .wscr canvas{display:block;width:640px;height:640px}
+#welcome .wglass{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03) 35%,rgba(255,255,255,0))}
+#welcome .wclock{position:absolute;background:#050403}
+#welcome .wled{position:absolute;border-radius:50%;background:radial-gradient(circle,#ff6a4f 0 22%,rgba(255,59,47,.55) 32%,rgba(255,59,47,0) 70%)}
+#welcome .wglow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,154,120,.16),rgba(255,140,90,.06) 40%,rgba(255,140,90,0) 70%);mix-blend-mode:screen;opacity:0;pointer-events:none}
+#welcome .wvig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 90% 90% at 50% 45%,transparent 60%,rgba(10,6,4,.42) 100%)}
+#welcome .wkey{position:absolute;left:50%;translate:-50% 0;bottom:48px;display:inline-flex;align-items:center;justify-content:center;gap:14px;background:#e8561c;color:#fff;border:0;border-radius:8px;
+ font:700 26px 'Space Grotesk',sans-serif;padding:20px 48px;box-shadow:0 6px 0 #8f2c08,0 16px 22px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}
+#welcome .wkey svg{width:26px;height:26px;flex:none}
+#welcome .wkey:focus-visible{outline:3px solid #f3ead9;outline-offset:4px}
+#welcome .wver{position:absolute;right:24px;bottom:18px;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;color:rgba(243,234,217,.75)}
+#welcome.wm .wkey{left:24px;right:24px;translate:0 0;bottom:calc(46px + env(safe-area-inset-bottom));background:#ff5b1f;color:#140a04;box-shadow:0 6px 0 #7c2a08,0 16px 22px rgba(0,0,0,.35);font-size:22px;padding:19px 0;gap:12px}
+#welcome.wm .wkey svg{width:22px;height:22px}
+#welcome.wm .wver{right:20px;bottom:calc(14px + env(safe-area-inset-bottom));font-size:10px}
+#welcome .wintro{position:absolute;inset:0;background:#0b0807;pointer-events:none}
+#welcome .wout{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
