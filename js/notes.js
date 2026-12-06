@@ -14,6 +14,7 @@ export const NOTES = [
   ], items: [
     { t: 'Duel controls: a Next phase key and button, drag cards with your finger on phones, Confirm plays, switches to stop being asked about summons, attacks or effects, hotkeys you can turn off one by one, and card menus that fold what you can\'t do under More.', shot: '190/controls' },
       { t: 'Arrows in the card view to read the next card on the board, a Settings switch for the key labels on cards, and Space can now also Activate, say Yes and pick Attack Position, each switched on in Duel keys.', shot: '190/card-arrows' },
+      { t: 'A new welcome screen: a 90s bedroom with a new monster on the TV each day, morning or night by your clock.', shot: '190/welcome' },
       { t: 'Read any card while siding between games: hover it on a computer, or press and hold it on a phone. Stats now has a button on the phone Profile tab.', shot: '190/side-read' },
       { t: 'The duel screen now matches each board: its panels, buttons and Life Points take on the board\'s look.', shot: '190/boards-ui' },
     { t: 'Music now plays through a set of tracks (5 menu, 5 duel and 2 for close duels) with smooth fades, and music and sound effects start at 50 volume.', noshot: 'music, nothing to picture' },
