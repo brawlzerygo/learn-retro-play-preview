@@ -18,14 +18,19 @@
   const M = () => document.documentElement.classList.contains('m');
   const HEROES = [89631139, 46986414, 72989439, 44508094, 73580471, 74677422, 70781052, 38033121];
   const T = { decks: 46986414, site: 38033121, practice: 73915051, online: 72989439 };
+  // the four tiles take a new monster every day, by the game's own daily walk (game.js webHome)
+  (() => { const ids = (self.TILE_ART || []).map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), used = new Set([ids[(day * 7) % ids.length]]), pick = [];
+    for (let k = 1; pick.length < 4 && k < ids.length; k++) { const id = ids[(day * 7 + k * 29) % ids.length]; if (!used.has(id)) { used.add(id); pick.push(id); } }
+    ['decks', 'site', 'practice', 'online'].forEach((k, i) => { if (pick[i] != null) T[k] = pick[i]; }); })();
   const art = id => `assets/art/${id}.webp`, px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   function tvHero(x, y, w, h, big) {
     const sw = w * .74, sh = h - 76 * big, kx = 38 * big + sw + (w - sw - 76 * big) / 2 - 42 * big + 19 * big;
     return `<div class="tv" style="${px(x, y, w, h)}"><div class="bez" style="${px(22 * big, 22 * big, w - 44 * big, h - 44 * big)}"></div>
-      <div class="scr" data-c=".mplay" style="${px(38 * big, 38 * big, sw, sh)}"><div class="pic a" style="background-image:url(${art(HEROES[0])})"></div><div class="pic b" style="opacity:0"></div><canvas width="96" height="72"></canvas><i class="fl"></i><i class="band"></i>
-        <div class="osd" style="left:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">PLAY <svg viewBox="0 0 24 24" style="display:inline-block;vertical-align:-8%;width:.8em;height:.8em;fill:currentColor;stroke:none"><path d="M6 3l14 9-14 9z"/></svg></div><div class="osd ch" style="right:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">CH 01</div>
+      <div class="scr" data-c=".mplay" style="${px(38 * big, 38 * big, sw, sh)}"><div class="pic a" style="background-image:url(${art(HEROES[0])})"></div><div class="pic b" style="opacity:0"></div><canvas width="640" height="${Math.round(640 * sh / sw)}"></canvas><i class="band"></i>
+        <div class="osd pl" style="left:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">PLAY <svg viewBox="0 0 24 24" style="display:inline-block;vertical-align:-8%;width:.8em;height:.8em;fill:currentColor;stroke:none"><path d="M6 3l14 9-14 9z"/></svg></div><div class="osd ch" style="right:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">CH 01</div>
         <h1 style="left:${40 * big}px;bottom:${150 * big}px;font-size:${(big < 1 ? 62 : 118)}px">DUEL</h1><p style="left:${44 * big}px;bottom:${112 * big}px;font-size:${24 * big}px">Goat or Edison, against the computer</p>
         <div class="k o" style="position:absolute;z-index:2;left:${42 * big}px;bottom:${34 * big}px;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${30 * big}px">PLAY NOW</div></div>
       <div class="knob" style="${px(kx, 70 * big, 84 * big, 84 * big)}"></div><div class="knob" style="${px(kx, 190 * big, 84 * big, 84 * big)};transform:rotate(55deg)"></div>
@@ -70,29 +75,33 @@
       <div class="ver" style="right:44px;bottom:26px">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     tune(d);
   }
-  // The TV changes channel every 10 to 15 seconds: a burst of static, a flash, the next monster (like the welcome screen's TV).
-  // Lean: one small canvas drawn only during the half-second change, and nothing runs while the home screen or the tab is hidden.
-  let timer = 0, n = 0;
+  // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
+  // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
+  // (the tracking glitch). Lean: the canvas is drawn only during those moments, and nothing runs while home or the tab is hidden.
+  let timer = 0, T0 = 0;
   function tune(d) {
-    clearTimeout(timer);
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const next = () => { timer = setTimeout(change, 10000 + Math.random() * 5000); };
-    function change() {
+    clearInterval(timer);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const CYC = 10, t0 = T0 || (T0 = performance.now()), imgs = {}; let shown = 0, lit = false;
+    const img = i => { const id = HEROES[i % HEROES.length]; if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = art(id); } return imgs[id]; }; img(0); img(1);
+    const sn = document.createElement('canvas'); sn.width = sn.height = 128; const snx = sn.getContext('2d'), snd = snx.createImageData(128, 128);
+    timer = setInterval(() => {
       const scr = d.querySelector('.scr'), home = document.querySelector('#s-title');
-      if (!scr || !d.isConnected) return;
-      if (document.hidden || !home.classList.contains('on') || document.querySelector('#welcome')) return next();
-      n = (n + 1) % HEROES.length;
-      const a = scr.querySelector('.pic.a'), b = scr.querySelector('.pic.b'), img = new Image();
-      img.onload = () => {
-        b.style.backgroundImage = `url(${img.src})`;
-        if (!reduced) { scr.classList.add('chg'); const cv = scr.querySelector('canvas'), cx = cv.getContext('2d'), im = cx.createImageData(96, 72); let f = 0;
-          (function st() { for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } cx.putImageData(im, 0, 0); if (++f < 9) setTimeout(st, 45); else scr.classList.remove('chg'); })(); }
-        setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; const ch = scr.querySelector('.ch'); if (ch) ch.textContent = 'CH ' + String(n + 1).padStart(2, '0'); }, reduced ? 0 : 200);
-        next();
-      };
-      img.onerror = next; img.src = art(HEROES[n]);
-    }
-    next();
+      if (!scr || !d.isConnected) return clearInterval(timer);
+      if (document.hidden || !home.classList.contains('on') || document.querySelector('#welcome')) return;
+      const cv = scr.querySelector('canvas'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
+      const t = (performance.now() - t0) / 1000, cy = t / CYC, ci = Math.floor(cy), sw = cy >= 1 ? (cy % 1) * CYC : 9, im = img(ci); img(ci + 1);
+      if (ci !== shown && im.complete) { shown = ci; scr.querySelector('.pic.a').style.backgroundImage = `url(${im.src})`; const ch = scr.querySelector('.ch'); if (ch) ch.textContent = 'CH ' + String(ci % HEROES.length + 1).padStart(2, '0'); }
+      const glitch = (t % 6.5) > 3.4 && (t % 6.5) < 3.58, a = sw < .5 ? 1 : sw < .95 ? 1 - (sw - .5) / .45 : glitch ? .35 : 0;
+      if (!a) { if (lit) { cx.clearRect(0, 0, W, H); lit = false; } return; }
+      lit = true; cx.clearRect(0, 0, W, H);
+      if (glitch && sw >= .95 && im.complete && im.naturalWidth) {   // the picture, cut in strips and knocked sideways
+        const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), sx = (im.naturalWidth - W / k) / 2, sy = (im.naturalHeight - H / k) / 2, sh = H / 16;
+        cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += sh) cx.drawImage(im, sx, sy + y / k, W / k, sh / k, (Math.random() - .5) * W * .072, y, W, sh); }
+      const dd = snd.data; for (let i = 0; i < dd.length; i += 4) { dd[i] = dd[i + 1] = dd[i + 2] = Math.random() * 255 | 0; dd[i + 3] = 255; } snx.putImageData(snd, 0, 0);
+      cx.globalAlpha = a; cx.imageSmoothingEnabled = false; cx.drawImage(sn, 0, 0, W, W); if (H > W) cx.drawImage(sn, 0, W, W, W); cx.globalAlpha = 1;
+    }, 50);
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin home', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

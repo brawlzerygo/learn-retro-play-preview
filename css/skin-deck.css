@@ -332,3 +332,12 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk .vline .vchip svg{width:10p
 /* web TV: the count line stays on one line so it never climbs into the card grid */
 html.sk .skdk .tv.pick .line{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk .vline .tg:not(.hot){background:#e4d8c0!important;color:#2a1c12!important;border-color:transparent!important;opacity:1!important}
+
+/* ---------- Pick your deck, web: the shelves are part of the wall, not of each tape (Zack, 2026-12-06: "make those shelves locked
+   elements... have the decks hover over them"). One shelf per row drawn on the list itself, scrolling with it; a picked tape
+   lifts off it and its outline clears the shelf above. ---------- */
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList{gap:62px 18px!important;padding-top:24px!important;
+  background:linear-gradient(to bottom,transparent 282px,#cf8646 282px,#cf8646 286px,#b0672f 286px,#8e4f22 308px,#4a2710 308px,#4a2710 318px,transparent 318px) 0 0/100% 306px repeat-y local!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk::after{display:none!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk{z-index:1}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk:is(.sel,.mysrow.on){outline:4px solid #ff5b1f!important;outline-offset:3px!important;transform:translateY(-6px)!important;z-index:2}

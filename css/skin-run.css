@@ -204,3 +204,15 @@ html.sk #stage .screen.skrun .draft .ddone .dinfo label,html.sk #stage .screen.s
 html.sk #stage .screen.skrun .draft .ddone .dinfo input{background:#fffaf0!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:8px!important;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)!important;clip-path:none!important}
 html.sk #stage .screen.skrun .draft .ddone .dinfo .gb:not(.pri){border:2px solid #2a1c12!important}
 html.sk #stage .screen.skrun .draft .ddone .dinfo :is(label,.lbl,.cap,small){color:#6b5a4a!important;opacity:1!important}
+
+/* ---------- Random & Jank step 2, web: Fully random and the Jank piles share one shelf (Zack, 2026-12-06) ---------- */
+html.sk #stage:not(.m) #s-random.skrun .draft .tscroll{display:flex!important;flex-flow:row wrap!important;align-content:flex-start!important}
+html.sk #stage:not(.m) #s-random.skrun .draft .tscroll > .dgrp{flex:0 0 100%!important;min-width:0;max-width:100%}
+html.sk #stage:not(.m) #s-random.skrun .draft .tscroll > .dgrp:nth-child(1){flex:0 0 auto!important}
+html.sk #stage:not(.m) #s-random.skrun .draft .tscroll > .dgrp:nth-child(2){flex:1 1 0!important}
+html.sk #stage:not(.m) #s-random.skrun .draft .tscroll > .dgrp:nth-child(1){margin-right:-12px}
+
+/* ---------- Sealed after the pool list: one dark wood panel behind the packs, boxes and their text, so nothing sits on the
+   background art (Zack, 2026-12-06: "there needs to be a rectangular background... behind the packs and the boxes") ---------- */
+html.sk #stage #s-sealed.skrun:not([data-step=pools]) > .draft{background:#1c1410!important;border-radius:6px!important;box-shadow:0 0 0 22px #1c1410,0 0 0 27px #3a2a20,0 30px 50px 27px rgba(0,0,0,.5)!important}
+html.sk #stage.m #s-sealed.skrun:not([data-step=pools]) > .draft{box-shadow:0 0 0 9px #1c1410,0 0 0 12px #3a2a20!important}

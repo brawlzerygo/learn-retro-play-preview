@@ -106,7 +106,7 @@
         state = JSON.stringify(['wr', title, acct, fs, you, cpu]);
         const one = (x, i) => { const c = `#dkCols .dcol[data-side=${x.sd}]`, fz = x.name.length > 22 ? 40 : x.name.length > 14 ? 52 : 64;
           return tv(40 + i * 950, 128, 890, 660, { bg: 'background-color:#000;' + x.art, inner: `<div class="osd" style="left:26px;top:20px;font-size:22px">${esc(x.lab.toUpperCase())}</div><div class="osd" style="right:26px;top:20px;font-size:22px;color:#ffb21f">LOCKED IN</div>
-            <h1 style="left:30px;right:30px;bottom:150px;font-size:${fz}px;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</h1><p style="left:32px;right:30px;bottom:108px;font-size:20px">${esc(x.meta)}</p>
+            <h1 style="left:30px;right:30px;bottom:150px;font-size:${fz}px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</h1><p style="left:32px;right:30px;bottom:108px;font-size:20px">${esc(x.meta)}</p>
             <div style="position:absolute;z-index:2;left:30px;bottom:34px;display:flex;gap:12px">${x.list ? `<div class="k sm" data-c="${c} [data-list]">${ic('list')}See list</div>` : ''}<div class="k sm" data-c="${c} [data-chg]">Change deck</div></div>` }); };
         html = () => head + one(you, 0) + one(cpu, 1) + `<div class="vs">VS</div>`;
       } else {

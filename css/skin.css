@@ -23,7 +23,7 @@ html.sk .xbg.mm .fm{left:50%;width:124%;height:52%}
 html.sk .xbg.mm .fm0{top:0}
 html.sk .xbg.mm .fm1{top:48%}
 html.sk .xbg.mm .fm2{display:none}
-html.sk .xbg .ov{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 2px,transparent 2px 5px)}
+html.sk .xbg .ov{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 2px,transparent 2px 5px)}
 html.sk .xbg .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 35%,rgba(8,5,3,.72) 100%)}
 html.sk #s-build .bpw{border-color:#070403!important;box-shadow:0 0 0 7px #5a3116,0 -3px 0 7px #7d4722,0 4px 0 7px #2e1809,0 30px 34px rgba(0,0,0,.6)!important}
 html.sk #s-build .bpw::after{content:"";position:absolute;left:-7px;right:-7px;top:100%;height:22px;border-radius:0 0 13px 13px;pointer-events:none; background: radial-gradient(circle at calc(100% - 20px) 50%,#ff4a22 0 2.6px,rgba(255,74,34,.35) 3.2px 5px,transparent 5.5px), radial-gradient(circle at calc(100% - 46px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), radial-gradient(circle at calc(100% - 70px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), repeating-linear-gradient(90deg,#150b05 0 3px,transparent 3px 7px) 20px 50%/98px 9px no-repeat, linear-gradient(#6a3a19,#4a2710 55%,#2a1508);box-shadow:0 2px 0 #1a0d05}
@@ -77,7 +77,7 @@ html.sk .skh .tv{position:absolute;background:linear-gradient(#b0672f,#8e4f22 60
 html.sk .skh .tv .bez{position:absolute;background:#17110d;border-radius:26px;box-shadow:inset 0 0 0 4px #0b0705,inset 0 6px 14px #000}
 html.sk .skh .tv .scr{position:absolute;border-radius:30px/26px;overflow:hidden;background:#000 center/cover;box-shadow:inset 0 0 60px rgba(0,0,0,.75)}
 html.sk .skh .tv .scr:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,4,.15) 0%,rgba(10,6,4,0) 35%,rgba(10,6,4,.82) 100%)}
-html.sk .skh .tv .scr:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 5px),radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.14),transparent 55%)}
+html.sk .skh .tv .scr:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.14),transparent 55%)}
 html.sk .skh .osd{position:absolute;font:700 22px 'Space Mono';letter-spacing:.08em;color:#fff6e8;text-shadow:0 0 6px rgba(255,255,255,.45),2px 2px 0 rgba(0,0,0,.6);z-index:2}
 html.sk .skh .tv h1{position:absolute;z-index:2;font-size:118px;line-height:.9;font-weight:700;letter-spacing:-.01em;color:#fff6e8;text-shadow:0 5px 0 rgba(0,0,0,.55)}
 html.sk .skh .tv p{position:absolute;z-index:2;font-size:24px;color:#f3ead9;text-shadow:0 2px 0 rgba(0,0,0,.6)}
@@ -104,14 +104,14 @@ html.m.sk .skh .case .lab{left:26px;right:6px;bottom:6px;padding:7px 8px 6px;gap
 html.m.sk .skh{overflow-y:auto;overflow-x:hidden;bottom:74px}
 /* the TV screen is live: two picture layers, static and a flash on each channel change, a slow rolling band */
 html.sk .skh .scr .pic{position:absolute;inset:0;background:center/cover;transition:opacity .25s}
-html.sk .skh .scr canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;image-rendering:pixelated;pointer-events:none}
-html.sk .skh .scr.chg canvas{opacity:.9}
+html.sk .skh .scr canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;image-rendering:pixelated;pointer-events:none}
+html.sk .skh .osd.pl{animation:skpl 1.4s steps(1) infinite}@keyframes skpl{0%{opacity:1}60.7%{opacity:0}100%{opacity:1}}
 html.sk .skh .scr .fl{position:absolute;inset:0;background:#fff6e8;opacity:0;z-index:1;pointer-events:none}
 html.sk .skh .scr.chg .fl{animation:skfl .5s ease-out}
 @keyframes skfl{0%{opacity:.85}100%{opacity:0}}
 html.sk .skh .scr .band{position:absolute;left:0;right:0;height:16%;top:-20%;z-index:1;pointer-events:none;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.07),rgba(255,255,255,0));animation:skband 7s linear infinite}
 @keyframes skband{0%{top:-20%}100%{top:110%}}
-@media (prefers-reduced-motion:reduce){html.sk .skh .scr .band{animation:none}html.sk .skh .scr.chg .fl{animation:none}}
+@media (prefers-reduced-motion:reduce){html.sk .skh .scr .band,html.sk .skh .osd.pl{animation:none}html.sk .skh .scr.chg .fl{animation:none}}
 /* phones: the wooden tab bar */
 html.m.sk #mTabs{background:linear-gradient(#8e4f22,#6f3d19)!important;box-shadow:inset 0 4px 0 #cf8646!important;border:0!important}
 html.m.sk #mTabs button{color:#f3ead9!important;opacity:.6}html.m.sk #mTabs button.on{color:#ff7a3d!important;opacity:1}
@@ -134,8 +134,8 @@ html.sk #setList{background:rgba(13,9,7,.93)!important;border-radius:8px}
 html.sk body:not(:has(#s-duel.on)) .acctk{background:linear-gradient(#ff7a3d,#f0500f)!important;border:2px solid #2a1c12!important;color:#fff7ec!important;border-radius:9px!important;font-weight:700!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 
 /* ================= MODE, FORMAT, MATCH, RANDOM & JANK (step 1), built from the mock-up's pickTiles(): js/skin.js draws .skp over the real screen ================= */
-html.sk .screen.skd > :is(.crumbs,.htitle,.fmt-row,.keybar,.draft,.lpopt){visibility:hidden!important;pointer-events:none!important}
-html.sk body:has(.screen.skd.on) :is(#gBack,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}
+html.sk .screen.skd:not(.pedit) > :is(.crumbs,.htitle,.fmt-row,.keybar,.draft,.lpopt){visibility:hidden!important;pointer-events:none!important}
+html.sk body:has(.screen.skd.on:not(.pedit)) :is(#gBack,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}
 html.sk .skp .ttl{font-size:42px;font-weight:700;line-height:normal;text-shadow:0 4px 0 rgba(0,0,0,.5)}
 html.sk .skp .mono{line-height:normal}
 html.sk .skp .body{position:absolute;left:40px;right:40px;top:150px;bottom:40px}
@@ -153,7 +153,7 @@ html.sk .skp.m .case .sp{width:16px}
 html.sk .skp.m .case .art{left:16px}
 html.sk .skp.m .case .pill{left:24px;top:8px;font-size:9px}
 html.m.sk .skh.skp{bottom:0!important;overflow:hidden!important}
-html.m.sk body:has(.screen.skd.on) #mTabs{display:flex!important}
+html.m.sk body:has(.screen.skd.on:not(.pedit)) #mTabs{display:flex!important}
 
 /* ================= Deck view pop-up (See list): the title gets its own line and the keys are sized to fit, so nothing runs off the panel (Zack, 2026-12-06) ================= */
 html.sk #stage:not(.m) .dlist .head{flex-wrap:wrap;gap:10px 12px;align-items:center}
@@ -250,5 +250,7 @@ html.m.sk #s-practice .prhd ~ .prhd{border-top-width:2px;padding-top:10px;margin
 html.m.sk #s-practice .prrm{grid-template-columns:1fr 1fr!important;gap:8px!important}
 html.m.sk #s-practice .prrmt{height:44px!important}
 html.m.sk #s-practice .prrmt span{left:8px!important;bottom:6px!important;font-size:12px!important}
-html.m.sk body:has(#s-practice.skd.on) #mTabs{display:flex!important}
+html.m.sk body:has(#s-practice.skd.on:not(.pedit)) #mTabs{display:flex!important}
 html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel svg{color:#f3ead9!important;stroke:#f3ead9}
+/* Test hands tile: Cyber Dragon, a long body that fills the wide tile (Zack, 2026-12-06: "a monster that fits a little bit more horizontally") */
+html.sk #s-practice .prbig + .prbig .art{background-image:url(../assets/art/70095154.webp)!important;background-size:cover!important;background-position:50% 9%!important}

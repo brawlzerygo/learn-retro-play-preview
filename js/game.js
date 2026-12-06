@@ -4277,7 +4277,11 @@ function choose(o) {
   }
   send([o.key]);
 }
+// a monster Special Summoned to the opponent's field (Lava Golem): the game's own zone step lit YOUR zones, so it looked like it could only
+// come out on your side (a player's report R-1303, 2026-12-06); skip it and the engine asks for a zone on their side (or places it, zone pick off)
+const toOppField = u => { const h = D.disp.p[0].hand.find(x => x.u === u), r = h && rec(D.fmt, h.id); return !!r && /Special Summon(ed| this card)? \(from your hand\) (to|on) your opponent's (field|side of the field)/i.test(r.ps || r.tx || ''); };
 function zoneFor(o) {
+  if (o.kind === 'sp' && toOppField(o.u)) return null;
   if (['ns', 'set', 'sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label)) return 'm';
   const h = D.disp.p[0].hand.find(x => x.u === o.u); const r = h && rec(D.fmt, h.id);
   if (r && ['spell', 'trap'].includes(r.k) && r.sub !== 'Field' && (o.kind === 'setst' || o.kind === 'act')) return 'st';
