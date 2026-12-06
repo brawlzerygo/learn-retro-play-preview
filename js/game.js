@@ -10,7 +10,7 @@ import { BUGFIXES } from './bugfixes.js?v=737';
 import { paintMenuBg } from './menubg.js?v=737';
 import { initAccount } from './account.js?v=737';
 import { initRanks, xpAfterDuel } from './ranks.js?v=737';
-import { welcome } from './welcome.js?v=737';
+import { welcome } from './welcome.js?v=737.2';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3901,13 +3901,21 @@ function cpuNoFind(ev) {
   d.onclick = close; $('#layer').appendChild(d); setTimeout(close, 2500);
 }
 function promptChoose(pr) {
+  const nums = pr.opts.length <= 9 && pr.opts.every(o => /^[1-9]$/.test(String(o.label).trim())) && new Set(pr.opts.map(o => String(o.label).trim())).size === pr.opts.length;
+  const numKey = i => nums ? String(pr.opts[i].label).trim() : i + 1;
   if (pr.nofind) return promptNoFind(pr);
   if (pr.declare) return promptDeclare(pr);
   $('#prompt').innerHTML = esc(pr.text);
   const v = document.createElement('div'); v.className = 'veil'; $('#layer').appendChild(v);
   const dl = document.createElement('div'); dl.className = 'pn dlg';
-  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts${pr.opts.length > 8 && pr.opts.every(o => o.u == null) ? ' many' : ''}">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}">${o.u != null && idAnyU(o.u) != null ? `<i class="optart" style="background-image:url(${artUrl(idAnyU(o.u))})"></i>` : ''}<span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : i + 1}</span><span class="shine"></span></button>`).join('')}</div>`;
+  dl.innerHTML = `<h3 class="disp">${esc(pr.text)}</h3>${pr.reveal && pr.reveal.length ? `<div class="reveal">${pr.reveal.map(id => `<img src="${artUrl(id)}" alt="">`).join('')}</div>` : ''}<div class="opts${pr.opts.length > 8 && pr.opts.every(o => o.u == null) ? ' many' : ''}">${pr.opts.map((o, i) => `<button class="gb ${i === 0 && pr.type === 'yesno' ? 'pri' : ''} wide" data-k="${esc(o.key)}">${o.u != null && idAnyU(o.u) != null ? `<i class="optart" style="background-image:url(${artUrl(idAnyU(o.u))})"></i>` : ''}<span class="lbl">${esc(o.label)}</span><span class="key">${pr.type === 'yesno' ? (o.key === 'y' ? 'Y' : 'N') : numKey(i)}</span><span class="shine"></span></button>`).join('')}</div>`;
   dl.onclick = e => { const b = e.target.closest('[data-k]'); if (b) send([b.dataset.k]); };
+  // number keys pick by the key shown on each option; when every option is a number (Card Trooper's 1, 2 or 3), that number is its key
+  // (a Discord suggestion, 2026-12-06: pressing 3 picked the first option, which was 3, not the option 3)
+  if (pr.type === 'choose') { const nk = e => { if (!dl.isConnected) return document.removeEventListener('keydown', nk, true);
+      if (!/^[1-9]$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || HKOFF() || $('.askd')) return; const i = pr.opts.findIndex((o, j) => String(numKey(j)) === e.key);
+      if (i < 0) return; e.preventDefault(); e.stopImmediatePropagation(); send([pr.opts[i].key]); };
+    document.addEventListener('keydown', nk, true); }
   dlgUndo(dl); $('#layer').appendChild(dl);
   peekable(dl, v, pr, 1, pr.type === 'yesno' ? 'Yes or no' : `Choose one · ${pr.opts.length} options`, [...(pr.reveal || []), ...pr.opts.map(o => o.u != null ? idAnyU(o.u) : null).filter(x => x != null)]);
 }
@@ -4773,6 +4781,10 @@ function recordMatch(over, sm) {
 let PENDREC = null;
 function gotSummary(sm) {
   if (!sm) return; const here = D && D.over && D.recId && D.recId === PENDREC, id = here ? D.recId : PENDREC;
+  // the review can finish before the results screen: the worker sends it right after the duel's last update, which waits in the animation
+  // queue, so it landed while D.over was still unset and was dropped, leaving "Reviewing your duel..." for good (Zack, 2026-12-06, a best
+  // of three's last game). Keep it on the duel; endDuel shows it and saves it with the game. PENDREC set = it belongs to an earlier game.
+  if (D && !D.over && !PENDREC && !RP) { D.summary = sm; return; }
   if (D && D.over) { D.summary = sm; renderReview(sm); }
   if (!id) return; PENDREC = null;
   const all = MATCHES(), r = all.find(x => x.id === id); if (!r || r.summary) return;

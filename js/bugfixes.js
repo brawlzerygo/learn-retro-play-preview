@@ -6,8 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Card Trooper'], bug: 'When asked how many cards to send, the number keys picked by position, so pressing 3 could send 1.', fix: 'Each number key now picks that number, and the button shows it.' },
+      { cards: ['Duel review'], bug: 'Sometimes the results screen stayed on "Reviewing your duel..." and the review never showed.', fix: 'The review now always shows when it is ready.' },
       { cards: ['Gorz the Emissary of Darkness'], bug: 'The computer sometimes Special Summoned Gorz in Defense Position.', fix: 'It now brings Gorz out in Attack Position.' },
-      { cards: ['Computer'], bug: 'When the computer sent a card from its Deck to the Graveyard by choice (like with Armageddon Knight), it could pick one that does nothing there.', fix: 'It now sends a card that works in the Graveyard.' },
+      { cards: ['Computer'], bug: 'When the computer sent a card from its Deck to the Graveyard by choice (like with Armageddon Knight in Vayu Turbo), it could dump a card that does nothing there, like Gale.', fix: 'It now sends one that works in the Graveyard, like Vayu or Necro Gardna.' },
       { cards: ['Hints'], bug: 'A Hint could plan around a card you had not drawn yet.', fix: 'Hints only name cards you have or would pick yourself.' },
       { cards: ['Stats'], bug: 'On phones there was no way to open the Stats page.', fix: 'A Stats button now sits on the Profile tab.' },
       { cards: ['Side decking'], bug: 'Between games of a match, there was no way to read a card while siding.', fix: 'Hover a card on a computer, or press and hold it on a phone, to read it. A tap still picks it.' },

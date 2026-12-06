@@ -3523,17 +3523,32 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #welcome .wscr{position:absolute;left:0;top:0;width:640px;height:640px;transform-origin:0 0;border-radius:60px;overflow:hidden}
 #welcome .wscr canvas{display:block;width:640px;height:640px}
 #welcome .wglass{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03) 35%,rgba(255,255,255,0))}
-#welcome .wclock{position:absolute;background:#050403}
 #welcome .wled{position:absolute;border-radius:50%;background:radial-gradient(circle,#ff6a4f 0 22%,rgba(255,59,47,.55) 32%,rgba(255,59,47,0) 70%)}
 #welcome .wglow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,154,120,.16),rgba(255,140,90,.06) 40%,rgba(255,140,90,0) 70%);mix-blend-mode:screen;opacity:0;pointer-events:none}
 #welcome .wvig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 90% 90% at 50% 45%,transparent 60%,rgba(10,6,4,.42) 100%)}
-#welcome .wkey{position:absolute;left:50%;translate:-50% 0;bottom:48px;display:inline-flex;align-items:center;justify-content:center;gap:14px;background:#e8561c;color:#fff;border:0;border-radius:8px;
- font:700 26px 'Space Grotesk',sans-serif;padding:20px 48px;box-shadow:0 6px 0 #8f2c08,0 16px 22px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}
-#welcome .wkey svg{width:26px;height:26px;flex:none}
-#welcome .wkey:focus-visible{outline:3px solid #f3ead9;outline-offset:4px}
+#welcome .wclock,#welcome .walarm{position:absolute;font:700 12px 'Space Mono',monospace;text-align:center;white-space:nowrap;overflow:hidden;pointer-events:none}
+#welcome .wclock{color:#ffb21f}
+#welcome .walarm{left:0;top:0;width:128px;height:56px;line-height:58px;font-size:38px;color:#ff4a2e;background:#120606;transform-origin:0 0}
+/* no button (Zack, 2026-12-06: "let's keep the text only"): the whole screen takes the click, this line says so */
+#welcome .wkey{position:absolute;left:50%;translate:-50% 0;bottom:56px;background:none;border:0;padding:10px 0;margin:0;cursor:pointer;white-space:nowrap;color:#fff6e8;font:700 24px 'Space Mono',monospace;letter-spacing:.18em;text-transform:uppercase;-webkit-text-stroke:6px #1a0f08;paint-order:stroke fill;text-shadow:0 0 22px rgba(255,120,40,.8)}
+#welcome .wkey b{display:inline-block;width:0;height:0;border-left:.75em solid #ff5b1f;border-top:.48em solid transparent;border-bottom:.48em solid transparent;margin-right:.7em;vertical-align:-.04em}
+#welcome .wkey:focus-visible{outline:2px solid #f3ead9;outline-offset:6px}
+#welcome.wm .wkey{font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px;bottom:calc(70px + env(safe-area-inset-bottom))}
+@media (max-width:560px){#welcome .wkey{font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px}}
 #welcome .wver{position:absolute;right:24px;bottom:18px;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;color:rgba(243,234,217,.75)}
-#welcome.wm .wkey{left:24px;right:24px;translate:0 0;bottom:calc(46px + env(safe-area-inset-bottom));background:#ff5b1f;color:#140a04;box-shadow:0 6px 0 #7c2a08,0 16px 22px rgba(0,0,0,.35);font-size:22px;padding:19px 0;gap:12px}
-#welcome.wm .wkey svg{width:22px;height:22px}
 #welcome.wm .wver{right:20px;bottom:calc(14px + env(safe-area-inset-bottom));font-size:10px}
+/* loading screen before the room, brand colors (Zack, 2026-12-06: "Let's not make it blue... on brand with our colors") */
+#welcome .wload{position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 46%,#3a2415 0%,#1f1610 55%,#16110e 100%);color:#f3ead9;font-family:'Space Mono',monospace;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+#welcome .wload:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 5px)}
+#welcome .wload:after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(#ff5b1f 0 50%,#f59e0b 50% 100%)}
+#welcome .wlt{position:absolute;left:5%;right:5%;top:6%;display:flex;justify-content:space-between;font-size:clamp(18px,2.4vw,34px);letter-spacing:.06em;color:#ff5b1f}
+#welcome .wlt i{font-style:normal;color:#f3ead9;opacity:.8}
+#welcome .wlc{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px}
+#welcome .wlc img{width:clamp(64px,7vw,96px);height:auto}
+#welcome .wyr{font-size:clamp(72px,11vw,150px);line-height:1;letter-spacing:.04em;text-shadow:4px 0 0 rgba(255,91,31,.55),-3px 0 0 rgba(245,158,11,.35)}
+#welcome .wls{font-size:clamp(13px,1.3vw,18px);letter-spacing:.42em;margin-right:-.42em;opacity:.9}
+#welcome .wbar{width:clamp(220px,26vw,380px);height:18px;border:2px solid #f3ead9;padding:3px;box-sizing:border-box}
+#welcome .wbar u{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#ff5b1f 0 10px,#f59e0b 10px 20px)}
+#welcome .wlb{position:absolute;bottom:calc(6% + 14px);left:0;right:0;text-align:center;font-size:clamp(11px,1vw,14px);letter-spacing:.4em;opacity:.75}
 #welcome .wintro{position:absolute;inset:0;background:#0b0807;pointer-events:none}
 #welcome .wout{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
