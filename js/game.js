@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=739';
-import * as S from './sfx.js?v=739';
-import * as FX from './fx.js?v=739';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=739';
-import { NOTES, verLabel } from './notes.js?v=739';
-import { BUGFIXES } from './bugfixes.js?v=739';
-import { paintMenuBg } from './menubg.js?v=739';
-import { initAccount } from './account.js?v=739';
-import { initRanks, xpAfterDuel } from './ranks.js?v=739';
-import { welcome } from './welcome.js?v=739';
+import { Table } from './table.js?v=740';
+import * as S from './sfx.js?v=740';
+import * as FX from './fx.js?v=740';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=740';
+import { NOTES, verLabel } from './notes.js?v=740';
+import { BUGFIXES } from './bugfixes.js?v=740';
+import { paintMenuBg } from './menubg.js?v=740';
+import { initAccount } from './account.js?v=740';
+import { initRanks, xpAfterDuel } from './ranks.js?v=740';
+import { welcome } from './welcome.js?v=740';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=739' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=740' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
