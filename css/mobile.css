@@ -19,7 +19,7 @@ html.m,html.m body{background:#0b0c10;overflow:hidden;height:100%}
 #stage.m #mTabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #stage.m #mTabs button.on{color:var(--acc)}
 #stage.m .gback{left:12px;top:calc(var(--sat) + 4px);height:40px;font-size:17px;padding:0 14px}
-#stage.m[data-scr=build] .gback,#stage.m[data-scr=stats] .gback,#stage.m[data-scr=profile] .gback{display:none}
+#stage.m[data-scr=build] .gback,#stage.m[data-scr=profile] .gback{display:none}   /* Stats keeps Back: it opens from Profile (Zack, 2026-12-06) */
 
 /* menu screens: one scrolling column */
 #stage.m .screen:not(#s-duel):not(#s-load){overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}

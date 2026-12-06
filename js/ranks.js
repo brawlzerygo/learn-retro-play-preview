@@ -2,7 +2,7 @@
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    Guests: the same numbers are counted here (js/xp.js) and kept in this browser (lrplay:xp); signing in joins the browser's saved duels
    from the last 30 days to the profile on the server (POST /xp/claim-guest, once per profile on this browser). */
-import { xpFor, xpLevel, xpRank, RANKS, XPV, XP_MULT } from './xp.js?v=744';
+import { xpFor, xpLevel, xpRank, RANKS, XPV, XP_MULT } from './xp.js?v=745';
 
 let G = null;
 const LK = 'lrplay:xp';
