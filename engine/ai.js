@@ -795,6 +795,16 @@ function banishKeep(g, pr, popts) {
   const keep = cs.filter(([, c]) => worth(c) > 0);
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
+/* Adding a card from my Deck to my hand by choice (Charge of the Light Brigade, Reinforcement of the Army, Sangan): never a monster
+ that can't be Normal Summoned or Set and only comes out by being sent from the Deck to the Graveyard (Wulf, Lightsworn Beast), which
+ is a dead card in hand, while another card is offered. Its 2100 ATK made it the highest-value pick, so the computer's Charge of the
+ Light Brigade added Wulf (a Discord report, 2026-12-06, Edison). null: no change. */
+function handKeep(g, pr, popts) {
+  const cs = popts.map(o => [o, findCard(g, o.u)]); if (cs.length < 2 || !cs.every(([, c]) => c && c.zone === 'deck' && c.owner === pr.p) || !/hand/i.test(pr.text || '')) return null;
+  const dead = c => { const t = cardText(E().data(c)); return /cannot be Normal Summoned( or |\/)Set/i.test(t) && /sent from (your|the) Deck to the (GY|Graveyard)/i.test(t) && !/from your hand/i.test(t); };
+  const keep = cs.filter(([, c]) => !dead(c));
+  return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
+}
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
@@ -803,7 +813,7 @@ function candidates(g, pr) {
   if (pr.type === 'pick') {
     let popts = pr.opts;
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
-    { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts); if (keep) popts = keep; }
+    { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
@@ -1255,7 +1265,9 @@ function mustDo(g, me, cands, L) {
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
+    if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
+  if (pr.type === 'choose') { const k = wallPay(g, me); if (k) { MUSTWHY = 'cost'; return k; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
@@ -1288,6 +1300,35 @@ function stopClock(g, me, cands, L) {
   const outs = cands.filter(k => /^a:/.test(k[0])).filter(k => { try { const h = play(g, me, [k]); rollout(h, me, true); const ok = clocks.every(c => { const x = findCard(h, c.u); return !x || x.zone !== 'st'; }); drop(h); return ok; } catch (e) { return false; } });
   if (!outs.length) return null; if (outs.length === 1) return outs[0];
   const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
+}
+/* Save a one-target attack Trap for the bigger attacker (a Discord report, 2026-12-06, Edison: the computer used Dimensional Prison on
+ the first attacker every time). Dimensional Prison, Sakuretsu Armor, Magic Cylinder and the like answer one attacker, and the lookahead
+ stops at the next free action, so it never saw the bigger monster still to attack. Every option but passing must be such a Trap, a
+ monster of theirs that hasn't attacked this turn must have 500+ more ATK, every attack still to come together can't take my last
+ Life Points, and this attack can't destroy a monster of mine worth keeping. */
+const ONEATK = /declares an attack/i, ONEATK_T = /(?:that|the) attacking monster/i, ONEATK_ALL = /all (?:Attack Position )?monsters/i;
+function saveForBigger(g, me, cands) {
+  const pr = g.prompt; if (windowKind(pr.text) !== 'attack' || g.tp === me || !g.aw || !g.aw.a || g.aw.a.ctrl === me || !cands.some(k => k[0] === 'pass')) return null;
+  const acts = cands.filter(k => k[0] !== 'pass'); if (!acts.length) return null;
+  const ok = acts.every(k => { const c = /^a:/.test(k[0]) && findCard(g, +k[0].split(':')[1]); const t = c && cardText(E().data(c)); return c && c.zone === 'st' && c.ctrl === me && ONEATK.test(t) && ONEATK_T.test(t) && !ONEATK_ALL.test(t); });
+  if (!ok) return null;
+  const a = g.aw.a, A = E().atk(g, a) || 0, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [a.u];
+  const left = g.p[1 - me].m.filter(c => c && c !== a && c.pos === 'atk' && !done.includes(c.u));
+  if (!left.some(c => (E().atk(g, c) || 0) >= A + 500)) return null;
+  if (g.p[me].lp <= A + left.reduce((s, c) => s + (E().atk(g, c) || 0), 0)) return null;
+  const t = g.aw.t; if (t && t.ctrl === me) { const lost = t.pos === 'atk' ? A > (E().atk(g, t) || 0) : A > (E().def(g, t) || 0); if (lost && cardValue(g, t, true) > 600) return null; }
+  return ['pass'];
+}
+/* Wall of Revealing Light's payment (a player's report R-1291, 2026-12-06: the computer chose to pay all its Life Points, which the core
+ never charged): pay just enough to stop their strongest face-up monster, the smallest offered amount at or above its ATK, keeping at
+ least 2000 Life Points when it can; with nothing to stop, the least. The lookahead never plays their attacks, so it saw no reason to
+ pay more than 1000. */
+function wallPay(g, me) {
+  const pr = g.prompt, L = g.chain[g.chain.length - 1]; if (!/number/i.test(pr.text || '') || !L || !L.c || L.p !== me || E().data(L.c).n !== 'Wall of Revealing Light') return null;
+  const amt = pr.opts.map(o => ({ o, n: +o.label })).filter(x => x.n > 0).sort((a, b) => a.n - b.n); if (!amt.length) return null;
+  const top = g.p[1 - me].m.reduce((m, c) => c && c.pos !== 'set' ? Math.max(m, E().atk(g, c) || 0) : m, 0), lp = g.p[me].lp;
+  const fit = amt.find(x => x.n >= top && lp - x.n >= 2000) || amt.filter(x => lp - x.n >= 2000).pop() || amt[0];
+  return [fit.o.key];
 }
 function chainOrLose(g, me, cands, L) {
   const mineSet = cands.filter(k => k[0].startsWith('a:')).map(k => ({ k, c: findCard(g, +k[0].split(':')[1]) }))
@@ -1506,6 +1547,9 @@ AI.features = (g, me) => { const k = KNOW, x = EXPOSE; EVAL_ME = me; KNOW = 1; E
     return f; };
     const a = side(me), b = side(1 - me); a.expose = exposure(g, me); b.expose = exposure(g, 1 - me); return [a, b];
   } finally { KNOW = k; EXPOSE = x; } };
+// what a side's Graveyard is worth (brain gyValue + Dark Armed Dragon fuel), for the review's reasons (a player's report, 2026-12-06:
+// the review judged card advantage only by cards in hand, so Dark Grepher's discard read as "keeps one more card in your hand")
+AI.gyWorth = (g, p) => { try { return gyWorth(g, p, p, brainOf(brainKey())); } catch (e) { return 0; } };
 AI.evaluate = (g, me) => { const k = KNOW, t = TRAPRISK, x = EXPOSE; EVAL_ME = me; KNOW = 1; TRAPRISK = 1; EXPOSE = 1; try { return evaluate(g, me); } finally { KNOW = k; TRAPRISK = t; EXPOSE = x; } };
 root.EdisonAI = AI;
 })(typeof window !== 'undefined' ? window : globalThis);

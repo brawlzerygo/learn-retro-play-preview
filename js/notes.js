@@ -12,6 +12,10 @@ export const NOTES = [
     ['Keyboard keys.', 'Pick cards and change phases from the keyboard, and mute one card at a time in the Play now box.'],
     ['Since 1.89:', 'deck folders, hand size, ATK/DEF sort, card text search and lots of card fixes.'],
   ], items: [
+    { t: 'Stats: tap a deck under By your deck to see how often you drew and played each card, and your win rate when you drew it.', shot: '190/card-use' },
+    { t: 'Report a problem: pick a card and the game shows why it stopped you, with the card text and rulings, before you send.', shot: '190/report-rules' },
+    { t: 'Report a problem after a duel, or from the home screen with one of your last 5 duels: pick a card and see its key moments from that duel, then send the exact one that looks wrong.', shot: '190/report-after' },
+    { t: 'My decks: drag a folder left or right to reorder your folders. On phones, press and hold, then drag.', shot: '190/folder-drag' },
     { t: 'Duel controls: a Next phase key and button, drag cards with your finger on phones, Confirm plays, switches to stop being asked about summons, attacks or effects, hotkeys you can turn off one by one, and card menus that fold what you can\'t do under More.', shot: '190/controls' },
       { t: 'Arrows in the card view to read the next card on the board, a Settings switch for the key labels on cards, and Space can now also Activate, say Yes and pick Attack Position, each switched on in Duel keys.', shot: '190/card-arrows' },
       { t: 'A new welcome screen: a 90s bedroom with a new monster on the TV each day, morning or night by your clock.', shot: '190/welcome' },

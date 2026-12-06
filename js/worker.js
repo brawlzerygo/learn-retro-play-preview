@@ -302,8 +302,17 @@ function whyBetter(h0, kBest, kOther) {
   add((b0.mons - o0.mons) * 850, `it keeps ${b0.mons - o0.mons === 1 ? 'one more monster' : `${b0.mons - o0.mons} more monsters`} on your field`);
   // a hand card counts only when it isn't paid for from the field (Zack, 2026-12-01: a Tribute Set of Jinzo off Sangan was "keeps one
   // more card in your hand"): the gain is the smaller of the hand gain and the gain in hand and field together
+  /* card advantage is hand, field and Graveyard together (a player's report, 2026-12-06: the review judged it "only in terms of
+   numbers of cards in hand"; Dark Grepher's discard read as "keeps one more card in your hand" though the other play put a Vayu
+   or Dark Armed Dragon fuel in the Graveyard). What the other play put to work in the Graveyard is taken off the hand gain, and a
+   Graveyard gain of this play is its own reason. */
+  const gw = x => (AI.gyWorth ? AI.gyWorth(x, 0) : 0), gB = gw(hb), gO = gw(ho);
   const kept = Math.min(b0.hand - o0.hand, b0.hand + b0.mons + b0.st - (o0.hand + o0.mons + o0.st));
-  add(kept * 700, `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand`);
+  if (kept > 0) { const v = kept * 700 - Math.max(0, gO - gB);
+    add(v, gO > gB ? `it keeps ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand, worth more there than in your Graveyard`
+      : `you end with ${kept === 1 ? 'one more card' : `${kept} more cards`} in your hand and on your field`); }
+  if (gB > gO) { const gyO = new Set(ho.p[0].gy.map(c => c.u)), named = [...new Set(hb.p[0].gy.filter(c => !gyO.has(c.u)).map(c => E.name(c)))].slice(0, 2);
+    add(gB - gO, named.length ? `it puts ${named.join(' and ')} in your Graveyard, where ${named.length > 1 ? 'they still help' : 'it still helps'} you` : 'it leaves your Graveyard more useful'); }
   add((b0.atk - o0.atk) * 0.4, 'it leaves you a stronger board');
   // their hand only compares when both lines stop in the same turn: ending your turn lets them draw, so a line that stays in your
   // turn always looked like it "takes a card from their hand" (Zack, 2026-12-03: Graceful Charity vs ending the turn)
@@ -337,7 +346,7 @@ function whyBetter(h0, kBest, kOther) {
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
   if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)); const fresh = nb.find(c => !no.has(c.u));
     if (fresh) add(1, `it puts ${E.name(fresh)} (${E.atk(hb, fresh) || 0} ATK) on your field`);
-    else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st) add(1, 'it keeps more cards for you overall');
+    else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st && gB >= gO) add(1, 'it keeps more cards for you overall');
     else add(1, 'the two plays end close, and this one leaves your field and hand a little stronger'); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
 }
@@ -428,6 +437,40 @@ function finishReview() {
   step();
 }
 
+/* the key moments of one card in a saved duel, newest first, at most 3 (Report a problem, round 2, Dec 6):
+   act   it was activated (and the Life Points its controller paid for it, when that came with the activation)
+   neg   its activation or effect was negated
+   stop  it stopped one of your monsters attacking, or your cards being summoned or used, at a moment you could act (E.why: by = this card)
+   lock  it couldn't be used at a moment you could act (E.why on it), with the engine's reasons
+   The rule checks run once per turn and phase, at your first free action there, so a long duel stays quick. */
+function momentsOf(data, cid) {
+  if (!data || !Array.isArray(data.history) || !data.decks || data.engine !== 'ygo') return { list: [], seen: [] };
+  cid = cid == null || cid === '' ? null : String(cid);   // the form sends a number, saved lists a string
+  const f = data.format || 'edison'; if (fmt !== f) { onlyScripts(f); E.init(CARDS(f), { format: f }); fmt = f; }
+  const h = E.newDuel({ decks: data.decks, seed: data.seed, first: data.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin: !!data.standbyWin, drawWin: !!data.drawWin, ssZone: data.ssZone != null ? data.ssZone : undefined, yv: data.yv || 1, board: data.board || undefined, ...(data.lp ? { lp: data.lp } : {}), ...(data.start ? { start: data.start } : {}), ...(data.nofind ? { nofind: true, ftfSeat: 0 } : {}), quiet: true });
+  const out = [], seenK = new Set(), seenC = new Set(), saw = c => { if (c && c.id != null && typeof c.id !== 'string' && (c.owner === 0 || (/^(m|st|fz|gy|ban)$/.test(c.zone) && c.pos !== 'set'))) seenC.add(String(c.id)); }, turnOf = () => h.turnNo + (h.turnAdd || 0), idOf = c => c && String(E.cardId ? E.cardId(c) : c.id), is = c => c && String(c.id) === cid;
+  const add = (k, x) => { const key = k + '|' + turnOf() + '|' + (k === 'lock' ? '' : h.phase + '|' + (x.key || '')); if (seenK.has(key)) return; seenK.add(key); delete x.key; out.push({ k, turn: turnOf(), phase: h.phase, ...x }); };
+  let paid = null;   // Life Points paid as a cost in this step, waiting for the activation it belongs to
+  h.hooks = {
+    ev: (g, e) => { saw(e.c); saw(e.a); saw(e.t); if (e.cs) e.cs.forEach(saw); if (e.type === 'damage' && !e.battle) paid = { p: e.p, n: e.n, to: g.p[e.p].lp }; },
+    note: (g, n) => { const L = n.L; if (L) saw(L.c); if (!L || !cid || !is(L.c)) return;
+      if (n.type === 'chain') { const cost = paid && paid.p === L.p ? { n: paid.n, from: paid.to + paid.n, to: paid.to } : null; add('act', { p: L.p, n: E.name(L.c), cost, key: h.history.length }); }
+      if (n.type === 'resolve' && L.negated) add('neg', { p: L.p, n: E.name(L.c), key: h.history.length }); } };
+  const checked = new Set();
+  const look = () => { if (!cid) return; const pr = h.prompt; if (!pr || pr.p !== 0 || pr.type !== 'idle') return; const k = turnOf() + '|' + h.phase; if (checked.has(k)) return; checked.add(k);
+    const P = h.p[0], mine = [...P.hand, ...P.m, ...P.st, P.fz].filter(Boolean);
+    const onField = h.p.some(Q => [...Q.m, ...Q.st, Q.fz].some(c => c && is(c) && c.pos !== 'set'));
+    for (const c of mine) { const self = is(c); if (!self && !onField) continue;
+      let r = null; try { r = E.why(h, 0, c.u); } catch (e) { r = null; } if (!r) continue;
+      for (const a of r.acts) { if (a.ok || !a.why) continue;
+        if (self) { const why = a.why.filter(w => w.code !== 'unknown'); if (why.length) add('lock', { n: r.n, res: { u: c.u, n: r.n, zone: r.zone, id: +c.id, acts: [{ act: a.act, ok: false, why }] }, key: a.act }); }
+        else { const w = a.why.find(w => w.by && is(cardByU(h, w.by.u))); if (w) add('stop', { n: E.name(cardByU(h, w.by.u)), by: w.by.p, tgt: r.n, tid: +c.id, atk: c.zone === 'm' ? (E.atk ? E.atk(h, c) : null) : null, act: a.act, key: c.u + a.act }); } } } };
+  for (let i = 0; i < data.history.length && h.prompt; i++) { look(); paid = null; E.act(h, data.history[i], (data.pzs || [])[i] || undefined); }
+  if (h.prompt) look();   // where the duel stopped (a give-up, or the report sent mid-turn)
+  for (const P of h.p) for (const c of [...P.gy, ...P.ban, ...P.m, ...P.st, P.fz, ...(P === h.p[0] ? P.hand : [])]) saw(c);
+  return { list: out.reverse().slice(0, 3), seen: [...seenC] };
+}
+const cardByU = (g, u) => { for (const P of g.p) { for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'extra', 'deck']) for (const c of P[z]) if (c && c.u === u) return c; if (P.fz && P.fz.u === u) return P.fz; } return null; };
 self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
 function handle(m) {
   try {
@@ -453,7 +496,7 @@ function handle(m) {
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : []; told = Array.isArray(R.told) ? R.told.slice(-50) : [];
-        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
         for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
         if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
         g.hooks = hooks; logAt = g.log.length;
@@ -469,8 +512,10 @@ function handle(m) {
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      // Starting Life Points (I-1294, Dec 6): 4000 duels carry lp in their setup; 8000 (every older duel) carries nothing
+      const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
@@ -500,7 +545,7 @@ function handle(m) {
       // before that play, rebuilt on a copy; the duel itself is untouched
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       const target = marks[i], hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       const keep = g; let v = null; try { g = g2; v = view(); } finally { g = keep; }
       self.postMessage({ type: 'rewindPeek', i, view: v });
@@ -509,7 +554,7 @@ function handle(m) {
       endWin = null;
       const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
@@ -519,7 +564,7 @@ function handle(m) {
       if (!endWinOk()) { self.postMessage({ type: 'update', events: [], view: view(), prompt: promptFor0(), over: null, log: [], undo: canUndo(), reopened: false }); return; }
       const target = endWin.at; endWin = null;
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
@@ -529,7 +574,7 @@ function handle(m) {
       endWin = null;
       const target = marks.pop(), wasPass = (markInfo.pop() || {}).what === 'Passed'; tallyBack(markSnap.pop());
       const hist = g.history.slice(0, target), pz = (g.pzs || []).slice(0, target);
-      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
+      const g2 = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}) });
       for (let i = 0; i < hist.length; i++) E.act(g2, hist[i], pz[i] || undefined);
       g = g2; g.hooks = hooks; buf = []; logAt = g.log.length;
       pending = pending.filter(x => x.at < target); reviewed = reviewed.filter(x => x.at < target); aiWhy = aiWhy.filter(x => x.at < target); for (const [id, d] of inflight) if (d.at >= target) inflight.delete(id);
@@ -550,6 +595,12 @@ function handle(m) {
       // Practice mode (v1.90): the engine's check of a setup before Play (E.checkSetup, game-engine Dec 5): one plain line per problem
       let lines = []; try { if (!g || fmt !== m.format) { fmt = m.format; E.init(CARDS(fmt), { format: fmt }); } lines = E.checkSetup({ decks: [deck0(m.you), deck0(m.cpu)], board: m.board, start: m.start, first: m.first }); } catch (e) { lines = ['This setup could not be checked: ' + (e && e.message || e)]; }
       postMessage({ type: 'checksetup', id: m.id, lines });
+    } else if (m.type === 'moments') {
+      // Report a problem, round 2 (Zack approved, Dec 6; play/mockups/report-rules ?flow=after / ?flow=home): replay a saved duel on a copy
+      // of the engine and list one card's key moments for the report form. Never touches the live duel (there is none on the results or home screen)
+      const t0 = Date.now(); let list = [], seen = [], ok = true;
+      try { ({ list, seen } = momentsOf(m.data, m.cid != null ? String(m.cid) : '')); } catch (e) { console.error('moments', e); ok = false; }
+      postMessage({ type: 'moments', id: m.id, list, seen, ok, ms: Date.now() - t0 });
     } else if (m.type === 'why') {
       // (the real duel, never a copy: the probe needs it and puts the core's memory back after)
       // Why can't I do this? (option B, Hotfix v695): the engine's reasons for a card the player tapped (E.why, game-engine Dec 5). Never changes the duel

@@ -1271,3 +1271,10 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .tdrag{width:96px;height:140px}
 #stage.m .amenu .whymlist .lockd{height:auto!important;min-height:44px!important;max-height:none!important;padding-block:8px!important}#stage.m .amenu .whymlist .lockd .lbl{white-space:normal;overflow:visible}
 #stage.m .amenu .whymlist .lockd small{font-size:13px}
+
+/* Stats > Recent duels on phones: Level and Turns hide and the deck names wrap, so Watch, the star and ⋯ fit without swiping sideways (a player's report R-1292, 2026-12-06) */
+#stage.m .rtab th:nth-child(4),#stage.m .rtab td:nth-child(4),#stage.m .rtab th:nth-child(5),#stage.m .rtab td:nth-child(5){display:none}
+#stage.m .rtab td:nth-child(2),#stage.m .rtab td:nth-child(3){white-space:normal;word-break:normal;overflow-wrap:break-word}
+#stage.m #stBody .rtab td:first-child,#stage.m #stBody .sttab.rtab .mrow td:first-child{white-space:normal;max-width:74px}
+#stage.m .rtab td.rpc{width:1%;padding-right:0}
+#stage.m .rtab .rpc button{margin-left:2px;padding:0 6px}

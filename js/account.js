@@ -272,7 +272,7 @@ function signInDlg(mode = 'in') {
 function verifyStep() {
   const em = user.email || '', masked = em.replace(/^(.)[^@]*/, (m, c) => c + '•••');
   const d = openDlg(`<div class="abd ctr verify"><div class="aring">${ic('mail')}</div><b class="abig">Check your email</b>
-    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="amute sm">It comes from Learn Retro (noreply@learn-retro.firebaseapp.com) and can take a few minutes. Not there? Check your spam or junk folder.</p><p class="aerr" hidden></p>
+    <p class="amute">We sent a link to <b>${esc(masked)}</b>. Open it, then come back here to pick your username.</p><p class="amute sm">It comes from Learn Retro (an address ending in @mail.learnretro.com) and can take a few minutes. Not there? Check your spam or junk folder.</p><p class="aerr" hidden></p>
     ${key('I verified it', { pri: 1, d: 'done', cls: 'wide' })}<p class="amute sm">No email? <button class="alink" data-a="again" type="button">Send it again</button> · <button class="alink" data-a="change" type="button">Use another email</button></p></div>`, 'verify', true);
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');

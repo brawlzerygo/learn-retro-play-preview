@@ -222,7 +222,9 @@ E.newDuel = function (cfg) {
   // Dandylion and Gorz; Fortune Lady Light's bounce case is handled in its own Edison script)
   if (!GOATLIKE() && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
   if (board && !(start && start.phase === 'draw')) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
-  const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: 8000 };
+  // cfg.lp: starting Life Points (4000 duels, I-1294, 2026-12-06; added by duel-simulator for game-engine to review). A preset board's own lp still wins below.
+  const LP0 = cfg.lp > 0 ? cfg.lp | 0 : 8000; for (const q of g.p) q.lp = LP0;
+  const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: LP0 };
   g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
@@ -583,7 +585,7 @@ function apply(g, m) {
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': g.chain = []; g.eotD = false; break;
-    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d };
+    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; (g.atkd = g.atkd && g.atkd.t === g.turnNo ? g.atkd : { t: g.turnNo, u: [] }).u.push(a.u); // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;

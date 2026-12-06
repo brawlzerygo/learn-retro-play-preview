@@ -1,0 +1,83 @@
+/* Learn Retro Play: the refreshed look (visual-design, 2026-12-06; mock-ups in mockups/ui-revamp/). A restyle only: no button, pane or
+   feature moves. Every rule is scoped to html.sk, which the loader in index.html adds on the preview site only (or on localhost with
+   localStorage lrplay:skin = 1), so the live game never shows any of it until Zack OKs the release. */
+html.sk #stage .menubg{background:radial-gradient(1100px 700px at 50% 45%,#1d1512,#0d0907 80%)!important}
+html.sk #s-build .bpw,html.sk #s-practice .prbig{background:#17110d!important;border-color:#0b0705!important;box-shadow:0 0 0 7px #9a5626,0 -3px 0 7px #cf8646,0 5px 0 7px #5e3113,0 12px 0 7px #2a1508,0 26px 34px rgba(0,0,0,.55)!important}
+html.sk #s-practice .prbig{border-top-color:#0b0705!important}
+html.sk #s-build #bBoard{background:rgba(16,11,8,.82)!important}
+html.sk body:not(:has(#s-duel.on)) #stage #gBack{color:#2a1c12!important}
+html.sk body:not(:has(#s-duel.on)) #stage #gBack::before{background:#f3ead9!important;border-color:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) #stage .fsc,html.sk body:not(:has(#s-duel.on)) #stage .acctk,html.sk #s-build .wk:not(.pri),html.sk #s-build .fltk,html.sk #s-build .dtools button,html.sk #s-practice .prbig button:not(.pri){background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) #stage .fsc kbd{color:#2a1c12!important;border-color:rgba(42,28,18,.5)!important}
+html.sk #s-build .wk:not(.pri) svg,html.sk #s-build .fltk svg,html.sk #s-build .fltk span,html.sk #s-build .dtools button svg,html.sk body:not(:has(#s-duel.on)) #stage .fsc svg{color:#2a1c12!important;stroke:currentColor}
+html.sk #s-build .wk.ic[disabled],html.sk #s-build #bUndo,html.sk #s-build #bRedo{opacity:.75}
+html.sk body:not(:has(#s-duel.on)) #stage #gBack,html.sk #s-practice .gb:not(.pri){color:#2a1c12!important;border-color:#f3ead9!important;background:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
+html.sk #s-practice .gb:not(.pri)::before{background:#f3ead9!important;border-color:#f3ead9!important}
+html.sk body:not(:has(#s-duel.on)) #stage #gBack svg,html.sk #s-practice .gb:not(.pri) svg{color:#2a1c12!important}
+html.sk #s-practice .prbig{box-shadow:0 0 0 5px #9a5626,0 -2px 0 5px #cf8646,0 4px 0 5px #5e3113,0 14px 22px rgba(0,0,0,.5)!important}
+html.sk #s-practice .prrmt,html.sk #s-practice .prsvl{background:rgba(16,11,8,.86)!important}
+html.sk #stage .menubg .rwm{display:none!important}
+html.sk .xbg{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:radial-gradient(1100px 700px at 50% 45%,#1d1512,#0d0907 80%)}
+html.sk .xbg .fm{position:absolute;top:2%;height:96%;width:46%;transform:translateX(-50%);background:center/cover;opacity:.54;mix-blend-mode:screen;filter:sepia(.55) saturate(1.3) contrast(1.1) blur(1.2px);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,rgba(0,0,0,.6) 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,rgba(0,0,0,.6) 62%,transparent 100%)}
+html.sk .xbg .fm0{left:22%}
+html.sk .xbg .fm1{left:50%}
+html.sk .xbg .fm2{left:78%}
+html.sk .xbg.mm .fm{left:50%;width:124%;height:52%}
+html.sk .xbg.mm .fm0{top:0}
+html.sk .xbg.mm .fm1{top:48%}
+html.sk .xbg.mm .fm2{display:none}
+html.sk .xbg .ov{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 2px,transparent 2px 5px)}
+html.sk .xbg .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 35%,rgba(8,5,3,.72) 100%)}
+html.sk #s-build .bpw{border-color:#070403!important;box-shadow:0 0 0 7px #5a3116,0 -3px 0 7px #7d4722,0 4px 0 7px #2e1809,0 30px 34px rgba(0,0,0,.6)!important}
+html.sk #s-build .bpw::after{content:"";position:absolute;left:-7px;right:-7px;top:100%;height:22px;border-radius:0 0 13px 13px;pointer-events:none; background: radial-gradient(circle at calc(100% - 20px) 50%,#ff4a22 0 2.6px,rgba(255,74,34,.35) 3.2px 5px,transparent 5.5px), radial-gradient(circle at calc(100% - 46px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), radial-gradient(circle at calc(100% - 70px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), repeating-linear-gradient(90deg,#150b05 0 3px,transparent 3px 7px) 20px 50%/98px 9px no-repeat, linear-gradient(#6a3a19,#4a2710 55%,#2a1508);box-shadow:0 2px 0 #1a0d05}
+html.sk #s-build .bsaved{opacity:.7}
+html.sk #s-build #bBoard{background:linear-gradient(#17100c,#0f0a07)!important;border-bottom-color:#070403!important;box-shadow:0 3px 0 #5a3116,0 4px 0 #7d4722,0 6px 0 #2e1809,0 16px 22px rgba(0,0,0,.45)!important}
+html.sk #s-build .btitle{font-weight:700!important;letter-spacing:-.01em}
+html.sk #s-build #bView{background:#0a0604!important;border-color:#2e1809!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.8)!important}
+html.sk #s-build #bView>button:not(.on){background:#f3ead9!important;color:#2a1c12!important;box-shadow:0 3px 0 #8a7560!important;font-weight:700!important}
+html.sk #s-build #bView>button:not(.on) svg{color:#2a1c12!important}
+html.sk #s-build #bView>button.on{box-shadow:inset 0 2px 0 rgba(0,0,0,.25),0 1px 0 #7a2a0c!important;font-weight:700!important}
+html.sk #s-build #bType{background:#0a0604!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.8)!important}
+html.sk #s-build #bType>button:not(.on){color:#f3ead9!important}
+html.sk #s-build #bQ{background:#0a0604!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.7)!important}
+html.sk #s-build .dmain2{background:#0a0604!important;border-color:#2e1809!important;box-shadow:inset 0 3px 8px rgba(0,0,0,.8)!important}
+html.sk #s-build .slot{background:#120c08!important;border-color:#2a1c12!important}
+html.sk #s-build #bPool .pc img.card,html.sk #s-build #bDeck img{border-radius:4px;box-shadow:0 3px 0 rgba(0,0,0,.65)}
+html.sk #s-build .wk.pri{box-shadow:0 4px 0 #a03409!important;font-weight:700!important}
+html.sk #s-practice .prbig{box-shadow:0 0 0 5px #5a3116,0 -2px 0 5px #7d4722,0 4px 0 5px #2e1809,0 14px 22px rgba(0,0,0,.5)!important}
+html.sk #s-practice .prbig .art{position:relative}
+html.sk #s-practice .prbig .art::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px);pointer-events:none}
+html.sk #s-practice .prbig .art::after{content:"";position:absolute;top:0;bottom:0;right:0;width:46px;pointer-events:none;border-left:2px solid #1a0d05; background: radial-gradient(circle at 50% 22px,#f3ead9 0 1.6px,#2a1c12 2.2px 9px,#0a0604 9.6px 11px,transparent 11.5px), radial-gradient(circle at 50% 54px,#f3ead9 0 1.6px,#2a1c12 2.2px 9px,#0a0604 9.6px 11px,transparent 11.5px), radial-gradient(circle at 50% calc(100% - 14px),#ff4a22 0 2.6px,rgba(255,74,34,.35) 3.2px 5px,transparent 5.5px), repeating-linear-gradient(0deg,#150b05 0 3px,transparent 3px 7px) 50% 62%/24px 46px no-repeat, linear-gradient(90deg,#6a3a19,#4a2710)}
+html.sk #s-practice .prrmt{border-color:#5a3116!important;box-shadow:0 0 0 3px #2e1809!important}
+/* ---- home: the Duel tile is a TV, the other doors are tape cases ---- */
+html.sk #mHero{border-color:#070403!important;box-shadow:0 0 0 12px #5a3116,0 -4px 0 12px #7d4722,0 6px 0 12px #2e1809,0 34px 40px rgba(0,0,0,.6)!important;overflow:visible!important}
+html.sk #mHero .art{border-radius:10px;overflow:hidden}
+html.sk #mHero::before{content:"";position:absolute;inset:0;border-radius:11px;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 5px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+html.sk #mHero .in{z-index:2}
+html.sk #mHero::after{content:"";position:absolute;top:0;bottom:0;right:0;width:74px;z-index:2;pointer-events:none;border-left:3px solid #1a0d05;border-radius:0 10px 10px 0;
+ background:radial-gradient(circle at 50% 56px,#f3ead9 0 2.4px,#2a1c12 3px 18px,#0a0604 19px 22px,transparent 22.5px),radial-gradient(circle at 50% 124px,#f3ead9 0 2.4px,#2a1c12 3px 18px,#0a0604 19px 22px,transparent 22.5px),radial-gradient(circle at 50% calc(100% - 30px),#ff4a22 0 4px,rgba(255,74,34,.35) 5px 8px,transparent 8.5px),repeating-linear-gradient(0deg,#150b05 0 4px,transparent 4px 10px) 50% 62%/40px 300px no-repeat,linear-gradient(90deg,#6a3a19,#4a2710)}
+html.m.sk #mHero::after{display:none}
+html.sk .wtile{border-color:#070403!important;box-shadow:0 6px 0 #0a0604,0 18px 24px rgba(0,0,0,.5)!important;overflow:hidden}
+html.sk .wtile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;z-index:2;background:#c9382e;box-shadow:inset -4px 0 0 rgba(0,0,0,.25),inset 3px 0 0 rgba(255,255,255,.18)}
+html.sk .wtiles .wtile:nth-child(2)::before{background:#2f6fb0}html.sk .wtiles .wtile:nth-child(3)::before{background:#e3a008}html.sk .wtiles .wtile:nth-child(4)::before{background:#3f8f88}
+html.sk .wtile .lb{background:#f8f1e2!important;color:#16110e!important;left:22px!important;right:0!important;bottom:0!important;border-radius:0!important;padding-left:18px!important}
+html.sk .wtile .lb b,html.sk .wtile .lb small,html.sk .wtile .lb svg{color:#16110e!important}
+html.sk .wtile .lb small{opacity:.75}
+/* cream tape keys in every top bar and footer */
+html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk),html.sk #stage .cf-k{background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk) svg,html.sk body:not(:has(#s-duel.on)) .hk kbd,html.sk #stage .cf-k svg{color:#2a1c12!important;border-color:rgba(42,28,18,.5)!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri){color:#2a1c12!important;border-color:#f3ead9!important;background:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri)::before{background:#f3ead9!important;border-color:#f3ead9!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri) svg{color:#2a1c12!important}
+html.sk .wbar,html.sk #cFoot{background:linear-gradient(#17100c,#0f0a07)!important}
+html.sk .wbar{box-shadow:0 3px 0 #5a3116,0 4px 0 #7d4722,0 6px 0 #2e1809!important}
+/* ---- mode, format, match, pools: tape cases on a shelf ---- */
+html.sk .fmt{border-color:#070403!important;box-shadow:0 6px 0 #0a0604,0 18px 24px rgba(0,0,0,.5)!important}
+html.sk .fmt .art{box-shadow:inset 22px 0 0 #c9382e,inset 26px 0 0 rgba(0,0,0,.3)}
+html.sk .fmt:nth-child(5n+2) .art{box-shadow:inset 22px 0 0 #2f6fb0,inset 26px 0 0 rgba(0,0,0,.3)}html.sk .fmt:nth-child(5n+3) .art{box-shadow:inset 22px 0 0 #3f8f88,inset 26px 0 0 rgba(0,0,0,.3)}html.sk .fmt:nth-child(5n+4) .art{box-shadow:inset 22px 0 0 #7a4ea3,inset 26px 0 0 rgba(0,0,0,.3)}html.sk .fmt:nth-child(5n+5) .art{box-shadow:inset 22px 0 0 #e3a008,inset 26px 0 0 rgba(0,0,0,.3)}
+html.sk .fmt .txt{padding-left:22px}
+/* ---- Settings: the list sits in a TV screen so the monsters never sit behind text ---- */
+html.sk #setList{background:rgba(13,9,7,.93)!important;border-radius:8px}
+html.sk:not(.m) #setList{box-shadow:0 0 0 8px #5a3116,0 -3px 0 8px #7d4722,0 4px 0 8px #2e1809,0 26px 30px rgba(0,0,0,.55)}
+html.sk #s-stats .screen-body,html.sk #setDesc{background:rgba(13,9,7,.93)!important}
+html.m.sk #s-build #bType>button:not(.on){color:#2a1c12!important}
