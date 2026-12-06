@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+    { cards: 'Duels', bug: "On the computer's turn the phase bar went from Draw straight to Main 1, so a Set Trap Dustshoot got no Standby Phase chance, and the window as it left Main Phase 2 read like it was just arriving.", fix: "Your chance in the computer's Standby Phase is always asked now, and each window names the phase it is leaving, with that phase blinking on the bar." },
+      { cards: ['Stats'], bug: 'A game you lost inside a best-of-three you won counted as a loss in the Wins–losses, Win rate and streak boxes, and broke your win streak.', fix: 'Those boxes, and your profile record, now count a best-of-three as one result.' },
+      { cards: ['Duels'], bug: 'Right after your own summon, when you get the first chance to use an effect, tapping your monster passed instead, so the computer could respond first.', fix: 'Tapping a card there now uses its effect before your opponent can respond.' },
+      { cards: ['Cyber-Stein'], bug: "When the only Fusion Monster in your Extra Deck must be Fusion Summoned (like Dark Paladin), Cyber-Stein's effect was off with no reason given.", fix: 'It now names that Fusion Monster and says it must be Fusion Summoned.' },
       { cards: ['Stats'], bug: 'On phones, Stats had no Back button after opening it from Profile.', fix: 'Stats now has Back at the top, and it returns to Profile.' },
       { cards: ['Miracle Fertilizer'], bug: "After you Normal Summoned, Miracle Fertilizer's effect couldn't be used (that's the card's rule), but the game blamed the monsters on the field.", fix: 'It now says you already Normal Summoned this turn, so the effect is off until next turn.' },
       { cards: ['Card Trooper'], bug: 'When asked how many cards to send, the number keys picked by position, so pressing 3 could send 1.', fix: 'Each number key now picks that number, and the button shows it.' },

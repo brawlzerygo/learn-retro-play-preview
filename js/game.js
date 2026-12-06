@@ -3229,7 +3229,9 @@ function phaseTrack() {
     const ka = { battle: 'bp', main2: 'mp2', end: 'end' }[k], kc = ka && !MOBILE && !TOUCH ? `<kbd class="phk">${esc(keyTag(ka))}</kbd>` : '';   // the phase's own key beside its name (card keys, option A); dimmed when you can't go there
     return `${i0 ? '<i class="phd"></i>' : ''}${go ? `<button class="phs go" data-k="${go}" title="Go to ${n0}${ka ? ` (${keyTag(ka)})` : ''}">${n}${kc}</button>` : `<span class="phs${i === at ? ' on' : i < at ? ' past' : ''}">${n}${kc}</span>`}`; }).join('');
   t.querySelector('.l').innerHTML = html(TRACK.slice(0, 3)); t.querySelector('.r').innerHTML = html(TRACK.slice(3));
-  t.classList.toggle('op', D.tp !== 0); t.classList.toggle('leaving', ph !== (D.phase === 'start' ? 'draw' : D.phase));   // the phase being left blinks: your last chance before the next one
+  t.classList.toggle('op', D.tp !== 0); const mv = D.prompt && D.prompt.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(D.prompt.text || '');
+  // the phase being left blinks: your last chance before the next one; also when the window opens while still in it (the computer's Standby Phase, end of its Main Phase; a player's Discord report, 2026-12-06)
+  t.classList.toggle('leaving', ph !== (D.phase === 'start' ? 'draw' : D.phase) || !!mv && PHKEY[mv[1]] === ph);
   placeTrack();
 }
 /* ---------- card keys (option A): pick hand cards and zones with the keyboard; computers only ---------- */
@@ -3964,6 +3966,7 @@ function whyWords(w, res) {
   const n = w.n || {}, by = w.by, who = by ? (by.p === 0 ? 'Your' : "Your opponent's") : '', B = by ? `${who} <b>${esc(by.n)}</b>` : '', me = `<b>${esc(res.n)}</b>`;
   const r = res.id != null ? rec(D.fmt, res.id) : null;
   switch (w.code) {
+    case 'extra_none': { const nm = (n.names || []).map(x => `<b>${esc(x)}</b>`).join(' and '); return { t: nm ? `${nm} must be ${n.kind === 'Synchro' ? 'Synchro' : 'Fusion'} Summoned, so ${me} can't Special Summon ${(n.names || []).length > 1 ? 'them' : 'it'}. You have no other ${esc(n.kind)} Monster in your Extra Deck.` : `You have no ${esc(n.kind)} Monster in your Extra Deck for ${me} to Special Summon.` }; }
     case 'ns_blocks_effect': return { t: `You already Normal Summoned this turn. ${me} can't be used the turn you Normal Summon or Set.` };
     case 'ns_used': return { t: 'You already used your Normal Summon or Set this turn. You get one each turn.' };
     case 'wrong_phase': return { t: n.need === 'battle' ? 'Attacks only happen in the Battle Phase.' : 'You can only do that in your Main Phase.' };
@@ -4088,7 +4091,10 @@ function cardClick(u, el) {
   if (!os || !os.length) { if (!whyTap(u, el)) S.play('error'); return; }
   // a quiet chance on your own turn (nothing new to respond to, e.g. right after you Set a card): a hand card gets its full menu, Set
   // included, by passing first, rather than activating at once (2026-12-03 reports R-1103, R-1104: Scapegoat and Shrink played when tapped)
-  if (pr.type === 'respond' && D.tp === 0 && /^main/.test(D.phase || '') && !(D.chain && D.chain.length)) { D.pendingU = u; send(['pass']); return; }   // the open window after your own Set or summon in a Main Phase, no chain: duel-simulator checked it in a browser duel (2026-12-03), the host doesn't send minor
+  // ...except the priority window right after your own summon: a card with an effect there is used like in any other window, so a tap
+  // uses it, and never hands the opponent the first response (a Discord report, 2026-12-06: Edison priority looked skipped; edison-engine traced it here)
+  const ipWin = /^You summoned\. Use an effect before/.test(pr.text || '');
+  if (!ipWin && pr.type === 'respond' && D.tp === 0 && /^main/.test(D.phase || '') && !(D.chain && D.chain.length)) { D.pendingU = u; send(['pass']); return; }   // the open window after your own Set or summon in a Main Phase, no chain: duel-simulator checked it in a browser duel (2026-12-03), the host doesn't send minor
   if (pr.type === 'respond' && os.length === 1) { send([os[0].key]); return; }
   openMenu(u, os, el);
 }
@@ -4870,8 +4876,13 @@ function renderStats() {
   // best of three matches (1.87): their own record, kept per browser like duels
   let bo3 = []; try { bo3 = JSON.parse(localStorage.getItem('lrplay:bo3') || '[]').filter(m => stFmt === 'all' || m.fmt === stFmt); } catch (e) {}
   const bo3W = bo3.filter(m => m.won).length, bo3Tile = bo3.length ? tile(`${bo3W}–${bo3.length - bo3W}`, 'Best-of-three matches') : '';
-  const hid = stHidden(), tv = { duels: tile(ms.length, 'Duels'), bo3: bo3Tile, wl: tile(`${wins}–${losses}${draws ? '–' + draws : ''}`, 'Wins–losses'), rate: tile(pct(wins, ms.length), 'Win rate'),
-    cur: tile(cur ? `${cur}${curType === 'win' ? 'W' : 'L'}` : '—', 'Current streak'), best: tile(best, 'Best win streak'), turns: tile(avgTurns ? avgTurns.toFixed(1) : '—', 'Avg turns to win'),
+  /* the record boxes count a best-of-three as one result too (a player's report on Discord, 2026-12-06: a lost game inside a won match
+     broke the win streak and counted as a loss in Wins–losses); a match still being played is left out until it ends */
+  const UD = U.filter(u => u.result !== 'open'), uW = UD.filter(W).length, uL = UD.filter(u => u.result === 'loss').length, uD = UD.length - uW - uL;
+  let uCur = 0, uCurT = null; for (const u of UD) { if (u.result === 'draw') break; if (uCurT == null) uCurT = u.result; if (u.result !== uCurT) break; uCur++; }
+  let uBest = 0, uRun = 0; for (const u of [...UD].reverse()) { if (W(u)) { uRun++; uBest = Math.max(uBest, uRun); } else uRun = 0; }
+  const hid = stHidden(), tv = { duels: tile(ms.length, 'Duels'), bo3: bo3Tile, wl: tile(`${uW}–${uL}${uD ? '–' + uD : ''}`, 'Wins–losses'), rate: tile(pct(uW, UD.length), 'Win rate'),
+    cur: tile(uCur ? `${uCur}${uCurT === 'win' ? 'W' : 'L'}` : '—', 'Current streak'), best: tile(uBest, 'Best win streak'), turns: tile(avgTurns ? avgTurns.toFixed(1) : '—', 'Avg turns to win'),
     moves: tile(avgActs ? Math.round(avgActs) : '—', 'Avg moves to win'), mist: tile(avgMist != null ? avgMist.toFixed(1) : '—', 'Clear mistakes a duel') };
   const shownT = ST_TILES.filter(([k]) => !hid.has(k) && tv[k]);
   $('#stBody').innerHTML = `<div class="sttiles" style="grid-template-columns:repeat(${Math.max(1, Math.min(shownT.length, 9))},minmax(0,1fr))">${shownT.map(([k]) => tv[k]).join('')}</div>

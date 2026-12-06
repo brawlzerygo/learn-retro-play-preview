@@ -698,10 +698,10 @@ function surface(g, m) {
         const why = g.lastEv; if (!g.inDmg) g.lastEv = null;
         /* quieter phase changes (spec 6b): a phase window is minor too when nothing on the field changed since your last chance, except
          the opponent's End Phase, your last chance before their turn ends (MST on a card they Set), and the opponent's Battle Phase while
-         they have a monster in Attack Position, your chance before attacks come (PH3 in tests/edison-reports.mjs). The pass is saved in the duel's
+         they have a monster in Attack Position, your chance before attacks come (PH3 in tests/edison-reports.mjs). Also the opponent's Standby Phase, your chance after they draw (Trap Dustshoot; a player's Discord report, 2026-12-06: Fewer response prompts passed it; PH4). The pass is saved in the duel's
          history like any answer, so replays play the same */
         if (!g.seen) g.seen = [null, null];
-        const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
+        const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'standby' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
         const minor = !why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f;   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
         if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
@@ -713,7 +713,12 @@ function surface(g, m) {
         const trigStep = m.spe_count === 0x7f;
         /* both phases named, "from its Battle Phase to Main Phase 2" (Zack, 2026-12-04: "yes add both"); the first phase of a turn has
          no phase before it that turn, so it keeps "to its Draw Phase" */
-        const phaseMove = (g, why) => { const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
+        /* the opponent's window in its Standby Phase and after it picks its next phase from a Main Phase comes as it leaves that phase,
+         so it names that phase and the next one; it read "moving from its Battle Phase to Main Phase 2" after the bar had shown Main 2
+         for a while, and the Standby window read "from its Draw Phase", so the bar never showed Standby (a player's Discord report, 2026-12-06; PH4) */
+        const phaseMove = (g, why) => { const lk = ((g.history || [])[(g.history || []).length - 1] || [])[0] || '';
+          if (why === 'phase' && (g.phase === 'standby' || /^main[12]$/.test(g.phase) && /^(bp|end)$/.test(lk))) return `from its ${PHNAME[g.phase]} to ${g.phase === 'standby' ? 'Main Phase 1' : lk === 'bp' ? 'Battle Phase' : 'End Phase'}`;
+          const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
           return from ? `from its ${from} to ${to}` : `to its ${to}`; };
         /* the opponent's phase chance comes after the turn player's and before the new phase is played: "is moving to its ...",
          not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
@@ -1193,6 +1198,12 @@ E.why = function (g, p, u, opts = {}) {
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
     if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
+    // a card that Special Summons from the Extra Deck when nothing there can come out that way (a player's report, R-1281, 2026-12-06:
+    // Cyber-Stein with only Dark Paladin, which must be Fusion Summoned, gave no reason at all)
+    { const xm = txt.match(/Special Summon[^.;]*?\b(Fusion|Synchro)? ?Monster[^.;]*from your Extra Deck/i);
+      if (xm) { const kind = xm[1] || '', ex = P.extra || [], fit = ex.filter(x => !kind || new RegExp(kind, 'i').test((D(x) || {}).k || ''));
+        const ok = fit.filter(x => !/must (?:first )?be (?:Fusion|Synchro|Ritual) Summoned|cannot be Special Summoned/i.test(TXT(x)));
+        if (!ok.length) { add('extra_none', null, { kind: kind || 'monster', names: [...new Set(fit.map(x => E.name(x)))].slice(0, 2) }); return R; } } }
     // a card whose effect can't be used after you Normal Summon this turn (Miracle Fertilizer): say that, not the targets
     // (a player's report, R-1277, 2026-12-06: Fertilizer after Normal Summoning Lonefire Blossom called the field monsters 'not the right kind')
     if (/(?:can't|cannot) Normal Summon(?:\/| or )Set (?:during|the turn)/i.test(txt) && g.ns && g.ns[p] >= 1) { add('ns_blocks_effect'); return R; }

@@ -442,26 +442,26 @@ function evalCore(g, me) {
   for (const p of [0, 1]) {
     const sign = p === me ? 1 : -1, P = g.p[p];
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
-    if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low); // low LP is extra dangerous
+    if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low, 'low'); // low LP is extra dangerous
     for (const c of P.m) if (c) {
-      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM) + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM);
-      else v += cardValue(g, c, true) * fw(1, FIT.mon) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
+      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM, 'mySetM') + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM, 'theirSetM');
+      else v += cardValue(g, c, true) * fw(1, FIT.mon, 'mon') * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
     let nSet = 0;
     // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
     // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
-    const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850);
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp) + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
-    v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand));
+    const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850, 'theirSet');
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
+    v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand, 'theirHand'));
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
-    v += Math.min(P.gy.length, 10) * fw(15, FIT.gy);
+    v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
     if (CARDPLUS) v += gyWorth(g, p, me, BRN) * KNOW;
     s += sign * v;
   }
   // board pressure: their strongest face-up attacker against my best
   const best = p => Math.max(0, ...g.p[p].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c)));
-  s += (best(me) - best(1 - me)) * fw(0.2, FIT.best);
-  s -= exposure(g, me) * fw(1, FIT.expose);
+  s += (best(me) - best(1 - me)) * fw(0.2, FIT.best, 'best');
+  s -= exposure(g, me) * fw(1, FIT.expose, 'expose');
   if (goat()) s += goatTerms(g, me);
   else if (SETRISK) s += SETRISK * setRisk(g, me);
   return s;
@@ -536,7 +536,7 @@ let CARDPLUS = 0;
  values the opponent's hand, Set monsters, face-up Spells/Traps, the Graveyard and the strongest attacker more, and a face-up
  monster's own stats less. FITW blends from the live weights (0) to the fitted ones (1); a level's fitW, off in every live level. */
 let FITW = 0; const FIT = { mon: 0.30, best: 0.71, mySetM: 2.21, theirSetM: 2329, stUp: 1260, theirSet: 1032, theirHand: 1143, gy: 60, low: 0.68, expose: 0.76 };
-const fw = (live, fit) => live + (fit - live) * FITW;
+let FITP = null; const fw = (live, fit, k) => live + (fit - live) * (FITP && !FITP[k] ? 0 : FITW);
 /* Hide what `me` can't see: the opponent's hand, face-down cards, and both Decks become stand-ins. */
 let UNKNOWN = null, HIDE_SEED = 1;
 function setupUnknown() { // re-inits the engine once per card list with two stand-in cards added, keeping the format (Edison or Goat)
@@ -1131,7 +1131,7 @@ function pointlessGyBanish(g, me, c) {
 }
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's

@@ -371,10 +371,16 @@ let pfFmt = 'all', pfTab = 'overview';
    Duels and replays, Decks, Account) beside the open section. Badges join later as another tab, never a bottom tab. */
 const LVN = ['Beginner', 'Intermediate', 'Advanced', 'Tournament'];
 function pfStats(ms) {
-  const W = m => m.result === 'win', wins = ms.filter(W).length, losses = ms.filter(m => m.result === 'loss').length;
-  let best = 0, run = 0; for (const m of [...ms].reverse()) { if (W(m)) best = Math.max(best, ++run); else run = 0; }
+  const W = m => m.result === 'win';
+  // record and best streak count a best-of-three as one result, like the Stats screen (a player's report on Discord, 2026-12-06)
+  const U = []; for (const m of ms) { const last = U[U.length - 1];
+    if (m.mid && last && last.mid === m.mid) continue;
+    if (!m.mid) { U.push(m); continue; } const sc = m.mscore || [0, 0]; if (Math.max(sc[0], sc[1]) < 2) { U.push({ mid: m.mid, result: 'open' }); continue; }
+    U.push({ mid: m.mid, result: sc[0] > sc[1] ? 'win' : 'loss' }); }
+  const UD = U.filter(u => u.result !== 'open'), wins = UD.filter(W).length, losses = UD.filter(u => u.result === 'loss').length;
+  let best = 0, run = 0; for (const m of [...UD].reverse()) { if (W(m)) best = Math.max(best, ++run); else run = 0; }
   const grp = k => { const g = new Map(); for (const m of ms) { const x = k(m); if (!g.has(x)) g.set(x, { n: 0, w: 0, l: 0, key: x, fmt: m.fmt }); const v = g.get(x); v.n++; if (W(m)) v.w++; else if (m.result === 'loss') v.l++; } return [...g.values()]; };
-  return { n: ms.length, wins, losses, best, last: ms.slice(0, 10).map(W), last20: ms.slice(0, 20), W,
+  return { n: ms.length, rec: UD.length, wins, losses, best, last: ms.slice(0, 10).map(W), last20: ms.slice(0, 20), W,
     decks: grp(m => m.you).sort((a, b) => b.n - a.n || b.w / b.n - a.w / a.n),
     levels: grp(m => G.levelName(m.level)).sort((a, b) => LVN.indexOf(a.key) - LVN.indexOf(b.key)),
     fmts: ['goat', 'edison'].map(f => { const x = ms.filter(m => m.fmt === f); return { f, n: x.length, w: x.filter(W).length, l: x.filter(m => m.result === 'loss').length }; }) };
@@ -437,7 +443,7 @@ function renderProfile() {
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
       <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
-      <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.n), A0.n)}</div></div>`;
+      <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
     const tabs = seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
     const body = pfTab === 'reports' ? rpBody(true)
@@ -454,7 +460,7 @@ function renderProfile() {
       : pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
       : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
       : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
-      : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.n), F.n)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
+      : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.rec), F.rec)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
         ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
         ${box('Latest duels', duelList(4), '<button class="plink" data-t="duels" type="button">All duels and replays</button>', 'pwide')}
         ${box('Top decks', deckRows(F.decks, 4))}</div>`;
