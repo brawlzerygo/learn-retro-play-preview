@@ -171,7 +171,7 @@ export function setMusicVolume(v) { mvol = v; if (mOut) mOut.gain.value = muted 
    click, a rising tone and static as the player goes in. Follows mute, the master volume and the menu volume. */
 export function tv(kind) {
   if (muted || vol <= 0 || gvol.menu <= 0) return;
-  try { const A = ac(); if (kind === 'on' && A.state !== 'running') return; n = A.currentTime, on = kind === 'on', k = vol * gvol.menu, st = n + (on ? .3 : 0);
+  try { const A = ac(); if (kind === 'on' && A.state !== 'running') return; const n = A.currentTime, on = kind === 'on', k = vol * gvol.menu, st = n + (on ? .3 : 0);
     const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ns = A.createBufferSource(); ns.buffer = b; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = on ? 3200 : 5200;
     const g = A.createGain(); g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(.12 * k, n + (on ? .35 : .02)); g.gain.exponentialRampToValueAtTime(.0001, n + (on ? 1.1 : .45));
