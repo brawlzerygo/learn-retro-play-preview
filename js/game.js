@@ -482,7 +482,7 @@ window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPu
 const RANKS_ON = false;
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
-const V191 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('v191'));
+const V191 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {

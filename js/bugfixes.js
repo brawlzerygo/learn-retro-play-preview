@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Lava Golem'], bug: 'Special Summoning Lava Golem lit your own zones first, so it looked like it would land on your field.', fix: 'It now picks the opponent\'s Tributes first, then lets you choose a zone on their field.' },
       { cards: ['Menus'], bug: 'Tapping buttons and changing screens could play two sounds at once, or a long tape-like sound, so menus sounded different every time.', fix: 'Every tap now plays one short sound, the same every time.' },
       { cards: ['Brain Control'], bug: 'The CPU took control of your monster and then switched it to Defense Position instead of attacking for the win.', fix: 'When its attackers have enough ATK to win, the CPU goes straight to battle.', group: 'CPU plays', dc: 'attacks for the win instead of switching to Defense' },
       { cards: ['Book of Moon'], bug: 'The CPU used Book of Moon at random times, when it did nothing.', fix: 'It now uses it against an attack, a summon or an effect, or to attack over the flipped monster.', group: 'CPU plays', dc: 'uses Book of Moon only when it helps' },

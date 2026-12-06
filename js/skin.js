@@ -28,7 +28,7 @@
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   function tvHero(x, y, w, h, big) {
     const sw = w * .74, sh = h - 76 * big, kx = 38 * big + sw + (w - sw - 76 * big) / 2 - 42 * big + 19 * big;
-    return `<div class="tv" style="${px(x, y, w, h)}"><div class="bez" style="${px(22 * big, 22 * big, w - 44 * big, h - 44 * big)}"></div>
+    return `<div class="tv" style="${px(x, y, w, h)};--b:${big}"><i class="ant"></i><i class="std"></i><div class="bez" style="${px(22 * big, 22 * big, w - 44 * big, h - 44 * big)}"></div>
       <div class="scr" data-c=".mplay" style="${px(38 * big, 38 * big, sw, sh)}"><div class="pic a" style="background-image:url(${art(HEROES[0])})"></div><div class="pic b" style="opacity:0"></div><canvas width="640" height="${Math.round(640 * sh / sw)}"></canvas><i class="band"></i>
         <div class="osd pl" style="left:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">PLAY <svg viewBox="0 0 24 24" style="display:inline-block;vertical-align:-8%;width:.8em;height:.8em;fill:currentColor;stroke:none"><path d="M6 3l14 9-14 9z"/></svg></div><div class="osd ch" style="right:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">CH 01</div>
         <h1 style="left:${40 * big}px;bottom:${150 * big}px;font-size:${(big < 1 ? 62 : 118)}px">DUEL</h1><p style="left:${44 * big}px;bottom:${112 * big}px;font-size:${24 * big}px">Goat or Edison, against the computer</p>
@@ -105,7 +105,7 @@
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin home', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(go, 120); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  let t = 0; new MutationObserver(() => { if (!t) t = setTimeout(() => { t = 0; go(); }, 120); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 })();
 
 // MODE, FORMAT, MATCH and RANDOM & JANK (step 1), built from the mock-up's pickTiles(): one shelf of tall tape cases under the mock's
@@ -120,6 +120,7 @@
   function draw(id) {
     const s = document.getElementById(id); if (!s) return;
     let d = s.querySelector(':scope > .skp');
+    if (id === 's-mode' || id === 's-match') { const alt = s.querySelector(id === 's-mode' ? '#modeAlt' : '#matchAlt'); if (alt && !alt.hidden && alt.children.length) return draw91(id, s, alt, d); }
     const row = s.querySelector(SCREENS[id]), ok = row && !row.hidden && (id !== 's-random' || s.dataset.step === 'fmt');
     const tiles = ok ? [...row.querySelectorAll(':scope > .fmt')] : [];
     if (!tiles.length) { if (d) d.remove(); s.classList.remove('skd'); return; }
@@ -141,9 +142,51 @@
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>
         <div class="body" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
+  // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
+  const POS = { 89631139: '50% 21%', 20932152: '50% 22%', 46986414: '50% 6%', 70781052: '50% 4%', 27288416: '50% 62%', 73580471: '50% 22%', 73915051: '50% 12%', 44508094: '50% 14%' };
+  const STD = '#f0500f', RAP = '#e3a008', sv = (id, z) => `<svg viewBox="0 0 24 24" width="${z}" height="${z}"><use href="#i-${id}"/></svg>`;
+  const ART91 = { 8000: 89631139, 4000: 20932152, draft: 46986414, sealed: 70781052, random: 27288416, tourney: 73580471 };   // the mock-up's art, always the full-bleed art file
+  const bgOf = e => { const k = e?.dataset.lp || e?.dataset.mode; return ART91[k] ? `url(assets/art/${ART91[k]}.webp)` : (e?.querySelector('.art')?.style.backgroundImage || ''); }, posOf = b => POS[(b.match(/(\d{5,})\.webp/) || [])[1]] || '50% 20%';
+  const over = (m, w, h, bgi, col, inner, o = {}) => { const sp = m ? 16 : 26; return `<div class="case rel${o.soon ? ' soon' : ''}" ${o.c ? `data-c='${o.c}'` : ''} style="width:${w}px;height:${h}px"><div class="sp" style="background:${col}"></div><div class="art" style='background-image:${bgi};background-position:${posOf(bgi)}'></div><div class="gr" style="left:${sp}px;height:${o.gh || 62}%"></div>${o.pill ? `<div class="pill">${esc(o.pill)}</div>` : ''}${o.isNew ? `<div class="stk" ${m ? 'style="width:38px;height:38px;font-size:9px;right:8px;top:8px"' : ''}>NEW</div>` : ''}${o.soon ? '<div class="tape">COMING SOON</div>' : ''}
+      <div class="ov91" style="left:${sp + (m ? 10 : (o.px || 26))}px;right:${m ? 8 : 20}px;bottom:${m ? 8 : (o.py || 22)}px">${inner}</div></div>`; };
+  function draw91(id, s, alt, d) {
+    const m = M(), H = s.clientHeight || 844, txt = (e, q) => (e.querySelector(q)?.textContent || '').trim();
+    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? acctEl.textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
+    const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (id === 's-mode' && cr[0] !== 'HOME') cr.unshift('HOME');
+    const title = id === 's-mode' ? 'Pick a mode' : 'Pick your match', chipEl = s.querySelector('#modeChip');
+    const state = JSON.stringify([m, m ? H : 0, acct, fs, alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
+    if (d && d.dataset.state === state) return;
+    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
+    d.dataset.state = state; s.classList.add('skd'); d.classList.toggle('m', m);
+    let body = '', right = '';
+    if (id === 's-mode') {
+      const big = [...alt.querySelectorAll('.hm')].map(h => { const q = h.classList.contains('q'), tag = txt(h, '.hm-tag').toUpperCase(), col = q ? RAP : STD;
+        const inner = `<div style="display:flex;align-items:center;gap:${m ? 8 : 16}px"><span style="flex:none;display:grid;place-items:center;width:${m ? 30 : 58}px;height:${m ? 30 : 58}px;border-radius:${m ? 7 : 9}px;background:${col};color:#fff7ec;border:2px solid #2a1c12;text-shadow:none">${sv(q ? 'zap' : 'swords', m ? 18 : 34)}</span><b style="font-size:${m ? 25 : 60}px;line-height:1">${esc(txt(h, '.hm-n'))}</b></div>
+          <div style="display:flex;align-items:baseline;gap:${m ? 8 : 16}px;margin-top:${m ? 4 : 10}px"><span style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:${q ? '#ffc94a' : '#ff8a4d'}">${esc(txt(h, '.hm-lp'))}</span><span style="font:700 ${m ? 8 : 12}px 'Space Mono';letter-spacing:.1em;opacity:.85">SINGLE DUEL | BEST OF THREE</span></div>
+          <div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 6}px">${esc(txt(h, '.hm-d'))}</div>`;
+        return [h, col, inner, { pill: tag === 'LAST USED' ? tag : '', isNew: tag === 'NEW', c: `#modeAlt .hm[data-lp="${h.dataset.lp}"]` }]; });
+      const more = [...alt.querySelectorAll('.al-m')].map((t, i) => [t, COLS[(i + 1) % 5], `<b style="display:block;font-size:${m ? 17 : 32}px;line-height:1.05">${esc(txt(t, 'b'))}</b><div style="font-size:${m ? 10.5 : 16}px;line-height:1.3;margin-top:${m ? 1 : 4}px;opacity:.95">${esc(txt(t, 'small'))}</div>`, { soon: t.classList.contains('soon'), c: `#modeAlt .al-m[data-mode="${t.dataset.mode}"]` }]);
+      const bh = m ? Math.max(120, Math.min(196, Math.floor((H - 70 - 86 - 24 - 36 - 236) / 2))) : 430;
+      body = m ? `<div class="col" style="gap:12px">${big.map(b => over(m, 358, bh, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 58 })).join('')}<div class="lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${more.map(t => over(m, 174, 112, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 62 })).join('')}</div></div>`
+        : `<div class="body" style="top:150px"><div class="srow" style="justify-content:center;gap:36px;margin-bottom:64px">${big.map(b => over(m, 884, 430, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 56 })).join('')}</div><div class="lbl" style="margin-left:24px">MORE WAYS TO DUEL</div><div class="srow" style="justify-content:center;gap:28px">${more.map(t => over(m, 430, 250, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 55, px: 18, py: 16 })).join('')}</div></div>`;
+    } else {
+      const q = chipEl && chipEl.classList.contains('q');
+      const chip = chipEl ? `<div class="chip91" style="display:inline-flex;align-items:center;gap:${m ? 8 : 12}px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:${m ? '5px 6px 5px 8px' : '7px 8px 7px 12px'};box-shadow:0 5px 0 #150d08;text-align:left"><span style="display:grid;place-items:center;width:${m ? 28 : 34}px;height:${m ? 28 : 34}px;border-radius:7px;background:${q ? RAP : STD};color:#fff7ec;border:2px solid #2a1c12">${sv(q ? 'zap' : 'swords', m ? 16 : 20)}</span><span><small style="display:block;font:700 ${m ? 8 : 10}px 'Space Mono';letter-spacing:.16em;opacity:.7">MODE</small><b style="font-size:${m ? 13 : 17}px">${esc(txt(chipEl, '.nc-t b'))}</b></span><div class="k sm" data-c="#modeChip [data-chg]" style="height:${m ? 32 : 38}px;font-size:${m ? 12 : 14}px;margin-left:${m ? 4 : 10}px">Change</div></div>` : '';
+      const key = k => { const on = k.classList.contains('last'), tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
+      const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase() }]);
+      if (!tiles.length) { d.remove(); s.classList.remove('skd'); return; }
+      const th = m ? Math.max(200, Math.min(290, Math.floor((H - 70 - 86 - 64 - 14) / 2))) : 680;
+      body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
+        : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, 884, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
+      right = chip;
+    }
+    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>${body}`;
+  }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 80); };
+  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 80); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
   addEventListener('resize', later);
 })();
@@ -166,7 +209,7 @@
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 80); };
+  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 80); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-scr'] });
   addEventListener('lr:show', () => { later(); setTimeout(go, 400); });
 })();

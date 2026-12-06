@@ -23,7 +23,7 @@ html.sk .xbg.mm .fm{left:50%;width:124%;height:52%}
 html.sk .xbg.mm .fm0{top:0}
 html.sk .xbg.mm .fm1{top:48%}
 html.sk .xbg.mm .fm2{display:none}
-html.sk .xbg .ov{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 2px,transparent 2px 5px)}
+html.sk .xbg .ov{display:none}   /* Zack, 2026-12-06: no TV static over the background monsters */
 html.sk .xbg .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 35%,rgba(8,5,3,.72) 100%)}
 html.sk #s-build .bpw{border-color:#070403!important;box-shadow:0 0 0 7px #5a3116,0 -3px 0 7px #7d4722,0 4px 0 7px #2e1809,0 30px 34px rgba(0,0,0,.6)!important}
 html.sk #s-build .bpw::after{content:"";position:absolute;left:-7px;right:-7px;top:100%;height:22px;border-radius:0 0 13px 13px;pointer-events:none; background: radial-gradient(circle at calc(100% - 20px) 50%,#ff4a22 0 2.6px,rgba(255,74,34,.35) 3.2px 5px,transparent 5.5px), radial-gradient(circle at calc(100% - 46px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), radial-gradient(circle at calc(100% - 70px) 50%,#f3ead9 0 1.3px,#2a1c12 1.9px 6px,#0a0604 6.6px 7.6px,transparent 8px), repeating-linear-gradient(90deg,#150b05 0 3px,transparent 3px 7px) 20px 50%/98px 9px no-repeat, linear-gradient(#6a3a19,#4a2710 55%,#2a1508);box-shadow:0 2px 0 #1a0d05}
@@ -77,7 +77,7 @@ html.sk .skh .tv{position:absolute;background:linear-gradient(#b0672f,#8e4f22 60
 html.sk .skh .tv .bez{position:absolute;background:#17110d;border-radius:26px;box-shadow:inset 0 0 0 4px #0b0705,inset 0 6px 14px #000}
 html.sk .skh .tv .scr{position:absolute;border-radius:30px/26px;overflow:hidden;background:#000 center/cover;box-shadow:inset 0 0 60px rgba(0,0,0,.75)}
 html.sk .skh .tv .scr:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,4,.15) 0%,rgba(10,6,4,0) 35%,rgba(10,6,4,.82) 100%)}
-html.sk .skh .tv .scr:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.14),transparent 55%)}
+html.sk .skh .tv .scr:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 5px),radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.14),transparent 55%)}
 html.sk .skh .osd{position:absolute;font:700 22px 'Space Mono';letter-spacing:.08em;color:#fff6e8;text-shadow:0 0 6px rgba(255,255,255,.45),2px 2px 0 rgba(0,0,0,.6);z-index:2}
 html.sk .skh .tv h1{position:absolute;z-index:2;font-size:118px;line-height:.9;font-weight:700;letter-spacing:-.01em;color:#fff6e8;text-shadow:0 5px 0 rgba(0,0,0,.55)}
 html.sk .skh .tv p{position:absolute;z-index:2;font-size:24px;color:#f3ead9;text-shadow:0 2px 0 rgba(0,0,0,.6)}
@@ -254,3 +254,26 @@ html.m.sk body:has(#s-practice.skd.on:not(.pedit)) #mTabs{display:flex!important
 html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel svg{color:#f3ead9!important;stroke:#f3ead9}
 /* Test hands tile: Cyber Dragon, a long body that fills the wide tile (Zack, 2026-12-06: "a monster that fits a little bit more horizontally") */
 html.sk #s-practice .prbig + .prbig .art{background-image:url(../assets/art/70095154.webp)!important;background-size:cover!important;background-position:50% 9%!important}
+
+/* ---- Home TV: antenna and stand (Zack, 2026-12-06) ---- */
+html.sk .skh .tv .ant{position:absolute;left:50%;bottom:calc(100% - 4px);width:calc(110px*var(--b));height:calc(22px*var(--b));margin-left:calc(-55px*var(--b));background:linear-gradient(#4a3526,#2a1c12);border-radius:60px 60px 0 0;box-shadow:inset 0 3px 0 #6b4d38}
+html.sk .skh .tv .ant:before,html.sk .skh .tv .ant:after{content:'';position:absolute;bottom:60%;left:50%;width:calc(6px*var(--b));height:calc(120px*var(--b));margin-left:calc(-3px*var(--b));border-radius:6px;background:linear-gradient(90deg,#8a8378,#e9e2d4 45%,#8a8378);transform-origin:50% 100%;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+html.sk .skh .tv .ant:before{transform:rotate(-38deg)}html.sk .skh .tv .ant:after{transform:rotate(34deg);height:calc(104px*var(--b))}
+html.sk .skh .tv .std{position:absolute;left:5%;right:5%;top:calc(100% + 14px*var(--b));height:calc(40px*var(--b));background:linear-gradient(#7a421b,#54290f);border-radius:calc(6px*var(--b));box-shadow:inset 0 calc(4px*var(--b)) 0 #a35c28,inset 0 calc(-5px*var(--b)) 0 #3a1c0a,0 calc(26px*var(--b)) 30px rgba(0,0,0,.55)}
+html.sk .skh .tv .std:before,html.sk .skh .tv .std:after{content:'';position:absolute;top:100%;width:calc(18px*var(--b));height:calc(30px*var(--b));background:linear-gradient(90deg,#3a1c0a,#6b3a18);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
+html.sk .skh .tv .std:before{left:8%}html.sk .skh .tv .std:after{right:8%}
+/* ---- Rapid Retro screens (v1.91) drawn by skin.js draw91(): the real #modeAlt, #matchAlt and mode chip stay underneath ---- */
+html.sk .screen.skd > :is(.nf,.nfchip,#modeChip){visibility:hidden!important;pointer-events:none!important}
+html.sk .skp .lbl{font:700 13px 'Space Mono';letter-spacing:.2em;color:#ffb21f;margin:0 0 12px 4px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+html.sk .skp .case .gr{position:absolute;right:0;bottom:0;background:linear-gradient(180deg,rgba(14,8,4,0),rgba(14,8,4,.78) 55%,rgba(14,8,4,.94))}
+html.sk .skp .case .ov91{position:absolute;color:#fff6e8;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 14px rgba(0,0,0,.7);text-align:left}
+html.sk .skp .case .ov91 svg,html.sk .skp .chip91 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.sk .skp .case[data-c]{cursor:pointer}
+html.m.sk .skh .tv .ant{left:76%}html.m.sk .skh .tv .ant:before,html.m.sk .skh .tv .ant:after{height:calc(70px*var(--b))}html.m.sk .skh .tv .ant:after{height:calc(60px*var(--b))}
+/* Play as row (Draft, Sealed, Random & Jank) as tape keys, from the mock-up's draft91 */
+html.sk .r2row .r2lab{font:700 13px 'Space Mono'!important;letter-spacing:.2em!important;color:#ffb21f!important;text-transform:uppercase}
+html.sk .r2row .r2k{background:linear-gradient(#fbf4e4,#e6d8bd)!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:9px!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08!important}
+html.sk .r2row .r2k.on{background:linear-gradient(#ff7a3d,#f0500f)!important;color:#fff7ec!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08!important}
+html.sk .r2row .r2k :is(b,small,svg,.r2ic,.r2ck){color:inherit!important;background:none!important;box-shadow:none!important;border:0!important}
+html.sk .r2row .r2k small{opacity:.8}
+html.sk .r2row .r2note{color:#f3ead9!important;opacity:.75}

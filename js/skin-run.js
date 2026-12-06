@@ -59,6 +59,6 @@
   }
   const go = () => { for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 60); };
+  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 60); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
 })();
