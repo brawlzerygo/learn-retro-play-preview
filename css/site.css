@@ -3536,8 +3536,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 @keyframes wkblink{0%{opacity:1}62%{opacity:.18}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#welcome .wkey span{animation:none}}
 #welcome .wkey:focus-visible{outline:2px solid #f3ead9;outline-offset:6px}
-#welcome.wm .wkey{font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px;bottom:calc(70px + env(safe-area-inset-bottom))}
-@media (max-width:560px){#welcome .wkey{font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px}}
+#welcome.wm .wkey{text-shadow:none;font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px;bottom:calc(70px + env(safe-area-inset-bottom))}
+@media (max-width:560px){#welcome .wkey{text-shadow:none;font-size:16px;letter-spacing:.16em;-webkit-text-stroke-width:5px}}
 #welcome .wver{position:absolute;right:24px;bottom:18px;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;color:rgba(243,234,217,.75)}
 #welcome.wm .wver{right:20px;bottom:calc(14px + env(safe-area-inset-bottom));font-size:10px}
 /* loading screen before the room, brand colors (Zack, 2026-12-06: "Let's not make it blue... on brand with our colors") */

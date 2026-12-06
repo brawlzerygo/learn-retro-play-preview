@@ -13,8 +13,8 @@
 
 // where the screen, the VCR clock and the console light sit in each picture (pixels of the picture; measured when it was rendered)
 const GEO = {
-  web: { w: 2400, h: 1200, screen: [[915.42, 364.37], [1307.1, 364.37], [1303.55, 740.97], [924.85, 740.97]], clock: [1234.46, 968.18, 1291.73, 987.61], led: [1240.12, 933.88, 7.5], alarm: [[642.13, 785.34], [692.23, 781.74], [693.18, 802.22], [643.18, 805.91]] },
-  phone: { w: 900, h: 1950, screen: [[166.54, 764.74], [556.68, 764.74], [554.46, 1141], [172.42, 1141]], clock: [485.16, 1373.8, 543.64, 1393.86], led: [490.96, 1339.04, 7.6] }
+  web: { w: 2400, h: 1200, screen: [[918, 364.37], [1307.1, 364.37], [1303.55, 740.97], [927.4, 740.97]], clock: [1234.46, 968.18, 1291.73, 987.61], led: [1240.12, 933.88, 7.5], alarm: [[642.13, 785.34], [692.23, 781.74], [693.18, 802.22], [643.18, 805.91]] },
+  phone: { w: 900, h: 1950, screen: [[170.5, 764.74], [556.68, 764.74], [554.46, 1141], [176.4, 1141]], clock: [485.16, 1373.8, 543.64, 1393.86], led: [490.96, 1339.04, 7.6] }
 };
 // the TV's monsters (art in assets/art/): only ones most players know on sight; the same list as the mock-up
 const POOL = [46986414, 89631139, 74677422, 33396948, 38033121, 72989439, 82301904, 70781052, 77585513, 44508094, 73580471, 70902743, 89943723, 70095154, 65192027, 57774843, 23995346, 6368038, 78193831, 45231177];
@@ -46,7 +46,7 @@ export function welcome(o) {
   let clk = ''; function setClock() { const d = new Date(), s = ((d.getHours() + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0'); if (s !== clk) { clk = s; clock.textContent = s; alarm.textContent = s; } } setClock();
   function layout() {
     const port = innerHeight > innerWidth, g = port ? GEO.phone : GEO.web, name = (port ? 'phone-' : 'web-') + (night ? 'night' : 'morning');
-    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=2`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
+    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=3`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
       const [cx0, cy0, cx1, cy1] = g.clock; Object.assign(clock.style, { left: cx0 - 2 + 'px', top: cy0 - 2 + 'px', width: cx1 - cx0 + 4 + 'px', height: cy1 - cy0 + 4 + 'px', lineHeight: cy1 - cy0 + 4 + 'px', fontSize: (cy1 - cy0) * .82 + 'px' });
       if (g.alarm) { alarm.style.display = ''; alarm.style.transform = quad(g.alarm).replace(/matrix3d\(([^)]+)\)/, (m, v) => { const a = v.split(',').map(Number); for (const k of [0, 1, 3]) a[k] *= 640 / 128; for (const k of [4, 5, 7]) a[k] *= 640 / 56; return `matrix3d(${a.join(',')})`; }); } else alarm.style.display = 'none';
       const [lx, ly, lr] = g.led; Object.assign(led.style, { left: lx - lr * 2 + 'px', top: ly - lr * 2 + 'px', width: lr * 4 + 'px', height: lr * 4 + 'px' });
