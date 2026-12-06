@@ -98,3 +98,43 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(go, 120); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 })();
+
+// MODE, FORMAT, MATCH and RANDOM & JANK (step 1), built from the mock-up's pickTiles(): one shelf of tall tape cases under the mock's
+// header. The real screen stays underneath: each case and key passes its click to the real tile or button (data-c).
+(function () {
+  const M = () => document.documentElement.classList.contains('m');
+  const COLS = ['#c9382e', '#2f6fb0', '#3f8f88', '#7a4ea3', '#e3a008'];
+  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  const SCREENS = { 's-mode': '#modeRow', 's-format': '.fmt-row', 's-match': '#matchRow', 's-random': '#rndBody .fmt-row' };
+  function draw(id) {
+    const s = document.getElementById(id); if (!s) return;
+    let d = s.querySelector(':scope > .skp');
+    const row = s.querySelector(SCREENS[id]), ok = row && !row.hidden && (id !== 's-random' || s.dataset.step === 'fmt');
+    const tiles = ok ? [...row.querySelectorAll(':scope > .fmt')] : [];
+    if (!tiles.length) { if (d) d.remove(); s.classList.remove('skd'); return; }
+    const m = M(), n = tiles.length, H = s.clientHeight || 844;
+    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? acctEl.textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
+    const list = tiles.map((t, i) => { const tg = (t.querySelector('.tg')?.textContent || '').trim(), soon = t.classList.contains('lock');
+      return { t: t.querySelector('h3')?.textContent || '', sub: t.querySelector('p')?.textContent || '', art: t.querySelector('.art')?.style.backgroundImage || '', soon, pill: soon || /^\d*$/.test(tg) ? '' : tg.toUpperCase(), on: t.classList.contains('sel'), i: id === 's-match' && i === 1 ? 3 : i }; });
+    const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
+    const title = s.querySelector(':scope > .htitle')?.textContent || '';
+    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list]);
+    if (d && d.dataset.state === state) return;
+    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
+    d.dataset.state = state; s.classList.add('skd'); d.classList.toggle('m', m);
+    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620), fz = m ? 20 : n > 3 ? 28 : 40;
+    const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
+      <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
+    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${cases}</div>`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>
+        <div class="body" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
+  }
+  const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 80); };
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
+  addEventListener('resize', later);
+})();
