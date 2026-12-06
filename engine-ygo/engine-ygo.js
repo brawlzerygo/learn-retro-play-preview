@@ -1193,6 +1193,9 @@ E.why = function (g, p, u, opts = {}) {
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
     if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
+    // a card whose effect can't be used after you Normal Summon this turn (Miracle Fertilizer): say that, not the targets
+    // (a player's report, R-1277, 2026-12-06: Fertilizer after Normal Summoning Lonefire Blossom called the field monsters 'not the right kind')
+    if (/(?:can't|cannot) Normal Summon(?:\/| or )Set (?:during|the turn)/i.test(txt) && g.ns && g.ns[p] >= 1) { add('ns_blocks_effect'); return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };

@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=740';
-import * as S from './sfx.js?v=740';
-import * as FX from './fx.js?v=740';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=740';
-import { NOTES, verLabel } from './notes.js?v=740';
-import { BUGFIXES } from './bugfixes.js?v=740';
-import { paintMenuBg } from './menubg.js?v=740';
-import { initAccount } from './account.js?v=740';
-import { initRanks, xpAfterDuel } from './ranks.js?v=740';
-import { welcome } from './welcome.js?v=740';
+import { Table } from './table.js?v=741';
+import * as S from './sfx.js?v=741';
+import * as FX from './fx.js?v=741';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=741';
+import { NOTES, verLabel } from './notes.js?v=741';
+import { BUGFIXES } from './bugfixes.js?v=741';
+import { paintMenuBg } from './menubg.js?v=741';
+import { initAccount } from './account.js?v=741';
+import { initRanks, xpAfterDuel } from './ranks.js?v=741';
+import { welcome } from './welcome.js?v=741';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=740' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=741' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -3964,6 +3964,7 @@ function whyWords(w, res) {
   const n = w.n || {}, by = w.by, who = by ? (by.p === 0 ? 'Your' : "Your opponent's") : '', B = by ? `${who} <b>${esc(by.n)}</b>` : '', me = `<b>${esc(res.n)}</b>`;
   const r = res.id != null ? rec(D.fmt, res.id) : null;
   switch (w.code) {
+    case 'ns_blocks_effect': return { t: `You already Normal Summoned this turn. ${me} can't be used the turn you Normal Summon or Set.` };
     case 'ns_used': return { t: 'You already used your Normal Summon or Set this turn. You get one each turn.' };
     case 'wrong_phase': return { t: n.need === 'battle' ? 'Attacks only happen in the Battle Phase.' : 'You can only do that in your Main Phase.' };
     case 'first_turn_attack': return { t: 'The player who goes first can\'t attack on the first turn.' };
@@ -5881,8 +5882,8 @@ function releaseNotes() {
 }
 $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releaseNotes;
 /* Welcome screen on every launch (visual-design's room, Zack 2026-12-06: "We should get these built"). Left out when the address carries
-   anything but tracking tags (a replay, a report, a test option like ?mute) or the page is reloading into a turn; ?welcome forces it. */
-{ const q = location.search.replace(/^\?/, '').split('&').filter(x => x && !/^(utm_|fbclid|gclid)/.test(x)).map(x => x.split('=')[0]);
+   anything but tracking tags or the update reload's ?r= (a replay, a report, a test option like ?mute) or the page is reloading into a turn; ?welcome forces it. */
+{ const q = location.search.replace(/^\?/, '').split('&').filter(x => x && !/^(utm_|fbclid|gclid|r=|r$)/.test(x)).map(x => x.split('=')[0]);
   let turn = null; try { turn = sessionStorage.getItem('lrplay:turn'); } catch (e) {}
   if (q.includes('welcome') || (!q.length && !turn && !navigator.webdriver)) welcome({ mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
 // the footer's panels (option B, Zack, 2026-11-30): the full legal text, and how to report a problem. The report form sends a duel,
