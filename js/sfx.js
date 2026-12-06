@@ -55,7 +55,12 @@ Object.assign(MAP, { draw: ['v_draw', 1, .8], deal: ['v_draw', 1.1, .55], phase:
 // leveled, so they play at one gain. Cards sound like cards, battles like swords, summons hit hard (Tribute and Synchro harder). The limiter stays.
 for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin', 'confirm', 'deal', 'destroy', 'dice', 'direct', 'draw', 'error', 'flip', 'gy', 'heal', 'hover',
   'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
-Object.assign(MAP, { nav: ['x_open', 1, .6], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
+Object.assign(MAP, { nav: ['x_click', 1, .8], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
+// Menu sounds (Zack, 2026-12-06: "anytime we are changing screens, clicking buttons, they should just be short, quick, and over, and they need to be
+// consistent every time"): one sound per tap (a second menu sound within 250 ms is dropped, so a button's click and the screen change never stack),
+// a screen change plays the same click, and every menu sound stops by 0.15 s
+const MENU = new Set(['click', 'nav', 'open', 'select', 'toggle', 'back', 'confirm', 'error']), MENU_LEN = .15;
+let lastMenu = -1e9;
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
 const SFX_V = 10;
 export async function load() {
@@ -72,9 +77,10 @@ const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 95
   win: ['triangle', 440, 1320, 1.0, .25], lose: ['sawtooth', 330, 110, 1.0, .2], shuffle: ['noise', 0, 0, .5, .2], error: ['square', 200, 160, .15, .12] };
 export function play(name, o = {}) {
   if (muted || vol <= 0 || gv(name) <= 0) return;
-  const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return; last[name] = now;
+  const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return;
+  const menu = MENU.has(name); if (menu) { if (now - lastMenu < 250) return; lastMenu = now; } last[name] = now;
   const c = ac(), g = c.createGain(); g.connect(out);
-  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * gv(name) * (o.gain || 1) * mp[2]; s.connect(g); s.start(); if (self.__sfxLog) self.__sfxLog.push([mp[0], Date.now(), g.gain.value, s.playbackRate.value]); return; }   // __sfxLog: testing only, lays the real sounds onto a recorded clip
+  const mp = MAP[name]; if (mp && buf[mp[0]]) { const s = c.createBufferSource(); s.buffer = buf[mp[0]]; s.playbackRate.value = (o.rate || 1) * mp[1]; g.gain.value = vol * gv(name) * (o.gain || 1) * mp[2]; s.connect(g); s.start(); if (menu && s.buffer.duration / s.playbackRate.value > MENU_LEN) { const t0 = c.currentTime; g.gain.setValueAtTime(g.gain.value, t0 + MENU_LEN - .04); g.gain.linearRampToValueAtTime(0.0001, t0 + MENU_LEN); s.stop(t0 + MENU_LEN + .01); } if (self.__sfxLog) self.__sfxLog.push([mp[0], Date.now(), g.gain.value, s.playbackRate.value]); return; }   // __sfxLog: testing only, lays the real sounds onto a recorded clip
   const [type, f0, f1, len, gain] = SYN[name] || SYN.click; const t = c.currentTime;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * vol * gv(name) * (o.gain || 1)), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   if (type === 'noise') {

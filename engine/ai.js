@@ -456,6 +456,7 @@ function evalCore(g, me) {
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
     if (CARDPLUS) v += gyWorth(g, p, me, BRN) * KNOW;
+    v += treebornWorth(g, p);
     s += sign * v;
   }
   // board pressure: their strongest face-up attacker against my best
@@ -471,6 +472,13 @@ function evalCore(g, me) {
  card with a Graveyard effect is worth sitting there (Plaguespreader Zombie, Necro Gardna...), for either side. gyFuel: DARKs in my
  Graveyard count toward Dark Armed Dragon's summon (exactly 3) while one is still in my hand or Deck, and are its ammunition once it
  is on my field. Brains without these fields (Goat, PC) score 0 here. */
+/* The Frog lock (a Discord report, 2026-12-06, Edison Frogs: the computer "does not get there"): Treeborn Frog comes back every Standby
+ Phase only while its owner has no Spell or Trap on the field, so a live loop is worth TREEBORN_LIVE (a free Tribute for Caius or Raiza
+ each turn) and nothing once a Set card blocks it. Without it the computer Set a Trap and ended the loop for nothing. Every level: a
+ card rule, not a tuning term. */
+const TREEBORN_LIVE = 700;
+function treebornWorth(g, p) { const P = g.p[p], TB = c => c && E().data(c).n === 'Treeborn Frog';
+  return P.gy.some(TB) && !P.st.some(Boolean) && P.m.some(c => !c) && !P.m.some(TB) ? TREEBORN_LIVE : 0; }
 function gyWorth(g, p, me, B) {
   const P = g.p[p]; let v = 0;
   if (B.gyValue) for (const c of P.gy) v += B.gyValue[E().data(c).n] || 0;
@@ -828,6 +836,7 @@ function candidates(g, pr) {
   // Vayu, Plaguespreader), a boss worth reviving or a Chaos monster, or when it fuels my Dark Armed Dragon in hand (a Discord report, 2026-12-05, Edison Advanced: it
   // banished Traps that did nothing there)
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
+  if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
@@ -1139,6 +1148,27 @@ function pointlessGyBanish(g, me, c) {
   if (g.p[1 - me].gy.some(x => { const e = E().data(x); if (!e) return false; const R = rolesOf(e.n); return GV[e.n] || R.has('gy_effect') || R.has('recursion') || R.has('boss') || CHAOS.has(e.n); })) return false;
   const F = (brainOf(brainKey()).gyFuel || {}).users || []; return !g.p[me].hand.some(x => F.includes(E().data(x).n));
 }
+/* Book of Moon and Enemy Controller at a pointless moment (Discord reports, 2026-12-06: Goat, "activate it at a random time, without
+ any advantage"; Edison Frogs, Enemy Controller "regardless of its usefulness"). The lookahead scores their face-down monster at a flat
+ hidden value and stops at my next free action, so flipping or switching their monster looked like a gain at any moment, though they
+ just switch it back next turn. These are used only when the switch does something now: on their turn, in answer to an attack, a summon,
+ an effect of theirs or at the start of their Battle Phase; on my turn, in Main Phase 1 or the Battle Phase when a monster of mine can
+ then attack over it (Enemy Controller: or take it). Every level and the Hint. */
+const FLIPDOWN = /(?:target|select) 1 face-up monster(?:[^.]*(?:to|into) face-down Defense Position|; Set it)/i, SWITCHPOS = /change that target's battle position/i;
+function pointlessSwitch(g, me, c) {
+  if (!c || (c.zone !== 'hand' && c.zone !== 'st')) return false; const d = E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
+  const t = cardText(d), flip = FLIPDOWN.test(t), ec = SWITCHPOS.test(t); if (!flip && !ec) return false;
+  if (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me) return false;
+  const pr = g.prompt, w = pr.type === 'respond' ? windowKind(pr.text) : 'idle';
+  if (g.tp !== me) return !(w === 'attack' || w === 'after-summon' || w === 'activation' || w === 'negate-summon' || g.phase === 'battle');
+  if (g.phase !== 'main1' && g.phase !== 'battle') return true;
+  const theirs = g.p[1 - me].m.filter(x => x && x.pos !== 'set'); if (!theirs.length) return true;
+  const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  const mine = g.p[me].m.filter(x => x && x.pos === 'atk' && !done.includes(x.u));
+  if (ec) return !(mine.length || (g.phase === 'main1' && g.p[me].m.some(Boolean)));
+  return !theirs.some(x => mine.some(m => (E().atk(g, m) || 0) > (E().def(g, x) || 0)));
+}
+AI.pointlessSwitch = pointlessSwitch;
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
   EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;

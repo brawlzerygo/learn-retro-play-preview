@@ -162,3 +162,11 @@ html.sk .skp.m .case .art{left:16px}
 html.sk .skp.m .case .pill{left:24px;top:8px;font-size:9px}
 html.m.sk .skh.skp{bottom:0!important;overflow:hidden!important}
 html.m.sk body:has(.screen.skd.on) #mTabs{display:flex!important}
+
+/* ================= Deck view pop-up (See list): the title gets its own line and the keys are sized to fit, so nothing runs off the panel (Zack, 2026-12-06) ================= */
+html.sk #stage:not(.m) .dlist .head{flex-wrap:wrap;gap:10px 12px;align-items:center}
+html.sk #stage:not(.m) .dlist .head h3{flex:1 1 100%;margin:0!important;font-size:38px!important;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.sk #stage:not(.m) .dlist .head .gb{flex:none;height:42px!important;min-height:0!important;padding:0 14px!important;font:700 14px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;gap:8px}
+html.sk #stage:not(.m) .dlist .head .gb svg{width:17px;height:17px}
+html.sk #stage:not(.m) .dlist .head .tg + .gb{margin-left:auto}
+html.sk #stage:not(.m) .dlist .head .gb .key{font-size:10px;padding:1px 5px}
