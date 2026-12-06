@@ -2,7 +2,7 @@
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
 import { Table } from './table.js?v=737';
-import * as S from './sfx.js?v=737.4';
+import * as S from './sfx.js?v=737.5';
 import * as FX from './fx.js?v=737';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=737';
 import { NOTES, verLabel } from './notes.js?v=737';
@@ -10,7 +10,7 @@ import { BUGFIXES } from './bugfixes.js?v=737';
 import { paintMenuBg } from './menubg.js?v=737';
 import { initAccount } from './account.js?v=737';
 import { initRanks, xpAfterDuel } from './ranks.js?v=737';
-import { welcome } from './welcome.js?v=737.4';
+import { welcome } from './welcome.js?v=737.5';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
