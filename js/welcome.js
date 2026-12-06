@@ -46,7 +46,7 @@ export function welcome(o) {
   let clk = ''; function setClock() { const d = new Date(), s = ((d.getHours() + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0'); if (s !== clk) { clk = s; clock.textContent = s; alarm.textContent = s; } } setClock();
   function layout() {
     const port = innerHeight > innerWidth, g = port ? GEO.phone : GEO.web, name = (port ? 'phone-' : 'web-') + (night ? 'night' : 'morning');
-    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=4`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
+    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=5`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
       const [cx0, cy0, cx1, cy1] = g.clock; Object.assign(clock.style, { left: cx0 - 2 + 'px', top: cy0 - 2 + 'px', width: cx1 - cx0 + 4 + 'px', height: cy1 - cy0 + 4 + 'px', lineHeight: cy1 - cy0 + 4 + 'px', fontSize: (cy1 - cy0) * .82 + 'px' });
       if (g.alarm) { alarm.style.display = ''; alarm.style.transform = quad(g.alarm).replace(/matrix3d\(([^)]+)\)/, (m, v) => { const a = v.split(',').map(Number); for (const k of [0, 1, 3]) a[k] *= 640 / 128; for (const k of [4, 5, 7]) a[k] *= 640 / 56; return `matrix3d(${a.join(',')})`; }); } else alarm.style.display = 'none';
       const [lx, ly, lr] = g.led; Object.assign(led.style, { left: lx - lr * 2 + 'px', top: ly - lr * 2 + 'px', width: lr * 4 + 'px', height: lr * 4 + 'px' });
