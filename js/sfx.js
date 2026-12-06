@@ -171,6 +171,7 @@ export function setMusicVolume(v) { mvol = v; if (mOut) mOut.gain.value = muted 
    click, a rising tone and static as the player goes in. Follows mute, the master volume and the menu volume. */
 export function tv(kind) {
   if (muted || vol <= 0 || gvol.menu <= 0) return;
+  if (kind === 'rew') return tvRew(arguments[1] || 2.4, arguments[2]);
   try { const A = ac(); if (kind === 'on' && A.state !== 'running') return; const n = A.currentTime, on = kind === 'on', k = vol * gvol.menu, st = n + (on ? .3 : 0);
     const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ns = A.createBufferSource(); ns.buffer = b; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = on ? 3200 : 5200;
@@ -178,4 +179,18 @@ export function tv(kind) {
     ns.connect(bp).connect(g).connect(out); ns.start(st);
     const o = A.createOscillator(), og = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(on ? 70 : 180, st); o.frequency.exponentialRampToValueAtTime(on ? 38 : 900, n + (on ? .6 : .5));
     og.gain.setValueAtTime(.3 * k, n); og.gain.exponentialRampToValueAtTime(.0001, n + (on ? .75 : .55)); o.connect(og).connect(out); o.start(st); o.stop(n + 1.2); } catch (e) {}
+}
+/* The loading screen's VHS rewind (Zack, 2026-12-06): a tape whine that speeds up with a flutter, hiss, and a clunk as it stops.
+   Made here, no file. Plays only when sound is already allowed, or from the moment the player first taps during loading. */
+let rewOn = false;
+function tvRew(dur, tap) {
+  try { const A = ac(); if (A.state !== 'running') { if (tap && dur > .7) A.resume().then(() => tvRew(dur - .12)).catch(() => {}); return; } if (rewOn) return; rewOn = true; setTimeout(() => { rewOn = false; }, dur * 1000);
+    const n = A.currentTime, k = vol * gvol.menu, e = n + dur, bus = A.createGain(); bus.gain.setValueAtTime(.0001, n); bus.gain.linearRampToValueAtTime(1, n + .12); bus.gain.setValueAtTime(1, e - .08); bus.gain.linearRampToValueAtTime(.0001, e); bus.connect(out);
+    const b = A.createBuffer(1, Math.ceil(A.sampleRate * dur), A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = A.createBufferSource(); ns.buffer = b; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(700, n); bp.frequency.exponentialRampToValueAtTime(3400, n + dur * .7); bp.frequency.exponentialRampToValueAtTime(1500, e);
+    const ng = A.createGain(); ng.gain.value = .1 * k; ns.connect(bp).connect(ng).connect(bus); ns.start(n); ns.stop(e);
+    const o = A.createOscillator(), og = A.createGain(), lp = A.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(140, n); o.frequency.exponentialRampToValueAtTime(620, n + dur * .7); o.frequency.exponentialRampToValueAtTime(260, e);
+    lp.type = 'lowpass'; lp.frequency.value = 1800; og.gain.value = .035 * k; o.connect(lp).connect(og).connect(bus); o.start(n); o.stop(e);
+    const l = A.createOscillator(), lg = A.createGain(); l.frequency.setValueAtTime(11, n); l.frequency.linearRampToValueAtTime(26, n + dur * .7); lg.gain.value = .45; l.connect(lg).connect(bus.gain); l.start(n); l.stop(e);
+    const c = A.createOscillator(), cg = A.createGain(); c.type = 'sine'; c.frequency.setValueAtTime(120, e - .02); c.frequency.exponentialRampToValueAtTime(45, e + .12); cg.gain.setValueAtTime(.0001, n); cg.gain.setValueAtTime(.28 * k, e - .02); cg.gain.exponentialRampToValueAtTime(.0001, e + .16); c.connect(cg).connect(out); c.start(e - .02); c.stop(e + .2); } catch (e) { rewOn = false; }
 }

@@ -35,7 +35,7 @@ export function welcome(o) {
   const i0 = day % POOL.length, order = POOL.slice(i0).concat(POOL.slice(0, i0)), anim = !o.reduced;
   const el = document.createElement('div'); el.id = 'welcome'; el.className = (o.mobile ? 'wm' : '') + (night ? ' wn' : '');
   el.innerHTML = `<div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
-    <div class="wvig"></div><button class="wkey" type="button"><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</button><div class="wver">${o.ver || ''}</div><div class="wintro"></div><div class="wout"></div>
+    <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><div class="wintro"></div><div class="wout"></div>
     <div class="wload"><div class="wlt"><b>◀◀ REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), stage = $('.wstage'), room = $('.wroom'), scr = $('.wscr'), cv = $('canvas'), cx = cv.getContext('2d'), key = $('.wkey'), ver = $('.wver'), intro = $('.wintro'), out = $('.wout'), clock = $('.wclock'), alarm = $('.walarm'), load = $('.wload'), yr = $('.wyr'), bar = $('.wbar u'), rew = $('.wlt b'), led = $('.wled'), glow = $('.wglow');
@@ -72,7 +72,7 @@ export function welcome(o) {
     else if (glitch) { for (let y = 0; y < 640; y += 40) { const off = (Math.random() - .5) * 46; cx.drawImage(art, 0, y / 640 * art.height, art.width, 40 / 640 * art.height, off, y, 640, 40); } }
     else cx.drawImage(art, 0, 0, 640, 640);
     if (anim) { const band = ((t * 70) % 900) - 130, bg = cx.createLinearGradient(0, band, 0, band + 130); bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(.5, 'rgba(255,255,255,.10)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = bg; cx.fillRect(0, band, 640, 130);
-      snow(t < 1.15 ? 1 : t < 1.7 ? 1 - (t - 1.15) / .55 * .94 : sw < .14 ? 1 : sw < .34 ? 1 - (sw - .14) / .2 * .94 : glitch ? .35 : .06); }
+      snow(t < 1.15 ? 1 : t < 1.7 ? 1 - (t - 1.15) / .55 * .94 : sw < .5 ? 1 : sw < .95 ? 1 - (sw - .5) / .45 * .94 : glitch ? .35 : .06); }
     cx.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < 640; y += 6) cx.fillRect(0, y, 640, 2);
     const vg = cx.createRadialGradient(320, 320, 200, 320, 320, 460); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); cx.fillStyle = vg; cx.fillRect(0, 0, 640, 640);
     if (!anim || t > 1.3) { const sec = anim ? Math.floor(t - 1.3) : 0, cnt = `SP 0:${String(sec / 60 | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -106,11 +106,14 @@ export function welcome(o) {
   document.addEventListener('visibilitychange', onVis);
   if (!anim) { intro.style.opacity = 0; key.style.opacity = 1; ver.style.opacity = 1; glow.style.opacity = night ? .9 : 0; }
   else { key.style.opacity = 0; ver.style.opacity = 0; }
-  // The loading screen shows until the room picture is in (at least 1.2 s so the rewind reads), then the room starts and the TV switches on.
+  // The loading screen shows until the room picture is in (at least 2.6 s so the rewind reads, with a VHS rewind sound), then the room starts and the TV switches on.
   // Reduced motion: no rewind, the screen just waits for the picture.
-  let started = false; const L0 = performance.now(), MINL = anim ? 1.2 : 0, y0 = new Date().getFullYear();
+  let started = false; const L0 = performance.now(), MINL = anim ? 2.6 : 0, y0 = new Date().getFullYear();
   const ready = () => room.complete && room.naturalWidth > 0 || roomErr; let roomErr = false; room.onerror = () => { roomErr = true; };
   const go = () => { if (started) return; started = true; load.remove(); t0 = performance.now(); if (anim) { try { o.S.tv('on'); } catch (e) {} } raf = requestAnimationFrame(frame); };
+  // the rewind sound: at once when sound is already allowed, else from the player's first tap while it loads
+  const rewS = tap => { if (!anim || started) return; const left = MINL - (performance.now() - L0) / 1000; if (left > .5) { try { o.S.tv('rew', left, tap); } catch (e) {} } };
+  rewS(); const rewTap = () => rewS(true); el.addEventListener('pointerdown', rewTap, { once: true });
   (function loading() { if (gone || started) return; const t = (performance.now() - L0) / 1000, p = Math.min(MINL ? t / MINL : 1, ready() ? 1 : .9), e = 1 - Math.pow(1 - p, 2.2);
     if (anim) { yr.textContent = Math.round(y0 - (y0 - 2005) * e); bar.style.width = p * 100 + '%'; rew.style.opacity = t % .5 < .32 ? 1 : .15; } else { yr.textContent = '2005'; bar.style.width = '100%'; }
     if (p >= 1) { if (!anim) return go(); const f = (t - Math.max(MINL, load._t || (load._t = t))) / .18; load.style.opacity = 1 - clamp(f); if (f >= 1) return go(); }
