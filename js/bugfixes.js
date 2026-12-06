@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 190, date: 'Dec 5, 2026', items: [
+      { cards: ['Miracle Fertilizer'], bug: "After you Normal Summoned, Miracle Fertilizer's effect couldn't be used (that's the card's rule), but the game blamed the monsters on the field.", fix: 'It now says you already Normal Summoned this turn, so the effect is off until next turn.' },
       { cards: ['Card Trooper'], bug: 'When asked how many cards to send, the number keys picked by position, so pressing 3 could send 1.', fix: 'Each number key now picks that number, and the button shows it.' },
       { cards: ['Duel review'], bug: 'Sometimes the results screen stayed on "Reviewing your duel..." and the review never showed.', fix: 'The review now always shows when it is ready.' },
       { cards: ['Gorz the Emissary of Darkness'], bug: 'The computer sometimes Special Summoned Gorz in Defense Position.', fix: 'It now brings Gorz out in Attack Position.' },

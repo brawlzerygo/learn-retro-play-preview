@@ -442,26 +442,26 @@ function evalCore(g, me) {
   for (const p of [0, 1]) {
     const sign = p === me ? 1 : -1, P = g.p[p];
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
-    if (P.lp <= 2000) v -= (2000 - P.lp) * 0.4; // low LP is extra dangerous
+    if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low); // low LP is extra dangerous
     for (const c of P.m) if (c) {
-      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : 1000;
-      else v += cardValue(g, c, true) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
+      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM) + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM);
+      else v += cardValue(g, c, true) * fw(1, FIT.mon) * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
     let nSet = 0;
     // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
     // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
-    const theirSet = p !== me && trapLock(g, me) ? 400 : 850;
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : 500 + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
-    v += P.hand.length * (p === me ? 0 : 750);
+    const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850);
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp) + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
+    v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand));
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
-    v += Math.min(P.gy.length, 10) * 15;
+    v += Math.min(P.gy.length, 10) * fw(15, FIT.gy);
     if (CARDPLUS) v += gyWorth(g, p, me, BRN) * KNOW;
     s += sign * v;
   }
   // board pressure: their strongest face-up attacker against my best
   const best = p => Math.max(0, ...g.p[p].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c)));
-  s += (best(me) - best(1 - me)) * 0.2;
-  s -= exposure(g, me);
+  s += (best(me) - best(1 - me)) * fw(0.2, FIT.best);
+  s -= exposure(g, me) * fw(1, FIT.expose);
   if (goat()) s += goatTerms(g, me);
   else if (SETRISK) s += SETRISK * setRisk(g, me);
   return s;
@@ -531,6 +531,12 @@ let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1; let SETCAP = 0;
 /* cardPlus (edison-engine 2026-12-05): the brain's newer card terms (gyValue, gyFuel, setBonus, valuePlus) count only for a level that
  turns them on, so the locked live levels keep the values they were tuned with. Defaults to on for a level with strong (Edison Tournament). */
 let CARDPLUS = 0;
+/* Fitted weights (Edison Tournament rebuild step 1, Zack 2026-12-06: "Yes, start step 1"): a logistic fit of who won over 38,958
+ start-of-turn positions from 3,734 Edison Tournament duels (play/tools/fit-positions.mjs, fit-eval.py). Against Life Points it
+ values the opponent's hand, Set monsters, face-up Spells/Traps, the Graveyard and the strongest attacker more, and a face-up
+ monster's own stats less. FITW blends from the live weights (0) to the fitted ones (1); a level's fitW, off in every live level. */
+let FITW = 0; const FIT = { mon: 0.30, best: 0.71, mySetM: 2.21, theirSetM: 2329, stUp: 1260, theirSet: 1032, theirHand: 1143, gy: 60, low: 0.68, expose: 0.76 };
+const fw = (live, fit) => live + (fit - live) * FITW;
 /* Hide what `me` can't see: the opponent's hand, face-down cards, and both Decks become stand-ins. */
 let UNKNOWN = null, HIDE_SEED = 1;
 function setupUnknown() { // re-inits the engine once per card list with two stand-in cards added, keeping the format (Edison or Goat)
@@ -778,6 +784,17 @@ function dumpKeep(g, pr, popts) {
   let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
+/* Banishing from their Graveyard by choice (Book of Life, Kycoo the Ghost Destroyer): take a card that does something
+ there (the brain's gyValue, else a Graveyard-effect or recursion role) over one that doesn't. Every choice scored the same in the
+ lookahead, so the computer's Book of Life banished Ryko, Lightsworn Hunter over Blackwing - Vayu (a Discord report, 2026-12-06,
+ Edison Zombie). Only banishes: a pick from their Graveyard to Special Summon (Monster Reborn) is about the monster itself. */
+function banishKeep(g, pr, popts) {
+  const cs = popts.map(o => [o, findCard(g, o.u)]); if (cs.length < 2 || !cs.every(([, c]) => c && c.zone === 'gy' && c.owner !== pr.p) || !/banish/i.test(pr.text || '')) return null;
+  const GV = brainOf(brainKey()).gyValue || {};
+  const worth = c => { const n = E().data(c).n, R = rolesOf(n); return GV[n] || (R.has('gy_effect') || R.has('recursion') ? 300 : 0); };
+  const keep = cs.filter(([, c]) => worth(c) > 0);
+  return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
+}
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
@@ -786,7 +803,7 @@ function candidates(g, pr) {
   if (pr.type === 'pick') {
     let popts = pr.opts;
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
-    { const keep = dumpKeep(g, pr, popts); if (keep) popts = keep; }
+    { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
@@ -1114,7 +1131,7 @@ function pointlessGyBanish(g, me, c) {
 }
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
@@ -1477,6 +1494,18 @@ AI.side = function (main, side, extra, info = {}) {
     main[o.i] = a.id; side[a.i] = o.id; out.shift(); swaps++; }
   return { main, side };
 };
+/* The board's parts, raw, for fitting the evaluation's weights to what wins in players' duels (Edison Tournament rebuild step 1,
+ Zack 2026-12-06: "Yes, start step 1"). One entry per side, [me, them], the true cards (replays know them); changes no play. */
+AI.features = (g, me) => { const k = KNOW, x = EXPOSE; EVAL_ME = me; KNOW = 1; EXPOSE = 1;
+  try { const B = brainOf(brainKey()), side = p => { const P = g.p[p], f = { lp: Math.min(P.lp, 8000), low: Math.max(0, 2000 - P.lp), mon: 0, monN: 0, setM: 0, setMV: 0, stUp: 0, stSet: 0, stSetV: 0,
+      hand: P.hand.length, handV: 0, gy: Math.min(P.gy.length, 10), gyV: 0, best: 0, deck: P.deck.length, borrowed: 0 };
+    for (const c of P.m) if (c) { if (c.pos === 'set') { f.setM++; f.setMV += cardValue(g, c, true); } else if (c.ctrl !== c.owner && c.flags.ctrlUntil != null) f.borrowed++; else { f.mon += cardValue(g, c, true); f.monN++; if (c.pos === 'atk') f.best = Math.max(f.best, E().atk(g, c)); } }
+    let n = 0; for (const c of P.st) if (c) { if (c.pos === 'set') { f.stSet++; f.stSetV += setWorth(g, c, P) * setShare(c, n++); } else f.stUp++; }
+    for (const c of P.hand) f.handV += cardValue(g, c);
+    if (B.gyValue) for (const c of P.gy) f.gyV += B.gyValue[E().data(c).n] || 0;
+    return f; };
+    const a = side(me), b = side(1 - me); a.expose = exposure(g, me); b.expose = exposure(g, 1 - me); return [a, b];
+  } finally { KNOW = k; EXPOSE = x; } };
 AI.evaluate = (g, me) => { const k = KNOW, t = TRAPRISK, x = EXPOSE; EVAL_ME = me; KNOW = 1; TRAPRISK = 1; EXPOSE = 1; try { return evaluate(g, me); } finally { KNOW = k; TRAPRISK = t; EXPOSE = x; } };
 root.EdisonAI = AI;
 })(typeof window !== 'undefined' ? window : globalThis);

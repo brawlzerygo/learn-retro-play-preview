@@ -35,7 +35,7 @@ export function welcome(o) {
   const i0 = day % POOL.length, order = POOL.slice(i0).concat(POOL.slice(0, i0)), anim = !o.reduced;
   const el = document.createElement('div'); el.id = 'welcome'; el.className = (o.mobile ? 'wm' : '') + (night ? ' wn' : '');
   el.innerHTML = `<div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
-    <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><div class="wintro"></div><div class="wout"></div>
+    <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><button class="wfull" type="button" hidden><svg><use href="#i-full"/></svg>Full screen</button><div class="wintro"></div><div class="wout"></div>
     <div class="wload"><div class="wlt"><b>◀◀ REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), stage = $('.wstage'), room = $('.wroom'), scr = $('.wscr'), cv = $('canvas'), cx = cv.getContext('2d'), key = $('.wkey'), ver = $('.wver'), intro = $('.wintro'), out = $('.wout'), clock = $('.wclock'), alarm = $('.walarm'), load = $('.wload'), yr = $('.wyr'), bar = $('.wbar u'), rew = $('.wlt b'), led = $('.wled'), glow = $('.wglow');
@@ -119,9 +119,14 @@ export function welcome(o) {
     if (p >= 1) { if (!anim) return go(); const f = (t - Math.max(MINL, load._t || (load._t = t))) / .18; load.style.opacity = 1 - clamp(f); if (f >= 1) return go(); }
     setTimeout(loading, 33); })();
 
-  function enter() { if (clickAt != null || !started) return; clickAt = performance.now(); try { o.S.unlock(); o.S.tv('click'); } catch (e) {}
+  function enter() { if (clickAt != null || !started) return; clickAt = performance.now(); full.hidden = true; try { o.S.unlock(); o.S.tv('click'); } catch (e) {}
     key.disabled = true; if (!raf) raf = requestAnimationFrame(frame); }
-  key.addEventListener('click', enter); el.addEventListener('click', e => { if (!e.target.closest('.wkey')) enter(); });
+  key.addEventListener('click', enter); el.addEventListener('click', e => { if (!e.target.closest('.wkey') && !e.target.closest('.wfull')) enter(); });
+  // Full screen, top right (Zack, 2026-12-06), on computers whose browser allows it; hidden once in full screen and as the player goes in
+  const full = $('.wfull'), canFull = !o.touch && !o.mobile && document.fullscreenEnabled && document.documentElement.requestFullscreen;
+  const fullUpd = () => { full.hidden = !canFull || !!document.fullscreenElement || clickAt != null; };
+  if (canFull) { fullUpd(); document.addEventListener('fullscreenchange', fullUpd);
+    full.addEventListener('click', e => { e.stopPropagation(); try { o.S.unlock(); } catch (x) {} document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }); }
   // keys belong to the welcome screen while it shows: Enter or Space goes in, nothing reaches the home menu underneath
   function onKey(e) { if (gone) return; e.stopImmediatePropagation(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } }
   addEventListener('keydown', onKey, true);
