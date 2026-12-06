@@ -277,3 +277,6 @@ html.sk .r2row .r2k.on{background:linear-gradient(#ff7a3d,#f0500f)!important;col
 html.sk .r2row .r2k :is(b,small,svg,.r2ic,.r2ck){color:inherit!important;background:none!important;box-shadow:none!important;border:0!important}
 html.sk .r2row .r2k small{opacity:.8}
 html.sk .r2row .r2note{color:#f3ead9!important;opacity:.75}
+/* Deck Builder (web): the card type tabs stay inside the Card pool panel at every window size (Zack, 2026-12-06: they ran off the right side) */
+html.sk #stage:not(.m) #s-build #bType{max-width:100%!important;min-width:0!important;box-sizing:border-box!important;flex-wrap:nowrap!important;overflow:hidden!important}
+html.sk #stage:not(.m) #s-build #bType>button{flex:1 1 auto!important;min-width:0!important;padding-left:5px!important;padding-right:5px!important;letter-spacing:.02em!important;font-size:clamp(9px,.58vw,11px)!important;white-space:nowrap!important;justify-content:center!important}
