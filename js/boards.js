@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=746';
+import { ICONS } from './icons.js?v=747';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison

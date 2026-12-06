@@ -138,3 +138,26 @@
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
   addEventListener('resize', later);
 })();
+
+// PRACTICE HOME: the mock-up's header (Back, crumb, title, Full screen, Sign in) over the real screen; the body is the real DOM, restyled in css/skin.css.
+(function () {
+  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  function draw() {
+    const s = document.querySelector('#s-practice'); if (!s) return;
+    const m = document.documentElement.classList.contains('m'), acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? acctEl.textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
+    const home = !s.classList.contains('pedit'); s.classList.toggle('skd', home);
+    let d = s.querySelector(':scope > .skhd'); const state = [m, acct, fs].join('|');
+    if (d && d.dataset.state === state) return;
+    if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
+    d.dataset.state = state; d.classList.toggle('m', m);
+    d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${acct.replace(/[&<>]/g, '')}</div>` : ''}</div>`;
+  }
+  const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 80); };
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-scr'] });
+  addEventListener('lr:show', () => { later(); setTimeout(go, 400); });
+})();

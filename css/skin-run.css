@@ -1,0 +1,206 @@
+/* Learn Retro Play, refreshed look (preview only; see css/skin.css). Every rule starts with html.sk
+   Draft, Sealed and Random & Jank (after its first step), built from the mock-ups draft / sealed / pick / packs (mockups/ui-revamp).
+   js/skin-run.js draws the mock-up's header (.skr) and adds .skrun to the screen; the real content below it is restyled here. */
+
+/* ---------- header: the mock-up's hdr() replaces the crumbs, the big title, the key hints and the corner keys ---------- */
+html.sk .screen.skrun > :is(.crumbs,.htitle,.keybar,.restart){visibility:hidden!important;pointer-events:none!important}
+html.sk body:has(.screen.skrun.on) :is(#gBack,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}
+html.sk .skh.skr{pointer-events:none;z-index:4}
+html.sk .skh.skr .k{pointer-events:auto}
+html.sk #stage.m .skh.skr{bottom:auto!important;height:62px;overflow:visible!important}
+
+/* ---------- shared pieces ---------- */
+html.sk #stage:not(.m) .screen.skrun > .draft{left:40px!important;right:40px!important;top:150px!important;bottom:40px!important;gap:0!important;color:#f3ead9}
+/* keys: the mock-up's cream, orange and dark keys */
+html.sk #stage .screen.skrun .draft .gb{display:inline-flex!important;align-items:center;gap:10px;height:50px!important;min-height:0!important;padding:0 20px!important;border-radius:9px!important;font:700 17px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;white-space:nowrap;clip-path:none!important;transform:none;width:auto}
+html.sk #stage .screen.skrun .draft .gb::before,html.sk #stage .screen.skrun .draft .gb::after,html.sk #stage .screen.skrun .draft .gb .shine{display:none!important}
+html.sk #stage .screen.skrun .draft .gb.pri{background:linear-gradient(#ff7a3d,#f0500f)!important;color:#fff7ec!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage .screen.skrun .draft .gb.dtoss{background:linear-gradient(#3a2a20,#261a12)!important;color:#f3ead9!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 6px 0 #0b0705,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage .screen.skrun .draft .gb[disabled]{opacity:.55}
+html.sk #stage .screen.skrun .draft .gb:active{transform:translateY(3px)}
+html.sk #stage .screen.skrun .draft .gb svg{width:20px;height:20px;color:inherit!important;stroke:currentColor}
+html.sk #stage .screen.skrun .draft .gb .key{font:700 11px 'Space Mono',monospace!important;border:1.5px solid currentColor!important;border-radius:4px!important;padding:1px 5px!important;opacity:.6;background:none!important;color:inherit!important;min-width:0;height:auto;box-shadow:none!important}
+html.sk #stage.m .screen.skrun .draft .gb{height:42px!important;padding:0 13px!important;font-size:14px!important;gap:8px;border-radius:8px!important}
+/* group labels: the mock-up's .lbl */
+html.sk #stage .screen.skrun .draft .ph{font:700 13px 'Space Mono',monospace!important;letter-spacing:.2em!important;color:#ffb21f!important;margin:0 0 12px 4px!important;padding:0!important;border:0!important;background:none!important;text-shadow:0 2px 0 rgba(0,0,0,.5);text-transform:uppercase}
+html.sk #stage .screen.skrun .draft .ph::before,html.sk #stage .screen.skrun .draft .ph::after{display:none!important}
+html.sk #stage .screen.skrun .draft .ph span{font:400 13px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9;opacity:.8;margin-left:12px}
+html.sk #stage.m .screen.skrun .draft .ph{font-size:10px!important;margin:2px 0 6px 2px!important}
+html.sk #stage .screen.skrun .draft .dintro{font:400 17px/1.4 'Space Grotesk',sans-serif!important;color:#f3ead9!important;opacity:.9;max-width:1500px!important;margin:0 0 8px 4px!important}
+html.sk #stage:not(.m) .screen.skrun[data-step=pools] .draft .dintro{margin-left:152px!important}
+html.sk #stage.m .screen.skrun .draft .dintro{font-size:12px!important;margin:0 0 6px!important}
+html.sk .skcg{display:grid;gap:6px}
+html.sk .skcg i{aspect-ratio:421/614;background:center/100% 100%;border-radius:3px;display:block;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+
+/* ---------- pools, themes and jank piles: square tape cases on shelves (mock-ups draft / sealed, round 3) ---------- */
+html.sk #stage:not(.m) .screen.skrun[data-step=pools] > .draft{top:104px!important}
+html.sk #stage .screen.skrun .draft .dgroups{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;gap:0 56px!important;flex:1;min-height:0;overflow:visible}
+html.sk #stage .screen.skrun .draft.hascont .dgroups{overflow-y:auto}
+html.sk #stage .screen.skrun .draft .dgrp{flex:none!important;display:block!important;min-height:0}
+html.sk #stage .screen.skrun .draft .fmt-row{position:relative!important;display:flex!important;flex-wrap:wrap;gap:22px!important;padding:0 12px!important;margin:0 0 52px!important;flex:none!important;grid-template-columns:none!important;left:auto;right:auto;top:auto;bottom:auto;height:auto!important}
+html.sk #stage .screen.skrun .draft .dgrp > .fmt-row::after{content:'';position:absolute;left:-20px;right:-20px;bottom:-32px;height:24px;background:linear-gradient(#b0672f,#8e4f22);box-shadow:inset 0 4px 0 #cf8646,0 10px 0 #4a2710,0 24px 28px rgba(0,0,0,.5);pointer-events:none}
+html.sk #stage .screen.skrun .draft .fmt{position:relative!important;flex:none!important;width:318px!important;height:366px!important;min-height:0!important;border-radius:8px 12px 12px 8px!important;background:#1c1410!important;box-shadow:0 10px 0 #120a06,0 24px 30px rgba(0,0,0,.5)!important;overflow:hidden!important;clip-path:none!important;border:0!important;padding:0!important;transform:none;transition:transform .12s;cursor:pointer;content-visibility:visible;animation:none!important;opacity:1!important}
+html.sk #stage .screen.skrun .draft .fmt:hover,html.sk #stage .screen.skrun .draft .fmt.sel{transform:translateY(-4px)!important}
+html.sk #stage .screen.skrun .draft .fmt.sel{outline:5px solid #ff5b1f;outline-offset:4px}
+html.sk #stage .screen.skrun .draft .fmt::before{content:''!important;display:block!important;position:absolute!important;inset:0 auto 0 0!important;width:26px!important;height:auto!important;background:var(--sp,#c9382e)!important;box-shadow:inset -3px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.2)!important;clip-path:none!important;z-index:1;opacity:1!important;border:0!important;transform:none!important}
+html.sk #stage .screen.skrun .draft .fmt::after{content:''!important;display:block!important;position:absolute!important;left:26px!important;right:0!important;top:0!important;bottom:74px!important;width:auto!important;height:auto!important;background:linear-gradient(105deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 22%),linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.35) 100%)!important;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)!important;clip-path:none!important;pointer-events:none;z-index:1;opacity:1!important;border:0!important;transform:none!important}
+html.sk #stage .screen.skrun .draft .fmt .art{position:absolute!important;left:26px!important;right:0!important;top:0!important;bottom:74px!important;width:auto!important;height:auto!important;background-position:center!important;background-size:cover!important;opacity:1!important;filter:none!important;-webkit-mask-image:none!important;mask-image:none!important;transform:none!important;clip-path:none!important}
+html.sk #stage .screen.skrun .draft .fmt .art.framed{background-size:132% auto!important;background-position:50% 30%!important}
+html.sk #stage .screen.skrun .draft .fmt .art::before,html.sk #stage .screen.skrun .draft .fmt .art::after{display:none!important}
+html.sk #stage .screen.skrun .draft .fmt .txt{position:absolute!important;left:26px!important;right:0!important;bottom:0!important;top:auto!important;height:74px!important;background:#fbf4e4!important;color:#2a1c12!important;padding:0 14px!important;display:flex!important;flex-direction:column;justify-content:center;z-index:2;text-shadow:none!important}
+html.sk #stage .screen.skrun .draft .fmt .txt h3{font:700 22px/1.05 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:none!important;padding:0!important;margin:0!important;box-shadow:none!important;display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none!important}
+html.sk #stage .screen.skrun .draft .fmt .txt p{font:400 12px/1.25 'Space Mono',monospace!important;letter-spacing:0!important;color:#2a1c12!important;opacity:.75;margin:3px 0 0!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:none!important;max-width:none!important}
+html.sk #stage .screen.skrun .draft .dgrp .fmt .tg{display:none!important}
+html.sk #stage .screen.skrun .draft .fmt .tg{position:absolute!important;left:40px!important;right:auto!important;top:12px!important;background:#17110d!important;color:#f3ead9!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.12em!important;padding:4px 8px!important;border-radius:4px!important;border:0!important;box-shadow:none!important;z-index:2;clip-path:none!important;text-transform:uppercase}
+/* phone: 152 + 30 cases, two across, name only */
+html.sk #stage.m .screen.skrun .draft .dgroups{display:block!important;overflow-y:auto!important}
+html.sk #stage.m .screen.skrun .draft .fmt-row{gap:14px!important;padding:0 4px!important;margin:0 0 22px!important;justify-content:center}
+html.sk #stage.m .screen.skrun .draft .dgrp > .fmt-row::after{bottom:-18px;height:12px;left:-6px;right:-6px;box-shadow:inset 0 3px 0 #cf8646,0 5px 0 #4a2710}
+html.sk #stage.m .screen.skrun .draft .fmt{width:152px!important;height:156px!important}
+html.sk #stage.m .screen.skrun .draft .fmt::before{width:16px!important}
+html.sk #stage.m .screen.skrun .draft .fmt::after,html.sk #stage.m .screen.skrun .draft .fmt .art{left:16px!important;bottom:30px!important}
+html.sk #stage.m .screen.skrun .draft .fmt .txt{left:16px!important;height:30px!important;padding:0 8px!important}
+html.sk #stage.m .screen.skrun .draft .fmt .txt h3{font-size:13px!important}
+html.sk #stage.m .screen.skrun .draft .fmt .txt p{display:none!important}
+/* long lists (themes, jank piles): the same cases, scrolling */
+html.sk #stage .screen.skrun .draft .tscroll{flex:1;min-height:0;overflow-y:auto!important;overflow-x:hidden;padding:6px 22px 30px 20px!important;margin:0 -20px;display:block!important;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+html.sk #stage .screen.skrun .draft .tscroll > .fmt-row{row-gap:64px!important;margin-bottom:40px!important}
+html.sk #stage .screen.skrun .draft .tscroll .dgrp{margin-bottom:6px}
+
+/* phones: these screens are scrolling pages, so the title and crumbs leave the flow and the content starts under the drawn header */
+html.sk #stage.m .screen.skrun > :is(.crumbs,.htitle,.keybar){display:none!important}
+html.sk #stage.m .screen.skrun > .draft{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;margin-top:70px!important;padding:0 16px 24px!important;gap:10px!important}
+html.sk #stage.m .screen.skrun .draft .fmt-row{flex-direction:row!important}
+html.m.sk body:has(.screen.skrun.on[data-step=pools]) #mTabs{display:flex!important}
+html.sk #stage.m .screen.skrun[data-step=pools] > .draft{padding-bottom:96px!important}
+
+/* ---------- a draft pick (mock-up pick) ---------- */
+html.sk #stage #s-draft.skrun[data-step=pick] .dprog{display:none!important}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub{display:flex!important;align-items:center;gap:14px!important;margin:0 0 22px!important;height:34px;flex:none}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub .tg:first-child,html.sk #stage #s-draft.skrun[data-step=pick] .dsub .dpool{display:none!important}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub .tg{display:inline-flex!important;align-items:center;height:34px!important;padding:0 9px!important;border-radius:5px!important;font:700 14px 'Space Mono',monospace!important;letter-spacing:.08em!important;background:#2a1c12!important;color:#f6eedd!important;border:0!important;box-shadow:none!important;clip-path:none!important;text-transform:uppercase}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub .tg.r-UR{background:#e3a008!important;color:#2a1c12!important}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub .tg.r-SR{background:#7a4ea3!important}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub .tg.r-R{background:#2f6fb0!important}
+html.sk #stage #s-draft.skrun[data-step=pick] .dsub::after{content:attr(data-line);font:700 16px 'Space Mono',monospace;letter-spacing:.14em;color:#f3ead9}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopts{position:relative!important;display:flex!important;gap:50px!important;justify-content:center;width:1090px!important;flex:none!important;padding:0 20px!important;min-height:0;align-items:flex-start}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopts::after{content:'';position:absolute;left:-20px;right:-20px;top:542px;height:24px;background:linear-gradient(#b0672f,#8e4f22);box-shadow:inset 0 4px 0 #cf8646,0 10px 0 #4a2710,0 24px 28px rgba(0,0,0,.5);pointer-events:none}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt{display:flex!important;flex-direction:column;align-items:center;width:300px!important;padding:0!important;gap:0!important;background:none!important;min-height:0;flex:none}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt::before{display:none!important}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt .card{order:1;width:300px!important;height:438px!important;flex:none;border-radius:10px!important;box-shadow:0 10px 0 #120a06,0 24px 30px rgba(0,0,0,.5)!important;transition:transform .12s}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt:hover .card{outline:5px solid #ff5b1f;outline-offset:5px;transform:translateY(-12px)!important}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt .dgo{order:2;margin:26px 0 20px!important;align-self:center!important;justify-self:auto;flex:none}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt:not(:hover) .dgo{background:linear-gradient(#fbf4e4,#e6d8bd)!important;color:#2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt .dtx{order:3;margin-top:52px;width:340px;max-height:238px;overflow-y:auto;padding:0 6px 0 0;text-align:left;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt .nm{font:700 18px/1.15 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt .meta{font:400 11px 'Space Mono',monospace!important;color:#ffb21f!important;margin:4px 0 6px!important;text-transform:uppercase;letter-spacing:.04em}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dopt p{font:400 13px/1.4 'Space Grotesk',sans-serif!important;color:#f3ead9!important;opacity:.9}
+/* "Your picks": the mock-up's cream sheet, with the game's own counts and the cards picked so far */
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat{position:absolute!important;right:0;top:0;width:706px;height:800px;box-sizing:border-box;background:#f6eedd!important;color:#2a1c12!important;border:2px solid #2a1c12;border-radius:12px;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);padding:26px 28px!important;display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:stretch;gap:14px!important;font-size:0!important;overflow:hidden}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat::before{content:'Your picks';flex:0 0 100%;font:700 26px 'Space Grotesk',sans-serif;color:#2a1c12;margin-bottom:-4px}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat::after{content:'';position:absolute;left:0;right:0;top:0;height:10px;border-radius:10px 10px 0 0;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat > span{flex:1 1 0;background:#fff8ea;border:2px solid #2a1c12;border-radius:9px;padding:10px 14px;font:700 11px 'Space Mono',monospace!important;letter-spacing:.12em;text-transform:uppercase;color:rgba(42,28,18,.65)!important;white-space:nowrap;overflow:hidden}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat > span b{display:block;font:700 34px/1.1 'Space Mono',monospace!important;color:#2a1c12!important;margin:0!important;letter-spacing:0}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat #dSee{position:absolute;right:26px;top:22px;margin:0!important;height:42px!important;padding:0 13px!important;font-size:14px!important}
+html.sk #stage:not(.m) #s-draft.skrun[data-step=pick] .dstat #dSee svg{width:17px;height:17px}
+html.sk #s-draft.skrun .dstat .skpk{flex:0 0 100%;margin-top:2px}
+html.sk #s-draft.skrun .dstat .sksm{font:400 12px 'Space Mono',monospace;opacity:.7;margin:16px 0 8px;color:#2a1c12;letter-spacing:0}
+/* phone */
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dsub{justify-content:space-between;height:26px;margin:0!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dsub .tg{height:26px!important;font-size:11px!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dsub::after{font-size:12px;letter-spacing:.04em}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dopts{display:flex!important;gap:8px!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dopt{flex:1;min-width:0}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dopt .card{border-radius:5px!important;box-shadow:0 6px 0 #150d08!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dopt.sel .card{outline:4px solid #ff5b1f;outline-offset:3px;box-shadow:0 6px 0 #150d08!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread{position:relative;background:#f6eedd!important;color:#2a1c12!important;border:2px solid #2a1c12;border-radius:10px!important;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);padding:16px 14px 14px!important;min-height:150px!important;margin:4px 0 8px}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;border-radius:8px 8px 0 0;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread .nm{font:700 18px/1.15 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread .meta{font:400 12px 'Space Mono',monospace!important;color:#2a1c12!important;opacity:.7;text-transform:uppercase;margin:4px 0 8px!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread p{font:400 13px/1.5 'Space Grotesk',sans-serif!important;color:#2a1c12!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dread p.mute{opacity:.7}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .draft #dPick{height:58px!important;width:100%;justify-content:center;font-size:19px!important;white-space:normal;line-height:1.1;margin-bottom:6px}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dstat{display:flex!important;flex-wrap:wrap;gap:6px 12px!important;align-items:center;text-align:left;font:400 10px 'Space Mono',monospace!important;color:#f3ead9!important;text-transform:uppercase;letter-spacing:.04em}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dstat b{display:inline!important;font:700 12px 'Space Mono',monospace!important;color:#f3ead9!important;margin:0 3px 0 0!important}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dstat #dSee{margin-left:auto!important;height:34px!important;font-size:12px!important;padding:0 10px!important;grid-column:auto}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dstat .skpk{order:9}
+html.sk #s-draft.skrun .dstat .sklbl{font:700 10px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;margin:2px 0 6px 2px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+html.sk #stage.m #s-draft.skrun[data-step=pick] .dopt .dgo,html.sk #stage.m #s-draft.skrun[data-step=pick] .dopt .dtx{display:none!important}
+
+/* ---------- Sealed: mixing packs (no mock-up: the game's own packs, on the same pieces) ---------- */
+html.sk #stage .screen.skrun .draft .mixbar{background:#1c1410!important;border:5px solid #3a2a20!important;border-radius:14px!important;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45)!important;clip-path:none!important}
+html.sk #stage .screen.skrun .draft .mixbar::before,html.sk #stage .screen.skrun .draft .mixbar::after{display:none!important}
+html.sk #stage .screen.skrun .draft .dprog i{transform:none!important;border-radius:2px;background:rgba(243,234,217,.14)}
+html.sk #stage .screen.skrun .draft .dprog i.f{background:#ff5b1f}
+html.sk #stage .screen.skrun .draft .dprog i.now{background:#f3ead9}
+
+/* ---------- Sealed: opening a pack (mock-up packs) ---------- */
+html.sk #stage #s-sealed.skrun[data-step=open] .dprog{display:none!important}
+html.sk #stage #s-sealed.skrun[data-step=open] .dsub .dpool{font:400 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9!important;opacity:.8;margin:0!important}
+html.sk #stage #s-sealed.skrun[data-step=open] .dsub::before{content:attr(data-line);font:700 16px 'Space Mono',monospace;letter-spacing:.14em;color:#f3ead9}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] > .draft{display:block!important;padding-left:450px!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .dsub{position:absolute;left:0;top:0;width:420px;display:flex!important;flex-direction:column;align-items:center;gap:4px!important;margin:0!important;text-align:center}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .packstage{display:contents!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .packstage > :is(.pack,.bbox){position:absolute!important;left:53px;top:56px;margin:0!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .prow{position:absolute;left:0;top:596px;width:420px;display:flex!important;flex-direction:column;align-items:center;gap:16px!important;margin:0!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .prow .gb.pri{height:60px!important;font-size:20px!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pullrow{position:relative;display:flex!important;flex-wrap:nowrap;justify-content:flex-start;gap:14px!important;padding:42px 0 0!important;margin:0 0 66px!important;min-height:249px;max-width:none}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pullrow::before{content:'THIS PACK · ' attr(data-n) ' CARDS';position:absolute;left:4px;top:0;font:700 13px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pullrow::after{content:'';position:absolute;left:-20px;right:-20px;bottom:-32px;height:24px;background:linear-gradient(#b0672f,#8e4f22);box-shadow:inset 0 4px 0 #cf8646,0 10px 0 #4a2710,0 24px 28px rgba(0,0,0,.5);pointer-events:none}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pullrow:empty::before{content:'THIS PACK · NOT OPENED YET'}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull{width:142px!important;height:207px!important;flex:0 1 142px;min-width:0}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .fc{width:100%!important;height:207px!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .fr{box-shadow:0 6px 0 #120a06}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull.r-SR .fr{box-shadow:0 6px 0 #120a06,0 0 20px 3px #9b5de5!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull.r-UR .fr{box-shadow:0 6px 0 #120a06,0 0 30px 6px #ffd21f!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull.r-R .fr{box-shadow:0 6px 0 #120a06!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .tg{bottom:auto!important;top:-24px;font:700 9px 'Space Mono',monospace!important;letter-spacing:.08em!important;padding:2px 5px!important;border-radius:4px!important;border:0!important;background:#2a1c12!important;color:#f6eedd!important;clip-path:none!important;box-shadow:none!important;white-space:nowrap}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .tg.r-UR{background:#e3a008!important;color:#2a1c12!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .tg.r-SR{background:#7a4ea3!important}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .pull .tg.r-R{background:#2f6fb0!important}
+html.sk #s-sealed.skrun .skpl{position:relative;background:#f6eedd;color:#2a1c12;border:2px solid #2a1c12;border-radius:12px;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);padding:26px 28px;margin-top:6px}
+html.sk #s-sealed.skrun .skpl::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;border-radius:10px 10px 0 0;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)}
+html.sk #s-sealed.skrun .skpl h3{font:700 26px 'Space Grotesk',sans-serif;margin:0 0 10px;color:#2a1c12}
+/* phone */
+html.sk #stage.m #s-sealed.skrun[data-step=open] .dsub{flex-direction:column;align-items:center;gap:2px!important;text-align:center}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .dsub::before{font-size:12px}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .prow{flex-direction:column;gap:10px!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .prow .gb{width:100%;justify-content:center;flex:none!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .prow .gb.pri{height:58px!important;font-size:18px!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .pullrow{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .pull .tg{font:700 7px 'Space Mono',monospace!important;padding:1px 3px!important;border-radius:3px!important;border:0!important;background:#2a1c12!important;color:#f6eedd!important;clip-path:none!important;letter-spacing:0!important;margin-top:3px!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .pull .tg.r-UR{background:#e3a008!important;color:#2a1c12!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .pull .tg.r-SR{background:#7a4ea3!important}
+html.sk #stage.m #s-sealed.skrun[data-step=open] .pull .tg.r-R{background:#2f6fb0!important}
+
+/* ---------- Random & Jank, step 2: Build it / Draft it as mock keys (.k o chosen, .k d the other) ---------- */
+html.sk #stage #s-random.skrun .draft .rmode{display:inline-flex!important;gap:12px!important;flex-wrap:nowrap}
+html.sk #stage #s-random.skrun .draft .rmode .gb{height:50px!important;padding:0 24px!important;font-size:17px!important}
+html.sk #stage #s-random.skrun .draft .rmode .gb:not(.pri){background:linear-gradient(#3a2a20,#1c1410)!important;color:#f3ead9!important;border-color:#000!important;box-shadow:0 5px 0 #000,0 9px 14px rgba(0,0,0,.45)!important}
+html.sk #stage #s-random.skrun .draft .dsub{display:flex!important;align-items:center;gap:20px!important;flex-wrap:wrap;margin:0 0 18px!important}
+html.sk #stage #s-random.skrun .draft .dsub .dpool{font:700 13px 'Space Mono',monospace!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#ffb21f!important;margin:0!important}
+html.sk #stage.m #s-random.skrun .draft .rmode{display:flex!important;width:100%}
+html.sk #stage.m #s-random.skrun .draft .rmode .gb{flex:1;height:46px!important;font-size:15px!important;padding:0 8px!important;justify-content:center}
+html.sk #stage.m #s-random.skrun .draft .dsub .dpool{font-size:10px!important;letter-spacing:.1em!important}
+
+/* ---------- small fixes: readable pack notes, phone pulls keys ---------- */
+html.sk #stage .screen.skrun .draft .mcell p{color:#f3ead9!important;opacity:.82}
+html.sk #stage.m #s-sealed.skrun[data-step=pulls] .draft .row .gb{flex:1 1 0!important;min-width:0;height:48px!important;padding:0 6px!important;font-size:13px!important;line-height:1.1!important;white-space:normal!important;justify-content:center;text-align:center}
+html.sk #stage.m #s-sealed.skrun[data-step=pulls] .draft .row .gb svg{display:none}
+
+/* ---------- a shelf under every row of cases, however many rows the list wraps to ---------- */
+html.sk #stage .screen.skrun .draft .tscroll .fmt-row{row-gap:64px!important;padding-bottom:44px!important;margin-bottom:8px!important;background:linear-gradient(to bottom,transparent 376px,#cf8646 376px,#cf8646 380px,#b0672f 380px,#8e4f22 400px,#4a2710 400px,#4a2710 410px,transparent 410px) 0 0/100% 430px repeat-y!important}
+html.sk #stage .screen.skrun .draft .tscroll .dgrp > .fmt-row::after{display:none!important}
+html.sk #stage.m .screen.skrun .draft .tscroll .fmt-row{row-gap:34px!important;padding-bottom:26px!important;justify-content:flex-start!important;padding-left:22px!important;background:linear-gradient(to bottom,transparent 164px,#cf8646 164px,#cf8646 167px,#b0672f 167px,#8e4f22 176px,#4a2710 176px,#4a2710 181px,transparent 181px) 0 0/100% 190px repeat-y!important}
+html.sk #stage.m .screen.skrun .draft .dgroups .fmt-row{justify-content:flex-start!important;padding-left:22px!important}
+html.sk #stage:not(.m) .screen.skrun .draft .dstat .skpk{max-height:612px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+
+/* ---------- Draft complete: the summary on a cream sheet ---------- */
+html.sk #stage .screen.skrun .draft .ddone .dinfo{background:#f6eedd!important;color:#2a1c12!important;border:2px solid #2a1c12;border-radius:12px;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);overflow:hidden}
+html.sk #stage .screen.skrun .draft .ddone .dinfo::before{inset:0 0 auto 0!important;height:10px;z-index:0!important;clip-path:none!important;box-shadow:none!important;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo p{color:#2a1c12!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo .ph{color:#a04a12!important;text-shadow:none!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo label,html.sk #stage .screen.skrun .draft .ddone .dinfo .lbl{color:#6b5a4a!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo input{background:#fffaf0!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:8px!important;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)!important;clip-path:none!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo .gb:not(.pri){border:2px solid #2a1c12!important}
+html.sk #stage .screen.skrun .draft .ddone .dinfo :is(label,.lbl,.cap,small){color:#6b5a4a!important;opacity:1!important}

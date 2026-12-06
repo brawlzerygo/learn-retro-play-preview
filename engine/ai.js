@@ -837,6 +837,11 @@ function candidates(g, pr) {
   // banished Traps that did nothing there)
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u))));
+  // lethal on board: never switch an attacker to Defense (a Discord report, 2026-12-06: the computer took the player's monster with Brain
+  // Control and set it to Defense instead of attacking for the win). Their field is empty and my Attack Position monsters that can still
+  // attack this turn deal at least their Life Points, so every player attacks.
+  if (pr.type === 'idle' && g.tp === pr.p && (g.phase === 'main1' || g.phase === 'battle') && lethalOnBoard(g, pr.p))
+    opts = opts.filter(o => !/^pos:/.test(o.key));
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
@@ -1155,6 +1160,10 @@ function pointlessGyBanish(g, me, c) {
  an effect of theirs or at the start of their Battle Phase; on my turn, in Main Phase 1 or the Battle Phase when a monster of mine can
  then attack over it (Enemy Controller: or take it). Every level and the Hint. */
 const FLIPDOWN = /(?:target|select) 1 face-up monster(?:[^.]*(?:to|into) face-down Defense Position|; Set it)/i, SWITCHPOS = /change that target's battle position/i;
+function lethalOnBoard(g, me) {
+  if (g.p[1 - me].m.some(Boolean)) return false; const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  return g.p[me].m.reduce((s, c) => s + (c && c.pos === 'atk' && !done.includes(c.u) ? E().atk(g, c) || 0 : 0), 0) >= g.p[1 - me].lp;
+}
 function pointlessSwitch(g, me, c) {
   if (!c || (c.zone !== 'hand' && c.zone !== 'st')) return false; const d = E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
   const t = cardText(d), flip = FLIPDOWN.test(t), ec = SWITCHPOS.test(t); if (!flip && !ec) return false;
@@ -1298,6 +1307,7 @@ function mustDo(g, me, cands, L) {
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if (pr.type === 'choose') { const k = wallPay(g, me); if (k) { MUSTWHY = 'cost'; return k; } }
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && lethalOnBoard(g, me) && cands.some(k => k[0] === 'bp')) { MUSTWHY = 'win'; return ['bp']; } // lethal on board: go to battle (AI48)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock

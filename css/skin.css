@@ -2,20 +2,17 @@
    feature moves. Every rule is scoped to html.sk, which the loader in index.html adds on the preview site only (or on localhost with
    localStorage lrplay:skin = 1), so the live game never shows any of it until Zack OKs the release. */
 html.sk #stage .menubg{background:radial-gradient(1100px 700px at 50% 45%,#1d1512,#0d0907 80%)!important}
-html.sk #s-build .bpw,html.sk #s-practice .prbig{background:#17110d!important;border-color:#0b0705!important;box-shadow:0 0 0 7px #9a5626,0 -3px 0 7px #cf8646,0 5px 0 7px #5e3113,0 12px 0 7px #2a1508,0 26px 34px rgba(0,0,0,.55)!important}
-html.sk #s-practice .prbig{border-top-color:#0b0705!important}
+html.sk #s-build .bpw{background:#17110d!important;border-color:#0b0705!important;box-shadow:0 0 0 7px #9a5626,0 -3px 0 7px #cf8646,0 5px 0 7px #5e3113,0 12px 0 7px #2a1508,0 26px 34px rgba(0,0,0,.55)!important}
 html.sk #s-build #bBoard{background:rgba(16,11,8,.82)!important}
 html.sk body:not(:has(#s-duel.on)) #stage #gBack{color:#2a1c12!important}
 html.sk body:not(:has(#s-duel.on)) #stage #gBack::before{background:#f3ead9!important;border-color:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
-html.sk body:not(:has(#s-duel.on)) #stage .fsc,html.sk body:not(:has(#s-duel.on)) #stage .acctk,html.sk #s-build .wk:not(.pri),html.sk #s-build .fltk,html.sk #s-build .dtools button,html.sk #s-practice .prbig button:not(.pri){background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) #stage .fsc,html.sk body:not(:has(#s-duel.on)) #stage .acctk,html.sk #s-build .wk:not(.pri),html.sk #s-build .fltk,html.sk #s-build .dtools button{background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
 html.sk body:not(:has(#s-duel.on)) #stage .fsc kbd{color:#2a1c12!important;border-color:rgba(42,28,18,.5)!important}
 html.sk #s-build .wk:not(.pri) svg,html.sk #s-build .fltk svg,html.sk #s-build .fltk span,html.sk #s-build .dtools button svg,html.sk body:not(:has(#s-duel.on)) #stage .fsc svg{color:#2a1c12!important;stroke:currentColor}
 html.sk #s-build .wk.ic[disabled],html.sk #s-build #bUndo,html.sk #s-build #bRedo{opacity:.75}
 html.sk body:not(:has(#s-duel.on)) #stage #gBack,html.sk #s-practice .gb:not(.pri){color:#2a1c12!important;border-color:#f3ead9!important;background:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
 html.sk #s-practice .gb:not(.pri)::before{background:#f3ead9!important;border-color:#f3ead9!important}
 html.sk body:not(:has(#s-duel.on)) #stage #gBack svg,html.sk #s-practice .gb:not(.pri) svg{color:#2a1c12!important}
-html.sk #s-practice .prbig{box-shadow:0 0 0 5px #9a5626,0 -2px 0 5px #cf8646,0 4px 0 5px #5e3113,0 14px 22px rgba(0,0,0,.5)!important}
-html.sk #s-practice .prrmt,html.sk #s-practice .prsvl{background:rgba(16,11,8,.86)!important}
 html.sk #stage .menubg .rwm{display:none!important}
 html.sk .xbg{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:radial-gradient(1100px 700px at 50% 45%,#1d1512,#0d0907 80%)}
 html.sk .xbg .fm{position:absolute;top:2%;height:96%;width:46%;transform:translateX(-50%);background:center/cover;opacity:.54;mix-blend-mode:screen;filter:sepia(.55) saturate(1.3) contrast(1.1) blur(1.2px);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,rgba(0,0,0,.6) 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 30%,rgba(0,0,0,.6) 62%,transparent 100%)}
@@ -44,11 +41,6 @@ html.sk #s-build .dmain2{background:#0a0604!important;border-color:#2e1809!impor
 html.sk #s-build .slot{background:#120c08!important;border-color:#2a1c12!important}
 html.sk #s-build #bPool .pc img.card,html.sk #s-build #bDeck img{border-radius:4px;box-shadow:0 3px 0 rgba(0,0,0,.65)}
 html.sk #s-build .wk.pri{box-shadow:0 4px 0 #a03409!important;font-weight:700!important}
-html.sk #s-practice .prbig{box-shadow:0 0 0 5px #5a3116,0 -2px 0 5px #7d4722,0 4px 0 5px #2e1809,0 14px 22px rgba(0,0,0,.5)!important}
-html.sk #s-practice .prbig .art{position:relative}
-html.sk #s-practice .prbig .art::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px);pointer-events:none}
-html.sk #s-practice .prbig .art::after{content:"";position:absolute;top:0;bottom:0;right:0;width:46px;pointer-events:none;border-left:2px solid #1a0d05; background: radial-gradient(circle at 50% 22px,#f3ead9 0 1.6px,#2a1c12 2.2px 9px,#0a0604 9.6px 11px,transparent 11.5px), radial-gradient(circle at 50% 54px,#f3ead9 0 1.6px,#2a1c12 2.2px 9px,#0a0604 9.6px 11px,transparent 11.5px), radial-gradient(circle at 50% calc(100% - 14px),#ff4a22 0 2.6px,rgba(255,74,34,.35) 3.2px 5px,transparent 5.5px), repeating-linear-gradient(0deg,#150b05 0 3px,transparent 3px 7px) 50% 62%/24px 46px no-repeat, linear-gradient(90deg,#6a3a19,#4a2710)}
-html.sk #s-practice .prrmt{border-color:#5a3116!important;box-shadow:0 0 0 3px #2e1809!important}
 /* cream tape keys in every top bar and footer */
 html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk),html.sk #stage .cf-k{background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
 html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk) svg,html.sk body:not(:has(#s-duel.on)) .hk kbd,html.sk #stage .cf-k svg{color:#2a1c12!important;border-color:rgba(42,28,18,.5)!important}
@@ -170,3 +162,93 @@ html.sk #stage:not(.m) .dlist .head .gb{flex:none;height:42px!important;min-heig
 html.sk #stage:not(.m) .dlist .head .gb svg{width:17px;height:17px}
 html.sk #stage:not(.m) .dlist .head .tg + .gb{margin-left:auto}
 html.sk #stage:not(.m) .dlist .head .gb .key{font-size:10px;padding:1px 5px}
+
+/* ================= PRACTICE HOME, built from the approved mock-up (mockups/ui-revamp ?s=prhome; Zack, 2026-12-06): tape cases on the left (no TVs),
+   the right side its own framed panel with My setups on top and Ready-made boards pinned to the bottom, setup thumbnails drawn like the duel board ================= */
+html.sk .skhd{pointer-events:none}html.sk .skhd [data-c]{pointer-events:auto}
+html.sk #s-practice.pedit > .skhd{display:none}
+html.sk #s-practice:not(.pedit) #prBody{left:40px!important;right:40px!important;top:170px!important;bottom:54px!important;overflow:visible!important;padding:0!important}
+html.sk #s-practice .prhome{display:flex!important;gap:60px;height:100%;align-items:stretch}
+html.sk #s-practice .prhome > .prcol:first-child{width:640px;flex:none;gap:72px;padding:0 20px 32px;box-sizing:border-box}
+html.sk #s-practice .prbig{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding-left:26px;border:0!important;border-radius:8px 12px 12px 8px;background:#fbf4e4!important;overflow:visible!important;box-shadow:0 10px 0 #120a06,0 24px 30px rgba(0,0,0,.5)!important}
+html.sk #s-practice .prbig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;border-radius:8px 0 0 8px;background:#c9382e;box-shadow:inset -3px 0 0 rgba(0,0,0,.35),inset 2px 0 0 rgba(255,255,255,.2)}
+html.sk #s-practice .prbig + .prbig::before{background:#3f8f88}
+html.sk #s-practice .prbig::after{content:"";position:absolute;left:-40px;right:-40px;bottom:-32px;height:24px;background:linear-gradient(#b0672f,#8e4f22);box-shadow:inset 0 4px 0 #cf8646,0 10px 0 #4a2710,0 24px 28px rgba(0,0,0,.5)}
+html.sk #s-practice .prbig .art{flex:1 1 0;height:auto!important;min-height:0;opacity:1!important;border-radius:0 12px 0 0;background-size:cover;background-position:center}
+html.sk #s-practice .prbig .art.framed{background-size:132% auto;background-position:50% 30%}
+html.sk #s-practice .prbig .art::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,0) 22%),linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.35) 100%);box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+html.sk #s-practice .prbig .in{flex:none;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:0 12px!important;padding:16px 20px 20px!important;background:#fbf4e4;color:#2a1c12;border-radius:0 0 12px 0}
+html.sk #s-practice .prbig .in b{flex:1 1 100%;font:700 28px/1.1 'Space Grotesk',sans-serif!important;color:#2a1c12}
+html.sk #s-practice .prbig .in p{flex:1 1 100%;font-size:15px!important;line-height:1.4!important;margin:6px 0 14px!important;color:#2a1c12!important;opacity:.85}
+html.sk #stage #s-practice#s-practice .prhome .gb{width:auto!important;flex:none;min-height:0!important;height:50px!important;padding:0 20px!important;gap:10px!important;border-radius:9px!important;font:700 17px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;transform:none}
+html.sk #stage #s-practice#s-practice .prhome .gb::before,html.sk #stage #s-practice#s-practice .prhome .gb .shine{display:none!important}
+html.sk #stage #s-practice#s-practice .prhome .gb svg{width:20px!important;height:20px!important;color:inherit!important}
+html.sk #stage #s-practice#s-practice .prhome .gb.pri{color:#fff7ec!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage #s-practice#s-practice .prhome .gb:active{transform:translateY(3px)}
+html.sk #s-practice .prcol.wide{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0!important;background:#1c1410;border:5px solid #3a2a20;border-radius:14px;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);padding:26px 28px;box-sizing:border-box}
+html.sk #s-practice .prhd{flex:none;gap:14px;margin-bottom:18px}
+html.sk #s-practice .prhd .cap{font:700 15px 'Space Mono',monospace!important;letter-spacing:.2em!important;color:#ffb21f!important;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+html.sk #s-practice .prhd small{font-size:14px!important;color:#f3ead9!important;opacity:.7}
+html.sk #s-practice .prnc{border:1.5px solid #6b4a1c!important;color:#ffb21f!important;border-radius:4px!important;padding:4px 8px!important;margin-right:0!important;font-size:11px!important}
+html.sk #s-practice .prsoon{background:#3a2a20!important;color:#f3ead9!important;border:0!important;border-radius:4px!important;padding:4px 8px!important}
+html.sk #s-practice .prsvl{flex:1 1 0;min-height:0;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;align-content:start;overflow-y:auto;overflow-x:hidden;background:none!important;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;padding:0 2px 8px 0}
+html.sk #s-practice .prsv{display:grid!important;grid-template-columns:128px minmax(0,1fr)!important;gap:12px 14px!important;align-items:center;padding:14px!important;background:#261a12!important;border:2px solid #3a2a20!important;border-radius:10px!important}
+html.sk #s-practice .prsvt b{font-size:19px!important;line-height:1.15;white-space:normal!important;color:#f3ead9}
+html.sk #s-practice .prsvt small{font-size:13px!important;color:#f3ead9!important;opacity:.8}
+html.sk #s-practice .prsvt .prlp{font:400 11px 'Space Mono',monospace!important;letter-spacing:.06em;text-transform:uppercase;color:#ffb21f!important;opacity:1}
+html.sk #s-practice .prsvb{grid-column:1 / -1;display:flex;gap:8px!important}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb{flex:1;justify-content:center;height:42px!important;padding:0 13px!important;font-size:14px!important;gap:8px!important;border-radius:8px!important}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb svg{width:16px!important;height:16px!important}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.pri{order:-1}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb[data-a=edit]::after{content:""!important;display:block!important;position:static!important;inset:auto!important;opacity:1!important;transform:none!important;flex:none;order:-1;width:16px;height:16px;background:#2a1c12;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center/contain no-repeat}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel{flex:none!important;width:44px!important;min-width:44px;padding:0!important;color:#f3ead9!important;background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 6px 0 #0b0705,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #s-practice .prnone{grid-column:1 / -1;border:2px solid #3a2a20!important;background:#261a12;color:#f3ead9!important;opacity:.85}
+html.sk #s-practice .prhd ~ .prhd{border-top:3px solid #3a2a20;padding-top:18px;margin:20px 0 14px}
+html.sk #s-practice .prrm{flex:none;gap:16px!important}
+html.sk #s-practice .prrmt{height:132px!important;border:2px solid #3a2a20!important;border-radius:8px!important;opacity:1!important;filter:none!important;box-shadow:none!important;background:none!important}
+html.sk #s-practice .prrmt .art{filter:grayscale(1)}
+html.sk #s-practice .prrmt .art.framed{background-size:132% auto;background-position:50% 30%}
+html.sk #s-practice .prrmt .art::after{content:"";position:absolute;inset:0;background:rgba(23,17,13,.55)}
+html.sk #s-practice .prrmt span{left:12px!important;bottom:9px!important;font-size:15px!important;z-index:1}
+/* the saved setup's small board, drawn like the duel board: dark table, cream zone outlines, blue tabs on the computer's zones and orange on yours, the phase bar between */
+html.sk #stage .prsv .mboard{gap:0!important;padding:7px 8px;border-radius:9px;background:radial-gradient(120% 90% at 50% 50%,#2a2019,#120d0a);border:2px solid rgba(243,234,217,.5);box-shadow:inset 0 0 0 1px #0b0705,0 3px 0 #0b0705;box-sizing:border-box}
+html.sk #stage .prsv .mboard .mbs{gap:3px!important}
+html.sk #stage .prsv .mboard .mbs.op{padding-bottom:0!important;border-bottom:0!important}
+html.sk #stage .prsv .mboard .mbmid{display:block!important;font-size:0!important;height:9px;margin:4px -2px;padding:0!important;border:0!important;border-radius:5px;background:radial-gradient(circle at 22% 50%,#f3ead9 0 1.2px,#3a2a20 1.6px 3.4px,transparent 3.8px),radial-gradient(circle at 78% 50%,#f3ead9 0 1.2px,#3a2a20 1.6px 3.4px,transparent 3.8px),linear-gradient(#0e0a08,#0e0a08);box-shadow:inset 0 1px 0 #6aa8e8,inset 0 -1px 0 #ff5b1f}
+html.sk #stage .prsv .mboard .mbr i{position:relative;border:1.3px solid rgba(243,234,217,.62)!important;border-radius:2.5px!important;background-color:rgba(243,234,217,.03)!important;background-size:cover}
+html.sk #stage .prsv .mboard .mbr i.mb0::after{content:"";position:absolute;right:1.5px;top:1.5px;width:6px;height:2.5px;border-radius:1px;background:#6aa8e8}
+html.sk #stage .prsv .mboard .mbs:not(.op) .mbr i.mb0::after{right:auto;top:auto;left:1.5px;bottom:1.5px;background:#ff5b1f}
+/* Practice home on phones (the mock-up's phone version): the same pieces stacked, the page scrolls */
+html.m.sk #s-practice:not(.pedit) #prBody{left:16px!important;right:16px!important;top:70px!important;bottom:calc(var(--sab,0px) + 70px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none}
+html.m.sk #s-practice .prhome{flex-direction:column;gap:10px;height:auto}
+html.m.sk #s-practice .prhome > .prcol:first-child{width:auto;gap:10px;padding:0}
+html.m.sk #s-practice .prbig{flex:none;padding-left:16px;box-shadow:0 6px 0 #120a06!important;margin-bottom:6px}
+html.m.sk #s-practice .prbig::before{width:16px}
+html.m.sk #s-practice .prbig::after{display:none}
+html.m.sk #s-practice .prbig .art{flex:none;height:46px!important}
+html.m.sk #s-practice .prbig .in{padding:8px 12px 11px!important;gap:0 8px!important}
+html.m.sk #s-practice .prbig .in b{font-size:18px!important}
+html.m.sk #s-practice .prbig .in p{font-size:12px!important;margin:2px 0 7px!important}
+html.m.sk #stage #s-practice#s-practice .prhome .gb{height:36px!important;padding:0 11px!important;font-size:13px!important;gap:8px!important;border-radius:8px!important;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #cdbb98,0 4px 0 #150d08!important}
+html.m.sk #stage #s-practice#s-practice .prhome .gb.pri{box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 4px 0 #150d08!important}
+html.m.sk #stage #s-practice#s-practice .prhome .gb svg{width:16px!important;height:16px!important}
+html.m.sk #s-practice .prcol.wide{flex:none;padding:12px;border-width:4px}
+html.m.sk #s-practice .prhd{gap:8px;margin-bottom:9px}
+html.m.sk #s-practice .prhd .cap{font-size:12px!important}
+html.m.sk #s-practice .prhd small{font-size:11px!important}
+html.m.sk #s-practice .prnc,html.m.sk #s-practice .prsoon{font-size:9px!important;padding:2px 5px!important}
+html.m.sk #s-practice .prsvl{flex:none;grid-template-columns:minmax(0,1fr);gap:9px!important;overflow:visible;padding:0}
+html.m.sk #s-practice .prsv{grid-template-columns:74px minmax(0,1fr)!important;gap:2px 10px!important;padding:8px!important;border-radius:9px!important}
+html.m.sk #s-practice .prsv .mboard{grid-row:1 / span 2;padding:4px 5px}
+html.m.sk #s-practice .prsvt b{font-size:14px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+html.m.sk #s-practice .prsvt small:not(.prlp){display:none}
+html.m.sk #s-practice .prsvt .prlp{font-size:9px!important}
+html.m.sk #s-practice .prsvb{grid-column:2;gap:6px!important}
+html.m.sk #stage #s-practice#s-practice .prhome .prsvb .gb{flex:none;height:34px!important;padding:0 12px!important;font-size:13px!important}
+html.m.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel{width:36px!important;min-width:36px}
+html.m.sk #s-practice .prhd ~ .prhd{border-top-width:2px;padding-top:10px;margin:10px 0 9px}
+html.m.sk #s-practice .prrm{grid-template-columns:1fr 1fr!important;gap:8px!important}
+html.m.sk #s-practice .prrmt{height:44px!important}
+html.m.sk #s-practice .prrmt span{left:8px!important;bottom:6px!important;font-size:12px!important}
+html.m.sk body:has(#s-practice.skd.on) #mTabs{display:flex!important}
+html.sk #stage #s-practice#s-practice .prhome .prsvb .gb.prdel svg{color:#f3ead9!important;stroke:#f3ead9}

@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=746';
-import * as S from './sfx.js?v=746';
-import * as FX from './fx.js?v=746';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=746';
-import { NOTES, verLabel } from './notes.js?v=746';
-import { BUGFIXES } from './bugfixes.js?v=746';
-import { paintMenuBg } from './menubg.js?v=746';
-import { initAccount } from './account.js?v=746';
-import { initRanks, xpAfterDuel } from './ranks.js?v=746';
-import { welcome } from './welcome.js?v=746';
+import { Table } from './table.js?v=747';
+import * as S from './sfx.js?v=747';
+import * as FX from './fx.js?v=747';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=747';
+import { NOTES, verLabel } from './notes.js?v=747';
+import { BUGFIXES } from './bugfixes.js?v=747';
+import { paintMenuBg } from './menubg.js?v=747';
+import { initAccount } from './account.js?v=747';
+import { initRanks, xpAfterDuel } from './ranks.js?v=747';
+import { welcome } from './welcome.js?v=747';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=746' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=747' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -2256,7 +2256,18 @@ async function makeTable() {
 // on phones and tablets a drop switches to the light board (table.js lite) for the rest of the visit, and a reload keeps it (R-1267)
 let GL_LITE = (() => { try { return sessionStorage.getItem('lrplay:gllite') === '1'; } catch (e) { return false; } })();
 function goLite() { if (GL_LITE || !TOUCH) return; GL_LITE = true; try { sessionStorage.setItem('lrplay:gllite', '1'); } catch (e) { /* ignore */ } }
-let glRebuiltAt = 0; addEventListener('lr:gllost', () => { if (!table || Date.now() - glRebuiltAt < 10000) return; glRebuiltAt = Date.now(); goLite(); rebuildTable(); });
+// a second drop inside the 10 s window used to be thrown away, so the board stayed blank for good with nothing to tap (R-1138, retested
+// 2026-12-06: drop, rebuild, drop again = empty field): it now waits for the window to end and rebuilds then; 3 drops in 2 minutes offer a reload
+let glRebuiltAt = 0, glLater = 0, glDrops = [], glAsked = false;
+addEventListener('lr:gllost', () => {
+  if (!table) return;
+  const wait = glRebuiltAt + 10000 - Date.now();
+  if (wait > 0) { if (!glLater) glLater = setTimeout(() => { glLater = 0; if (table && table.lost && !table.dead) dispatchEvent(new CustomEvent('lr:gllost')); }, wait + 50); return; }
+  glRebuiltAt = Date.now(); glDrops = glDrops.filter(t => glRebuiltAt - t < 120000); glDrops.push(glRebuiltAt);
+  goLite(); toast('Reloading the board…', 3000);
+  if (glDrops.length >= 3 && !glAsked && cur === 'duel') { glAsked = true; ask("This device keeps dropping the board's graphics. Reload the game? Your duel is saved and picks up where you left it.", 'Reload', 'Keep playing').then(y => { if (y) location.reload(); }); }
+  rebuildTable();
+});
 // a phone that just dropped the 3D context (low memory, or the app sent to the background) can refuse a new one for a while: building the
 // table then throws and left table = null for good, so the next board update crashed and the duel screen stayed blank (a player's report
 // R-1153, 2026-12-04, "Blank duel screen"; likely R-1138's white field too). Try again once the page is visible, a fresh canvas each time.
@@ -2314,7 +2325,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
     { m: ['Airknight Parshath', { n: 'Spirit Reaper', pos: 'def' }], st: [{ n: 'Sakuretsu Armor', pos: 'set' }], hand: ['Scapegoat', 'Book of Moon'] }] : null;
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
   let BOARD = rp ? rp.board : PRX ? PRX.board : DEMO; if (!rp && !PRX) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
-  if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: SEL.lp === 4000 ? 4000 : 8000, you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [] };
+  if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: modeLP(), you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [] };
   const first = rp ? rp.first || 0 : again && again.first != null ? again.first : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
   const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
@@ -5411,7 +5422,7 @@ const DPOOLS = {
   goat: { group: 'Goat', fmt: 'goat', name: 'Goat', art: 73915051, tag: 'Format', blurb: 'Every playable card from the Goat deck lists. Summer 2005: Scapegoat, Chaos and control.', roll: [50, 30, 15, 5] },
   allstars: { group: 'Goat', fmt: 'goat', name: 'Goat All-Stars', art: 63519819, tag: 'Learn Retro mix', blurb: 'Only the Goat cards that two or more top decks run, with Ultra Rares twice as often. Stronger picks, harder choices.', roll: [40, 30, 20, 10], tiers: ['A', 'B', 'T'], minDecks: 2 },
   edison: { group: 'Edison', fmt: 'edison', name: 'Edison', art: 44508094, tag: 'Format', blurb: 'Every playable card from the Edison deck lists. April 2010: Synchros, Blackwings, Plants.', roll: [50, 30, 15, 5] },
-  edstars: { group: 'Edison', fmt: 'edison', name: 'Edison All-Stars', art: 7391448, tag: 'Learn Retro mix', blurb: 'Only the Edison cards that two or more Best or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Best', 'Competitive'], minDecks: 2 },
+  edstars: { group: 'Edison', fmt: 'edison', name: 'Edison All-Stars', art: 7391448, tag: 'Learn Retro mix', blurb: 'Only the Edison cards that two or more Top 5 or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Best', 'Competitive'], minDecks: 2 },   // the deck lists' Best tier became Top 5 (R-1295): the pool had dropped the 5 strongest decks
   synchro: { group: 'Edison', fmt: 'edison', era: 'synchro', name: 'Synchro Era', art: 73580471, tag: 'Learn Retro mix', blurb: 'Edison with only the cards first released in 2008 or later. No Goat-era staples, just the Synchro years.', roll: [50, 30, 15, 5] },
 };
 // theme drafts for the classic pools (Zack, 2026-11-25: "you can select toons as your theme and then the draft will give you toon related cards
@@ -5434,14 +5445,21 @@ const DTHEMES = [
 ];
 function themesFor(pk) { const T = draftTiers(pk), f = DPOOLS[pk].fmt, ids = [...T.tier.keys()]; return DTHEMES.filter(t => ids.filter(id => (t.core || t.test)(rec(f, id))).length >= (t.min || 10)); }   // a named theme counts its core cards (Toons, the five pieces, the Gods)
 const DRAFT_MAIN = 40, DRAFT_EXTRA = 8, DRAFT_PICKS = DRAFT_MAIN + DRAFT_EXTRA, UR_CAP = 5;
-const TIER_W = { A: 4, T: 4, B: 3, C: 2, D: 1, Best: 5, Competitive: 4, Rogue: 3, Contender: 2, Casual: 1 };
+const TIER_W = { A: 4, T: 4, B: 3, C: 2, D: 1, Best: 5, 'Top 5': 5, Competitive: 4, Rogue: 3, Contender: 2, Casual: 1 };
 const DTIERS = {};
 function draftTiers(pk) {
   if (DTIERS[pk]) return DTIERS[pk];
   const P = DPOOLS[pk], f = P.fmt, score = new Map(), seen = new Map();
-  for (const d of FM[f].decks) { if (P.tiers && !P.tiers.includes(d.tier)) continue; const w = TIER_W[d.tier] || 1;
+  // two lists of one deck (Twilightsworn and Lightsworn, Hybrid Blackwings and Wu Wings) count as one family, so one archetype's engine
+  // can't pass "run by 2+ top decks" alone and flood the offers (a player's report R-1295, 2026-12-06: Edison All-Stars "80% Lightsworn")
+  const decks = FM[f].decks.filter(d => !P.tiers || P.tiers.includes(d.tier)), sets = decks.map(d => new Set(d.main.map(String))), fam = decks.map((d, i) => i);
+  const root = i => fam[i] === i ? i : (fam[i] = root(fam[i]));
+  for (let i = 0; i < decks.length; i++) for (let j = i + 1; j < decks.length; j++) { let n = 0; for (const x of sets[i]) if (sets[j].has(x)) n++; if (n / (sets[i].size + sets[j].size - n) >= 0.55) fam[root(j)] = root(i); }
+  const famN = new Map(); decks.forEach((d, i) => famN.set(root(i), (famN.get(root(i)) || 0) + 1)); const famSeen = new Map();
+  decks.forEach((d, i) => { const w = (TIER_W[d.tier] || 1) / famN.get(root(i));
     for (const [list, k] of [[d.main, 1], [d.extra, 1], [d.side || [], 0.5]]) for (const id of list) { const s = String(id); score.set(s, (score.get(s) || 0) + w * k); }
-    for (const id of new Set([...d.main, ...d.extra].map(String))) seen.set(id, (seen.get(id) || 0) + 1); }
+    for (const id of new Set([...d.main, ...d.extra].map(String))) { const fs = famSeen.get(id) || new Set(); fs.add(root(i)); famSeen.set(id, fs); } });
+  for (const [id, fs] of famSeen) seen.set(id, fs.size);
   const out = { main: { C: [], R: [], SR: [], UR: [] }, extra: { C: [], R: [], SR: [], UR: [] }, tier: new Map() };
   // an era pool takes every card of its era, decks or not: cards no deck runs rank below every deck card, by a rough strength
   const era = P.era ? (self.DRAFT_POOLS || {})[P.era] || [] : null;
