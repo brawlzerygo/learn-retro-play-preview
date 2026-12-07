@@ -405,3 +405,60 @@ html.m.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu{left:25px!im
 /* Stats: the Boxes checklist opens under the header keys (it keeps the game's dark panel) */
 html.sk #stage #s-stats.screen.mzd .stbxp{left:auto!important;right:40px!important;top:100px!important;z-index:60}
 html.m.sk #stage #s-stats.screen.mzd .stbxp{left:16px!important;right:16px!important;top:120px!important}
+
+/* ---------- Profile on web: the phone profile's cream sheets, keys and tiles (Zack, 2026-12-06: every profile screen matches the new look) ---------- */
+/*WEBPROF:BEGIN*/
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pgear,.akey,.pseg button){display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 13px;border-radius:8px;font:700 14px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #2a1c12;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #150d08;white-space:nowrap;filter:none}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pgear,.akey) svg{width:17px;height:17px;stroke:currentColor}
+html.sk #stage:not(.m) #s-profile #pfBody .akey.pri{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #150d08}
+html.sk #stage:not(.m) #s-profile #pfBody .akey.danger{background:linear-gradient(#d9483a,#b02a1e);color:#fff7ec;box-shadow:inset 0 2px 0 #f08a7c,inset 0 -4px 0 #7e1c12,0 5px 0 #150d08}
+html.sk #stage:not(.m) #s-profile #pfBody .akey.pri span,html.sk #stage:not(.m) #s-profile #pfBody .akey.danger span{color:inherit}
+html.sk #stage:not(.m) #s-profile #pfBody .pgkeys .akey{height:48px;font-size:16px}
+html.sk #stage:not(.m) #s-profile #pfBody .pseg button.on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #150d08}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pcard,.pbox,.ptab){background:#f6eedd;color:#2a1c12;border:2px solid #2a1c12;border-radius:10px;box-shadow:0 5px 0 #150d08,0 12px 18px rgba(0,0,0,.45);position:relative;padding:20px 14px 14px;flex:none}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pcard,.pbox,.ptab)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;border-radius:8px 8px 0 0;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pcard,.pbox,.ptab) :is(h2,h3,b,strong,p,span,label,li,td,th,div){color:#2a1c12}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pcard,.pbox,.ptab) :is(.pmeta,.amute,.psec,small,em){color:#2a1c12;opacity:.7}
+html.sk #stage:not(.m) #s-profile #pfBody .pcard h2{font:700 20px/1.2 'Space Grotesk',sans-serif;margin:0 0 2px}
+html.sk #stage:not(.m) #s-profile #pfBody .pcard .pmeta{font-size:12px;margin:0}
+html.sk #stage:not(.m) #s-profile #pfBody .pgtx{font:400 14px/1.45 'Space Grotesk',sans-serif;margin:12px 0}
+html.sk #stage:not(.m) #s-profile #pfBody .pbadge.anon{border:2px dashed #2a1c12;color:#2a1c12;opacity:.75}
+html.sk #stage:not(.m) #s-profile #pfBody .psec{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;margin:16px 0 8px}
+html.sk #stage:not(.m) #s-profile #pfBody .ptab > .psec:first-child{margin-top:0}
+html.sk #stage:not(.m) #s-profile #pfBody .pfmt{background:#fff8ea;border:2px solid #2a1c12;border-radius:9px;padding:8px 12px}
+html.sk #stage:not(.m) #s-profile #pfBody .pfmt strong{font:700 22px 'Space Mono',monospace}
+html.sk #stage:not(.m) #s-profile #pfBody .pbar > i{background:#fff8ea;border:2px solid #2a1c12;height:12px;box-sizing:border-box;border-radius:6px}
+html.sk #stage:not(.m) #s-profile #pfBody .pbar u{background:#2f7a46;border-radius:0}html.sk #stage:not(.m) #s-profile #pfBody .pbar u.lo{background:#f0500f}
+html.sk #stage:not(.m) #s-profile #pfBody .pbar > em{opacity:1;font-weight:700}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.plist,.pduels){border:0;border-radius:0;background:none}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pdeck,.pduel){padding:8px 0;border:0;border-bottom:1px solid rgba(42,28,18,.18);background:none}
+html.sk #stage:not(.m) #s-profile #pfBody .pdeck strong{font:700 16px 'Space Mono',monospace}
+html.sk #stage:not(.m) #s-profile #pfBody .pduel > em{display:inline-flex;align-items:center;justify-content:center;height:24px;width:auto;min-width:44px;padding:0 8px;border-radius:5px;background:#2a1c12;color:#f6eedd;opacity:1;font:700 10px 'Space Mono',monospace}
+html.sk #stage:not(.m) #s-profile #pfBody .pduel > em.won{background:#2f7a46;color:#f6eedd}html.sk #stage:not(.m) #s-profile #pfBody .pduel > em.lost{background:#c9382e;color:#f6eedd}
+html.sk #stage:not(.m) #s-profile #pfBody .adel{color:#c9382e;border-top-color:rgba(42,28,18,.18)}
+html.sk #stage:not(.m) #s-profile #pfBody :is(input,select,textarea){background:#fff8ea;border:2px solid #2a1c12;color:#2a1c12;border-radius:8px}
+html.sk #stage:not(.m) #s-profile #pfBody a,html.sk #stage:not(.m) #s-profile #pfBody .xplnk{color:#c2410c}
+html.sk #stage:not(.m) #s-profile #pfBody .pduel > em{opacity:1!important}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.pacg > *,.mrside,.mrans,.mrq,.mrsign,.alist,.arow,.mrrow,.mrb,.mrthr){background:#fff8ea!important;border-color:#2a1c12!important;color:#2a1c12!important}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.mrside,.mrans,.mrsign){border:2px solid #2a1c12!important;border-radius:9px!important}
+html.sk #stage:not(.m) #s-profile #pfBody .pacg > *{border:0!important;background:none!important}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.mrside,.mrans,.mrq,.mrsign,.alist,.mrlist,.mrthr) :is(h2,h3,h4,b,strong,p,span,label,li,div,small,em,button:not(.akey)){color:#2a1c12!important}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.mrside,.mrlist) :is(.amute,.pmeta,small,.mrt,.mrdh){opacity:.72}
+html.sk #stage:not(.m) #s-profile #pfBody .mrrow.sel{background:#ffe2c9!important}html.sk #stage:not(.m) #s-profile #pfBody .mrb.team{background:#ffe9d6!important}
+html.sk #stage:not(.m) #s-profile #pfBody :is(.mrst,.mrcnt,.mrnew){background:#2a1c12!important;color:#f6eedd!important;opacity:1!important}
+html.sk #stage:not(.m) #s-profile #pfBody .adel,html.sk #stage:not(.m) #s-profile #pfBody .adel :is(span,b,small){color:#c9382e!important}
+html.sk #stage:not(.m) #s-profile #pfBody .pseg button{background:linear-gradient(#fbf4e4,#e6d8bd);color:#2a1c12}
+html.sk #stage:not(.m) #s-profile #pfBody .pseg button.on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec}
+html.sk #stage:not(.m) #s-profile #pfBody .pov :is(circle,path){} 
+html.sk #stage:not(.m) #s-profile #pfBody .pring{background:conic-gradient(#f0500f var(--p),#e2d3b5 0)!important;box-shadow:0 0 0 2px #2a1c12}
+html.sk #stage:not(.m) #s-profile #pfBody .pring > div{background:#fff8ea!important;box-shadow:0 0 0 2px #2a1c12}
+html.sk #stage:not(.m) #s-profile #pfBody .pring :is(b,small){color:#2a1c12!important;opacity:1!important}
+/* the account menu under the name key: a cream sheet with the tape stripe */
+html.sk #stage:not(.m) .acmenu{background:#f6eedd!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:10px!important;box-shadow:0 5px 0 #150d08,0 14px 24px rgba(0,0,0,.5)!important;padding:16px 8px 8px!important;overflow:hidden}
+html.sk #stage:not(.m) .acmenu::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(#ff5b1f 0 34%,#f59e0b 34% 67%,#fde047 67%)}
+html.sk #stage:not(.m) .acmenu .acmh{border-bottom:1px solid rgba(42,28,18,.25)!important}
+html.sk #stage:not(.m) .acmenu :is(b,span,button){color:#2a1c12!important}html.sk #stage:not(.m) .acmenu button svg{stroke:#2a1c12!important}
+html.sk #stage:not(.m) .acmenu button:hover{background:#ffe2c9!important}
+html.sk #stage:not(.m) .acmenu hr{border-color:rgba(42,28,18,.25)!important}
+html.sk #stage:not(.m) .acmenu .mrcnt{background:#f0500f!important;color:#fff7ec!important}
+/*WEBPROF:END*/
