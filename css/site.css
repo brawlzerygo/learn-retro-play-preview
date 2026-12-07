@@ -1424,7 +1424,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-build .gfan .card[data-j="2"]{left:96px;z-index:3}
 #stage:not(.m) #s-build .gmeta{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px}
 #stage:not(.m) #s-build .gmeta .tg{position:static!important;align-self:flex-start;font:700 11px 'Space Mono',monospace!important;letter-spacing:.1em;padding:4px 8px;border-radius:5px;text-transform:uppercase;box-shadow:none!important}
-#stage:not(.m) #s-build .gname{font:700 26px/1.1 'Space Grotesk';color:#f3ead9;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-right:36px}
+#stage:not(.m) #s-build .gname{font:700 26px/1.1 'Space Grotesk';color:#f3ead9;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-right:36px;flex-shrink:0}
 #stage:not(.m) #s-build .gsub{font:400 15px 'Space Grotesk';color:#a89c8d}
 #stage:not(.m) #s-build .gacts{display:flex;gap:8px;margin-top:8px}
 #stage:not(.m) #s-build .wk.sm{height:36px;font-size:14px;padding:0 12px;box-shadow:0 3px 0 #0b0807}
@@ -3909,5 +3909,6 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #s-build .ggrip svg{width:18px;height:18px;pointer-events:none}
 #s-build .gdeck.drag{opacity:.55}
 #s-build .gdeck.drag .ggrip{cursor:grabbing}
-#s-build .gdesc{margin:2px 0 2px;font:400 13px/1.35 'Space Grotesk',sans-serif;color:#cdbfae;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#s-build .gdeck.swapt,.mydecks .mdr.swapt{box-shadow:0 0 0 3px #ff5b1f,0 0 18px rgba(255,91,31,.35)!important}
+#s-build .gdesc{flex-shrink:0;margin:2px 0 2px;font:400 13px/1.35 'Space Grotesk',sans-serif;color:#cdbfae;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .mydecks .mdr .mddsc.on,#s-build .gacts [data-a=desc].on{color:#ff8a52}

@@ -8,3 +8,12 @@
    beside the title, so it sits on the intro line at the right until game-design picks a spot */
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed) .r2row.r2ban{top:104px!important;right:40px!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed) .draft:has(.r2ban) > .dintro{max-width:1180px!important;box-sizing:border-box}
+/* phones: Computer level and Banlist sit inside the dark Play as panel, under Play as (game-design, Dec 7, per the approved mock-up) */
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row:has(+ .r2row){border-radius:0!important;padding-bottom:4px!important;box-shadow:none!important;margin-bottom:0!important;border-bottom:0!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row ~ .r2row:is(.r2lv,.r2ban){margin-top:-10px!important;background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-top:0;border-bottom:0;border-radius:0;padding:4px 14px 4px;margin-bottom:0!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row ~ .r2row:is(.r2lv,.r2ban):not(:has(+ .r2row)){border-bottom:2px solid #2a1c12;border-radius:0 0 12px 12px;padding-bottom:14px;margin-bottom:8px!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro:has(+ .r2row){margin-bottom:0!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row,html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row ~ .r2row:is(.r2lv,.r2ban){margin-top:-10px!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .r2row.r2lv .r2keys{min-width:0!important;width:100%!important;gap:5px!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .r2row.r2lv .r2k{flex:1 1 0!important;min-width:0!important;padding:0 4px!important;font-size:11.5px!important;justify-content:center!important}
+html.m.sk #stage :is(#s-draft,#s-sealed,#s-random) .r2row.r2lv .r2k b{font-size:11.5px!important;white-space:nowrap}

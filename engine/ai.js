@@ -22,7 +22,7 @@ const BRAINS = {
   'Caius the Shadow Monarch': 1800, 'Stardust Dragon': 2800, 'Brionac, Dragon of the Ice Barrier': 2600,
 },
   /* Edison Tournament rebuild (edison-engine 2026-12-05, from 1,925 live Tournament duels vs players rated 1250+). valuePlus, gyValue,
-   gyFuel and setBonus count only for a level with cardPlus (on by default with strong: Edison Tournament), so the locked live levels
+   gyFuel and setBonus count only for a level with cardPlus (parked at 0 on Edison Tournament below, waiting on Zack), so the live levels
    keep their values. Read by cardValue, evalCore and gyWorth in js/ai.js.
    valuePlus: Reckless Greed draws 2 now and costs the next 2 draws, which the lookahead never sees, so a Set copy at the Trap-role
    worth fired in 99% of its windows (strong players 4%: they hold it for the End Phase or a chain). Worth about the 2 cards it draws. */
@@ -136,8 +136,13 @@ const BRAINS = {
      LOCKED 2026-12-03 on Zack's OK ("if it's close, we can lock it... let's get this out"): one rubric run instead of 3, and the runs vs
      old Advanced and old Tournament stopped early; the miss vs the new Advanced (47%, rule 65 to 85) matches Goat Tournament's approved
      miss. More tuning comes from real players' duels once it's live. */
+    /* cardPlus on (edison-engine 2026-12-07, a player's report R-1339): the Graveyard terms (gyValue, gyFuel, setBonus, valuePlus) were
+     meant for this level but only turned on with a `strong` key no level had, so live Tournament scored Dark Grepher's and Armageddon
+     Knight's mill at 15 a card: it Normal Summoned Grepher on turn 1 and held Armageddon Knight with Necro Gardna, Plaguespreader
+     Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
+     PARKED at 0 until Zack OKs turning it on for this locked level (game-engine, 2026-12-07); set 1 on his yes, after the rubric check. */
     tournament: { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
-      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1 },
+      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 0 },
   },
 }),
   goat: ({
@@ -537,7 +542,7 @@ function setRisk(g, me) {
 }
 let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1; let SETCAP = 0;
 /* cardPlus (edison-engine 2026-12-05): the brain's newer card terms (gyValue, gyFuel, setBonus, valuePlus) count only for a level that
- turns them on, so the locked live levels keep the values they were tuned with. Defaults to on for a level with strong (Edison Tournament). */
+ turns them on, so the locked live levels keep the values they were tuned with. Edison Tournament's is parked at 0 in js/ai/edison.js until Zack OKs it (R-1339, 2026-12-07). */
 let CARDPLUS = 0;
 /* Fitted weights (Edison Tournament rebuild step 1, Zack 2026-12-06: "Yes, start step 1"): a logistic fit of who won over 38,958
  start-of-turn positions from 3,734 Edison Tournament duels (play/tools/fit-positions.mjs, fit-eval.py). Against Life Points it
@@ -910,9 +915,51 @@ function candidates(g, pr) {
      can still flip up to fight. In candidates(), so slips, the Hint and the review follow it too. Guard AI52. */
   if (pr.type === 'idle' && skillDrainUp(g)) opts = opts.filter(o => { if (!/^flip:/.test(o.key)) return true; const c = findCard(g, o.u), d = c && E().data(c);
     return !(d && isFlipMon(d) && (parseInt(d.atk, 10) || 0) < FLIP_SET_ATK); });
+  /* Threatening Roar at the start of the opponent's Battle Phase (a Discord report, 2026-12-07, Edison: "the sim activated it during my
+     second attack... it should activate it at the beginning of the BP"; at Advanced and up it was never used at all, since the lookahead
+     never saw the attacks it stops). A Trap that stops attack declarations for the turn is activated in the opponent's Battle Phase as
+     soon as one of their monsters that hasn't attacked yet could still attack (an attack already declared goes on: its rulings). Every
+     level. Guard AI53. */
+  if (pr.type === 'respond' && g.tp !== pr.p && g.phase === 'battle') {
+    const stop = opts.filter(o => /^a:/.test(o.key) && noAttackTrap(findCard(g, o.u)));
+    if (stop.length && attackersLeft(g, g.tp) > 0) opts = stop;
+  }
+  /* Limiter Removal only when the doubling changes something (a Discord report, 2026-12-07, Edison Advanced: "activated Limiter Removal
+     on its own monster even though it was already the strongest monster on field by far"). It doubles my Machines' ATK and destroys
+     them in the End Phase, which the lookahead never reaches, so it looked free. It's used only when it wins the duel this turn, lets a
+     Machine beat a monster it otherwise can't (on my turn), or wins the battle in progress (on theirs). Every level. Guard AI55. */
+  if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => !(/^a:/.test(o.key) && limiterCard(findCard(g, o.u)) && !limiterUseful(g, pr.p)));
+  if (pr.type === 'idle' && limiterLethal(g, pr.p)) { const lim = opts.filter(o => /^a:/.test(o.key) && limiterCard(findCard(g, o.u))); if (lim.length) opts = lim; } // take the win
   // Super Rejuvenation with no Dragon discarded or Tributed this turn draws nothing (dragonDraws)
   if (dragonDraws(g, pr.p) === 0) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && E().name(c) === 'Super Rejuvenation'); });
   return opts.map(o => [o.key]);
+}
+const NOATK = /opponent can(?:'t|not) declare an attack this turn/i;
+function noAttackTrap(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); return !!d && d.k === 'trap' && NOATK.test(cardText(d) + ' ' + (d.tx || '')) && !/destroy|special summon/i.test(d.tx || ''); }
+function attackersLeft(g, p) { const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], cur = g.aw && g.aw.a ? g.aw.a.u : null;
+  return g.p[p].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u) && c.u !== cur).length; }
+AI.noAttackTrap = noAttackTrap;
+function limiterCard(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); if (!d || d.k !== 'spell') return false;
+  const t = (d.tx || ''); return /double the ATK of all Machine/i.test(t) && /End Phase[^.]*destroy/i.test(t); }
+function limiterLethal(g, me) { // my turn, their field empty: my Machines that can still attack fall short now and reach lethal doubled
+  if (g.tp !== me || (g.phase !== 'main1' && g.phase !== 'battle')) return false; const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  if (g.p[op].m.some(Boolean)) return false; const A = c => E().atk(g, c) || 0;
+  const ready = g.p[me].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u));
+  const mach = ready.filter(c => /Machine/i.test(E().data(c).r || '')), rest = ready.filter(c => !mach.includes(c));
+  const now = ready.reduce((s, c) => s + A(c), 0), up = now + mach.reduce((s, c) => s + A(c), 0);
+  return mach.length > 0 && now < g.p[op].lp && up >= g.p[op].lp; }
+function limiterUseful(g, me) {
+  const A = c => E().atk(g, c) || 0, mach = c => c && c.pos === 'atk' && /Machine/i.test(E().data(c).r || ''), op = 1 - me;
+  const mine = g.p[me].m.filter(mach); if (!mine.length) return false;
+  const need = t => !t ? -1 : t.pos === 'atk' ? A(t) : t.pos === 'def' ? E().def(g, t) || 0 : 1500;
+  if (g.tp === me) {
+    const theirs = g.p[op].m.filter(Boolean);
+    if (!theirs.length) return limiterLethal(g, me);
+    return mine.some(m => theirs.some(t => { const n = need(t); return A(m) <= n && 2 * A(m) > n; }));
+  }
+  const w = g.aw; if (!w || !w.a || !w.t) return false; // their turn: only a battle in progress that one of my Machines would lose or tie
+  const m = mach(w.t) && w.t.owner === me ? w.t : null; if (!m || w.a.pos !== 'atk') return false;
+  const n = A(w.a); return A(m) <= n && 2 * A(m) > n;
 }
 function skillDrainUp(g) { return g.p.some(P => P.st.some(c => c && c.pos !== 'set' && E().name(c) === 'Skill Drain')); }
 /* Set, never face-up (2026-11-28, roles): a low-ATK Flip monster (FLIP_SET_ATK) and a wall whose DEF is its point

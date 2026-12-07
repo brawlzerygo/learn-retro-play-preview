@@ -2050,15 +2050,17 @@ function myDecksDialog(f) {
     if (a === 'del') { if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== id)); if (B.deck && B.deck.id === id) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); } S.play('set'); paint(); }
   };
 }
-/* Manual sort: press the grip and drag a deck to a new spot (mouse or finger), in the My decks sheet (rows) or the gallery (tiles). Only the
+/* Manual sort: press the grip and drag a deck onto another to swap the two (mouse or finger), in the My decks sheet (rows) or the gallery (tiles). Only the
    decks shown move; their new order is written as d.ord on every deck of this format, so a folder's order and the full list agree. */
 function wireGrip(box, sel, idOf, f, paint) {
   box.addEventListener('pointerdown', e => { const g = e.target.closest('[data-grip]'); if (!g || !box.contains(g)) return; e.preventDefault(); e.stopPropagation(); const it = g.closest(sel); it.classList.add('drag'); S.play('click');
     const grid = getComputedStyle(box).display === 'grid';
+    let tgt = null;   // like a card album (a Discord ask, Dec 7): drop a deck on another and the two swap places; nothing else moves
     const move = ev => { it.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest(sel); it.style.pointerEvents = '';
-      if (t && t !== it && box.contains(t)) { const r = t.getBoundingClientRect(), after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2; box.insertBefore(it, after ? t.nextElementSibling : t); }
+      const nt = t && t !== it && box.contains(t) ? t : null; if (nt !== tgt) { if (tgt) tgt.classList.remove('swapt'); tgt = nt; if (tgt) tgt.classList.add('swapt'); }
       const b = box.getBoundingClientRect(); if (ev.clientY < b.top + 40) box.scrollTop -= 14; else if (ev.clientY > b.bottom - 40) box.scrollTop += 14; };
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); it.classList.remove('drag');
+      if (!tgt) return; tgt.classList.remove('swapt'); const mk = document.createComment(''); box.replaceChild(mk, tgt); box.replaceChild(tgt, it); box.replaceChild(it, mk);
       const shown = [...box.querySelectorAll(sel)].map(idOf), all = MY(), ord = deckOrder(f), mine = all.filter(x => x.fmt === f).sort((a, b) => ord('my:' + a.id, 'my:' + b.id));
       const set = new Set(shown); let k = 0; const seq = mine.map(x => set.has(x.id) ? shown[k++] : x.id);
       seq.forEach((id, i) => { const d = all.find(x => x.id === id); if (d) d.ord = i; }); saveMY(all); S.play('place'); paint(); };
@@ -5342,7 +5344,7 @@ function playAs() {
 }
 // Computer level for Draft, Sealed and Random & Jank (Zack, 2026-12-07: "we can add a difficulty selector for other modes"); shared with Duel modes
 // computers: one key in the header beside Play as that steps through the levels (like the phone's Level key); phones: the four-key row
-function lvKey() { const i = Math.max(0, LEVELS.findIndex(l => l[0] === SEL.level)); return `<span class="r2lab r2cl">Computer</span><button class="r2k r2cyc" data-lvc title="${esc(LEVELS[i][2])}"><span class="r2t"><b>${LEVELS[i][1]}</b><small>Tap to change</small></span></button>`; }
+function lvKey() { const i = Math.max(0, LEVELS.findIndex(l => l[0] === SEL.level)); return `<span class="r2lab r2cl">Computer</span><button class="r2k r2cyc" data-lvc title="${esc(LEVELS[i][2])}"><span class="r2t"><b>${LEVELS[i][1]}</b><small>${TAP()[0].toUpperCase() + TAP().slice(1)} to change</small></span></button>`; }
 document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-lvc]'); if (!k) return; e.stopPropagation(); S.play('click'); const i = LEVELS.findIndex(l => l[0] === SEL.level); SEL.level = LEVELS[(i + 1) % LEVELS.length][0]; saveSel(); const row = k.closest('.r2row'); if (row) { const lv = row.nextElementSibling; if (lv && lv.classList.contains('r2lv')) lv.remove(); row.outerHTML = playAs(); } }, true);
 function lvRow() { return `<div class="r2row r2lv"><span class="r2lab">Computer level</span><div class="r2keys">${LEVELS.map(([k, n]) => `<button class="r2k${SEL.level === k ? ' on' : ''}" data-lv2="${k}" title="${esc(LEVELS.find(l => l[0] === k)[2])}"><span class="r2t"><b>${n}</b></span></button>`).join('')}</div></div>`; }
 document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-lv2]'); if (!k) return; e.stopPropagation(); S.play('click'); SEL.level = k.dataset.lv2; saveSel(); const row = k.closest('.r2lv'); if (row) row.outerHTML = lvRow(); }, true);
