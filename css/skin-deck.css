@@ -384,3 +384,7 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{gap:3
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)){min-height:90px!important;height:90px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .mute{display:block!important;font-size:12px!important;line-height:1.25;color:#5a4636!important;margin-top:2px;white-space:normal!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .nm{font-size:20px!important}
+/* phone results: the key block sticks to the bottom of the screen instead of riding up over the review when it scrolls (a player's
+   Discord report, 2026-12-07); "fixed" scrolled with the screen here, so the screen's own scroll holds it, as the last row */
+html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:0!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;order:9;flex:none;margin:auto -16px 0!important}
