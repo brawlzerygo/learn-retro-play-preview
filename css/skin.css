@@ -296,3 +296,9 @@ html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2keys{flex:1!important;disp
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k{flex:1!important;height:38px!important;min-height:0!important;padding:0 8px!important;gap:6px!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k small{display:none!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k b{font-size:13px!important}
+/* Play as keys: the names always fit; orange shows which is on, so the small tick is dropped (it sat on the text) */
+html.sk .r2row .r2k{width:auto!important;white-space:nowrap!important;flex:none!important}
+html.sk .r2row .r2k :is(.r2ck,.r2c,i.ck){display:none!important}
+html.sk .r2row .r2k > svg:last-child:not(:first-child){display:none!important}
+html.sk .r2row .r2k b{font-size:15px!important;white-space:nowrap!important;overflow:visible!important}
+html.m.sk .r2row .r2k{flex:1!important}

@@ -20,7 +20,7 @@
     // spine colors, counted the way the mock-up does (two apart from group to group)
     body.querySelectorAll('.dgrp').forEach((g, k) => g.querySelectorAll('.fmt').forEach((t, i) => { const c = COLS[(i + k * 2) % 5]; if (t.style.getPropertyValue('--sp') !== c) t.style.setProperty('--sp', c); }));
     body.querySelectorAll(':scope > .tscroll > .fmt-row > .fmt, :scope > .fmt-row > .fmt').forEach((t, i) => { const c = COLS[i % 5]; if (t.style.getPropertyValue('--sp') !== c) t.style.setProperty('--sp', c); });
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? acctEl.textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
+    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const rs = s.querySelector(':scope > .restart'), over = rs && !rs.hidden;
     let title = s.querySelector(':scope > .htitle')?.textContent || '';
     const pool = (body.querySelector('.dsub .dpool')?.textContent || '').trim();

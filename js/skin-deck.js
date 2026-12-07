@@ -84,7 +84,7 @@
     const ready = s.classList.contains(m ? 'mready-on' : 'ready'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
     const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
     const key = ready ? { t: 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? txt(acctEl) : '', fs = shown(document.querySelector('#fsCorner'));
+    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on');
     const lvl = txt(q('#mdFoot .lvls button.on'));
