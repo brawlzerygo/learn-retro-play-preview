@@ -310,3 +310,21 @@ html.sk .skh .k.ak{gap:10px;padding-left:8px!important;text-shadow:none}
 html.sk .skh .k.ak .abadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background-color:#ff5b1f;background-size:cover;background-position:center;border:2px solid #f0500f;box-sizing:border-box;color:#2a1c12;font:700 12px 'Space Grotesk',sans-serif;overflow:hidden}
 html.sk .skh .k.ak span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 html.m.sk .skh .k.ak .abadge{width:26px;height:26px;font-size:10px}
+/* community bar under the duel mode screens (computers): Pick a mode, format, match, and the Draft, Sealed and Random menus; gone once a run or the deck pick starts */
+html.sk #skFoot{display:none;inset:auto 0 0 0!important;height:96px;z-index:7;pointer-events:none}
+html.sk #skFoot .fd{position:absolute;inset:0;background:linear-gradient(rgba(16,12,10,0),rgba(16,12,10,.92) 55%);pointer-events:none}
+html.sk #skFoot .foot{pointer-events:auto}
+html.sk #stage:not(.m):has(:is(#s-mode.on,#s-format.on,#s-match.on,#s-random.on:not([data-step=done]),#s-draft.on[data-step=pools],#s-sealed.on[data-step=pools])) #skFoot{display:block}
+html.sk body:has(#stage .pn.dlg,#stage .veil) #skFoot{z-index:2}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) > .draft{padding-bottom:90px!important;box-sizing:border-box!important}
+/* leftover buttons (Zack, 2026-12-07): every plain game button outside the duel that no screen rule has restyled yet wears the tape-key look. Look only: no size, padding, font size or position changes. */
+html.sk body:not(:has(#s-duel.on)) #stage .gb{color:#2a1c12!important;text-shadow:none!important;filter:none!important;font-family:'Space Grotesk',sans-serif!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb::before{clip-path:none!important;transform:none!important;border-radius:9px!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-sizing:border-box!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb::after,html.sk body:not(:has(#s-duel.on)) #stage .gb .shine{display:none!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb.pri{color:#fff7ec!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb.pri::before{background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:is(.dtoss,.x,.rd)::before{background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:is(.dtoss,.x,.rd){color:#f3ead9!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb.on:not(.pri)::before{background:linear-gradient(#ffd45a,#f5b21a)!important;box-shadow:inset 0 2px 0 #ffe9a0,inset 0 -4px 0 #c98c0a,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb:hover{filter:none!important}
+html.sk body:not(:has(#s-duel.on)) #stage .gb svg{color:inherit!important;stroke:currentColor}

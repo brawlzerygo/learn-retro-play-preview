@@ -58,7 +58,10 @@
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
   }
   const go = () => { for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  // clean screen changes (Zack, 2026-12-07): Draft and Sealed wear the look from the first frame, and a click or a screen change redraws at once instead of 60 ms later
+  const pre = () => { for (const id of ['s-draft', 's-sealed']) { const e = document.getElementById(id); if (e && !e.classList.contains('skrun')) e.classList.add('skrun'); } go(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pre); else pre();
+  addEventListener('lr:show', go); document.addEventListener('click', () => { setTimeout(go, 0); requestAnimationFrame(go); }, true);
   let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 60); };
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
 })();

@@ -219,3 +219,16 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-scr'] });
   addEventListener('lr:show', () => { later(); setTimeout(go, 400); });
 })();
+
+// the home screen's community bar (links, Report a problem, Suggest a feature) under the duel mode screens on computers, until the deck pick (Zack, 2026-12-07)
+(() => {
+  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+  const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
+  const make = () => { const st = document.querySelector('#stage'); if (!st || document.querySelector('#skFoot')) return;
+    const d = document.createElement('div'); d.id = 'skFoot'; d.className = 'skh';
+    d.innerHTML = `<i class="fd"></i><div class="foot" style="left:40px;bottom:22px"><span class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f;margin-right:8px">JOIN THE COMMUNITY</span>${links.map(([i, t], n) => `<div class="k sm d" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}${t}</div>`).join('')}</div>
+      <div class="foot" style="right:40px;bottom:22px"><div class="k sm o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>`;
+    d.addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); });
+    st.appendChild(d); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', make); else make();
+})();
