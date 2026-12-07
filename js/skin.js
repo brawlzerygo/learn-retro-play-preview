@@ -5,6 +5,9 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });
 // the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
 window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
+// the account key toggles its menu (Zack, 2026-12-07): the menu closes on any press outside it and the game only spares its own key,
+// so a press on our copy of the key closed the menu and the click opened it again; keep that press from the outside check
+if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if (document.querySelector('.acmenu') && e.target.closest && e.target.closest('[data-c*="acctk"]')) e.stopPropagation(); }, true); }
 // Learn Retro Play: the refreshed look's background (visual-design, 2026-12-06). Loaded only with css/skin.css (see index.html).
 // Swaps each menu's faded monsters for the "TV tube" background: the same monsters, as art, behind scanlines.
 (function () {

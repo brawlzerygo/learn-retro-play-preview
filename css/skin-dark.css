@@ -82,6 +82,7 @@ html:where(.skdark).m.sk #stage.m #s-deck#s-deck.skd3 #mReady .big .row button{b
 html:where(.skdark).sk #stage #sideScr#sideScr .gb{border:2px solid #4a3c31!important;color:#f3ead9!important;background-image:linear-gradient(#3d2c20,#33251b)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #0c0806,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 html:where(.skdark).sk #stage #sideScr#sideScr .sb .col{border:2px solid #4a3c31}
 html:where(.skdark).sk #stage #sideScr#sideScr .kswitch button.on{color:#f3ead9!important;background-image:linear-gradient(#3d2c20,#33251b)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #0c0806,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html:where(.skdark).m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk .vline .tg:not(.hot){background-color:#2b2019!important;color:#f3ead9!important}
 /* skin-misc.css */
 html:where(.skdark).sk .mz .sheet,html:where(.skdark).sk .mzs{background-color:#2b2019;color:#f3ead9;border:2px solid #4a3c31}
 html:where(.skdark).sk #stage #s-settings.screen.mzd #setList .vrow.on{background-color:#2b2019!important;color:#f3ead9!important}
@@ -168,12 +169,15 @@ html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .pbar > i{background-co
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody :is(input,select,textarea){background-color:#2b2019;border:2px solid #4a3c31;color:#f3ead9}
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.pacg > *,.mrside,.mrans,.mrq,.mrsign,.alist,.arow,.mrrow,.mrb,.mrthr){background-color:#2b2019!important;border-color:#4a3c31!important;color:#f3ead9!important}
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody :is(.pacg,.mrside,.mrans,.mrq,.mrsign,.alist,.mrlist,.mrthr) :is(h2,:where(html.skdark) h3,:where(html.skdark) h4,:where(html.skdark) b,:where(html.skdark) strong,:where(html.skdark) p,:where(html.skdark) span,:where(html.skdark) label,:where(html.skdark) li,:where(html.skdark) div,:where(html.skdark) small,:where(html.skdark) em,:where(html.skdark) button:not(.akey)){color:#f3ead9!important}
+html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .mrrow.sel{background-color:#4a2a18!important}
+html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .mrb.team{background-color:#4a2a18!important}
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .pseg button{background-image:linear-gradient(#3d2c20,#33251b);color:#f3ead9}
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .pring > div{background-color:#2b2019!important}
 html:where(.skdark).sk #stage:not(.m) #s-profile #pfBody .pring :is(b,small){color:#f3ead9!important}
 html:where(.skdark).sk #stage:not(.m) .acmenu{background-color:#2b2019!important;color:#f3ead9!important;border:2px solid #4a3c31!important}
 html:where(.skdark).sk #stage:not(.m) .acmenu :is(b,span,button){color:#f3ead9!important}
 html:where(.skdark).sk #stage:not(.m) .acmenu button svg{stroke:#f3ead9!important}
+html:where(.skdark).sk #stage:not(.m) .acmenu button:hover{background-color:#4a2a18!important}
 /* skin-pop.css */
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)){background-color:#2b2019!important;color:#f3ead9!important;border:2px solid #4a3c31!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) :is(h2,h3,h4,p,label,small,li,b,strong,span,em,td,th,dt,dd,.sub,.mute,.none,.cap,.lbl,.disp){color:#f3ead9!important}
@@ -184,6 +188,7 @@ html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) .fld .in{background-color:#2b2019!important;border:2px solid #4a3c31!important;color:#f3ead9!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) .fld .in :is(svg,.ai){color:#f3ead9!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) .ideacat{color:#f3ead9!important}
+html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) .mrsign{background-color:#2b2019!important;color:#f3ead9!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) :is(.pmx,.rpx,.dlgx,.x,[aria-label=Close]):not(.gb):not(.akey){background-image:linear-gradient(#3d2c20,#33251b)!important;border:2px solid #4a3c31!important;color:#f3ead9!important;box-shadow:inset 0 -3px 0 #0c0806,0 4px 0 #150d08!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) [aria-label=Close] svg{color:#f3ead9!important;stroke:#f3ead9!important}
 html:where(.skdark).m.sk #stage.m #s-build :is(#bType,#bFmt) .gb.pri{color:#f3ead9!important;background-image:linear-gradient(#3d2c20,#33251b)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -3px 0 #0c0806,0 3px 0 #150d08!important}
@@ -198,6 +203,7 @@ html:where(.skdark).sk #stage:not(.m) #s-deck .skh .seats .k.o.seat{color:#f3ead
 html:where(.skdark).sk #stage#stage#stage #bListsPanel :is(.gfmt,.gtiers)>button.on{color:#f3ead9!important;background-image:linear-gradient(#3d2c20,#33251b)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -3px 0 #0c0806,0 3px 0 #150d08!important}
 html:where(.skdark).sk #stage#stage#stage .pn.dlg .ideacat.on{color:#f3ead9!important;background-image:linear-gradient(#3d2c20,#33251b)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -3px 0 #0c0806,0 3px 0 #150d08!important}
 html:where(.skdark).sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) :is(.mrrow,.mrb,.mrq,.mrthr){background-color:#2b2019!important;border:2px solid #4a3c31!important;color:#f3ead9!important}
+html:where(.skdark).sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) .mrb.team{background-color:#4a2a18!important}
 html:where(.skdark).sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) :is(.mrrow,.mrb,.mrq,.mrhead,.mrfoot) :is(b,:where(html.skdark) strong,:where(html.skdark) p,:where(html.skdark) span:not(.mrst):not(.mrk),div,small,em,h3){color:#f3ead9!important}
 html:where(.skdark).sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) .mrbh b{color:#f3ead9!important}
 html:where(.skdark).sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) .mrb p{color:#f3ead9!important}
