@@ -142,17 +142,21 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       return { t: t.querySelector('h3')?.textContent || '', sub: t.querySelector('p')?.textContent || '', art: t.querySelector('.art')?.style.backgroundImage || '', soon, pill: soon || /^\d*$/.test(tg) ? '' : tg.toUpperCase(), on: t.classList.contains('sel'), i: id === 's-match' && i === 1 ? 3 : i }; });
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const title = s.querySelector(':scope > .htitle')?.textContent || '';
-    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list]);
+    /* Random & Jank: its intro and Play as keys sit on a dark panel above the tiles, like Draft and Sealed (skin audit r3, 2026-12-06) */
+    const rin = id === 's-random' ? s.querySelector('#rndBody > .dintro') : null, rpa = id === 's-random' ? s.querySelector('#rndBody > .r2row') : null;
+    const intro = rin || rpa ? `<div class="skintro">${rin ? `<p class="dintro">${esc(rin.textContent.trim())}</p>` : ''}${rpa ? rpa.outerHTML.replace(/data-pa="(\d+)"/g, `data-c='#rndBody .r2k[data-pa="$1"]'`) : ''}</div>` : '';
+    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, intro]);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
-    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620), fz = m ? 20 : n > 3 ? 28 : 40;
+    const ih = intro ? (m ? 150 : 150) : 0;
+    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - ih - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620) - ih, fz = m ? 20 : n > 3 ? 28 : 40;
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${cases}</div>`
+    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${intro}${cases}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
-        <div class="body" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
+        <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
   // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
   const POS = { 89631139: '50% 21%', 20932152: '50% 22%', 46986414: '50% 6%', 70781052: '50% 4%', 27288416: '50% 62%', 73580471: '50% 22%', 73915051: '50% 12%', 44508094: '50% 14%' };

@@ -150,12 +150,23 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const ph = () => document.documentElement.classList.contains('m'), lr = () => window.__lr || {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // 1
-  const open = () => { const s = document.getElementById('s-build'); if (s) skC(s, 'skcol', false); };
+  const open = () => { const s = document.getElementById('s-build'); if (s) skC(s, 'skcol', false); tgt = null; };
+  // round 3 (Zack, 2026-12-06: "back on scroll up"): like Safari's bars. Scrolling down hides the header, any scroll up
+  // (8 px or more, from anywhere in the list) brings the whole header back. Rubber-band bounces past either end are ignored,
+  // and the scroll events the header's own slide causes (the list resizing) are skipped, so it never jitters.
+  const MOVE = 8; let anc = 0, last = 0, quiet = 0, tgt = null;
+  const setCol = (s, on) => { if (s.classList.contains('skcol') === on) return;
+    if (on) { const h = s.querySelector('#bListsPanel .lhead'); if (h) s.style.setProperty('--lhh', (h.offsetHeight + 10) + 'px'); }
+    s.classList.toggle('skcol', on); quiet = performance.now() + 320; };
   document.addEventListener('scroll', e => { const t = e.target, s = document.getElementById('s-build');
     if (!s || !ph() || !(t instanceof Element) || !t.matches('#bPool,#bDeck,#bListsPanel .lgrid')) return;
-    const y = t.scrollTop, col = s.classList.contains('skcol');
-    if (!col && y > 28 && t.scrollHeight - t.clientHeight > 220) { const h = s.querySelector('#bListsPanel .lhead'); if (h) s.style.setProperty('--lhh', (h.offsetHeight + 10) + 'px'); s.classList.add('skcol'); }
-    else if (col && y < 4) s.classList.remove('skcol'); }, true);
+    const max = t.scrollHeight - t.clientHeight, y = Math.max(0, Math.min(max, t.scrollTop));
+    if (t !== tgt || performance.now() < quiet) { tgt = t; anc = last = y; return; }
+    if (y <= 4) { setCol(s, false); anc = last = y; return; }
+    if ((y > last) !== (last > anc) && y !== last) anc = last;   // direction changed: measure from the turn
+    last = y;
+    if (y - anc >= MOVE && y > 28 && max > 220) { setCol(s, true); anc = y; }
+    else if (anc - y >= MOVE) { setCol(s, false); anc = y; } }, true);
   addEventListener('lr:show', open);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#mbTabs')) open(); }, true);
   // 2

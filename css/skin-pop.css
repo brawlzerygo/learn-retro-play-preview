@@ -112,7 +112,7 @@ html.sk .skp.m .mh.pk{left:0!important;right:0!important;width:auto!important;fl
 html.sk .skp.m .mh.pk .pkc{font:700 10.5px/1 'Space Mono',monospace;letter-spacing:.06em;color:#ffb21f;text-shadow:none;white-space:nowrap}
 /* 7. Draft, Sealed and Random & Jank: the intro and Play as sit on one dark panel, readable over the art */
 html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-bottom:0;border-radius:12px 12px 0 0;padding:12px 14px 6px;margin-bottom:0!important;color:#f3ead9!important;text-shadow:none}
-html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-top:0;border-radius:0 0 12px 12px;padding:4px 14px 14px;margin-top:0!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-top:0;border-radius:0 0 12px 12px;padding:4px 14px 14px;margin-top:0!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro:not(:has(+ .r2row)){border-bottom:2px solid #2a1c12;border-radius:12px;padding-bottom:12px}
 /* 10. Profile: no "Profile" title; the settings cog sits in the profile card's top right, beside the edit pencil; the page starts below the safe area */
 html.m.sk #stage #s-profile #pfBody{padding-top:calc(env(safe-area-inset-top,0px) + 14px)!important}
@@ -148,3 +148,27 @@ html.m.sk #stage.m #bDeck .skr .skm[data-q="+"]{background:linear-gradient(#ff7a
 html.m.sk #stage.m #bDeck .skr .skm:active{transform:translateY(2px)}
 html.m.sk #stage.m #bDeck .skr .skm svg{width:16px;height:16px}
 html.m.sk #stage.m #bDeck .skre{font:400 13px/1.4 'Space Grotesk',sans-serif;color:#cdbfa8;padding:8px 2px}
+/* deck pick title and picked-match line stay clear of the Back key on every phone width (Zack, 2026-12-06: "idk what this overlap is") */
+html.sk .skp.m .mh.pk{padding:0 66px;box-sizing:border-box;min-width:0}
+html.sk .skp.m .mh.pk>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.sk .skp.m .mh.pk .pkc{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- skin audit round 3 (2026-12-06) ---------- */
+/* 3. Random & Jank: the intro and Play as keys on the same dark panel as Draft and Sealed, above the format tiles (built in skin.js) */
+html.sk #s-random .skp .skintro{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.4);color:#f3ead9;text-shadow:none;box-sizing:border-box}
+html.sk #s-random .skp .skintro .dintro{margin:0;font:400 12px/1.4 'Space Grotesk',sans-serif;color:#f3ead9;opacity:.92}
+html.m.sk #s-random .skp.m .skintro{width:358px;padding:12px 14px 12px;flex:none}
+html.m.sk #s-random .skp.m .skintro .r2row{margin:10px 0 0!important}
+html.m.sk #s-random .skp.m .skintro .r2lab{color:#ffb21f}
+html.sk #stage:not(.m) #s-random .skp .skintro{max-width:1300px;margin:0 auto 26px;padding:14px 22px}
+html.sk #stage:not(.m) #s-random .skp .skintro .dintro{font-size:17px;text-align:center}
+/* 4. web: the pools step's intro sits on the dark panel too, and the shelves are a little smaller so the second one clears the community bar */
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random).skrun .draft > .dintro{display:block;width:max-content;max-width:min(1500px,calc(100% - 180px))!important;box-sizing:border-box;background:rgba(18,12,9,.88);border:2px solid #2a1c12!important;border-radius:12px!important;padding:10px 18px!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed)[data-step=pools].skrun .draft .fmt{width:286px!important;height:326px!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed)[data-step=pools].skrun .draft .fmt-row{margin-bottom:46px!important}
+html.m.sk #stage.m #s-random.skd{overflow:hidden!important}
+html.m.sk #stage.m #s-random > .skp.m:has(.skintro){bottom:calc(var(--sab,10px) + 56px)!important}
+html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro){bottom:8px;align-items:center}
+html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro) > .case{flex:1 1 0;height:auto!important;min-height:96px;max-height:250px}
+html.sk .skp.m .mh.pk .pkc{letter-spacing:.01em}
+html.sk .skp.m .mh.pk>span{font-size:19px!important}
