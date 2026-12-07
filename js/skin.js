@@ -1,3 +1,5 @@
+// the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
+window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
 // Learn Retro Play: the refreshed look's background (visual-design, 2026-12-06). Loaded only with css/skin.css (see index.html).
 // Swaps each menu's faded monsters for the "TV tube" background: the same monsters, as art, behind scanlines.
 (function () {
@@ -26,13 +28,17 @@
   const art = id => `assets/art/${id}.webp`, px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
+  const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
+  function contKey(big) { const c = contOf(); if (!c) return ''; const [name, sub] = c.split('|'), e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    return `<div class="k" data-c="#mCont" title="${e(name)} ${e(sub)}" style="min-width:0;height:${58 * big}px;font-size:${(big < 1 ? 26 : 18) * big}px;padding:0 ${22 * big}px;gap:${8 * big}px;text-shadow:none"><svg viewBox="0 0 24 24" style="flex:none;width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${big < 1 ? 'Continue' : 'Continue · ' + e(name)}</span></div>`; }
   function tvHero(x, y, w, h, big) {
     const sw = w * .74, sh = h - 76 * big, kx = 38 * big + sw + (w - sw - 76 * big) / 2 - 42 * big + 19 * big;
     return `<div class="tv" style="${px(x, y, w, h)};--b:${big}"><i class="ant"></i><i class="std"></i><div class="bez" style="${px(22 * big, 22 * big, w - 44 * big, h - 44 * big)}"></div>
       <div class="scr" data-c=".mplay" style="${px(38 * big, 38 * big, sw, sh)}"><div class="pic a" style="background-image:url(${art(HEROES[0])})"></div><div class="pic b" style="opacity:0"></div><canvas width="640" height="${Math.round(640 * sh / sw)}"></canvas><i class="band"></i>
         <div class="osd pl" style="left:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">PLAY <svg viewBox="0 0 24 24" style="display:inline-block;vertical-align:-8%;width:.8em;height:.8em;fill:currentColor;stroke:none"><path d="M6 3l14 9-14 9z"/></svg></div><div class="osd ch" style="right:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">CH 01</div>
         <h1 style="left:${40 * big}px;bottom:${150 * big}px;font-size:${(big < 1 ? 62 : 118)}px">DUEL</h1><p style="left:${44 * big}px;bottom:${112 * big}px;font-size:${24 * big}px">Goat or Edison, against the computer</p>
-        <div class="k o" style="position:absolute;z-index:2;left:${42 * big}px;bottom:${34 * big}px;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${30 * big}px">PLAY NOW</div></div>
+        <div style="position:absolute;z-index:2;left:${42 * big}px;right:${30 * big}px;bottom:${34 * big}px;display:flex;gap:${16 * big}px;align-items:center"><div class="k o" style="flex:none;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${30 * big}px">PLAY NOW</div>${contKey(big)}</div></div>
       <div class="knob" style="${px(kx, 70 * big, 84 * big, 84 * big)}"></div><div class="knob" style="${px(kx, 190 * big, 84 * big, 84 * big)};transform:rotate(55deg)"></div>
       <div class="grille" style="${px(38 * big + sw + 30 * big, 330 * big, w - sw - 76 * big - 22 * big, h - 330 * big - 110 * big)}"></div>
       <div style="position:absolute;right:${46 * big}px;bottom:${50 * big}px;width:${12 * big}px;height:${12 * big}px;border-radius:2px;background:#ff4a2e;box-shadow:0 0 12px #ff4a2e"></div></div>`;
@@ -41,7 +47,7 @@
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [M(), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs'))].join('|');
+    const state = [M(), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf()].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
@@ -62,7 +68,7 @@
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="k o" data-c="#s-title .hk.acctk">${acct}</div></div>
+      <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
       ${tvHero(40, 128, 1190, 760, 1)}
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]')}
       ${caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]')}
@@ -139,7 +145,7 @@
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${cases}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
         <div class="body" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
   // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
@@ -182,7 +188,7 @@
     }
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${esc(acct)}</div>` : ''}</div>${body}`;
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
@@ -205,7 +211,7 @@
     d.dataset.state = state; d.classList.toggle('m', m);
     d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="k o" data-c=".acctk.cnr">${acct.replace(/[&<>]/g, '')}</div>` : ''}</div>`;
+        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

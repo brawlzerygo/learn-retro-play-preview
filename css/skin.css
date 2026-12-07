@@ -302,3 +302,11 @@ html.sk .r2row .r2k :is(.r2ck,.r2c,i.ck){display:none!important}
 html.sk .r2row .r2k > svg:last-child:not(:first-child){display:none!important}
 html.sk .r2row .r2k b{font-size:15px!important;white-space:nowrap!important;overflow:visible!important}
 html.m.sk .r2row .r2k{flex:1!important}
+/* home: the game's own Continue bar is drawn by the skin as a key beside PLAY NOW; the real one stays hidden and takes the click */
+html.sk #mCont{display:none!important}
+html.sk #stage #s-title #mCont,html.sk #stage #mCont{display:none!important}
+/* account key, signed in: picture and username on a cream key */
+html.sk .skh .k.ak{gap:10px;padding-left:8px!important;text-shadow:none}
+html.sk .skh .k.ak .abadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background-color:#ff5b1f;background-size:cover;background-position:center;border:2px solid #f0500f;box-sizing:border-box;color:#2a1c12;font:700 12px 'Space Grotesk',sans-serif;overflow:hidden}
+html.sk .skh .k.ak span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+html.m.sk .skh .k.ak .abadge{width:26px;height:26px;font-size:10px}
