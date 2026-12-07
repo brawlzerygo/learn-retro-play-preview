@@ -44,9 +44,9 @@ html.sk #s-build .wk.pri{box-shadow:0 4px 0 #a03409!important;font-weight:700!im
 /* cream tape keys in every top bar and footer */
 html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk),html.sk #stage .cf-k{background:#f3ead9!important;border-color:#f3ead9!important;color:#2a1c12!important;box-shadow:0 4px 0 #8a7560!important}
 html.sk body:not(:has(#s-duel.on)) .hk:not(.acctk) svg,html.sk body:not(:has(#s-duel.on)) .hk kbd,html.sk #stage .cf-k svg{color:#2a1c12!important;border-color:rgba(42,28,18,.5)!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri){color:#2a1c12!important;border-color:#f3ead9!important;background:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri)::before{background:#f3ead9!important;border-color:#f3ead9!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:not(.pri) svg{color:#2a1c12!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:not(.pri){color:#2a1c12!important;border-color:#f3ead9!important;background:#f3ead9!important;box-shadow:0 5px 0 #8a7560!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:not(.pri)::before{background:#f3ead9!important;border-color:#f3ead9!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:not(.pri) svg{color:#2a1c12!important}
 /* ================= HOME, built from the mock-up (mockups/ui-revamp, homeA): js/skin.js draws it in .skh and passes clicks to the real buttons ================= */
 html.sk #s-title :is(.ttl-logo,.wbar,.whead,.mgear,.wtiles,#mHero,.bug,.slab,.slab2,.heroes,.rays,#mainMenu,#a2hs,#wipNote,.cf-row,.cf-fine){display:none!important}
 html.sk #s-title #cFoot{background:none!important;border:0!important;box-shadow:none!important;pointer-events:none}
@@ -318,13 +318,25 @@ html.sk #stage:not(.m):has(:is(#s-mode.on,#s-format.on,#s-match.on,#s-random.on:
 html.sk body:has(#stage .pn.dlg,#stage .veil) #skFoot{z-index:2}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) > .draft{padding-bottom:90px!important;box-sizing:border-box!important}
 /* leftover buttons (Zack, 2026-12-07): every plain game button outside the duel that no screen rule has restyled yet wears the tape-key look. Look only: no size, padding, font size or position changes. */
-html.sk body:not(:has(#s-duel.on)) #stage .gb{color:#2a1c12!important;text-shadow:none!important;filter:none!important;font-family:'Space Grotesk',sans-serif!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb::before{clip-path:none!important;transform:none!important;border-radius:9px!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-sizing:border-box!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #150d08!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb::after,html.sk body:not(:has(#s-duel.on)) #stage .gb .shine{display:none!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb.pri{color:#fff7ec!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb.pri::before{background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #150d08!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:is(.dtoss,.x,.rd)::before{background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:is(.dtoss,.x,.rd){color:#f3ead9!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb.on:not(.pri)::before{background:linear-gradient(#ffd45a,#f5b21a)!important;box-shadow:inset 0 2px 0 #ffe9a0,inset 0 -4px 0 #c98c0a,0 4px 0 #150d08!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb:hover{filter:none!important}
-html.sk body:not(:has(#s-duel.on)) #stage .gb svg{color:inherit!important;stroke:currentColor}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb{color:#2a1c12!important;text-shadow:none!important;filter:none!important;font-family:'Space Grotesk',sans-serif!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb::before{clip-path:none!important;transform:none!important;border-radius:9px!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-sizing:border-box!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb::after,html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb .shine{display:none!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.pri{color:#fff7ec!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.pri::before{background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:is(.dtoss,.x,.rd)::before{background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:is(.dtoss,.x,.rd){color:#f3ead9!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.on:not(.pri)::before{background:linear-gradient(#ffd45a,#f5b21a)!important;box-shadow:inset 0 2px 0 #ffe9a0,inset 0 -4px 0 #c98c0a,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:hover{filter:none!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb svg{color:inherit!important;stroke:currentColor}
+
+/* phone home (Zack, 2026-12-07): the logo and Settings key stay at the top while the page scrolls, no TV stand, smaller tile labels */
+html.m.sk .skh .mhd{position:sticky;top:0;height:0;z-index:6}
+html.m.sk .skh .mhd::before{content:'';position:absolute;left:0;right:0;top:0;height:78px;background:linear-gradient(#120c09 62%,rgba(18,12,9,0));pointer-events:none}
+html.m.sk .skh .tv .std{display:none!important}
+html.m.sk .skh .case .lab b{font-size:13px!important;white-space:nowrap}html.m.sk .skh .case .lab small{font-size:8px!important;white-space:nowrap}html.m.sk .skh .case .lab svg{width:17px!important;height:17px!important}
+html.m.sk .skh .case .lab{left:22px!important;overflow:hidden}
+/* smooth changes (Zack, 2026-12-07): screens ease in, and a tab or step change fades its content in instead of snapping */
+@keyframes skIn{from{opacity:0;transform:translateY(12px)}}@keyframes skFade{from{opacity:0}}
+html.sk #stage .screen.on:not(#s-duel){animation:skIn .42s cubic-bezier(.22,.7,.2,1)}
+html.sk .skfade{animation:skFade .36s ease both!important}
+@media (prefers-reduced-motion:reduce){html.sk #stage .screen.on:not(#s-duel),html.sk .skfade{animation:none!important}}

@@ -341,3 +341,7 @@ html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList{gap:62px 18px!im
 html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk::after{display:none!important}
 html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk{z-index:1}
 html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk:is(.sel,.mysrow.on){outline:4px solid #ff5b1f!important;outline-offset:3px!important;transform:translateY(-6px)!important;z-index:2}
+/* phone deck pick (Zack, 2026-12-07): the mode badge no longer sits behind the Your deck / Opponent tabs, and the Mystery row shows its name at the normal size with no second line */
+html.m.sk #stage.m #s-deck #modeBadge{display:none!important}
+html.m.sk #stage.m #s-deck#s-deck #deckList .dk.mysrow .mute{display:none!important}
+html.m.sk #stage.m #s-deck#s-deck #deckList .dk.mysrow .nm{font-size:17px!important;white-space:nowrap!important;width:auto!important;max-width:none!important;transform:none!important}
