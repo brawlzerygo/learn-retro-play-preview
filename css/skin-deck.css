@@ -380,3 +380,7 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip{align-self:
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool{gap:3px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool > *{min-height:20px!important;height:20px!important;line-height:18px!important;font-size:9.5px!important;padding:0 5px!important;letter-spacing:.04em!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{gap:3px!important;padding:5px 8px!important}
+/* phones, Goat: its Mystery deck row has no pool chips, so it keeps the 90 px banner with its "revealed after the duel" line instead (2026-12-06) */
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)){min-height:90px!important;height:90px!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .mute{display:block!important;font-size:12px!important;line-height:1.25;color:#5a4636!important;margin-top:2px;white-space:normal!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .nm{font-size:20px!important}
