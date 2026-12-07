@@ -1956,8 +1956,30 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
   const b = $('#a2hs'); let evt = null;
   const installed = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
   const upd = () => { b.hidden = !PHONE || installed() || localStorage.getItem('lrplay:a2hs') === 'done'; };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; upd(); });
-  addEventListener('appinstalled', () => { localStorage.setItem('lrplay:a2hs', 'done'); upd(); toast('Learn Retro Play is on your home screen.'); });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; upd(); updI(); });
+  addEventListener('appinstalled', () => { localStorage.setItem('lrplay:a2hs', 'done'); localStorage.setItem('lrplay:installed', '1'); upd(); updI(); toast(PHONE ? 'Learn Retro Play is on your home screen.' : 'Learn Retro Play is installed. Open it from your Dock, Start menu or apps.'); });
+  /* Install app on computers (v1.92, spec install-app.md, option A): a key at the left of the home top bar. Chrome and Edge get the
+     browser's own install box (the held beforeinstallprompt); Safari on Mac 17+ gets the Add to Dock steps; Firefox can't install, so no key */
+  const ib = $('#instTop'), ua = navigator.userAgent;
+  const coarse = matchMedia('(pointer: coarse)').matches || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const fakeSaf = /[?&]safmac\b/.test(location.search);   // ?safmac: test the Safari steps from another browser
+  const chromium = !fakeSaf && /Chrome\/|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua), safMac = fakeSaf || (!chromium && /Macintosh/.test(ua) && +((/Version\/(\d+)/.exec(ua) || [])[1] || 0) >= 17);
+  const inApp = () => installed() || matchMedia('(display-mode: window-controls-overlay)').matches || matchMedia('(display-mode: minimal-ui)').matches;
+  function updI() { if (ib) ib.hidden = PHONE || coarse || inApp() || !(chromium || safMac) || localStorage.getItem('lrplay:installed') === '1'; }
+  updI();
+  if (ib) ib.onclick = async () => {
+    S.unlock(); S.play('click');
+    if (evt) { const e0 = evt; evt = null; try { await e0.prompt(); const r = await e0.userChoice.catch(() => null); if (r && r.outcome === 'accepted') { localStorage.setItem('lrplay:installed', '1'); updI(); } return; } catch (e) {} }   // a refused prompt falls back to the steps
+    const st = (n, icon, h) => `<div class="instep"><b>${n}</b><span>${h}</span><svg><use href="#i-${icon}"/></svg></div>`;
+    const how = safMac ? st(1, 'filemenu', 'In Safari’s menu bar at the top of the screen, click <b>File</b>.') + st(2, 'dock', 'Click <b>Add to Dock</b>, then <b>Add</b>.') + st(3, 'mdown', 'Open <b>Learn Retro Play</b> from your Dock or Launchpad.')
+      : st(1, 'mdown', 'Click the <b>install icon</b> at the right end of the address bar, then <b>Install</b>.') + st(2, 'dock', 'Open <b>Learn Retro Play</b> from your Dock, Start menu or apps.');
+    const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 60;
+    const p = document.createElement('div'); p.className = 'pn dlg instdlg';
+    p.innerHTML = `<h3 class="disp">Install the app</h3><p class="instln">Learn Retro Play opens in its own window ${safMac ? 'from your Dock' : 'on your computer'}, like an app. Free, nothing to download, and your decks and stats come with it.</p>${how}<div class="btns"><button class="gb pri" data-ok>Got it<span class="shine"></span></button></div>`;
+    const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.querySelector('[data-ok]').onclick = () => { S.play('click'); close(); };
+    $('#stage').append(v, p); };
+  // the offline helper (sw.js) on the real sites only: never on localhost, where it could hide edits
+  if ('serviceWorker' in navigator && /^(preview-)?play\.learnretro\.com$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   upd();
   const ios = /[?&]ios\b/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   b.onclick = async () => {
