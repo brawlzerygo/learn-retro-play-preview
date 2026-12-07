@@ -1209,6 +1209,10 @@ E.why = function (g, p, u, opts = {}) {
     // a card whose effect can't be used after you Normal Summon this turn (Miracle Fertilizer): say that, not the targets
     // (a player's report, R-1277, 2026-12-06: Fertilizer after Normal Summoning Lonefire Blossom called the field monsters 'not the right kind')
     if (/(?:can't|cannot) Normal Summon(?:\/| or )Set (?:during|the turn)/i.test(txt) && g.ns && g.ns[p] >= 1) { add('ns_blocks_effect'); return R; }
+    // a card that Special Summons while the player can't Special Summon (Scapegoat's "You cannot Summon other monsters the turn you activate
+    // this card"): name the lock, not the targets (a player's report, R-1307, 2026-12-06: Premature Burial after Scapegoat called the
+    // Sheep Tokens and the opponent's monsters 'not the right kind')
+    if (/Special Summon/i.test(txt) && !/Special Summon this card/i.test(txt)) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
