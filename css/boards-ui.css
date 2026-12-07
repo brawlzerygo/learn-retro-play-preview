@@ -121,6 +121,13 @@
 #stage#stage[data-mat] #s-duel#s-duel .chainp .s{color:var(--k-mute)}
 #stage#stage[data-mat] #s-duel#s-duel #miniLog{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
 #stage#stage[data-mat] #s-duel#s-duel #miniLog .mlh,#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlx{color:var(--k-mute)!important}
+/* text that site.css and game.css print light: follows the board's ink so the Light board's white plates stay readable (a player's report, 2026-12-06) */
+#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll{color:var(--k-mute)!important}
+#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll.new,#stage#stage[data-mat] #s-duel#s-duel #miniLog.min .mlh span{color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines,.hintp ul){color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logp .lines div.turn{color:var(--k-cap)!important}
+#stage#stage[data-mat="light"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
+#stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}
 /* prompt bar */
 #stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel .prompt::before{background:var(--k-prompt)!important;box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 0 16px -4px var(--k-glow),0 12px 26px rgba(0,0,0,.45)!important}
@@ -146,6 +153,14 @@
 #stage#stage[data-mat] #s-duel#s-duel .ct{background:var(--k-prompt)!important;border-color:var(--k-acc)!important;color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel .ct i{color:var(--k-cap)!important}
 
+/* the phone card sheet and card zoom stay dark on every board, so on Light they keep light text instead of the board's dark ink (a player's report, R-1332, 2026-12-07) */
+#stage#stage[data-mat="light"] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}
 /* Light is bright: softer shadows, keys print dark */
 #stage#stage[data-mat="light"] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(60,40,10,.3)!important}
 #stage#stage[data-mat="light"] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(60,40,10,.3)!important}
+/* light-mode text sweep (2026-12-07, R-1332): the end-of-duel bar and the duel log follow the board's ink, so the Light board's white plates stay readable */
+#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt b{color:var(--k-lp)!important}
+#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt small{color:var(--k-mute)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines{color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines div.turn{color:var(--k-cap)!important}
+#stage#stage[data-mat] #s-duel#s-duel #reportDlg p.sub{color:var(--k-mute)!important}

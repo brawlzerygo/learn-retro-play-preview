@@ -353,3 +353,8 @@ html.m.sk #skqs .skqr .pl{background:#ff5b1f;color:#fff}
 html.m.sk #skqs .skqr button:disabled{opacity:.35;cursor:default}
 html.m.sk #skqs .skqc{text-align:center;line-height:1;color:#ff5b1f;font:800 24px 'Space Grotesk'}
 html.m.sk #skqs .skqc small{display:block;font:600 10px 'Space Mono',monospace;color:#bfb1a0;margin-top:2px}
+/* light-mode text sweep (Zack, 2026-12-07: "clashing text needs to be fixed on light mode across entire app"; R-1332): text that site.css
+   prints light for the old dark panels stays dark on the cream panels */
+html.sk body:not(:has(#s-duel.on)) #stage .logdlg .lines{color:#2a1c12!important}
+html.sk body:not(:has(#s-duel.on)) #stage .logdlg .lines div.turn{color:#b83a06!important}
+html.sk body:not(:has(#s-duel.on)) #stage .kpick .klbl{color:#6b5545}
