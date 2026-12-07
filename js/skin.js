@@ -26,7 +26,12 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
 // passes its click to the real button (data-c), so nothing about how the game works changes.
 (function () {
   const M = () => document.documentElement.classList.contains('m');
-  const HEROES = [89631139, 46986414, 72989439, 44508094, 73580471, 74677422, 70781052, 38033121];
+  // the home TV's channels (Zack, 2026-12-07: "more variety in the tv monsters - more edison staples, some niche favorites... other goat staples
+  // too, known/commonly used cards, just not random unknown ones"): well-known Edison and Goat monsters, in a new order every day
+  const HEROES = (() => { const p = [73580471,44508094,50321796,7391448,70780151,65192027,9748752,73125233,92826944,33420078,85087012,41470137,48156348,27346636,57774843,4906301,85215458,58820853,69031175,2009101,20932152,15341821,48686504,32646477,31924889,26593852,23693634,40044918,9411399,5556499,59019082,94381039,70902743,25862681,70095154,37742478,6021033,12538374,4929256,19665973,14536035,28985331,14943837,70595331,24317029,89631139,46986414,72989439,82301904,70781052,77585513,9596126,71413901,33184167,8131171,18036057,2134346,31560081,7572887,88240808,34853266,63519819,40737112,23205979,18318842,53839837,61441708,33508719,26202165,51945556,94773007,69015963,83011278,95956346,39168895,76922029,31829185,79575620,34124316,33396948,423705,70791313,22609617,16226786,73752131,74677422,38033121];
+    let x = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) * 2654435761 % 4294967296;
+    const r = () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; })();
   const T = { decks: 46986414, site: 38033121, practice: 73915051, online: 72989439 };
   // the four tiles take a new monster every day, by the game's own daily walk (game.js webHome)
   (() => { const ids = (self.TILE_ART || []).map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
