@@ -40,7 +40,7 @@
   const caseEl = (x, y, w, h, id, col, icon, t, sub, c, extra = '', cls = '') => `<div class="case ${cls}" ${c ? `data-c='${c}'` : ''} style="${px(x, y, w, h)}"><div class="sp" style="background:${col}"></div><div class="art" style="background-image:url(${art(id)})"></div>${extra}<div class="lab"><span style="color:${col}">${ic(icon)}</span><span><b${t.length > 10 && M() ? ' style="font-size:15px"' : ''}>${t}</b><small>${sub}</small></span></div></div>`;
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
-    const q = x => s.querySelector(x), acct = (q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
+    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
     const state = [M(), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs'))].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
