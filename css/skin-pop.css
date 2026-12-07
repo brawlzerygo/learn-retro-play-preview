@@ -325,8 +325,6 @@ html.sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) .mrb p{color:#2a
 html.sk :is(#stage.m #s-profile #pfBody,#stage .pn.dlg.mrsheet) :is(.mrst,.mrst.s-wait,.mrk,.mrcnt,.mrnew){background:#2a1c12!important;color:#f6eedd!important;opacity:1!important;border:0!important}
 html.sk #stage .pn.dlg.mrsheet .mrtl{color:#2a1c12!important}
 /* round 8: web home right column slides into spare width (gapFix in skin.js sets --gx); the stage shows it past its 1920 edge on home only */
-html.sk #stage:not(.m) .skh .gx{translate:var(--gx,0px) 0}
-html.sk:has(#s-title.on) #stage:not(.m){overflow:visible}
 /* round 8: Pick a mode and Pick your match scroll again (with the bounce) and the bottom tiles keep their rounded corners and shadow;
    the tiles are sized to fit at rest from 375x667 up, smaller phones scroll */
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;scrollbar-width:none;padding-bottom:12px}
@@ -335,3 +333,5 @@ html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col > *{flex:none}
 /* round 8 contrast pass: tab bar labels and the builder's saved note readable (AA) */
 html.m.sk body #stage.m #mTabs#mTabs button:not(.on){opacity:.92!important}
 html.sk #s-build .bsaved{opacity:.92!important}
+/* Pick a mode / Pick your match always scroll on phones, even when every tile fits: 2px of extra room gives the page its drag and bounce (Zack, 2026-12-06) */
+html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::after{content:"";position:absolute;left:0;top:0;width:1px;height:calc(100% + 2px);pointer-events:none}

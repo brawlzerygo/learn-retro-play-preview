@@ -89,7 +89,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
     // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
-    gapFix(d); tune(d);
+    tune(d);
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
   // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
