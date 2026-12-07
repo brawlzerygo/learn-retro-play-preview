@@ -515,7 +515,7 @@ function handle(m) {
       // Starting Life Points (I-1294, Dec 6): 4000 duels carry lp in their setup; 8000 (every older duel) carries nothing
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
-      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
@@ -590,7 +590,9 @@ function handle(m) {
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && (m.keys[0] !== 'pass' || m.up)))) { marks.push(g.history.length); markInfo.push(m.keys[0] === 'pass' ? { turn: g.turnNo, phase: g.phase, what: 'Passed' } : playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, or a pass you chose (Undo one pass, Dec 5), for undo and Rewind   // the start of a play, for undo and Rewind
       if (!rp) endWin = g.prompt.type === 'respond' && m.keys[0] === 'pass' && g.phase === 'end' && g.tp !== 0 ? { at: g.history.length, turn: g.turnNo } : null;   // kept only until your next choice
-      E.act(g, m.keys, m.pz || undefined); post(); runComputer();
+      // an answer the engine turns down (a stale tap) is dropped and the same choice is shown again, so the duel never freezes (R-1317, 2026-12-07)
+      try { E.act(g, m.keys, m.pz || undefined); } catch (e) { console.error('dropped an answer', e && e.message); if (pending.length && pending[pending.length - 1].at === g.history.length) pending.pop(); if (marks.length && marks[marks.length - 1] === g.history.length) { marks.pop(); markInfo.pop(); markSnap.pop(); } post(); return; }
+      post(); runComputer();
     } else if (m.type === 'checksetup') {
       // Practice mode (v1.90): the engine's check of a setup before Play (E.checkSetup, game-engine Dec 5): one plain line per problem
       let lines = []; try { if (!g || fmt !== m.format) { fmt = m.format; E.init(CARDS(fmt), { format: fmt }); } lines = E.checkSetup({ decks: [deck0(m.you), deck0(m.cpu)], board: m.board, start: m.start, first: m.first }); } catch (e) { lines = ['This setup could not be checked: ' + (e && e.message || e)]; }

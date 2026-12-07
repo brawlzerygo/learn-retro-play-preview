@@ -1278,6 +1278,9 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #stBody .rtab td:first-child,#stage.m #stBody .sttab.rtab .mrow td:first-child{white-space:normal;max-width:74px}
 #stage.m .rtab td.rpc{width:1%;padding-right:0}
 #stage.m .rtab .rpc button{margin-left:2px;padding:0 6px}
+/* phones: the mute key sits beside its card's button with a gap, never inside it (a player's report, 2026-12-07) */
+#stage.m .amenu.respond .omute.side{flex:none;align-self:stretch;width:46px;height:auto;min-height:48px;margin:0;border-radius:10px;background:#1d2127;border:2px solid rgba(239,227,207,.22);color:rgba(239,227,207,.75);box-shadow:0 6px 14px rgba(0,0,0,.4)}
+#stage.m .amenu.respond .omute.side svg{width:20px;height:20px}
 /* My decks sheet, Manual sort: the grip sits beside the deck name, not on a line of its own (Dec 7) */
 #stage.m .mydecks .mdl.man .mdr > [data-a=open]{flex:1 1 calc(100% - 44px)}
 #stage.m .mydecks .mdr .mdgrip{width:34px;min-height:44px}

@@ -1,0 +1,10 @@
+/* No Banlist mode (v1.92, game-design mock-ups in mockups/no-banlist/) */
+/* phones: "Or pick a deck" between the Random pool row and the rest of the list */
+#s-deck .rpor{font:700 12px 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#ff8a3d;margin:14px 4px 8px;flex:none}
+#stage:not(.m) #s-deck .rpor{display:none}
+#s-deck .dk.rprow .rpnew{margin-right:6px}
+#s-deck .dk.rprow{cursor:pointer}
+/* computers: the mock-up puts Banlist left of Play as in the top bar, but the Computer level key added there since leaves no room
+   beside the title, so it sits on the intro line at the right until game-design picks a spot */
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed) .r2row.r2ban{top:104px!important;right:40px!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed) .draft:has(.r2ban) > .dintro{max-width:1180px!important;box-sizing:border-box}

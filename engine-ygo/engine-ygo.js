@@ -824,9 +824,11 @@ function surface(g, m) {
       if (!opts.length) return { type: RT.SELECT_UNSELECT_CARD, index: m.can_finish ? null : m.select_cards.length };
       g.sel.unsel = true;
       /* one at a time: say which pick this is, so a player doesn't tap several and lose all but one (Future Fusion's Machines, a report
-       2026-12-01); the game takes each tap as that step's answer */
+       2026-12-01); the game takes each tap as that step's answer. Every step is one card, so it's one at a time even when the core's max
+       is 1 (Chimeratech Overdragon's Machines: the window let a player tap four, Confirm sent one and the window came back, a Discord
+       report 2026-12-06) */
       const done = (m.unselect_cards || []).length, cap = m.max || 0, step = cap > 1 ? ` (pick ${done + 1}${cap ? ' of up to ' + cap : ''}, one at a time)` : '';
-      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: cap > 1, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
+      return ask(g, p, 'pick', (HINTMSG[g.selHint] || 'Choose a card') + step + (m.can_finish ? (done ? ' (or none to finish)' : ' (or none)') : ''), opts, m.can_finish ? 0 : 1, 1, { oneAtATime: true, ...(unpick.length ? { unpick } : {}), ...(cap > 1 && done + 1 >= cap ? { last: true } : {}) });
     }
     case 'SELECT_COUNTER': if (g.yv >= 2) return steps(g, p, m.count, m.cards.map((l, i) => ({ c: by(g, l), have: l.count })), 'Remove a counter from which card?',
         picks => { const out = m.cards.map(() => 0); for (const i of picks) out[i]++; return { type: RT.SELECT_COUNTER, counters: out }; }, true);
@@ -921,10 +923,13 @@ E.act = function (g, keys, pz) {
   const pr = g.prompt; if (!pr) throw new Error('No question waiting');
   if (pr.nofind && g.ftfHold) { if (keys[0] !== 'ftf') throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
     g.history.push(keys); g.pzs.push(pz || null); const h = g.ftfHold; g.ftfHold = null; g.prompt = h.prompt; g.sel = h.sel; g.steps = h.steps; return g; }
+  /* an answer that isn't on offer leaves no trace: it came off the history before the throw, so Undo, Rewind and a resumed duel can't
+     replay it and stop there (a player's report R-1317, 2026-12-07: a tap on a Graveyard card in the Draw Phase window froze the duel) */
+  const bad = m => { g.history.length--; g.pzs.length--; throw new Error(m); };
   g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
-    const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
+    const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
     g.steps.picks.push(i); if (g.steps.picks.length < g.steps.n) { stepAsk(g); return g; }
     resp = g.steps.finish(g.steps.picks); g.steps = null;
   } else if (pr.type === 'pick' && sel && sel.multi) {
@@ -937,14 +942,14 @@ E.act = function (g, keys, pz) {
       for (let i = 0; i < opts.length && tt < m.min && idx.length < m.max; i++) if (!idx.includes(i) && v(i) > 0) { idx.push(i); tt += v(i); } }
     // a pick that must add up to a number (Machina Fortress's Levels, Ritual Tributes): keep as many of the chosen cards as a valid total allows
     if (t === 'SELECT_SUM') { const fixed = sumFix(m, idx); if (fixed) { idx.length = 0; idx.push(...fixed); } }
-    if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') throw new Error(`Bad answer ${JSON.stringify(keys)} to pick`);
+    if (idx.length < pr.min || idx.length > Math.max(pr.max, 1) && t !== 'SELECT_SUM') bad(`Bad answer ${JSON.stringify(keys)} to pick`);
     resp = t === 'SELECT_TRIBUTE' ? { type: MOD.OcgResponseType.SELECT_TRIBUTE, indicies: idx } : t === 'SELECT_SUM' ? { type: MOD.OcgResponseType.SELECT_SUM, indicies: idx } : { type: MOD.OcgResponseType.SELECT_CARD, indicies: idx };
     if (pr.hint === 'cost') g.costDone = true;
     }
   } else if (pr.type === 'pick' && sel && sel.unsel && keys.length === 0) resp = sel.map.get('done');
   else resp = sel && sel.map.get(keys[0]);
   // name what was on offer, so a crash report shows whether the game sent a key from an older choice (a Discord report, 2026-12-05)
-  if (!resp) throw new Error(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
+  if (!resp) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
@@ -1120,7 +1125,8 @@ E.why = function (g, p, u, opts = {}) {
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
   if (c.zone === 'm') { if (c.pos === 'set') kinds = ['flip', ...kinds.filter(a => a !== 'pos' && a !== 'act')]; if (d.k === 'synchro' || /fusion|ritual/.test(d.k)) { /* same as other monsters */ } }
   const offered = new Set(pr && pr.p === p ? pr.opts.filter(o => o.u === u).map(o => o.kind === 'syn' ? 'syn' : o.kind) : []);
-  const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip'));
+  const selfSp = c.zone === 'hand' && k === 'monster' && /special summon this card/i.test(txt);   // its own effect summons it (Edison Quickdraw Synchron is an Ignition effect: offered as 'act')
+  const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip')) || (a === 'sp' && selfSp && offered.has('act'));
   const res = { u, n: E.name(c), zone: c.zone, acts: [] }, need = kinds.filter(a => !has(a));
   for (const a of kinds) if (has(a)) res.acts.push({ act: a, ok: true });
   if (!need.length) return res;
@@ -1162,6 +1168,7 @@ E.why = function (g, p, u, opts = {}) {
       if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
       else if (/exactly 3 DARK/i.test(txt)) add('summon_condition', null, { rule: 'exactly_3_dark', dark: Dk });
       else if (/1 LIGHT and 1 DARK/i.test(txt)) add('summon_condition', null, { rule: 'light_dark', light: L, dark: Dk });
+      else if (/send 1 (?:other )?monster from your hand to the (?:GY|Graveyard)/i.test(txt) && !P.hand.some(x => x.u !== c.u && (D(x) || {}).k && !/spell|trap/.test((D(x) || {}).k))) add('summon_condition', null, { rule: 'hand_monster' });
       else if (/4 or more "Lightsworn" monsters/i.test(txt)) add('summon_condition', null, { rule: 'lightsworn_4', have: new Set(gyMon.filter(x => /Lightsworn/.test(x.n)).map(x => x.n)).size });
       else add('summon_condition', null, { rule: 'own' });
       return R; }
@@ -1212,7 +1219,8 @@ E.why = function (g, p, u, opts = {}) {
     // a card that Special Summons while the player can't Special Summon (Scapegoat's "You cannot Summon other monsters the turn you activate
     // this card"): name the lock, not the targets (a player's report, R-1307, 2026-12-06: Premature Burial after Scapegoat called the
     // Sheep Tokens and the opponent's monsters 'not the right kind')
-    if (/Special Summon/i.test(txt) && !/Special Summon this card/i.test(txt)) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
+    if (/(?:Special|Fusion) Summon/i.test(txt) && !/Special Summon this card/i.test(txt)) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
+    { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };

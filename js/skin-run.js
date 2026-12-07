@@ -57,7 +57,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     d.dataset.state = state; skC(d, 'm', m);
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
   }
   const go = () => { for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };

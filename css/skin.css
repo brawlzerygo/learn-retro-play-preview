@@ -289,6 +289,11 @@ html.m.sk #stage #s-profile #pfBody .pplayer h2{color:#fff6e8!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row{position:fixed!important;top:36px!important;right:420px!important;left:auto!important;margin:0!important;z-index:8!important;gap:10px!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2k{height:46px!important;min-height:0!important;padding:0 14px!important}
+/* Computer level (Zack, 2026-12-07): computers get one key beside Play as that steps through the levels; phones get the four-key row */
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row.r2lv{display:none!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row :is(.r2cl,.r2cyc){display:none!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2cl{margin-left:14px!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2cyc{min-width:150px!important;justify-content:center!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row{display:flex!important;align-items:center!important;gap:8px!important;margin:2px 0 8px!important;flex-wrap:nowrap!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2lab{flex:none!important;font-size:10px!important;letter-spacing:.12em!important;margin:0!important}

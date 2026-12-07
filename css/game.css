@@ -1813,3 +1813,5 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .amenu .whymbox{max-width:300px}
 .amenu .whymlist .lockd .lbl{overflow:visible;white-space:normal}
 .amenu .whymbox .whymore svg{rotate:none;transform:rotate(90deg)}.amenu .whymbox.open .whymore svg{transform:rotate(-90deg)}
+/* a one-at-a-time pick window replaced after each pick shows up in place, no pop-in (Future Fusion, a player's report, 2026-12-06) */
+#layer .noanim{animation:none!important}

@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=755';
-import * as S from './sfx.js?v=755';
-import * as FX from './fx.js?v=755';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=755';
-import { NOTES, verLabel } from './notes.js?v=755';
-import { BUGFIXES } from './bugfixes.js?v=755';
-import { paintMenuBg } from './menubg.js?v=755';
-import { initAccount } from './account.js?v=755';
-import { initRanks, xpAfterDuel } from './ranks.js?v=755';
-import { welcome } from './welcome.js?v=755&w=10';
+import { Table } from './table.js?v=757';
+import * as S from './sfx.js?v=757';
+import * as FX from './fx.js?v=757';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=757';
+import { NOTES, verLabel } from './notes.js?v=757';
+import { BUGFIXES } from './bugfixes.js?v=757';
+import { paintMenuBg } from './menubg.js?v=757';
+import { initAccount } from './account.js?v=757';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=757';
+import { welcome } from './welcome.js?v=757';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -374,7 +374,7 @@ const CARD = {}; for (const f in FM) CARD[f] = new Map(FM[f].cards.map(c => [Str
 const TOK = { 'tok-sheep': { n: 'Sheep Token', k: 'token', a: 'EARTH', r: 'Beast', lv: 1, atk: '0', def: '0', tx: 'A token made by Scapegoat.' }, 'tok-gorz': { n: 'Emissary of Darkness Token', k: 'token', a: 'LIGHT', r: 'Fairy', lv: 7, atk: '?', def: '?', tx: 'A token made by Gorz the Emissary of Darkness.' } };
 const rec = (f, id) => id == null ? null : (CARD[f].get(String(id)) || TOK[id] || null);
 // menu tile art (Zack, 2026-11-25): the art-only crop from assets/art/ (tools/build_tile_art.mjs), or the full card cropped to its art box
-const TILE_ART = new Set((self.TILE_ART || []).map(Number));
+const TILE_ART = new Set([...(self.TILE_ART || []), 82301904, 70781052].map(Number));   // + No Banlist's Chaos Emperor Dragon and the Random pool's Summoned Skull
 const tileBg = id => TILE_ART.has(+id) ? `<div class="art" style="background-image:url(assets/art/${id}.webp)"></div>` : `<div class="art framed" style="background-image:url(${artUrl(id)})"></div>`;
 // profile pictures (1.89 hotfix, account.js pfpPicker): a monster's art as a round crop, the art-only file when there is one,
 // else the full card zoomed to its art box (the box sits at 50..371 x 111..432 on our 421x614 card images)
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=755' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=757' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -483,7 +483,7 @@ Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, fr
 const RANKS_ON = false;
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
-const V191 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
+const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -523,8 +523,9 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
   const f = c.firstElementChild; if (f && f.tagName === 'SPAN' && f.textContent.trim() === 'Home') f.remove(), c.firstElementChild && c.firstElementChild.tagName === 'I' && c.firstElementChild.remove();
   c.insertAdjacentHTML('afterbegin', '<button class="crh" data-home title="Back to the home screen">Home</button><i></i>'); } }
 homeCrumbs();
-document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+// the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
+document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
+function show(s) { if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show('practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 // browsers keep a page silent until the first click, tap or key press (hovering doesn't count): turn sound on at the very first one, anywhere
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => S.unlock(), { capture: true, passive: true });
 // an empty data-go is a panel's own button (Start from this deck, Start game), never a screen: show('') blanked the whole game (Zack, 2026-12-03)
@@ -546,7 +547,11 @@ addEventListener('keydown', e => {
   else if (cur === 'random') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $('#rndBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
   else if (cur === 'match') { if (e.key === 'Escape') show(BACK.match); if (V191) { const k = $$('#matchAlt .gg-k')[+e.key - 1]; if (k) k.click(); } else if (e.key === '1' || e.key === '2') pickMatch(e.key === '2' ? 'bo3' : 'single'); }
   else if (cur === 'mode') { if (e.key === 'Escape') show('title'); const t = V191 ? $$('#modeAlt .hm')[+e.key - 1] : $('#modeRow .fmt:not(.lock)')[+e.key - 1]; if (t) t.click(); }
-  else if (cur === 'deck') { if (e.key === 'Escape') { if (!closeDeckList()) show('match'); return; } if ($('#dlist')) return; if (e.key === 'Enter') $('#duelGo').click(); if (e.key === 'l' || e.key === 'L') $('#seeList') && $('#seeList').click(); }
+  else if (cur === 'deck') { if (e.key === 'Escape') { if (!closeDeckList()) show('match'); return; } if ($('#dlist')) return; if (e.key === 'Enter') $('#duelGo').click();
+    if (e.key === ' ' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) {   // Space locks in the picked deck, then starts the duel (a player's suggestion, 2026-12-06)
+      e.preventDefault(); const ready = $('#s-deck').classList.contains(MOBILE ? 'mready-on' : 'ready'), lb = $('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
+      if (ready) $('#duelGo') && $('#duelGo').click(); else if (lk && !lk.disabled && !lk.classList.contains('ghost')) lk.click(); }
+    if (e.key === 'l' || e.key === 'L') $('#seeList') && $('#seeList').click(); }
   else if (cur === 'settings') { if (e.key === 'Escape') show('title'); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { setRow = (setRow + (e.key === 'ArrowDown' ? 1 : -1) + SETROWS.length) % SETROWS.length; S.play('hover'); renderSettings(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') { if (SETROWS[setRow].open) SETROWS[setRow].open(); else if (e.key !== 'Enter') changeSetting(setRow, e.key === 'ArrowRight' ? 1 : -1); } }
   else if (cur === 'stats') { if (e.key === 'Escape') show('title'); }
   else if (cur === 'draft') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $$('#draftBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
@@ -558,6 +563,7 @@ $('#mainMenu').addEventListener('click', e => { const m = e.target.closest('.mi'
 
 /* ---------- format and decks ---------- */
 const SEL = Object.assign({ fmt: 'goat', edison: { you: 'Blackwing', cpu: 'Hero Frog' }, goat: { you: 'Goat Control', cpu: 'Chaos Turbo' }, level: 'intermediate', tier: 'all' }, JSON.parse(localStorage.getItem('lrplay:sel') || '{}'));
+delete SEL.rule; delete SEL.rpool;   // No Banlist and the Random pool opponent last one visit to the deck screen
 const saveSel = () => localStorage.setItem('lrplay:sel', JSON.stringify(SEL));
 /* default deck (a player's ask, 2026-12-03: "a default deck list that pops up in the builder and duel menu"; "the deck you're mostly playing"):
    one saved deck per format, pinned in My decks; the Deck Builder opens on it and Choose your decks starts with it picked (not locked in) */
@@ -603,7 +609,24 @@ function chooseFmt(f) { if (!readyDecks(f).length) { toast('No deck in this form
 $$('.fmt').forEach(x => { x.onclick = () => { S.unlock(); chooseFmt(x.dataset.fmt); }; x.onmouseenter = () => focusFmt(x.dataset.fmt); x.onmouseleave = () => focusFmt(null); });
 const TIERS = { edison: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'], goat: ['A', 'B', 'C', 'D', 'T'] };   // Edison tiers since 2026-12-03 (Zack): tournament decks from TopDeck, our Casual lists and 40 Starters
 const TIERNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
-let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cpu: false };   // PK: a deck is selected for that seat; LOCK: the player locked it in
+let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cpu: false };
+/* Practice uses the duel's deck screen (a player's Discord suggestion, Dec 5 and 6: "choosing decks in practice mode is a bit unclear"):
+   the same list, search, tabs, favorites and Mystery deck. DKPR holds the practice pick while the deck screen is open: the duel's own
+   picks (SEL) are saved first and put back when it closes, so a practice pick never changes what the Duel deck screen remembers. Lock in
+   both decks, then Use these decks returns the picks; Back returns with nothing changed */
+let DKPR = null;
+// the deck button Practice and Test hands show for each side: the deck's art and name, tap to open the deck screen
+const dkPickBtn = (f, k, side, mys) => { const d = k && deckByKey(f, k); return `<button type="button" class="prdk" data-pk="${side}">${mys && d ? `<i style="background-image:url(${MYS_IMG});background-size:cover;background-position:center"></i><b>Mystery deck</b>` : d ? `<i style="${artCrop(posterId(f, d))}"></i><b>${esc(d.name)}</b>` : `<i class="none"></i><b class="mute">Pick a deck</b>`}<em>${d ? 'Change' : 'Choose'}</em></button>`; };
+function dkprOpen(fmt, you, cpu, side, done, back) {
+  const s0 = SEL[fmt], keep = { fmt: SEL.fmt, you: s0.you, cpu: s0.cpu, mys: SEL.mystery, mtab: SEL.mtab, level: SEL.level }, ok = k => k && deckByKey(fmt, k);
+  you = ok(you) ? you : null; cpu = ok(cpu) ? cpu : null;
+  DKPR = { done, back,
+    init() { SEL.mystery = false; if (you) s0.you = you; if (cpu) s0.cpu = cpu; PK = { you: !!you, cpu: !!cpu }; LOCK = { you: !!you && side === 'cpu', cpu: !!cpu && side !== 'cpu' };
+      pickingOpp = side === 'cpu' && !!you; SEL.mtab = pickingOpp ? 'opp' : 'you'; document.documentElement.dataset.dkpr = '1'; },
+    restore() { SEL.fmt = keep.fmt; s0.you = keep.you; s0.cpu = keep.cpu; SEL.mystery = keep.mys; SEL.mtab = keep.mtab; SEL.level = keep.level; delete document.documentElement.dataset.dkpr; saveSel(); } };
+  SEL.fmt = fmt; show('deck');
+}
+function dkprDone() { const X = DKPR, f = SEL.fmt, r = { you: SEL[f].you, cpu: SEL[f].cpu, mys: !!SEL.mystery, level: SEL.level }; X.ok = true; show('practice'); X.done(r); }   // PK: a deck is selected for that seat; LOCK: the player locked it in
 // three cards to show for a deck: its signature monsters, the ones it runs most that few other decks share (its engine: Blackwings,
 // Frogs, Plants...), Main Deck first (Zack, 2026-11-25: "should be their main engines/effect monsters/what theyre known for... instead of
 // a lot of the same synchros"); the Extra Deck only fills in when the Main Deck has fewer than three monsters
@@ -652,7 +675,10 @@ async function renderDecks() {
     for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d.key, r.n); return true; } } return false; };
   const ord = deckOrder(f);
   const list = decks.filter(d => (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
-  const MYS = !!SEL.mystery && PK.cpu;   // a mystery opponent (a player's request, 2026-12-01): hidden until the duel ends
+  // Random pool (No Banlist spec, 2026-12-07): first in the opponent list after a Draft or Sealed deck and in No Banlist mode, picked by default
+  const RPA = rpAvail(f, deckByKey(f, s.you)); if (RPA && SEL.rpool == null) { SEL.rpool = true; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; }
+  const RP = RPA && SEL.rpool === true && PK.cpu, MYS0 = !!SEL.mystery && PK.cpu && !RP;
+  const MYS = MYS0 || RP;   // a mystery opponent (a player's request, 2026-12-01): hidden until the duel ends; the Random pool shows the same way
   const sel = pickingOpp ? (MYS ? null : s.cpu) : s.you;
   const why = r => r.problems && r.problems.length ? ' · not legal yet' : r.missing.length ? ` · ${r.missing.length} card${r.missing.length > 1 ? 's' : ''} not playable yet` : '';
   /* Mystery opponent (Zack, 2026-12-01: "change random to 'mystery'... picks a random deck (non casual) and hides the deck name"; picked
@@ -666,12 +692,12 @@ async function renderDecks() {
   const inMp = (L, d) => L[0] === 'any' ? PREBUILT.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
   const mysPool = (L = mp) => decks.filter(d => info.get(d.key).ready && d.key !== s.you && (f === 'edison' ? inMp(L, d) : d.tier !== 'my' && d.tier !== 'Casual')).map(d => d.key);
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = posterId(f, d);
-    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
+    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
     || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : SEL.tier === 'fav' ? '<div class="mute" style="font-size:20px;padding:20px">No favorites yet. Tap the star on any deck to add it here.</div>' : '');
   $('#deckList').onclick = e => {
     const vb = e.target.closest('[data-ver]'), vd = vb && deckByKey(f, vb.dataset.ver);
-    if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { if (pickingOpp) { s.cpu = vd.key; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; } else { s.you = vd.key; PK.you = true; LOCK.you = false; } saveSel(); S.play('click'); renderDecks(); }); return; }
+    if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { if (pickingOpp) { s.cpu = vd.key; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; SEL.rpool = false; } else { s.you = vd.key; PK.you = true; LOCK.you = false; } saveSel(); S.play('click'); renderDecks(); }); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(deckByKey(f, ib.dataset.info), ib); return; }
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = toggleFav(f, fv.dataset.fav); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); renderDecks(); return; }
     const el = e.target.closest('[data-deck]'); if (!el) return; const r = info.get(el.dataset.deck);
@@ -679,20 +705,26 @@ async function renderDecks() {
     const dn = (deckByKey(f, el.dataset.deck) || {}).name || '';
     // tapping the deck already picked for this side unpicks it (Zack, 2026-11-29), on phones and the web
     const side = pickingOpp ? 'cpu' : 'you';
-    if (PK[side] && s[side] === el.dataset.deck && !(side === 'cpu' && SEL.mystery)) { PK[side] = false; LOCK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
-    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; }
+    if (PK[side] && s[side] === el.dataset.deck && !(side === 'cpu' && (MYS0 || RP))) { PK[side] = false; LOCK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
+    if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; SEL.rpool = false; }
     else { s.you = el.dataset.deck; PK.you = true; LOCK.you = false; }
     saveSel(); S.play('click'); renderDecks(); if (pickingOpp) $('#deckList').scrollTop = 0; };
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
-    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${(() => { const n = mysPool().length; return f === 'edison' && !n ? 'No decks in these picks yet' : f === 'edison' ? `${MYS ? 'Picked · ' : ''}${n} decks · shown after the duel` : `${MYS ? 'Picked' : 'Random deck'} · revealed after the duel`; })()}</div>${f === 'edison' ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${MPNAME[t] || t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS ? '✓' : MYS_SVG}</span></div>`);
+    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS0 ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${(() => { const n = mysPool().length; return f === 'edison' && !n ? 'No decks in these picks yet' : f === 'edison' ? `${MYS0 ? 'Picked · ' : ''}${n} decks · shown after the duel` : `${MYS0 ? 'Picked' : 'Random deck'} · revealed after the duel`; })()}</div>${f === 'edison' ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${MPNAME[t] || t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS0 ? '✓' : MYS_SVG}</span></div>`);
     $('#deckList').querySelector('[data-mysrow]').onclick = e => { e.stopPropagation();
       const pc = e.target.closest('[data-mp]'); if (pc) { const t = pc.dataset.mp, cur = mp[0] === 'any' ? [] : [...mp];
         const nx = t === 'any' ? ['any'] : mpList(cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]);
-        SEL.mpool = nx; if (MYS) { const o = mysPool(nx); if (o.length) s.cpu = o[Math.floor(Math.random() * o.length)]; else { PK.cpu = false; SEL.mystery = false; } } saveSel(); S.play('click'); renderDecks(); return; }
-      if (MYS) { PK.cpu = false; LOCK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
-      const o = mysPool(); if (!o.length) { toast(mp.includes('fav') && mp.length === 1 ? 'No favorite decks yet. Tap the star on a deck to add it.' : mp.includes('my') && mp.length === 1 ? 'No decks of your own yet. Build one in the Deck Builder.' : 'No decks in these picks yet.'); return; } s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
+        SEL.mpool = nx; if (MYS0) { const o = mysPool(nx); if (o.length) s.cpu = o[Math.floor(Math.random() * o.length)]; else { PK.cpu = false; SEL.mystery = false; } } saveSel(); S.play('click'); renderDecks(); return; }
+      if (MYS0) { PK.cpu = false; LOCK.cpu = false; SEL.mystery = false; saveSel(); S.play('click'); renderDecks(); return; }
+      const o = mysPool(); if (!o.length) { toast(mp.includes('fav') && mp.length === 1 ? 'No favorite decks yet. Tap the star on a deck to add it.' : mp.includes('my') && mp.length === 1 ? 'No decks of your own yet. Build one in the Deck Builder.' : 'No decks in these picks yet.'); return; } s.cpu = o[Math.floor(Math.random() * o.length)]; SEL.mystery = true; SEL.rpool = false; PK.cpu = true; LOCK.cpu = false; saveSel(); S.play('shuffle'); renderDecks(); };
+    if (RPA) { const fn = f === 'goat' ? 'Goat' : 'Edison', dr = (deckByKey(f, s.you) || {}).draft && !SEL.rule;
+      $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp rprow ${RP ? 'sel' : ''}" data-rprow data-line="${dr ? `The computer drafts its own ${fn} deck, 48 picks. New every duel.` : `A random ${fn} box, built into its best 40. New every duel.`}"><div class="strip" style="${posterBg(70781052)}"></div><div class="dkm"><div class="nm cap">Random pool</div><div class="vline"><span class="tg sm hot rpnew">New</span><span class="vchip rpc" tabindex="-1"><span>${dr ? `Its own ${fn} draft, every duel` : `Its own ${fn} box, every duel`}</span></span></div></div></div>`);
+      $('#deckList').querySelector('[data-rprow]').insertAdjacentHTML('afterend', '<div class="rpor">Or pick a deck</div>');
+      if (!stage.classList.contains('m')) { const ms = $('#deckList').querySelector('[data-mysrow]'); if (ms) ms.after($('#deckList').querySelector('[data-rprow]')); }   // computers: first tile of the grid, under the Mystery row
+      $('#deckList').querySelector('[data-rprow]').onclick = e => { e.stopPropagation(); if (RP) { PK.cpu = false; LOCK.cpu = false; SEL.rpool = false; } else { SEL.rpool = true; SEL.mystery = false; PK.cpu = true; LOCK.cpu = false; } saveSel(); S.play(RP ? 'click' : 'shuffle'); renderDecks(); };
+    }
   }
   const you = deckByKey(f, s.you), cpu = deckByKey(f, s.cpu);
   if (!you || !cpu) { $('#deckSide').innerHTML = ''; return; }
@@ -708,7 +740,7 @@ async function renderDecks() {
   if (!PK.you) $('#deckSide').insertAdjacentHTML('beforeend', `<div class="dk-pick"><div class="ph">Step 1 of 2</div><h3 class="disp">Choose your deck</h3><p>Pick a deck from the list on the left. Then pick the computer's deck, and the computer's level.</p></div>`);
   const ready = PK.you && PK.cpu && LOCK.you && LOCK.cpu; $('#duelGo').classList.toggle('off', !ready);
   lockBar(f, s, you, cpu, MYS, ready);
-  if (ready) $('#deckTitle').textContent = 'Ready to duel';
+  if (ready) $('#deckTitle').textContent = DKPR ? 'Decks picked' : 'Ready to duel';
   modeBadge();
   if (!MOBILE) webCols(f, s, you, cpu, MYS, ready); else mReady(f, s, you, cpu, MYS, ready);
   if (!MOBILE && DKWEB) {   // desktop: the phone's two seat tabs, so you can go back and change your deck (mock-ups ?dkweb=a|b|c)
@@ -723,7 +755,7 @@ async function renderDecks() {
   if (MOBILE) {
     const thumb = d => `<i style="background-image:url(${artUrl(posterId(f, d))})"></i>`;
     const lab = (seat, label) => LOCK[seat] ? `<small class="ok">✓ Locked in</small>` : `<small>${label}</small>`;
-    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i class="mys" style="background-image:url(${MYS_IMG})"></i><span>${lab(seat, label)}<b>Mystery deck</b></span>` : PK[seat] ? `<i style="${artCrop(posterId(f, d))}"></i><span>${lab(seat, label)}<b>${esc(d.name)}</b></span>` : `<i class="empty"></i><span><small>${label}</small><b>Choose</b></span>`;
+    const tb = (seat, d, label) => seat === 'cpu' && MYS ? `<i class="mys" style="background-image:url(${mysImg()})"></i><span>${lab(seat, label)}<b>${mysNm()}</b></span>` : PK[seat] ? `<i style="${artCrop(posterId(f, d))}"></i><span>${lab(seat, label)}<b>${esc(d.name)}</b></span>` : `<i class="empty"></i><span><small>${label}</small><b>Choose</b></span>`;
     $('#mdTabs').className = 'mdtabs vsbar';
     $('#mdTabs').innerHTML = `<button class="${pickingOpp ? '' : 'on'}" data-mt="you">${tb('you', you, 'Your deck')}</button><em class="vs">VS</em><button class="${pickingOpp ? 'on op' : 'op'}" data-mt="opp">${tb('cpu', cpu, 'Opponent')}</button>`;
     $('#mdTabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; SEL.mtab = b.dataset.mt; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; };
@@ -739,7 +771,7 @@ async function renderDecks() {
   $('#oppPick').onclick = () => { pickingOpp = !pickingOpp; S.play('click'); renderDecks(); };
   $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
 }
-$('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you && LOCK.cpu)) { S.play('error'); toast(!(PK.you && LOCK.you) ? 'Lock in your deck first.' : "Lock in the computer's deck first."); return; } startDuel(); };
+$('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you && LOCK.cpu)) { S.play('error'); toast(!(PK.you && LOCK.you) ? 'Lock in your deck first.' : "Lock in the computer's deck first."); return; } if (DKPR) return dkprDone(); startDuel(); };
 /* Lock in (Zack, 2026-12-01: "they click a deck, then get an indicator or button where they lock in their selection (can always go back)
    which then prompts them to pick opponents deck. it needs to be clear"): the bar under the list shows the seat being picked: nothing yet,
    a selected deck with See list and Lock in, or, once yours is locked, the step to the computer's deck. Both locked: level and Duel. */
@@ -750,7 +782,7 @@ const artCrop = id => (typeof hasCrop === 'function' && hasCrop(id)) ? `backgrou
    option at the bottom... while you haven't locked it in yet, it's grayed out"; picked mock-up B, mockups/deck-web2/): your column and the
    computer's, each with its seat tile on top. The side being picked holds the real search, tabs, list and lock-in bar; the side still
    waiting shows a grayed copy; a locked side folds into one big art card with See list and Change deck. Both locked: level and Duel. */
-const bigArt = (f, d, mys) => { if (mys) return `background-image:url(${MYS_IMG});background-size:cover;background-position:center`;
+const bigArt = (f, d, mys) => { if (mys) return `background-image:url(${mysImg()});background-size:cover;background-position:center`;
   return artCrop(posterId(f, d)); };   // the deck's poster, from the sharp crops
 /* Phones, both decks locked (Zack, 2026-12-02: "after both decks are locked in, lets enlarge the card art to overtake the deck list,
    smooth animation, card art stack on top of each other with the vs in between them"; picked A, mockups/ready-phone/): the two decks
@@ -761,10 +793,10 @@ function mReady(f, s, you, cpu, MYS, ready) {
   if (!R) { R = document.createElement('div'); R.id = 'mReady'; R.className = 'mready'; $('#mdTabs').after(R); }
   scr.classList.toggle('mready-on', !!ready);
   if (!ready) { R.hidden = true; R.dataset.sig = ''; return; }
-  const sig = `${s.you}|${MYS ? 'mystery' : s.cpu}`; if (R.dataset.sig === sig && !R.hidden) return;
+  const sig = `${s.you}|${MYS ? (SEL.rpool === true ? 'rpool' : 'mystery') : s.cpu}`; if (R.dataset.sig === sig && !R.hidden) return;
   R.dataset.sig = sig; R.hidden = false;
-  const card = (side, d, mys) => { const op = side === 'cpu', name = mys ? 'Mystery deck' : d.name;
-    const meta = mys ? 'Revealed after the duel' : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${f === 'goat' ? 'Fusion' : 'Extra'}` : ''}`;
+  const card = (side, d, mys) => { const op = side === 'cpu', name = mys ? mysNm() : d.name;
+    const meta = mys ? mysMeta() : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${f === 'goat' ? 'Fusion' : 'Extra'}` : ''}`;
     return `<div class="big ${op ? 'op' : ''}" data-side="${side}"><i style="${bigArt(f, d, mys)}"></i><div class="in"><small>✓ ${op ? 'Opponent' : 'Your deck'}</small><b>${esc(name)}</b><div class="mu">${meta}</div><div class="row">${mys ? '' : '<button data-list>See list</button>'}<button data-chg>Change</button></div></div></div>`; };
   R.innerHTML = card('you', you, false) + '<em class="vs">VS</em>' + card('cpu', cpu, MYS);
   R.classList.remove('grow'); void R.offsetWidth; R.classList.add('grow');
@@ -778,21 +810,23 @@ function webCols(f, s, you, cpu, MYS, ready) {
     const R = document.createElement('div'); R.id = 'dkReady'; R.className = 'dkready'; scr.appendChild(R); }
   $('#deckTitle').textContent = ready ? 'Ready to duel' : 'Choose your decks'; modeBadge();
   const wrap = scr.querySelector('.dk-wrap:not(.ghost)'), act = pickingOpp ? 'cpu' : 'you';
+  // moving the list drops the keyboard focus, so typing in its search box needed a click after every letter: put it back (a player's report, 2026-12-07)
+  const fq = wrap.contains(document.activeElement) && document.activeElement.matches('input') ? document.activeElement : null, fs = fq && [fq.selectionStart, fq.selectionEnd];
   scr.appendChild(wrap); const lb0 = $('#lockBar'); if (lb0) scr.appendChild(lb0);   // park the real list and bar first: redrawing a column must never wipe them
   for (const side of ['you', 'cpu']) {
     const col = C.querySelector(`[data-side="${side}"]`), d = side === 'cpu' ? cpu : you, mys = side === 'cpu' && MYS, op = side === 'cpu';
-    const label = LOCK[side] ? '✓ Locked in' : op ? 'Opponent' : 'Your deck', name = PK[side] ? (mys ? 'Mystery deck' : d.name) : 'Choose';
+    const label = LOCK[side] ? '✓ Locked in' : op ? 'Opponent' : 'Your deck', name = PK[side] ? (mys ? mysNm() : d.name) : 'Choose';
     const state = LOCK[side] ? 'locked' : side === act ? 'live' : 'idle';
     col.className = `dcol ${op ? 'op' : ''} ${state}`;
     // redraw a column only when what it shows changes: rebuilding the locked card on every pick in the other column replayed its
     // fade-in and reloaded the art (Zack, 2026-12-02: "it makes the big selected card art flash/reload. the image needs to stay persistent")
-    const sig = `${state}|${PK[side] ? (mys ? 'mystery' : d.key) : ''}`;
+    const sig = `${state}|${PK[side] ? (mys ? (SEL.rpool === true ? 'rpool' : 'mystery') : d.key) : ''}`;
     if (col.dataset.sig === sig && state === 'locked') continue;
     if (col.dataset.sig === sig && state === 'live') { col.appendChild(wrap); const lb = $('#lockBar'); if (lb) col.appendChild(lb); continue; }
     col.dataset.sig = sig;
     const seat =`<div class="seat"><i ${PK[side] ? `style="${bigArt(f, d, mys)}"` : 'class="empty"'}></i><span><small>${label}</small><b>${esc(name)}</b></span></div>`;
     if (state === 'locked') {
-      const meta = mys ? 'Revealed after the duel' : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}`;
+      const meta = mys ? mysMeta() : `${d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier || '')} · ${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}`;
       col.innerHTML = seat + `<div class="big"><i style="${bigArt(f, d, mys)}"></i><div class="in"><small>✓ Locked in</small><b>${esc(name)}</b><div class="mu">${meta}</div><div class="row">${mys ? '' : '<button class="gb sm" data-list>See list<span class="shine"></span></button>'}<button class="gb sm" data-chg>Change deck<span class="shine"></span></button></div></div></div>`;
       col.onclick = e => { if (e.target.closest('[data-list]')) return op ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
         if (e.target.closest('[data-chg]')) { LOCK[side] = false; pickingOpp = op; S.play('click'); saveSel(); renderDecks(); $('#deckList').scrollTop = 0; } };
@@ -809,6 +843,7 @@ function webCols(f, s, you, cpu, MYS, ready) {
   if (ready) { const dg = $('#duelGo'); R.innerHTML = `<span class="lab">Computer level</span><div class="lv">${LEVELS.map(([k, n]) => `<button class="${SEL.level === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div><span class="ld">${esc(LEVELS.find(l => l[0] === SEL.level)[2])}</span>`;
     R.appendChild(dg);   // keep the one Duel button (Enter clicks it): taken before the redraw, or the redraw would wipe it
     R.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } }; }
+  if (fq && document.activeElement !== fq) { fq.focus({ preventScroll: true }); try { fq.setSelectionRange(fs[0], fs[1]); } catch (e) {} }
 }
 function lockBar(f, s, you, cpu, MYS, ready) {
   let b = $('#lockBar'); if (!b) { b = document.createElement('div'); b.id = 'lockBar'; }
@@ -821,16 +856,18 @@ function lockBar(f, s, you, cpu, MYS, ready) {
   if (!sel) { b.innerHTML = `<span class="up" aria-hidden="true">↑</span><div class="lt"><i class="ico"><svg><use href="#i-cards"/></svg></i><div><small>${opp ? 'Opponent' : 'Your deck'}</small><b>Tap a deck above</b></div></div><button class="lk ghost" disabled>Lock in →</button>`; return; }
   if (LOCK[side]) {   // this seat is done: send them to the other one
     const other = opp ? 'you' : 'cpu';
-    b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(posterId(f, d))}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
-  } else b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${MYS_IMG});background-size:cover` : artCrop(posterId(f, d))}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? 'Mystery deck' : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
-    <button class="lk" data-lock>Lock in${MOBILE ? ' ' + (mys ? 'Mystery deck' : esc(d.name)) : ''} →</button>`;
+    b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${mysImg()});background-size:cover` : artCrop(posterId(f, d))}"></i><div><small class="ok">✓ Locked in</small><b>${mys ? mysNm() : esc(d.name)}</b></div></div><button class="lk" data-go="${other}">${other === 'cpu' ? "Pick the computer's deck →" : 'Pick your deck →'}</button>`;
+  } else if (mys && SEL.rpool === true && LOCK.you) b.innerHTML = `<div class="lt"><i style="background-image:url(${RP_IMG});background-size:cover"></i><div><small>Opponent · selected</small><b>Random pool</b></div></div><button class="lk" data-lock data-rpgo>Duel →</button>`;
+  else b.innerHTML = `<div class="lt"><i style="${mys ? `background-image:url(${mysImg()});background-size:cover` : artCrop(posterId(f, d))}"></i><div><small>${opp ? 'Opponent' : 'Your deck'} · selected</small><b>${mys ? mysNm() : esc(d.name)}</b></div>${mys ? '' : '<button class="ls" data-list>See list</button>'}</div>
+    <button class="lk" data-lock>Lock in${MOBILE ? ' ' + (mys ? mysNm() : esc(d.name)) : ''} →</button>`;
   b.onclick = e => {
     if (e.target.closest('[data-list]')) return opp ? deckList(f, cpu, "The computer's deck") : qeStart(f, s.you);
     const g = e.target.closest('[data-go]'); if (g) { const toOpp = g.dataset.go === 'cpu'; if (MOBILE) SEL.mtab = toOpp ? 'opp' : 'you'; pickingOpp = toOpp; S.play('click'); renderDecks(); $('#deckList').scrollTop = 0; return; }
     if (!e.target.closest('[data-lock]')) return;
+    if (e.target.closest('[data-rpgo]')) { LOCK.cpu = true; saveSel(); renderDecks(); return $('#duelGo').click(); }   // the Random pool's Duel key: lock in and start
     LOCK[side] = true; S.play('summon'); const other = opp ? 'you' : 'cpu';
     if (!LOCK[other]) { if (!opp && PICKFX && MOBILE) setTimeout(() => oppHandoff(f, s.you, d.name), 0); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
-    else pickPop(opp, mys ? 'Mystery deck' : d.name);
+    else pickPop(opp, mys ? mysNm() : d.name);
     saveSel(); renderDecks(); $('#deckList').scrollTop = 0; };
 }
 // the whole list of a deck: Main Deck by card type, then the Extra (Fusion) Deck, with counts; hover a card to read it
@@ -1019,8 +1056,8 @@ const saveFolders = (f, l) => { SET.folders = { ...(SET.folders || {}), [f]: l }
 const FOLD = {};   // the open folder per format (none = All decks)
 const curFold = f => FOLD[f] && FOLDERS(f).includes(FOLD[f]) ? FOLD[f] : null;
 function folderChips(f) { const fs = FOLDERS(f), my = MY().filter(d => d.fmt === f), c = curFold(f);
-    // the open folder shows a ⋯ key for Rename / Delete, so players don't need to know about right-click or press and hold (Discord ask, Dec 7)
   return `<div class="dfold">${[`<button class="dfc ${c ? '' : 'on'}" data-fold=""><span>${MOBILE ? 'All' : 'All decks'}</span><i>${my.length}</i></button>`,
+    // the open folder shows a ⋯ key for Rename / Delete, so players don't need to know about right-click or press and hold (Discord ask, Dec 7)
     ...fs.map(x => `<button class="dfc ${c === x ? 'on' : ''}" data-fold="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span><i>${my.filter(d => d.folder === x).length}</i>${c === x ? '<b class="dfm" data-fmenu title="Rename or delete this folder" aria-label="Rename or delete this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>`),
     `<button class="dfc dfnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder</span></button>`].join('')}</div>${MOBILE ? '' : `<span class="dfhint">${fs.length ? 'Drag a folder to move it. Open one to rename or delete it' : 'Drag a folder to move it'}</span>`}`; }
 async function newFolder(f) { const n = await askText('New folder', '', 'Folder name'), name = n && n.trim().slice(0, 30); if (!name) return null;
@@ -1045,7 +1082,10 @@ function folderMenu(f, name, anchor, done) { S.play('click');
 // the chip row: tap opens a folder or makes one; right-click (web) or a long press (phone) opens Rename / Delete.
 // Drag a folder left or right to reorder (a Discord ask, Dec 6): mouse drag on web, long press then drag on phone. All decks stays first, New folder last;
 // the order saves in SET.folders, so it syncs with the account like the folders themselves.
+// a tap on a folder redraws the row, which snapped a row scrolled to the right back to the start: keep its spot (a player's report, 2026-12-07)
+const FOLDX = {};
 function wireFold(fr, f, redraw) { let lp = 0, t = null, arm = null, drag = null, x0 = 0; const menu = c => folderMenu(f, c.dataset.fold, c, redraw);
+  fr.scrollLeft = FOLDX[f] || 0; fr.addEventListener('scroll', () => { FOLDX[f] = fr.scrollLeft; }, { passive: true });
   const chips = () => [...fr.querySelectorAll('.dfc[data-fold]')].filter(c => c.dataset.fold);
   const move = x => { const r0 = fr.getBoundingClientRect(); if (x < r0.left + 30) fr.scrollLeft -= 12; else if (x > r0.right - 30) fr.scrollLeft += 12;
     const others = chips().filter(c => c !== drag), at = others.find(c => { const r = c.getBoundingClientRect(); return x < r.left + r.width / 2; }) || fr.querySelector('[data-fnew]');
@@ -1063,13 +1103,23 @@ function wireFold(fr, f, redraw) { let lp = 0, t = null, arm = null, drag = null
     const mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); };
     addEventListener('mousemove', mm); addEventListener('mouseup', mu); };
   fr.onclick = async e => { e.stopPropagation(); if (lp) { lp = 0; return; } const fm = e.target.closest('[data-fmenu]'); if (fm) { menu(fm.closest('[data-fold]')); return; }
+    const c = e.target.closest('[data-fold]');
     if (c) { FOLD[f] = c.dataset.fold || null; S.play('click'); redraw(); return; }
     if (e.target.closest('[data-fnew]')) { const n = await newFolder(f); if (n) { FOLD[f] = n; redraw(); } } }; }
 const isExtraK = r => r && (r.k === 'fusion' || r.k === 'synchro');
 const LIMIT = r => r && r.b === 'F' ? 0 : r && r.b === 'L' ? 1 : r && r.b === 'S' ? 2 : 3;
 // a card's copy limit in a deck from a draft or sealed pool: the classic pools allow Goat's Forbidden cards at 1 copy (forbiddenAs),
 // and classic-only cards (cl: the Egyptian Gods and other cards outside Goat) exist only there
-function limitIn(pool, r) { const P = pool && typeof DPOOLS !== 'undefined' ? DPOOLS[pool] : null; if (r && r.cl && !(P && P.classic)) return 0; const l = LIMIT(r); return l === 0 && P && P.forbiddenAs != null ? P.forbiddenAs : l; }
+function limitIn(pool, r) { if (pool && typeof DPOOLS !== 'undefined' && !DPOOLS[pool] && /~nb$/.test(pool)) nbPool(pool.slice(0, -3)); const P = pool && typeof DPOOLS !== 'undefined' ? DPOOLS[pool] : null; if (r && r.cl && !(P && P.classic)) return 0;
+  if (P && P.nb) return r && (LIMIT(r) > 0 || playable(P.fmt, r.id)) ? 3 : 0;   // No banlist (game-design's spec, 2026-12-07): 3 of any card the engine plays, Forbidden ones too
+  const l = LIMIT(r); return l === 0 && P && P.forbiddenAs != null ? P.forbiddenAs : l; }
+// No banlist twins of the Draft and Sealed pools (Zack, 2026-12-07: "approved, go with the random box"): 'goat~nb' is Goat with every card at 3,
+// so the pool's ratings, packs, picks and deck checks all follow from limitIn. A format's own twin (goat~nb, edison~nb) is No Banlist mode's rule.
+function nbPool(pk) { const k = pk + '~nb'; if (!DPOOLS[k] && DPOOLS[pk]) DPOOLS[k] = { ...DPOOLS[pk], nb: true, hidden: true, base: pk }; return k; }
+const isNB = pool => !!pool && /~nb$/.test(pool);
+const baseOf = pool => pool ? String(pool).replace(/~nb$/, '') : pool;
+// crypto random for every pack, pick and box (the spec: "truly random every time", never a kept seed)
+const crnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 // what's wrong with a deck under its format's rules (empty: legal)
 // the empty deck shows how the builder works (Zack, 2026-11-24: "update with the new mechanics... and any other brief useful tutorial type info")
 function howTo(f, xl) {
@@ -1218,7 +1268,10 @@ const STAR = on => `<svg class="star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5
 function deckInfo(f, d) {
   if (!d.custom) { const r = READY[f].decks.find(x => x.name === d.name); return r || { ready: false, missing: [] }; }
   const missing = [...new Set([...d.main, ...d.extra].filter(id => !playable(f, id)).map(id => (rec(f, id) || {}).n || id))];
-  const probs = deckProblems(f, d); return { ready: !missing.length && !probs.length, missing, problems: probs };
+  // No banlist (spec, 2026-12-07): in No Banlist duels any deck is checked with 3 of every card; a deck built under No banlist only plays there
+  const nbRun = SEL.rule === 'nobanlist', own = d.pool || d.draft;
+  const probs = isNB(own) && !nbRun ? ['Built with No banlist. Play it in No Banlist mode.'] : deckProblems(f, nbRun && !own ? { ...d, pool: nbPool(f) } : d);
+  return { ready: !missing.length && !probs.length, missing, problems: probs };
 }
 const deckByKey = (f, k) => allDecks(f).find(d => d.key === k);
 
@@ -2354,8 +2407,11 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   if (rp) MATCH = null; else if (!again && SEL.bo3) MATCH = 'new'; else if (!again || !again.match) MATCH = null;
   const f = rp ? rp.format : again ? again.fmt : SEL.fmt, s = SEL[f];
   if (!rp && !again) markUsed(f, s.you);   // Default, favorites, then most recent first in the deck lists (deckOrder)
-  const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck) { show('deck'); return; }
-  const mys0 = !rp && !!SEL.mystery && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
+  const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck0 = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck0) { show('deck'); return; }
+  // the Random pool (No Banlist spec): a new box or draft for the computer every duel, the next games of a match keep it
+  const RPOOL = !rp && !PRX && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck), cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuDeck0;
+  const RULE = rp ? rp.rule || null : PRX ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
+  const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
   S.play('shuffle');
   await ensureTable();
   // ?demo (recordings of the duel's look, tools/record.mjs): you go first from a set-up Goat board, so a clip shows summons, attacks and a destroy at once
@@ -2374,7 +2430,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   // reset the duel
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [LP0, LP0], lp0: LP0, turn: 0, phase: '', tp: first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0] };
-  D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; if (!rp) gaEvent(PRX ? 'practice_start' : 'duel_start', { format: f, level: SEL.level });
+  D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; D.rule = RULE; D.rpool = RPOOL; if (!rp) gaEvent(PRX ? 'practice_start' : 'duel_start', { format: f, level: SEL.level });
   D.seed = rp ? rp.seed : PRX && PRX.seed != null ? PRX.seed : Math.floor(Math.random() * 2 ** 31);
   if (PRX) { D.practice = PRX; D.rewound = true; D.recorded = true; }   // practice: no stats, XP, Ranks, match record or saved duel
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); table.pruneTex();
@@ -2384,7 +2440,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
   D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
   setLP(0, LP0, true); setLP(1, LP0, true); if (table.board) { table.board.lp(1, LP0); table.board.lp(-1, LP0); }
-  $('#emMe').style.backgroundImage = `url(${artUrl(posterId(f, youDeck))})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : artUrl(posterId(f, cpuDeck))})`;
+  $('#emMe').style.backgroundImage = `url(${artUrl(posterId(f, youDeck))})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : D.rpool ? RP_IMG : artUrl(posterId(f, cpuDeck))})`;
   $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name);
   // replays show the player's profile picture in their emblem (profile pictures, 1.89 hotfix); duels keep the deck's card
   { const pf = stage.classList.contains('rpl') && pfpMine(); $('#emMe').classList.toggle('pfem', !!pf); if (pf) $("#emMe").setAttribute("style", pfpStyle(pf)); else { $("#emMe").style.backgroundSize = ""; $("#emMe").style.backgroundPosition = ""; } }
@@ -2393,7 +2449,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
   try { artPreload([...(youDeck.main || []), ...(youDeck.extra || [])]); } catch (e) { /* only a head start */ }   // your own deck only: the computer's cards stay unseen until played
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(RULE ? { rule: RULE } : {}), ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
   if (PRX) toast(PRX.test ? 'Test hands: not counted. Restart deals the same hand; the menu has New hand.' : 'Practice: not counted. Restart and Edit setup are in the menu.', 3800);
@@ -3527,6 +3583,23 @@ function buildTags() {
   for (const [u, c] of want) { let el = tagEls.get(u); if (!el) { el = document.createElement('div'); el.className = 'ctag'; $('#ov').appendChild(el); tagEls.set(u, el); }
     el.classList.toggle('mid', stU.has(u)); el.innerHTML = cardTags(c).map(t => `<b>${esc(t)}</b>`).join(''); }
 }
+/* "Targeted" tags (game-design hand-off, Zack's Start building, Dec 6): during a pick on the field, a card an earlier chain link already
+   targets gets a small orange "Targeted" tag on its top edge, with the chain link when the chain has more than one link with targets
+   ("Targeted · CL1"). Only information: the card can still be picked if it is legal */
+const tgtEls = new Map();
+function targetTags(on) {
+  const want = new Map();
+  if (on && D.chain) { const links = D.chain.filter(x => !x.res && (x.targets || []).length); const many = links.length > 1;
+    for (const L of links) for (const u of L.targets) if (table.has(u)) { const w = want.get(u) || []; w.push(L.link); want.set(u, w); }
+    for (const [u, ls] of want) want.set(u, many || ls.length > 1 ? 'Targeted · ' + ls.sort((x, y) => x - y).map(l => 'CL' + l).join(', ') : 'Targeted'); }
+  for (const [u, el] of tgtEls) if (!want.has(u)) { el.remove(); tgtEls.delete(u); }
+  for (const [u, t] of want) { let el = tgtEls.get(u); if (!el) { el = document.createElement('div'); el.className = 'tgtag'; $('#ov').appendChild(el); tgtEls.set(u, el); }
+    el.innerHTML = `<b><svg><use href="#i-target"/></svg>${esc(t)}</b>`; el.classList.toggle('hasc', tagEls.has(u)); }
+  placeTargetTags();
+}
+function placeTargetTags() { if (!tgtEls.size) return; const midY = MOBILE ? table.project(new (table.camera.position.constructor)(0, 0, 0)).y : 0;
+  // phones: an opponent's card shows its ATK on its top edge, so its tag goes on the bottom edge instead
+  for (const [u, el] of tgtEls) { let p = table.cardScreen(u, -1); const low = !!(MOBILE && p && p.y < midY); if (low) p = table.cardScreen(u, 1); el.classList.toggle('low', low); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; } }
 let pileEls = {};
 /* cards that make a player skip Draw Phases, and how many (game-design QoL, Dec 4: Reckless Greed draws 2, then its player skips their
    next 2 Draw Phases). When one resolves, that player's Deck gets a "Skip N Draws" badge that counts down as each of their turns
@@ -3594,6 +3667,7 @@ function frameOverlay() {
   // track (Zack, 2026-12-03 and Dec 5). Class oppt, not 'up': .st.up colors a raised ATK green
   const midY = MOBILE ? table.project(new (table.camera.position.constructor)(0, 0, 0)).y : 0;
   for (const [u, el] of badges) { const c = table.cards.get(u), top = false; el.classList.toggle('stt', !!top); let p = table.cardScreen(u, top ? -1 : 1); const opp = !!(MOBILE && p && p.y < midY); if (opp) p = table.cardScreen(u, -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; el.classList.toggle('oppt', opp); } else el.style.display = 'none'; }
+  placeTargetTags();
   for (const [u, el] of tagEls) { const p = table.cardScreen(u, el.classList.contains('mid') ? 0 : -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
 }
 
@@ -3633,15 +3707,15 @@ $('#gl').addEventListener('mouseleave', () => {});
 
 /* ---------- prompts: what you can do right now ---------- */
 function clearInteract() {
-  if (table) table.prefer = null;
+  if (table) table.prefer = null; if (tgtEls.size) targetTags(false);
   $$('#hand .hc').forEach(c => c.classList.remove('play', 'pick', 'up', 'keep', 'dim')); table && (table.unglowAll(), table.lightZones([]));
   closeMenu(); $('#hand').classList.remove('low'); $('#dial').classList.remove('ready'); { const nb = $('#phNext'); if (nb) nb.hidden = true; } D.sel = null; D.zoneMode = null; $('#s-duel').classList.remove('spotpick'); D.atkMode = null; D.picks = null; D.keepUI = null; $$('#layer .keepbar').forEach(e => e.remove());
   D.pileOps = {}; for (const k in pileEls) pileEls[k].classList.remove('act'); $('#banMe').classList.remove('act');
-  $$('#layer .dlg, #layer .veil, #layer .respond, #layer .peekbar, #actp').forEach(e => e.remove()); $('#s-duel').classList.remove('acting-p'); $('#chainp').classList.remove('under'); $('#s-duel').classList.remove('rpeek'); { const sb = $('#rShow'); if (sb) sb.remove(); }
+  $$('#layer .dlg, #layer .veil, #layer .respond, #layer .peekbar, #actp').forEach(e => { if (!e.dataset.hold) e.remove(); }); $('#s-duel').classList.remove('acting-p'); $('#chainp').classList.remove('under'); $('#s-duel').classList.remove('rpeek'); { const sb = $('#rShow'); if (sb) sb.remove(); }
   if (!D || !D.keepHint) $$('#layer .hintp').forEach(e => e.remove());
 }
 function setPrompt(pr) {
-  D.prompt = pr; clearInteract();
+  D.prompt = pr; if (pr && D.pkHold && !(pr.type === 'pick' && pr.oneAtATime)) pkDrop(); clearInteract();
   if (pr && pr.type === 'respond') phaseTrack();   // the phase bar follows a response window too: it kept Battle while the window said Main Phase 1 was still being left (a player's videos, Dec 5)
   const rib = $('#prompt');
   if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.tp === 1 ? 'The computer is playing…' : 'Resolving…'; rib.classList.toggle('hidden', !D.view); return; }
@@ -3797,8 +3871,10 @@ function promptRespond(pr) {
   // phones: the respond bar covers the row with the Undo button, so the bar carries its own (a player's report, 2026-12-03: couldn't undo past a response prompt)
   const rUndo = MOBILE && SET.undo && D.canUndo && !RP ? `<button class="gb sm rundo" data-undo aria-label="Undo"><svg><use href="#i-undo"/></svg><span class="lbl">Undo</span></button>` : '';
   const muteAll = shown.some(o => o.id != null) ? `<button class="rmute" data-muteall title="Stop asking about these cards until the end of this turn"><svg><use href="#i-mute"/></svg>Don't ask again this turn</button>` : '';
+  // phones: each card's mute is its own key left of its button, never inside it (a player's report, 2026-12-07: a tap near the right
+  // of Activate muted the card)
   // Hide is on every response box, web too (a player's Discord report, 2026-12-05: pop-ups still couldn't be minimized)
-  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>${muteAll}</div>` + shown.map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : ''}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>${muteAll}</div>` + shown.map((o, i) => `${MOBILE ? (o.id != null ? `<i class="omute side" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '') : ''}<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
     + rUndo
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}${keyTag('pass') ? `<span class="key">${esc(keyTag('pass'))}</span>` : ''}<span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
@@ -3827,6 +3903,7 @@ function pkOrder(pr) {
 function promptPick(pr) {
   // Cancel in a one-at-a-time pick (Future Fusion, Hotfix v730) puts every picked card back, one step each
   if (D.clearPicks && pr.oneAtATime && pr.unpick && pr.unpick.length) { send([pr.unpick[0].key]); return; } D.clearPicks = false; D.stage = null;
+  const held = D.pkHold; pkDrop(true);
   const n = pr.min === pr.max ? pr.min : `${pr.min} to ${pr.max}`;
   $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(${pr.oneAtATime ? 'tap a card' : 'choose ' + n})</span>`;
   D.picks = new Set();
@@ -3841,6 +3918,7 @@ function promptPick(pr) {
   if (onField) { const nm = pr.opts.map(o => o.label || nameOfU(o.u));
     if (pr.opts.length <= 2) $('#prompt').innerHTML = `${esc(pr.text)}: <b>${nm.map(esc).join(pr.max === 1 ? ' or ' : ', ')}</b> <span class="mute">(${TOUCH ? 'tap' : 'click'} the glowing card${pr.max > 1 ? 's' : ''})</span>`;
     else $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(${TOUCH ? 'tap' : 'click'} the glowing cards · choose ${n})</span>`; }
+  if (onField) targetTags(true);
   if (onField || handOnly) {
     for (const o of pr.opts) { if (table.has(o.u)) table.glow(o.u, PICK_GLOW, 1.8); const h = $(`#hand [data-u="${o.u}"]`); if (h) h.classList.add('pick'); }
     table.prefer = new Set(pr.opts.map(o => o.u));
@@ -3856,22 +3934,32 @@ function promptPick(pr) {
   const mixed = new Set(pr.opts.map(whereOf)).size > 1;
   dl.innerHTML = `<button class="gb sm seeb" data-see aria-label="See the board"><svg><use href="#i-eyeoff"/></svg>See board<span class="shine"></span></button><h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.last ? 'Tap a card to pick it, then Confirm.' : pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') + (pr.unpick && pr.unpick.length ? ' Tap a picked card to put it back.' : '') : `Choose ${n}.`}</div><div class="picks">${pkOrder(pr).map(([o, pk]) => pk ? `<div class="pk on picked" data-k="${esc(o.key)}" title="Picked: tap to put it back">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}<span class="pkwhere pkok"><svg><use href="#i-check"/></svg>Picked</span><div>${esc(o.label)}</div></div>` : `<div class="pk" data-k="${esc(o.key)}">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime && !pr.last ? 'Done' : 'Confirm'}<span class="key">${keyTag('confirm')}</span><span class="shine"></span></button>${pr.oneAtATime && !pr.cancel && !pr.back && ((pr.unpick || []).length || pr.last) ? '<button class="gb" data-pkx><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}${pr.cancel || pr.back ? '<button class="gb" data-pkc><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}</div>`;
+  if (held) { v.classList.add('noanim'); dl.classList.add('noanim'); }
   dlgUndo(dl); $('#layer').appendChild(dl);
   const okB = dl.querySelector('[data-ok]');
   if (pr.oneAtATime && !pr.min) okB.disabled = false;
   { const cb = dl.querySelector('[data-pkc]'); if (cb) cb.onclick = e => { e.stopPropagation(); pickCancel(pr); }; }
   peekable(dl, v, pr, n);
   dl.onclick = e => {
+    if (dl.dataset.hold) { const k = e.target.closest('[data-k]'), o = k && [...pr.opts, ...(pr.unpick || [])].find(x => x.key === k.dataset.k);
+      if (o && o.u != null) { const un = k.classList.contains('picked'); (D.pkQ = D.pkQ || []).push({ u: o.u, un }); k.classList.toggle('on', !un); k.classList.toggle('picked', !un); S.play('click'); } return; }
     if (e.target.closest('[data-see]')) { S.play('click'); peek(dl, v, true); return; }
     if (e.target.closest('[data-pkx]')) { S.play('click'); D.stage = null; if (pr.unpick && pr.unpick.length) { D.clearPicks = true; send([pr.unpick[0].key]); } else { dl.querySelectorAll('.pk.on').forEach(x => x.classList.remove('on')); okB.disabled = pr.min > 0; } return; }
     const k = e.target.closest('[data-k]'); if (k && pr.oneAtATime) { S.play('click'); const key = k.dataset.k;
       // the last pick of a set ends the pick in the engine, so it waits here until Confirm; a second tap takes it back
       if (pr.last && !(pr.unpick || []).some(o => o.key === key)) { D.stage = D.stage === key ? null : key; dl.querySelectorAll('.pk:not(.picked)').forEach(x => x.classList.toggle('on', x.dataset.k === D.stage)); okB.disabled = !D.stage && pr.min > 0; return; }
-      send([key]); return; } if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
+      const pk = !k.classList.contains('picked'); k.classList.toggle('on', pk); k.classList.toggle('picked', pk); dl.dataset.hold = v.dataset.hold = '1'; D.pkHold = { dl, v }; send([key]); return; } if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
     if (e.target.closest('[data-ok]') && !okB.disabled) send(pr.oneAtATime && D.stage ? [D.stage] : [...D.picks]);
   };
   dl.onmouseover = e => { const k = e.target.closest('[data-k]'); const o = k && pr.opts.find(x => x.key === k.dataset.k); if (o && o.id != null) inspect(o.id); };
+  if (pr.oneAtATime) while (D.pkQ && D.pkQ.length) { const q = D.pkQ.shift(), o = (q.un ? pr.unpick || [] : pr.opts).find(x => x.u === q.u), el = o && dl.querySelector(`[data-k="${CSS.escape(o.key)}"]`);
+    if (el) { el.click(); break; } }
 }
+/* one-at-a-time picks (Future Fusion for Chimeratech Overdragon, a player's Discord report, 2026-12-06: "requiring you to input multiple
+   times"): each tap goes to the engine on its own, and the window used to close and pop back in after every tap, so a quick second tap
+   landed on nothing. Now the window stays up (data-hold) until the next pick replaces it without the pop-in, and taps made while it waits
+   are kept in D.pkQ and replayed in order. Any other prompt drops the held window and the queue. */
+function pkDrop(keepQ) { const h = D.pkHold; D.pkHold = null; if (!keepQ) D.pkQ = null; if (h) for (const e of [h.dl, h.v]) { e.dataset.leaving = '1'; e.remove(); } }
 /* See board (a player's request, 2026-12-01): a pick from a Deck or Graveyard covers the field, so See board slides the window down to a slim
    bar (the card's name, how many to choose, small pictures of the choices) and Back to the cards brings it back. The pick waits; swiping the
    window down on a phone hides it the same way, never cancels it. */
@@ -4477,8 +4565,12 @@ $('#tLog').onclick = () => {
   p.querySelector('[data-x]').onclick = () => { p.remove(); S.play('click'); };
 };
 // the duel menu (Zack, 2026-11-24: "a menu/settings/quit option in the duel... adjust settings and quit to main menu during a game. will ask if youre sure")
+// Restart keeps a best-of-three match going (a player's report, 2026-12-06): it replays the current game with the same decks and
+// match score; game 2 and 3 keep who goes first. Without match, startDuel dropped the match and the duel became a single game.
+function restartSetup() { const m = MATCH && typeof MATCH === 'object' && !MATCH.done; return { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, ...(m ? { match: true, ...(MATCH.game > 1 ? { first: D.first } : {}) } : {}) }; }
 function duelMenu() {
   if ($('#pauseMenu')) return closeDuelMenu();
+  if ($('#amenu')) closeMenu();   // a card's action menu sat over the Esc menu (a player's report, 2026-12-06)
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.id = 'pauseVeil'; const dl = document.createElement('div'); dl.className = 'pn dlg pmenu'; dl.id = 'pauseMenu';
   const rows = () => SETROWS.map((r, i) => [r, i]).filter(([r]) => !r.open).map(([r, i]) => { const v2 = SET[r.k] != null ? SET[r.k] : r.vals[0];
     const val = r.blocks ? `<span class="blocks">${r.vals.slice(1).map(x => `<i class="${x <= v2 ? 'f' : ''}"></i>`).join('')}</span><span class="vn">${v2}</span>` : `<span class="vt">${capV(r.lab(v2))}</span>`;
@@ -4513,7 +4605,7 @@ function duelMenu() {
     // Restart duel (a player's request, 2026-12-01: "concede and restart the game against the same deck without having to quit"): asks
     // first, counts as a loss like Give up, then a new duel with the same decks and level, no results screen
     if (a === 'restart') { if (!(await confirm('Restart with the same decks? This duel counts as a loss.', 'Restart'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });
-      if (live) endDuel({ winner: 1, why: 'You gave up and restarted.', restart: true }); else startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); return; }
+      if (live) endDuel({ winner: 1, why: 'You gave up and restarted.', restart: true }); else startDuel(null, restartSetup()); return; }
     if (a === 'giveup') { if (!(await confirm('Give up this duel? It counts as a loss.', 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }
     if (a === 'home') { if (!(await confirm('Quit to the main menu? This duel will end and won\'t be saved.', 'Quit'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); clearResume(); duelLive(false); D = null; show('title'); }
   };
@@ -4571,12 +4663,13 @@ function xpTrack(o) { return { lost: 0, min: 8000, tStart: 8000, bigTurn: -1, ..
 const xpKey = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 24).replace(/[^a-z0-9]/gi, 'x'); };
 function xpFacts(over) {
   const t = D.xpt || xpTrack(), win = over.winner === 0, y = D.youDeck || {}, why = over.why || '';
-  const mode = y.kind === 'Sealed' || y.sealed ? 'sealed' : y.draft ? 'draft' : y.kind === 'Random' || y.kind === 'Jank' ? 'random' : D.fmt;
+  // v2 (1.92): the format and every mode the duel counts for (a board each); source is cpu here, only the online server writes online duels
+  const modes = [y.kind === 'Sealed' || y.sealed ? 'sealed' : y.draft ? 'draft' : y.kind === 'Random' || y.kind === 'Jank' ? 'random' : '', D.rule === 'nobanlist' ? 'nobanlist' : '', D.lp0 === 4000 ? 'rapid' : ''].filter(Boolean);
   const yourTurns = D.first === 0 ? Math.ceil(D.turn / 2) : Math.floor(D.turn / 2);
-  const q = new URLSearchParams(location.search), practice = q.has('board') || q.has('demo') || AUTO;
-  return { result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', gaveUp: /gave up/i.test(why), level: SEL.level, mode, practice,
+  const q = new URLSearchParams(location.search), practice = q.has('board') || q.has('demo') || AUTO || !!D.practice;
+  return { result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', gaveUp: /gave up/i.test(why), level: SEL.level, fmt: D.fmt, modes, source: 'cpu', practice,
     undos: D.undos || 0, hints: D.hintsUsed || 0, lpLost: t.lost, minLp: t.min, yourTurns,
-    alt: win && !!why && !/0 LP|couldn't draw|gave up/i.test(why), big: win && t.bigTurn === D.turn && D.tp === 0, otk: win && D.tp === 0 && t.tStart >= 8000 && /0 LP/.test(why) };
+    alt: win && !!why && !/0 LP|couldn't draw|gave up/i.test(why) };
 }
 function saveDuel(data) {
   const over = D && D.saveOver; if (!over) return; D.saveOver = null;
@@ -5016,7 +5109,7 @@ function recordMatch(over, sm) {
   const yid = D.youDeck && D.youDeck.id && MY().some(x => x.id === D.youDeck.id) ? D.youDeck.id : null;
   const r = { id: Date.now().toString(36), at: Date.now(), fmt: D.fmt, you: D.you, ...(yid ? { yid } : {}), cpu: D.cpu, level: SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss',
     why: over.why || '', gaveUp: /gave up/.test(over.why || ''), turns: D.turn, acts: sm ? sm.acts : null, first: D.first === 0, lp: D.lp[0], oppLp: D.lp[1],
-    undos: D.undos || 0, cu: useOf(D), ...(D.lp0 === 4000 ? { lp0: 4000 } : {}), ...(MATCH && MATCH !== 'new' && MATCH.id ? { mid: MATCH.id, mscore: [...MATCH.score], mgame: MATCH.games.length } : {}), dealt: sm ? sm.totals.dealt : D.stats.dealt, taken: sm ? sm.totals.taken : null, mistakes: sm ? sm.mistakes.length : null, summary: sm || null };
+    undos: D.undos || 0, cu: useOf(D), ...(D.lp0 === 4000 ? { lp0: 4000 } : {}), ...(D.rule ? { rule: D.rule } : {}), ...(MATCH && MATCH !== 'new' && MATCH.id ? { mid: MATCH.id, mscore: [...MATCH.score], mgame: MATCH.games.length } : {}), dealt: sm ? sm.totals.dealt : D.stats.dealt, taken: sm ? sm.totals.taken : null, mistakes: sm ? sm.mistakes.length : null, summary: sm || null };
   const all = MATCHES(); all.unshift(r); all.forEach((m, i) => { if (i >= 30) m.summary = null; }); localStorage.setItem('lrplay:matches', JSON.stringify(all.slice(0, 400)));
   D.recId = r.id; PENDREC = sm ? null : r.id;
 }
@@ -5086,7 +5179,7 @@ function statReview(id) { const m = MATCHES().find(x => x.id === id); if (!m || 
   p.innerHTML = `<div class="review" id="resReview" style="position:static;width:auto;padding:0"></div><div class="btns"><button class="gb sm" data-x>Close<span class="shine"></span></button></div>`;
   stage.append(v, p); const prev = $('#s-results #resReview'); if (prev) prev.id = 'resReviewMain'; renderReview(m.summary); p.querySelector('.review').id = 'stReview'; if (prev) prev.id = 'resReview';
   const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.querySelector('[data-x]').onclick = close; }
-const RPILL = '<span class="lp4k"><svg><use href="#i-zap"/></svg>Rapid Retro</span>';
+const RPILL = '<span class="lp4k"><svg><use href="#i-zap"/></svg>Rapid Retro</span>', NBPILL = '<span class="lp4k nbk"><svg><use href="#i-x"/></svg>No banlist</span>';   // No Banlist's Stats tag (v1.92)
 function renderStats() {
   $('#stFmt').innerHTML = [['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button class="gb sm ${stFmt === k ? 'pri' : ''}" data-f="${k}">${l}<span class="shine"></span></button>`).join('')
     + `<button class="gb sm stbx" data-boxes aria-label="Choose the stat boxes"><svg><use href="#i-cog"/></svg><span class="lbl">Boxes</span><span class="shine"></span></button>`;
@@ -5151,8 +5244,8 @@ function renderStats() {
     <div class="stcols"><div>${table('By computer level', levelRows, 'Level')}${table('By your deck', deckRows, 'Deck')}${table('By opponent deck', oppRows, 'Opponent')}${table('Going first or second', firstRows, 'Turn order')}</div>
     <div><div class="stbox pn"><div class="ph">Insights</div><ul class="ins">${ins.map(x => `<li>${esc(x)}</li>`).join('')}${undone ? `<li>${undone} of these duel${undone > 1 ? 's' : ''} used Undo. ${undone > 1 ? 'They count' : 'It counts'} here, but Undo duels earn no bonus XP.</li>` : ''}</ul></div>
     <div class="stbox pn"><div class="ph rph2">Recent duels<button class="gb sm" data-rpfile><svg><use href="#i-upload"/></svg>Open a replay file<span class="shine"></span></button></div>${rfBar}${!recent.length ? `<p class="stnone">No duels match${anyF ? ' these filters' : ''}.</p>` : ''}<table class="sttab rtab"${recent.length ? '' : ' hidden'}><tr><th>Result</th><th>Your deck</th><th>Opponent</th><th>Level</th><th>Turns</th><th><span class="sr">Replay</span></th></tr>${recent.map(m => { if (m.games) { const g0 = m.games[0], sc = g0.mscore || [0, 0], done = Math.max(sc[0], sc[1]) >= 2, won = sc[0] > sc[1];
-        return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b>${g0.lp0 === 4000 ? RPILL : ''}</td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td>${rpCell(m.games[m.games.length - 1], m.games)}</tr>`; }
-      return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}${m.lp0 === 4000 ? RPILL : ''}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td>${rpCell(m)}</tr>`; }).join('')}</table>${rowsF.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rowsF.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review. The last ${RP_KEEP} duels keep a replay; star one to keep it longer.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
+        return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b>${g0.lp0 === 4000 ? RPILL : ''}${g0.rule === 'nobanlist' ? NBPILL : ''}</td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td>${rpCell(m.games[m.games.length - 1], m.games)}</tr>`; }
+      return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}${(m.lp0 === 4000 ? RPILL : '') + (m.rule === 'nobanlist' ? NBPILL : '')}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td>${rpCell(m)}</tr>`; }).join('')}</table>${rowsF.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rowsF.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review. The last ${RP_KEEP} duels keep a replay; star one to keep it longer.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
   { const q = $('#stQ'); q.oninput = () => { const at = q.selectionStart; stRF.q = q.value; stRecentN = 12; renderStats(); const q2 = $('#stQ'); q2.focus(); try { q2.setSelectionRange(at, at); } catch (x) {} };
     $$('#stBody [data-rf]').forEach(el => { el.onchange = () => { stRF[el.dataset.rf] = el.value; stRecentN = 12; S.play('click'); renderStats(); }; }); }
   $('#stBody').onclick = e => { if (e.target.closest('[data-more]')) { stRecentN += 20; S.play('click'); return renderStats(); }
@@ -5182,7 +5275,7 @@ async function endDuel(over) {
   if (!D || D.over) return; if (RP) { D.over = over; clearInteract(); setPrompt(null); return rpEndCard(); }   // a replay reached its end: no result, nothing saved
   D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
-    return startDuel(null, { fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck }); }
+    return startDuel(null, restartSetup()); }
   if (D.mystery) { D.mystery = false; $('#whoOp').textContent = 'Computer · ' + D.cpuDeck.name; $('#emOp').style.backgroundImage = `url(${artUrl(posterId(D.fmt, D.cpuDeck))})`; toast(`The mystery deck was ${D.cpuDeck.name}.`); }
   const win = over.winner === 0; if ((SET.music ?? 50) > 0 && !SET.muted) S.music(win ? 'win' : 'lose'); else S.play(win ? 'win' : 'lose');   // 1.90: the music's sting, or the old sound with music off
   if (MATCH && !RP && !D.rewound) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
@@ -5221,12 +5314,24 @@ const curMode = () => RMODES[modeLP() === 4000 ? 1 : 0];
 const ico = (id, c = 'lpi') => `<svg class="${c}"><use href="#${id}"/></svg>`;
 // Play as (Zack picked R2, 2026-12-06): Draft, Sealed and Random & Jank pick the mode on their first screen; the pick is shared with Duel modes
 function playAs() {
-  if (!V191) return '';
+  if (!V191) return lvRow();
   const cur = modeLP();
-  return `<div class="r2row"><span class="r2lab">Play as</span><div class="r2keys">${RMODES.map(m => `<button class="r2k${m.k === 4000 ? ' q' : ''}${m.k === cur ? ' on' : ''}" data-pa="${m.k}"><span class="r2ic">${ico(m.icon)}</span><span class="r2t"><b>${m.name}</b><small>${m.k} LP</small></span>${m.k === cur ? `<span class="r2ck">${ico('i-check')}</span>` : ''}</button>`).join('')}</div><span class="r2note">Saved for next time</span></div>`;
+  return `<div class="r2row"><span class="r2lab">Play as</span><div class="r2keys">${RMODES.map(m => `<button class="r2k${m.k === 4000 ? ' q' : ''}${m.k === cur ? ' on' : ''}" data-pa="${m.k}"><span class="r2ic">${ico(m.icon)}</span><span class="r2t"><b>${m.name}</b><small>${m.k} LP</small></span>${m.k === cur ? `<span class="r2ck">${ico('i-check')}</span>` : ''}</button>`).join('')}</div>${lvKey()}<span class="r2note">Saved for next time</span></div>${lvRow()}`;
 }
-document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-pa]'); if (!k) return; e.stopPropagation(); S.play('click'); setMode(+k.dataset.pa); const row = k.closest('.r2row'); if (row) row.outerHTML = playAs(); }, true);
+// Computer level for Draft, Sealed and Random & Jank (Zack, 2026-12-07: "we can add a difficulty selector for other modes"); shared with Duel modes
+// computers: one key in the header beside Play as that steps through the levels (like the phone's Level key); phones: the four-key row
+function lvKey() { const i = Math.max(0, LEVELS.findIndex(l => l[0] === SEL.level)); return `<span class="r2lab r2cl">Computer</span><button class="r2k r2cyc" data-lvc title="${esc(LEVELS[i][2])}"><span class="r2t"><b>${LEVELS[i][1]}</b><small>Tap to change</small></span></button>`; }
+document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-lvc]'); if (!k) return; e.stopPropagation(); S.play('click'); const i = LEVELS.findIndex(l => l[0] === SEL.level); SEL.level = LEVELS[(i + 1) % LEVELS.length][0]; saveSel(); const row = k.closest('.r2row'); if (row) { const lv = row.nextElementSibling; if (lv && lv.classList.contains('r2lv')) lv.remove(); row.outerHTML = playAs(); } }, true);
+function lvRow() { return `<div class="r2row r2lv"><span class="r2lab">Computer level</span><div class="r2keys">${LEVELS.map(([k, n]) => `<button class="r2k${SEL.level === k ? ' on' : ''}" data-lv2="${k}" title="${esc(LEVELS.find(l => l[0] === k)[2])}"><span class="r2t"><b>${n}</b></span></button>`).join('')}</div></div>`; }
+document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-lv2]'); if (!k) return; e.stopPropagation(); S.play('click'); SEL.level = k.dataset.lv2; saveSel(); const row = k.closest('.r2lv'); if (row) row.outerHTML = lvRow(); }, true);
+document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-pa]'); if (!k) return; e.stopPropagation(); S.play('click'); setMode(+k.dataset.pa); const row = k.closest('.r2row'); if (row) { const lv = row.nextElementSibling; if (lv && lv.classList.contains('r2lv')) lv.remove(); row.outerHTML = playAs(); } }, true);
 function setMode(lp) { SEL.lp = lp === 4000 ? 4000 : 8000; if (SEL.lp === 4000) SEL.rapidSeen = 1; saveSel(); }
+// Banlist row on Draft and Sealed (game-design's No Banlist spec, 2026-12-07; Zack: "approved"): Standard or No banlist, remembered per mode
+const banOf = m => ((SEL.ban || {})[m] === 'nb' ? 'nb' : 'std');
+function banRow(m) { const nb = banOf(m) === 'nb', k = (v, ic, n, sub) => `<button class="r2k${(v === 'nb') === nb ? ' on' : ''}" data-bn="${v}"><span class="r2ic">${ico(ic)}</span><span class="r2t"><b>${n}</b><small>${sub}</small></span>${(v === 'nb') === nb ? `<span class="r2ck">${ico('i-check')}</span>` : ''}</button>`;
+  return `<div class="r2row r2ban" data-ban="${m}"><span class="r2lab">Banlist</span><div class="r2keys">${k('std', 'i-list', 'Standard', 'Format banlist')}${k('nb', 'i-x', 'No banlist', '3 of any card')}</div></div>`; }
+document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-bn]'); if (!k) return; e.stopPropagation(); const row = k.closest('.r2ban'), m = row && row.dataset.ban; if (!m) return; S.play('click'); SEL.ban = { ...(SEL.ban || {}), [m]: k.dataset.bn }; saveSel(); row.outerHTML = banRow(m); }, true);
+const poolFor = (m, pk) => banOf(m) === 'nb' ? nbPool(pk) : pk;   // the pool a tile starts, with the mode's Banlist pick
 // Pick your match (Zack picked option G, 2026-12-06): one tile per format, older formats first, Single duel and Best of three inside each
 const RFMTS = [
   { k: 'goat', name: 'Goat', art: 73915051, col: '#e9dcc6', era: 'Summer 2005', line: 'Scapegoat, Chaos and classic control.' },
@@ -5263,6 +5368,8 @@ $('#s-match').addEventListener('click', e => {
   SEL.fmt = f; SEL.combo = { f, m: k.dataset.m }; saveSel(); pickMatch(k.dataset.m);
 });
 function modeBadge() {
+  { const cs = $$('#s-deck .crumbs span'); if (cs[2]) cs[2].textContent = DKPR ? 'Setup' : 'Duel'; }
+  if (DKPR) { const b0 = $('#modeBadge'), c = $('#s-deck .crumbs span'); if (b0) b0.remove(); if (c) c.textContent = 'Practice'; return; }
   let b = $('#modeBadge'); if (!V191) { if (b) b.remove(); return; }
   { const c = $('#s-deck .crumbs span'); if (c) c.textContent = 'Match'; }
   const m = curMode(), q = m.k === 4000;
@@ -5514,6 +5621,8 @@ function draftTiers(pk) {
   const era = P.era ? (self.DRAFT_POOLS || {})[P.era] || [] : null;
   if (era) for (const n of era) { const id = String(n), r = rec(f, id); if (!r || score.has(id)) continue; score.set(id, isMon(r) ? (+r.atk || 0) / 4000 + (+r.def || 0) / 8000 + (r.k === 'normal' ? 0 : 0.1) : 0.35); seen.set(id, 1); }
   const inEra = era ? new Set(era.map(String)) : null;
+  // a No banlist pool adds the format's Forbidden cards (no deck list runs them), rated with the strongest cards: Ultra Rare
+  if (P.nb) { const top = Math.max(0, ...score.values()) + 1; for (const r of FM[f].cards) { const id = String(r.id); if (LIMIT(r) || r.cl || score.has(id) || (inEra && !inEra.has(id)) || !playable(f, id)) continue; score.set(id, top); seen.set(id, 99); } }
   for (const part of ['main', 'extra']) {
     const ids = [...score.keys()].filter(id => { const r = rec(f, id); return r && (!inEra || inEra.has(id)) && playable(f, id) && limitIn(pk, r) > 0 && (part === 'extra') === isExtraK(r) && (seen.get(id) || 0) >= (P.minDecks || 1); }).sort((a, b) => score.get(b) - score.get(a));
     const n = ids.length, cut = [0.08, 0.25, 0.55].map(x => Math.round(n * x));
@@ -5530,18 +5639,18 @@ function draftNext(x) {   // which part the next pick is for, and its offer
   const part = ne < DRAFT_EXTRA && nm >= (ne + 1) * 5 ? 'extra' : nm < DRAFT_MAIN ? 'main' : 'extra';
   const T = draftTiers(x.pool), f = DPOOLS[x.pool].fmt, have = new Map(); for (const id of [...x.main, ...x.extra]) have.set(id, (have.get(id) || 0) + 1);
   const ok = id => (have.get(id) || 0) < limitIn(x.pool, rec(f, id));
-  const roll = DPOOLS[x.pool].roll; let r = Math.random() * 100, t = 'C'; for (let i = 0; i < 4; i++) { if (r < roll[i]) { t = RAR[i]; break; } r -= roll[i]; }
+  const roll = DPOOLS[x.pool].roll; let r = crnd() * 100, t = 'C'; for (let i = 0; i < 4; i++) { if (r < roll[i]) { t = RAR[i]; break; } r -= roll[i]; }
   if (t === 'UR' && x.ur >= UR_CAP) t = 'SR';
   // keep the Main Deck playable: once it leans too far one way, one of the three cards fixes the lean
   const mons = x.main.filter(id => isMon(rec(f, id))).length, need = part === 'main' && nm >= 6 ? (mons / nm < 0.42 ? 'mon' : mons / nm > 0.62 ? 'st' : null) : null;
   const order = [t, ...RAR.slice(0, RAR.indexOf(t)).reverse(), ...RAR.slice(RAR.indexOf(t) + 1)];   // a tier that runs dry falls back a step, then up
   for (const tt of order) {
     const c = T[part][tt].filter(ok); if (c.length < 3) continue;
-    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(crnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
     let pick = c.slice(0, 3);
     // a theme pick: two theme cards (from a lower rating when this one has none left, so a small theme like Toons keeps coming) and one from the pool
     if (x.theme) { const th = DTHEMES.find(t => t.k === x.theme), out = c.filter(id => !th.test(rec(f, id)));
-      let inT = c.filter(id => th.test(rec(f, id))); for (const lo of RAR.slice(0, RAR.indexOf(tt)).reverse()) { if (inT.length >= 2) break; inT = [...inT, ...T[part][lo].filter(id => ok(id) && th.test(rec(f, id)) && !inT.includes(id)).sort(() => Math.random() - 0.5)]; } if (inT.length) pick = [...inT.slice(0, 2), ...out.slice(0, 1)]; if (pick.length < 3) pick = [...pick, ...c.filter(id => !pick.includes(id))].slice(0, 3); }
+      let inT = c.filter(id => th.test(rec(f, id))); for (const lo of RAR.slice(0, RAR.indexOf(tt)).reverse()) { if (inT.length >= 2) break; inT = [...inT, ...T[part][lo].filter(id => ok(id) && th.test(rec(f, id)) && !inT.includes(id)).sort(() => crnd() - 0.5)]; } if (inT.length) pick = [...inT.slice(0, 2), ...out.slice(0, 1)]; if (pick.length < 3) pick = [...pick, ...c.filter(id => !pick.includes(id))].slice(0, 3); }
     if (need) { const fit = c.find(id => (need === 'mon') === isMon(rec(f, id))); if (fit && !pick.some(id => (need === 'mon') === isMon(rec(f, id)))) pick = [fit, ...pick.slice(0, 2)]; }
     return { part, tier: tt, ids: pick };
   }
@@ -5586,12 +5695,12 @@ function draftPick(id) {
 }
 function renderDraftPools() { dPick = false;
   $('#draftTitle').textContent = 'Draft';
-  $('#draftBody').innerHTML = `<p class="dintro">Pick 1 of 3 cards, ${DRAFT_PICKS} times: ${DRAFT_MAIN} for the Main Deck and ${DRAFT_EXTRA} for the Extra or Fusion Deck. Every card is rated Common to Ultra Rare by how strong it is, and each pick shows three of the same rating. Your deck saves to My decks, ready to duel.</p>${playAs()}
+  $('#draftBody').innerHTML = `<p class="dintro">Pick 1 of 3 cards, ${DRAFT_PICKS} times: ${DRAFT_MAIN} for the Main Deck and ${DRAFT_EXTRA} for the Extra or Fusion Deck. Every card is rated Common to Ultra Rare by how strong it is, and each pick shows three of the same rating. Your deck saves to My decks, ready to duel.</p>${playAs()}${banRow('draft')}
     <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-dpool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span>
       <div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
   $('#draftBody').classList.remove('hascont');
   $('#draftBody').onclick = async e => { if (e.target.closest('[data-cont]')) { dMenu = false; S.play('click'); return renderDraft(true); } if (e.target.closest('[data-cont-toss]')) return draftRestart();
-    const p = e.target.closest('[data-dpool]'); if (!p) return; if (DR() && !(await ask('Start a new draft? Your unfinished one is lost.', 'Start new'))) return; saveDR(null); S.play('shuffle'); if (DPOOLS[p.dataset.dpool].classic) return renderThemePick(p.dataset.dpool); startDraft(p.dataset.dpool); renderDraft(true); };
+    const p = e.target.closest('[data-dpool]'); if (!p) return; if (DR() && !(await ask('Start a new draft? Your unfinished one is lost.', 'Start new'))) return; saveDR(null); S.play('shuffle'); const pk = poolFor('draft', p.dataset.dpool); if (DPOOLS[pk].classic) return renderThemePick(pk); startDraft(pk); renderDraft(true); };
 }
 function renderThemePick(pk) {   // a classic pool: an open draft, or any of its themes (Zack, 2026-11-25: show them all)
   const P = DPOOLS[pk], th = themesFor(pk), f = P.fmt, T = draftTiers(pk); dPick = true;
@@ -5617,7 +5726,7 @@ function renderDraftDone(x) {
       <button class="gb sm dtoss" id="dToss">Throw it away<span class="shine"></span></button></div></div>`;
   const save = () => { const id = Date.now().toString(36), nm = ($('#dName').value || name).trim().slice(0, 40); const a = MY(); a.unshift({ id, fmt: f, name: nm, main: [...x.main], extra: [...x.extra], draft: x.pool }); saveMY(a); saveDR(null); S.play('summon'); return 'my:' + id; };
   $('#dSave').onclick = () => { save(); toast('Saved to My decks.'); show('title'); };
-  $('#dSaveDuel').onclick = () => { const key = save(); SEL.fmt = f; show('deck'); SEL[f].you = key; PK.you = true; LOCK.you = true; if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; saveSel(); renderDecks(); };
+  $('#dSaveDuel').onclick = () => { const key = save(); SEL.fmt = f; SEL.rule = isNB(x.pool) ? 'nobanlist' : null; show('deck'); SEL[f].you = key; PK.you = true; LOCK.you = true; if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; saveSel(); renderDecks(); };
   $('#dList').onclick = () => deckList(f, { ...d, name: $('#dName').value || name }, 'Your draft');
   $('#dToss').onclick = () => ask('Throw this deck away?', 'Throw away').then(y => { if (y) { saveDR(null); S.play('destroy'); renderDraft(); } });
 }
@@ -5628,6 +5737,7 @@ const MODES = [
   { k: 'draft', go: 'draft', name: 'Draft', short: 'Pick 1 of 3, 48 times.', art: 89631139, blurb: 'Pick 1 of 3 cards, 48 times, from Goat, Edison and our own mixes.' },
   { k: 'sealed', go: 'sealed', name: 'Sealed', short: 'Open 10 packs, build 40.', art: 70781052, blurb: 'Open 10 packs and build a 40-card deck from what you pull.' },
   { k: 'random', go: 'random', name: 'Random & Jank', short: 'Random deck, straight in.', art: 27288416, blurb: 'A random legal deck, or a themed jank pile, straight into a duel.' },
+  { k: 'nobanlist', go: 'match', name: 'No Banlist', short: 'Every card, 3 copies.', art: 82301904, blurb: 'Every card, 3 copies, nothing Forbidden. Any deck against a random box.', isNew: true },   // game-design's spec, 2026-12-07
   { k: 'tourney', name: 'Tournament', short: '16-player bracket.', art: 73580471, blurb: 'Win four in a row in a 16-player bracket.', soon: true },
 ];
 function renderModes() {
@@ -5638,7 +5748,7 @@ function renderModes() {
     const hero = m => { const q = m.k === 4000, last = m.k === lastLP, tag = last ? `<span class="hm-tag last">${ico('i-check')}Last used</span>` : q && !SEL.rapidSeen ? '<span class="hm-tag">New</span>' : '';
       return `<button class="hm${q ? ' q' : ''}${last ? ' last' : ''}" data-lp="${m.k}">${tileBg(m.art)}<span class="hm-top"><span class="hm-ic">${ico(m.icon)}</span>${tag}</span>
         <span class="hm-txt"><b class="hm-n">${m.name}</b><span class="hm-lp">${m.k} LP</span><span class="hm-d">${m.line}</span><span class="hm-with">${ico('i-swords')}Single duel<i></i>${ico('i-trophy')}Best of three</span></span></button>`; };
-    const more = MODES.filter(m => m.k !== 'standard').map(m => `<button class="al-m${m.soon ? ' soon' : ''}" data-mode="${m.k}">${tileBg(m.art)}${m.soon ? '<span class="hm-tag">Coming soon</span>' : ''}<span class="al-mt"><b>${esc(m.name)}</b><small>${esc(m.short || m.blurb)}</small></span></button>`).join('');
+    const more = MODES.filter(m => m.k !== 'standard').map(m => `<button class="al-m${m.soon ? ' soon' : ''}" data-mode="${m.k}">${tileBg(m.art)}${m.soon ? '<span class="hm-tag">Coming soon</span>' : m.isNew ? '<span class="hm-tag al-new">New</span>' : ''}<span class="al-mt"><b>${esc(m.name)}</b><small>${esc(m.short || m.blurb)}</small></span></button>`).join('');
     box.innerHTML = `<div class="al-hero">${RMODES.map(hero).join('')}</div><div class="al-k">More ways to duel</div><div class="al-more">${more}</div>`;
     return;
   }
@@ -5647,8 +5757,8 @@ function renderModes() {
   $('#modeRow').innerHTML = MODES.map(m => `<div class="fmt ${m.soon ? 'lock' : ''}" data-mode="${m.k}">${tileBg(m.art)}${m.soon ? '<span class="tg">Coming soon</span>' : `<span class="tg hot">${++n}</span>`}
     <div class="txt"><h3 class="disp">${esc(m.name)}</h3><p>${esc(m.blurb)}</p></div></div>`).join('');
 }
-$('#s-mode').addEventListener('click', e => { if (!V191) return; const h = e.target.closest('.hm'); if (h) { S.unlock(); S.play('click'); setMode(+h.dataset.lp); show('match'); return; }
-  const t = e.target.closest('.al-m'); if (!t) return; const m = MODES.find(x => x.k === t.dataset.mode); if (!m || m.soon) { S.play('error'); return; } S.unlock(); show(m.go); });
+$('#s-mode').addEventListener('click', e => { if (!V191) return; const h = e.target.closest('.hm'); if (h) { S.unlock(); S.play('click'); SEL.rule = null; setMode(+h.dataset.lp); show('match'); return; }
+  const t = e.target.closest('.al-m'); if (!t) return; const m = MODES.find(x => x.k === t.dataset.mode); if (!m || m.soon) { S.play('error'); return; } S.unlock(); SEL.rule = m.k === 'nobanlist' ? 'nobanlist' : null; saveSel(); show(m.go); });
 $('#modeRow').addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (!t) return; const m = MODES.find(x => x.k === t.dataset.mode); if (!m || m.soon) { S.play('error'); return; } S.unlock(); show(m.go); });
 
 /* ---------- RANDOM AND JANK (Zack, 2026-11-25; MODES_PLAN.md phase 2): a legal random deck, or a themed jank pile, straight into a duel ---------- */
@@ -5775,14 +5885,14 @@ function makePack(pk, type) {
   // the trade-offs of strength (Zack, 2026-11-25: "clear tradeoffs"): strong packs have fewer cards, only a few guaranteed good cards, and a lower
   // Ultra Rare rate per foil (standard 1 in 6; Spell/Trap and Beater 1 in 8; Staples 1 in 12 with 2 foils; Holo 1 in 20 with 3), so none out-pulls a standard pack's Ultra chance
   const ur = (pt && pt.ur) || 1 / 6;
-  slots.forEach((sl, i) => { const t = sl === 'F' ? (Math.random() < ur ? 'UR' : 'SR') : sl;
+  slots.forEach((sl, i) => { const t = sl === 'F' ? (crnd() < ur ? 'UR' : 'SR') : sl;
     let c = [...T.main[t], ...T.extra[t]].filter(id => !out.includes(id));
     if (pt && pt.test && (pt.guar ? pt.guar.includes(i) : i >= 3)) { let tc = c.filter(id => pt.test(rec(f, id)));
       // a guaranteed slot falls back a rating, then up, before it uses a card off its theme
       // (not the foil: a foil keeps its rating and comes from the whole pool when the theme has none at it, so no pack loses its Ultra chance)
       if (!tc.length && pt.guar && sl !== 'F') for (const t2 of [...RAR.slice(0, RAR.indexOf(t)).reverse(), ...RAR.slice(RAR.indexOf(t) + 1)]) { tc = [...T.main[t2], ...T.extra[t2]].filter(id => !out.includes(id) && pt.test(rec(f, id))); if (tc.length) break; }
       if (tc.length) c = tc; }
-    out.push(c[Math.floor(Math.random() * c.length)]); });
+    out.push(c[Math.floor(crnd() * c.length)]); });
   return out;
 }
 // boxes (Zack, 2026-11-25): Booster box (10 random kinds), a Theme box per theme, Starter, Champion and Mystery (random kinds, hidden until opened)
@@ -5791,11 +5901,11 @@ function boxTypes(pk) {
   const fill = (list) => { const out = list.filter(has); while (out.length < SEALED_PACKS) out.push('core'); return out.slice(0, SEALED_PACKS); };
   const themed = types.filter(t => !['core', 'st', 'beat', 'staple', 'boss', 'removal', 'holo'].includes(t.k));
   // a random box draws packs one at a time and never past a pack's cap, so a box keeps the same limits as your own mix
-  const capped = pool => { const n = {}, out = []; while (out.length < SEALED_PACKS) { const ok = pool.filter(t => (n[t.k] || 0) < PACK_CAP[t.str || 0]); const t = ok[Math.floor(Math.random() * ok.length)]; n[t.k] = (n[t.k] || 0) + 1; out.push(t.k); } return out; };
+  const capped = pool => { const n = {}, out = []; while (out.length < SEALED_PACKS) { const ok = pool.filter(t => (n[t.k] || 0) < PACK_CAP[t.str || 0]); const t = ok[Math.floor(crnd() * ok.length)]; n[t.k] = (n[t.k] || 0) + 1; out.push(t.k); } return out; };
   const rand = () => capped(types.filter(t => !t.str));
   // a tuned recipe (data/box-mix.js): its packs, its Core packs, the rest random standard packs
-  const everyday = types.filter(t => !t.str).map(t => t.k), tuned = r => r ? () => { const out = []; for (const [k, n] of Object.entries(r[0])) if (has(k)) for (let i = 0; i < n; i++) out.push(k); for (let i = 0; i < r[1]; i++) out.push('core'); while (out.length < SEALED_PACKS) out.push(everyday[Math.floor(Math.random() * everyday.length)]); return out.slice(0, SEALED_PACKS); } : null;
-  const MIX = (self.BOX_MIX || {})[pk] || {};
+  const everyday = types.filter(t => !t.str).map(t => t.k), tuned = r => r ? () => { const out = []; for (const [k, n] of Object.entries(r[0])) if (has(k)) for (let i = 0; i < n; i++) out.push(k); for (let i = 0; i < r[1]; i++) out.push('core'); while (out.length < SEALED_PACKS) out.push(everyday[Math.floor(crnd() * everyday.length)]); return out.slice(0, SEALED_PACKS); } : null;
+  const MIX = (self.BOX_MIX || {})[baseOf(pk)] || {};
   return [
     { k: 'box', name: 'Booster box', blurb: `Specialty: variety. ${SEALED_PACKS} random standard packs.`, art: (types[1] || types[0]).art, col: '#ff6a1f', packs: rand },
     { k: 'starter', name: 'Starter box', blurb: 'Specialty: a working deck every time. Spell/Trap, Removal and Boss packs, so every key role is covered.', art: (types.find(t => t.k === 'beat') || types[0]).art, col: '#47c47a', packs: tuned(MIX.starter) || (() => fill([...pick('core', 'core', 'core', 'core', 'beat', 'beat', 'st', 'st', 'removal', 'boss')])) },
@@ -5820,6 +5930,27 @@ function sealedAuto(x) {   // the strongest legal 40 from your pulls, 16 to 20 m
   if (main.length < 40) main.push(...mons.slice(nm, nm + 40 - main.length));
   x.deck.main = main.map(String); x.deck.extra = ex.map(String);
 }
+// Random pool (game-design's No Banlist spec, 2026-12-07): after a Draft or Sealed deck, and in No Banlist mode, the computer gets its own run from
+// the same pool and rule, new every duel, never saved: Draft makes 48 picks taking the best card of each offer, Sealed and No Banlist open a
+// random booster box and build its best 40 (sealedAuto). Every roll is crypto random (crnd); the built deck goes into the saved duel for replays.
+const rpAvail = (f, d) => SEL.rule === 'nobanlist' || !!(d && (d.draft || d.kind === 'Sealed'));
+function rpPoolOf(f, d) { const own = d && (d.pool || d.draft); if (own) { if (isNB(own)) nbPool(baseOf(own)); if (DPOOLS[own] && DPOOLS[own].fmt === f) return own; }
+  return SEL.rule === 'nobanlist' ? nbPool(f) : f; }
+function rpDeck(f, d) {
+  const pk = rpPoolOf(f, d), P = DPOOLS[pk], drafting = !!(d && d.draft && DPOOLS[d.draft]);
+  let main, extra;
+  if (drafting) { const T = draftTiers(pk), x = { pool: pk, fmt: P.fmt, main: [], extra: [], ur: 0 }; let o, n = 0;
+    while (n++ < 200 && (o = draftNext(x)) && o.ids.length) { const ord = T[o.part][o.tier], best = o.ids.slice().sort((a, b) => ord.indexOf(a) - ord.indexOf(b))[0]; x[o.part].push(String(best)); if (o.tier === 'UR') x.ur++; }
+    main = x.main; extra = x.extra; }
+  else { const box = boxTypes(pk).find(b => b.k === 'box'), x = { pool: pk, fmt: P.fmt, packs: box.packs().map(t => makePack(pk, t)), deck: { main: [], extra: [] } }; sealedAuto(x); main = x.deck.main; extra = x.deck.extra; }
+  return { key: 'rpool', name: 'Random pool', fmt: f, custom: true, tier: 'Random pool', main: main.map(String), extra: extra.map(String), side: [], rpool: pk, draft: drafting ? pk : undefined, pool: drafting ? undefined : pk };
+}
+// the deck screen's mode line ("Goat · Sealed · Standard Retro" in the mock-up): No Banlist, Sealed or Draft when that's the run, else Single duel / Best of three
+window.__lr.modeTag = () => { const f = SEL.fmt, d = deckByKey(f, SEL[f].you) || {}; return SEL.rule === 'nobanlist' && !(d.pool || d.draft) ? 'No Banlist' : d.kind === 'Sealed' ? 'Sealed' : d.draft ? 'Draft' : null; };
+const mysNm = () => SEL.rpool === true ? 'Random pool' : 'Mystery deck';
+const RP_IMG = 'assets/art/70781052.webp';   // Summoned Skull, the Random pool row's art
+const mysImg = () => SEL.rpool === true ? RP_IMG : MYS_IMG;
+const mysMeta = () => SEL.rpool === true ? 'A new box every duel' : 'Revealed after the duel';
 function sealedBar() {   // the Deck Builder's bottom bar while building a sealed deck
   const x = SD(); if (!x) return; const keep = () => { x.deck = B.deck; saveSD(x); B.dirty = false; }; keep();   // runs on every redraw, so every add or remove is kept
   $('#bName').oninput = e => { B.deck.name = e.target.value; keep(); };
@@ -5830,17 +5961,17 @@ function sealedBar() {   // the Deck Builder's bottom bar while building a seale
   $('#sRestart').onclick = () => sealedRestart();
   $('#sDuel').onclick = () => { keep(); const d = B.deck, probs = deckProblems(d.fmt, d); if (probs.length) { S.play('error'); toast(probs[0]); return; }
     const a = MY().filter(m => m.id !== d.id); a.unshift({ id: d.id, fmt: d.fmt, name: (d.name || 'Sealed deck').trim().slice(0, 40), main: [...d.main], extra: [...d.extra], kind: 'Sealed', pool: x.pool }); saveMY(a); S.play('summon');
-    const f = d.fmt; SEL.fmt = f; show('deck'); SEL[f].you = 'my:' + d.id; PK.you = true; LOCK.you = true; if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; saveSel(); renderDecks(); };
+    const f = d.fmt; SEL.fmt = f; SEL.rule = isNB(x.pool) ? 'nobanlist' : null; show('deck'); SEL[f].you = 'my:' + d.id; PK.you = true; LOCK.you = true; if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; saveSel(); renderDecks(); };
 }
 function renderSealed(anim) {
   readyP.then(() => {
     const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < SEALED_PACKS ? 'open' : 'pulls';
     if (!x || sMenu) { sPick = false; $('#sealTitle').textContent = 'Sealed';
-      el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${SEALED_PACKS} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}
+      el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${SEALED_PACKS} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}${banRow('sealed')}
         <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-spool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span><div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
       el.classList.remove('hascont');
       el.onclick = async e => { if (e.target.closest('[data-cont]')) { sMenu = false; S.play('click'); return renderSealed(true); } if (e.target.closest('[data-cont-toss]')) return sealedRestart();
-        const p = e.target.closest('[data-spool]'); if (!p) return; S.play('click'); renderPackPick(p.dataset.spool); }; return; }   // looking costs nothing: the question comes when a new box or mix starts
+        const p = e.target.closest('[data-spool]'); if (!p) return; S.play('click'); renderPackPick(poolFor('sealed', p.dataset.spool)); }; return; }   // looking costs nothing: the question comes when a new box or mix starts
     const P = DPOOLS[x.pool], f = x.fmt, T = draftTiers(x.pool);
     if (!x.boxOpen) { $('#sealTitle').textContent = x.box || 'Booster box'; $('#s-sealed').dataset.step = 'open';
       el.innerHTML = `<div class="dsub"><span class="dpool">${esc(P.name)} · ${SEALED_PACKS} packs</span></div><div class="packstage">${boxHTML(P, anim, boxTypes(x.pool).find(b => b.k === x.kind))}</div>
@@ -6005,12 +6136,12 @@ function renderPackPick(pk) {
       return redraw(); }
     if (e.target.closest('#mixClear')) { sMix.n = {}; S.play('set'); return redraw(); }
     if (e.target.closest('#mixGo') && total() === SEALED_PACKS) { if (!(await newRun())) return; const mix = []; for (const tp of types) for (let i = 0; i < (sMix.n[tp.k] || 0); i++) mix.push(tp.k);
-      for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; }
+      for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(crnd() * (i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; }
       S.play('shuffle'); startSealed(pk, 'mix', mix); sMix = null; sMenu = false; sPick = false; renderSealed(true); }
   };
 }
 // testing only (?test in the address): the pack code, for the balance simulation in the browser console
-if (new URLSearchParams(location.search).has('test')) readyP.then(() => { Object.defineProperties(self.__lr, Object.getOwnPropertyDescriptors({ makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; }, get B() { return B; }, show: x => show(x), sealedOwn, xpAfterDuel, $ })); });   // adds to the duel test hooks instead of replacing them
+if (new URLSearchParams(location.search).has('test')) readyP.then(() => { Object.defineProperties(self.__lr, Object.getOwnPropertyDescriptors({ makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; }, get B() { return B; }, show: x => show(x), sealedOwn, sealedAuto, rpDeck, nbPool, limitIn, xpAfterDuel, xvDemo, $ })); });   // adds to the duel test hooks instead of replacing them
 
 /* ---------- FULLY RANDOM ROLL (Zack, 2026-11-25: "graceful dice dropping a die...spinning a wheel"; then "make it feel more interactive") ----------
    1. Tap the die in Graceful Dice's hand (or Roll): it's thrown, tumbles in 3D, bounces with its shadow and settles on 1 to 6:
@@ -6242,7 +6373,7 @@ function infoPanel(title, html, btns) {
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
   document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done); p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
-$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Card rules run on YGOPro: the rules core by edo9300 and the card scripts by Project Ignis (EDOPro), both AGPL-3.0, in the browser through ocgcore-wasm by n1xx1 (MIT). Learn Retro Play is open source under the same AGPL-3.0 license; the full source code is on GitHub.</p><p>Board icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Button icons from Lucide, ISC license.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://github.com/brawlzerygo/learn-retro-play-code" target="_blank" rel="noopener">Source code</a></p>');
+$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Card rules run on YGOPro: the rules core by edo9300 and the card scripts by Project Ignis (EDOPro), both AGPL-3.0, in the browser through ocgcore-wasm by n1xx1 (MIT). Learn Retro Play is open source under the same AGPL-3.0 license; the full source code is on GitHub.</p><p>Board, rank and badge icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Button icons from Lucide, ISC license.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://github.com/brawlzerygo/learn-retro-play-code" target="_blank" rel="noopener">Source code</a></p>');
 $('#cfIdea').onclick = () => { S.play('click'); ideaForm(); };
 $('#cfReport').onclick = () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true);
 
@@ -6318,7 +6449,9 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
       cta ? `<button class="gb" data-annup>${ACCTG.userIc || ''}Create a profile<span class="shine"></span></button><button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`
         : `<button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`);
-    { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) d.classList.add('dcdlg', 'anndlg'); }   // the Discord pop-up's bigger panel
+    { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'anndlg');
+      // a small line above the big title (Zack, 2026-12-06: "header above big text should start say 'version 1.91 is here!'")
+      const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', `<div class="annkick">Version ${verLabel(N.v).slice(1)} is here!</div>`); } }
     const close = () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); };
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { close(); setTimeout(releaseNotes, 200); });
     const u = document.querySelector('[data-annup]'); if (u) { const d = u.closest('.cfdlg'); d.classList.add('annup', 'dcdlg'); u.classList.add('pri'); const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
@@ -6435,7 +6568,7 @@ function renderPractice() {
 function prEdit() {
   if (cur !== 'practice') show('practice'); prView = 'edit'; $('#s-practice').classList.add('pedit'); $('#prCrumb').textContent = 'Set up the board';
   const P = PR, Sd = P.sides[prTab], f = P.fmt, decks = allDecks(f).filter(d => !d.locked);
-  const opt = (k) => `<option value="">Pick a deck</option>${decks.map(d => `<option value="${esc(d.key)}"${d.key === k ? ' selected' : ''}>${esc(d.name)}${d.custom ? ' (mine)' : ''}</option>`).join('')}`;
+  const dkBtn = (k, side) => dkPickBtn(f, k, side);
   const art = (id, cls = '', extra = '') => `<button class="prc ${cls}" ${extra} style="background-image:url(${artUrl(id)})"></button>`;
   const plus = (area, i = '') => `<button class="prp" data-add="${area}" data-i="${i}" aria-label="Add a card"><svg><use href="#i-plus"/></svg></button>`;
   const pile = (area, arr) => `${arr.map((id, i) => art(id, '', `data-rm="${area}" data-i="${i}" title="${esc(prR(P, id).n || '')}: tap to remove"`)).join('')}${plus(area)}`;
@@ -6447,7 +6580,7 @@ function prEdit() {
   $('#prBody').innerHTML = `<div class="predit">
     <div class="prleft">
       <div class="prdecks"><div class="seg prfmt">${['edison', 'goat'].map(x => `<button class="${f === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
-        <label><span>Your deck</span>${MOBILE ? `<div class="prselw"><select id="prYou">${opt(P.you)}</select><button class="preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg></button></div>` : `<select id="prYou">${opt(P.you)}</select>`}</label><label><span>Computer's deck</span><select id="prCpu">${opt(P.cpu)}</select></label></div>
+        <label><span>Your deck</span>${MOBILE ? `<div class="prselw">${dkBtn(P.you, 'you')}<button class="preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg></button></div>` : dkBtn(P.you, 'you')}</label><label><span>Computer's deck</span>${dkBtn(P.cpu, 'cpu')}</label></div>
       ${MOBILE ? '' : '<div class="prprev" id="prPrev"></div>'}
       <div class="prtools"><button class="gb" data-t="swap"><svg><use href="#i-turn"/></svg>Swap sides<span class="shine"></span></button><button class="gb" data-t="clear"><svg><use href="#i-trash"/></svg>Clear board<span class="shine"></span></button><button class="gb" data-t="save"><svg><use href="#i-save"/></svg>Save setup<span class="shine"></span></button></div>
       <p class="prnote"><span class="prnc">Not counted</span>Practice duels never count toward ${RANKS_ON ? 'stats, XP or Ranks' : 'your stats'}. Hints are off.</p>
@@ -6475,12 +6608,11 @@ function prEdit() {
   const body = $('#prBody'), redo = () => { prDraftSave(); prEdit(); };
   // phones: the format key sits on the Back row, outside the scrolling setup (iOS Safari hides a fixed key inside a scroller)
   $('#prFmtM')?.remove(); if (MOBILE) { const fm = body.querySelector('.prfmt'); if (fm) { fm.id = 'prFmtM'; $('#s-practice').appendChild(fm); fm.onclick = e => body.onclick(e); } }
-  $('#prYou').onchange = e => { P.you = e.target.value || null; redo(); };
-  $('#prCpu').onchange = e => { P.cpu = e.target.value || null; redo(); };
   $('#prLP').onchange = e => { const v = parseInt(e.target.value, 10); Sd.lp = isNaN(v) ? Sd.lp : Math.max(0, Math.min(99999, v)); redo(); };
   body.onclick = async e => {
     const t = e.target.closest('button, [data-zone]'); if (!t || t.tagName === 'SELECT') return; const d = t.dataset;
     if (d.fmt && d.fmt !== f) { if (!prEmpty(P) && !(await ask('Switch format? The board and both decks are cleared.', 'Switch'))) return; PR = prBlank(d.fmt); S.play('click'); prDraftSave(); return prEdit(); }
+    if (d.pk) { S.play('click'); return dkprOpen(f, P.you, P.cpu, d.pk, r => { if (PR !== P) return; P.you = r.you; P.cpu = r.cpu; P.level = r.level; prDraftSave(); prEdit(); }, () => prEdit()); }
     if (d.side != null) { prTab = +d.side; S.play('click'); return prEdit(); }
     if (d.lp) { Sd.lp = Math.max(0, Sd.lp + +d.lp); S.play('click'); return redo(); }
     if (d.turn) { P.turn = Math.max(1, Math.min(99, P.turn + +d.turn)); S.play('click'); return redo(); }
@@ -6620,21 +6752,23 @@ function prEnd(win, over) {
 
 /* ---- Test hands (a player's ask): your deck against any deck, a random opening hand; New hand / Same hand without leaving ---- */
 function testHandsPick(pre) {
-  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null };
+  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys) };
   const { p, done } = toolDlg('Test hands', '', `<button class="tbtn" data-x>Cancel</button><button class="tbtn pri" data-go2="1"><svg><use href="#i-play"/></svg>Duel</button>`, 'prsheet');
   const draw = () => { const decks = allDecks(T.fmt).filter(d => !d.locked), opt = k => `<option value="">Pick a deck</option>${decks.map(d => `<option value="${esc(d.key)}"${d.key === k ? ' selected' : ''}>${esc(d.name)}${d.custom ? ' (mine)' : ''}</option>`).join('')}`;
     p.querySelector('.tdb').innerHTML = `${T.hand ? '' : `<div class="seg prseg">${['edison', 'goat'].map(x => `<button class="${T.fmt === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>`}
-      <label class="prsel"><small class="cap">Your deck</small>${T.hand ? `<b>${esc(T.handDeck.name)}</b>` : `<select data-k="you">${opt(T.you)}</select>`}</label>
+      <div class="prsel"><small class="cap">Your deck</small>${T.hand ? `<b>${esc(T.handDeck.name)}</b>` : dkPickBtn(T.fmt, T.you, 'you')}</div>
       ${T.hand ? `<div class="prth">${T.hand.map(id => `<i style="background-image:url(${artUrl(id)})"></i>`).join('')}</div>` : ''}
-      <label class="prsel"><small class="cap">Against</small><select data-k="cpu">${opt(T.cpu)}</select></label>
+      <div class="prsel"><small class="cap">Against</small>${dkPickBtn(T.fmt, T.cpu, 'cpu', T.mys)}</div>
       <small class="cap">Computer level</small><div class="seg prseg">${[['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['tournament', 'Tournament']].map(([k, t]) => `<button class="${T.level === k ? 'on' : ''}" data-lv="${k}">${t}</button>`).join('')}</div>
       <small class="cap">You go</small><div class="seg prseg"><button class="${T.first === 0 ? 'on' : ''}" data-first="0">First</button><button class="${T.first === 1 ? 'on' : ''}" data-first="1">Second</button></div>
       <p class="prnote"><span class="prnc">Not counted</span>${T.hand ? 'You start with this hand.' : 'A random opening hand.'} In the duel: Same hand or New hand any time.</p>`;
-    p.querySelectorAll('select').forEach(s => s.onchange = () => { T[s.dataset.k] = s.value || null; }); };
+  };
   if (pre && pre.handDeck) T.handDeck = pre.handDeck;
   draw();
-  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-go2]'); if (!b) return; S.play('click');
-    if (b.dataset.fmt) { T.fmt = b.dataset.fmt; T.you = T.cpu = null; return draw(); } if (b.dataset.lv) { T.level = b.dataset.lv; return draw(); } if (b.dataset.first) { T.first = +b.dataset.first; return draw(); }
+  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-go2],[data-pk]'); if (!b) return; S.play('click');
+    if (b.dataset.pk) { done(); const hk = T.hand ? (T.handDeck && deckByKey(T.fmt, T.handDeck.key) ? T.handDeck.key : defDeck(T.fmt)) : T.you;   // a hand from the Deck Builder keeps its deck: only the opponent is picked
+      return dkprOpen(T.fmt, hk, T.cpu, T.hand ? 'cpu' : b.dataset.pk, r => { if (!T.hand) T.you = r.you; T.cpu = r.cpu; T.mys = r.mys; T.level = r.level; testHandsPick(T); }, () => testHandsPick(T)); }
+    if (b.dataset.fmt) { T.fmt = b.dataset.fmt; T.you = T.cpu = null; T.mys = false; return draw(); } if (b.dataset.lv) { T.level = b.dataset.lv; return draw(); } if (b.dataset.first) { T.first = +b.dataset.first; return draw(); }
     if (!(T.hand ? T.handDeck : deckByKey(T.fmt, T.you)) || !deckByKey(T.fmt, T.cpu)) { S.play('error'); return toast('Pick both decks first.'); }
     done(); testHandsGo(T, null); });
 }

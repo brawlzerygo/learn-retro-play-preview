@@ -41,9 +41,20 @@ html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(
 /* iPhone home-screen app (skin audit, 2026-12-06; Zack: "logo/top line too high cant get up there", "bottom nav too tall"): the skin's phone
    layers sat at fixed tops under the status bar and used a fixed gap over the tab bar. Every phone layer and the screen bodies the skin places
    now start below the top safe area (--skt is 0 in Safari, where --sat is its 10 px floor) and end above the tab bar, which is native height. */
+html.m.sk{--mtb:calc(76px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}
 html.m.sk #stage.m{--skt:calc(var(--sat,10px) - 10px)}
-html.m.sk #stage.m .skh{top:var(--skt);bottom:calc(var(--sab,10px) + 56px)}
-html.m.sk body #stage.m #mTabs#mTabs{height:calc(var(--sab,10px) + 50px)!important;padding:4px 8px calc(var(--sab,10px) - 4px)!important}
+html.m.sk #stage.m .skh{top:var(--skt);bottom:calc(var(--mtb) + 6px)}
+/* one bar on every phone screen, drawn like the XP mock-up (game-design, 2026-12-07): 76 px, Space Mono 11 px labels, 26 px icons. On an
+   iPhone home-screen app it stays 84 px (76 plus what the home strip needs past 26 px), the height Zack OKd on 2026-12-06. --mtb is its height. */
+html.m.sk body #stage.m #mTabs#mTabs{height:var(--mtb)!important;padding:0 8px max(0px, calc(var(--sab,10px) - 26px))!important;background:linear-gradient(#a0582a,#7a3c18)!important;border:0!important;border-top:2px solid #c97a3e!important;box-shadow:none!important;box-sizing:border-box}
+html.m.sk body #stage.m #mTabs#mTabs button{gap:5px!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.14em!important;color:#e9c9a8!important;opacity:1!important;text-transform:uppercase}
+html.m.sk body #stage.m #mTabs#mTabs button svg{width:26px!important;height:26px!important;stroke-width:1.8!important}
+html.m.sk body #stage.m #mTabs#mTabs button.on,html.m.sk body #stage.m #mTabs#mTabs button.on svg{color:#ff8a3d!important;stroke:#ff8a3d!important}
+/* phones on their side keep the short bar, side by side icons and labels */
+html.m.sk:has(#stage.ml){--mtb:calc(max(env(safe-area-inset-bottom,0px),6px) + 46px)}
+html.m.sk body #stage.m.ml #mTabs#mTabs{padding:4px 12px max(env(safe-area-inset-bottom,0px),6px)!important}
+html.m.sk body #stage.m.ml #mTabs#mTabs button{flex-direction:row!important;gap:8px!important}
+html.m.sk body #stage.m.ml #mTabs#mTabs button svg{width:20px!important;height:20px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs{top:calc(70px + var(--skt))!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{top:calc(121px + var(--skt))!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3.mready-on #mReady{top:calc(70px + var(--skt))!important}
@@ -105,7 +116,7 @@ html.sk body:has(.screen.on.skd:not(.pedit):not(#s-title)) #gBack{opacity:0!impo
 html.m.sk #stage.m:not([data-scr=duel])::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#120c09;z-index:44;pointer-events:none}
 /* 4, 5. Pick a mode and Pick your match fit one screen: the overlay is sized to the space above the tab bar and the screen doesn't scroll */
 html.m.sk #stage.m :is(#s-mode,#s-match).skd{overflow:hidden!important}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m{bottom:calc(var(--sab,10px) + 56px)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m{bottom:calc(var(--mtb) + 6px)!important}
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{bottom:8px}
 /* 6. the deck pick shows what was picked under its title */
 html.sk .skp.m .mh.pk{left:0!important;right:0!important;width:auto!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;line-height:1}
@@ -158,7 +169,7 @@ html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random).skrun .draft > .dintro{
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed)[data-step=pools].skrun .draft .fmt{width:286px!important;height:326px!important}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed)[data-step=pools].skrun .draft .fmt-row{margin-bottom:46px!important}
 html.m.sk #stage.m #s-random.skd{overflow:hidden!important}
-html.m.sk #stage.m #s-random > .skp.m:has(.skintro){bottom:calc(var(--sab,10px) + 56px)!important}
+html.m.sk #stage.m #s-random > .skp.m:has(.skintro){bottom:calc(var(--mtb) + 6px)!important}
 html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro){bottom:8px;align-items:center}
 html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro) > .case{flex:1 1 0;height:auto!important;min-height:96px;max-height:250px}
 html.sk .skp.m .mh.pk .pkc{letter-spacing:.01em}
@@ -330,7 +341,7 @@ html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{overflow-x:hidden;overflo
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::-webkit-scrollbar{display:none}
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col > *{flex:none}
 /* round 8 contrast pass: tab bar labels and the builder's saved note readable (AA) */
-html.m.sk body #stage.m #mTabs#mTabs button:not(.on){opacity:.92!important}
+
 html.sk #s-build .bsaved{opacity:.92!important}
 /* Pick a mode / Pick your match always scroll on phones, even when every tile fits: 2px of extra room gives the page its drag and bounce (Zack, 2026-12-06) */
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::after{content:"";position:absolute;left:0;top:0;width:1px;height:calc(100% + 2px);pointer-events:none}
@@ -338,7 +349,7 @@ html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::after{content:"";positio
 /* Your deck on phones, C (Zack, 2026-12-07): the 1.90 grid stays; tapping a card outlines it and opens this short sheet above the tab bar */
 html.m.sk #stage.m #bDeck .skrl{display:none!important}
 html.m.sk #stage.m #bDeck .r10 .x.skqon{outline:3px solid #ff5b1f;outline-offset:1px;border-radius:3px;position:relative;z-index:2}
-html.m.sk #skqs{position:fixed;left:0;right:0;bottom:calc(var(--sab,10px) + 50px);z-index:60;background:#1b1511;color:#f6eedd;border-top:3px solid #ff5b1f;border-radius:16px 16px 0 0;padding:10px 14px 14px;box-shadow:0 -10px 30px rgba(0,0,0,.6);font-family:'Space Grotesk',sans-serif}
+html.m.sk #skqs{position:fixed;left:0;right:0;bottom:var(--mtb);z-index:60;background:#1b1511;color:#f6eedd;border-top:3px solid #ff5b1f;border-radius:16px 16px 0 0;padding:10px 14px 14px;box-shadow:0 -10px 30px rgba(0,0,0,.6);font-family:'Space Grotesk',sans-serif}
 html.m.sk #skqs .h{width:40px;height:4px;border-radius:2px;background:#5a4a3e;margin:0 auto 10px}
 html.m.sk #skqs .top{display:flex;gap:12px;align-items:center}
 html.m.sk #skqs .top img{width:62px;border-radius:4px;flex:none}
