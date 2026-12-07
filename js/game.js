@@ -10,7 +10,7 @@ import { BUGFIXES } from './bugfixes.js?v=755';
 import { paintMenuBg } from './menubg.js?v=755';
 import { initAccount } from './account.js?v=755';
 import { initRanks, xpAfterDuel } from './ranks.js?v=755';
-import { welcome } from './welcome.js?v=755';
+import { welcome } from './welcome.js?v=755&w=10';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
