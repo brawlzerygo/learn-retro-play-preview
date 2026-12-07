@@ -22,7 +22,7 @@ const BRAINS = {
   'Caius the Shadow Monarch': 1800, 'Stardust Dragon': 2800, 'Brionac, Dragon of the Ice Barrier': 2600,
 },
   /* Edison Tournament rebuild (edison-engine 2026-12-05, from 1,925 live Tournament duels vs players rated 1250+). valuePlus, gyValue,
-   gyFuel and setBonus count only for a level with cardPlus (parked at 0 on Edison Tournament below, waiting on Zack), so the live levels
+   gyFuel and setBonus count only for a level with cardPlus (Edison Tournament, newLevels.tournament below), so the other live levels
    keep their values. Read by cardValue, evalCore and gyWorth in js/ai.js.
    valuePlus: Reckless Greed draws 2 now and costs the next 2 draws, which the lookahead never sees, so a Set copy at the Trap-role
    worth fired in 99% of its windows (strong players 4%: they hold it for the End Phase or a chain). Worth about the 2 cards it draws. */
@@ -140,9 +140,9 @@ const BRAINS = {
      meant for this level but only turned on with a `strong` key no level had, so live Tournament scored Dark Grepher's and Armageddon
      Knight's mill at 15 a card: it Normal Summoned Grepher on turn 1 and held Armageddon Knight with Necro Gardna, Plaguespreader
      Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
-     PARKED at 0 until Zack OKs turning it on for this locked level (game-engine, 2026-12-07); set 1 on his yes, after the rubric check. */
+     Zack's go-ahead: Start building on the R-1339 card (2026-12-07). */
     tournament: { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
-      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 0 },
+      trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 1 },
   },
 }),
   goat: ({
@@ -468,6 +468,7 @@ function evalCore(g, me) {
   const best = p => Math.max(0, ...g.p[p].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c)));
   s += (best(me) - best(1 - me)) * fw(0.2, FIT.best, 'best');
   s -= exposure(g, me) * fw(1, FIT.expose, 'expose');
+  if (!goat()) s -= fortressRisk(g, me);
   if (goat()) s += goatTerms(g, me);
   else if (SETRISK) s += SETRISK * setRisk(g, me);
   return s;
@@ -507,6 +508,19 @@ function exposure(g, me) {
   const lp = g.p[me].lp; let dmg = 0; for (let i = 0; i < free; i++) dmg += their[i];
   return EXPOSE * (Math.min(dmg, lp) * 0.3 + (dmg >= lp ? 1500 : 0));
 }
+/* Chimeratech Fortress Dragon bait (a Discord report, 2026-12-07, Edison: "sim leaving cyber and a machine onboard is a mistake, that
+ leaves the sim wide open for me to make chimeratech"). Fortress is made by sending "Cyber Dragon" plus any Machines from either field
+ to the GY, so a face-up Cyber Dragon and my face-up Machines hand them a free removal of all of them and a big monster. Their Extra
+ Deck is hidden, so this is a risk, not a certainty: the Machines of mine it would take count at RISK of their worth, plus a big
+ body for them. Only while they have an Extra Deck. Edison and Perfect Circle (no Fortress in Goat). Guard AI57. */
+const FORTRESS_RISK = 0.6, FORTRESS_BODY = 900;
+function fortressRisk(g, me) {
+  if (!EXPOSE || g.winner != null || !g.p[1 - me].extra.length) return 0;
+  const up = c => c && c.pos !== 'set', mach = c => up(c) && /Machine/i.test(E().data(c).r || ''), cyber = c => up(c) && /^(Proto-)?Cyber Dragon$/.test(E().data(c).n);
+  if (![...g.p[0].m, ...g.p[1].m].some(cyber)) return 0;
+  const mine = g.p[me].m.filter(mach); if (mine.length + g.p[1 - me].m.filter(mach).length < 2 || !mine.length) return 0;
+  return EXPOSE * (FORTRESS_RISK * mine.reduce((v, c) => v + cardValue(g, c, true), 0) + FORTRESS_BODY);
+}
 /* Goat extras (2026-11-24), each a lesson from the site's Goat course:
  - Chaos fuel: with Black Luster Soldier or Chaos Sorcerer still to come, a LIGHT and a DARK monster in the Graveyard
    are worth something (they pay for the summon).
@@ -542,7 +556,7 @@ function setRisk(g, me) {
 }
 let TRAPRISK = 1; let SETRISK = 0; let SETSHARE = 1; let SETCAP = 0;
 /* cardPlus (edison-engine 2026-12-05): the brain's newer card terms (gyValue, gyFuel, setBonus, valuePlus) count only for a level that
- turns them on, so the locked live levels keep the values they were tuned with. Edison Tournament's is parked at 0 in js/ai/edison.js until Zack OKs it (R-1339, 2026-12-07). */
+ turns them on, so the locked live levels keep the values they were tuned with. On for Edison Tournament (cardPlus: 1 in js/ai/edison.js, R-1339, 2026-12-07). */
 let CARDPLUS = 0;
 /* Fitted weights (Edison Tournament rebuild step 1, Zack 2026-12-06: "Yes, start step 1"): a logistic fit of who won over 38,958
  start-of-turn positions from 3,734 Edison Tournament duels (play/tools/fit-positions.mjs, fit-eval.py). Against Life Points it
@@ -930,6 +944,17 @@ function candidates(g, pr) {
      Machine beat a monster it otherwise can't (on my turn), or wins the battle in progress (on theirs). Every level. Guard AI55. */
   if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => !(/^a:/.test(o.key) && limiterCard(findCard(g, o.u)) && !limiterUseful(g, pr.p)));
   if (pr.type === 'idle' && limiterLethal(g, pr.p)) { const lim = opts.filter(o => /^a:/.test(o.key) && limiterCard(findCard(g, o.u))); if (lim.length) opts = lim; } // take the win
+  /* Exodia pieces stay in the hand (a player's report R-1341, 2026-12-07, Edison Tournament Exodia: "Computer keeps playing exodus as a
+     normal summon"). The win is all 5 pieces in the hand, so a piece Summoned or Set is a piece lost, and a 200 ATK body is worth
+     nothing. While the win is still possible (every piece is in my hand or Deck), a piece is never Normal Summoned, Set or Tribute
+     Summoned. Every level. Guard AI56. */
+  if (pr.type === 'idle' && exodiaLive(g, pr.p)) opts = opts.filter(o => !((o.kind === 'ns' || o.kind === 'set' || /^(ns|set):/.test(o.key)) && EXODIA.includes(E().name(findCard(g, o.u) || {}))));
+  /* Light- and Shadow-Imprisoning Mirror only when there's something to stop (a Discord report, 2026-12-07, Edison: "it put Goyo in
+     defense and then activated Light-Imprisoning Mirror"): a face-up continuous Trap scored a little over a Set one, so it was flipped
+     up in Main Phase 2 against a board with no monster of that Attribute, telling the player it's there for nothing. It's activated
+     when an opponent's monster of that Attribute is face-up on the field or its effect is on the chain. Every level. Guard AI58. */
+  if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u), at = c && mirrorAttr(c);
+    return !at || mirrorHasTarget(g, pr.p, at); });
   // Super Rejuvenation with no Dragon discarded or Tributed this turn draws nothing (dragonDraws)
   if (dragonDraws(g, pr.p) === 0) opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); return !(c && E().name(c) === 'Super Rejuvenation'); });
   return opts.map(o => [o.key]);
@@ -961,6 +986,13 @@ function limiterUseful(g, me) {
   const m = mach(w.t) && w.t.owner === me ? w.t : null; if (!m || w.a.pos !== 'atk') return false;
   const n = A(w.a); return A(m) <= n && 2 * A(m) > n;
 }
+const EXODIA = ['Exodia the Forbidden One', 'Right Arm of the Forbidden One', 'Left Arm of the Forbidden One', 'Right Leg of the Forbidden One', 'Left Leg of the Forbidden One'];
+function exodiaLive(g, me) { const P = g.p[me], have = new Set([...P.hand, ...P.deck].filter(Boolean).map(c => E().name(c))); return EXODIA.every(n => have.has(n)); }
+function mirrorAttr(c) { if (c.zone !== 'st' && c.zone !== 'hand') return null; const d = E().data(c); if (!d || d.k !== 'trap') return null;
+  const m = (d.tx || '').match(/^Negate all (LIGHT|DARK|EARTH|WATER|FIRE|WIND) monster effects activated on the field/i); return m ? m[1].toUpperCase() : null; }
+function mirrorHasTarget(g, me, at) {
+  if ((g.chain || []).some(L => L && L.p !== me && L.c && E().data(L.c).a === at && !/spell|trap/.test(E().data(L.c).k))) return true;
+  return g.p[1 - me].m.some(c => c && c.pos !== 'set' && E().data(c).a === at && E().data(c).k !== 'normal'); }
 function skillDrainUp(g) { return g.p.some(P => P.st.some(c => c && c.pos !== 'set' && E().name(c) === 'Skill Drain')); }
 /* Set, never face-up (2026-11-28, roles): a low-ATK Flip monster (FLIP_SET_ATK) and a wall whose DEF is its point
  (Big Shield Gardna, Marshmallon: under 1200 ATK and more DEF than ATK) are Set when they can be. */

@@ -3912,3 +3912,5 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #s-build .gdeck.swapt,.mydecks .mdr.swapt{box-shadow:0 0 0 3px #ff5b1f,0 0 18px rgba(255,91,31,.35)!important}
 #s-build .gdesc{flex-shrink:0;margin:2px 0 2px;font:400 13px/1.35 'Space Grotesk',sans-serif;color:#cdbfae;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .mydecks .mdr .mddsc.on,#s-build .gacts [data-a=desc].on{color:#ff8a52}
+/* Practice best of three: the match score on the end-of-game panel (Discord #suggestions, Dec 7) */
+.prend .prms{font:700 15px 'Space Mono',monospace;letter-spacing:.06em;margin:2px 0 14px;color:inherit}.prend .prms b{color:#ff7a3d;font-size:20px}

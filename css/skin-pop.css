@@ -46,15 +46,19 @@ html.m.sk #stage.m{--skt:calc(var(--sat,10px) - 10px)}
 html.m.sk #stage.m .skh{top:var(--skt);bottom:calc(var(--mtb) + 6px)}
 /* one bar on every phone screen, drawn like the XP mock-up (game-design, 2026-12-07): 76 px, Space Mono 11 px labels, 26 px icons. On an
    iPhone home-screen app it stays 84 px (76 plus what the home strip needs past 26 px), the height Zack OKd on 2026-12-06. --mtb is its height. */
-html.m.sk body #stage.m #mTabs#mTabs{height:var(--mtb)!important;padding:0 8px max(0px, calc(var(--sab,10px) - 26px))!important;background:linear-gradient(#a0582a,#7a3c18)!important;border:0!important;border-top:2px solid #c97a3e!important;box-shadow:none!important;box-sizing:border-box}
-html.m.sk body #stage.m #mTabs#mTabs button{gap:5px!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.14em!important;color:#e9c9a8!important;opacity:1!important;text-transform:uppercase}
-html.m.sk body #stage.m #mTabs#mTabs button svg{width:26px!important;height:26px!important;stroke-width:1.8!important}
-html.m.sk body #stage.m #mTabs#mTabs button.on,html.m.sk body #stage.m #mTabs#mTabs button.on svg{color:#ff8a3d!important;stroke:#ff8a3d!important}
+html.m.sk.v192 body #stage.m #mTabs#mTabs{height:var(--mtb)!important;padding:0 8px max(0px, calc(var(--sab,10px) - 26px))!important;background:linear-gradient(#a0582a,#7a3c18)!important;border:0!important;border-top:2px solid #c97a3e!important;box-shadow:none!important;box-sizing:border-box}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button{gap:5px!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.14em!important;color:#e9c9a8!important;opacity:1!important;text-transform:uppercase}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button svg{width:26px!important;height:26px!important;stroke-width:1.8!important}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button.on,html.m.sk.v192 body #stage.m #mTabs#mTabs button.on svg{color:#ff8a3d!important;stroke:#ff8a3d!important}
+/* until 1.92 ships (live game, no .v192 on html): the old bar, and --mtb is its height */
+html.m.sk:not(.v192),html.m.sk:not(.v192) #stage.m{--mtb:calc(max(env(safe-area-inset-bottom,0px),10px) + 50px)}
+html.m.sk:not(.v192) body #stage.m #mTabs#mTabs{height:calc(var(--sab,10px) + 50px)!important;padding:4px 8px calc(var(--sab,10px) - 4px)!important}
+html.m.sk:not(.v192) body #stage.m #mTabs#mTabs button:not(.on){opacity:.92!important}
 /* phones on their side keep the short bar, side by side icons and labels */
-html.m.sk:has(#stage.ml){--mtb:calc(max(env(safe-area-inset-bottom,0px),6px) + 46px)}
-html.m.sk body #stage.m.ml #mTabs#mTabs{padding:4px 12px max(env(safe-area-inset-bottom,0px),6px)!important}
-html.m.sk body #stage.m.ml #mTabs#mTabs button{flex-direction:row!important;gap:8px!important}
-html.m.sk body #stage.m.ml #mTabs#mTabs button svg{width:20px!important;height:20px!important}
+html.m.sk.v192:has(#stage.ml){--mtb:calc(max(env(safe-area-inset-bottom,0px),6px) + 46px)}
+html.m.sk.v192 body #stage.m.ml #mTabs#mTabs{padding:4px 12px max(env(safe-area-inset-bottom,0px),6px)!important}
+html.m.sk.v192 body #stage.m.ml #mTabs#mTabs button{flex-direction:row!important;gap:8px!important}
+html.m.sk.v192 body #stage.m.ml #mTabs#mTabs button svg{width:20px!important;height:20px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs{top:calc(70px + var(--skt))!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{top:calc(121px + var(--skt))!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3.mready-on #mReady{top:calc(70px + var(--skt))!important}

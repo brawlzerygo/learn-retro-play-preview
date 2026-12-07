@@ -20,6 +20,7 @@ export const NOTES = [
     { t: 'Phones: Your deck in the Deck Builder shows the whole deck as a grid. Tap a card to add or remove copies, read it or move it to the Side Deck.', shot: '191/deck-grid', has: 'phone' },
     { t: 'My decks: open a folder and press its ⋯ key to rename it or delete it. Its decks stay in My decks.', shot: '191/folder-menu' },
     { t: 'My decks: sort your decks by Recently played, Recently edited, A to Z or Manual (drag a deck by its grip), and give each deck a short description with the info key.', shot: '191/deck-sort' },
+    { t: 'Practice: Test hands and your own setups can be played as a best of three, siding between games. Still not counted.', shot: '191/practice-bo3' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],

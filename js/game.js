@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=757';
-import * as S from './sfx.js?v=757';
-import * as FX from './fx.js?v=757';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=757';
-import { NOTES, verLabel } from './notes.js?v=757';
-import { BUGFIXES } from './bugfixes.js?v=757';
-import { paintMenuBg } from './menubg.js?v=757';
-import { initAccount } from './account.js?v=757';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=757';
-import { welcome } from './welcome.js?v=757';
+import { Table } from './table.js?v=758';
+import * as S from './sfx.js?v=758';
+import * as FX from './fx.js?v=758';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=758';
+import { NOTES, verLabel } from './notes.js?v=758';
+import { BUGFIXES } from './bugfixes.js?v=758';
+import { paintMenuBg } from './menubg.js?v=758';
+import { initAccount } from './account.js?v=758';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758';
+import { welcome } from './welcome.js?v=758';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +430,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=757' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=758' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -480,10 +480,12 @@ window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPu
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
-const RANKS_ON = false;
+// Preview only since 2026-12-07 (Zack, via game-design: "Yes, preview it"): on everywhere but play.learnretro.com; ?ranksoff tries it off
+const RANKS_ON = location.hostname !== 'play.learnretro.com' && !/[?&]ranksoff\b/.test(location.search);
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
+const V192 = location.hostname !== 'play.learnretro.com' && !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -1333,6 +1335,9 @@ function renderBuilder() {
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   if (B.view && B.view !== 'build') setBView(B.view);
+  /* the deck grid's class follows the view: Sealed's Build your deck (B.view = 'build') kept the grid on screen when My decks was the last view,
+     so the player landed on My decks and couldn't build (R-1340, 2026-12-07) */
+  else $('#s-build').classList.remove('listview');
 }
 /* card search covers names AND card text (Zack, Dec 4: "lets shift entire search across pool to name and effect monster text"; replaces the
    names-only rule of 2026-11-30). Effect monsters, Spells and Traps; Normal monster flavor text is left out. Each format's own text (Edison's
@@ -1965,7 +1970,7 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
   const fakeSaf = /[?&]safmac\b/.test(location.search);   // ?safmac: test the Safari steps from another browser
   const chromium = !fakeSaf && /Chrome\/|Edg\//.test(ua) && !/Firefox|FxiOS/.test(ua), safMac = fakeSaf || (!chromium && /Macintosh/.test(ua) && +((/Version\/(\d+)/.exec(ua) || [])[1] || 0) >= 17);
   const inApp = () => installed() || matchMedia('(display-mode: window-controls-overlay)').matches || matchMedia('(display-mode: minimal-ui)').matches;
-  function updI() { if (ib) ib.hidden = PHONE || coarse || inApp() || !(chromium || safMac) || localStorage.getItem('lrplay:installed') === '1'; }
+  function updI() { if (ib) ib.hidden = !V192 || PHONE || coarse || inApp() || !(chromium || safMac); }   // stays after installing, so a deleted app can be installed again (Zack, Dec 7); hidden only inside the app's own window
   updI();
   if (ib) ib.onclick = async () => {
     S.unlock(); S.play('click');
@@ -1975,11 +1980,11 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
       : st(1, 'mdown', 'Click the <b>install icon</b> at the right end of the address bar, then <b>Install</b>.') + st(2, 'dock', 'Open <b>Learn Retro Play</b> from your Dock, Start menu or apps.');
     const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 60;
     const p = document.createElement('div'); p.className = 'pn dlg instdlg';
-    p.innerHTML = `<h3 class="disp">Install the app</h3><p class="instln">Learn Retro Play opens in its own window ${safMac ? 'from your Dock' : 'on your computer'}, like an app. Free, nothing to download, and your decks and stats come with it.</p>${how}<div class="btns"><button class="gb pri" data-ok>Got it<span class="shine"></span></button></div>`;
+    p.innerHTML = `<h3 class="disp">Install the app</h3><p class="instln">Learn Retro Play opens in its own window ${safMac ? 'from your Dock' : 'on your computer'}, like an app. Free, nothing to download, and your decks and stats come with it.</p>${how}${chromium && localStorage.getItem('lrplay:installed') === '1' ? '<p class="instln">Already installed? Open it from your Dock, Start menu or apps. If you removed it, reload this page and press Install app again.</p>' : ''}<div class="btns"><button class="gb pri" data-ok>Got it<span class="shine"></span></button></div>`;
     const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.querySelector('[data-ok]').onclick = () => { S.play('click'); close(); };
     $('#stage').append(v, p); };
   // the offline helper (sw.js) on the real sites only: never on localhost, where it could hide edits
-  if ('serviceWorker' in navigator && /^(preview-)?play\.learnretro\.com$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator && V192 && /^(preview-)?play\.learnretro\.com$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   upd();
   const ios = /[?&]ios\b/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   b.onclick = async () => {
@@ -2428,7 +2433,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   const PRX = !rp && again && again.practice || null;   // a Practice or Test hands duel (prPlay, testHandsGo): never counted
   if (!rp) clearResume();   // a new duel replaces the one waiting to be resumed
   // best of three (1.87): a match starts from the deck screen when Best of three was picked; the next games come back with again.match
-  if (rp) MATCH = null; else if (!again && SEL.bo3) MATCH = 'new'; else if (!again || !again.match) MATCH = null;
+  if (rp) MATCH = null; else if (!again && SEL.bo3) MATCH = 'new'; else if (PRX && PRX.bo3 && !again.match) MATCH = 'new'; else if (!again || !again.match) MATCH = null;   // Practice best of three (Discord #suggestions, Dec 7)
   const f = rp ? rp.format : again ? again.fmt : SEL.fmt, s = SEL[f];
   if (!rp && !again) markUsed(f, s.you);   // Default, favorites, then most recent first in the deck lists (deckOrder)
   const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck0 = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck0) { show('deck'); return; }
@@ -2444,7 +2449,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
     { m: ['Airknight Parshath', { n: 'Spirit Reaper', pos: 'def' }], st: [{ n: 'Sakuretsu Armor', pos: 'set' }], hand: ['Scapegoat', 'Book of Moon'] }] : null;
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
   let BOARD = rp ? rp.board : PRX ? PRX.board : DEMO; if (!rp && !PRX) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
-  if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: modeLP(), you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [] };
+  if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: modeLP(), you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [], ...(PRX ? { pr: { x: PRX } } : {}) };   // pr: a practice match, never counted; x is game 1's setup for Play again
   const first = rp ? rp.first || 0 : again && again.first != null ? again.first : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
   const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
@@ -5302,8 +5307,8 @@ async function endDuel(over) {
     return startDuel(null, restartSetup()); }
   if (D.mystery) { D.mystery = false; $('#whoOp').textContent = 'Computer · ' + D.cpuDeck.name; $('#emOp').style.backgroundImage = `url(${artUrl(posterId(D.fmt, D.cpuDeck))})`; toast(`The mystery deck was ${D.cpuDeck.name}.`); }
   const win = over.winner === 0; if ((SET.music ?? 50) > 0 && !SET.muted) S.music(win ? 'win' : 'lose'); else S.play(win ? 'win' : 'lose');   // 1.90: the music's sting, or the old sound with music off
-  if (MATCH && !RP && !D.rewound) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
-    MATCH.done = MATCH.score[0] >= 2 || MATCH.score[1] >= 2; if (MATCH.done) recordBo3(MATCH); matchChip(); }
+  if (MATCH && !RP && (!D.rewound || MATCH.pr)) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
+    MATCH.done = MATCH.score[0] >= 2 || MATCH.score[1] >= 2; if (MATCH.done && !MATCH.pr) recordBo3(MATCH); matchChip(); }
   if (!RP && !D.rewound) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
   await banner(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', '', !win);
   if (D.practice) return prEnd(win, over);   // practice: no results screen, just Restart, Edit setup or Back
@@ -5351,8 +5356,8 @@ document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-
 document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-pa]'); if (!k) return; e.stopPropagation(); S.play('click'); setMode(+k.dataset.pa); const row = k.closest('.r2row'); if (row) { const lv = row.nextElementSibling; if (lv && lv.classList.contains('r2lv')) lv.remove(); row.outerHTML = playAs(); } }, true);
 function setMode(lp) { SEL.lp = lp === 4000 ? 4000 : 8000; if (SEL.lp === 4000) SEL.rapidSeen = 1; saveSel(); }
 // Banlist row on Draft and Sealed (game-design's No Banlist spec, 2026-12-07; Zack: "approved"): Standard or No banlist, remembered per mode
-const banOf = m => ((SEL.ban || {})[m] === 'nb' ? 'nb' : 'std');
-function banRow(m) { const nb = banOf(m) === 'nb', k = (v, ic, n, sub) => `<button class="r2k${(v === 'nb') === nb ? ' on' : ''}" data-bn="${v}"><span class="r2ic">${ico(ic)}</span><span class="r2t"><b>${n}</b><small>${sub}</small></span>${(v === 'nb') === nb ? `<span class="r2ck">${ico('i-check')}</span>` : ''}</button>`;
+const banOf = m => (V192 && (SEL.ban || {})[m] === 'nb' ? 'nb' : 'std');
+function banRow(m) { if (!V192) return ''; const nb = banOf(m) === 'nb', k = (v, ic, n, sub) => `<button class="r2k${(v === 'nb') === nb ? ' on' : ''}" data-bn="${v}"><span class="r2ic">${ico(ic)}</span><span class="r2t"><b>${n}</b><small>${sub}</small></span>${(v === 'nb') === nb ? `<span class="r2ck">${ico('i-check')}</span>` : ''}</button>`;
   return `<div class="r2row r2ban" data-ban="${m}"><span class="r2lab">Banlist</span><div class="r2keys">${k('std', 'i-list', 'Standard', 'Format banlist')}${k('nb', 'i-x', 'No banlist', '3 of any card')}</div></div>`; }
 document.addEventListener('click', e => { const k = e.target.closest('.r2k[data-bn]'); if (!k) return; e.stopPropagation(); const row = k.closest('.r2ban'), m = row && row.dataset.ban; if (!m) return; S.play('click'); SEL.ban = { ...(SEL.ban || {}), [m]: k.dataset.bn }; saveSel(); row.outerHTML = banRow(m); }, true);
 const poolFor = (m, pk) => banOf(m) === 'nb' ? nbPool(pk) : pk;   // the pool a tile starts, with the mode's Banlist pick
@@ -5455,7 +5460,7 @@ async function sideScreen() {
     if (e.target.closest('[data-go]')) {
       const nm = [...main], ns = [...side]; for (const [mi, si] of pairs) { nm[mi] = side[si]; ns[si] = main[mi]; }
       M.you = { ...M.you, main: nm, side: ns }; p.remove(); S.play('click');
-      return startDuel(null, { fmt: f, you: M.you, cpu: M.cpu, first: youPick ? firstPick : 1, match: true }); }
+      return startDuel(null, { fmt: f, you: M.you, cpu: M.cpu, first: youPick ? firstPick : 1, match: true, ...(M.pr ? { practice: { mg: true } } : {}) }); }
     const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
     const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
     const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i);
@@ -5761,7 +5766,7 @@ const MODES = [
   { k: 'draft', go: 'draft', name: 'Draft', short: 'Pick 1 of 3, 48 times.', art: 89631139, blurb: 'Pick 1 of 3 cards, 48 times, from Goat, Edison and our own mixes.' },
   { k: 'sealed', go: 'sealed', name: 'Sealed', short: 'Open 10 packs, build 40.', art: 70781052, blurb: 'Open 10 packs and build a 40-card deck from what you pull.' },
   { k: 'random', go: 'random', name: 'Random & Jank', short: 'Random deck, straight in.', art: 27288416, blurb: 'A random legal deck, or a themed jank pile, straight into a duel.' },
-  { k: 'nobanlist', go: 'match', name: 'No Banlist', short: 'Every card, 3 copies.', art: 82301904, blurb: 'Every card, 3 copies, nothing Forbidden. Any deck against a random box.', isNew: true },   // game-design's spec, 2026-12-07
+  ...(V192 ? [{ k: 'nobanlist', go: 'match', name: 'No Banlist', short: 'Every card, 3 copies.', art: 82301904, blurb: 'Every card, 3 copies, nothing Forbidden. Any deck against a random box.', isNew: true }] : []),   // game-design's spec, 2026-12-07
   { k: 'tourney', name: 'Tournament', short: '16-player bracket.', art: 73580471, blurb: 'Win four in a row in a 16-player bracket.', soon: true },
 ];
 function renderModes() {
@@ -5957,7 +5962,7 @@ function sealedAuto(x) {   // the strongest legal 40 from your pulls, 16 to 20 m
 // Random pool (game-design's No Banlist spec, 2026-12-07): after a Draft or Sealed deck, and in No Banlist mode, the computer gets its own run from
 // the same pool and rule, new every duel, never saved: Draft makes 48 picks taking the best card of each offer, Sealed and No Banlist open a
 // random booster box and build its best 40 (sealedAuto). Every roll is crypto random (crnd); the built deck goes into the saved duel for replays.
-const rpAvail = (f, d) => SEL.rule === 'nobanlist' || !!(d && (d.draft || d.kind === 'Sealed'));
+const rpAvail = (f, d) => V192 && (SEL.rule === 'nobanlist' || !!(d && (d.draft || d.kind === 'Sealed')));
 function rpPoolOf(f, d) { const own = d && (d.pool || d.draft); if (own) { if (isNB(own)) nbPool(baseOf(own)); if (DPOOLS[own] && DPOOLS[own].fmt === f) return own; }
   return SEL.rule === 'nobanlist' ? nbPool(f) : f; }
 function rpDeck(f, d) {
@@ -6566,10 +6571,11 @@ function renderPractice() {
     <div class="prsvb"><button class="gb" data-a="edit">Edit<span class="shine"></span></button><button class="gb pri" data-a="play"><svg><use href="#i-play"/></svg>Play<span class="shine"></span></button><button class="gb prdel" data-a="del" aria-label="Delete this setup"><svg><use href="#i-trash"/></svg><span class="shine"></span></button></div></div>`;
   el.innerHTML = `<div class="prhome">
     <div class="prcol">
+      <!-- Test hands first and orange like New setup (a player's ask on Discord, 2026-12-07); .prtest keeps its own art and strip -->
+      <div class="prbig prtest">${tileBg(55144522)}<div class="in"><b>Test hands</b><p>No setup: your deck against any deck, a random opening hand. New hand or the same hand any time.</p>
+        <button class="gb pri wide" data-a="test"><svg><use href="#i-hand"/></svg>Test hands<span class="shine"></span></button></div></div>
       <div class="prbig">${tileBg(73580471)}<div class="in"><b>New setup</b><p>A blank board. Pick both decks, place cards on each side by hand or at random, then duel the computer from there.</p>
         <button class="gb pri wide" data-a="new"><svg><use href="#i-plus"/></svg>New setup<span class="shine"></span></button>${hasDraft ? `<button class="gb wide" data-a="draft">Continue your last setup<span class="shine"></span></button>` : ''}</div></div>
-      <div class="prbig">${tileBg(55144522)}<div class="in"><b>Test hands</b><p>No setup: your deck against any deck, a random opening hand. New hand or the same hand any time.</p>
-        <button class="gb wide" data-a="test"><svg><use href="#i-hand"/></svg>Test hands<span class="shine"></span></button></div></div>
     </div>
     <div class="prcol wide">
       <div class="prhd"><span class="cap">My setups</span><small>${list.length ? `${list.length} saved in this browser` : 'none yet'}</small><span class="prnc">Practice never counts toward stats${RANKS_ON ? ' or XP' : ''}</span></div>
@@ -6735,13 +6741,15 @@ function prStartSheet() {
   const draw = (lines) => { const a = prDeck(P, 0), b = prDeck(P, 1);
     p.querySelector('.tdb').innerHTML = `<div class="prsum">${miniBoard(prView0(P))}<div><b>${esc(a.name)} <span class="mute">vs</span> <span class="op">${esc(b.name)}</span></b><small>${esc(prLine(P))}</small><small class="prlp">LP ${P.sides[0].lp} / ${P.sides[1].lp}</small></div></div>
       <small class="cap">Computer level</small><div class="seg prseg">${lv.map(([k, t]) => `<button class="${P.level === k ? 'on' : ''}" data-lv="${k}">${t}</button>`).join('')}</div>
+      <small class="cap">Match</small><div class="seg prseg"><button class="${P.bo3 ? '' : 'on'}" data-bo="0">Single duel</button><button class="${P.bo3 ? 'on' : ''}" data-bo="1">Best of three</button></div>
       <small class="cap">Restart deals</small><div class="seg prseg"><button class="${P.deal !== 'new' ? 'on' : ''}" data-deal="same">The same cards</button><button class="${P.deal === 'new' ? 'on' : ''}" data-deal="new">A new shuffle</button></div>
-      <p class="prnote"><span class="prnc">Not counted</span>${RANKS_ON ? 'No stats, XP or Ranks' : 'Not counted in your stats'}. Hints are off; Undo is on.</p>${lines && lines.length ? `<div class="prbad"><b>Fix this first:</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}`; };
+      <p class="prnote"><span class="prnc">Not counted</span>${RANKS_ON ? 'No stats, XP or Ranks' : 'Not counted in your stats'}. Hints are off; Undo is on.${P.bo3 ? ' Best of three: game 1 starts from this setup, games 2 and 3 are full duels after you side.' : ''}</p>${lines && lines.length ? `<div class="prbad"><b>Fix this first:</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}`; };
   draw();
   const key = e => { if (e.key === 'Enter' && p.isConnected) { e.preventDefault(); go(); } }; document.addEventListener('keydown', key);
   const go = async () => { const lines = await prCheck(P); if (!p.isConnected) return; if (lines.length) { S.play('error'); return draw(lines); }
     document.removeEventListener('keydown', key); done(); prDraftSave(); prPlay(P, false); };
-  p.addEventListener('click', e => { const b = e.target.closest('[data-lv],[data-deal],[data-go2]'); if (!b) return; S.play('click');
+  p.addEventListener('click', e => { const b = e.target.closest('[data-lv],[data-deal],[data-bo],[data-go2]'); if (!b) return; S.play('click');
+    if (b.dataset.bo) { P.bo3 = b.dataset.bo === '1'; prDraftSave(); return draw(); }
     if (b.dataset.lv) { P.level = b.dataset.lv; prDraftSave(); return draw(); } if (b.dataset.deal) { P.deal = b.dataset.deal; prDraftSave(); return draw(); } go(); });
   p.addEventListener('click', e => { if (e.target.closest('[data-x]')) { document.removeEventListener('keydown', key); if (prView !== 'edit') prEdit(); } });
 }
@@ -6749,21 +6757,25 @@ function prStartSheet() {
 function prPlay(P, newShuffle, seed) {
   const you = prDeck(P, 0), cpu = prDeck(P, 1); if (!you || !cpu) return toast('One of these decks is gone. Pick it again in the setup.');
   SEL.level = P.level || SEL.level;
-  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { setup: JSON.parse(JSON.stringify(P)), showCpu: !!P.showCpu, board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
+  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { bo3: !!P.bo3, setup: JSON.parse(JSON.stringify(P)), showCpu: !!P.showCpu, board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
 }
-function prRestart(newShuffle) { if (!D || !D.practice) return; const X = D.practice; S.play('shuffle');
+// a practice match's games 2 and 3 have no setup of their own: Restart, Edit and Save use game 1's
+const prBase = () => D && D.practice && D.practice.mg && MATCH && MATCH.pr ? MATCH.pr.x : D && D.practice;
+function prRestart(newShuffle) { if (!D || !D.practice) return; const X = prBase(); S.play('shuffle');
+  if (D.practice.mg) { W.postMessage({ type: 'giveup' }); D.over = { winner: -1 }; return X.test ? testHandsGo(X.test, null) : prPlay(X.setup, true); }   // the whole match again from game 1
   const shuffle = newShuffle != null ? newShuffle : !!X.setup && X.setup.deal === 'new';   // Test hands duels have no setup (R-1222: Restart crashed)
   if (X.test) return testHandsGo(shuffle ? { ...X.test, hand: null } : X.test, shuffle ? null : D.seed, shuffle ? null : X.board);
   W.postMessage({ type: 'giveup' }); D.over = { winner: -1 }; prPlay(X.setup, shuffle, D.seed); }
 // Edit setup mid-duel keeps the duel so the editor can offer it back (Zack, 2026-12-05: "you're then prompted to resume the duel")
 let PRLIVE = null;
 function prResumeLive() { const L = PRLIVE; if (!L) return; PRLIVE = null; prPvOff(); S.play('click'); resumeDuel({ fmt: L.fmt, you: L.you, cpu: L.cpu, first: L.first, match: null, hintsUsed: 0, turn: L.data.turn, data: L.data, practice: L.X }); }
-function prBackToEdit() { const X = D && D.practice; if (!X) return; PRLIVE = !X.test && X.last && !D.over ? { X, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, data: X.last } : null; W.postMessage({ type: 'giveup' }); duelLive(false); D = null;
+function prBackToEdit() { const X = prBase(); if (!X) return; if (MATCH && MATCH.pr) { MATCH = null; matchChip(); }   // editing ends a practice match PRLIVE = !X.test && X.last && !D.over && !D.practice.mg ? { X, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, data: X.last } : null; W.postMessage({ type: 'giveup' }); duelLive(false); D = null;
   if (X.test) { show('practice'); return testHandsPick(X.test); } PR = JSON.parse(JSON.stringify(X.setup)); prTab = 0; prDraftSave(); prEdit(); }
-function prHome() { PRLIVE = null; if (D) { W.postMessage({ type: 'giveup' }); duelLive(false); D = null; } show('practice'); }
+function prHome() { PRLIVE = null; if (MATCH && MATCH.pr) { MATCH = null; matchChip(); } if (D) { W.postMessage({ type: 'giveup' }); duelLive(false); D = null; } show('practice'); }
 // the end of a practice duel: no results screen, just what to do next
 function prEnd(win, over) {
-  const X = D.practice, v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg prend';
+  if (MATCH && MATCH.pr && typeof MATCH === 'object') return prMatchEnd(win, over);
+  const X = D.practice, v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg prend'; v.dataset.hold = p.dataset.hold = '1';   // a late update from the host can't clear it
   p.innerHTML = `<div class="cap mute">Practice · not counted</div><h3 class="disp">${win ? 'You won' : over.winner === -1 ? 'Draw' : 'You lost'}</h3><p class="mute">${esc(over.why || '')}</p><div class="opts">
     <button class="gb wide pri" data-a="same"><svg><use href="#i-redo"/></svg><span class="lbl">${X.test ? 'Same hand' : 'Restart from the setup'}</span><span class="shine"></span></button>
     <button class="gb wide" data-a="new"><span class="lbl">${X.test ? 'New hand' : 'Restart with a new shuffle'}</span><span class="shine"></span></button>
@@ -6774,9 +6786,23 @@ function prEnd(win, over) {
     if (a === 'same') prRestart(false); else if (a === 'new') prRestart(true); else if (a === 'edit') prBackToEdit(); else prHome(); };
 }
 
+function prMatchEnd(win, over) {
+  const M = MATCH, X = M.pr.x, v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg prend'; v.dataset.hold = p.dataset.hold = '1';
+  const head = M.done ? (M.score[0] > M.score[1] ? 'Match won' : 'Match lost') : win ? 'You won game ' + M.games.length : over.winner === -1 ? 'Game ' + M.games.length + ' drawn' : 'You lost game ' + M.games.length;
+  const k = (a, lbl, ic, pri) => `<button class="gb wide${pri ? ' pri' : ''}" data-a="${a}">${ic ? `<svg><use href="#i-${ic}"/></svg>` : ''}<span class="lbl">${lbl}</span><span class="shine"></span></button>`;
+  p.innerHTML = `<div class="cap mute">Practice · best of three · not counted</div><h3 class="disp">${head}</h3><p class="mute">${esc(over.why || '')}</p><div class="prms"><b>You ${M.score[0]}</b> – <b>${M.score[1]}</b> Computer</div><div class="opts">
+    ${M.done ? k('again', 'Play the match again', 'redo', true) : k('side', 'Side for game ' + (M.games.length + 1), 'swords', true)}
+    ${k('edit', X.test ? 'Change the duel' : 'Edit setup', 'pencil')}${k('home', 'Back to Practice')}</div>`;
+  $('#layer').append(v, p); if (MOBILE) phoneSheet(p, () => { v.remove(); p.remove(); });
+  p.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; S.play('click'); v.remove(); p.remove(); const a = b.dataset.a;
+    if (a === 'side') { show('title'); return sideScreen(); }
+    if (a === 'again') { MATCH = null; return X.test ? testHandsGo(X.test, null) : prPlay(X.setup, true); }
+    if (a === 'edit') return prBackToEdit(); MATCH = null; prHome(); };
+}
+
 /* ---- Test hands (a player's ask): your deck against any deck, a random opening hand; New hand / Same hand without leaving ---- */
 function testHandsPick(pre) {
-  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys) };
+  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys), bo3: !!(pre && pre.bo3) };
   const { p, done } = toolDlg('Test hands', '', `<button class="tbtn" data-x>Cancel</button><button class="tbtn pri" data-go2="1"><svg><use href="#i-play"/></svg>Duel</button>`, 'prsheet');
   const draw = () => { const decks = allDecks(T.fmt).filter(d => !d.locked), opt = k => `<option value="">Pick a deck</option>${decks.map(d => `<option value="${esc(d.key)}"${d.key === k ? ' selected' : ''}>${esc(d.name)}${d.custom ? ' (mine)' : ''}</option>`).join('')}`;
     p.querySelector('.tdb').innerHTML = `${T.hand ? '' : `<div class="seg prseg">${['edison', 'goat'].map(x => `<button class="${T.fmt === x ? 'on' : ''}" data-fmt="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>`}
@@ -6785,11 +6811,13 @@ function testHandsPick(pre) {
       <div class="prsel"><small class="cap">Against</small>${dkPickBtn(T.fmt, T.cpu, 'cpu', T.mys)}</div>
       <small class="cap">Computer level</small><div class="seg prseg">${[['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['tournament', 'Tournament']].map(([k, t]) => `<button class="${T.level === k ? 'on' : ''}" data-lv="${k}">${t}</button>`).join('')}</div>
       <small class="cap">You go</small><div class="seg prseg"><button class="${T.first === 0 ? 'on' : ''}" data-first="0">First</button><button class="${T.first === 1 ? 'on' : ''}" data-first="1">Second</button></div>
-      <p class="prnote"><span class="prnc">Not counted</span>${T.hand ? 'You start with this hand.' : 'A random opening hand.'} In the duel: Same hand or New hand any time.</p>`;
+      <small class="cap">Match</small><div class="seg prseg"><button class="${T.bo3 ? '' : 'on'}" data-bo="0">Single duel</button><button class="${T.bo3 ? 'on' : ''}" data-bo="1">Best of three</button></div>
+      <p class="prnote"><span class="prnc">Not counted</span>${T.hand ? 'You start with this hand.' : 'A random opening hand.'} ${T.bo3 ? 'Best of three: you side between games, and the loser picks who goes first.' : 'In the duel: Same hand or New hand any time.'}</p>`;
   };
   if (pre && pre.handDeck) T.handDeck = pre.handDeck;
   draw();
-  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-go2],[data-pk]'); if (!b) return; S.play('click');
+  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-bo],[data-go2],[data-pk]'); if (!b) return; S.play('click');
+    if (b.dataset.bo) { T.bo3 = b.dataset.bo === '1'; return draw(); }
     if (b.dataset.pk) { done(); const hk = T.hand ? (T.handDeck && deckByKey(T.fmt, T.handDeck.key) ? T.handDeck.key : defDeck(T.fmt)) : T.you;   // a hand from the Deck Builder keeps its deck: only the opponent is picked
       return dkprOpen(T.fmt, hk, T.cpu, T.hand ? 'cpu' : b.dataset.pk, r => { if (!T.hand) T.you = r.you; T.cpu = r.cpu; T.mys = r.mys; T.level = r.level; testHandsPick(T); }, () => testHandsPick(T)); }
     if (b.dataset.fmt) { T.fmt = b.dataset.fmt; T.you = T.cpu = null; T.mys = false; return draw(); } if (b.dataset.lv) { T.level = b.dataset.lv; return draw(); } if (b.dataset.first) { T.first = +b.dataset.first; return draw(); }
@@ -6802,17 +6830,18 @@ function testHandsGo(T, seed, keep) {
   SEL.level = T.level || SEL.level;
   // a hand from the Deck Builder is placed as dealt (the rest of the Deck shuffled); otherwise a normal duel from the shuffle
   const board = keep || (T.hand ? [{ hand: T.hand.map(id => (rec(T.fmt, id) || {}).n) }, { hand: prShuf(cpu.main.map(Number)).slice(0, 5).map(id => (rec(T.fmt, id) || {}).n) }] : null);
-  startDuel(null, { fmt: T.fmt, you, cpu, first: T.first, practice: { test: T, board, start: board ? { phase: 'draw', turn: 1, fromDeck: true } : null, seed } });
+  startDuel(null, { fmt: T.fmt, you, cpu, first: T.first, practice: { bo3: !!T.bo3, test: T, board, start: board ? { phase: 'draw', turn: 1, fromDeck: true } : null, seed } });
 }
 
 // the duel menu in a practice duel (option B): Resume, Restart from the setup, Restart with a new shuffle, Edit setup, Undo, Save, Settings, Back
-function prMenu(dl) { const X = D.practice, t = !!X.test, k = (a, lbl, ic, pri) => `<button class="gb wide${pri ? ' pri' : ''}" data-a="${a}">${ic ? `<svg><use href="#i-${ic}"/></svg>` : ''}<span class="lbl">${lbl}</span>${a === 'resume' ? '<span class="key">Esc</span>' : ''}<span class="shine"></span></button>`;
+function prMenu(dl) { const X = prBase(), t = !!X.test, k = (a, lbl, ic, pri) => `<button class="gb wide${pri ? ' pri' : ''}" data-a="${a}">${ic ? `<svg><use href="#i-${ic}"/></svg>` : ''}<span class="lbl">${lbl}</span>${a === 'resume' ? '<span class="key">Esc</span>' : ''}<span class="shine"></span></button>`;
   dl.innerHTML = `<h3 class="disp">${t ? 'Test hands' : 'Practice'}</h3><p class="mute prmsub">${esc(D.you)} vs ${esc(D.cpu)} · ${levelName(SEL.level)} · not counted</p><div class="opts">
-    ${k('resume', 'Resume', '', true)}${k('prsame', t ? 'Same hand' : 'Restart from the setup', 'redo')}${k('prnew', t ? 'New hand' : 'Restart with a new shuffle', 'hand')}${k('predit', t ? 'Change the duel' : 'Edit setup', 'pencil')}
-    ${k('prundo', 'Undo my last play', 'undo')}${t ? '' : k('prsave', 'Save this setup', 'save')}${k('settings', 'Settings', 'cog')}${REPORT_URL ? k('report', 'Report a problem') : ''}${k('prhome', 'Back to Practice', 'back')}${k('prtitle', 'Home', 'home')}</div>`; }
-function prMenuAct(a) { if (!D || !D.practice) return;
+    ${k('resume', 'Resume', '', true)}${D.practice.mg ? k('prnew', 'Restart the match', 'redo') : `${k('prsame', t ? 'Same hand' : 'Restart from the setup', 'redo')}${k('prnew', t ? 'New hand' : 'Restart with a new shuffle', 'hand')}`}${k('predit', t ? 'Change the duel' : 'Edit setup', 'pencil')}
+    ${k('prundo', 'Undo my last play', 'undo')}${MATCH && MATCH.pr ? k('prgive', 'Give up this game', 'x') : ''}${t ? '' : k('prsave', 'Save this setup', 'save')}${k('settings', 'Settings', 'cog')}${REPORT_URL ? k('report', 'Report a problem') : ''}${k('prhome', 'Back to Practice', 'back')}${k('prtitle', 'Home', 'home')}</div>`; }
+async function prMenuAct(a) { if (!D || !D.practice) return;
   if (a === 'prsame') return prRestart(false); if (a === 'prnew') return prRestart(true); if (a === 'predit') return prBackToEdit();
-  if (a === 'prundo') return askUndo(); if (a === 'prsave') return prSaveSetup(JSON.parse(JSON.stringify(D.practice.setup)), true); if (a === 'prhome' || a === 'prtitle') return prLeave(a === 'prtitle'); }
+  if (a === 'prundo') return askUndo();
+  if (a === 'prgive') { if (D.over || !(await ask('Give up this game? The computer wins it.', 'Give up'))) return; W.postMessage({ type: 'giveup' }); return endDuel({ winner: 1, why: 'You gave up.' }); } if (a === 'prsave') return prSaveSetup(JSON.parse(JSON.stringify(prBase().setup)), true); if (a === 'prhome' || a === 'prtitle') return prLeave(a === 'prtitle'); }
 // leaving a practice duel asks first (Zack, 2026-12-05: "are you sure you want to leave type deal")
 async function prLeave(home) { if (D && !D.over && !(await ask('Leave this duel? It won\u2019t be saved.', 'Leave'))) return; prHome(); if (home) show('title'); }
 

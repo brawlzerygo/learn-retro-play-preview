@@ -415,7 +415,10 @@ function searchFrom(c) {
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
 function couldTake(pile, what) {
   const w = String(what || ''); if (/Spell\/Trap/i.test(w)) return null;   // either kind (Magical Hats): left to the old message
-  const kind = /\bmonsters?\b/i.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
+  /* Edison's short text can leave out "monster": Shining Angel's "Special Summon 1 LIGHT with 1500 or less ATK" fell back to "found no valid
+   card" and showed the Deck instead of naming Fossil Dyna Pachycephalo's lock (a player's report R-1344, 2026-12-07). An Attribute, ATK,
+   DEF, Level or Type in the clause only fits a monster. Guard NF8 in tests/nofind.mjs. */
+  const kind = /\bmonsters?\b/i.test(w) || /\b(?:LIGHT|DARK|EARTH|WATER|FIRE|WIND|DIVINE)\b|\bATK\b|\bDEF\b|\bLevel\b|-Type\b/.test(w) ? 'm' : /\bSpell\b/.test(w) ? 'spell' : /\bTrap\b/.test(w) ? 'trap' : null;
   if (!kind) return null;
   if (/with the same name|named/i.test(w)) return null;   // name-matching searches: left to the old message
   // an archetype or name in quotes ("Gravekeeper's" monster): the card's name must contain it (R-1210, Zack picked option C 2026-12-05)
@@ -433,6 +436,10 @@ function couldTake(pile, what) {
 function noFind(g, L) {
   if (!g.cfg || !g.cfg.nofind || !g.solving || g.solving.L !== L || L.negated || !L.c) return;   // only when the game asks for it (cfg.nofind): saved duels replay unchanged
   const s = searchFrom(L.c); if (!s || g.solving.out.has(s.from + L.p)) return;
+  /* the resolution took a monster out of its Extra Deck, so it did something: Future Fusion's text sends its materials "from your Deck", but
+   its later summon (the 2nd Standby Phase) takes the Fusion Monster from the Extra Deck, and read as an empty Deck search it paused on
+   Fail to find and showed the player their Deck (a Discord report, 2026-12-07). Guard NF7 in tests/nofind.mjs. */
+  if (g.solving.out.has('extra' + L.p)) return;
   /* a card the effect could have taken is there: the search didn't come up empty, the effect's condition wasn't met (Last Will with no
    monster of yours sent to the GY this turn), so it just had no effect: no "found no valid card" and no Fail to find pause (a player's
    report R-1163, 2026-12-04). Only when the clause's limits can be read; otherwise the old message stands. Guard NF3 in tests/nofind.mjs. */
@@ -547,7 +554,7 @@ function apply(g, m) {
         c.pos = posOf(to.position, tz) || (tz === 'gy' || tz === 'ban' ? 'up' : null); if (tz !== 'm' && tz !== 'st' && tz !== 'fz') c.owner = p; }
       else c.zone = 'gone';
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
-      if (g.solving && (fz === 'deck' || fz === 'gy') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
+      if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
       ev(g, { type: 'move', c, from: fz, to: tz, reason, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
       /* Dragons discarded or Tributed from the hand or field this turn, per player, counted the way Super Rejuvenation's script
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */
