@@ -142,33 +142,13 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
 })();
 
 // the phone Deck Builder (skin audit r2, Zack's iPhone notes 2026-12-06):
-// 1. while Cards, Your deck or Deck lists scrolls down, the deck header slides away and only the tabs stay pinned; back at the top it returns
+// 1. (removed 2026-12-06, Zack: "just go back to the old fixed one"): the phone deck header is fixed again, made compact in css/skin-pop.css
 // 2. phones add and remove by tapping: a + key on every card in Cards, and Your deck as one row per card with its count and - and + keys
 //    (tapping a row still opens the card sheet: Read, Remove, Move to Side Deck). Drag stays on computers.
 // 3. the deck screen's quick edit sheet gets a Read key
 (() => {
   const ph = () => document.documentElement.classList.contains('m'), lr = () => window.__lr || {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // 1
-  const open = () => { const s = document.getElementById('s-build'); if (s) skC(s, 'skcol', false); tgt = null; };
-  // round 3 (Zack, 2026-12-06: "back on scroll up"): like Safari's bars. Scrolling down hides the header, any scroll up
-  // (8 px or more, from anywhere in the list) brings the whole header back. Rubber-band bounces past either end are ignored,
-  // and the scroll events the header's own slide causes (the list resizing) are skipped, so it never jitters.
-  const MOVE = 8; let anc = 0, last = 0, quiet = 0, tgt = null;
-  const setCol = (s, on) => { if (s.classList.contains('skcol') === on) return;
-    if (on) { const h = s.querySelector('#bListsPanel .lhead'); if (h) s.style.setProperty('--lhh', (h.offsetHeight + 10) + 'px'); }
-    s.classList.toggle('skcol', on); quiet = performance.now() + 320; };
-  document.addEventListener('scroll', e => { const t = e.target, s = document.getElementById('s-build');
-    if (!s || !ph() || !(t instanceof Element) || !t.matches('#bPool,#bDeck,#bListsPanel .lgrid')) return;
-    const max = t.scrollHeight - t.clientHeight, y = Math.max(0, Math.min(max, t.scrollTop));
-    if (t !== tgt || performance.now() < quiet) { tgt = t; anc = last = y; return; }
-    if (y <= 4) { setCol(s, false); anc = last = y; return; }
-    if ((y > last) !== (last > anc) && y !== last) anc = last;   // direction changed: measure from the turn
-    last = y;
-    if (y - anc >= MOVE && y > 28 && max > 220) { setCol(s, true); anc = y; }
-    else if (anc - y >= MOVE) { setCol(s, false); anc = y; } }, true);
-  addEventListener('lr:show', open);
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#mbTabs')) open(); }, true);
   // 2
   const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
   const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
