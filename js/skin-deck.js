@@ -105,10 +105,13 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
       const col = sd => q(`#dkCols .dcol[data-side=${sd}]`), info = sd => { const c = col(sd); return { sd, lab: sd === 'cpu' ? 'Opponent' : 'Your deck', st: !c ? 'idle' : c.classList.contains('locked') ? 'locked' : c.classList.contains('live') ? 'live' : 'idle', name: txt(c && c.querySelector('.seat b')), art: (c && c.querySelector('.seat i[style]') ? c.querySelector('.seat i').getAttribute('style') : ''), meta: txt(c && c.querySelector('.big .mu')), list: !!(c && c.querySelector('[data-list]')) }; };
       const you = info('you'), cpu = info('cpu'), live = you.st === 'live' ? you : cpu.st === 'live' ? cpu : null;
       const title = ready ? 'Ready to duel' : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
-      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      /* the mode badge under the title (Rapid Retro spec v3-badge; it went missing in the new look, put back 2026-12-06) */
+      const mbE = q('#modeBadge'), mRap = !!(mbE && mbE.classList.contains('q')), mTx = txt(q('#modeBadge b'));
+      const mb91 = mTx ? `<div class="mb91" style="display:inline-flex;align-items:center;gap:10px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:5px 12px 5px 6px;box-shadow:0 4px 0 #150d08;font:700 16px 'Space Grotesk'"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:${mRap ? '#e3a008' : '#f0500f'};color:#fff7ec;border:2px solid #2a1c12"><svg viewBox="0 0 24 24" width="16" height="16"><use href="#i-${mRap ? 'zap' : 'swords'}"/></svg></span>${esc(mTx)}</div>` : '';
+      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
       if (ready) {
-        state = JSON.stringify(['wr', title, acct, fs, you, cpu]);
+        state = JSON.stringify(['wr', mTx, title, acct, fs, you, cpu]);
         const one = (x, i) => { const c = `#dkCols .dcol[data-side=${x.sd}]`, fz = x.name.length > 22 ? 40 : x.name.length > 14 ? 52 : 64;
           return tv(40 + i * 950, 128, 890, 660, { bg: 'background-color:#000;' + x.art, inner: `<div class="osd" style="left:26px;top:20px;font-size:22px">${esc(x.lab.toUpperCase())}</div><div class="osd" style="right:26px;top:20px;font-size:22px;color:#ffb21f">LOCKED IN</div>
             <h1 style="left:30px;right:30px;bottom:150px;font-size:${fz}px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</h1><p style="left:32px;right:30px;bottom:108px;font-size:20px">${esc(x.meta)}</p>
@@ -120,8 +123,8 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
         const line = sel ? (txt(sel.querySelector('.vchip span')) ? txt(sel.querySelector('.vchip span')) + ' · ' : '') + txt(sel.querySelector('.pl')) : mys ? txt(mys.querySelector('.mute')) : 'Pick a tape from the shelf to see its cards here.';
         const art = sel ? sel.querySelector('.strip').getAttribute('style') : mys ? mys.querySelector('.strip').getAttribute('style') + ';background-size:cover;background-position:center' : '', canList = !!(lb && !lb.hidden && lb.querySelector('[data-list]'));
         const seat = x => x === live ? `<div class="k sm o seat">${esc(x.lab)}</div>` : x.st === 'locked' ? `<div class="k sm seat" data-c="#dkCols .dcol[data-side=${x.sd}] [data-chg]" title="Change this deck"><i style="${x.art}"></i><span>${esc(x.lab)}: <b>${esc(x.name)}</b></span><u>Change</u></div>` : `<div class="k sm d seat off">${esc(x.lab)}</div>`;
-        state = JSON.stringify(['w', title, acct, fs, you, cpu, lab, dkey, name, tier, line, art, key, canList, ids.length]);
-        html = () => head + `<div class="seats">${seat(you)}${seat(cpu)}</div>` + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
+        state = JSON.stringify(['w', mTx, title, acct, fs, you, cpu, lab, dkey, name, tier, line, art, key, canList, ids.length]);
+        html = () => head.replace('<!--seats-->', `<div class="seats" style="position:static;margin-left:8px">${seat(you)}${seat(cpu)}</div>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
           <div class="osd" style="left:22px;top:16px;font-size:17px">${lab}</div><div class="osd" style="right:22px;top:16px;font-size:17px;color:#ffb21f">${esc(tier)}</div>
           <div class="nm" style="position:absolute;left:24px;right:24px;top:52px;z-index:2;font-size:${name.length > 24 ? 28 : 38}px;font-weight:700">${esc(name)}</div>
           ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(img/${+id}.webp)"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic('cards')}</div>`}
@@ -136,7 +139,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const go = () => { for (const f of [load, results, window.__skDeck]) try { f && f(); } catch (e) { console.warn('skin deck', e); } };
   window.__skDeckGo = go;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  const later = skLater(go); addEventListener('lr:show', go);
+  const later = skLater(go); addEventListener('lr:show', () => { go(); setTimeout(go, 60); });   // again once the game has set the mode badge (it updates after lr:show)
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('resize', later);
 })();
