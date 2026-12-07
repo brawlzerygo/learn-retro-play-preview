@@ -350,3 +350,26 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow{height:auto!importan
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;min-width:0!important;flex:1 1 auto!important;padding:7px 8px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool{flex-wrap:wrap!important;max-width:100%!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool > *{flex:none!important;min-height:30px!important}
+/* ---------- Mystery deck as the 1.90 banner, in the new look (Zack, 2026-12-06: "same sizing and gold outline with the new skin") ----------
+   web: a full-width banner over the first shelf (the shelf stripes shift down to match), phones: a full-width row with the count line */
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList:has(> .dk.mysrow){grid-template-rows:96px;background-position:0 158px!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow{grid-column:1/-1;width:auto!important;max-width:none!important;height:96px!important;display:flex!important;align-items:center;gap:16px;padding:0 64px 0 40px!important;box-shadow:inset 0 0 0 3px #f59e0b,0 10px 0 #120a06,0 24px 30px rgba(0,0,0,.5)!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow::before{background:#f59e0b!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow > .strip{position:static!important;flex:none;width:72px!important;height:72px!important;border-radius:6px;border:2px solid #2a1c12}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow > .strip + div{position:static!important;flex:1 1 auto;min-width:0;width:auto!important;height:auto!important;background:transparent!important;padding:0!important;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow .nm{font-size:22px!important;line-height:1.1;color:#9a4a07!important;width:auto!important;max-width:none!important;white-space:nowrap}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow .mute{display:block!important;width:auto!important;height:auto!important;font-size:13px!important;line-height:1.2;color:#5a4636!important}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow .mpool{position:static!important;width:auto!important;height:auto!important;flex-wrap:nowrap;gap:6px}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow .mysq{left:auto!important;right:18px!important;top:50%!important;transform:translateY(-50%)}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #deckList .dk.mysrow.on{transform:translateY(-4px)!important}
+/* phones */
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow{align-items:stretch!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip{align-self:flex-start;width:52px!important;height:52px!important;min-height:0!important;margin:9px 0 0 9px;border-radius:6px;flex:none}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .nm{color:#9a4a07!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mute{display:block!important;font-size:12px!important;line-height:1.2;color:#5a4636!important;margin-top:-3px}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(.on){outline:2px solid #f59e0b!important;outline-offset:2px}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow::before{background:#f59e0b!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow{min-height:0!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{gap:4px!important;padding:6px 8px!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool{gap:4px!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool > *{min-height:26px!important;line-height:24px!important}
