@@ -219,3 +219,25 @@ html.m.sk #stage.m:not(.ml) #s-build .blists .lsrow .lsearch input{width:100%!im
 html.m.sk #stage.m:not(.ml) #s-build .blists .lhead{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
 html.m.sk #stage.m:not(.ml) #s-build .blists .ltiers{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
 html.m.sk #stage.m:not(.ml) #s-build .bbar #bType{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+/* ---------- round 5: web home footer, option B (mock-up mockups/footer-web/?opt=b, built as drawn; learnretro.com key removed) ---------- */
+html.sk #stage:not(.m) #s-title .skh .fcon{position:absolute;left:0;right:0;bottom:0;height:158px;background:linear-gradient(#1c1512,#120d0a);border-top:6px solid #5a3116;box-shadow:inset 0 2px 0 #7d4722,0 -3px 0 #2e1809,0 -18px 30px rgba(0,0,0,.45);box-sizing:border-box;pointer-events:none}
+html.sk #stage:not(.m) #s-title .skh .fcon::after{content:'';position:absolute;left:0;right:0;bottom:46px;height:1px;background:rgba(243,234,217,.1)}
+html.sk #stage:not(.m) #s-title .skh .flbl{position:absolute;display:flex;align-items:center;font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+html.sk #stage:not(.m) #s-title .skh .foot.feq{gap:12px}
+html.sk #stage:not(.m) #s-title .skh .foot.feq .k.d{flex:1 1 0;min-width:0;justify-content:center;height:54px;padding:0 10px;gap:10px;font-size:17px;border-radius:9px}
+html.sk #stage:not(.m) #s-title .skh .foot.fact{gap:14px}
+html.sk #stage:not(.m) #s-title .skh .foot.fact .k{height:58px;padding:0 24px;gap:10px;font-size:18px;border-radius:9px}
+html.sk #stage:not(.m) #s-title .skh :is(.feq,.fact) .k svg{width:21px;height:21px}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot{justify-content:space-between;gap:24px}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot .legal{position:static;font-size:14px;line-height:1.3;color:rgba(243,234,217,.66);white-space:nowrap}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot .legal u{color:#f3ead9;border-bottom:1px solid rgba(243,234,217,.45)}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot .ver{position:static;font:700 15px 'Space Mono',monospace;letter-spacing:.1em;color:#f3ead9;white-space:nowrap}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot .ver b{color:#ff7a3d;margin-left:16px;cursor:pointer}
+html.sk #stage:not(.m) #s-title .skh .foot.fbot .ver{opacity:1!important}
+/* round 5, item 1 (Zack, 2026-12-06: "search bar is off"): on both Deck Builder tabs the search box matches the Goat / Edison keys beside it:
+   the same 40 px height and line, an 8 px corner, a 2 px dark border and the same drop under it; placeholder sized to the keys (input text stays 16 px, no iOS zoom) */
+html.m.sk #stage.m:not(.ml) #s-build :is(#bBar .dksearch,#bListsPanel .lsearch){position:relative!important;top:0!important;margin:0!important;align-self:center!important;height:40px!important}
+html.m.sk #stage.m:not(.ml) #s-build :is(#bQ,#bListsPanel .lsearch input){height:40px!important;box-sizing:border-box!important;border:2px solid #2a1c12!important;border-radius:8px!important;background:linear-gradient(#1f1611,#150e0a)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.55),0 4px 0 #0b0705!important;line-height:36px!important;padding-top:0!important;padding-bottom:0!important;margin:0!important}
+html.m.sk #stage.m:not(.ml) #s-build :is(#bQ,#bListsPanel .lsearch input)::placeholder{font-size:14px!important;line-height:36px}
+html.m.sk #stage.m:not(.ml) #s-build :is(#bBar .dksearch,#bListsPanel .lsearch) svg{top:50%!important;transform:translateY(-50%)!important}
+html.m.sk #stage.m:not(.ml) #s-build #bListsPanel .lfmt .gb{box-sizing:border-box!important;border:2px solid #2a1c12!important;border-radius:8px!important;margin:0!important;top:0!important}

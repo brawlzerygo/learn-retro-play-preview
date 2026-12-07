@@ -80,10 +80,13 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', '<div class="stk">NEW</div>')}
       ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon')}
       <div class="shelf" style="top:884px;left:1250px;right:20px"></div>
-      <div class="foot" style="left:40px;bottom:66px"><span class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f;margin-right:8px">JOIN THE COMMUNITY</span>${links.map(([i, t], n) => `<div class="k sm d" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}${t}</div>`).join('')}</div>
-      <div class="foot" style="right:40px;bottom:66px"><div class="k sm o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>
-      <div class="legal" style="left:44px;bottom:16px">${legal}</div>
-      <div class="ver" style="right:44px;bottom:26px">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
+      ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
+           (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
+      <div class="fcon"></div>
+      <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
+      <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + 2})">${ic(i)}${t}</div>`).join('')}</div>
+      <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>
+      <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     tune(d);
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
