@@ -32,6 +32,9 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     ['decks', 'site', 'practice', 'online'].forEach((k, i) => { if (pick[i] != null) T[k] = pick[i]; }); })();
   const art = id => `assets/art/${id}.webp`, px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+  // Dark mode for the menus (a player's suggestion, 2026-12-07): the moon / sun key on the home screen
+  const DK = () => document.documentElement.classList.contains('skdark');
+  const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
   const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
@@ -52,14 +55,14 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [M(), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf()].join('|');
+    const state = [M(), DK(), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf()].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
+    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
     const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
     const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u><br>Your decks, stats and settings are saved in this browser; clearing site data deletes them.`;
     if (M()) d.innerHTML = `<div class="mhd"><div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:16px;top:16px;padding:6px 14px 11px"><img src="assets/logo-t4.png" style="width:30px;height:30px"><b style="font-size:25px">LEARN<i>RETRO</i></b></div>
-      <div class="k ic" data-c="#s-title .mgear" style="position:absolute;right:16px;top:20px">${ic('cog')}</div></div>
+      <div class="k ic" data-mode title="${DK() ? 'Light mode' : 'Dark mode'}" style="position:absolute;right:72px;top:20px">${ic(DK() ? 'sun' : 'moon')}</div><div class="k ic" data-c="#s-title .mgear" style="position:absolute;right:16px;top:20px">${ic('cog')}</div></div>
       ${tvHero(14, 84, 362, 286, .5)}
       ${caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
       ${caseEl(202, 392, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
@@ -73,7 +76,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
+      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
       ${tvHero(40, 128, 1190, 760, 1)}
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
       ${caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
@@ -164,7 +167,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${intro}${cases}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
         <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
@@ -208,7 +211,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       right = chip;
     }
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };

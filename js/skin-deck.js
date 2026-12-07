@@ -86,14 +86,16 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     skC(s, 'skd3'); skC(d, 'm', m);
     const ready = s.classList.contains(m ? 'mready-on' : 'ready'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
     const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
-    const key = ready ? { t: 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
+    /* Practice picks decks on this screen too (duel-simulator, Dec 7): html[data-dkpr] while it does */
+    const PRK = document.documentElement.hasAttribute('data-dkpr'), RDY = PRK ? 'Decks picked' : 'Ready to duel';
+    const key = ready ? { t: PRK ? 'Use these decks' : 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on');
     const lvl = txt(q('#mdFoot .lvls button.on'));
     let html, state;
     if (m) {
-      const opp = !!q('#mdTabs button.op.on'), title = ready ? 'Ready to duel' : opp ? "Pick the opponent's deck" : 'Pick your deck';
+      const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
       const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [SL.fmt === 'goat' ? 'Goat' : SL.fmt === 'edison' ? 'Edison' : '', SL.bo3 ? 'Best of three' : 'Single duel', txt(mb)].filter(Boolean).join(' · ') : '';
@@ -104,11 +106,11 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     } else {
       const col = sd => q(`#dkCols .dcol[data-side=${sd}]`), info = sd => { const c = col(sd); return { sd, lab: sd === 'cpu' ? 'Opponent' : 'Your deck', st: !c ? 'idle' : c.classList.contains('locked') ? 'locked' : c.classList.contains('live') ? 'live' : 'idle', name: txt(c && c.querySelector('.seat b')), art: (c && c.querySelector('.seat i[style]') ? c.querySelector('.seat i').getAttribute('style') : ''), meta: txt(c && c.querySelector('.big .mu')), list: !!(c && c.querySelector('[data-list]')) }; };
       const you = info('you'), cpu = info('cpu'), live = you.st === 'live' ? you : cpu.st === 'live' ? cpu : null;
-      const title = ready ? 'Ready to duel' : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
+      const title = ready ? RDY : live === cpu ? "Pick the opponent's deck" : 'Pick your deck';
       /* the mode badge under the title (Rapid Retro spec v3-badge; it went missing in the new look, put back 2026-12-06) */
       const mbE = q('#modeBadge'), mRap = !!(mbE && mbE.classList.contains('q')), mTx = txt(q('#modeBadge b'));
       const mb91 = mTx ? `<div class="mb91" style="display:inline-flex;align-items:center;gap:10px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:5px 12px 5px 6px;box-shadow:0 4px 0 #150d08;font:700 16px 'Space Grotesk'"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:${mRap ? '#e3a008' : '#f0500f'};color:#fff7ec;border:2px solid #2a1c12"><svg viewBox="0 0 24 24" width="16" height="16"><use href="#i-${mRap ? 'zap' : 'swords'}"/></svg></span>${esc(mTx)}</div>` : '';
-      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
+      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
       if (ready) {
         state = JSON.stringify(['wr', mTx, title, acct, fs, you, cpu]);
@@ -158,16 +160,41 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'synchro' ? 'Synchro' : 'Monster';
   const pool = () => { if (!ph() || !lr().bAdd) return; const p = document.getElementById('bPool'); if (!p) return;
     p.querySelectorAll('.pc[data-id]').forEach(pc => { if (pc.querySelector(':scope > .skadd')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'skadd'; b.setAttribute('aria-label', 'Add one copy'); b.innerHTML = PLUS; pc.appendChild(b); }); };
+  /* Your deck on phones (Discord ask, Dec 7: "being able to see all your cards in one view like before was much better"; Zack picked C):
+     the 1.90 grid, every card as art so the whole deck fits on screen. Tapping a card outlines it and opens a short sheet at the
+     bottom (- / count / +, Read, To Side), so the grid stays in view. */
   const deckRows = () => { const d = document.getElementById('bDeck'); if (!d || !ph() || !lr().bRec) return; skC(d, 'skq');
     const dm = d.querySelector('.dropme:not(.sm)'); if (dm && !dm.dataset.sk) { dm.dataset.sk = 1; dm.innerHTML = '<b>No cards yet</b><span>Tap + on a card in Cards to add it.</span>'; }
-    d.querySelectorAll('.r10').forEach(r => { if (r.nextElementSibling && r.nextElementSibling.classList.contains('skrl')) return;
-      const by = new Map(); let z = ''; r.querySelectorAll('.x[data-id]').forEach(x => { by.set(x.dataset.id, (by.get(x.dataset.id) || 0) + 1); if (x.dataset.s) z = x.dataset.s; });
-      if (!z && r.closest('.sidez')) z = 'side';
-      const l = document.createElement('div'); l.className = 'skrl';
-      l.innerHTML = by.size ? [...by].map(([id, n]) => { const c = lr().bRec(id) || {}, lim = c.b === 'L' ? ' · Limited' : c.b === 'S' ? ' · Semi-Limited' : '';
-        return `<div class="skr" data-id="${id}"${z ? ` data-s="${z}"` : ''}><i style="background-image:url(img/${+id}.webp)"></i><span class="skn"><b>${esc(c.n || '')}</b><small>${kind(c)}${lim}</small></span><span class="skct">×${n}</span><button type="button" class="skm" data-q="-" aria-label="Remove one copy">${MINUS}</button><button type="button" class="skm" data-q="+" aria-label="Add one copy">${PLUS}</button></div>`; }).join('')
-        : '<div class="skre">None yet. Tap + on a card in Cards to add it.</div>';
-      r.after(l); }); };
+    if (QS.id) qsDraw(); };
+  const QS = { id: null, z: '' };
+  const qsLimit = c => c.b === 'F' ? 0 : c.b === 'L' ? 1 : c.b === 'S' ? 2 : 3;
+  const qsClose = () => { QS.id = null; document.getElementById('skqs')?.remove(); document.querySelectorAll('#bDeck .x.skqon').forEach(x => x.classList.remove('skqon')); };
+  const qsDraw = () => { const d = document.getElementById('bDeck'); if (!d || !QS.id) return qsClose();
+    const all = [...d.querySelectorAll('.r10 .x[data-id]')].filter(x => x.dataset.id === QS.id);
+    const here = all.filter(x => (x.closest('.sidez') || x.dataset.s === 'side' ? 'side' : 'main') === QS.z);
+    if (!here.length) return qsClose();
+    d.querySelectorAll('.x.skqon').forEach(x => x.classList.remove('skqon')); here[0].classList.add('skqon');
+    const c = lr().bRec(QS.id) || {}, lim = qsLimit(c), side = QS.z === 'side', sideN = d.querySelectorAll('.sidez .x[data-id]').length;
+    const limTx = c.b === 'L' ? 'Limited: up to 1' : c.b === 'S' ? 'Semi-Limited: up to 2' : 'Up to 3';
+    let el = document.getElementById('skqs'); if (!el) { el = document.createElement('div'); el.id = 'skqs'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="h"></div><div class="top"><img src="img/${+QS.id}.webp" alt=""><div class="tx"><b>${esc(c.n || '')}</b><span class="ty">${esc(kind(c))}${c.sub && c.sub !== 'Normal' ? ' · ' + esc(c.sub) : ''}${side ? ' · Side Deck' : ''}</span><small>${limTx}</small></div></div>
+      <div class="skqr"><button type="button" class="mn" data-qs="-" aria-label="Remove one copy">${MINUS}</button><div class="skqc">${here.length}<small>of ${lim}</small></div><button type="button" class="pl" data-qs="+" aria-label="Add one copy" ${all.length >= lim ? 'disabled' : ''}>${PLUS}</button>
+      <button type="button" class="g" data-qs="read">Read</button><button type="button" class="g" data-qs="${side ? 'tomain' : 'toside'}" ${!side && sideN >= 15 ? 'disabled' : ''}>${side ? 'To Main' : 'To Side'}</button></div>`; };
+  let qsPass = false;
+  document.addEventListener('click', e => { if (!e.target.closest || qsPass) return;
+    const q = e.target.closest('#skqs [data-qs]'); if (q) { e.stopPropagation(); e.preventDefault(); const a = q.dataset.qs, id = QS.id, side = QS.z === 'side';
+      if (a === 'x') return qsClose();
+      if (a === '-') lr().bRemove(id, side ? 'side' : 'main');
+      else if (a === '+') lr().bAdd(id, side ? 'side' : undefined);
+      else if (a === 'toside') { lr().bRemove(id, 'main'); lr().bAdd(id, 'side'); }
+      else if (a === 'tomain') { lr().bRemove(id, 'side'); lr().bAdd(id); }
+      else if (a === 'read') { const x = document.querySelector('#bDeck .x.skqon'); qsClose(); if (x) { qsPass = true; try { x.click(); } finally { qsPass = false; } } return; }
+      setTimeout(qsDraw, 30); return; }
+    const x = ph() && e.target.closest('#bDeck .r10 .x[data-id]');
+    if (x) { e.stopPropagation(); e.preventDefault(); const z = x.closest('.sidez') || x.dataset.s === 'side' ? 'side' : 'main';
+      if (QS.id === x.dataset.id && QS.z === z) return qsClose(); QS.id = x.dataset.id; QS.z = z; return qsDraw(); }
+    if (QS.id && !e.target.closest('#skqs')) qsClose(); }, true);
+  addEventListener('lr:show', () => { if (QS.id) qsClose(); });
   document.addEventListener('click', e => { if (!e.target.closest) return;
     const a = e.target.closest('#bPool .skadd'); if (a) { e.stopPropagation(); e.preventDefault(); lr().bAdd(a.closest('[data-id]').dataset.id); return; }
     const k = e.target.closest('#bDeck .skm'); if (k) { e.stopPropagation(); e.preventDefault(); const row = k.closest('.skr'), sd = row.dataset.s === 'side';
