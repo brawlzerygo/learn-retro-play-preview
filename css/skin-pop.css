@@ -38,3 +38,65 @@ html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(
 html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) :is(.pmx,.rpx,.dlgx,.x,[aria-label=Close]):not(.gb):not(.akey){background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;color:#2a1c12!important;border-radius:8px!important;box-shadow:inset 0 -3px 0 #cdbb98,0 4px 0 #150d08!important}
 html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) [aria-label=Close] svg{color:#2a1c12!important;stroke:#2a1c12!important}
 html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(.repdlg)) .fld .in input[id]{border:0!important;box-shadow:none!important;background:transparent!important}
+/* iPhone home-screen app (skin audit, 2026-12-06; Zack: "logo/top line too high cant get up there", "bottom nav too tall"): the skin's phone
+   layers sat at fixed tops under the status bar and used a fixed gap over the tab bar. Every phone layer and the screen bodies the skin places
+   now start below the top safe area (--skt is 0 in Safari, where --sat is its 10 px floor) and end above the tab bar, which is native height. */
+html.m.sk #stage.m{--skt:calc(var(--sat,10px) - 10px)}
+html.m.sk #stage.m .skh{top:var(--skt);bottom:calc(var(--sab,10px) + 56px)}
+html.m.sk body #stage.m #mTabs#mTabs{height:calc(var(--sab,10px) + 50px)!important;padding:4px 8px calc(var(--sab,10px) - 4px)!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs{top:calc(70px + var(--skt))!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{top:calc(121px + var(--skt))!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3.mready-on #mReady{top:calc(70px + var(--skt))!important}
+html.m.sk #stage #s-settings #setList{top:calc(131px + var(--skt))!important}
+html.m.sk #stage #s-stats.screen.mzd #stBody{top:calc(118px + var(--skt))!important}
+html.m.sk #stage #s-stats.screen.mzd .stbxp{top:calc(120px + var(--skt))!important}
+html.m.sk #stage #s-ranks.screen.mzd #rkBody{top:calc(62px + var(--skt))}
+html.m.sk #s-practice:not(.pedit) #prBody{top:calc(70px + var(--skt))!important}
+html.sk #stage.m .screen.skrun > .draft{margin-top:calc(70px + var(--skt))!important}
+/* phone home tiles (Zack, 2026-12-06: "text overlay of mode tiles too big"): the cream label hugs its words in the tile's lower corner, so the art shows */
+html.m.sk .skh .case .lab.lab{left:20px!important;right:auto!important;bottom:7px;max-width:calc(100% - 28px);padding:5px 9px 5px 7px;gap:6px;box-sizing:border-box}
+html.m.sk .skh .case .lab.lab b{font-size:12.5px!important;line-height:1.1}
+html.m.sk .skh .case .lab.lab small{font-size:8px!important;margin-top:1px;letter-spacing:0}
+html.m.sk .skh .case .lab.lab svg{width:15px!important;height:15px!important}
+html.m.sk .skh .case .lab.lab:before{height:3px}
+/* phone deck pick: the tier keys scroll sideways, so the last one fades out at the edge instead of being cut by a hard box */
+html.m.sk #stage.m #s-deck#s-deck.skd3 #tierTabs{right:5px!important;padding-right:24px!important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+/* phone Deck Builder (Zack, 2026-12-06: "deck builder filter pills fixed, card buttons on deck builder fixed"), as the approved mock-up (?s=build&m)
+   and the deck pick: the three tabs are tape keys (orange when on), the type and format pills are dark tape keys (cream when on), all in the
+   game font in sentence case; the card's Add and Close keys are one-line tape keys. Look only: every key keeps its place and size. */
+html.m.sk #stage.m #s-build #mbTabs button{transform:none!important;border-radius:8px!important;border:2px solid #2a1c12!important;font:700 14px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap;color:#f3ead9!important;background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
+html.m.sk #stage.m #s-build #mbTabs button.on{color:#fff7ec!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #150d08!important;transform:none!important}
+html.m.sk #stage.m #s-build #mbTabs button b{font:inherit!important;margin-left:4px}
+html.m.sk #stage.m #s-build :is(#bType,#bFmt){background:none!important;box-shadow:none!important;border:0!important}
+html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb{border-radius:8px!important;border:2px solid #2a1c12!important;font:700 13px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap;color:#f3ead9!important;background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -3px 0 #1a110b,0 3px 0 #0b0705!important;filter:none!important;text-shadow:none!important;justify-content:center}
+html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb.pri{color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #cdbb98,0 3px 0 #150d08!important}
+html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb::before,html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb::after,html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb .shine{display:none!important}
+html.m.sk #stage.m #s-build :is(#bType,#bFmt) .gb svg{color:inherit!important;fill:currentColor}
+html.m.sk #stage.m #s-build #bFmt .gb{font-size:14px!important}
+html.m.sk #stage.m .czoom .btns .gb{border-radius:9px!important;border:2px solid #2a1c12!important;font:700 15px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap;padding:0 10px!important;color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #0b0705!important;filter:none!important;text-shadow:none!important}
+html.m.sk #stage.m .czoom .btns .gb.pri{color:#fff7ec!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #0b0705!important}
+html.m.sk #stage.m .czoom .btns .gb:is(.x,.rd,.dtoss){color:#f3ead9!important;background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
+html.m.sk #stage.m .czoom .btns .gb::before,html.m.sk #stage.m .czoom .btns .gb::after,html.m.sk #stage.m .czoom .btns .gb .shine{display:none!important}
+html.m.sk #stage.m .czoom .btns .gb *{letter-spacing:0!important;text-transform:none!important;font-family:inherit!important}
+html.m.sk #stage.m #s-build .czoom .btns .gb{letter-spacing:0!important;white-space:nowrap!important}
+/* smooth screen changes (Zack, 2026-12-06: "transition between all mode screens needs to be smooth transitions not snappy instant"): the new
+   screen fades and rises in over 300 ms while the old one fades out; with Reduce Motion on (common on iPhones) the slide is dropped but the
+   fades stay, since a cross-fade is fine under reduced motion. Tab and step changes fade their content the same way (.skfade). */
+@keyframes skIn2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes skOut2{from{opacity:1}to{opacity:0}}
+@keyframes skFade2{from{opacity:0}to{opacity:1}}
+html.sk #stage .screen.on:not(#s-duel){animation:skIn2 .26s cubic-bezier(.3,0,.2,1) both;z-index:1}
+html.sk #stage .screen.leaving:not(#s-duel){animation:skHold .26s linear forwards}
+@keyframes skHold{from,to{opacity:1}}   /* the old screen stays solid under the new one, so the cross-fade never dips to the dark page behind */
+html.sk .skfade{animation:skFade2 .26s ease both!important}
+@media (prefers-reduced-motion:reduce){
+  html.sk #stage .screen.on:not(#s-duel){animation:skFade2 .24s ease both!important}
+  html.sk #stage .screen.leaving:not(#s-duel){animation:skHold .24s linear forwards!important}
+  html.sk .skfade{animation:skFade2 .22s ease both!important}
+}
+/* the game's own Back, Full screen and Sign in keys hide at once under a skinned screen (their fade-out showed through the new screen) */
+html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) :is(#gBack,#fsCorner,.acctk.cnr){transition:none!important}
+/* reduced motion: the game drops .leaving, so the skin holds the old screen itself (.skleave) and the raw Back key stays hidden under skinned screens (skin audit, 2026-12-06) */
+html.sk #stage .screen.skleave:not(#s-duel):not(.on){display:block;pointer-events:none;animation:skHold .24s linear forwards!important;z-index:0}
+html.sk #stage.m #s-title.skleave:not(.on){display:flex}
+html.sk body:has(.screen.on.skd:not(.pedit):not(#s-title)) #gBack{opacity:0!important;pointer-events:none!important}

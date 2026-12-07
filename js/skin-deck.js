@@ -1,3 +1,6 @@
+window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
+window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
+  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });   // see js/skin.js (the skin files load in any order)
 // Learn Retro Play, refreshed look (preview only; see js/skin.js): Pick your deck, the loading screen and the results screen,
 // built from the mock-ups (mockups/ui-revamp: deck, load, results). The real screens stay underneath and keep every job: what is
 // drawn here either restyles the real buttons (css/skin-deck.css) or passes its click to them (data-c).
@@ -26,7 +29,7 @@
   let tick = 0;
   function load() {
     const s = document.getElementById('s-load'); if (!s) return;
-    const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); s.classList.add('skd2'); s.classList.toggle('lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
+    const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); skC(s, 'skd2'); skC(s, 'lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
     if (d.dataset.state !== state) { d.dataset.state = state;
       const b = m ? .42 : 1, inner = `<div class="osd" style="left:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">REW</div><div class="osd ctr" style="right:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">0:07:31</div>
         <div style="position:absolute;left:0;right:0;top:36%;z-index:2"><div class="stripes" style="height:${46 * b}px"></div></div>
@@ -47,7 +50,7 @@
     const yd = window.__lr && window.__lr.D && window.__lr.D.youDeck, col = document.querySelector('#dkCols .dcol[data-side=you]'), ci = col && col.querySelector('i[style*=webp]');
     const id = ci && (!yd || (col.querySelector('b')?.textContent || '') === yd.name) ? 'background-color:#000;' + ci.getAttribute('style') : artBg((yd && yd.main && yd.main[0]) || 72989439);
     const xb = document.querySelector('#resXp'), xp = shown(xb) ? (xb.querySelector('.xptot b')?.textContent || '').trim() : '';
-    const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); s.classList.add('skd2');
+    const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); skC(s, 'skd2');
     if (d.dataset.state === state) return; d.dataset.state = state;
     const b = m ? .4 : 1, inner = `<div class="osd" style="left:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px">${esc(cap.toUpperCase())}</div>${xp ? `<div class="osd" style="right:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px;color:#ffb21f">${esc(/xp/i.test(xp) ? xp : xp + ' XP')}</div>` : ''}
       <div style="position:absolute;left:0;right:0;top:${54 * b}%;z-index:2"><div class="stripes" style="height:${30 * b}px"></div></div>
@@ -80,7 +83,7 @@
       d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k || k.classList.contains('off')) return;
         if (k.dataset.c === 'level') { const on = s.querySelector('#mdFoot .lvls button.on'), nx = (on && on.nextElementSibling) || s.querySelector('#mdFoot .lvls button'); if (nx) nx.click(); return; }   // the Level key steps to the next level
         const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    s.classList.add('skd3'); d.classList.toggle('m', m);
+    skC(s, 'skd3'); skC(d, 'm', m);
     const ready = s.classList.contains(m ? 'mready-on' : 'ready'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
     const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
     const key = ready ? { t: 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
@@ -91,7 +94,7 @@
     let html, state;
     if (m) {
       const opp = !!q('#mdTabs button.op.on'), title = ready ? 'Ready to duel' : opp ? "Pick the opponent's deck" : 'Pick your deck';
-      s.querySelectorAll('#mdTabs button').forEach(b => b.classList.toggle('nopick', txt(b.querySelector('b')) === 'Choose'));
+      s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       state = JSON.stringify(['m', title, key, lvl, !!q('#mdList')]);
       html = () => `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
@@ -131,7 +134,7 @@
   const go = () => { for (const f of [load, results, window.__skDeck]) try { f && f(); } catch (e) { console.warn('skin deck', e); } };
   window.__skDeckGo = go;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 90); };   // never pushed back by a busy page
+  const later = skLater(go); addEventListener('lr:show', go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('resize', later);
 })();

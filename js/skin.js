@@ -1,3 +1,8 @@
+window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
+// redraw scheduler for the skin's screen overlays (skin audit, 2026-12-06): on menus a change is redrawn before the next paint, so a new
+// screen never shows a frame of the game's own Back key or a missing tab bar; in a duel (where nothing of ours shows) a slow throttle keeps phones cool
+window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
+  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });
 // the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
 window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
 // Learn Retro Play: the refreshed look's background (visual-design, 2026-12-06). Loaded only with css/skin.css (see index.html).
@@ -111,7 +116,8 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin home', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; new MutationObserver(() => { if (!t) t = setTimeout(() => { t = 0; go(); }, 120); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  new MutationObserver(skLater(go)).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  addEventListener('lr:show', go);
 })();
 
 // MODE, FORMAT, MATCH and RANDOM & JANK (step 1), built from the mock-up's pickTiles(): one shelf of tall tape cases under the mock's
@@ -129,7 +135,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     if (id === 's-mode' || id === 's-match') { const alt = s.querySelector(id === 's-mode' ? '#modeAlt' : '#matchAlt'); if (alt && !alt.hidden && alt.children.length) return draw91(id, s, alt, d); }
     const row = s.querySelector(SCREENS[id]), ok = row && !row.hidden && (id !== 's-random' || s.dataset.step === 'fmt');
     const tiles = ok ? [...row.querySelectorAll(':scope > .fmt')] : [];
-    if (!tiles.length) { if (d) d.remove(); s.classList.remove('skd'); return; }
+    if (!tiles.length) { if (d) d.remove(); skC(s, 'skd', false); return; }
     const m = M(), n = tiles.length, H = s.clientHeight || 844;
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const list = tiles.map((t, i) => { const tg = (t.querySelector('.tg')?.textContent || '').trim(), soon = t.classList.contains('lock');
@@ -139,7 +145,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list]);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; s.classList.add('skd'); d.classList.toggle('m', m);
+    d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
     const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620), fz = m ? 20 : n > 3 ? 28 : 40;
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
@@ -163,7 +169,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
     const state = JSON.stringify([m, m ? H : 0, acct, fs, alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; s.classList.add('skd'); d.classList.toggle('m', m);
+    d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
     let body = '', right = '';
     if (id === 's-mode') {
       const big = [...alt.querySelectorAll('.hm')].map(h => { const q = h.classList.contains('q'), tag = txt(h, '.hm-tag').toUpperCase(), col = q ? RAP : STD;
@@ -180,7 +186,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       const chip = chipEl ? `<div class="chip91" style="display:inline-flex;align-items:center;gap:${m ? 8 : 12}px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:${m ? '5px 6px 5px 8px' : '7px 8px 7px 12px'};box-shadow:0 5px 0 #150d08;text-align:left"><span style="display:grid;place-items:center;width:${m ? 28 : 34}px;height:${m ? 28 : 34}px;border-radius:7px;background:${q ? RAP : STD};color:#fff7ec;border:2px solid #2a1c12">${sv(q ? 'zap' : 'swords', m ? 16 : 20)}</span><span><small style="display:block;font:700 ${m ? 8 : 10}px 'Space Mono';letter-spacing:.16em;opacity:.7">MODE</small><b style="font-size:${m ? 13 : 17}px">${esc(txt(chipEl, '.nc-t b'))}</b></span><div class="k sm" data-c="#modeChip [data-chg]" style="height:${m ? 32 : 38}px;font-size:${m ? 12 : 14}px;margin-left:${m ? 4 : 10}px">Change</div></div>` : '';
       const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
       const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase() }]);
-      if (!tiles.length) { d.remove(); s.classList.remove('skd'); return; }
+      if (!tiles.length) { d.remove(); skC(s, 'skd', false); return; }
       const th = m ? Math.max(200, Math.min(290, Math.floor((H - 70 - 86 - 64 - 14) / 2))) : 680;
       body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
         : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, 884, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
@@ -192,9 +198,9 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 80); };
+  const later = skLater(go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
-  addEventListener('resize', later);
+  addEventListener('resize', later); addEventListener('lr:show', go);   // drawn in the same frame the screen appears
 })();
 
 // PRACTICE HOME: the mock-up's header (Back, crumb, title, Full screen, Sign in) over the real screen; the body is the real DOM, restyled in css/skin.css.
@@ -204,20 +210,20 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   function draw() {
     const s = document.querySelector('#s-practice'); if (!s) return;
     const m = document.documentElement.classList.contains('m'), acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const home = !s.classList.contains('pedit'); s.classList.toggle('skd', home);
+    const home = !s.classList.contains('pedit'); skC(s, 'skd', home);
     let d = s.querySelector(':scope > .skhd'); const state = [m, acct, fs].join('|');
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; d.classList.toggle('m', m);
+    d.dataset.state = state; skC(d, 'm', m);
     d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${fs ? `<div class="k" data-c="#fsCorner">${ic('full')}Full screen</div>` : ''}${acct ? `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 80); };
+  const later = skLater(go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-scr'] });
-  addEventListener('lr:show', () => { later(); setTimeout(go, 400); });
+  addEventListener('lr:show', () => { go(); setTimeout(go, 400); });
 })();
 
 // the home screen's community bar (links, Report a problem, Suggest a feature) under the duel mode screens on computers, until the deck pick (Zack, 2026-12-07)
@@ -238,8 +244,18 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   const fade = e => { if (!e || e.classList.contains('skh') && !e.classList.contains('skp')) return; e.classList.remove('skfade'); void e.offsetWidth; e.classList.add('skfade'); setTimeout(() => e.classList.remove('skfade'), 420); };
   const TABS = '#mTabs,#mbTabs,#mdTabs,#tierTabs,.seg-tabs,.rntabs,.ltabs,.pftabs,.ptabs,#bType';
   document.addEventListener('click', e => { const bar = e.target.closest && e.target.closest(TABS); if (!bar) return; const scr = bar.closest('.screen,.pn.dlg'); if (!scr) return;
-    setTimeout(() => { const walk = (p, n) => { for (const c of p.children) { if (c === bar || c.classList.contains('skh')) continue; if (c.contains(bar)) { if (n) walk(c, n - 1); } else fade(c); } }; walk(scr, 3); }, 0); }, true);
+    setTimeout(() => { const walk = (p, n) => { for (const c of p.children) { if (c === bar || c.classList.contains('skh') || c.matches('.board,.menubg,.htitle,.crumbs,.keybar,.gbackbar')) continue; /* the header and background stay put; only the tab's content fades */ if (c.contains(bar)) { if (n) walk(c, n - 1); } else fade(c); } }; walk(scr, 3); if (bar.id === 'mdTabs' || bar.id === 'tierTabs') fade(document.querySelector('#deckList')); }, 0); }, true);   // the deck pick's list sits beside its tabs
   const mo = new MutationObserver(ms => { for (const m of ms) [...m.target.children].forEach(c => { if (!c.matches('.crumbs,.htitle,.keybar,.restart')) fade(c); }); });
   const arm = () => ['s-draft', 's-sealed', 's-random'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['data-step'] }); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+})();
+
+// reduced motion: game.js skips .leaving, so hold the old screen solid under the fade-in (skin audit, 2026-12-06)
+(() => {
+  let last = document.querySelector('#stage .screen.on');
+  addEventListener('lr:show', () => {
+    const now = document.querySelector('#stage .screen.on'), prev = last; last = now;
+    if (!prev || prev === now || !matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    prev.classList.add('skleave'); setTimeout(() => prev.classList.remove('skleave'), 260);
+  });
 })();

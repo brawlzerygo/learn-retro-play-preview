@@ -1,3 +1,6 @@
+window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
+window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
+  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });   // see js/skin.js (the skin files load in any order)
 // Learn Retro Play, refreshed look (preview only; see js/skin.js): Settings, Stats, Ranks, Profile, What's new, Roadmap and the Duel menu,
 // built from their mock-ups (mockups/ui-revamp: settings, stats, ranks, news, pause). The real screens stay underneath and keep every job:
 // the real rows, tables and buttons are restyled in css/skin-misc.css; this file only draws the header, the TV frame and the cream sheets
@@ -22,7 +25,7 @@
     let d = s.querySelector(':scope > .mz');
     if (!d) { d = document.createElement('div'); d.className = 'skh skp mz'; const bg = s.querySelector(':scope > .menubg'); (bg || s.firstChild).after(d);
       d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    s.classList.add('skd', 'mzd'); d.classList.toggle('m', M());
+    skC(s, 'skd'); skC(s, 'mzd'); skC(d, 'm', M());
     if (d.dataset.state !== state) { d.dataset.state = state; d.innerHTML = html(); return d; }
     return null;
   }
@@ -81,9 +84,9 @@
   const go = () => { if (document.querySelector('#s-duel.on')) { try { pause(); } catch (e) {} return; }   // in a duel only the menu's small line is ours
     for (const k in SCREENS) try { SCREENS[k](); } catch (e) { console.warn('skin misc', k, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  let t = 0; const later = () => { if (t) return; t = setTimeout(() => { t = 0; go(); }, 90); };   // a throttle, so a busy screen can't starve it
+  const later = skLater(go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('resize', later);
-  addEventListener('lr:show', () => { for (const ms of [0, 160, 500, 1200]) setTimeout(go, ms); });
+  addEventListener('lr:show', () => { go(); for (const ms of [160, 500, 1200]) setTimeout(go, ms); });
   window.__skinMisc = { SCREENS, head, layer, tvc, M, ic, esc, shown, px, later };
 })();

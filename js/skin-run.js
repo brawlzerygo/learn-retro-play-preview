@@ -1,3 +1,6 @@
+window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
+window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
+  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });   // see js/skin.js (the skin files load in any order)
 // Learn Retro Play, refreshed look (preview only; see js/skin.js): Draft, Sealed and Random & Jank (after its first step).
 // Built from the mock-ups draft / sealed / pick / packs (mockups/ui-revamp). The real screens keep every job: this file draws the
 // mock-up's header over each one (its keys pass their clicks to the real buttons), marks tiles with their spine color and adds
@@ -15,7 +18,7 @@
   function draw(id) {
     const s = document.getElementById(id); if (!s) return;
     let d = s.querySelector(':scope > .skr'); const step = s.dataset.step || '';
-    if (id === 's-random' && (step === 'fmt' || !step)) { if (d) d.remove(); s.classList.remove('skrun'); return; }
+    if (id === 's-random' && (step === 'fmt' || !step)) { if (d) d.remove(); skC(s, 'skrun', false); return; }
     const m = M(), body = s.querySelector(':scope > .draft'); if (!body) return;
     // spine colors, counted the way the mock-up does (two apart from group to group)
     body.querySelectorAll('.dgrp').forEach((g, k) => g.querySelectorAll('.fmt').forEach((t, i) => { const c = COLS[(i + k * 2) % 5]; if (t.style.getPropertyValue('--sp') !== c) t.style.setProperty('--sp', c); }));
@@ -48,10 +51,10 @@
         else if (g) g.remove(); extra = key; } }
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const state = JSON.stringify([m, acct, fs, over, title, cr, rs ? rs.textContent.trim() : '']);
-    s.classList.add('skrun');
+    skC(s, 'skrun');
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skr'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c === '>rs' ? s.querySelector(':scope > .restart') : document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; d.classList.toggle('m', m);
+    d.dataset.state = state; skC(d, 'm', m);
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
     d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${esc(cr.join(' · '))}</div><div class="ttl">${esc(title)}</div></div>
@@ -62,6 +65,6 @@
   const pre = () => { for (const id of ['s-draft', 's-sealed']) { const e = document.getElementById(id); if (e && !e.classList.contains('skrun')) e.classList.add('skrun'); } go(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pre); else pre();
   addEventListener('lr:show', go); document.addEventListener('click', () => { setTimeout(go, 0); requestAnimationFrame(go); }, true);
-  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; go(); }, 60); };
+  const later = skLater(go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
 })();
