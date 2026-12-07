@@ -37,7 +37,11 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   /* ---------- Settings: the rows play on the TV, the chosen row's description sits on a cream sheet ---------- */
   function settings() {
     const s = document.getElementById('s-settings'), L = s && s.querySelector('#setList'); if (!L || !L.children.length) return;
-    const m = M(), H = s.clientHeight || 844, h = head(s, m), on = L.querySelector('.vrow.on'), nameEl = on && on.firstElementChild;
+    const m = M(), h = head(s, m);
+    /* phones: fit the TV and its description sheet between the header and the tab bar, whatever the safe areas (skin audit r2, 2026-12-06) */
+    let H = s.clientHeight || 844; if (m) { const sr = s.getBoundingClientRect(), tb = document.querySelector('#mTabs'), ly = s.querySelector(':scope > .mz');
+      const bot = tb && tb.offsetParent ? tb.getBoundingClientRect().top - sr.top : sr.height - 68, top = ly ? ly.offsetTop : 0; H = Math.round(bot - top + 58); }
+    const _h = h, on = L.querySelector('.vrow.on'), nameEl = on && on.firstElementChild;
     let name = ''; if (nameEl) { const c = nameEl.cloneNode(true); c.querySelectorAll('.vtip').forEach(x => x.remove()); name = c.textContent.trim(); }
     const desc = s.querySelector('#setDesc')?.innerHTML || '', th = L.querySelector('.bthumb'), img = th ? th.style.backgroundImage.replace(/-s(\.jpg)/, '$1') : '';
     const tk = s.querySelector('.ticker .tk'), note = tk ? ([...tk.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).pop()?.textContent.trim() || '') : '';

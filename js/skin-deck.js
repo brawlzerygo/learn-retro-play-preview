@@ -95,8 +95,10 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     if (m) {
       const opp = !!q('#mdTabs button.op.on'), title = ready ? 'Ready to duel' : opp ? "Pick the opponent's deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
-      state = JSON.stringify(['m', title, key, lvl, !!q('#mdList')]);
-      html = () => `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
+      /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
+      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [SL.fmt === 'goat' ? 'Goat' : SL.fmt === 'edison' ? 'Edison' : '', SL.bo3 ? 'Best of three' : 'Single duel', txt(mb)].filter(Boolean).join(' · ') : '';
+      state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
+      html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
         <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="height:56px;justify-content:center;font-size:19px">${esc(key.t)}</div></div>`;
     } else {
@@ -137,4 +139,51 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const later = skLater(go); addEventListener('lr:show', go);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('resize', later);
+})();
+
+// the phone Deck Builder (skin audit r2, Zack's iPhone notes 2026-12-06):
+// 1. while Cards, Your deck or Deck lists scrolls down, the deck header slides away and only the tabs stay pinned; back at the top it returns
+// 2. phones add and remove by tapping: a + key on every card in Cards, and Your deck as one row per card with its count and - and + keys
+//    (tapping a row still opens the card sheet: Read, Remove, Move to Side Deck). Drag stays on computers.
+// 3. the deck screen's quick edit sheet gets a Read key
+(() => {
+  const ph = () => document.documentElement.classList.contains('m'), lr = () => window.__lr || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 1
+  const open = () => { const s = document.getElementById('s-build'); if (s) skC(s, 'skcol', false); };
+  document.addEventListener('scroll', e => { const t = e.target, s = document.getElementById('s-build');
+    if (!s || !ph() || !(t instanceof Element) || !t.matches('#bPool,#bDeck,#bListsPanel .lgrid')) return;
+    const y = t.scrollTop, col = s.classList.contains('skcol');
+    if (!col && y > 28 && t.scrollHeight - t.clientHeight > 220) { const h = s.querySelector('#bListsPanel .lhead'); if (h) s.style.setProperty('--lhh', (h.offsetHeight + 10) + 'px'); s.classList.add('skcol'); }
+    else if (col && y < 4) s.classList.remove('skcol'); }, true);
+  addEventListener('lr:show', open);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#mbTabs')) open(); }, true);
+  // 2
+  const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'synchro' ? 'Synchro' : 'Monster';
+  const pool = () => { if (!ph() || !lr().bAdd) return; const p = document.getElementById('bPool'); if (!p) return;
+    p.querySelectorAll('.pc[data-id]').forEach(pc => { if (pc.querySelector(':scope > .skadd')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'skadd'; b.setAttribute('aria-label', 'Add one copy'); b.innerHTML = PLUS; pc.appendChild(b); }); };
+  const deckRows = () => { const d = document.getElementById('bDeck'); if (!d || !ph() || !lr().bRec) return; skC(d, 'skq');
+    const dm = d.querySelector('.dropme:not(.sm)'); if (dm && !dm.dataset.sk) { dm.dataset.sk = 1; dm.innerHTML = '<b>No cards yet</b><span>Tap + on a card in Cards to add it.</span>'; }
+    d.querySelectorAll('.r10').forEach(r => { if (r.nextElementSibling && r.nextElementSibling.classList.contains('skrl')) return;
+      const by = new Map(); let z = ''; r.querySelectorAll('.x[data-id]').forEach(x => { by.set(x.dataset.id, (by.get(x.dataset.id) || 0) + 1); if (x.dataset.s) z = x.dataset.s; });
+      if (!z && r.closest('.sidez')) z = 'side';
+      const l = document.createElement('div'); l.className = 'skrl';
+      l.innerHTML = by.size ? [...by].map(([id, n]) => { const c = lr().bRec(id) || {}, lim = c.b === 'L' ? ' · Limited' : c.b === 'S' ? ' · Semi-Limited' : '';
+        return `<div class="skr" data-id="${id}"${z ? ` data-s="${z}"` : ''}><i style="background-image:url(img/${+id}.webp)"></i><span class="skn"><b>${esc(c.n || '')}</b><small>${kind(c)}${lim}</small></span><span class="skct">×${n}</span><button type="button" class="skm" data-q="-" aria-label="Remove one copy">${MINUS}</button><button type="button" class="skm" data-q="+" aria-label="Add one copy">${PLUS}</button></div>`; }).join('')
+        : '<div class="skre">None yet. Tap + on a card in Cards to add it.</div>';
+      r.after(l); }); };
+  document.addEventListener('click', e => { if (!e.target.closest) return;
+    const a = e.target.closest('#bPool .skadd'); if (a) { e.stopPropagation(); e.preventDefault(); lr().bAdd(a.closest('[data-id]').dataset.id); return; }
+    const k = e.target.closest('#bDeck .skm'); if (k) { e.stopPropagation(); e.preventDefault(); const row = k.closest('.skr'), sd = row.dataset.s === 'side';
+      if (k.dataset.q === '+') lr().bAdd(row.dataset.id, sd ? 'side' : undefined); else lr().bRemove(row.dataset.id, sd ? 'side' : 'main'); } }, true);
+  // 3
+  const qe = () => { const m = document.getElementById('qeMenu'); if (!m || !ph() || m.querySelector('.skread')) return; const row = [...m.querySelectorAll('.qbtns')].pop(); if (!row) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'gb sm skread'; b.dataset.q = 'read'; b.innerHTML = 'Read card<span class="shine"></span>'; row.prepend(b); };
+  const arm = () => { const p = document.getElementById('bPool'), d = document.getElementById('bDeck');
+    if (p) new MutationObserver(pool).observe(p, { childList: true }); if (d) new MutationObserver(deckRows).observe(d, { childList: true, subtree: true });
+    new MutationObserver(skLater(qe)).observe(document.getElementById('stage') || document.body, { childList: true, subtree: true });
+    pool(); deckRows(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
 })();

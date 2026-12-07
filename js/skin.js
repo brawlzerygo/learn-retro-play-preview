@@ -162,13 +162,14 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
   const over = (m, w, h, bgi, col, inner, o = {}) => { const sp = m ? 16 : 26; return `<div class="case rel${o.soon ? ' soon' : ''}" ${o.c ? `data-c='${o.c}'` : ''} style="width:${w}px;height:${h}px"><div class="sp" style="background:${col}"></div><div class="art" style='background-image:${bgi};background-position:${posOf(bgi)}'></div><div class="gr" style="left:${sp}px;height:${o.gh || 62}%"></div>${o.pill ? `<div class="pill">${esc(o.pill)}</div>` : ''}${o.isNew ? `<div class="stk" ${m ? 'style="width:38px;height:38px;font-size:9px;right:8px;top:8px"' : ''}>NEW</div>` : ''}${o.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="ov91" style="left:${sp + (m ? 10 : (o.px || 26))}px;right:${m ? 8 : 20}px;bottom:${m ? 8 : (o.py || 22)}px">${inner}</div></div>`; };
   function draw91(id, s, alt, d) {
-    const m = M(), H = s.clientHeight || 844, txt = (e, q) => (e.querySelector(q)?.textContent || '').trim();
+    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
+    /* phones: H is the overlay's own height, between the safe area and the tab bar, so every tile fits without scrolling (skin audit r2, 2026-12-06) */
+    const m = M(), H = m ? (d.clientHeight || 600) + 86 : s.clientHeight || 844, txt = (e, q) => (e.querySelector(q)?.textContent || '').trim();
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (id === 's-mode' && cr[0] !== 'HOME') cr.unshift('HOME');
     const title = id === 's-mode' ? 'Pick a mode' : 'Pick your match', chipEl = s.querySelector('#modeChip');
     const state = JSON.stringify([m, m ? H : 0, acct, fs, alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
-    if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
+    if (d.dataset.state === state) return;
     d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
     let body = '', right = '';
     if (id === 's-mode') {
@@ -178,8 +179,8 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
           <div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 6}px">${esc(txt(h, '.hm-d'))}</div>`;
         return [h, col, inner, { pill: tag === 'LAST USED' ? tag : '', isNew: tag === 'NEW', c: `#modeAlt .hm[data-lp="${h.dataset.lp}"]` }]; });
       const more = [...alt.querySelectorAll('.al-m')].map((t, i) => [t, COLS[(i + 1) % 5], `<b style="display:block;font-size:${m ? 17 : 32}px;line-height:1.05">${esc(txt(t, 'b'))}</b><div style="font-size:${m ? 10.5 : 16}px;line-height:1.3;margin-top:${m ? 1 : 4}px;opacity:.95">${esc(txt(t, 'small'))}</div>`, { soon: t.classList.contains('soon'), c: `#modeAlt .al-m[data-mode="${t.dataset.mode}"]` }]);
-      const bh = m ? Math.max(120, Math.min(196, Math.floor((H - 70 - 86 - 24 - 36 - 236) / 2))) : 430;
-      body = m ? `<div class="col" style="gap:12px">${big.map(b => over(m, 358, bh, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 58 })).join('')}<div class="lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${more.map(t => over(m, 174, 112, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 62 })).join('')}</div></div>`
+      const colH = H - 86 - 78, sh = Math.max(88, Math.min(112, Math.round(colH * .18))), bh = m ? Math.max(110, Math.min(196, Math.floor((colH - 62 - 2 * sh) / 2))) : 430;
+      body = m ? `<div class="col" style="gap:12px">${big.map(b => over(m, 358, bh, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 58 })).join('')}<div class="lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${more.map(t => over(m, 174, sh, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 62 })).join('')}</div></div>`
         : `<div class="body" style="top:150px"><div class="srow" style="justify-content:center;gap:36px;margin-bottom:64px">${big.map(b => over(m, 884, 430, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 56 })).join('')}</div><div class="lbl" style="margin-left:24px">MORE WAYS TO DUEL</div><div class="srow" style="justify-content:center;gap:28px">${more.map(t => over(m, 430, 250, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 55, px: 18, py: 16 })).join('')}</div></div>`;
     } else {
       const q = chipEl && chipEl.classList.contains('q');
@@ -187,7 +188,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
       const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase() }]);
       if (!tiles.length) { d.remove(); skC(s, 'skd', false); return; }
-      const th = m ? Math.max(200, Math.min(290, Math.floor((H - 70 - 86 - 64 - 14) / 2))) : 680;
+      const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28) / 2))) : 680;
       body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
         : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, 884, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
       right = chip;
@@ -242,8 +243,12 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
 // smooth tab and step changes (Zack, 2026-12-07): the content under a tab bar, and a Draft, Sealed or Random step, fades in
 (() => {
   const fade = e => { if (!e || e.classList.contains('skh') && !e.classList.contains('skp')) return; e.classList.remove('skfade'); void e.offsetWidth; e.classList.add('skfade'); setTimeout(() => e.classList.remove('skfade'), 420); };
+  let pfAt = 0;
   const TABS = '#mTabs,#mbTabs,#mdTabs,#tierTabs,.seg-tabs,.rntabs,.ltabs,.pftabs,.ptabs,#bType';
   document.addEventListener('click', e => { const bar = e.target.closest && e.target.closest(TABS); if (!bar) return; const scr = bar.closest('.screen,.pn.dlg'); if (!scr) return;
+    /* Profile redraws its whole page on a tab change: fade only the tab's sheet, the card and the tabs stay put (skin audit r2, 2026-12-06) */
+    if (bar.matches('.ptabs')) { pfAt = performance.now(); const pb = scr.querySelector('#pfBody'); if (pb && !pb.dataset.skf) { pb.dataset.skf = 1; /* fades the new sheet before it is painted */
+      new MutationObserver(() => { if (performance.now() - pfAt < 600) { pfAt = 0; fade(pb.querySelector('.ptab')); } }).observe(pb, { childList: true }); } return; }
     setTimeout(() => { const walk = (p, n) => { for (const c of p.children) { if (c === bar || c.classList.contains('skh') || c.matches('.board,.menubg,.htitle,.crumbs,.keybar,.gbackbar')) continue; /* the header and background stay put; only the tab's content fades */ if (c.contains(bar)) { if (n) walk(c, n - 1); } else fade(c); } }; walk(scr, 3); if (bar.id === 'mdTabs' || bar.id === 'tierTabs') fade(document.querySelector('#deckList')); }, 0); }, true);   // the deck pick's list sits beside its tabs
   const mo = new MutationObserver(ms => { for (const m of ms) [...m.target.children].forEach(c => { if (!c.matches('.crumbs,.htitle,.keybar,.restart')) fade(c); }); });
   const arm = () => ['s-draft', 's-sealed', 's-random'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['data-step'] }); });

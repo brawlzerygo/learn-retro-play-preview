@@ -100,3 +100,51 @@ html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) :is(#gBack,
 html.sk #stage .screen.skleave:not(#s-duel):not(.on){display:block;pointer-events:none;animation:skHold .24s linear forwards!important;z-index:0}
 html.sk #stage.m #s-title.skleave:not(.on){display:flex}
 html.sk body:has(.screen.on.skd:not(.pedit):not(#s-title)) #gBack{opacity:0!important;pointer-events:none!important}
+/* ===== skin audit round 2 (Zack's iPhone notes, 2026-12-06) ===== */
+/* 9. nothing scrolls under the status bar: a solid strip covers the top safe area on every phone screen but the duel */
+html.m.sk #stage.m:not([data-scr=duel])::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#120c09;z-index:44;pointer-events:none}
+/* 4, 5. Pick a mode and Pick your match fit one screen: the overlay is sized to the space above the tab bar and the screen doesn't scroll */
+html.m.sk #stage.m :is(#s-mode,#s-match).skd{overflow:hidden!important}
+html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m{bottom:calc(var(--sab,10px) + 56px)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{bottom:8px}
+/* 6. the deck pick shows what was picked under its title */
+html.sk .skp.m .mh.pk{left:0!important;right:0!important;width:auto!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;line-height:1}
+html.sk .skp.m .mh.pk .pkc{font:700 10.5px/1 'Space Mono',monospace;letter-spacing:.06em;color:#ffb21f;text-shadow:none;white-space:nowrap}
+/* 7. Draft, Sealed and Random & Jank: the intro and Play as sit on one dark panel, readable over the art */
+html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-bottom:0;border-radius:12px 12px 0 0;padding:12px 14px 6px;margin-bottom:0!important;color:#f3ead9!important;text-shadow:none}
+html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-top:0;border-radius:0 0 12px 12px;padding:4px 14px 14px;margin-top:0!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro:not(:has(+ .r2row)){border-bottom:2px solid #2a1c12;border-radius:12px;padding-bottom:12px}
+/* 10. Profile: no "Profile" title; the settings cog sits in the profile card's top right, beside the edit pencil; the page starts below the safe area */
+html.m.sk #stage #s-profile #pfBody{padding-top:calc(env(safe-area-inset-top,0px) + 14px)!important}
+html.m.sk #stage #s-profile #pfBody .pmhead{height:0!important;margin:0 0 -12px!important;padding:0!important;z-index:3;overflow:visible}
+html.m.sk #stage #s-profile #pfBody .pmhead h1{display:none!important}
+html.m.sk #stage #s-profile #pfBody .pmhead .pgear{top:14px!important;right:12px!important;width:36px!important;height:36px!important;padding:0!important;border-radius:9px!important;z-index:3}
+html.m.sk #stage #s-profile #pfBody .pmhead:has(+ .pplayer) .pgear{top:18px!important;right:56px!important}
+html.m.sk #stage #s-profile #pfBody .pmhead + .pguest .pgrow{padding-right:42px}
+/* 1. Deck Builder: while a list scrolls, the deck header slides away and the tabs stay pinned at the top */
+html.m.sk #stage.m #s-build :is(#bBoard,.mbtabs,.bbar,.pool2,.roster,.blists,.blists .lhead){transition:top .24s cubic-bezier(.3,0,.2,1),opacity .2s ease,transform .24s cubic-bezier(.3,0,.2,1),margin-top .24s cubic-bezier(.3,0,.2,1)}
+html.m.sk #stage.m #s-build.skcol{--bt:calc(var(--skt,0px) + 10px)}
+html.m.sk #stage.m #s-build.skcol #bBoard{opacity:0;transform:translateY(-36px);pointer-events:none}
+html.m.sk #stage.m #s-build.skcol .bbar{opacity:0;transform:translateY(-28px);pointer-events:none}
+html.m.sk #stage.m #s-build.skcol .pool2{top:calc(var(--bt) + 48px)!important}
+html.m.sk #stage.m #s-build.skcol .blists .lhead{margin-top:calc(-1 * var(--lhh,143px));opacity:0;pointer-events:none}
+html.m.sk body:has(#s-build.skcol.on) :is(#gBack,.gbackbar,#bSave){opacity:0!important;pointer-events:none!important}
+/* 2. Deck Builder on phones: a quick + on every card in Cards; Your deck as rows with the count and - and + keys */
+html.m.sk #stage.m #s-build #bPool .pc{position:relative}
+html.m.sk #stage.m #s-build #bPool .pc > .skadd{position:absolute;right:3px;bottom:7px;z-index:3;width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:8px;border:2px solid #2a1c12;background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 3px 0 #150d08;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.m.sk #stage.m #s-build #bPool .pc > .skadd:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 1px 0 #150d08}
+html.m.sk #stage.m #s-build #bPool .pc > .skadd svg{width:16px;height:16px}
+html.m.sk #stage.m #bDeck.skq .r10{display:none!important}
+html.m.sk #stage.m #bDeck.skq .lowz{height:auto!important;min-height:0!important}
+html.m.sk #stage.m #bDeck .skrl{display:flex;flex-direction:column;gap:7px;margin:4px 0 12px}
+html.m.sk #stage.m #bDeck .skr{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 0;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:8px;box-shadow:0 4px 0 #150d08;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.m.sk #stage.m #bDeck .skr > i{width:42px;align-self:stretch;flex:none;background:center 24%/150% auto no-repeat;border-right:2px solid #2a1c12}
+html.m.sk #stage.m #bDeck .skr .skn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+html.m.sk #stage.m #bDeck .skr .skn b{font:700 14px/1.15 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2a1c12}
+html.m.sk #stage.m #bDeck .skr .skn small{font:400 10px/1.2 'Space Mono',monospace;color:#2a1c12;opacity:.7}
+html.m.sk #stage.m #bDeck .skr .skct{flex:none;min-width:30px;text-align:center;font:700 15px 'Space Mono',monospace;color:#2a1c12}
+html.m.sk #stage.m #bDeck .skr .skm{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:8px;border:2px solid #2a1c12;background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -3px 0 #1a110b,0 3px 0 #0b0705;cursor:pointer}
+html.m.sk #stage.m #bDeck .skr .skm[data-q="+"]{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 3px 0 #150d08}
+html.m.sk #stage.m #bDeck .skr .skm:active{transform:translateY(2px)}
+html.m.sk #stage.m #bDeck .skr .skm svg{width:16px;height:16px}
+html.m.sk #stage.m #bDeck .skre{font:400 13px/1.4 'Space Grotesk',sans-serif;color:#cdbfa8;padding:8px 2px}
