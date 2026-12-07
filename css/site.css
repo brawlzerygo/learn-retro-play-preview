@@ -3881,3 +3881,33 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 .prdk b.mute{color:#7a6656;font-weight:600}
 .prdk em{font:700 11px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#b83a06;flex:none}
 .prselw .prdk{flex:1}
+/* My decks: Sort row, Manual drag grip, and each deck's description (a player's Discord suggestion, Dec 7) */
+.mydecks .mdsort{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.mydecks .mdsort .cap{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-right:2px}
+.mydecks .mdsort .dfc{height:30px;padding:0 11px}
+.mydecks .mdr .mdgrip{flex:none;align-self:stretch;width:30px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;opacity:.7;border-radius:6px}
+.mydecks .mdr .mdgrip:hover{opacity:1;background:rgba(127,110,90,.16)}
+.mydecks .mdr .mdgrip svg{width:18px;height:18px;pointer-events:none}
+.mydecks .mdr.drag{opacity:.65;position:relative;z-index:2}
+.mydecks .mdr.drag .mdgrip{cursor:grabbing}
+.mydecks .mdnm{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left;gap:2px}
+.mydecks .mdnm .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mydecks .mdd{max-width:100%;font:400 13px/1.3 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mydecks .mdr .gb.wide{min-width:0}
+#stage:not(.m) #s-build .bren.bdsck.on{color:#ff8a52}
+#stage #s-build .bdsc{min-width:0;max-width:300px;margin-left:2px;font:400 13px/1.3 'Space Grotesk',sans-serif;color:#cdbfae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#stage:not(.m) #s-build .bnm{min-width:0}
+#stage #s-build .bdsc:hover{color:#f3ead9}
+.tinp.tarea{height:auto;min-height:96px;padding:10px 12px;font:500 17px/1.4 'Space Grotesk',sans-serif;resize:none;display:block}
+#stage.m .tinp.tarea{font-size:16px}
+/* the gallery (computers): Sort switch, drag grip on each tile in Manual, description under the name */
+#s-build .gsortw{display:flex;align-items:center;gap:8px;flex:none}
+#s-build .gsortw .cap{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+#s-build .gmeta{position:relative}
+#s-build .ggrip{position:absolute;top:-6px;right:44px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:grab;touch-action:none;color:#cdbfae;background:rgba(0,0,0,.22)}
+#s-build .ggrip:hover{color:#fff;background:rgba(0,0,0,.4)}
+#s-build .ggrip svg{width:18px;height:18px;pointer-events:none}
+#s-build .gdeck.drag{opacity:.55}
+#s-build .gdeck.drag .ggrip{cursor:grabbing}
+#s-build .gdesc{margin:2px 0 2px;font:400 13px/1.35 'Space Grotesk',sans-serif;color:#cdbfae;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mydecks .mdr .mddsc.on,#s-build .gacts [data-a=desc].on{color:#ff8a52}

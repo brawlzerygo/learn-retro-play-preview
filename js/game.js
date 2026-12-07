@@ -564,9 +564,18 @@ const saveSel = () => localStorage.setItem('lrplay:sel', JSON.stringify(SEL));
 const defDeck = f => (SEL.def || {})[f] || null;
 /* deck order (Zack queued a player's ask, Dec 4: "favorites and pins sort to the top"): the Default deck first, then favorites, then your own
    decks by most recent use (a duel started with it, or saved). Prebuilt decks below keep their meta order. SEL.used[f][key] = time. */
-function deckOrder(f) { const own = new Map(MY().filter(x => x.fmt === f).map(x => ['my:' + x.id, x.updated || 0])), u = (SEL.used || {})[f] || {}, def = defDeck(f), fav = new Set(FAVS()[f] || []);
-  const rk = k => k === def ? 0 : fav.has(k) ? 1 : 2, at = k => Math.max(u[k] || 0, own.get(k) || 0);
-  return (a, b) => (rk(a) - rk(b)) || (rk(a) < 2 || (own.has(a) && own.has(b)) ? at(b) - at(a) : 0); }
+/* Sort for your own decks (a player's Discord suggestion, Dec 7; Zack's Start building): Manual (drag in My decks), A to Z, Recently edited,
+   Recently played (a deck never played counts from its last save, so a new deck isn't buried). The Default deck stays first; favorites
+   come next except in Manual, where your own order wins. SEL.dsort holds the choice for every deck list. */
+const DSORTS = [['played', 'Recently played', 'Played'], ['edited', 'Recently edited', 'Edited'], ['az', 'A to Z', 'A to Z'], ['manual', 'Manual', 'Manual']];   // third: the phone label
+function deckOrder(f) { const own = new Map(MY().filter(x => x.fmt === f).map(x => ['my:' + x.id, x])), u = (SEL.used || {})[f] || {}, def = defDeck(f), fav = new Set(FAVS()[f] || []), so = SEL.dsort || 'played';
+  const rk = k => k === def ? 0 : so === 'manual' && own.has(k) ? 2 : fav.has(k) ? 1 : 2, ed = k => (own.get(k) || {}).updated || 0, at = k => Math.max(u[k] || 0, ed(k));
+  const by = (a, b) => { const A = own.get(a), Bd = own.get(b);
+    if (so === 'manual') return ((A.ord ?? 1e9) - (Bd.ord ?? 1e9)) || ed(b) - ed(a);
+    if (so === 'az') return (A.name || '').localeCompare(Bd.name || '', undefined, { sensitivity: 'base', numeric: true });
+    if (so === 'edited') return ed(b) - ed(a);
+    return ((u[b] || ed(b)) - (u[a] || ed(a))); };
+  return (a, b) => (rk(a) - rk(b)) || (own.has(a) && own.has(b) ? by(a, b) : rk(a) < 2 ? at(b) - at(a) : 0); }
 function markUsed(f, key) { if (!key || !SEL) return; SEL.used = SEL.used || {}; const u = SEL.used[f] = SEL.used[f] || {}; u[key] = Date.now();
   const ks = Object.keys(u); if (ks.length > 80) ks.sort((a, b) => u[a] - u[b]).slice(0, ks.length - 80).forEach(k => delete u[k]); saveSel(); }
 function setDefDeck(f, key) { SEL.def = SEL.def || {}; if (SEL.def[f] === key) delete SEL.def[f]; else SEL.def[f] = key; saveSel(); return SEL.def[f] === key; }
@@ -1088,7 +1097,7 @@ function deckProblems(f, d) {
 const scriptedSet = {}; function playable(f, id) { if (!scriptedSet[f]) scriptedSet[f] = new Set(READY ? READY[f].scripted : []); return scriptedSet[f].has(String(id)); }
 // every deck for a format: your own first, then the prebuilt ones. key: the prebuilt name, or 'my:<id>'
 function allDecks(f) {
-  const mine = MY().filter(d => d.fmt === f).map(d => ({ key: 'my:' + d.id, name: d.name, tier: 'my', main: d.main, extra: d.extra, side: d.side || [], custom: true, draft: d.draft, kind: d.kind, pool: d.pool, poster: d.poster, line: d.note, folder: d.folder }));
+  const mine = MY().filter(d => d.fmt === f).map(d => ({ key: 'my:' + d.id, name: d.name, tier: 'my', main: d.main, extra: d.extra, side: d.side || [], custom: true, draft: d.draft, kind: d.kind, pool: d.pool, poster: d.poster, line: d.desc || d.note, desc: d.desc, folder: d.folder }));   // a description you wrote shows under the name in the deck lists
   return [...mine, ...FM[f].decks.map(d => withVer({ ...d, key: d.key || d.name }))];
 }
 /* Edison deck tiers (Zack, 2026-12-03: "go with A, spec it"; game-design's spec play/mockups/deck-tiers/BUILD_SPEC.md): a tournament deck has up
@@ -1482,6 +1491,7 @@ function renderDeckSide() {
   if (MOBILE) { const nm = $('#bName'), fit = () => { nm.style.removeProperty('font-size'); let fs = parseFloat(getComputedStyle(nm).fontSize); while (nm.scrollWidth > nm.clientWidth + 1 && fs > 15) { fs -= 1; nm.style.setProperty('font-size', fs + 'px', 'important'); } }; requestAnimationFrame(fit); nm.addEventListener('input', fit); }
   if ($('#bRen')) $('#bRen').onclick = () => { const n = $('#bName'); n.focus(); n.select(); };
   if ($('#bPic')) $('#bPic').onclick = () => deckPicture();
+  if ($('#bDesc')) $('#bDesc').onclick = builderDesc;
   if ($('#bRedo')) $('#bRedo').onclick = deckRedo;
   if (MOBILE && $('#bUndo')) $('#bUndo').onclick = deckUndo;
   if ($('#bTools')) $('#bTools').onclick = () => phoneMenu('Tools', [['sort', 'sort', 'Sort', BSORTS[BSORT][1]], ['hand', 'hand', 'Test hand', 'Draw 5 random cards from your Main Deck'], ['stats', 'chart', 'Stats', 'What your deck is made of, and opening odds']], a => ({ sort: () => sortPick(null), hand: testHand, stats: deckStats })[a]());
@@ -1528,7 +1538,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
   const saved = MY().some(x => x.id === d.id), stTxt = B.dirty ? 'Unsaved changes' : saved ? 'Saved' : 'Not saved yet';
-  $('#bDhead').innerHTML = `${B.sealed ? '' : `<button class="bpic" id="bPic" title="Deck picture" aria-label="Change the deck picture" style="${posterBg(posterId(f, { ...d, custom: true }))}"><i><svg><use href="#i-pencil"/></svg></i></button>`}<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><div class="bnm"><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name">${B.sealed ? '' : '<button class="bren" id="bRen" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button>'}</div>${B.sealed ? '' : `<div class="bst ${B.dirty ? 'un' : ''}" id="bSt">${B.dirty ? '' : '<svg><use href="#i-check"/></svg>'}${stTxt}</div>`}</div><div class="sp"></div>
+  $('#bDhead').innerHTML = `${B.sealed ? '' : `<button class="bpic" id="bPic" title="Deck picture" aria-label="Change the deck picture" style="${posterBg(posterId(f, { ...d, custom: true }))}"><i><svg><use href="#i-pencil"/></svg></i></button>`}<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><div class="bnm"><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name">${B.sealed ? '' : `<button class="bren" id="bRen" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="bren bdsck ${d.desc ? 'on' : ''}" id="bDesc" title="${d.desc ? esc('Description: ' + d.desc + ' (click to edit)') : 'Add a description'}" aria-label="Description"><svg><use href="#i-info"/></svg></button>`}</div>${B.sealed ? '' : `<div class="bst ${B.dirty ? 'un' : ''}" id="bSt">${B.dirty ? '' : '<svg><use href="#i-check"/></svg>'}${stTxt}</div>`}</div><div class="sp"></div>
     ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">Save and duel</button>`
       : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk ic" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${canRedo() ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg></button><i class="tdiv"></i><button class="wk" id="bMenu" aria-haspopup="menu"><svg><use href="#i-list"/></svg>Deck<svg class="chev"><use href="#i-chev"/></svg></button><span hidden><button id="bCopy"></button><button id="bNew"></button><button id="bDel"></button></span>`}
     <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty || !saved ? 'Save' : 'Saved'}</button>`;
@@ -1587,27 +1597,30 @@ function renderDeckGrid() {
   else if (v === 'mine') { const ord = deckOrder(f), fc = curFold(f); list = allDecks(f).filter(d => d.custom && match(d) && (!fc || d.folder === fc)).sort((a, b) => ord(a.key, b.key)); }
   else { const ord = deckOrder(f); list = allDecks(f).filter(d => isFav(f, d.key) && match(d)).sort((a, b) => ord(a.key, b.key)); }
   const fc = v === 'mine' ? curFold(f) : null, gk = [v, f, B.ltier, q, fc].join('|'), oldGrid = el.querySelector('.ggrid'), keepTop = B.gKey === gk && oldGrid ? oldGrid.scrollTop : 0; B.gKey = gk;
-  const shown = list;
+  const shown = list, man = v === 'mine' && SEL.dsort === 'manual' && !q;   // Manual: tiles get a grip to drag (not while searching)
   const title = { lists: 'Deck lists', mine: 'My decks', favs: 'Favorites' }[v];
   const empty = q ? `No deck matches “${esc(q)}”.` : v === 'mine' ? (fc ? `No decks in ${esc(fc)} yet. Use the folder button on a deck to move it here.` : 'No saved decks yet. Build one and press Save.') : v === 'favs' ? 'No favorites yet. Tap the star on any deck to add it here.' : 'No decks in this tier.';
   const tag = d => d.custom ? `<span class="tg tt5">${esc(d.kind || 'My deck')}</span>` : `<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))}">${esc(TIERNAME[d.tier] || d.tier)}</span>`;
   el.innerHTML = `<div class="gpanel"><div class="ghead"><div class="gt"><div class="kick">${f === 'goat' ? 'Goat' : 'Edison'}</div><div class="gtn">${title}</div></div>
       <div class="dksearch gsearch"><svg><use href="#i-search"/></svg><input id="gQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(B.lq || '')}"></div>
       <div class="sl cr gfmt">${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-lf="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
-      ${v === 'lists' ? `<div class="sl gtiers">${['all', ...tiers].map(t => `<button class="${B.ltier === t ? 'on' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}</button>`).join('')}</div>` : '<div class="sp"></div>'}</div>
+      ${v === 'lists' ? `<div class="sl gtiers">${['all', ...tiers].map(t => `<button class="${B.ltier === t ? 'on' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}</button>`).join('')}</div>` : v === 'mine' ? `<div class="sp"></div><div class="gsortw"><span class="cap">Sort</span><div class="sl gtiers gsort">${DSORTS.map(([k, n]) => `<button class="${(SEL.dsort || 'played') === k ? 'on' : ''}" data-gs="${k}">${n}</button>`).join('')}</div></div>` : '<div class="sp"></div>'}</div>
     ${v === 'mine' ? `<div class="gfoldrow">${folderChips(f)}</div>` : ''}<div class="ggrid">${shown.length ? shown.map(d => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready, fav = isFav(f, d.key);
       const isDef = d.custom && defDeck(f) === d.key;
       return `<div class="gdeck ${ok ? '' : 'off'}${isDef ? ' isdef' : ''}" data-k="${esc(d.key)}"><div class="gposter" data-a="pic" title="Change the deck picture" style="${posterBg(posterId(f, d))}">${isDef ? '<span class="gdef">Default</span>' : ''}<i class="gpic"><svg><use href="#i-pencil"/></svg></i></div>
-        <div class="gmeta">${tag(d)}<div class="gname">${esc(d.name)}</div>${d.versions ? verChip(d, false) : ''}<div class="gsub" ${d.versions ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
-          <div class="gacts">${d.custom ? `<button class="wk sm" data-a="open">Open</button><button class="wk ic sm gpin${isDef ? ' on' : ''}" data-a="def" title="${isDef ? 'Your default deck: the Deck Builder and Choose your decks open on it. Click to unpin.' : 'Make this your default deck'}" aria-label="Default deck"><svg><use href="#i-pin"/></svg></button><button class="wk ic sm${d.folder ? ' on' : ''}" data-a="fold" title="${d.folder ? `In ${esc(d.folder)}. Move to folder` : 'Move to folder'}" aria-label="Move to folder"><svg><use href="#i-folder"/></svg></button><button class="wk ic sm" data-a="ren" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="wk ic sm" data-a="copy" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><button class="wk ic sm" data-a="del" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>` : `<button class="wk sm" data-a="view">See list</button><button class="wk sm" data-a="build">Copy to build</button>`}</div></div>
+        <div class="gmeta">${man ? '<b class="ggrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}${tag(d)}<div class="gname">${esc(d.name)}</div>${d.custom && d.desc ? `<div class="gdesc" title="${esc(d.desc)}">${esc(d.desc)}</div>` : ''}${d.versions ? verChip(d, false) : ''}<div class="gsub" ${d.versions ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
+          <div class="gacts">${d.custom ? `<button class="wk sm" data-a="open">Open</button><button class="wk ic sm gpin${isDef ? ' on' : ''}" data-a="def" title="${isDef ? 'Your default deck: the Deck Builder and Choose your decks open on it. Click to unpin.' : 'Make this your default deck'}" aria-label="Default deck"><svg><use href="#i-pin"/></svg></button><button class="wk ic sm${d.folder ? ' on' : ''}" data-a="fold" title="${d.folder ? `In ${esc(d.folder)}. Move to folder` : 'Move to folder'}" aria-label="Move to folder"><svg><use href="#i-folder"/></svg></button><button class="wk ic sm" data-a="ren" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="wk ic sm${d.desc ? ' on' : ''}" data-a="desc" title="${d.desc ? 'Edit the description' : 'Add a description'}" aria-label="Description"><svg><use href="#i-info"/></svg></button><button class="wk ic sm" data-a="copy" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><button class="wk ic sm" data-a="del" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>` : `<button class="wk sm" data-a="view">See list</button><button class="wk sm" data-a="build">Copy to build</button>`}</div></div>
         ${d.versions ? `<button class="dinfo gin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="gstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${STAR(fav)}</button></div>`; }).join('') : `<p class="gempty">${empty}</p>`}</div>
     <div class="gpager"><span><i>${list.length} ${list.length === 1 ? 'deck' : 'decks'}${fc ? ` in ${esc(fc)}` : ''}</i></span>${v === 'lists' && srcCredit(f) ? `<span class="tdsrc gsrc">${srcCredit(f)}</span>` : ''}</div></div>`;
   // three rows fill the panel's height (the tiles keep their 3 x 3 size); a filter change starts at the top, a star or rename keeps the spot
   const gg = el.querySelector('.ggrid'); if (gg) { gg.style.gridAutoRows = Math.max(120, Math.floor((gg.clientHeight - 32) / 3)) + 'px'; gg.scrollTop = keepTop; }
   { const fr = el.querySelector('.dfold'); if (fr) wireFold(fr, f, renderDeckGrid); }
+  if (man && gg) wireGrip(gg, '.gdeck', t => t.dataset.k.slice(3), f, renderDeckGrid);
   const gi = $('#gQ'); gi.oninput = () => { B.lq = gi.value; const pos = gi.selectionStart; renderDeckGrid(); const n = $('#gQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
   el.onclick = async e => {
     const t = e.target.closest('[data-lt]'); if (t) { B.ltier = t.dataset.lt; S.play('click'); renderDeckGrid(); return; }
+    const gs = e.target.closest('[data-gs]'); if (gs) { SEL.dsort = gs.dataset.gs; saveSel(); S.play('click'); renderDeckGrid(); if (SEL.dsort === 'manual') toast('Drag a deck by its grip to put it where you want.'); return; }
+    if (e.target.closest('[data-grip]')) return;
     const fm = e.target.closest('[data-lf]'); if (fm) { if (fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderDeckGrid(); } return; }
     const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(f).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderDeckGrid()); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(allDecks(f).find(x => x.key === ib.dataset.info), ib); return; }
@@ -1622,6 +1635,7 @@ function renderDeckGrid() {
     if (a === 'fold') return openMoveFolder(f, mine.id, e.target.closest('[data-a]'), () => renderDeckGrid());
     if (a === 'def') { const on = setDefDeck(f, d.key); S.play('click'); toast(on ? `${mine.name} is your default deck. The Deck Builder and Choose your decks open on it.` : 'No default deck now.'); renderDeckGrid(); return; }
     if (a === 'ren') { const n = await askText('Rename this deck', mine.name); if (n == null || !n.trim()) return; const old = mine.name; mine.name = n.trim().slice(0, 40); deckRenamed(mine, old); mine.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === mine.id) { B.deck.name = mine.name; B.deck.was = mine.was; } S.play('click'); renderDeckGrid(); return; }
+    if (a === 'desc') { if (!(await editDesc(mine))) return; mine.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === mine.id) { if (mine.desc) B.deck.desc = mine.desc; else delete B.deck.desc; } S.play('click'); renderDeckGrid(); return; }
     if (a === 'copy') { const n = await askText('Name the copy', (mine.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return; const c = JSON.parse(JSON.stringify(mine)); delete c.was; c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); renderDeckGrid(); return; }
     if (a === 'del') { if (!(await ask(`Delete "${mine.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== mine.id)); if (B.deck && B.deck.id === mine.id) { B.deck = newDeck(f); B.dirty = false; } S.play('set'); renderDeckGrid(); return; }
   };
@@ -1939,35 +1953,57 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
 function myDecksDialog(f) {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn dlg mydecks'; p.style.zIndex = 60;
   const paint = () => { const ord = deckOrder(f), fc = curFold(f), list = MY().filter(x => x.fmt === f && (!fc || x.folder === fc)).sort((a, b) => ord('my:' + a.id, 'my:' + b.id));
-    p.innerHTML = `<h3 class="disp">My decks</h3><div class="mdfold">${folderChips(f)}</div><div class="mdl">${list.length ? list.map(x => `<div class="mdr" data-id="${esc(x.id)}"><button class="gb wide" data-a="open"><span class="lbl">${esc(x.name)}</span><span class="mute">${x.main.length} cards</span><span class="shine"></span></button>
-      <button class="gb sm mdfld ${x.folder ? 'in' : ''}" data-a="fold" aria-label="Move to folder"><svg><use href="#i-folder"/></svg><span class="shine"></span></button><button class="gb sm mdfav ${isFav(f, 'my:' + x.id) ? 'on' : ''}" data-a="fav" aria-label="Favorite">${STAR(isFav(f, 'my:' + x.id))}<span class="shine"></span></button><button class="gb sm mdpin ${defDeck(f) === 'my:' + x.id ? 'on' : ''}" data-a="def" aria-label="Default deck"><svg><use href="#i-pin"/></svg><span class="shine"></span></button><button class="gb sm" data-a="copy">Copy<span class="shine"></span></button><button class="gb sm" data-a="ren">Rename<span class="shine"></span></button><button class="gb sm" data-a="del">Delete<span class="shine"></span></button></div>`).join('') : `<p class="mute">${fc ? `No decks in ${esc(fc)} yet. Tap the folder button on a deck to move it here.` : 'No saved decks yet.'}</p>`}</div>
+    const so = SEL.dsort || 'played', man = so === 'manual';
+    p.innerHTML = `<h3 class="disp">My decks</h3><div class="mdfold">${folderChips(f)}</div><div class="mdsort"><span class="cap">Sort</span>${DSORTS.map(([k, n, sh]) => `<button class="dfc ${so === k ? 'on' : ''}" data-sort="${k}" title="${n}"><span>${MOBILE ? sh : n}</span></button>`).join('')}${man && !MOBILE ? '<span class="dfhint">Drag the grip to move a deck</span>' : ''}</div><div class="mdl ${man ? 'man' : ''}">${list.length ? list.map(x => `<div class="mdr" data-id="${esc(x.id)}">${man ? '<b class="mdgrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<button class="gb wide" data-a="open"><span class="mdnm"><span class="lbl">${esc(x.name)}</span>${x.desc ? `<span class="mdd">${esc(x.desc)}</span>` : ''}</span><span class="mute">${x.main.length} cards</span><span class="shine"></span></button>
+      <button class="gb sm mdfld ${x.folder ? 'in' : ''}" data-a="fold" aria-label="Move to folder"><svg><use href="#i-folder"/></svg><span class="shine"></span></button><button class="gb sm mdfav ${isFav(f, 'my:' + x.id) ? 'on' : ''}" data-a="fav" aria-label="Favorite">${STAR(isFav(f, 'my:' + x.id))}<span class="shine"></span></button><button class="gb sm mdpin ${defDeck(f) === 'my:' + x.id ? 'on' : ''}" data-a="def" aria-label="Default deck"><svg><use href="#i-pin"/></svg><span class="shine"></span></button><button class="gb sm" data-a="copy">Copy<span class="shine"></span></button><button class="gb sm" data-a="ren">Rename<span class="shine"></span></button><button class="gb sm mddsc ${x.desc ? 'on' : ''}" data-a="desc" aria-label="Description" title="${x.desc ? 'Edit the description' : 'Add a description'}"><svg><use href="#i-info"/></svg><span class="shine"></span></button><button class="gb sm" data-a="del">Delete<span class="shine"></span></button></div>`).join('') : `<p class="mute">${fc ? `No decks in ${esc(fc)} yet. Tap the folder button on a deck to move it here.` : 'No saved decks yet.'}</p>`}</div>
       <div class="btns"><button class="gb" data-a="x">Close<span class="shine"></span></button></div>`;
-    const fr = p.querySelector('.dfold'); if (fr) wireFold(fr, f, paint); };
+    const fr = p.querySelector('.dfold'); if (fr) wireFold(fr, f, paint); if (man) wireGrip(p.querySelector('.mdl'), '.mdr', r => r.dataset.id, f, paint); };
   paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); };
   v.onclick = close;
-  p.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return close();
+  p.onclick = async e => { const sb = e.target.closest('[data-sort]'); if (sb) { SEL.dsort = sb.dataset.sort; saveSel(); S.play('click'); return paint(); }
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return close();
     const id = b.closest('[data-id]').dataset.id, all = MY(), d = all.find(x => x.id === id); if (!d) return;
     if (a === 'fold') return openMoveFolder(f, id, b, paint);
     if (a === 'def') { const on = setDefDeck(f, 'my:' + id); S.play('click'); toast(on ? `${d.name} is your default deck.` : 'No default deck now.'); paint(); return; }
     if (a === 'open') { if (B.dirty && B.deck && B.deck.id !== id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; close(); B.deck = JSON.parse(JSON.stringify(d)); B.dirty = false; S.play('click'); renderBuilder(); }
     // favorite your own decks and copy one to make a variation (a player's request, 2026-12-01)
     if (a === 'fav') { const on = toggleFav(f, 'my:' + id); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); return paint(); }
+    if (a === 'desc') { if (!(await editDesc(d))) return; d.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === id) { if (d.desc) B.deck.desc = d.desc; else delete B.deck.desc; renderDeckSide(); } S.play('click'); return paint(); }
     if (a === 'copy') { const n = await askText('Name the copy', (d.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return;
       const c = JSON.parse(JSON.stringify(d)); delete c.was; c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); return paint(); }
     if (a === 'ren') { const n = await askText('Rename this deck', d.name); if (n == null || !n.trim()) return; const old = d.name; d.name = n.trim().slice(0, 40); deckRenamed(d, old); d.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === id) { B.deck.name = d.name; B.deck.was = d.was; renderDeckSide(); } S.play('click'); paint(); }
     if (a === 'del') { if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== id)); if (B.deck && B.deck.id === id) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); } S.play('set'); paint(); }
   };
 }
-function askText(title, value, ph = '') {
+/* Manual sort: press the grip and drag a deck to a new spot (mouse or finger), in the My decks sheet (rows) or the gallery (tiles). Only the
+   decks shown move; their new order is written as d.ord on every deck of this format, so a folder's order and the full list agree. */
+function wireGrip(box, sel, idOf, f, paint) {
+  box.addEventListener('pointerdown', e => { const g = e.target.closest('[data-grip]'); if (!g || !box.contains(g)) return; e.preventDefault(); e.stopPropagation(); const it = g.closest(sel); it.classList.add('drag'); S.play('click');
+    const grid = getComputedStyle(box).display === 'grid';
+    const move = ev => { it.style.pointerEvents = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest(sel); it.style.pointerEvents = '';
+      if (t && t !== it && box.contains(t)) { const r = t.getBoundingClientRect(), after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2; box.insertBefore(it, after ? t.nextElementSibling : t); }
+      const b = box.getBoundingClientRect(); if (ev.clientY < b.top + 40) box.scrollTop -= 14; else if (ev.clientY > b.bottom - 40) box.scrollTop += 14; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); it.classList.remove('drag');
+      const shown = [...box.querySelectorAll(sel)].map(idOf), all = MY(), ord = deckOrder(f), mine = all.filter(x => x.fmt === f).sort((a, b) => ord('my:' + a.id, 'my:' + b.id));
+      const set = new Set(shown); let k = 0; const seq = mine.map(x => set.has(x.id) ? shown[k++] : x.id);
+      seq.forEach((id, i) => { const d = all.find(x => x.id === id); if (d) d.ord = i; }); saveMY(all); S.play('place'); paint(); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); });   // on the window: moving the tile in the page drops its pointer capture
+}
+function askText(title, value, ph = '', o = {}) {   // o.area: a wrapping box for longer text (the deck description), o.max: its length
   return new Promise(res => {
     const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.zIndex = 70;
-    p.innerHTML = `<h3 class="disp" style="font-size:28px">${esc(title)}</h3><input class="inp tinp" maxlength="40" value="${esc(value)}" placeholder="${esc(ph)}"><div class="btns"><button class="gb" data-n>Cancel<span class="shine"></span></button><button class="gb pri" data-y>Save<span class="shine"></span></button></div>`;
-    stage.append(v, p); const inp = p.querySelector('input'); inp.focus(); inp.select();
+    p.innerHTML = `<h3 class="disp" style="font-size:28px">${esc(title)}</h3>${o.area ? `<textarea class="inp tinp tarea" rows="3" maxlength="${o.max || 140}" placeholder="${esc(ph)}">${esc(value)}</textarea>${o.sub ? `<p class="sub">${esc(o.sub)}</p>` : ''}` : `<input class="inp tinp" maxlength="40" value="${esc(value)}" placeholder="${esc(ph)}">`}<div class="btns"><button class="gb" data-n>Cancel<span class="shine"></span></button><button class="gb pri" data-y>Save<span class="shine"></span></button></div>`;
+    stage.append(v, p); const inp = p.querySelector('input,textarea'); inp.focus(); inp.select();
     const done = r => { v.remove(); p.remove(); res(r); };
-    v.onclick = () => done(null); inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(inp.value); if (e.key === 'Escape') done(null); };
+    v.onclick = () => done(null); inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(inp.value); } if (e.key === 'Escape') done(null); };
     p.onclick = e => { if (e.target.closest('[data-y]')) done(inp.value); else if (e.target.closest('[data-n]')) done(null); };
   });
 }
+
+// a deck's short description (a player's Discord suggestion, Dec 7): to tell versions of a deck apart and note why cards are in it
+async function editDesc(d) { const t = await askText('Deck description', d.desc || '', 'e.g. Plant version with 3 Brionac, sided for Blackwings', { area: true, max: 140, sub: 'A short note to tell your decks apart. It shows under the name in My decks.' });
+  if (t == null) return false; const v = t.trim().replace(/\s+/g, ' ').slice(0, 140); if (v) d.desc = v; else delete d.desc; return true; }
+function builderDesc() { const d = B.deck; editDesc(d).then(ch => { if (!ch) return; B.dirty = true; S.play('click'); renderDeckSide(); toast(d.desc ? 'Description added. Save to keep it.' : 'Description removed. Save to keep it.'); }); }
 
 /* the first save shows where decks live (Zack, 2026-11-24: "a popup notice... where they have to say 'ok' and a 'do not show me this again' checkbox") */
 function saveNotice() {
@@ -1994,17 +2030,18 @@ function dkAction(a) {
   if (a === 'new') $('#bNew').click(); else if (a === 'copy') $('#bCopy').click(); else if (a === 'del') $('#bDel').click(); else if (a === 'fav') $('#bFav').click(); else if (a === 'mine') $('#bMine').click();
   else if (a === 'ren') { const n = $('#bName'); n.focus(); n.select(); }
   else if (a === 'pic') deckPicture();
+  else if (a === 'desc') builderDesc();
   else if (a === 'dup') { const d = B.deck; B.deck = { ...newDeck(B.fmt), name: (d.name + ' (copy)').slice(0, 40), main: [...d.main], extra: [...d.extra], side: [...(d.side || [])] }; B.dirty = true; renderBuilder(); toast('Copy made. Save it to keep it.'); }
   else if (a === 'clr') clearDeck(); else if (a === 'imp') importDeck(); else if (a === 'exp') exportDeck();
 }
 function deckPicture() { const d = B.deck; if (!d.main.length && !d.extra.length) { toast('Add cards first, then pick one as the picture.'); return; }
   openPosterPick(B.fmt, { ...d, custom: true }, id => { if (id) d.poster = +id; else delete d.poster; B.dirty = true; renderBuilder(); toast('Picture set. Save to keep it.'); }); }
 function openDkMenu() {
-  if (MOBILE) return phoneMenu('Deck', [['fav', 'star', 'Favorites'], ['mine', 'cards', 'My decks'], '-', ['new', 'plus', 'New deck'], ['copy', 'list', 'Start from a deck'], ['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['pic', 'image', 'Deck picture'], '-', ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export a list'], '-', ['clr', 'eraser', 'Clear all cards'], ['del', 'trash', 'Delete deck', '', 1]], dkAction);
+  if (MOBILE) return phoneMenu('Deck', [['fav', 'star', 'Favorites'], ['mine', 'cards', 'My decks'], '-', ['new', 'plus', 'New deck'], ['copy', 'list', 'Start from a deck'], ['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['desc', 'info', 'Description'], ['pic', 'image', 'Deck picture'], '-', ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export a list'], '-', ['clr', 'eraser', 'Clear all cards'], ['del', 'trash', 'Delete deck', '', 1]], dkAction);
   closeDkMenu(); const b = $('#bMenu'); if (!b) return; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
   const it = (a, i, l, k, red) => `<button data-a="${a}" class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
   const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkmenu';
-  m.innerHTML = it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export a list') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
+  m.innerHTML = it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export a list') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
   $('#s-build').appendChild(m); m.style.left = ((r.right - sr.left) / scale - m.offsetWidth) + 'px'; m.style.top = ((r.bottom - sr.top) / scale + 8) + 'px';
   m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDkMenu(); S.play('click'); dkAction(x.dataset.a); };
 }
@@ -2137,7 +2174,7 @@ async function saveDeck() {
   const d = B.deck;
   // a deck's first save asks for its name (Zack, 2026-11-24: "when clicking save for the first time on a deck, we should prompt them to name it")
   if (!MY().some(x => x.id === d.id)) { const n = await askText('Name your deck', d.name === 'My new deck' ? '' : d.name, 'e.g. My Goat Control'); if (n == null) return; if (!n.trim()) { toast('Give your deck a name to save it.'); S.play('error'); return; } d.name = n.trim().slice(0, 40); }
-  d.name = (d.name || '').trim() || 'My deck'; d.updated = Date.now(); const prev = MY().find(x => x.id === d.id); if (prev) { d.was = prev.was; deckRenamed(d, prev.name); }
+  d.name = (d.name || '').trim() || 'My deck'; d.updated = Date.now(); const prev = MY().find(x => x.id === d.id); if (prev) { d.was = prev.was; if (prev.ord != null) d.ord = prev.ord; else delete d.ord; deckRenamed(d, prev.name); }
   const all = MY().filter(x => x.id !== d.id); all.unshift(JSON.parse(JSON.stringify(d))); saveMY(all); B.dirty = false; S.play('summon');
   toast(deckProblems(d.fmt, d).length ? `Saved "${d.name}". Fix the problems listed before dueling with it.` : `Saved "${d.name}". Pick it under My decks before a duel.`); renderDeckSide(); saveNotice();
 }
@@ -3851,7 +3888,10 @@ function peekable(dl, v, pr, n, sub, ids) {
   $('#layer').appendChild(bar); dl._peek = bar;
   if (!MOBILE) return;
   let y0 = null, dy = 0;
-  dl.addEventListener('touchstart', e => { y0 = dl.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  // only a pull from a list already at its top hides the window: the list that scrolls is inside the window (.body), so checking the
+  // window alone hid it when a player dragged down to scroll back up (a player's report R-1329, 2026-12-07)
+  const atTop = t => { for (let n = t; n && n !== dl.parentNode; n = n.parentNode) if (n.scrollTop > 0) return false; return true; };
+  dl.addEventListener('touchstart', e => { y0 = atTop(e.target) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   dl.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) dl.style.transform = `translateY(${dy}px)`; }, { passive: true });
   dl.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; dl.style.transform = ''; if (dy > 90) peek(dl, v, true); });
 }
@@ -4040,6 +4080,7 @@ function whyWords(w, res) {
     case 'zones_full': return { t: n.zone === 'spelltrap' ? 'All 5 of your Spell & Trap Zones are full.' : 'All 5 of your Monster Zones are full.' };
     case 'tributes_needed': return { t: `${me}${r && r.lv ? ` is Level ${r.lv} and` : ''} needs ${plural(n.need, 'Tribute')}. You have ${plural(n.have || 0, 'monster')} you can Tribute.` };
     case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : 'You can\'t pay its cost right now.' };
+    case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
     case 'no_targets': { const cs = n.candidates || []; if (!cs.length) return { t: 'There\'s no card it can target right now.' };
       const f = cs.find(c => c.why === 'protected' && c.by); if (f) return null;   // cant_target says it, with the card
       return { t: cs.slice(0, 2).map(c => `<b>${esc(c.n)}</b> ${({ face_down: 'is face-down, so it can\'t be targeted', no_switch: 'can\'t change control (its own text says so)', yours: 'is yours, and it targets your opponent\'s monster', theirs: 'is your opponent\'s, and it targets your own card' })[c.why] || 'isn\'t the right kind of card'}.`).join(' ') + (cs.length ? ' Nothing else can be targeted.' : '') }; }
@@ -4052,6 +4093,7 @@ function whyWords(w, res) {
       if (R === 'exactly_3_dark') return { t: `${me} needs exactly 3 DARK monsters in your Graveyard. You have ${n.dark || 0}.` };
       if (R === 'light_dark') return { t: `${me} needs 1 LIGHT and 1 DARK monster in your Graveyard to banish. You have ${n.light || 0} LIGHT and ${n.dark || 0} DARK.` };
       if (R === 'lightsworn_4') return { t: `${me} needs 4 or more Lightsworn monsters with different names in your Graveyard. You have ${n.have || 0}.` };
+      if (R === 'hand_monster') return { t: `${me} needs you to send 1 other monster from your hand to the Graveyard. You have no other monster in your hand.` };
       return { t: `${me}'s own summon condition isn't met. Read the card for what it needs.` }; }
     case 'no_tribute': return { t: `${B} is face-up: monsters can't be Tributed.`, by, need: n.need };
     case 'no_special_summon': return { t: `${B} stops Special Summons.`, by };
@@ -4212,7 +4254,8 @@ function openMenu(u, os, el, at, why) {
   os = atkLabels(os);
   closeMenu(); if (!quietMenu) S.play('click');
   const m = document.createElement('div'); m.className = 'pn amenu'; m.id = 'amenu'; m.style.position = 'absolute';
-  m.innerHTML = os.map((o, i) => `<button class="gb sm wide ${i === 0 ? 'pri' : ''}" data-k="${esc(o.key)}"><svg><use href="#${ICON[o.kind] || 'i-bolt'}"/></svg><span class="lbl">${esc(o.label)}</span><span class="key">${o.kind === 'atk' && KEYOF('attack') != null ? keyTag('attack') : i + 1}</span><span class="shine"></span></button>`).join('');
+  // every legal action is orange: only the first one was, so a second Summon or an effect looked locked (a player's report, 2026-12-07)
+  m.innerHTML = os.map((o, i) => `<button class="gb sm wide pri" data-k="${esc(o.key)}"><svg><use href="#${ICON[o.kind] || 'i-bolt'}"/></svg><span class="lbl">${esc(o.label)}</span><span class="key">${o.kind === 'atk' && KEYOF('attack') != null ? keyTag('attack') : i + 1}</span><span class="shine"></span></button>`).join('');
   { const id = idAnyU(u); m.classList.add('mrow'); if (MOBILE && id != null) m.insertAdjacentHTML('beforeend', `<button class="gb sm wide rd" data-read="${id}">Read<span class="shine"></span></button>`);
     if (!MOBILE) m.classList.add('mweb');   // web: the same pop-up, its buttons in one row (Zack, 2026-12-01: "make sure all this design logic is updating in web too")
     if (why) { m.classList.add('mlocked'); m.insertAdjacentHTML(MOBILE ? 'afterbegin' : 'beforeend', whyLockBtns(why)); }   // nothing legal: the locked keys and Why? only

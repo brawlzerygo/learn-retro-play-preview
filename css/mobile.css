@@ -1278,3 +1278,8 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #stBody .rtab td:first-child,#stage.m #stBody .sttab.rtab .mrow td:first-child{white-space:normal;max-width:74px}
 #stage.m .rtab td.rpc{width:1%;padding-right:0}
 #stage.m .rtab .rpc button{margin-left:2px;padding:0 6px}
+/* My decks sheet, Manual sort: the grip sits beside the deck name, not on a line of its own (Dec 7) */
+#stage.m .mydecks .mdl.man .mdr > [data-a=open]{flex:1 1 calc(100% - 44px)}
+#stage.m .mydecks .mdr .mdgrip{width:34px;min-height:44px}
+#stage.m .mydecks .mdsort{flex-wrap:nowrap;gap:6px}
+#stage.m .mydecks .mdsort .dfc{height:34px;padding:0 10px}
