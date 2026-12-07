@@ -119,7 +119,7 @@
   const SCREENS = { 's-mode': '#modeRow', 's-format': '.fmt-row', 's-match': '#matchRow', 's-random': '#rndBody .fmt-row' };
   function draw(id) {
     const s = document.getElementById(id); if (!s) return;
-    let d = s.querySelector(':scope > .skp');
+    let d = s.querySelector(':scope > .skp:not(.skr)');   // never the run screens' own overlay (skin-run.js): the two were removing each other's header on Random
     if (id === 's-mode' || id === 's-match') { const alt = s.querySelector(id === 's-mode' ? '#modeAlt' : '#matchAlt'); if (alt && !alt.hidden && alt.children.length) return draw91(id, s, alt, d); }
     const row = s.querySelector(SCREENS[id]), ok = row && !row.hidden && (id !== 's-random' || s.dataset.step === 'fmt');
     const tiles = ok ? [...row.querySelectorAll(':scope > .fmt')] : [];

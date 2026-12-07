@@ -285,3 +285,14 @@ html.sk #stage:not(.m) .acmenu{top:92px!important;right:40px!important;left:auto
 html.sk #stage:not(.m):has(.screen.on:not(#s-title)) .acmenu{top:126px!important}
 /* signed in (phone): the player's name on the dark profile card reads in cream */
 html.m.sk #stage #s-profile #pfBody .pplayer h2{color:#fff6e8!important}
+/* Play as row no longer pushes Draft, Sealed and Random down (Zack, 2026-12-07): on web it sits in the header line, left of Full screen; on phones it is one slim line */
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row{position:fixed!important;top:36px!important;right:420px!important;left:auto!important;margin:0!important;z-index:8!important;gap:10px!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
+html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .r2row .r2k{height:46px!important;min-height:0!important;padding:0 14px!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row{display:flex!important;align-items:center!important;gap:8px!important;margin:2px 0 8px!important;flex-wrap:nowrap!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2note{display:none!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2lab{flex:none!important;font-size:10px!important;letter-spacing:.12em!important;margin:0!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2keys{flex:1!important;display:flex!important;gap:6px!important;margin:0!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k{flex:1!important;height:38px!important;min-height:0!important;padding:0 8px!important;gap:6px!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k small{display:none!important}
+html.m.sk :is(#s-draft,#s-sealed,#s-random) .r2row .r2k b{font-size:13px!important}
