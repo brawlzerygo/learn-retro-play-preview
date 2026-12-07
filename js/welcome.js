@@ -13,7 +13,7 @@
 
 // where the screen, the VCR clock and the console light sit in each picture (pixels of the picture; measured when it was rendered)
 const GEO = {
-  web: { w: 2400, h: 1200, screen: [[916.5, 352], [1314, 352], [1310.3, 750], [926.5, 750]], clock: [1234.46, 968.18, 1291.73, 987.61], led: [1240.12, 933.88, 7.5], alarm: [[642.13, 785.34], [692.23, 781.74], [693.18, 802.22], [643.18, 805.91]] },
+  web: { w: 2400, h: 1350, screen: [[916.5, 427], [1314, 427], [1310.3, 825], [926.5, 825]], clock: [1234.46, 1043.18, 1291.73, 1062.61], led: [1240.12, 1008.88, 7.5], alarm: [[642.13, 860.34], [692.23, 856.74], [693.18, 877.22], [643.18, 880.91]] },
   phone: { w: 900, h: 1950, screen: [[168, 754], [555.3, 754], [553, 1144], [174.2, 1144]], clock: [485.16, 1373.8, 543.64, 1393.86], led: [490.96, 1339.04, 7.6] }
 };
 // the TV's monsters (art in assets/art/): only ones most players know on sight; the same list as the mock-up
@@ -34,28 +34,37 @@ export function welcome(o) {
   const hr = new Date().getHours(), night = o.room ? o.room === 'a' : !(hr >= 6 && hr < 18), d0 = new Date(), day = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 864e5);
   const i0 = day % POOL.length, order = POOL.slice(i0).concat(POOL.slice(0, i0)), anim = !o.reduced;
   const el = document.createElement('div'); el.id = 'welcome'; el.className = (o.mobile ? 'wm' : '') + (night ? ' wn' : '');
-  el.innerHTML = `<div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
+  el.innerHTML = `<div class="wframe"><div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
     <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><button class="wfull" type="button" hidden><svg><use href="#i-full"/></svg>Full screen</button><div class="wintro"></div><div class="wout"></div>
-    <div class="wload"><div class="wlt"><b>◀◀ REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div>`;
+    <div class="wload"><div class="wlt"><b>◀◀ REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div></div>`;
   document.body.appendChild(el);
-  const $ = s => el.querySelector(s), stage = $('.wstage'), room = $('.wroom'), scr = $('.wscr'), cv = $('canvas'), cx = cv.getContext('2d'), key = $('.wkey'), ver = $('.wver'), intro = $('.wintro'), out = $('.wout'), clock = $('.wclock'), alarm = $('.walarm'), load = $('.wload'), yr = $('.wyr'), bar = $('.wbar u'), rew = $('.wlt b'), led = $('.wled'), glow = $('.wglow');
+  const $ = s => el.querySelector(s), wframe = $('.wframe'), stage = $('.wstage'), room = $('.wroom'), scr = $('.wscr'), cv = $('canvas'), cx = cv.getContext('2d'), key = $('.wkey'), ver = $('.wver'), intro = $('.wintro'), out = $('.wout'), clock = $('.wclock'), alarm = $('.walarm'), load = $('.wload'), yr = $('.wyr'), bar = $('.wbar u'), rew = $('.wlt b'), led = $('.wled'), glow = $('.wglow');
   let G = null, view = { s: 1, ox: 0, oy: 0 }, C = [0, 0], zoomTo = 3;
   // the monsters load one ahead of the one showing
   const arts = []; const artAt = i => { i %= order.length; if (!arts[i]) { arts[i] = new Image(); arts[i].src = `assets/art/${order[i]}.webp`; } return arts[i]; }; artAt(0);
   // both clocks show the player's own time
   let clk = ''; function setClock() { const d = new Date(), s = ((d.getHours() + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0'); if (s !== clk) { clk = s; clock.textContent = s; alarm.textContent = s; } } setClock();
+  /* on computers the room sits in the game's own 1920x1080 frame, scaled and centered the same way (Zack, 2026-12-07: "follow the
+     same framing/sizing as the regular game... resize without losing anything"); phones fill the screen as before */
+  let FW = innerWidth, FH = innerHeight;
+  function frameBox() {
+    if (o.mobile || innerHeight > innerWidth) { FW = innerWidth; FH = innerHeight; Object.assign(wframe.style, { left: '0px', top: '0px', width: FW + 'px', height: FH + 'px' }); return; }
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080); FW = Math.round(1920 * k); FH = Math.round(1080 * k);
+    Object.assign(wframe.style, { left: Math.round((innerWidth - FW) / 2) + 'px', top: Math.round((innerHeight - FH) / 2) + 'px', width: FW + 'px', height: FH + 'px' });
+  }
   function layout() {
+    frameBox();
     const port = innerHeight > innerWidth, g = port ? GEO.phone : GEO.web, name = (port ? 'phone-' : 'web-') + (night ? 'night' : 'morning');
-    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=7`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
+    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=8`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
       const [cx0, cy0, cx1, cy1] = g.clock; Object.assign(clock.style, { left: cx0 - 2 + 'px', top: cy0 - 2 + 'px', width: cx1 - cx0 + 4 + 'px', height: cy1 - cy0 + 4 + 'px', lineHeight: cy1 - cy0 + 4 + 'px', fontSize: (cy1 - cy0) * .82 + 'px' });
       if (g.alarm) { alarm.style.display = ''; alarm.style.transform = quad(g.alarm).replace(/matrix3d\(([^)]+)\)/, (m, v) => { const a = v.split(',').map(Number); for (const k of [0, 1, 3]) a[k] *= 640 / 128; for (const k of [4, 5, 7]) a[k] *= 640 / 56; return `matrix3d(${a.join(',')})`; }); } else alarm.style.display = 'none';
       const [lx, ly, lr] = g.led; Object.assign(led.style, { left: lx - lr * 2 + 'px', top: ly - lr * 2 + 'px', width: lr * 4 + 'px', height: lr * 4 + 'px' });
       const sx = g.screen.map(p => p[0]), sy = g.screen.map(p => p[1]); C = [(Math.min(...sx) + Math.max(...sx)) / 2, (Math.min(...sy) + Math.max(...sy)) / 2];
       Object.assign(glow.style, { left: C[0] - g.w * .45 + 'px', top: C[1] - g.w * .45 + 'px', width: g.w * .9 + 'px', height: g.w * .9 + 'px' });
       zoomTo = 0; G.sh = Math.max(...sy) - Math.min(...sy); G.sw = Math.max(...sx) - Math.min(...sx); }
-    // cover the window, the TV kept in view
-    const s = Math.max(innerWidth / G.w, innerHeight / G.h); view = { s, ox: (innerWidth - G.w * s) / 2, oy: (innerHeight - G.h * s) / 2 };
-    zoomTo = Math.max(innerHeight / (G.sh * s), innerWidth / (G.sw * s)) * 1.08;
+    // phones: cover the screen, the TV kept in view; computers: the whole room fits the frame, nothing cut off
+    const s = (o.mobile || port ? Math.max : Math.min)(FW / G.w, FH / G.h); view = { s, ox: (FW - G.w * s) / 2, oy: (FH - G.h * s) / 2 };
+    zoomTo = Math.max(FH / (G.sh * s), FW / (G.sw * s)) * 1.08;
   }
   function place(z) { stage.style.transform = `translate(${view.ox}px,${view.oy}px) scale(${view.s}) translate(${C[0]}px,${C[1]}px) scale(${1 + (zoomTo - 1) * z}) translate(${-C[0]}px,${-C[1]}px)`; }
   layout(); place(0); addEventListener('resize', onResize); function onResize() { layout(); place(0); }

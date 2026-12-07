@@ -3521,6 +3521,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .sidescr .sdpeek p{margin:0;font-size:13px;line-height:1.4;color:#e6dccb;overflow:hidden}
 /* Welcome screen (visual-design's round 7 room, Zack OK'd 2026-12-06; js/welcome.js): the room picture, the live TV screen over it, the key */
 #welcome{position:fixed;inset:0;z-index:100000;overflow:hidden;background:#0b0807;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+/* the room's frame: the game's own 1920x1080 frame on computers, the whole screen on phones (js/welcome.js frameBox) */
+#welcome .wframe{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
 #welcome .wstage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #welcome .wroom{position:absolute;inset:0;width:100%;height:100%;display:block}
 #welcome .wscr{position:absolute;left:0;top:0;width:640px;height:640px;transform-origin:0 0;border-radius:60px;overflow:hidden}
