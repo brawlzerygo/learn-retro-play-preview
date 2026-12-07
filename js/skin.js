@@ -73,13 +73,13 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
+      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
       ${tvHero(40, 128, 1190, 760, 1)}
-      ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]')}
-      ${caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]')}
-      ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', '<div class="stk">NEW</div>')}
-      ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon')}
-      <div class="shelf" style="top:884px;left:1250px;right:20px"></div>
+      ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
+      ${caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
+      ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', '<div class="stk">NEW</div>', 'gx')}
+      ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
+      <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
       ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
            (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
       <div class="fcon"></div>
@@ -87,11 +87,18 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + 2})">${ic(i)}${t}</div>`).join('')}</div>
       <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
-    tune(d);
+    // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
+    // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
+    gapFix(d); tune(d);
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
   // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
   // (the tracking glitch). Lean: the canvas is drawn only during those moments, and nothing runs while home or the tab is hidden.
+  function gapFix(d) {
+    const go = () => { const st = document.getElementById('stage'); if (!st || !d.isConnected) return; const r = st.getBoundingClientRect(), sc = r.width / 1920, m = Math.max(0, innerWidth - r.right);
+      d.style.setProperty('--gx', (sc ? m / sc / 2 : 0).toFixed(1) + 'px'); };
+    go(); if (!gapFix.on) { gapFix.on = 1; addEventListener('resize', () => { const h = document.querySelector('#stage:not(.m) .skh'); if (h) gapFix(h); }); }
+  }
   let timer = 0, T0 = 0;
   function tune(d) {
     clearInterval(timer);
@@ -186,7 +193,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
           <div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 6}px">${esc(txt(h, '.hm-d'))}</div>`;
         return [h, col, inner, { pill: tag === 'LAST USED' ? tag : '', isNew: tag === 'NEW', c: `#modeAlt .hm[data-lp="${h.dataset.lp}"]` }]; });
       const more = [...alt.querySelectorAll('.al-m')].map((t, i) => [t, COLS[(i + 1) % 5], `<b style="display:block;font-size:${m ? 17 : 32}px;line-height:1.05">${esc(txt(t, 'b'))}</b><div style="font-size:${m ? 10.5 : 16}px;line-height:1.3;margin-top:${m ? 1 : 4}px;opacity:.95">${esc(txt(t, 'small'))}</div>`, { soon: t.classList.contains('soon'), c: `#modeAlt .al-m[data-mode="${t.dataset.mode}"]` }]);
-      const colH = H - 86 - 78, sh = Math.max(88, Math.min(112, Math.round(colH * .18))), bh = m ? Math.max(110, Math.min(196, Math.floor((colH - 62 - 2 * sh) / 2))) : 430;
+      const colH = H - 86 - 78 - 16 /* room for the bottom row's rounded corners and shadow (skin r8) */, sh = Math.max(88, Math.min(112, Math.round(colH * .18))), bh = m ? Math.max(110, Math.min(196, Math.floor((colH - 62 - 2 * sh) / 2))) : 430;
       body = m ? `<div class="col" style="gap:12px">${big.map(b => over(m, 358, bh, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 58 })).join('')}<div class="lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${more.map(t => over(m, 174, sh, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 62 })).join('')}</div></div>`
         : `<div class="body" style="top:150px"><div class="srow" style="justify-content:center;gap:36px;margin-bottom:64px">${big.map(b => over(m, 884, 430, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 56 })).join('')}</div><div class="lbl" style="margin-left:24px">MORE WAYS TO DUEL</div><div class="srow" style="justify-content:center;gap:28px">${more.map(t => over(m, 430, 250, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 55, px: 18, py: 16 })).join('')}</div></div>`;
     } else {
@@ -195,7 +202,7 @@ window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); r
       const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
       const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase() }]);
       if (!tiles.length) { d.remove(); skC(s, 'skd', false); return; }
-      const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28) / 2))) : 680;
+      const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28 - 16) / 2))) : 680;
       body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
         : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, 884, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
       right = chip;

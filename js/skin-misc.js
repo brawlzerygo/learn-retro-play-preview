@@ -46,16 +46,17 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const desc = s.querySelector('#setDesc')?.innerHTML || '', th = L.querySelector('.bthumb'), img = th ? th.style.backgroundImage.replace(/-s(\.jpg)/, '$1') : '';
     const tk = s.querySelector('.ticker .tk'), note = tk ? ([...tk.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).pop()?.textContent.trim() || '') : '';
     const d = layer(s, [m, m ? H : 0, h.key, name, desc, img].join('~'), () => {
-      if (m) { const th2 = H - 248, sh = th2 - 40 - 30;
-        return h.html + `<div class="tv" style="${px(10, 72, 370, th2)};border-radius:22px"><div class="bez" style="${px(12, 12, 346, th2 - 24)};border-radius:16px"></div><div class="scr" style="${px(20, 20, 330, sh)};background:#17110d;border-radius:14px"><div class="osd" style="left:16px;top:12px;font-size:13px">MENU</div></div>${tvc(0, 28, 20 + sh + 3, 314, 30, 1)}</div>
-          <div class="sheet" style="position:absolute;left:16px;right:16px;top:${72 + th2 + 12}px;padding:12px 12px 10px"><p style="font-size:12px">${desc}</p></div>`; }
+      if (m) { const th2 = Math.max(340, H - 142), sh = th2 - 40 - 30;   /* phones: no description sheet under the TV; the description is a line under the picked row (round 8) */
+        return h.html + `<div class="tv" style="${px(10, 72, 370, th2)};border-radius:22px"><div class="bez" style="${px(12, 12, 346, th2 - 24)};border-radius:16px"></div><div class="scr" style="${px(20, 20, 330, sh)};background:#17110d;border-radius:14px"><div class="osd" style="left:16px;top:12px;font-size:13px">MENU</div></div>${tvc(0, 28, 20 + sh + 3, 314, 30, 1)}</div>`; }
       return h.html + `<div class="tv" style="${px(40, 140, 1240, 880)}"><div class="bez" style="${px(22, 22, 1196, 836)}"></div><div class="scr" style="${px(38, 38, 1046, 804)};background:#17110d"><div class="osd" style="left:40px;top:30px">MENU</div><div class="osd pg" style="right:40px;top:30px;color:#ffb21f">SETTINGS</div></div>${tvc(1, 1084, 52, 118, 776, 0)}</div>
         <div style="position:absolute;left:1320px;right:40px;top:140px;display:grid;gap:24px"><div class="sheet"><h3>${esc(name)}</h3><p>${desc}</p></div>
           ${img ? `<div class="sheet"><h3>Table</h3><div style='height:230px;border-radius:8px;border:2px solid #2a1c12;background:${img} center/cover;margin-bottom:14px'></div><div class="k o" data-c="#setList .bchg">Change the board</div></div>` : ''}
           <div class="sheet"><div class="sm" style="font-weight:700;line-height:1.7">ARROWS · move and change<br>ENTER · open<br>ESC · back</div>${note ? `<div class="sm" style="margin-top:8px;line-height:1.5">${esc(note)}</div>` : ''}</div></div>`;
     });
     const lay = s.querySelector(':scope > .mz');
-    if (m) Object.assign(L.style, { height: (H - 248 - 40 - 30 - 12 - 27 - 6) + 'px' }); else L.style.height = '';
+    if (m) Object.assign(L.style, { height: (Math.max(340, H - 142) - 115) + 'px' }); else L.style.height = '';
+    /* phones (Zack's iPhone, round 8): the picked row's description sits inside the TV, right under that row, so nothing depends on the screen's height */
+    { let dl = L.querySelector(':scope > .skdesc'); if (m && on && desc) { if (!dl) { dl = document.createElement('div'); dl.className = 'skdesc'; } if (dl.innerHTML !== desc) dl.innerHTML = desc; if (on.nextElementSibling !== dl) on.after(dl); } else if (dl) dl.remove(); }
     const pg = lay.querySelector('.pg'); if (pg) { const n = Math.max(1, Math.ceil((L.scrollHeight - 4) / L.clientHeight)), c = Math.min(n, Math.floor((L.scrollTop + L.clientHeight / 2) / L.clientHeight) + 1); const tx = L.clientHeight ? `SETTINGS ${c}/${n}` : 'SETTINGS'; if (pg.textContent !== tx) pg.textContent = tx; }
     if (!L.dataset.mz) { L.dataset.mz = 1; L.addEventListener('scroll', () => settings(), { passive: true }); }
   }
