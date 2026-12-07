@@ -373,3 +373,10 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow{min-height:0!importa
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{gap:4px!important;padding:6px 8px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool{gap:4px!important}
 html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool > *{min-height:26px!important;line-height:24px!important}
+/* phones: no count line, and the mystery art fills the row's full height, centered (Zack, 2026-12-06: "dead space under the question artwork") */
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mute{display:none!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip{align-self:stretch!important;height:auto!important;width:64px!important;margin:0!important;border-radius:0!important;background-size:cover!important;background-position:center!important}
+/* phones: smaller pool chips so the Mystery deck banner is shorter (Zack, 2026-12-06) */
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool{gap:3px!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow .mpool > *{min-height:20px!important;height:20px!important;line-height:18px!important;font-size:9.5px!important;padding:0 5px!important;letter-spacing:.04em!important}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow > .strip + div{gap:3px!important;padding:5px 8px!important}
