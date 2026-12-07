@@ -388,3 +388,5 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .n
    Discord report, 2026-12-07); "fixed" scrolled with the screen here, so the screen's own scroll holds it, as the last row */
 html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:0!important}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;order:9;flex:none;margin:auto -16px 0!important}
+/* phone My decks sheet: folder chips are dark, so their names stay light (the sheet's dark-text rule turned them dark on dark; Dec 7) */
+html.sk body #stage#stage#stage .mydecks .dfc:not(.on) span{color:#f3ead9!important}html.sk body #stage#stage#stage .mydecks .dfc.on span{color:#16110e!important}

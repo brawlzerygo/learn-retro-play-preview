@@ -3201,6 +3201,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .dfc.on{background:#ff5b1f;border-color:#ff5b1f;color:#16110e}
 .dfc.on i{background:rgba(22,17,14,.22);color:#16110e}
 .dfc.dfnew{color:#ff8a52}
+.dfc .dfm{display:inline-flex;align-items:center;justify-content:center;align-self:stretch;width:30px;margin:0 -12px 0 0;border-left:1px solid rgba(22,17,14,.28);border-radius:0 5px 5px 0;cursor:pointer}
+.dfc .dfm svg{width:16px;height:16px}
+.dfc .dfm:hover{background:rgba(22,17,14,.16)}
 .dfhint{flex:none;font:700 10.5px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a7a68}
 .gacts .wk.on{color:#ff8a52;border-color:#ff5b1f}
 .dkpop.dkfold{gap:2px;padding:12px 10px}
@@ -3853,3 +3856,28 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .r2ck{display:none}
 #stage.m .r2k.on{padding-right:10px}
 .lp4k{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 5px;font-size:11px;background:#f5b544;color:#1a1206}.lp4k svg{width:11px;height:11px;flex:none}
+
+/* Version pop-up, 1.91 (Zack, 2026-12-06: "mobile buttons for popup need to fit within the popup (no black fade at the bottom) and match our new
+   style"): the small "Version 1.xx is here!" line over the title; on phones the buttons sit inside the cream panel, the dark sticky bar off */
+#stage .cfdlg .annkick{font:700 13px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff5b1f;margin:0 0 8px}
+#stage:not(.m) .cfdlg .annkick{font-size:18px;margin-bottom:10px}
+html.sk #stage .cfdlg .annkick{color:#b83a06}
+html.sk #stage.m .pn.dlg.cfdlg.anndlg .btns{position:static!important;margin:16px 0 calc(var(--sab,0px) + 4px)!important;padding:0!important;background:none!important;display:flex;gap:10px}
+html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!important;height:48px!important;font-size:16px!important;padding:0 12px!important;justify-content:center}
+/* "Targeted" tag during a pick on the field (Dec 6): a card an earlier chain link already targets */
+.tgtag{position:absolute;translate:-50% -60%;pointer-events:none;z-index:5}
+.tgtag.hasc{translate:-50% -170%}
+.tgtag b{display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 9px 3px 7px;border-radius:4px;background:#ff5b1f;color:#fff;font:700 13px 'Space Mono',monospace;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.tgtag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+#stage.m .tgtag b{font-size:9px;padding:1px 5px 1px 4px;gap:3px;letter-spacing:0}
+#stage.m .tgtag svg{width:10px;height:10px}
+.tgtag.low{translate:-50% -40%}
+/* Practice and Test hands: a deck button that opens the duel deck screen (Dec 7) */
+.prdk{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:5px 14px 5px 5px;border-radius:8px;border:2px solid #2a1c12;background:#fbf4e4;color:#2a1c12;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;text-align:left;box-shadow:0 3px 0 #150d08;box-sizing:border-box}
+.prdk:hover{background:#fff8ea}
+.prdk i{width:38px;height:38px;border-radius:5px;flex:none;background:#3a2c22 center/cover;border:1.5px solid #2a1c12;box-sizing:border-box}
+.prdk i.none{background:repeating-linear-gradient(45deg,#e9dcc4 0 6px,#f3e8d4 6px 12px)}
+.prdk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prdk b.mute{color:#7a6656;font-weight:600}
+.prdk em{font:700 11px 'Space Mono',monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#b83a06;flex:none}
+.prselw .prdk{flex:1}

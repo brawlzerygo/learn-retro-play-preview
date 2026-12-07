@@ -341,3 +341,12 @@ html.sk.skdark .chip91{background:#2b2019!important;color:#f3ead9!important;bord
 html.sk.skdark .chip91 [style*="color:#2a1c12"]{color:#f3ead9!important}
 html.sk.skdark .mb91{background:#2b2019!important;color:#f3ead9!important;border-color:#4a3c31!important}
 html.sk.skdark .mb91 [style*="color:#2a1c12"]{color:#f3ead9!important}
+/* the deck picker rows in sheets like Test hands (.prdk, styled in site.css, which the generator doesn't read) stayed cream while their text
+   went light, so "Pick a deck" and "Choose" nearly vanished (a player's Discord report, 2026-12-07): dark rows like the other keys */
+html.sk.skdark .prdk{background:#3d2c20!important;border-color:#4a3c31!important;color:#f3ead9!important}
+html.sk.skdark .prdk:hover{background:#46342a!important}
+html.sk.skdark .prdk b{color:#f3ead9!important}
+html.sk.skdark .prdk b.mute{color:#bfb1a0!important}
+html.sk.skdark .prdk em{color:#ff8a4c!important}
+html.sk.skdark .prdk i{border-color:#4a3c31!important}
+html.sk.skdark .prdk i.none{background:repeating-linear-gradient(45deg,#33251b 0 6px,#2b2019 6px 12px)!important}

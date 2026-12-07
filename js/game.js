@@ -1010,9 +1010,10 @@ const saveFolders = (f, l) => { SET.folders = { ...(SET.folders || {}), [f]: l }
 const FOLD = {};   // the open folder per format (none = All decks)
 const curFold = f => FOLD[f] && FOLDERS(f).includes(FOLD[f]) ? FOLD[f] : null;
 function folderChips(f) { const fs = FOLDERS(f), my = MY().filter(d => d.fmt === f), c = curFold(f);
+    // the open folder shows a ⋯ key for Rename / Delete, so players don't need to know about right-click or press and hold (Discord ask, Dec 7)
   return `<div class="dfold">${[`<button class="dfc ${c ? '' : 'on'}" data-fold=""><span>${MOBILE ? 'All' : 'All decks'}</span><i>${my.length}</i></button>`,
-    ...fs.map(x => `<button class="dfc ${c === x ? 'on' : ''}" data-fold="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span><i>${my.filter(d => d.folder === x).length}</i></button>`),
-    `<button class="dfc dfnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder</span></button>`].join('')}</div>${MOBILE ? '' : '<span class="dfhint">Drag a folder to move it. Right-click to rename or delete</span>'}`; }
+    ...fs.map(x => `<button class="dfc ${c === x ? 'on' : ''}" data-fold="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span><i>${my.filter(d => d.folder === x).length}</i>${c === x ? '<b class="dfm" data-fmenu title="Rename or delete this folder" aria-label="Rename or delete this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>`),
+    `<button class="dfc dfnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder</span></button>`].join('')}</div>${MOBILE ? '' : `<span class="dfhint">${fs.length ? 'Drag a folder to move it. Open one to rename or delete it' : 'Drag a folder to move it'}</span>`}`; }
 async function newFolder(f) { const n = await askText('New folder', '', 'Folder name'), name = n && n.trim().slice(0, 30); if (!name) return null;
   const l = FOLDERS(f); if (!l.includes(name)) { saveFolders(f, [...l, name]); S.play('place'); } return name; }
 function moveToFolder(id, name) { const all = MY(), d = all.find(x => x.id === id); if (!d) return; if (name) d.folder = name; else delete d.folder; saveMY(all);
@@ -1052,7 +1053,7 @@ function wireFold(fr, f, redraw) { let lp = 0, t = null, arm = null, drag = null
     const mm = ev => { if (!drag && Math.abs(ev.clientX - x0) > 6) start(c); if (drag) { ev.preventDefault(); move(ev.clientX); } };
     const mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); };
     addEventListener('mousemove', mm); addEventListener('mouseup', mu); };
-  fr.onclick = async e => { e.stopPropagation(); if (lp) { lp = 0; return; } const c = e.target.closest('[data-fold]');
+  fr.onclick = async e => { e.stopPropagation(); if (lp) { lp = 0; return; } const fm = e.target.closest('[data-fmenu]'); if (fm) { menu(fm.closest('[data-fold]')); return; }
     if (c) { FOLD[f] = c.dataset.fold || null; S.play('click'); redraw(); return; }
     if (e.target.closest('[data-fnew]')) { const n = await newFolder(f); if (n) { FOLD[f] = n; redraw(); } } }; }
 const isExtraK = r => r && (r.k === 'fusion' || r.k === 'synchro');

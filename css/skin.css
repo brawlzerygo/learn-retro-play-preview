@@ -340,3 +340,7 @@ html.m.sk .skh .case .lab{left:22px!important;overflow:hidden}
 html.sk #stage .screen.on:not(#s-duel){animation:skIn .42s cubic-bezier(.22,.7,.2,1)}
 html.sk .skfade{animation:skFade .36s ease both!important}
 @media (prefers-reduced-motion:reduce){html.sk #stage .screen.on:not(#s-duel),html.sk .skfade{animation:none!important}}
+
+/* the step trail's HOME is a link back to the home screen (2026-12-06) */
+.skh .skhome{cursor:pointer;pointer-events:auto}
+.skh .skhome:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
