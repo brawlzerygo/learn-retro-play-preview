@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="css/mobile.css?v=758">
 <link rel="stylesheet" href="css/site.css?v=758&amp;r=5">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
-<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='48';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0)location.replace(location.pathname+'?r='+t)})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
+<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='49';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0)location.replace(location.pathname+'?r='+t)})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
 <link rel="stylesheet" href="css/boards-ui.css?v=758">
 <link rel="stylesheet" href="css/xp2.css?v=758&amp;r=2">
 <link rel="stylesheet" href="css/nb.css?v=758">
@@ -133,7 +133,7 @@
     <!-- web home, option A (Zack, 2026-12-02: "lets go with A, settings way right, stats, then full screen to the left of stats"):
          the Duel hero on the left two thirds, four mode tiles on the right, keys top right; every monster changes daily (webHome in game.js) -->
     <div class="wbar"></div>
-    <div class="whead"><button class="hk inst" id="instTop" hidden><svg><use href="#i-mdown"/></svg>Install app</button><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="ranks"><svg><use href="#i-star"/></svg>Ranks</button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
+    <div class="whead"><button class="hk inst" id="instTop" hidden><svg><use href="#i-mdown"/></svg>Download</button><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="ranks"><svg><use href="#i-star"/></svg>Ranks</button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
     <button class="mgear" type="button" aria-label="Settings"><svg><use href="#i-cog"/></svg></button>
     <div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
@@ -389,7 +389,7 @@
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
 <script src="data/tokens.js?v=758"></script>
-<script type="module" src="js/game.js?v=758&amp;r=6"></script>
+<script type="module" src="js/game.js?v=758&amp;r=7"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

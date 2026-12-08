@@ -21,6 +21,8 @@ export const NOTES = [
     { t: 'My decks: open a folder and press its ⋯ key to rename it or delete it. Its decks stay in My decks.', shot: '191/folder-menu' },
     { t: 'My decks: sort your decks by Recently played, Recently edited, A to Z or Manual (drag a deck by its grip), and give each deck a short description with the info key.', shot: '191/deck-sort' },
     { t: 'Practice: Test hands and your own setups can be played as a best of three, siding between games. Still not counted.', shot: '191/practice-bo3' },
+    { t: 'Siding between games: press Space to swap the cards you picked.' },
+    { t: 'Muting a card now lasts until the next phase, not the whole turn.' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],

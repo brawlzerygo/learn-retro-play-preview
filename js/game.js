@@ -543,7 +543,7 @@ function dkToggle() { const on = !document.documentElement.classList.contains('s
 { const t = document.createElement('button'); t.id = 'dkTgl'; t.hidden = true; t.type = 'button'; t.onclick = dkToggle; document.body.appendChild(t); }
 function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none', dk = document.documentElement.classList.contains('skdark');
   const fs = $('#fsCorner'), ins = $('#instTop'), I = n => `<svg><use href="#i-${n}"/></svg>`;
-  const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Install app</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>`;
+  const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>`;
   if (b.innerHTML !== h) b.innerHTML = h; }
 function pf192(s) { pfHr(); pfHrDraw(); const inp = s === 'stats' || s === 'settings', pf = $('#s-profile');
   pf.classList.toggle('pfu', inp && !MOBILE); if (inp && !MOBILE) pf.classList.remove('leaving');

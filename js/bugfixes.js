@@ -7,6 +7,9 @@
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
       { cards: ['Home screen'], group: 'Screens', bug: 'With Windows animation effects turned off, the home screen TV stayed on one monster.', fix: 'The home screen TV now changes monsters even with animation effects off.', dc: 'Home screen TV changes monsters with animation effects off' },
+      { cards: ['Allure of Darkness'], bug: 'The computer played Allure of Darkness with no DARK monster in hand to banish.', fix: 'It only plays it with a DARK monster to banish.' },
+      { cards: ['Thousand-Eyes Restrict', 'Book of Moon'], bug: 'The computer stalled when its own card stopped a winning attack, so the duel went on for turns.', fix: 'It clears the way, like using Book of Moon on its own Thousand-Eyes Restrict, and finishes the duel.' },
+      { cards: ['Computer'], bug: 'Against a lone face-down monster, the computer turtled up instead of attacking.', fix: 'It attacks when it is safe to.' },
       { cards: ['Skill Drain'], bug: 'The computer Flip Summoned its Flip monsters while Skill Drain was face-up, so their effects did nothing.', fix: 'It no longer Flip Summons them while Skill Drain is face-up.' },
       { cards: ['Exodia the Forbidden One', 'Right Arm of the Forbidden One'], bug: 'The computer Normal Summoned Exodia pieces it needed in hand to win.', fix: 'It keeps its Exodia pieces in hand while all five are still in its hand or Deck.' },
       { cards: ['Limiter Removal'], bug: 'The computer played Limiter Removal when it changed nothing.', fix: 'It only uses Limiter Removal when it wins a battle or the duel.' },
