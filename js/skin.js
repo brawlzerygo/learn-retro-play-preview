@@ -26,6 +26,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
 // passes its click to the real button (data-c), so nothing about how the game works changes.
 (function () {
   const M = () => document.documentElement.classList.contains('m');
+  // 1.92 home (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks takes learnretro.com's tile, the header keeps Full screen, Install app, Dark and the profile key
+  const N = () => document.documentElement.classList.contains('h192');
   // the home TV's channels (Zack, 2026-12-07: "more variety in the tv monsters - more edison staples, some niche favorites... other goat staples
   // too, known/commonly used cards, just not random unknown ones"): well-known Edison and Goat monsters, in a new order every day
   const HEROES = (() => { const p = [73580471,44508094,50321796,7391448,70780151,65192027,9748752,73125233,92826944,33420078,85087012,41470137,48156348,27346636,57774843,4906301,85215458,58820853,69031175,2009101,20932152,15341821,48686504,32646477,31924889,26593852,23693634,40044918,9411399,5556499,59019082,94381039,70902743,25862681,70095154,37742478,6021033,12538374,4929256,19665973,14536035,28985331,14943837,70595331,24317029,89631139,46986414,72989439,82301904,70781052,77585513,9596126,71413901,33184167,8131171,18036057,2134346,31560081,7572887,88240808,34853266,63519819,40737112,23205979,18318842,53839837,61441708,33508719,26202165,51945556,94773007,69015963,83011278,95956346,39168895,76922029,31829185,79575620,34124316,33396948,423705,70791313,22609617,16226786,73752131,74677422,38033121];
@@ -63,21 +65,26 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <div style="position:absolute;right:${46 * big}px;bottom:${50 * big}px;width:${12 * big}px;height:${12 * big}px;border-radius:2px;background:#ff4a2e;box-shadow:0 0 12px #ff4a2e"></div></div>`;
   }
   const caseEl = (x, y, w, h, id, col, icon, t, sub, c, extra = '', cls = '') => `<div class="case ${cls}" ${c ? `data-c='${c}'` : ''} style="${px(x, y, w, h)}"><div class="sp" style="background:${col}"></div><div class="art" style="background-image:url(${art(id)})"></div>${extra}<div class="lab"><span style="color:${col}">${ic(icon)}</span><span><b${t.length > 10 && M() ? ' style="font-size:15px"' : ''}>${t}</b><small>${sub}</small></span></div></div>`;
+  const MNEW = '<div class="stk" style="width:44px;height:44px;font-size:11px;right:8px;top:8px">NEW</div>';
+  // 1.92 web header keys, left to right: Full screen, Install app, Dark, profile (Full screen first, so nothing leaves a gap when it hides)
+  function webKeys(q, acct) {
+    return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Install app</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
+  }
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf()].join('|');
+    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf()].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
     const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
     const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u><br>Your decks, stats and settings are saved in this browser; clearing site data deletes them.`;
     if (M()) d.innerHTML = `<div class="mhd"><div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:16px;top:16px;padding:6px 14px 11px"><img src="assets/logo-t4.png" style="width:30px;height:30px"><b style="font-size:25px">LEARN<i>RETRO</i></b></div>
-      <div class="k ic" data-mode title="${DK() ? 'Light mode' : 'Dark mode'}" style="position:absolute;right:72px;top:20px">${ic(DK() ? 'sun' : 'moon')}</div><div class="k ic" data-c="#s-title .mgear" style="position:absolute;right:16px;top:20px">${ic('cog')}</div></div>
+      <div class="k ic" data-mode title="${DK() ? 'Light mode' : 'Dark mode'}" style="position:absolute;right:${N() ? 16 : 72}px;top:20px">${ic(DK() ? 'sun' : 'moon')}</div>${N() ? '' : `<div class="k ic" data-c="#s-title .mgear" style="position:absolute;right:16px;top:20px">${ic('cog')}</div>`}</div>
       ${tvHero(14, 84, 362, 286, .5)}
-      ${caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
+      ${N() ? caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', MNEW) : caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
       ${caseEl(202, 392, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
-      ${caseEl(16, 528, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', '<div class="stk" style="width:44px;height:44px;font-size:11px;right:8px;top:8px">NEW</div>')}
+      ${caseEl(16, 528, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
       ${caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
       <div class="shelf" style="top:650px;height:14px"></div>
       <div style="position:absolute;left:16px;right:16px;top:684px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
@@ -87,18 +94,18 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Install app</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div></div>
+      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Install app</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
       ${tvHero(40, 128, 1190, 760, 1)}
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
-      ${caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
-      ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', '<div class="stk">NEW</div>', 'gx')}
+      ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', '<div class="stk">NEW</div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
+      ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : '<div class="stk">NEW</div>', 'gx')}
       ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
       <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
       ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
            (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
       <div class="fcon"></div>
       <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
-      <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + 2})">${ic(i)}${t}</div>`).join('')}</div>
+      <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
       <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,

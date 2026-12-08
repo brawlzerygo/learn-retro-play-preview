@@ -2487,25 +2487,25 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .mgear{display:none}
 
 #stage.m .mgear svg,#stage.m .pgear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-#stage.m #pfBody .pmhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px}
-#stage.m #pfBody .pmhead h1{margin:0;font:800 34px 'Space Grotesk',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#f3ead9}
+#stage.m :is(#pfBody,.pfm) .pmhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px}
+#stage.m :is(#pfBody,.pfm) .pmhead h1{margin:0;font:800 34px 'Space Grotesk',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#f3ead9}
 
 
 /* the guest card */
-#stage #pfBody .pguest{border-color:#ff5b1f;background:linear-gradient(160deg,#3a1d10,#1c1612)}
-#stage #pfBody .pgrow{display:flex;align-items:center;gap:12px}
-#stage #pfBody .pgrow h2{margin:0;font-size:21px}
-#stage #pfBody .pbadge.anon{width:52px;height:52px;border-radius:50%;background:none;border:1.5px dashed #6b5d50;color:#a89c8d;font-size:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
-#stage #pfBody .pbadge.anon .ai{width:24px;height:24px}
-#stage #pfBody .pgtx{font:500 15px 'Space Grotesk',sans-serif;line-height:1.45;margin:14px 0 14px;color:#f3ead9}
-#stage #pfBody .pgkeys{display:flex;gap:8px}#stage #pfBody .pgkeys .akey{flex:1}
+#stage :is(#pfBody,.pfm) .pguest{border-color:#ff5b1f;background:linear-gradient(160deg,#3a1d10,#1c1612)}
+#stage :is(#pfBody,.pfm) .pgrow{display:flex;align-items:center;gap:12px}
+#stage :is(#pfBody,.pfm) .pgrow h2{margin:0;font-size:21px}
+#stage :is(#pfBody,.pfm) .pbadge.anon{width:52px;height:52px;border-radius:50%;background:none;border:1.5px dashed #6b5d50;color:#a89c8d;font-size:0;flex:none;display:inline-flex;align-items:center;justify-content:center}
+#stage :is(#pfBody,.pfm) .pbadge.anon .ai{width:24px;height:24px}
+#stage :is(#pfBody,.pfm) .pgtx{font:500 15px 'Space Grotesk',sans-serif;line-height:1.45;margin:14px 0 14px;color:#f3ead9}
+#stage :is(#pfBody,.pfm) .pgkeys{display:flex;gap:8px}#stage :is(#pfBody,.pfm) .pgkeys .akey{flex:1}
 #stage .pbadge{border-radius:50%!important}
-#stage #pfBody .pbadge.anon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#stage :is(#pfBody,.pfm) .pbadge.anon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #stage.m::before{display:none}   /* phones: no stripes across the top (Zack, 2026-12-03) */
 
 /* phones: one gear, same size and spot on Home and Profile (Zack, 2026-12-03: "consistent across all screens... equal padding above and
    below it"). The header row is 40 px tall with 10 px above and below; the wordmark and the PROFILE title sit centered in it. */
-#stage.m #s-title .mgear,#stage.m #pfBody .pgear{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:20px;top:calc(var(--sat,0px) + 10px);z-index:6;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;box-shadow:none}
+#stage.m #s-title .mgear,#stage.m :is(#pfBody,.pfm) .pgear{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:20px;top:calc(var(--sat,0px) + 10px);z-index:6;width:40px;height:40px;box-sizing:border-box;border-radius:10px;border:1px solid #4a3c31;background:#221b16;color:#f3ead9;box-shadow:none}
 /* phone home, option A (Zack, 2026-12-03: "A, about 1.5x"): with the top stripes gone, everything moves up and the logo is about 1.5x; the gear lines up with it */
 #stage.m #s-title .ttl-logo{--w:30px!important;margin-top:0!important}
 #stage.m #s-title .ttl-word{font-size:34px!important}
@@ -2515,20 +2515,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m #s-title .ttl-logo{margin-top:0!important;min-height:40px;display:flex;align-items:center}
 #stage.m #s-title .mhero{margin-top:12px}
 #stage.m #pfBody{padding-top:calc(var(--sat,0px) + 4px)}
-#stage.m #pfBody .pgear{top:calc(var(--sat,0px) + 4px)}   /* same spot as Home's gear */
-#stage.m #pfBody .pmhead{height:40px;margin:0 0 -2px;padding-left:8px}
-#stage.m #pfBody .pmhead h1{line-height:40px}
+#stage.m :is(#pfBody,.pfm) .pgear{top:calc(var(--sat,0px) + 4px)}   /* same spot as Home's gear */
+#stage.m :is(#pfBody,.pfm) .pmhead{height:40px;margin:0 0 -2px;padding-left:8px}
+#stage.m :is(#pfBody,.pfm) .pmhead h1{line-height:40px}
 #stage.m .screen::before{display:none!important}
 
 /* ---- the profile page, final (Zack, 2026-12-03: web C, phone C with B's player card; mockups/profiles/profile-v3.html) ---- */
-#stage #pfBody .amute{color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;line-height:1.5;margin:0}
-#stage #pfBody .amute.sm{font-size:12.5px;margin:10px 0 0}
-#stage #pfBody .psec{margin:18px 0 10px;font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
-#stage #pfBody .adel{display:flex;align-items:center;gap:9px;margin-top:20px;padding:16px 0 0;border:0;border-top:1px solid #2e241d;width:100%;background:none;color:#ff7a6b;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
-#stage #pfBody .adel .ai{width:18px;height:18px}
-#stage #pfBody .pacct .akey.wide{margin-top:4px}
-#stage #pfBody .pacct .akey[data-a="signout"]{margin-top:16px}
-#stage #pfBody .ai{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage :is(#pfBody,.pfm) .amute{color:#a89c8d;font:400 14px 'Space Grotesk',sans-serif;line-height:1.5;margin:0}
+#stage :is(#pfBody,.pfm) .amute.sm{font-size:12.5px;margin:10px 0 0}
+#stage :is(#pfBody,.pfm) .psec{margin:18px 0 10px;font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a89c8d}
+#stage :is(#pfBody,.pfm) .adel{display:flex;align-items:center;gap:9px;margin-top:20px;padding:16px 0 0;border:0;border-top:1px solid #2e241d;width:100%;background:none;color:#ff7a6b;font:700 16px 'Space Grotesk',sans-serif;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage :is(#pfBody,.pfm) .adel .ai{width:18px;height:18px}
+#stage :is(#pfBody,.pfm) .pacct .akey.wide{margin-top:4px}
+#stage :is(#pfBody,.pfm) .pacct .akey[data-a="signout"]{margin-top:16px}
+#stage :is(#pfBody,.pfm) .ai{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* win rate ring */
 #stage .pring{position:relative;flex:none;width:200px;height:200px;border-radius:50%;background:conic-gradient(#ff5b1f var(--p),#2e241d 0)}
 #stage .pring > div{position:absolute;inset:13%;border-radius:50%;background:#1c1612;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -2606,20 +2606,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .ptab{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;padding:12px;gap:8px}
 #stage.m .ptab .psec{margin:6px 0 0}
 #stage.m .ptab .psec:first-child{margin-top:0}
-#stage:not(.m) #pfBody .pfull,#stage:not(.m) .pgrid > .pbox{scrollbar-width:none}#stage:not(.m) #pfBody .pfull::-webkit-scrollbar,#stage:not(.m) .pgrid > .pbox::-webkit-scrollbar{display:none}
+#stage:not(.m) :is(#pfBody,.pfm) .pfull,#stage:not(.m) .pgrid > .pbox{scrollbar-width:none}#stage:not(.m) :is(#pfBody,.pfm) .pfull::-webkit-scrollbar,#stage:not(.m) .pgrid > .pbox::-webkit-scrollbar{display:none}
 
 /* profile Account on the web: four cards (Zack, 2026-12-03, picked B) */
 #stage:not(.m) .pacctbox .pacct{max-width:none}
 #stage:not(.m) .pacg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
 #stage:not(.m) .pacg .pcd{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;padding:22px 24px}
-#stage:not(.m) #pfBody .pacg .psec{margin:0 0 14px}
+#stage:not(.m) :is(#pfBody,.pfm) .pacg .psec{margin:0 0 14px}
 #stage:not(.m) .pacg .alist{margin-bottom:10px}
 #stage:not(.m) .pacg .arow em{margin-left:auto;font:700 18px 'Space Mono',monospace;color:#f3ead9}
 #stage:not(.m) .pacg .pun{font:700 34px 'Space Grotesk',sans-serif;color:#f3ead9;margin:2px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage:not(.m) #pfBody .pacg .amute.sm{margin:6px 0 14px}
+#stage:not(.m) :is(#pfBody,.pfm) .pacg .amute.sm{margin:6px 0 14px}
 #stage:not(.m) .pacg .akey.wide{width:100%;margin:0}
 #stage:not(.m) .pacg .phr{border-top:1px solid #2e241d;margin:18px 0 14px}
-#stage:not(.m) #pfBody .pacg .adel{margin-top:18px}
+#stage:not(.m) :is(#pfBody,.pfm) .pacg .adel{margin-top:18px}
 
 
 /* ---------- replays (1.89, duel-simulator; Zack's pick B, the study panel: play/mockups/replays/BUILD_SPEC.md). Over today's board; the board is unchanged ---------- */
@@ -3914,3 +3914,4 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 .mydecks .mdr .mddsc.on,#s-build .gacts [data-a=desc].on{color:#ff8a52}
 /* Practice best of three: the match score on the end-of-game panel (Discord #suggestions, Dec 7) */
 .prend .prms{font:700 15px 'Space Mono',monospace;letter-spacing:.06em;margin:2px 0 14px;color:inherit}.prend .prms b{color:#ff7a3d;font-size:20px}
+#stage .sidescr [data-swap] kbd{font:700 11px 'Space Mono',monospace;border:1.5px solid currentColor;border-radius:4px;padding:1px 5px;opacity:.6;margin-left:8px}   /* Space swaps while siding (Dec 7) */

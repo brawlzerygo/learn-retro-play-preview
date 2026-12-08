@@ -948,6 +948,10 @@ function candidates(g, pr) {
      normal summon"). The win is all 5 pieces in the hand, so a piece Summoned or Set is a piece lost, and a 200 ATK body is worth
      nothing. While the win is still possible (every piece is in my hand or Deck), a piece is never Normal Summoned, Set or Tribute
      Summoned. Every level. Guard AI56. */
+  /* Allure of Darkness (a Discord report, 2026-12-07: the computer played it on turn 1 with no DARK in hand and sent a hand full of
+   Traps to the GY): it is played only with a DARK monster already in hand to banish, or with no other card in hand to lose. */
+  if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); if (!allureCard(c) || c.zone !== 'hand' && c.zone !== 'st') return true;
+    const rest = g.p[pr.p].hand.filter(x => x && x.u !== c.u); return rest.some(x => { const d = E().data(x); return d && d.k !== 'spell' && d.k !== 'trap' && d.a === 'DARK'; }) || !rest.length; });
   if (pr.type === 'idle' && exodiaLive(g, pr.p)) opts = opts.filter(o => !((o.kind === 'ns' || o.kind === 'set' || /^(ns|set):/.test(o.key)) && EXODIA.includes(E().name(findCard(g, o.u) || {}))));
   /* Light- and Shadow-Imprisoning Mirror only when there's something to stop (a Discord report, 2026-12-07, Edison: "it put Goyo in
      defense and then activated Light-Imprisoning Mirror"): a face-up continuous Trap scored a little over a Set one, so it was flipped
@@ -986,6 +990,7 @@ function limiterUseful(g, me) {
   const m = mach(w.t) && w.t.owner === me ? w.t : null; if (!m || w.a.pos !== 'atk') return false;
   const n = A(w.a); return A(m) <= n && 2 * A(m) > n;
 }
+function allureCard(c) { const d = c && E().data(c); return !!d && d.k === 'spell' && /banish 1 DARK monster from your hand, or, if you don't/i.test(d.tx || ''); }
 const EXODIA = ['Exodia the Forbidden One', 'Right Arm of the Forbidden One', 'Left Arm of the Forbidden One', 'Right Leg of the Forbidden One', 'Left Leg of the Forbidden One'];
 function exodiaLive(g, me) { const P = g.p[me], have = new Set([...P.hand, ...P.deck].filter(Boolean).map(c => E().name(c))); return EXODIA.every(n => have.has(n)); }
 function mirrorAttr(c) { if (c.zone !== 'st' && c.zone !== 'hand') return null; const d = E().data(c); if (!d || d.k !== 'trap') return null;

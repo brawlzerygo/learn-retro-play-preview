@@ -1,0 +1,60 @@
+/* 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mock-ups in mockups/home-192/, spec notes/sessions/game-design/specs/home-layout-ranks.md).
+   Only on html.h192 (localhost and the preview until 1.92 ships). Stats and Settings stay their own screens: on computers Profile sits under them
+   as the frame (.pfu) and their content moves into its pane (.inpf); on phones Profile's head, card and tabs sit on top of them (.inpfm). */
+
+/* ---------- computers: Profile's header keys, left to right Full screen, Install app, Dark, then the profile key ---------- */
+#pfHr{display:none}
+html.h192 #stage:not(.m).pfon #pfHr{display:flex;position:absolute;top:37px;right:calc(40px + var(--acw, 210px) + 14px);z-index:60;gap:14px}
+html.h192 #stage:not(.m).pfon #pfHr .fsc{position:static;display:inline-flex}
+html.h192 #stage:not(.m).pfon #pfHr .fsc[hidden]{display:none}
+html.h192 #stage:not(.m).pfon #pfHr .fsc.inst{color:#c2410c!important}
+html.h192 #stage:not(.m).pfon #pfHr .fsc.inst svg{color:#c2410c!important}
+html.h192 #stage:not(.m).pfon #fsCorner{display:none!important}
+html.h192 #stage:not(.m).pfon .acctk.cnr{border-color:#ff5b1f}
+
+/* ---------- computers: Profile under Stats and Settings ---------- */
+html.h192 #stage:not(.m) #s-profile.pfu{display:block;z-index:1;animation:none}
+html.h192 #stage:not(.m) #s-profile.pfu .pmain{visibility:hidden}
+html.h192 #stage:not(.m) .screen.inpf{z-index:5!important;background:none}
+html.h192 #stage:not(.m) .screen.inpf > :is(.menubg,.lamp,.rays,.water,.crumbs,.htitle,.ticker,.keybar,.savebar,.seg,.vdesc){visibility:hidden!important}
+html.h192 #stage:not(.m) .screen.inpf > .mz > :not(.tv):not(.mzside):not(.stkrow){display:none!important}
+html.h192 #stage:not(.m) .screen.inpf > .mz{pointer-events:none}
+html.h192 #stage:not(.m) .screen.inpf > .mz > *{pointer-events:auto}
+/* the real Back and profile key stay on (the refreshed look hides them on its own screens and draws its own) */
+html.sk.h192 body:has(#stage:not(.m) .screen.on.inpf) #gBack,html.sk.h192 body:has(#stage:not(.m) .screen.on.inpf) .acctk.cnr{opacity:1!important;pointer-events:auto!important}
+
+/* Stats: the pane right of the menu, under the slim key row; only the pane scrolls, with the brand scrollbar */
+html.h192 #stage:not(.m) #s-stats.inpf #stBody{left:380px!important;right:40px!important;top:258px!important;bottom:42px!important;width:auto!important;padding-right:12px!important;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar{width:8px}
+html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}
+
+/* Settings: the TV and its cards in the pane (skin-misc.js draws them there); the real rows ride on the TV */
+html.sk.h192 #stage:not(.m) #s-settings.inpf #setList{left:460px!important;top:317px!important;height:621px!important}
+
+/* ---------- phones: Profile's head, card and tabs ---------- */
+html.h192 #stage.m :is(#pfBody,.pfm) > .hmhd{position:relative;inset:auto;height:82px;flex:none;margin:-14px -16px 0;overflow:visible;pointer-events:auto}
+html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5.p4{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5 button{min-width:0;padding-left:0;padding-right:0}
+
+/* phones: over Stats and Settings, the whole column scrolls as one: Profile's head first, then the screen's own content */
+html.h192 #stage.m .screen.inpfm{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+html.h192 #stage.m .screen.inpfm::-webkit-scrollbar{display:none}
+html.h192 #stage.m .screen.inpfm > .pfm{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 0;box-sizing:border-box;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
+html:where(.skdark).h192 #stage.m .screen.inpfm > .pfm{color:#f3ead9}
+html.h192 #stage.m .screen > .pfm,html.h192 #stage.m .screen > .pfacct{display:none}
+html.h192 #stage.m .screen.inpfm > :is(.pfm,.pfacct){display:flex}
+html.h192 #stage.m .screen.inpfm > .mz > :is(.mh,.k[data-c="#gBack"]){display:none!important}
+html.h192 #stage.m .screen.inpfm > .mz{transform:translateY(var(--pfdy, 280px))}
+html.h192 #stage.m #s-stats.inpfm #stBody{margin-top:var(--pfst, 280px)!important}
+html.h192 #stage.m #s-settings.inpfm #setList{transform:translateY(var(--pfdy, 280px))}
+html.h192 #stage.m #s-settings.inpfm > .pfacct{position:absolute;left:16px;right:16px;flex-direction:column;gap:10px;padding-bottom:calc(var(--sab,0px) + 96px);color:#2a1c12;font-family:'Space Grotesk',sans-serif}
+html:where(.skdark).h192 #stage.m #s-settings.inpfm > .pfacct{color:#f3ead9}
+
+/* the slim key row over Stats' pane (format keys and Boxes), sized to its keys */
+html.h192 #stage:not(.m) #s-stats.inpf .stkrow{left:auto!important;width:max-content!important}
+html.h192 #stage:not(.m) #s-stats.inpf .stkrow .k{flex:none!important;width:auto!important;height:42px!important;padding:0 16px!important;font-size:14px!important}
+html.h192 #stage:not(.m) #s-stats.inpf .stkrow .k.ic{width:42px!important;padding:0!important;justify-content:center}
+/* the home header pins 14 down in Profile's own scroller (its padding); over Stats and Settings the screen scrolls, so it sits 14 down itself */
+html.h192 #stage.m .screen.inpfm > .pfm > .hmhd > .mhd{position:relative;top:14px}
+html.h192 #stage.m #s-settings.inpfm > .pfacct > .pfm{display:block}
