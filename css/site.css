@@ -4168,3 +4168,29 @@ html.sk #s-build .mdrow .wk:not(.pri) svg,html.sk #s-build .mdrow .wk:not(.pri) 
 #stage.m .mdphone .mdtabs{flex:none;display:flex;gap:6px;padding:10px 12px 0}
 #stage.m .mdphone .mdtabs .mk{flex:1;display:flex;align-items:center;justify-content:center;height:40px;border-radius:7px;border:1px solid #4a3c31;background:#251c16;color:#f3ead9;font:700 14px 'Space Grotesk',sans-serif;box-shadow:0 3px 0 #0b0806}
 #stage.m .mdphone .mdtabs .mk.on{background:#ff5b1f;border-color:#ff5b1f;color:#16110e;box-shadow:0 3px 0 #a8360c}
+/* My decks round 2 (Zack, 2026-12-07): nested folders, a grip and grab hand on anything you can drag, a lit drop spot and dimmed no-go spots */
+.mdfi{position:relative}
+.mdfi.mdsub{padding-left:calc(38px + var(--dep,0) * 18px)}
+.mdfi .mdgr{position:absolute;left:calc(14px + var(--dep,0) * 18px);top:50%;transform:translateY(-50%);display:grid;place-items:center;width:16px;height:22px;color:#8c7b66;opacity:0;transition:opacity .12s}
+.mdfi .mdgr svg{width:14px;height:14px}
+.mdfi.mdsub:hover .mdgr{opacity:1}.mdfi.mdsub.on .mdgr{color:#16110e}
+#stage:not(.m) .mdfi.mdsub,#stage:not(.m) .mdk{cursor:grab}
+#stage:not(.m) .mdk button,#stage:not(.m) .mdfi .mdfm{cursor:pointer}
+.mdk .mdkgr{position:absolute;left:18px;top:18px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:#16110ecc;color:#f3ead9;opacity:0;transition:opacity .12s;pointer-events:none}
+.mdk .mdkgr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.mdk:hover .mdkgr{opacity:1}
+body.mdgrabbing,body.mdgrabbing *{cursor:grabbing!important}
+.mdpane.mddragging .mdfi.mdno{opacity:.3}
+.mdpane.mddragging .mdfi:not(.mdno):not(.dragsrc){outline:1px dashed #4a3c31;outline-offset:-1px}
+.mdpane .mdfi.hov,.mdpane .mdfi.hov:hover,.mdpane .mdfi.on.hov{background:#ff5b1f!important;color:#16110e!important;outline:2px solid #ffd2bd!important;outline-offset:-2px;box-shadow:0 0 0 4px #ff5b1f40}
+.mdpane .mdfi.hov i{color:#16110e}
+.mdpane .mdfi.hov::after{content:"Drop here";position:absolute;right:38px;top:50%;transform:translateY(-50%);font:700 10px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#16110e;background:#ffd2bd;padding:3px 6px;border-radius:4px}
+.mdpane .mdfi.dropb::before,.mdpane .mdfi.dropa::before{content:"";position:absolute;left:10px;right:10px;height:3px;border-radius:2px;background:#ff5b1f;box-shadow:0 0 0 2px #ff5b1f40}
+.mdpane .mdfi.dropb::before{top:-2px}.mdpane .mdfi.dropa::before{bottom:-2px}
+.mdghost.mdfghost{width:240px;height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:8px;background:#2a1f18;border:1px solid #ff5b1f;color:#f3ead9;font:600 14px 'Space Grotesk',sans-serif}
+.mdghost.mdfghost svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.mdghost.mdfghost i{margin-left:auto;font:700 11px 'Space Mono',monospace;font-style:normal;color:#8c7b66}
+.dkpop .frow .mddot,.dkpop .frow span.mddot{flex:none!important;width:10px;height:10px;border-radius:50%;margin:0 3px}
+.dkpop .mdmsep{display:block;height:1px;background:#3a2e25;margin:5px 6px}
+#stage.m .mdphone .mdfl2 .mdfi.mdsub{padding-left:calc(28px + var(--dep,0) * 18px)}
+#stage.m .mdphone .mdfl2 .mdfi.mdsub.on{padding-left:calc(28px + var(--dep,0) * 18px)}
