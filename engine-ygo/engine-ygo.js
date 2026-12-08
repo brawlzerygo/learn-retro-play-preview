@@ -1156,7 +1156,7 @@ E.why = function (g, p, u, opts = {}) {
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
-  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /special summon(?:ed)? (?:this card|it)|cannot be normal summoned/i.test(txt));
+  if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /special summon(?:ed)? (?:this card|it)|cannot be normal summoned|can only be special summoned/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08)
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
@@ -1184,7 +1184,7 @@ E.why = function (g, p, u, opts = {}) {
     const turnGate = () => { if (!myTurn) { add('not_your_turn'); return true; } if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return true; } if (chainUp) { add('spell_speed', null, { chain: g.chain.length }); return true; } return false; };
     if (a === 'ns' || a === 'set') {
       if (turnGate()) return R;
-      if (/cannot be normal summoned(?: or set)?/i.test(txt)) { add('summon_condition', null, { rule: 'special_only' }); return R; }
+      if (/cannot be normal summoned(?: or set)?|can only be special summoned/i.test(txt)) { add('summon_condition', null, { rule: 'special_only' }); return R; }
       for (const w of lock(a === 'ns' ? 'no_normal_summon' : 'no_set_lock')) add('no_normal_summon', w.by);
       if (g.ns[p] >= 1) add('ns_used', null, { used: g.ns[p] });
       const trib = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;

@@ -1759,7 +1759,7 @@ function renderDeckSide() {
        legal line, smaller counts, the cards 8 across edge to edge with no 10/20/30 numbers */
     const g8 = (ids, z) => `<div class="d3g">${ids.map(id => tile10(id, z)).join('')}</div>`, ok = !probs.length;
     $('#bDeck').innerHTML = `<div class="d3yd xv"><div class="d3bfr"><button class="d3dd" id="dk3bf" aria-label="Build for">Build for <span class="d3fmtp ${f}">${bNB() ? 'NO BANLIST' : f === 'goat' ? 'GOAT' : 'EDISON'}</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-      <div class="d3st ${ok ? '' : 'bad'}">${ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="How the Deck Builder works">?</button></div>
+      <div class="d3st ${ok ? '' : 'bad'}">${ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="Tour of this page">?</button></div>
       <div class="d3s2">MAIN DECK ${main.length}<span>${nMon} Mon · ${nSp} Spell · ${nTr} Trap</span></div>
       ${main.length ? g8(main) : `<div class="dropme"><b>No cards yet</b><span>${TAP()} + on a card in Cards to add it.</span></div>`}
       ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
@@ -1774,7 +1774,7 @@ function renderDeckSide() {
     <div class="ltabs"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button><span>Up to 15 each</span></div>
     <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck${TOUCH ? '' : ', or drag it here'}</span></div>`) : rows10(extra, '', 15)}</div>`;
   if (MOBILE) dk3Head();
-  if ($('#htQ')) $('#htQ').onclick = () => { B.howto = true; S.play('click'); renderDeckSide(); };
+  if ($('#htQ')) $('#htQ').onclick = () => { S.play('click'); if (DK3()) return dk3Tour(0); B.howto = true; renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
   $('#bName').oninput = e => { d.name = e.target.value; B.dirty = true; $('#bSave').textContent = 'Save'; const st = $('#bSt'); if (st) { st.className = 'bst un'; st.textContent = 'Unsaved changes'; } };
   // phones: a long deck name shrinks to fit the title instead of being cut off (a long name showed as "MY GOAT CONTRO", 2026-12-02)
@@ -2800,6 +2800,24 @@ const ST_STEPS = {
   ranks: () => [
     [STQ('.screen.on .xv-bk'), 'Badges', `Win in special ways to unlock badges. ${MOBILE ? 'Tap' : 'Click'} one to see how to earn it.`],
     [STQ('.screen.on .xv-sel').map(e => e.closest('.xv-pn') || e), 'Leaderboard', 'See who earned the most XP this week or of all time. Your XP and level sit at the top.']] };
+/* the phone Deck Builder tour (Zack, 2026-12-08: "convert the question mark tab on your deck list to be a quick button layout tutorial on where
+   to find everything on that page"; "is there one anyway? for first time someone opens the game"): the ? key replays it, and the first visit to
+   Decks on a phone shows it once (lrplay:tours, key build). Each step opens the tab its part lives on, then spotlights it. */
+const DK3_TOUR = [
+  ['pool', '#dk3 .d3tt', 'Your deck', 'Its name sits at the top: tap it to rename. Under it are the format and how many cards are in your Main and Fusion Deck.'],
+  ['pool', '#dk3s', 'Save', 'Saves the deck to My decks, ready to pick before a duel.'],
+  ['pool', '#mbTabs', 'Three tabs', '<b>Cards</b> has every card to add. <b>Your deck</b> shows your list. <b>Lists</b> has prebuilt and saved decks to start from.'],
+  ['pool', '#dk3 .d3srow', 'Search and tools', 'Search any card by name. The sliders key filters and sorts: card type, Forbidden and Limited, Level and more. The <b>⋯</b> key has Undo, Redo, Test hand, Stats, New deck, Import and Dark mode.'],
+  ['pool', '#bPool .pc', 'Add cards', 'Tap <b>+</b> to add a copy. Tap the card itself to read it.'],
+  ['deck', '.d3yd .d3bfr', 'Build for', 'Pick Goat, Edison or No banlist. Beside it you see if the deck is legal, or the first thing to fix.'],
+  ['deck', '.d3yd .d3g, .d3yd .dropme', 'Main Deck', 'Your Main Deck, 40 to 60 cards. Tap a card to read it, remove it or move it to the Side Deck.'],
+  ['deck', '.d3lt2', 'Fusion and Side Decks', 'Your Fusion (Extra) and Side Decks open here. Tap <b>?</b> any time to see this tour again.']];
+function dk3Tour(i = 0) {
+  if (!DK3() || cur !== 'build') return; if (i >= DK3_TOUR.length) return screenTour('build', null);
+  const [tab, sel, h, txt] = DK3_TOUR[i], go = () => { const els = STQ(sel).slice(0, 1); if (!els.length) return dk3Tour(i + 1);
+    const list = [[els, h, txt]]; list.step = [i + 1, DK3_TOUR.length]; list.next = more => more ? dk3Tour(i + 1) : screenTour('build', null); screenTour('build', 0, list); };
+  if ((B.mtab || 'pool') !== tab) { stClear(); const b = $(`#mbTabs [data-mt=${tab}]`); if (b) b.click(); setTimeout(go, 350); } else go();
+}
 const stSeen = () => { try { return JSON.parse(localStorage.getItem('lrplay:tours')) || {}; } catch (e) { return {}; } };
 const stDone = s => { const o = stSeen(); o[s] = 1; localStorage.setItem('lrplay:tours', JSON.stringify(o)); };
 function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
@@ -2815,7 +2833,7 @@ function screenTour(s, i, list) {
     stage.append(v, p); return; }
   list = list || ST_STEPS[s]().filter(x => x[0].length);
   if (i >= list.length) return screenTour(s, null);
-  const [els, h, txt] = list[i], n = list.length, last = i === n - 1;
+  const [els, h, txt] = list[i], n = list.length, last = list.next ? list.step[0] === list.step[1] : i === n - 1;
   { // a target below the bottom keys or off the screen scrolls into view first, so its tip never points at nothing (Zack, 2026-12-08)
     const e0 = els[0], x = e0.getBoundingClientRect(), nav = MOBILE ? $('#mTabs') : null, lim = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
     if (x.bottom > lim - 8 || x.top < 0) e0.scrollIntoView({ block: 'center' }); }
@@ -2833,7 +2851,7 @@ function screenTour(s, i, list) {
   if (top + th > H - 16) { if (box.t - 16 - th > 16 && W < 800) { top = box.t - 16 - th; side = 't'; } else { top = Math.max(110, box.t + box.h / 2 - th / 2); if (box.l + box.w + 16 + tw < W - 16) { left = box.l + box.w + 16; side = 'r'; } else if (box.l - 16 - tw > 16) { left = box.l - 16 - tw; side = 'l'; } else { top = Math.max(16, box.t - 16 - th); side = 't'; } } }
   left = Math.max(12, Math.min(W - 12 - tw, left)); top = Math.max(12, Math.min(H - 12 - th, top)); tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.dataset.side = side;
   tip.style.setProperty('--ax', Math.max(20, Math.min(tw - 20, box.l + box.w / 2 - left)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min(th - 20, box.t + box.h / 2 - top)) + 'px');
-  tip.onclick = e => { const bt = e.target.closest('[data-t]'); if (!bt) return; S.play('click'); screenTour(s, bt.dataset.t === 'next' ? i + 1 : null, list); };
+  tip.onclick = e => { const bt = e.target.closest('[data-t]'); if (!bt) return; S.play('click'); if (list.next) { stClear(); list.next(bt.dataset.t === 'next'); return; } screenTour(s, bt.dataset.t === 'next' ? i + 1 : null, list); };
   // the spotlight follows its target while the tip is open: the phone response box settles a few pixels after it opens (Zack, 2026-12-08: "this is not centered")
   let fl = box.l, ft = box.t, tl = left, tt = top; const follow = () => { if (!hole.isConnected) return; if (els.some(e => !e.isConnected || !e.getBoundingClientRect().width)) { stClear(); return; }   // its target went away (the response box closed): close the tip
     if (s !== 'duel' && $('.veil, .dlg, .msheet, #tutStart')) { stClear(); setTimeout(() => stMaybe(s), 900); return; }   // a sheet or pop-up opened over it (the Learn the basics key): close it, show it again after (Zack, 2026-12-08: "tutorial sitting above page... cant click on it")
@@ -2845,8 +2863,9 @@ function screenTour(s, i, list) {
 }
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
-  if (!V192 || cur !== s || !ST_STEPS[s] || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
+  if (!V192 || cur !== s || !(ST_STEPS[s] || (s === 'build' && DK3())) || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
   if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
+  if (s === 'build') return dk3Tour(0);
   screenTour(s, s === 'title' ? -1 : 0);
 }
 addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
