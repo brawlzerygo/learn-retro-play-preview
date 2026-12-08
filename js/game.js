@@ -4622,7 +4622,7 @@ function promptRespond(pr) {
   const CH = V192 ? SET.chain || 'auto' : 'on', held = !!D.holdStop; if (held) { D.holdStop = false; holdChip(); }   // the Chain key is 1.92 only (off on live until it ships)
   const quiet = !(D.chain && D.chain.length) && !askKind(pr) && D.step !== 'damage';   // nothing happened to answer: an open window or a phase change
   // Auto: never after your own plays; on the computer's turn only when it summons, attacks or activates, plus its Battle Phase and End Phase
-  if (!AUTO && !reopen && !held && !pr.trig && (CH === 'off' || (CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || ''))))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  if (!AUTO && !reopen && !held && !pr.trig && (CH === 'off' || (CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
@@ -4650,11 +4650,12 @@ function promptRespond(pr) {
   // phones: the respond bar covers the row with the Undo button, so the bar carries its own (a player's report, 2026-12-03: couldn't undo past a response prompt)
   const rUndo = MOBILE && SET.undo && D.canUndo && !RP ? `<button class="gb sm rundo" data-undo aria-label="Undo"><svg><use href="#i-undo"/></svg><span class="lbl">Undo</span></button>` : '';
   const muteAll = shown.some(o => o.id != null) ? `<button class="rmute" data-muteall title="Stop asking about these cards until the next phase"><svg><use href="#i-mute"/></svg>Don't ask again this phase</button>` : '';
-  // phones: each card's mute is its own key left of its button, never inside it (a player's report, 2026-12-07: a tap near the right
-  // of Activate muted the card)
+  // phones: one mute key beside Pass for every card in the box (Zack, 2026-12-08: two per-card keys wrapped onto one row and read as a pair);
+  // it sits apart from the card buttons, so a tap near Activate never mutes (a player's report, 2026-12-07)
+  const rMute = MOBILE && muteAll ? `<button class="gb sm rmuteb" data-muteall aria-label="Don't ask again this phase" title="Don't ask again this phase"><svg><use href="#i-mute"/></svg><span class="lbl">Don't ask again this phase</span></button>` : '';
   // Hide is on every response box, web too (a player's Discord report, 2026-12-05: pop-ups still couldn't be minimized)
-  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>${muteAll}</div>` + shown.map((o, i) => `${MOBILE ? (o.id != null ? `<i class="omute side" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this phase" title="Don't ask about this card again this phase"><svg><use href="#i-mute"/></svg></i>` : '') : ''}<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
-    + rUndo
+  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>${muteAll}</div>` + shown.map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+    + rUndo + rMute
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}${keyTag('pass') ? `<span class="key">${esc(keyTag('pass'))}</span>` : ''}<span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
      "you can't minimize the pop up menus to view the board" while asked to respond) */
@@ -5292,6 +5293,21 @@ function duelKey(e) {
 $('#tHint').onclick = askHint;
 /* undo (Zack, 2026-11-29, a player's request; off by default, Settings > Undo): takes back your last choice and everything after it */
 $('#tUndo').onclick = askUndo;
+/* Auto still stops in a quiet window of the computer's turn when a card that only pays off at that moment can be used (Zack, 2026-12-08:
+   "what about when someone has trap dustshoot... not just draw phase, anywhere"). Once per card per turn, so it never nags. */
+const TIMING = {
+  hand: ['Trap Dustshoot', 'Deck Devastation Virus', 'Spiritual Water Art - Aoi', 'Heavy Slump', 'Drop Off', 'Secret Barrel'],   // hits the hand: best right after the computer draws
+  search: ['Mind Crush'],   // right after the computer adds a card to its hand, and once early in its turn
+  any: ['Last Turn', 'Return from the Different Dimension', 'Reckless Greed', 'Ultimate Offering', 'Interdimensional Matter Transporter']   // the player picks the moment: the first quiet chance each turn
+};
+function timingStop(pr) {
+  if (D.tp !== 1) return false;
+  const oh = D.view ? D.view.p[1].hand.length : 0, grew = D.ohSeen != null && oh > D.ohSeen && D.phase !== 'draw'; D.ohSeen = oh;
+  const asked = D.tAsk && D.tAsk.turn === D.turn ? D.tAsk : (D.tAsk = { turn: D.turn, n: new Set() }), early = ['draw', 'standby', 'main1'].includes(D.phase);
+  const hit = pr.opts.filter(o => o.key !== 'pass' && o.id != null).map(o => (rec(D.fmt, o.id) || {}).n).find(n => n && (
+    TIMING.hand.includes(n) ? early && !asked.n.has(n) : TIMING.search.includes(n) ? grew || (early && !asked.n.has(n)) : TIMING.any.includes(n) && !asked.n.has(n)));
+  if (hit) asked.n.add(hit); return !!hit;
+}
 const CHAINS = [['auto', 'Auto', 'Asks when the computer summons, attacks or activates a card, and at its Battle and End Phase. Not after your own plays.'], ['on', 'On', 'Asks at every chance, after your own plays too (how it worked before).'], ['off', 'Off', 'Never asks. Hold the board to stop at your next chance.']];
 function chainButton() { const b = $('#tChain'); if (!b) return; if (!V192) { b.remove(); return; } const c = CHAINS.find(x => x[0] === (SET.chain || 'auto')) || CHAINS[0]; b.querySelector('.lbl').textContent = 'Chain: ' + c[1]; b.classList.toggle('chon', c[0] !== 'auto'); }
 $('#tChain').onclick = e => { e.stopPropagation(); const cur = SET.chain || 'auto', set = k => { SET.chain = k; saveSet(); S.play('click'); chainButton(); const c = CHAINS.find(x => x[0] === k); toast(`Chain: ${c[1]}. ${c[2]}`); };
