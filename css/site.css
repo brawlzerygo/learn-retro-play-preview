@@ -3923,3 +3923,14 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #stage.m #s-build .nbfloat{position:absolute;right:12px;z-index:30;background:#211a15;border:1px solid #4a3c31;border-radius:10px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 #stage.m #s-build .nbfloat .nbtog{color:#f3ead9;font-size:15px}
 #stage.m #s-build.deckview .nbfloat,#stage.m #s-build.listview .nbfloat{display:none}
+/* Build for switch (No banlist, mock-up A in play/mockups/nb-copy/, Zack 2026-12-07) */
+#stage .nbx{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;flex:none}
+#stage .nbmode .nbl{font:700 11px 'Space Mono',monospace;letter-spacing:.14em;color:#b9a68c;text-transform:uppercase;flex:none}
+#stage .nbmode.w{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px}
+#stage .nbmode.w .sl{flex:none}
+#stage .nbmode.w .sl button{display:inline-flex;align-items:center;gap:6px}
+#stage.m .nbmode.m{display:flex;align-items:center;gap:10px;background:#211a15;border:1px solid #4a3c31;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+#stage.m .nbmode.m .nbk{flex:1;display:flex;gap:6px}
+#stage.m .nbmode.m .gb{flex:1;justify-content:center;display:inline-flex;align-items:center;gap:6px;height:38px;font-size:15px}
+#stage.m .askd.ask3 .btns{display:flex;flex-direction:column-reverse;gap:10px}
+#stage.m .askd.ask3 .btns .gb{width:100%;height:52px;min-height:52px;font-size:17px;flex:none}

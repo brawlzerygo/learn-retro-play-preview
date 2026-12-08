@@ -876,6 +876,8 @@ function candidates(g, pr) {
   // attack this turn deal at least their Life Points, so every player attacks.
   if (pr.type === 'idle' && g.tp === pr.p && (g.phase === 'main1' || g.phase === 'battle') && lethalOnBoard(g, pr.p))
     opts = opts.filter(o => !/^pos:/.test(o.key));
+  if (pr.type === 'idle' && g.tp === pr.p && g.phase === 'main1' && opts.some(o => o.key === 'bp')) { const pa = pressAttackers(g, pr.p); // press an open field
+    if (pa.length) { const us = new Set(pa.map(c => c.u)); opts = opts.filter(o => o.key !== 'end' && !(/^pos:/.test(o.key) && us.has(o.u))); } }
   if (pr.type === 'idle') { // a low-ATK Flip monster that can be Set is never Normal Summoned face-up (FLIP_SET_ATK)
     const setU = new Set(opts.filter(o => o.kind === 'set').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && setU.has(o.u) && o.label === 'Normal Summon' && weakFlip(g, o.u)));
@@ -1267,6 +1269,22 @@ function pointlessGyBanish(g, me, c) {
  then attack over it (Enemy Controller: or take it). Every level and the Hint. */
 const FLIPDOWN = /(?:target|select) 1 face-up monster(?:[^.]*(?:to|into) face-down Defense Position|; Set it)/i, SWITCHPOS = /change that target's battle position/i;
 function idleHandTrap(c) { const d = c && c.zone === 'hand' && E().data(c); return !!d && d.k !== 'spell' && d.k !== 'trap' && rolesOf(d.n).has('hand_trap') && (+d.atk || 0) <= 1000; }
+/* Press an open field (Zack, 2026-12-07, watching Intermediate: the player had one face-down monster and no backrow, and the computer
+ switched Sangan and its other monster to Defense and passed; "should attack with sangan". His picks: a monster that pays off when it
+ dies attacks if the computer can afford it, other monsters attack when they survive a flip (1500+ ATK), and passive turns are not an
+ Intermediate mistake). When their field is only face-down monsters and they have no Spells or Traps, these attackers attack at every
+ level: floaters and searchers with a Graveyard effect (Sangan, Witch, Mystic Tomato) when my LP stays above PRESS_LP after the worst
+ bounce-back from a 2000 DEF wall, and any other face-up Attack Position monster with PRESS_ATK or more. */
+const PRESS_ATK = 1500, PRESS_WALL = 2000, PRESS_LP = 1000;
+function pressAttackers(g, me) {
+  const op = 1 - me, theirs = g.p[op].m.filter(Boolean);
+  if (!theirs.length || theirs.some(c => c.pos !== 'set') || stCount(g, op) > 0) return [];
+  const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], lp = g.p[me].lp;
+  return g.p[me].m.filter(c => { if (!c || c.pos !== 'atk' || done.includes(c.u)) return false; const a = E().atk(g, c) || 0, R = rolesOf(E().data(c).n);
+    const dies = R.has('floater') || (R.has('searcher') && R.has('gy_effect'));
+    return dies ? lp - Math.max(0, PRESS_WALL - a) > PRESS_LP : a >= PRESS_ATK; });
+}
+AI.pressAttackers = pressAttackers;
 /* Lethal on board, checked for real (a player's report R-1345, 2026-12-07, Goat: the computer's own Thousand-Eyes Restrict
  stopped its other monsters from attacking, Dekoichi's 1400 still counted as lethal against 300 LP, so every turn it went
  straight to battle, found no attack and never played Book of Moon on its own Restrict). On my turn the sum only counts when
@@ -1491,6 +1509,8 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && lethalOnBoard(g, me) && cands.some(k => k[0] === 'bp')) { MUSTWHY = 'win'; return ['bp']; } // lethal on board: go to battle (AI48)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && cands.some(k => k[0] === 'bp')) { const k = unlockWin(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI59
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const pa = pressAttackers(g, me).sort((a, b) => (E().atk(g, b) || 0) - (E().atk(g, a) || 0)); // AI61
+    for (const c of pa) { const o = pr.opts.find(o => o.kind === 'atk' && o.u === c.u && o.t != null); if (o && cands.some(k => k[0] === o.key)) { MUSTWHY = 'press'; return [o.key]; } } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
     const o = pr.opts.find(o => { const c = findCard(g, o.u); return c && c.zone === 'st' && c.ctrl !== me && c.pos !== 'set' && counterBurn(g, c, g.p[me].lp) >= 2500; });

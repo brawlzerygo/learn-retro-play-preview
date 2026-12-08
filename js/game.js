@@ -1355,7 +1355,7 @@ function renderBuilder() {
   if (!MOBILE) $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search cards" value="${esc(B.q)}"></div>${fltKey()}${srtKey()}
     <div class="sl cr fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
     <div class="sl" id="bType">${KINDS.map(([k, l]) => `<button class="${B.type === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>`;
-  if (!MOBILE) { let lg = $('#bLegend'); if (!lg) { lg = document.createElement('div'); lg.id = 'bLegend'; lg.className = 'bweb'; $('#s-build').appendChild(lg); } lg.innerHTML = B.sealed ? '' : tagLegend() + nbTog(); lg.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); }; }
+  if (!MOBILE) { let lg = $('#bLegend'); if (!lg) { lg = document.createElement('div'); lg.id = 'bLegend'; lg.className = 'bweb'; $('#s-build').appendChild(lg); } lg.innerHTML = B.sealed ? '' : tagLegend(); }
   else $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search" value="${esc(B.q)}"></div>${fltKey()}${srtKey()}
     <div class="seg" id="bType">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', f === 'goat' ? 'Fusion' : 'Extra'], ['fav', STAR(B.type === 'fav')]].map(([k, l]) => `<button class="gb sm ${B.type === k ? 'pri' : ''}" data-t="${k}">${l}<span class="shine"></span></button>`).join('')}</div>
     <div class="seg fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div>`;
@@ -1369,8 +1369,7 @@ function renderBuilder() {
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
-  if (MOBILE) { let nf = $('#nbFloat'); const h = nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
-    requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
+  { const nf = $('#nbFloat'); if (nf) nf.remove(); }
   if (B.view && B.view !== 'build') setBView(B.view);
   /* the deck grid's class follows the view: Sealed's Build your deck (B.view = 'build') kept the grid on screen when My decks was the last view,
      so the player landed on My decks and couldn't build (R-1340, 2026-12-07) */
@@ -1481,14 +1480,31 @@ const bNB = () => !B.sealed && !!B.deck && isNB(B.deck.pool);
 const nbCan = () => !B.sealed && !!B.deck && !B.deck.draft && (!B.deck.pool || isNB(B.deck.pool));
 const NBTAG = '<span class="lim N" title="No banlist only"><b>NB</b></span>';
 const poolTag = c => !c.b ? '' : bNB() ? (c.b === 'F' ? NBTAG : '') : limTag(c.b);
-const nbTog = () => nbCan() ? `<div class="rpsw nbtog"><span>No banlist</span><button class="sw" role="switch" aria-checked="${bNB()}" aria-label="No banlist" data-nbsw><i></i></button></div>` : '';
+/* Build for (Zack, 2026-12-07: "build the mockup", option A in play/mockups/nb-copy/): a Build for switch in Your deck,
+   web in Your deck at a glance, phones at the top of the Your deck tab. Turning a saved deck to No banlist asks: copy or switch. */
+const NBX = '<svg viewBox="0 0 24 24" class="nbx"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const nbMode = () => { if (!nbCan()) return ''; const nb = bNB(), fn = B.fmt === 'goat' ? 'Goat' : 'Edison';
+  return MOBILE ? `<div class="nbmode m"><span class="nbl">Build for</span><div class="nbk"><button class="gb sm ${nb ? '' : 'pri'}" data-nbm="std">${fn}<span class="shine"></span></button><button class="gb sm ${nb ? 'pri' : ''}" data-nbm="nb">${NBX}No banlist<span class="shine"></span></button></div></div>`
+    : `<div class="nbmode w"><span class="nbl">Build for</span><div class="sl cr"><button class="${nb ? '' : 'on'}" data-nbm="std">${fn}</button><button class="${nb ? 'on' : ''}" data-nbm="nb">${NBX}No banlist</button></div></div>`; };
+document.addEventListener('click', e => { const b = e.target.closest('#s-build [data-nbm]'); if (b && (b.dataset.nbm === 'nb') !== bNB()) nbSwitch(); });
+function ask3(q, more, a, b, c) {   // three answers: c (orange), b, a (Cancel); resolves 'c', 'b' or null
+  return new Promise(res => { S.play('open'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd ask3'; p.style.zIndex = 70;
+    p.innerHTML = `<h3 class="askq">${esc(q)}</h3><p class="askm">${esc(more)}</p><div class="btns"><button class="gb" data-n>${esc(a)}<span class="shine"></span></button><button class="gb" data-s>${esc(b)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(c)}<span class="shine"></span></button></div>`;
+    stage.append(v, p); const done = r => { v.remove(); p.remove(); res(r); };
+    v.onclick = () => done(null); p.onclick = e => { if (e.target.closest('[data-y]')) { S.play('confirm'); done('c'); } else if (e.target.closest('[data-s]')) { S.play('confirm'); done('b'); } else if (e.target.closest('[data-n]')) { S.play('back'); done(null); } }; });
+}
 async function nbSwitch() { const d = B.deck, f = B.fmt; if (!nbCan()) return; S.play('click');
   if (isNB(d.pool)) {
     const names = [...new Set([...d.main, ...(d.extra || []), ...(d.side || [])].map(id => rec(f, id)).filter(r => r && r.b === 'F').map(r => r.n))];
     if (names.length) { const n = names.length, list = n > 3 ? `${names.slice(0, 3).join(', ')} and ${n - 3} more` : n > 1 ? `${names.slice(0, -1).join(', ')} and ${names[n - 1]}` : names[0];
       if (!(await ask(`Turn off No banlist? ${n} card${n > 1 ? 's' : ''} in this deck ${n > 1 ? 'are' : 'is'} Forbidden in ${f === 'goat' ? 'Goat' : 'Edison'}: ${list}. They stay marked NB until you take them out.`, 'Turn it off', 'Keep it on'))) return; }
     delete d.pool;
-  } else d.pool = f + '~nb';
+  } else {
+    const fn = f === 'goat' ? 'Goat' : 'Edison', saved = MY().some(x => x.id === d.id), any = d.main.length + (d.extra || []).length + (d.side || []).length;
+    if (saved && any) { const r = await ask3(`Build ${d.name} for No banlist?`, `No banlist decks play only in No Banlist mode. Make a copy to keep this ${fn} deck as it is, or switch this deck over.`, 'Cancel', 'Switch this deck', 'Make a No banlist copy');
+      if (!r) return;
+      if (r === 'c') { B.deck = { ...newDeck(f), name: (d.name + ' (No banlist)').slice(0, 40), main: [...d.main], extra: [...(d.extra || [])], side: [...(d.side || [])], pool: f + '~nb' }; B.dirty = true; renderBuilder(); toast('No banlist copy made. Save it to keep it.'); return; } }
+    d.pool = f + '~nb'; }
   B.dirty = true; renderBuilder(); }
 const tagLegend = () => bNB() ? `<div class="tlg">${NBTAG}<span>No banlist only</span>${inTag(1).replace('<b>1</b>', '')}<span>In deck</span></div>` : `<div class="tlg">${limTag('F')}<span>Forbidden</span>${limTag('L')}<span>Limited</span>${limTag('S')}<span>Semi-Limited</span>${inTag(1).replace('<b>1</b>', '')}<span>In deck</span></div>`;
 function renderPool() {
@@ -1588,7 +1604,7 @@ function renderDeckSide() {
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
     return `<div class="r10">${h}</div>`; };
   if (!MOBILE) renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr);
-  else $('#bDeck').innerHTML = `<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
+  else $('#bDeck').innerHTML = `${nbMode()}<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
     <div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i></div>
     ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or ${TAP()} a card on the left to read it and add it</span></div>`}
     ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
@@ -1676,7 +1692,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const tot = Math.max(1, nMon + nSp + nTr), chk = '<svg><use href="#i-check"/></svg>';
   $('#bRead').innerHTML = `<div class="kick">Card</div>
     <div class="rslot"><div class="ib"><svg><use href="#i-cards"/></svg></div><b>Point at any card to read it here</b><small>In the list or your deck</small></div>
-    <div class="rsec"><div class="kick">Your deck at a glance</div>
+    <div class="rsec"><div class="kick">Your deck at a glance</div>${nbMode()}
       <div class="rbar"><i style="flex:${nMon / tot}"></i><i style="flex:${nSp / tot}"></i><i style="flex:${nTr / tot}"></i></div>
       <div class="rlg"><span>Mon <b>${nMon}</b></span><span>Spell <b>${nSp}</b></span><span>Trap <b>${nTr}</b></span></div>
       ${probs.length ? probs.slice(0, 3).map(p => `<div class="rck bad">${esc(p)}</div>`).join('') : `<div class="rck">${chk}${main.length} cards in the Main Deck (40 to 60)</div><div class="rck">${chk}Legal under ${bNB() ? 'No banlist' : `the ${fn} banlist`}</div>`}
@@ -4251,7 +4267,9 @@ function whyWords(w, res) {
     case 'spell_speed': return { t: 'Its Spell Speed is too low to add to this chain.' };
     case 'zones_full': return { t: n.zone === 'spelltrap' ? 'All 5 of your Spell & Trap Zones are full.' : 'All 5 of your Monster Zones are full.' };
     case 'tributes_needed': return { t: `${me}${r && r.lv ? ` is Level ${r.lv} and` : ''} needs ${plural(n.need, 'Tribute')}. You have ${plural(n.have || 0, 'monster')} you can Tribute.` };
-    case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : 'You can\'t pay its cost right now.' };
+    case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : n.what === 'monster' ? `Its cost sends ${n.need === 1 ? 'a' : n.need} face-up ${n.race} monster${n.need === 1 ? '' : 's'} you control to the Graveyard with it, and you control ${n.have || 'none'}.` : 'You can\'t pay its cost right now.' };
+    case 'field_spell_needed': return { t: 'In Goat it can only be activated while a Field Spell is on the field (the goatformat.com ruling). There is none right now.' };
+    case 'deck_short': return { t: `It draws ${plural(n.need, 'card')}, so your Deck needs at least ${n.need}. You have ${n.have}.` };
     case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
     case 'no_targets': { const cs = n.candidates || []; if (!cs.length) return { t: 'There\'s no card it can target right now.' };
       const f = cs.find(c => c.why === 'protected' && c.by); if (f) return null;   // cant_target says it, with the card
