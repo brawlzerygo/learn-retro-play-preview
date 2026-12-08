@@ -4,7 +4,7 @@
 // XP:BEGIN
 // v2 (1.92; game-design's spec at the top of play/XP_PLAN.md, Zack 2026-12-07). Every amount is a range [low, high], rolled from the duel's
 // id on the server (xpRoll), so it can't be rerolled and isn't the same every time.
-const XPR = { win: [94, 108], loss: [36, 44], firstWin: [90, 110], streak: [8, 12], flawless: [54, 66], quick: [36, 44], comeback: [36, 44], alt: [135, 165], welcome: [45, 55] };
+const XPR = { win: [94, 108], loss: [36, 44], firstWin: [42, 56], streak: [8, 12], flawless: [54, 66], quick: [36, 44], comeback: [36, 44], alt: [135, 165], welcome: [45, 55] };
 const XP_STREAK_MAX = 50;   // the win streak adds up to +50%
 const XP_MULT = { beginner: 0.5, intermediate: 1, advanced: 1.5, tournament: 2 };
 const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duels in a day, Beginner keeps giving XP at x0.25
