@@ -56,6 +56,8 @@ Object.assign(MAP, { draw: ['v_draw', 1, .8], deal: ['v_draw', 1.1, .55], phase:
 for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin', 'confirm', 'deal', 'destroy', 'dice', 'direct', 'draw', 'error', 'flip', 'gy', 'heal', 'hover',
   'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
 Object.assign(MAP, { nav: ['x_click', 1, .8], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
+// Life Points dropping (Zack, 2026-12-07: "a minus life point animation in the middle of the screen and a sound effect"): a quick counter roll ending on a soft thud (tools: made from code, no samples)
+MAP.lpdrain = ['x_lpdrain', 1, .55];
 // Menu sounds (Zack, 2026-12-06: "anytime we are changing screens, clicking buttons, they should just be short, quick, and over, and they need to be
 // consistent every time"): one sound per tap (a second menu sound within 250 ms is dropped, so a button's click and the screen change never stack),
 // a screen change plays the same click, and every menu sound stops by 0.15 s

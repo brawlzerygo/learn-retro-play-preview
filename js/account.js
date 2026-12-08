@@ -392,6 +392,7 @@ function renderProfile() {
   // a web guest only reaches the profile page for My reports (the Home pop-up and the report forms send them there)
   if (guest && !M && pfTab !== 'reports' && !G.H192) { G.show('title'); return; }
   // 1.92 (mockups/home-192): Stats and Settings live in Profile; a web guest's Profile is Stats, My reports and Settings
+  if (G.H192 && G.cur() === 'profile' && (pfTab === 'stats' || pfTab === 'settings')) pfTab = 'overview';   // back on Profile itself (bottom bar), never a Stats or Settings tab lit over Overview's content
   if (G.H192 && guest && !M && !['stats', 'settings', 'reports'].includes(pfTab)) { pfTab = 'stats'; if (G.cur() !== 'stats') { G.show('stats'); return; } }
   if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;

@@ -68,3 +68,7 @@ html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) #stage:not(
 html.sk #stage .skh .k.dkk span{display:inline-flex;align-items:center;gap:inherit}
 html.sk #stage .skh .k.dkk .dk1,html.sk.skdark #stage .skh .k.dkk .dk0{display:none}
 html.sk.skdark #stage .skh .k.dkk .dk1{display:inline-flex}
+/* Profile's side menu under Stats takes clicks again (Zack, 2026-12-07: "cant click any options on left side bar in profile screen"): the Stats
+   screen on top passes clicks through its empty area; its own boxes and keys still take them */
+html.h192 #stage:not(.m) .screen.inpf{pointer-events:none}
+html.h192 #stage:not(.m) .screen.inpf > :not(.mz){pointer-events:auto}

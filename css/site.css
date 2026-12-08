@@ -4031,3 +4031,22 @@ html.skdark #stage #tuChip b{color:#ff8a52}
 @media (prefers-reduced-motion:reduce){#stage #tutL .tpulse{animation:none}}
 /* Settings groups (Zack, 2026-12-07): the old look's heading over each group */
 #setList .vgrp{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.7;padding:14px 12px 4px}
+/* Recent plays sits lower, right above your Life Points, so a tall card view above it doesn't run over it (Zack, 2026-12-07) */
+#stage:not(.m) #miniLog{bottom:160px}
+/* Life Points lost: the big number in the middle (Zack, 2026-12-07); in, a beat, then it slides toward whose Life Points they were and fades */
+#layer .lpdrop{position:absolute;left:50%;top:50%;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,-50%);animation:lpdrop 1.6s cubic-bezier(.2,.8,.2,1) both;text-align:center}
+#layer .lpdrop b{font:800 150px/0.9 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#ff4d2e;-webkit-text-stroke:3px #1a0f0a;paint-order:stroke fill;text-shadow:0 6px 0 #1a0f0a,0 0 40px rgba(255,77,46,.55)}
+#layer .lpdrop span{font:700 18px/1 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#f3ead9;background:rgba(22,15,11,.85);padding:7px 14px;border-radius:7px}
+#layer .lpdrop i{font:700 13px/1 'Space Mono',monospace;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#ffb21f;background:rgba(22,15,11,.85);padding:5px 10px;border-radius:6px}
+#layer .lpdrop.op b{order:3}   /* the computer's drop: its labels sit above the number, clear of the phase bar */
+#layer .lpdrop.op{top:36%}
+#layer .lpdrop.me{top:62%}
+@keyframes lpdrop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(.94)}20%{transform:translate(-50%,-50%) scale(1)}68%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--lpdx,0px)),calc(-50% + var(--lpdy,0px))) scale(.5)}}
+#layer .lpdrop.op{--lpdx:520px;--lpdy:-260px}
+#layer .lpdrop.me{--lpdx:-560px;--lpdy:300px}
+#stage.m #layer .lpdrop b{font-size:72px;-webkit-text-stroke:2px #1a0f0a;text-shadow:0 4px 0 #1a0f0a,0 0 24px rgba(255,77,46,.55)}
+#stage.m #layer .lpdrop span{font-size:11px;padding:5px 10px;white-space:nowrap;letter-spacing:.12em}
+#stage.m #layer .lpdrop i{font-size:10px}
+#stage.m #layer .lpdrop.op{--lpdx:110px;--lpdy:-220px}
+#stage.m #layer .lpdrop.me{--lpdx:-100px;--lpdy:240px}
+@media (prefers-reduced-motion:reduce){#layer .lpdrop{animation-name:lpfade}@keyframes lpfade{0%,100%{opacity:0}15%,70%{opacity:1}}}

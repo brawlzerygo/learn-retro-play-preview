@@ -2,13 +2,13 @@
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
 import { Table } from './table.js?v=758';
-import * as S from './sfx.js?v=758';
+import * as S from './sfx.js?v=758&r=2';
 import * as FX from './fx.js?v=758';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=758';
 import { NOTES, verLabel } from './notes.js?v=758';
 import { BUGFIXES } from './bugfixes.js?v=758';
 import { paintMenuBg } from './menubg.js?v=758';
-import { initAccount, account as ACCT } from './account.js?v=758&r=3';
+import { initAccount, account as ACCT } from './account.js?v=758&r=4';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758&r=3';
 import { welcome } from './welcome.js?v=758';
 
@@ -477,7 +477,7 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
-window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
+window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); } };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
@@ -555,9 +555,10 @@ function pfHr() { if (MOBILE || $('#pfHr')) return; const b = document.createEle
     const r = document.querySelector(k.dataset.k); if (r) r.click(); setTimeout(pfHrDraw, 300); }; }
 function dkToggle() { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (x) {} S.play('click'); pfHrDraw(); }
 { const t = document.createElement('button'); t.id = 'dkTgl'; t.hidden = true; t.type = 'button'; t.onclick = dkToggle; document.body.appendChild(t); }
+// the Deck Builder leaves Full screen out of its keys, so its tabs sit comfortably (Zack, 2026-12-07)
 function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none', dk = document.documentElement.classList.contains('skdark');
   const fs = $('#fsCorner'), ins = $('#instTop'), I = n => `<svg><use href="#i-${n}"/></svg>`;
-  const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>${PFS === 'settings' ? '' : `<button class="fsc" type="button" data-k="settings">${I('cog')}Settings</button>`}`;
+  const h = `${fs && !fs.hidden && PFS !== 'build' ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>${PFS === 'settings' ? '' : `<button class="fsc" type="button" data-k="settings">${I('cog')}Settings</button>`}`;
   if (b.innerHTML !== h) b.innerHTML = h; }
 // Settings on computers is its own screen again with its own nav key (Zack, 2026-12-07: "lets move the settings back to the nav bar and back to how they used to be so the profile card doesnt push it over"); phones keep it under Profile
 let PFS = ''; function pf192(s) { PFS = s; pfHr(); pfHrDraw(); const inp = s === 'stats' || (MOBILE && s === 'settings'), pf = $('#s-profile');
@@ -2492,7 +2493,7 @@ const TUT_COACH = {
   36: { t: 'Bring back Summoned Skull', l: () => `You drew ${TC('Monster Reborn')}. Activate it.`, w: 'You play Spells from your hand in your Main Phase. Monster Reborn Special Summons a monster from either Graveyard.', n: () => `Activate ${TC('Monster Reborn')} first.` },
   37: { t: 'Pick from the Graveyard', l: () => `Choose ${TC('Summoned Skull')}.`, w: 'It\'s the strongest monster in either Graveyard, with 2500 ATK.', n: () => `Choose ${TC('Summoned Skull')} first.` },
   38: { t: 'Attack Position', l: 'Pick Attack Position.', w: 'Only monsters in Attack Position can attack. In Defense Position they guard.', n: 'Pick Attack Position first.' },
-  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'Kaiba has two monsters, so a direct attack isn\'t possible this turn.', n: 'Start the Battle Phase first.' },
+  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'You can attack Kaiba\'s monsters with Summoned Skull.', n: 'Start the Battle Phase first.' },
   40: { t: 'Attack Battle Ox', l: () => `Pick ${TC('Summoned Skull')} and attack ${TC('Battle Ox')}.`, w: '2500 ATK against 1700 ATK: Battle Ox is destroyed and Kaiba takes the 800 difference.', n: () => `Attack with ${TC('Summoned Skull')} first.` },
   41: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Mystical Elf has only 800 ATK, so it stays back.', n: 'Leave the Battle Phase first.' },
   42: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Kaiba is down to 1200 Life Points.', n: 'End your turn first.' },
@@ -2562,7 +2563,8 @@ const rectPoly = (r, pad = 0) => [[r.l - pad, r.t - pad], [r.l + r.w + pad, r.t 
 const tutVis = el => el && el.offsetParent && el.getBoundingClientRect().width > 4;
 function tutTarget(pr, at) {
   if (at === 'hand') { const cs = $$('#hand .hc'); if (!cs.length) return null; const ps = cs.flatMap(tutHandPoly), b = tutBox(ps); return { poly: rectPoly({ l: b.l, t: b.t, w: b.r - b.l, h: b.b - b.t }, 6), hand: true }; }
-  if (at === 'phase') { const el = [$('#phTrack'), $('#dial')].find(tutVis); return el ? { poly: rectPoly(tutRect(el), 6) } : null; }
+  if (at === 'phase') { const els = $$('#phTrack .pht').filter(tutVis); if (!els.length) return null;   // the bar's two halves of phase names (the track itself covers the whole screen)
+    const rs = els.map(tutRect), l = Math.min(...rs.map(r => r.l)), t = Math.min(...rs.map(r => r.t)), r2 = Math.max(...rs.map(r => r.l + r.w)), b = Math.max(...rs.map(r => r.t + r.h)); return { poly: rectPoly({ l, t, w: r2 - l, h: b - t }, 8) }; }
   if (at === 'gy') { const el = pileEls['1:gy']; if (tutVis(el)) return { poly: rectPoly(tutRect(el), 8) }; return null; }
   if (!pr || !pr.opts || !pr.opts.length) return null; const o = pr.opts[0], key = o.key;
   if (['bp', 'endbp', 'end', 'm2'].includes(key) || o.kind === 'phase') { const el = [$(`#phTrack [data-k="${key}"]`), $('#phNext'), $('#dial')].find(tutVis); return el ? { poly: rectPoly(tutRect(el), 6), el } : null; }
@@ -2641,12 +2643,15 @@ function tutNarrate(i) {
 }
 async function tutSkip() { if (!(await ask('Leave the tutorial? You can play it again any time from Settings.', 'Leave'))) return;
   tutClear(); W.postMessage({ type: 'giveup' }); clearResume(); duelLive(false); D = null; show('title'); }
+// while the coach is reading a line with Next (or narrating a play), no card can be played yet (Zack, 2026-12-07: "highlighting celtic during another tutorial step allows summon")
+function tutLocked() { const T = D && D.tut; if (!T || D.over) return false; const pre = (TUT_COACH[T.i] || {}).pre || []; return !!T.narr || T.pre < pre.length; }
 // a dimmed hand card: why not yet, its outline white, the step's line under it
 function tutNotYet(u, el) { const T = D.tut, h = D.disp && D.disp.p[0].hand.find(x => x.u === u), id = h && h.id, c = id != null && FM.goat.cards.find(x => String(x.id) === String(id)), nm = c ? c.n : 'This card';
   const r = TUT_NOT[nm], mons = D.view ? D.view.p[0].m.filter(Boolean).length : 0;
   const why = typeof r === 'number' ? `It's Level ${r}, so it needs ${r >= 7 ? 2 : 1} Tribute${r >= 7 ? 's' : ''}, and you have ${mons ? (mons === 1 && r >= 7 ? 'only 1 monster' : 'used your Normal Summon') : 'no monsters'} to Tribute yet.` : r || 'Not this card right now.';
   T.no = { name: nm, why, poly: tutHandPoly(el) }; S.play('error'); if (T.drawn) T.drawn(); clearTimeout(T.noT); T.noT = setTimeout(() => { if (D && D.tut === T && T.no) { T.no = null; tutShow(D.prompt); } }, 6000); }
 $('#hand').addEventListener('click', e => { if (!D || !D.tut || D.over) return; const c = e.target.closest('.hc'); if (!c) return; const u = +c.dataset.u;
+  if (tutLocked()) { e.stopImmediatePropagation(); e.preventDefault(); const nb = $('#tutBub'); if (nb) { nb.classList.toggle('tpulse', false); void nb.offsetWidth; nb.classList.add('tpulse'); } return; }
   const ok = D.prompt && D.prompt.opts && D.prompt.opts.some(o => o.u === u); if (ok) { D.tut.no = null; return; } e.stopImmediatePropagation(); e.preventDefault(); tutNotYet(u, c); }, true);
 // redraw on resize and while a card's menu or a zone pick opens and closes (the veil steps aside so the menu and lit zones stay clear)
 let tutTick = null; function tutWatch(on) { clearInterval(tutTick); tutTick = null; if (!on) return; let last = '';
@@ -2784,7 +2789,7 @@ async function makeTable() {
   table.speed = SPEED[SET.speed]; if (!MOBILE && HAND_SMALL()) table.zoomView(WEB_ZOOM);
   table.bindPointer($('#gl'), toStage);
   table.onHover = h => { $('#gl').classList.toggle('point', !!(h && (h.u != null || h.pile || h.zone))); if (!D) return; if (h && h.u != null) { inspectU(h.u); hoverAct(h.u); } else { hoverLeave(); if (h && h.pile) hoverPile(h.pile); else unhover(); } };
-  table.onClick = h => { if (D && !MOBILE && h && h.u != null) { const c = findU(h.u); if (c && c.id != null) pinInspect(c.id); } if (D) fieldClick(h); if (!h) hideInspect(); };
+  table.onClick = h => { if (D && !MOBILE && h && h.u != null) { const c = findU(h.u); if (c && c.id != null) pinInspect(c.id); } if (D && !tutLocked()) fieldClick(h); if (!h) hideInspect(); };
   table.onFrame = frameOverlay;
   FX.init({ table, layer: $('#layer'), artUrl, rec, MOBILE, REDUCED, fmt: () => D ? D.fmt : SEL.fmt, sleep: ms => waitMs(ms) }); FX.setCutins(SET.cutins);
   // turn medallion and phase dial sit on the board's center line, just outside the mat
@@ -2897,6 +2902,8 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   setLP(0, LP0, true); setLP(1, LP0, true); if (table.board) { table.board.lp(1, LP0); table.board.lp(-1, LP0); }
   $('#emMe').style.backgroundImage = `url(${artUrl(posterId(f, youDeck))})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : D.rpool ? RP_IMG : artUrl(posterId(f, cpuDeck))})`;
   $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = TUT ? 'Kaiba · Starter Deck' : 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name); if (TUT) $('#whoMe').textContent = 'You · Yugi';
+  // the tutorial: Yugi's picture is Dark Magician, Kaiba's is Blue-Eyes White Dragon (Zack, 2026-12-07)
+  if (TUT) { $('#emMe').style.backgroundImage = `url(${artUrl(46986414)})`; $('#emOp').style.backgroundImage = `url(${artUrl(89631139)})`; }
   // replays show the player's profile picture in their emblem (profile pictures, 1.89 hotfix); duels keep the deck's card
   { const pf = stage.classList.contains('rpl') && pfpMine(); $('#emMe').classList.toggle('pfem', !!pf); if (pf) $("#emMe").setAttribute("style", pfpStyle(pf)); else { $("#emMe").style.backgroundSize = ""; $("#emMe").style.backgroundPosition = ""; } }
   $('#hcMe').textContent = 0; $('#hcOp').textContent = 0; $('#turnNo').textContent = 1; $('#phaseTxt').textContent = 'Draw';
@@ -3354,9 +3361,9 @@ async function anim(ev) {
     await table.lunge(ev.a, to, { strike: ms => { setTimeout(() => S.play(kind), Math.max(0, ms - lead)); if (FX.on()) setTimeout(() => FX.attackHit(ev.a, ev.t, ev.p, ev.t == null), ms); } }); table.ringsOff(); FX.attackEnd(); return;
   }
   if (t === 'damage') {
-    const before = D.lp[ev.p]; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); if (Date.now() - (D.atkT || 0) > 1500) S.play('hit'); /* battle damage already had its clash or hit */  const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');
+    const before = D.lp[ev.p]; D.lpSub = ev.battle ? 'Battle damage' : 'Effect damage'; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); if (Date.now() - (D.atkT || 0) > 1500) S.play('hit'); /* battle damage already had its clash or hit */  const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');
     pl.classList.remove('shake'); void pl.offsetWidth; pl.classList.add('shake');
-    popNum(ev.p, '-' + ev.n, false, ev.battle ? 'Battle damage' : 'Damage'); FX.damage(ev.p, ev.n, pl);
+    FX.damage(ev.p, ev.n, pl);   // the number itself is the big one in the middle (lpDrop, from setLP)
     if (ev.p === 1) { D.stats.dealt += ev.n; D.stats.biggest = Math.max(D.stats.biggest, ev.n); if (ev.battle && D.stats.lastAtk != null) D.stats.mvp.set(D.stats.lastAtk, (D.stats.mvp.get(D.stats.lastAtk) || 0) + ev.n); }
     if (ev.battle) arrowsOff('attack');
     if (before - ev.lp >= 1000) table.shakeCam(0.06);
@@ -3758,7 +3765,7 @@ if (MOBILE) { let hold = null, drag = null;
 $('#hand').addEventListener('click', e => { const c = e.target.closest('.hc'); if (c && D) { if (!MOBILE) { const h = D.disp.p[0].hand.find(x => x.u === +c.dataset.u); if (h) pinInspect(h.id); } cardClick(+c.dataset.u, c); } });
 $('#hand').addEventListener('mouseout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('#hand .hc')) unhover(); });
 let hovT = null, hovOut = null, hovU = null, quietMenu = false;
-const hoverOk = () => !TOUCH && !MOBILE && SET.hoverAct !== false && D && D.prompt && D.prompt.type === 'idle' && !D.atkMode && !D.zoneMode && !D.busy && cur === 'duel';
+const hoverOk = () => !TOUCH && !MOBILE && SET.hoverAct !== false && D && D.prompt && D.prompt.type === 'idle' && !D.atkMode && !D.zoneMode && !D.busy && cur === 'duel' && !tutLocked();
 function hoverAct(u, el, at) {
   if (!hoverOk()) return; clearTimeout(hovOut); if (hovU === u) return; hovU = u; clearTimeout(hovT);
   if (D.menu && !D.menu.hover) return;   // a menu opened by a click stays until you click elsewhere
@@ -3779,8 +3786,14 @@ function setLP(p, v, instant) {
   el.classList.add(v < from ? 'hit' : 'heal'); if (v > from) { S.play('heal'); popNum(p, '+' + (v - from), true); }
   const t0 = performance.now(), dur = 650 * SPEED[SET.speed] + 50;
   const step = () => { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(from + (v - from) * k); if (k < 1) requestAnimationFrame(step); else { el.textContent = v; setTimeout(() => el.classList.remove('hit', 'heal'), 300); } };
-  requestAnimationFrame(step); if (v < from) S.play('lp', { gap: 200 });
+  requestAnimationFrame(step); if (v < from) { S.play('lpdrain', { gap: 200 }); if (D && !D.preview) lpDrop(p, from - v); }
 }
+/* the Life Point loss in the middle of the screen (Zack, 2026-12-07: "a minus life point animation in the middle of the screen and a sound effect to all duels"):
+   "-1500" big over the board with whose Life Points under it, in, a beat, then it slides toward that player's Life Points and fades. Every loss: battle, effects, costs */
+function lpDrop(p, n) { const L = document.getElementById('layer'); if (!L) return; for (const o of L.querySelectorAll('.lpdrop')) o.remove();
+  const d = document.createElement('div'); d.className = 'lpdrop ' + (p === 0 ? 'me' : 'op'); const who = p === 0 ? 'Your Life Points' : (D && D.tut ? "Kaiba's Life Points" : "Computer's Life Points");
+  d.innerHTML = `<b>-${n}</b><span>${who}</span>`; if (D && D.lpSub) { d.insertAdjacentHTML('beforeend', `<i>${esc(D.lpSub)}</i>`); D.lpSub = null; }
+  L.appendChild(d); setTimeout(() => d.remove(), 1700 * Math.max(.6, SPEED[SET.speed] || 1)); }
 /* the damage and heal number (Zack OK'd 2026-12-03, duel look update; play/mockups/duel-2b/BUILD_SPEC.md 4): "-500" with a small "Battle damage"
    line, right-aligned just under the computer's Life Points or just above yours, so it never covers the board or a hand */
 function popNum(p, txt, heal, sub) { for (const o of document.querySelectorAll('#layer .pop')) o.remove(); const d = document.createElement('div'); d.className = 'pop lr' + (heal ? ' heal' : '') + (p === 0 ? ' me' : ' op');
@@ -3822,7 +3835,7 @@ function phaseTrack() {
   nextBtn();
   if (!D || !table) return; let t = $('#phTrack');
   if (!t) { t = document.createElement('div'); t.id = 'phTrack'; t.innerHTML = '<div class="pht l"></div><div class="pht r"></div>'; $('#gl').after(t);
-    t.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !D || !D.prompt) return; e.stopPropagation(); if (D.prompt.opts.some(o => o.key === b.dataset.k)) send([b.dataset.k]); }; }
+    t.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !D || !D.prompt || tutLocked()) return; e.stopPropagation(); if (D.prompt.opts.some(o => o.key === b.dataset.k)) send([b.dataset.k]); }; }
   const pr = D.prompt, ph = shownPhase(), at = TRACK.findIndex(x => x[0] === ph);
   if ($('#phaseTxt')) $('#phaseTxt').textContent = PH[ph] || ph;
   const can = k => pr && pr.type === 'idle' && D.tp === 0 && pr.opts.some(o => o.key === k);
@@ -4875,7 +4888,8 @@ function choose(o) {
 const toOppField = u => { const h = D.disp.p[0].hand.find(x => x.u === u), r = h && rec(D.fmt, h.id); return !!r && /Special Summon(ed| this card)? \(from your hand\) (to|on) your opponent's (field|side of the field)/i.test(r.ps || r.tx || ''); };
 function zoneFor(o) {
   if (o.kind === 'sp' && toOppField(o.u)) return null;
-  if (['ns', 'set', 'sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label)) return 'm';
+  // a Tribute Summon picks its zone too, after its Tributes (Zack, 2026-12-07: "all duel mechanic need to be able to select any open zone for a tribute/special/synchro summon"); the label test only keeps effects named 'Tribute ...' out
+  if (['ns', 'set'].includes(o.kind) || (['sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label))) return 'm';
   const h = D.disp.p[0].hand.find(x => x.u === o.u); const r = h && rec(D.fmt, h.id);
   if (r && ['spell', 'trap'].includes(r.k) && r.sub !== 'Field' && (o.kind === 'setst' || o.kind === 'act')) return 'st';
   return null;
@@ -5643,7 +5657,7 @@ function statReview(id) { const m = MATCHES().find(x => x.id === id); if (!m || 
 const RPILL = '<span class="lp4k"><svg><use href="#i-zap"/></svg>Rapid Retro</span>', NBPILL = '<span class="lp4k nbk"><svg><use href="#i-x"/></svg>No banlist</span>';   // No Banlist's Stats tag (v1.92)
 function renderStats() {
   $('#stFmt').innerHTML = [['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button class="gb sm ${stFmt === k ? 'pri' : ''}" data-f="${k}">${l}<span class="shine"></span></button>`).join('')
-    + `<button class="gb sm stbx" data-boxes aria-label="Choose the stat boxes"><svg><use href="#i-cog"/></svg><span class="lbl">Boxes</span><span class="shine"></span></button>`;
+    + `<button class="gb sm stbx" data-boxes aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg><span class="lbl">Boxes</span><span class="shine"></span></button>`;
   $('#stFmt').onclick = e => { if (e.target.closest('[data-boxes]')) { S.play('click'); return stBoxes(); } const b = e.target.closest('[data-f]'); if (b) { stFmt = b.dataset.f; S.play('click'); renderStats(); } };
   const inFmt = STAT_MATCHES().filter(m => stFmt === 'all' || m.fmt === stFmt), ms = inFmt, undone = inFmt.filter(m => m.undos).length;   // duels where Undo was used count in Stats now (Zack's note on the queue card, Dec 5: "make undo duels count for stats, just no xp"; they didn't count from 2026-11-29)
   if (!ms.length) { $('#stBody').innerHTML = `<div class="stbox pn"><p style="font-size:20px">No duels yet${stFmt !== 'all' ? ' in this format' : ''}. Play one and your record starts here.</p></div>`; return; }
