@@ -308,11 +308,15 @@ const chRow = c => `<div style="padding:6px 0;border-top:1px solid #e2d6c2"><div
 // earned badges first, then the rest, each in its usual order (Zack, Dec 7: "completed badges should show completed first")
 const BORD = owned => [...BIDS.filter(id => owned.has(id)), ...BIDS.filter(id => !owned.has(id))];
 function tabPanel(owned, lv, lb) {
-  const me = RK.me, ch = me && me.challenges, T = [lb && ['lb', 'Leaderboard'], ch && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
+  const me = RK.me, ch = me && me.challenges, T = [lb && ['lb', 'Leaderboard'], (ch || !signedIn()) && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
   if (!RK.tab || !T.some(t => t[0] === RK.tab)) RK.tab = T[0][0];
   const tabs = lb ? `<div class="xv-tabs4" style="display:grid;grid-template-columns:repeat(${T.length},minmax(0,1fr));gap:6px;margin-bottom:12px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:36px;padding:0 2px;font-size:12px;min-width:0;white-space:nowrap">${n}</button>`).join('')}</div>`
     : `<div style="display:flex;gap:6px;margin-bottom:10px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:32px;padding:0 14px;font-size:13px">${n}</button>`).join('')}</div>`;
   if (RK.tab === 'lb') return tabs + lb;
+  /* signed out: Challenges still shows, with a prompt to sign in (Zack, 2026-12-08: "challenges should still show for non-signed in users with a prompt saying to sign in to view") */
+  /* every tab gets the same sign-in layout when signed out (Zack, 2026-12-08: "need the same sign in layout on next badges and recent xp as we do on challenges with orange sign in button") */
+  if (!me && !signedIn()) { const SG = { ch: ["TODAY'S CHALLENGES", 'Sign in to view your daily and weekly challenges and earn bonus XP.'], nb: ['NEXT BADGES', 'Sign in to see which badges you are closest to and track your progress.'], rx: ['RECENT XP', 'Sign in to see the XP from your recent duels.'] }[RK.tab] || ['', ''];
+    return tabs + `<div style="padding:4px 0 2px"><div class="xv-lbl">${SG[0]}</div><div class="xv-mute" style="padding:6px 0 10px">${SG[1]}</div><button class="xv-k xv-o" data-xv="signup" style="height:38px;padding:0 16px;font-size:14px">Sign in</button></div>`; }
   if (!me) return tabs + `<div class="xv-mute" style="padding:6px 0">${signedIn() ? 'Loading…' : 'Sign in to track challenges, badges and your XP.'}</div>`;
   const P = {};
   if (ch) P.ch = `<div class="xv-lbl" style="display:flex;justify-content:space-between">TODAY<span>NEW IN ${hoursTo(ch.dayEnds).toUpperCase()}</span></div>${(ch.day || []).map(chRow).join('')}`

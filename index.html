@@ -40,7 +40,7 @@
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
 <script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='57';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0)location.replace(location.pathname+'?r='+t)})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
 <link rel="stylesheet" href="css/boards-ui.css?v=762">
-<link rel="stylesheet" href="css/xp2.css?v=762&amp;r=4">
+<link rel="stylesheet" href="css/xp2.css?v=762&amp;r=5">
 <link rel="stylesheet" href="css/nb.css?v=762">
 <link rel="stylesheet" href="css/inst.css?v=762">
 <link rel="stylesheet" href="css/h192.css?v=762&amp;r=7">
@@ -392,7 +392,7 @@
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
 <script src="data/tokens.js?v=762"></script>
-<script type="module" src="js/game.js?v=762&amp;r=18"></script>
+<script type="module" src="js/game.js?v=762&amp;r=20"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

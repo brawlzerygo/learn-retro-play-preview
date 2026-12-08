@@ -152,3 +152,8 @@ html.skdark #stage .xv .xv-pod{border-bottom-color:#4a3c31}
 html.skdark #stage .xv .xv-lbl2{border-top-color:#4a3c31}
 html.skdark #stage .xv .xv-gi{background:#1c1511}
 html.skdark #stage .xv .xv-st{border-color:#4a3c31}
+/* dark mode: the inline greys written for the cream cards are too dark on brown (Zack, 2026-12-08: "text color clashes on dark mode") */
+html.skdark #stage .xv [style*="color:#7a6250"],html.skdark #stage .xv [style*="color:#5a4636"],html.skdark #stage .xv [style*="color:#a8957a"]{color:#c9b69b!important}
+html.skdark #stage .xv [style*="color:#b83a06"]{color:#ff8a4c!important}
+html.skdark #stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.85);opacity:.7}
+html.skdark #stage .xv [style*="#e2d6c2"]{border-color:#4a3c31!important}
