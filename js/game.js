@@ -4618,11 +4618,11 @@ function promptRespond(pr) {
   if ($('#s-duel').classList.contains('rpeek')) { $('#s-duel').classList.remove('rpeek'); const sb = $('#rShow'); if (sb) sb.remove(); }
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
   /* Chain key (Zack, 2026-12-08, after players asked for smoother responses; the Master Duel / Duel Links model): Auto (default) skips the
-     box after your own plays, On is the old behavior, Off never asks; holding the board in any mode stops at your next chance (D.holdStop) */
-  const CH = V192 ? SET.chain || 'auto' : 'on', held = !!D.holdStop; if (held) { D.holdStop = false; holdChip(); }   // the Chain key is 1.92 only (off on live until it ships)
+     box after your own plays, On is the old behavior, Off and hold-to-stop were cut on 2026-12-08 */
+  const CH = V192 ? (SET.chain === 'on' ? 'on' : 'auto') : 'on', held = false;   // the Chain key is 1.92 only (off on live until it ships)
   const quiet = !(D.chain && D.chain.length) && !askKind(pr) && D.step !== 'damage';   // nothing happened to answer: an open window or a phase change
   // Auto: never after your own plays; on the computer's turn only when it summons, attacks or activates, plus its Battle Phase and End Phase
-  if (!AUTO && !reopen && !held && !pr.trig && (CH === 'off' || (CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  if (!AUTO && !reopen && !held && !pr.trig && ((CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
@@ -4652,11 +4652,13 @@ function promptRespond(pr) {
   const muteAll = shown.some(o => o.id != null) ? `<button class="rmute" data-muteall title="Stop asking about these cards until the next phase"><svg><use href="#i-mute"/></svg>Don't ask again this phase</button>` : '';
   // phones: one mute key beside Pass for every card in the box (Zack, 2026-12-08: two per-card keys wrapped onto one row and read as a pair);
   // it sits apart from the card buttons, so a tap near Activate never mutes (a player's report, 2026-12-07)
-  const rMute = MOBILE && muteAll ? `<button class="gb sm rmuteb" data-muteall aria-label="Don't ask again this phase" title="Don't ask again this phase"><svg><use href="#i-mute"/></svg><span class="lbl">Don't ask again this phase</span></button>` : '';
+  const rMute = MOBILE && muteAll ? `<button class="gb sm rmuteb" data-muteall title="Don't ask again this phase"><svg><use href="#i-mute"/></svg><span class="lbl">Mute this phase</span></button>` : '';
+  // phones: View field, mute and Undo are small keys on Pass's row, so the box stays two rows and View field shows on every box (Zack, 2026-12-08: "this is pretty big")
+  const rView = MOBILE ? `<button class="gb sm rviewb" data-hide title="See the field"><svg><use href="#i-eye"/></svg><span class="lbl">See field</span></button>` : '';
   // Hide is on every response box, web too (a player's Discord report, 2026-12-05: pop-ups still couldn't be minimized)
   box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>${muteAll}</div>` + shown.map((o, i) => `<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
-    + rUndo + rMute
-    + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}${keyTag('pass') ? `<span class="key">${esc(keyTag('pass'))}</span>` : ''}<span class="shine"></span></button>`;
+    + (MOBILE ? '<div class="rkeys">' : '') + rView + rUndo + rMute
+    + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}${keyTag('pass') ? `<span class="key">${esc(keyTag('pass'))}</span>` : ''}<span class="shine"></span></button>` + (MOBILE ? '</div>' : '');
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
      "you can't minimize the pop up menus to view the board" while asked to respond) */
   box.onclick = e => { if (e.target.closest('[data-muteall]')) { e.stopPropagation(); for (const o of shown) if (o.id != null) muteOne(o.id); S.play('click'); toast('Not asking about these cards again this phase.'); muteChip(); send(['pass']); return; }
@@ -5308,26 +5310,12 @@ function timingStop(pr) {
     TIMING.hand.includes(n) ? early && !asked.n.has(n) : TIMING.search.includes(n) ? grew || (early && !asked.n.has(n)) : TIMING.any.includes(n) && !asked.n.has(n)));
   if (hit) asked.n.add(hit); return !!hit;
 }
-const CHAINS = [['auto', 'Auto', 'Asks when the computer summons, attacks or activates a card, and at its Battle and End Phase. Not after your own plays.'], ['on', 'On', 'Asks at every chance, after your own plays too (how it worked before).'], ['off', 'Off', 'Never asks. Hold the board to stop at your next chance.']];
-function chainButton() { const b = $('#tChain'); if (!b) return; if (!V192) { b.remove(); return; } const c = CHAINS.find(x => x[0] === (SET.chain || 'auto')) || CHAINS[0]; b.querySelector('.lbl').textContent = 'Chain: ' + c[1]; b.classList.toggle('chon', c[0] !== 'auto'); }
+const CHAINS = [['auto', 'Auto', 'Asks when the computer summons, attacks or activates a card, and at its Battle and End Phase. Not after your own plays.'], ['on', 'On', 'Asks at every chance, after your own plays too (how it worked before).']];   // Off and hold-to-stop were cut (Zack, 2026-12-08: "cut off and hold, keep auto and on"); a saved Off reads as Auto
+function chainButton() { if (SET.chain === 'off') SET.chain = 'auto'; const b = $('#tChain'); if (!b) return; if (!V192) { b.remove(); return; } const c = CHAINS.find(x => x[0] === (SET.chain || 'auto')) || CHAINS[0]; b.querySelector('.lbl').textContent = 'Chain: ' + c[1]; b.classList.toggle('chon', c[0] !== 'auto'); }
 $('#tChain').onclick = e => { e.stopPropagation(); const cur = SET.chain || 'auto', set = k => { SET.chain = k; saveSet(); S.play('click'); chainButton(); const c = CHAINS.find(x => x[0] === k); toast(`Chain: ${c[1]}. ${c[2]}`); };
   if (MOBILE) return phoneMenu('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', x[1], x[2]]), set);
   mdPop('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', `<b>${x[1]}</b><small class="chdesc">${x[2]}</small>`]), $('#tChain'), set, 300); };
 chainButton();
-// hold the board (empty space, not a card or a key) for 0.4 s: the duel stops at your next chance to respond, in every Chain setting
-function holdChip() { let c = $('#holdChip'); const on = D && D.holdStop && !D.over;
-  if (!on) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = 'holdChip'; c.className = 'pn holdchip'; $('#s-duel').appendChild(c);
-    c.onclick = () => { D.holdStop = false; S.play('click'); holdChip(); }; }
-  c.innerHTML = '<svg><use href="#i-pause"/></svg><span>Stopping at your next chance</span><b>Cancel</b>'; }
-{ let ht = null, hx = 0, hy = 0, ring = null; const stopH = () => { clearTimeout(ht); ht = null; if (ring) { ring.remove(); ring = null; } };
-  $('#s-duel').addEventListener('pointerdown', e => { if (!V192 || !D || D.over || RP || (e.button && e.button !== 0)) return; const cpuTurn = D.tp === 1;   // on the computer's turn a hold anywhere stops (holding a card still opens it too; Zack held Griggle, 2026-12-08)
-    if (e.target.closest(cpuTurn ? 'button, .pn, input, a, [data-k]' : 'button, .pn, #hand, .hc, input, a, [data-k]')) return;
-    { const h = table && table.pickAt ? table.pickAt(e) : null; if (!cpuTurn && h != null && (typeof h !== 'object' || h.u != null || h.pile)) return; }   // a card or a pile opens its own menu; an empty zone or the mat holds
-    hx = e.clientX; hy = e.clientY; stopH();
-    const r = stage.getBoundingClientRect(); ring = document.createElement('div'); ring.className = 'holdring'; Object.assign(ring.style, { left: ((hx - r.left) / scale) + 'px', top: ((hy - r.top) / scale) + 'px' }); $('#s-duel').appendChild(ring);
-    ht = setTimeout(() => { stopH(); D.holdStop = true; S.play('click'); if (navigator.vibrate) navigator.vibrate(15); holdChip(); }, 400); }, true);   // capture: the table's own handlers stop the event
-  addEventListener('pointermove', e => { if (ht && Math.hypot(e.clientX - hx, e.clientY - hy) > 14) stopH(); });
-  addEventListener('pointerup', () => { if (ht) stopH(); }); addEventListener('pointercancel', () => { if (ht) stopH(); }); }
 function undoButton() { const b = $('#tUndo'); if (!b) return; const uk = b.querySelector('.key'); if (uk) uk.textContent = keyTag('undo'); b.title = `Undo your last play (${keyTag('undo')})`; b.hidden = !(SET.undo || (D && D.practice)) || !!RP; b.disabled = !(D && D.canUndo && D.prompt && !D.busy && !D.over); }
 async function askUndo() {
   if (!(SET.undo || (D && D.practice)) || !D || D.over || RP) return; if (!D.canUndo || !D.prompt || D.busy) { S.play('error'); return; }
