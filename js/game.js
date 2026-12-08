@@ -5,11 +5,11 @@ import { Table } from './table.js?v=762';
 import * as S from './sfx.js?v=762';
 import * as FX from './fx.js?v=762';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, verLabel } from './notes.js?v=762';
+import { NOTES, verLabel } from './notes.js?v=763';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=2';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=11';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=12';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -437,7 +437,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=762' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=763' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -1441,7 +1441,7 @@ const dk3Dot = () => fltCount() + (B.type && B.type !== 'all' ? 1 : 0) + (BSORT 
 function dk3Draw() {
   const sb = $('#s-build'); let bg = $('#dk3bg'), h = $('#dk3');
   if (!DK3()) { sb.classList.remove('dk3'); stage.classList.remove('dk3'); const mt0 = $('#mbTabs'); if (mt0) delete mt0.dataset.float; if (bg) bg.remove(); if (h) h.remove(); return; }
-  sb.classList.add('dk3'); stage.classList.add('dk3'); const mt = $('#mbTabs'); if (mt) mt.dataset.float = '';
+  sb.classList.add('dk3'); stage.classList.add('dk3'); const mt = $('#mbTabs'); if (mt) { delete mt.dataset.float; mt.style.removeProperty('bottom'); }
   if (!bg) { bg = document.createElement('div'); bg.id = 'dk3bg'; bg.className = 'xv xv-m'; bg.innerHTML = '<div class="xv-bg"></div>'; sb.prepend(bg); }
   if (!h) { h = document.createElement('div'); h.id = 'dk3'; h.className = 'xv'; sb.appendChild(h);
     h.addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (!k) return; const a = k.dataset.k;
@@ -1455,31 +1455,37 @@ function dk3Draw() {
   if (keepNm) { dk3Head(); } else h.innerHTML = `<div class="d3tb"><button class="d3hk" data-k="back" aria-label="Back">${dk3sv('back')}</button><div class="d3tt"><input class="xv-ttl" id="dk3n" value="${esc(d.name)}" maxlength="40" aria-label="Deck name" spellcheck="false"><div class="d3cp">${pill}<span id="dk3c">MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b></span></div></div><button class="d3hk d3sv${sv ? '' : ' d3un'}" id="dk3s" data-k="save" aria-label="${sv ? 'Saved' : 'Save'}">${dk3sv('check')}<span class="d3lb">${sv ? 'SAVED' : 'SAVE'}</span></button></div>
     <div class="d3srow"><label class="d3sf">${dk3sv('search')}<input id="dk3q" placeholder="Search cards" value="${esc(B.q)}" autocomplete="off"></label><button class="d3ik" data-k="flt" aria-label="Filter and sort">${dk3sv('filter')}${dot ? `<span class="d3dot">${dot}</span>` : ''}</button><button class="d3ik d3d" data-k="more" aria-label="More">${dk3sv('more')}</button></div>`;
   // the long-name fit from the old header: shrink the title instead of cutting it off
-  const n2 = $('#dk3n'); if (n2 && !keepNm) requestAnimationFrame(() => { n2.style.removeProperty('font-size'); let fs = 25; while (n2.scrollWidth > n2.clientWidth + 1 && fs > 15) { fs -= 1; n2.style.setProperty('font-size', fs + 'px', 'important'); } });
+  const n2 = $('#dk3n'); if (n2 && !keepNm) requestAnimationFrame(() => { n2.style.removeProperty('font-size'); let fs = 21; while (n2.scrollWidth > n2.clientWidth + 1 && fs > 15) { fs -= 1; n2.style.setProperty('font-size', fs + 'px', 'important'); } });
   const t = $('#mbTabs'); if (t) t.querySelectorAll('[data-mt]').forEach(b => { if (b.dataset.mt === 'lists') b.textContent = 'Lists'; });
-  dk3Place();
 }
-// the floating switch sits 14 px above the tab bar, like the mock-up
-function dk3Place() { requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'), t = $('#mbTabs'); if (!sb || !tb || !t || !sb.classList.contains('dk3')) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; t.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 14) + 'px'; }); }
 // the header's live parts (counts, Save) without redrawing the name field while it is being typed in
 function dk3Head() { if (!DK3() || !$('#dk3')) return; const d = B.deck, xn = B.fmt === 'goat' ? 'FUSION' : 'EXTRA', saved = MY().some(x => x.id === d.id), sv = !B.dirty && saved;
   const c = $('#dk3c'); if (c) c.innerHTML = `MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b>`;
   const s = $('#dk3s'); if (s) { s.classList.toggle('d3un', !sv); s.setAttribute('aria-label', sv ? 'Saved' : 'Save'); s.querySelector('.d3lb').textContent = sv ? 'SAVED' : 'SAVE'; }
   const n = $('#dk3n'); if (n && document.activeElement !== n && n.value !== d.name) n.value = d.name; }
+// Your deck's Build for key: a small menu under it with Goat, Edison and No banlist (the same switches as before, data-nbm/data-bf)
+function dk3BuildFor() { const old = $('#dk3bfm'); if (old) { old.remove(); return; } const k = $('#dk3bf'), sb = $('#s-build'); if (!k || !sb) return; S.play('click');
+  const nb = bNB(), m = document.createElement('div'); m.id = 'dk3bfm'; m.className = 'xv';
+  const it = (attrs, l, on, ic = '') => `<button class="d3bi${on ? ' on' : ''}" ${attrs}>${ic}${l}${on ? '<svg class="ck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</button>`;
+  m.innerHTML = `<div class="d3bm">${['goat', 'edison'].map(x => it(`data-nbm="std" data-bf="${x}"`, x === 'goat' ? 'Goat' : 'Edison', !nb && B.fmt === x)).join('')}${nbCan() ? it('data-nbm="nb"', 'No banlist', nb, '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>') : ''}</div>`;
+  const r = k.getBoundingClientRect(), sr = sb.getBoundingClientRect(), z = sr.width / (sb.offsetWidth || 1) || 1;
+  m.style.cssText = `position:absolute;left:${(r.left - sr.left) / z}px;top:${(r.bottom - sr.top) / z + 6}px;z-index:30`; sb.appendChild(m);
+  const close = e => { if (e && m.contains(e.target) && !e.target.closest('[data-nbm]')) return; document.removeEventListener('click', close, true); setTimeout(() => m.remove()); };
+  setTimeout(() => document.addEventListener('click', close, true)); }
 function dk3Sheet(html, wire) {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil dk3v'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'xv dk3s'; p.style.zIndex = 80;
   stage.append(v, p); const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
   document.addEventListener('keydown', key, true); v.onclick = done; const draw = () => { p.innerHTML = `<div class="d3grab" aria-hidden="true"></div>${html()}`; }; draw();
   if (typeof sheetSwipe === 'function') sheetSwipe(p, done); wire(p, done, draw); return done;
 }
-// the ⋯ sheet: everything that was in Undo, Redo, Tools and the Deck menu, plus No banlist and Dark mode
+// the ⋯ sheet: everything that was in Undo, Redo, Tools and the Deck menu, plus Dark mode (No banlist is Your deck's Build for, Zack 2026-12-08)
 function dk3More() {
   const k = (a, i, l, dis, red) => `<button class="xv-k" data-a="${a}"${dis ? ' disabled' : ''}${red ? ' style="color:#c0321a"' : ''}>${dk3sv(i)}${l}</button>`;
   dk3Sheet(() => { const dk = document.documentElement.classList.contains('skdark');
     return `<div class="d3sh"><h3>Deck</h3><button class="d3ik d3x" data-a="close" aria-label="Close">${dk3sv('x')}</button></div>
     <div class="d3two">${k('undo', 'undo', 'Undo', !canUndo())}${k('redo', 'redo', 'Redo', !canRedo())}${k('hand', 'hand', 'Test hand')}${k('stats', 'chart', 'Stats')}${k('fav', 'star', 'Favorites')}${k('mine', 'folder', 'My decks')}</div>
     <div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export a list')}</div>
-    ${nbCan() ? `<button class="d3mi" data-a="nb" style="margin-top:8px">${dk3sv('ban')}No banlist<span class="d3sw${bNB() ? ' d3on' : ''}"></span></button>` : ''}<button class="d3mi" data-a="dark"${nbCan() ? '' : ' style="margin-top:8px"'}>${dk3sv('moon')}Dark mode<span class="d3sw${dk ? ' d3on' : ''}"></span></button>
+    <button class="d3mi" data-a="dark" style="margin-top:8px">${dk3sv('moon')}Dark mode<span class="d3sw${dk ? ' d3on' : ''}"></span></button>
     <div class="d3two" style="margin-top:10px">${k('clr', 'eraser', 'Clear all cards', 0, 1)}${k('del', 'trash', 'Delete deck', 0, 1)}</div>`; },
   (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
     if (a === 'close') return done();
@@ -1497,9 +1503,11 @@ function dk3Filter() {
   dk3Sheet(() => `<div class="d3sh"><h3>Filter and sort</h3><button class="xv-k xv-o" data-a="close" style="height:40px;font-size:14px">Done</button></div>
     <div class="d3sec">CARD POOL</div><div class="d3row3">${['goat', 'edison'].map(x => `<button class="xv-k ${x === B.fmt ? 'xv-o' : 'xv-d'}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
     <div class="d3sec">CARD TYPE</div><div class="d3row3">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', xn], ['fav', dk3sv('star') + 'Favorites']].map(([k, l]) => `<button class="xv-k ${(B.type || 'all') === k ? 'xv-o' : 'xv-d'}" data-t="${k}">${l}</button>`).join('')}</div>
+    ${B.sealed ? '' : `<div class="d3sec">CARD STATUS</div><div class="d3row3"><button class="xv-k ${(F().lim || []).length ? 'xv-d' : 'xv-o'}" data-l="all">All</button>${[['F', '0', 'Forbidden'], ['L', '1', 'Limited'], ['S', '2', 'Semi-Limited']].map(([k, n, l]) => `<button class="xv-k ${(F().lim || []).includes(k) ? 'xv-o' : 'xv-d'}" data-l="${k}"><span class="d3lt ${k}">${n}</span>${l}</button>`).join('')}</div>`}
     <div class="d3sec">SORT BY</div><div class="d3row3">${[['kind', dk3sv('sort') + 'Card kind'], ['atk', 'ATK'], ['def', 'DEF']].map(([k, l]) => `<button class="xv-k ${BSORT === k ? 'xv-o' : 'xv-d'}" data-s="${k}">${l}</button>`).join('')}</div>
-    <div class="d3sec">MORE FILTERS</div><button class="d3mi" data-a="more">Attribute and monster type<small>${val(on('a', 'r', 'kd'))}</small></button><button class="d3mi" data-a="more">Level, ATK and DEF<small>${val(on('lv', 'atk0', 'atk1', 'def0', 'def1'))}</small></button><button class="d3mi" data-a="more">Spell and Trap type, banlist<small>${val(on('sp', 'tr', 'lim'))}</small></button><button class="d3mi" data-a="clear" style="border:0;color:#b83a06">Clear all filters</button>`,
-  (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-f],[data-t],[data-s]'); if (!b) return; S.play('click');
+    <div class="d3sec">MORE FILTERS</div><button class="d3mi" data-a="more">Attribute and monster type<small>${val(on('a', 'r', 'kd'))}</small></button><button class="d3mi" data-a="more">Level, ATK and DEF<small>${val(on('lv', 'atk0', 'atk1', 'def0', 'def1'))}</small></button><button class="d3mi" data-a="more">Spell and Trap type<small>${val(on('sp', 'tr'))}</small></button><button class="d3mi" data-a="clear" style="border:0;color:#b83a06">Clear all filters</button>`,
+  (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-f],[data-t],[data-s],[data-l]'); if (!b) return; S.play('click');
+    if (b.dataset.l) { const G = fltG(), k = b.dataset.l; if (k === 'all') delete G.lim; else { const L = (G.lim || []).filter(x => x !== 'U'); G.lim = L.includes(k) ? L.filter(x => x !== k) : [...L, k]; if (!G.lim.length) delete G.lim; } renderPool(); dk3Draw(); draw(); return; }
     if (b.dataset.f) { if (b.dataset.f !== B.fmt) { done(); const x = $(`#bFmt [data-f="${b.dataset.f}"]`); if (x) x.click(); } return; }
     if (b.dataset.t) { B.type = b.dataset.t; renderBuilder(); draw(); return; }
     if (b.dataset.s) { BSORT = b.dataset.s; try { localStorage.setItem('lrplay:bsort', BSORT); } catch (er) {} renderPool(); renderDeckSide(); dk3Draw(); draw(); return; }
@@ -1741,6 +1749,19 @@ function renderDeckSide() {
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
     return `<div class="r10">${h}</div>`; };
   if (!MOBILE) renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr);
+  else if (DK3()) {
+    /* Decks C, Your deck (Zack, 2026-12-08: "C and option 2", play/mockups/decks5/?s=C&tab=deck): Build for as one small menu key beside the
+       legal line, smaller counts, the cards 8 across edge to edge with no 10/20/30 numbers */
+    const g8 = (ids, z) => `<div class="d3g">${ids.map(id => tile10(id, z)).join('')}</div>`, ok = !probs.length;
+    $('#bDeck').innerHTML = `<div class="d3yd xv"><div class="d3bfr"><button class="d3dd" id="dk3bf" aria-label="Build for">Build for <span class="d3fmtp ${f}">${bNB() ? 'NO BANLIST' : f === 'goat' ? 'GOAT' : 'EDISON'}</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="d3st ${ok ? '' : 'bad'}">${ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="How the Deck Builder works">?</button></div>
+      <div class="d3s2">MAIN DECK ${main.length}<span>${nMon} Mon · ${nSp} Spell · ${nTr} Trap</span></div>
+      ${main.length ? g8(main) : `<div class="dropme"><b>No cards yet</b><span>${TAP()} + on a card in Cards to add it.</span></div>`}
+      ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
+      <div class="d3s2 d3lt2"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl.toUpperCase()} DECK ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">SIDE DECK ${side.length}</button><span>Up to 15 each</span></div>
+      ${low === 'side' ? (side.length ? g8(side, 'side') : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck</span></div>`) : extra.length ? g8(extra) : `<div class="dropme sm"><b>No ${xl} Deck yet</b><span>Up to 15 cards</span></div>`}</div>`;
+    $('#dk3bf').onclick = e => { e.stopPropagation(); dk3BuildFor(); };
+  }
   else $('#bDeck').innerHTML = `${nbMode()}<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
     <div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${DK3() ? `${nMon} Mon · ${nSp} Spell · ${nTr} Trap` : '40 to 60'}</i></div>
     ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or ${TAP()} a card on the left to read it and add it</span></div>`}
@@ -3647,9 +3668,18 @@ async function pump() {
     if (m.fullLog) D.log = []; const revealed = [], mine = [];
     for (const l of m.log) { D.log.push(l); const dm = /^Computer declared (?!an attack)(.+?)\.?$/.exec(l); if (dm) declPop(dm[1]); const rv = /^Computer revealed (.+)\.$/.exec(l); if (rv) revealed.push(revealIds(rv[1])); const yv = /^You revealed (.+)\.$/.exec(l); if (yv) mine.push(revealIds(yv[1])); }
     clearInteract();
-    for (const ev of m.events) { await pauseGate(); if (D !== myD) return; D.beat = Date.now(); D.lastEv = ev.type; try { await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return; if (D.abortBatch) break; drawArrows();
+    if (D.tokHold) { m.events = [...D.tokHold, ...m.events]; D.tokHold = null; D.tokHoldU = null; }
+    if (m.reset) { D.tokHold = null; D.tokHoldU = null; }
+    /* with Zone selection on, each token's zone is its own pick: the tokens already placed wait off the table (D.tokHold) until the last
+       pick, then all of them land together (I-1369) */
+    if (!m.reset && m.prompt && m.prompt.type === 'choose' && m.prompt.opts.length && m.prompt.opts.every(o => o.spot)) { let i = m.events.length; const us = new Set();
+      while (i > 0) { const e = m.events[i - 1]; if (e.type === 'summon' && e.us.every(u => m.events.some(x => x.type === 'move' && x.u === u && isTok(x.id)))) { i--; continue; }
+        if (e.type === 'move' && e.to === 'm' && isTok(e.id) && !(e.phase && e.phase !== D.phase)) { us.add(e.u); i--; continue; } break; }
+      if (us.size) { D.tokHold = m.events.slice(i); D.tokHoldU = us; m.events = m.events.slice(0, i); } }
+    const evs = tokenRuns(m.events);
+    for (const ev of evs) { await pauseGate(); if (D !== myD) return; D.beat = Date.now(); D.lastEv = ev.type; try { if (ev.type === 'tokrun') { await Promise.all(ev.moves.map(x => anim(x))); if (ev.sum) await anim(ev.sum); } else await anim(ev); } catch (e) { console.error('anim', e, ev); } if (D !== myD) return; if (D.abortBatch) break; drawArrows();
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
-      const play = ['summon', 'chain', 'attack', 'flip', 'pos'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
+      const play = ['summon', 'chain', 'attack', 'flip', 'pos', 'tokrun'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]);
       if (SET.cpuOk && !AUTO && !RP && !D.tut && ev.p === 1 && (ev.type === 'summon' || ev.type === 'chain')) { await cpuConfirm(ev); if (D !== myD) return; } }
     if (D.abortBatch) { D.abortBatch = false; continue; }   // Undo pressed on the Start turn bar: this batch is being taken back
@@ -3731,13 +3761,32 @@ const handPoint = (p, u) => {
 const pileKind = z => ({ deck: 'deck', deckTop: 'deck', extra: 'extra', gy: 'gy', ban: 'ban' }[z]);
 const waitMs = ms => sleep(ms * GAP[SET.speed]);
 
+/* tokens made together land together (a player's idea I-1369, Hotfix v763: Scapegoat's 4 Sheep Tokens came one by one): a run of tokens put
+   on the field and their summons, with nothing else between them, becomes one step: every token flies in at once, then one summon for all */
+const isTok = id => typeof id === 'string' && id.startsWith('tok-');
+function tokenRuns(list) { const out = []; let i = 0;
+  while (i < list.length) { const e = list[i];
+    if (!(e.type === 'move' && e.to === 'm' && isTok(e.id) && !(e.turn != null && e.turn !== D.turn) && !(e.phase && e.phase !== D.phase))) { out.push(e); i++; continue; }
+    const moves = [], us = new Set(); let sum = null, j = i;
+    for (; j < list.length; j++) { const x = list[j]; if (x.turn != null && x.turn !== D.turn || x.phase && x.phase !== D.phase) break;
+      if (x.type === 'move' && x.to === 'm' && isTok(x.id)) { moves.push(x); us.add(x.u); continue; }
+      if (x.type === 'summon' && x.us.every(u => us.has(u)) && (!sum || (sum.p === x.p && sum.how === x.how))) { sum = sum ? { ...sum, us: [...sum.us, ...x.us], n: sum.n + 1 } : { ...x, us: [...x.us], n: 1 }; continue; }
+      break; }
+    if (moves.length < 2) { out.push(...list.slice(i, j)); i = j; continue; }
+    if (sum && sum.n > 1 && sum.p === 0) D.stats.summons += sum.n - 1;   // one summon step still counts each token
+    out.push({ type: 'tokrun', moves, sum, p: moves[0].p != null ? moves[0].p : moves[0].ctrl }); i = j; }
+  return out; }
+/* the hit sound and flash land when the cards meet (Zack, 2026-11-30: "make sure the strike hit is timed up on impact"): each sound starts
+   early by how far into its file the hit is (clash 0.16 s, after the slash; direct 0.05 s), measured on the files */
+async function lungeAt(a, tg, p, to) { D.atkT = Date.now(); const kind = tg != null ? 'clash' : 'direct', lead = kind === 'clash' ? 157 : 52;
+  await table.lunge(a, to, { strike: ms => { setTimeout(() => S.play(kind), Math.max(0, ms - lead)); if (FX.on()) setTimeout(() => FX.attackHit(a, tg, p, tg == null), ms); } }); table.ringsOff(); FX.attackEnd(); }
 async function anim(ev) {
   // a new turn or phase gets its banner first
   if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { if (SET.startWait && (ev.turn % 2 === 1 ? D.first : 1 - D.first) === 0 && ev.turn > 1 && !AUTO && !RP) { const myD = D; await startTurnWait(); if (D !== myD || D.abortBatch) return; }   /* waits on the computer's finished board, before the turn changes */
     D.turn = ev.turn; duelLive(true); D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; if (D.skip && D.skip[D.tp] > 0) { D.skip[D.tp]--; pileCounts(); } if (D.xpt) D.xpt.tStart = D.lp[1]; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
-  if (ev.phase && ev.phase !== D.phase) { stepShow(null); arrowsOff('attack'); D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0); /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
+  if (ev.phase && ev.phase !== D.phase) { if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } stepShow(null); arrowsOff('attack'); D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0); /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
-  if (t === 'move') { if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); return animMove(ev); }
+  if (t === 'move') { if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); if (D.pendAtk && (ev.u === D.pendAtk.a || ev.u === D.pendAtk.t) && ev.from === 'm') { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } return animMove(ev); }
   if (t === 'nofind') { if (ev.p === 1 && !AUTO) cpuNoFind(ev); return; }
   if (t === 'coin' || t === 'dice') { const who = ev.p === 0 ? 'You' : 'Computer', n = ev.res.length;   // R-1111: a toss used to show only in the log
     if (!AUTO) { S.play(t); toast(t === 'coin' ? `${who} tossed ${n > 1 ? n + ' coins' : 'a coin'}: ${ev.res.join(', ')}` : `${who} rolled a die: ${ev.res.join(', ')}`, 2600); await waitMs(650); } return; }   // yours comes as the Fail to find prompt
@@ -3762,17 +3811,21 @@ async function anim(ev) {
     S.play('flip'); const c = table.cards.get(ev.u); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return table.turnTo(ev.u, ev.pos === 'def');
   }
   if (t === 'attack') {
+    if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); }   // an earlier attack that was stopped before the Damage Step
     D.stats.lastAtk = ev.a; D.atkT = Date.now(); S.play('attack');
     const to = ev.t != null && table.where(ev.t) ? table.where(ev.t) : (table.directAt(ev.a) || table.screenToWorld(960, ev.p === 0 ? 90 : 1000, 0.3));
     if (ev.t != null) table.ringOn(ev.t, ev.p === 0 ? 0xff7a30 : 0x7fb8ff);
     stepShow('battle'); arrowsOff('attack'); addArrow(ev.a, ev.t != null ? ev.t : 'lp' + (1 - ev.p), ev.p, 'attack'); setAct(ev.p, { k: 'attack', u: ev.a, id: idOnTable(ev.a), t: ev.t });
     if (table.board) table.board.attack(table.where(ev.a), ev.t != null ? table.where(ev.t) : null, side(ev.p));
     if (FX.on()) await FX.attackStart(ev.a, ev.t, ev.p);
-    /* the hit sound and flash land when the cards meet (Zack, 2026-11-30: "make sure the strike hit is timed up on impact"): each sound starts
-       early by how far into its file the hit is (clash 0.16 s, after the slash; direct 0.05 s), measured on the files */
-    const kind = ev.t != null ? 'clash' : 'direct', lead = kind === 'clash' ? 157 : 52;
-    await table.lunge(ev.a, to, { strike: ms => { setTimeout(() => S.play(kind), Math.max(0, ms - lead)); if (FX.on()) setTimeout(() => FX.attackHit(ev.a, ev.t, ev.p, ev.t == null), ms); } }); table.ringsOff(); FX.attackEnd(); return;
+    /* the cards collide only after the Battle Step's response window (a player's idea I-1369, Hotfix v763): the declaration shows the arrow
+       and the ring now, and the lunge waits for the engine's 'clash' (the Damage Step starting); an attack stopped before then (Mirror Force,
+       Sakuretsu Armor, Negate Attack) never lunges */
+    if (ev.defer) { D.pendAtk = { a: ev.a, t: ev.t, p: ev.p, to }; return; }
+    return lungeAt(ev.a, ev.t, ev.p, to);
   }
+  if (t === 'clash') { const pa = D.pendAtk; D.pendAtk = null; if (!pa || pa.a !== ev.a || !table.has(ev.a)) { table.ringsOff(); FX.attackEnd(); return; }
+    const to = ev.t != null && table.where(ev.t) ? table.where(ev.t) : pa.to; return lungeAt(ev.a, ev.t, ev.p, to); }
   if (t === 'damage') {
     const before = D.lp[ev.p]; D.lpSub = ev.battle ? 'Battle damage' : 'Effect damage'; setLP(ev.p, ev.lp); if (table.board) table.board.damage(side(ev.p), ev.n, ev.lp); if (Date.now() - (D.atkT || 0) > 1500) S.play('hit'); /* battle damage already had its clash or hit */  const pl = ev.p === 0 ? $('#lpMe') : $('#lpOp');
     pl.classList.remove('shake'); void pl.offsetWidth; pl.classList.add('shake');
@@ -3785,7 +3838,7 @@ async function anim(ev) {
   if (t === 'chain') {
     if (ev.p === 0) D.stats.chains++;
     if (ev.link === 1) { D.arrows = (D.arrows || []).filter(x => x.kind !== 'target'); table.ringsOff(); }   /* a new chain starts clean: no target marks from an earlier one */
-    D.chain.push(ev); renderChain(); setAct(ev.p, { k: 'chain', u: ev.u, id: ev.id, link: ev.link }); for (const tu of ev.targets || []) addArrow(ev.u, tu, ev.p, 'target', ev.link); S.play(ev.link > 1 ? 'chain' : (rec(D.fmt, ev.id) || {}).k === 'trap' ? 'trap' : 'activate'); FX.activate(ev.u, ev.id, ev.p, ev.link);
+    D.phGo = null; D.chain.push(ev); renderChain(); setAct(ev.p, { k: 'chain', u: ev.u, id: ev.id, link: ev.link }); for (const tu of ev.targets || []) addArrow(ev.u, tu, ev.p, 'target', ev.link); S.play(ev.link > 1 ? 'chain' : (rec(D.fmt, ev.id) || {}).k === 'trap' ? 'trap' : 'activate'); FX.activate(ev.u, ev.id, ev.p, ev.link);
     const c = table.cards.get(ev.u); if (c && table.board) table.board.activate(c.g.position, ev.id);
     if (c && !c.up) await table.flip(ev.u, ev.id, true);
     else if (c && !table.board) table.burst(c.g.position, 0xffc070, 0.7);
@@ -4068,7 +4121,7 @@ function reconcile(v) {
   D.view = v; const keep = new Set(); renderComing(v); if (!D.tagFit) { D.tagFit = 1; setTimeout(() => { if (D) pileCounts(); }, 400); if (document.fonts) document.fonts.ready.then(() => { if (D) pileCounts(); }); }   // again once the tag font has loaded (it widens the tags)
   v.p.forEach((P, pi) => {
     const s = side(pi);
-    const put = (c, zone, i) => { if (!c) return; keep.add(c.u); const t = table.cards.get(c.u); const def = zone === 'm' && (c.pos === 'def' || (c.pos === 'set' && !c.fdAtk));
+    const put = (c, zone, i) => { if (!c) return; keep.add(c.u); if (D.tokHoldU && D.tokHoldU.has(c.u)) return; const t = table.cards.get(c.u); const def = zone === 'm' && (c.pos === 'def' || (c.pos === 'set' && !c.fdAtk));
       if (!t || t.zone !== zone || t.i !== i || t.side !== s || t.def !== def || t.up !== c.up || (c.id != null && t.id !== c.id)) table.place(c.u, s, zone, i, { id: c.id, up: c.up, pos: c.pos, dur: 220 }); };
     P.m.forEach((c, i) => put(c, 'm', i)); P.st.forEach((c, i) => put(c, 'st', i)); put(P.fz, 'fz', 0);
     D.piles = D.piles || {};
@@ -4233,6 +4286,19 @@ function stepShow(st) { if (!D) return; if (D.step === st) return; D.step = st; 
    it; the current one is lit in the turn player's color, and on your turn the phases you can move to are keys (same as B and E) */
 const TRACK = [['draw', 'Draw', 'DP'], ['standby', 'Standby', 'SP'], ['main1', 'Main 1', 'M1'], ['battle', 'Battle', 'BP'], ['main2', 'Main 2', 'M2'], ['end', 'End', 'EP']];   // phones show the short names players use; the Phase key below says it in full
 const TRACK_KEY = { battle: 'bp', main2: 'endbp', end: 'end' };
+/* jump to a phase (a player's idea I-1369, Hotfix v763: "faster duels"): tapping a later phase on the bar goes straight there, one step at a
+   time under the hood (Main 1 to Main 2 is Battle, then Main 2), so every response window the opponent has on the way still happens; the
+   jump stops the moment anything is activated or you get any prompt other than your free moves */
+const PH_ORDER = ['main1', 'battle', 'main2', 'end'];
+function phStep(target) { if (!D || !D.prompt || D.prompt.type !== 'idle' || D.tp !== 0) return null; const has = k => D.prompt.opts.some(o => o.key === k);
+  if (target === 'end') return has('end') ? 'end' : null;
+  if (target === 'main2') return D.phase === 'battle' ? (has('endbp') ? 'endbp' : null) : D.phase === 'main1' && has('bp') ? 'bp' : null;
+  if (target === 'battle') return D.phase === 'main1' && has('bp') ? 'bp' : null; return null; }
+function phJump(target) { const k = phStep(target); if (!k) return false; D.phGo = PH_ORDER.indexOf(target) > PH_ORDER.indexOf(D.phase) + 1 ? target : null; send([k]); return true; }
+function phGoOn(pr) { const t = D && D.phGo; if (!t) return false;
+  if (!pr || pr.type !== 'idle' || D.tp !== 0 || D.phase === t || PH_ORDER.indexOf(D.phase) >= PH_ORDER.indexOf(t)) { if (pr) D.phGo = null; return false; }
+  const k = phStep(t); if (!k) { D.phGo = null; return false; } if (D.phase === 'battle' || k === 'end') D.phGo = null;
+  setTimeout(() => { if (D && D.prompt === pr) send([k]); }, 120); return true; }
 /* Next phase (players' asks, Dec 5: Discord #suggestions "a next phase key" and in-game I-1231 "one button to move between phases"): one key
    (the right arrow by default, Settings > Duel keys) and one button under the phase dial move to the next phase on your turn: Main 1 to Battle
    (or End when there is no Battle Phase), Battle to Main 2, Main 2 to End. The dial's own menu still offers every phase you can go to */
@@ -4248,16 +4314,16 @@ function phaseTrack() {
   nextBtn();
   if (!D || !table) return; let t = $('#phTrack');
   if (!t) { t = document.createElement('div'); t.id = 'phTrack'; t.innerHTML = '<div class="pht l"></div><div class="pht r"></div>'; $('#gl').after(t);
-    t.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !D || !D.prompt || tutLocked()) return; e.stopPropagation(); if (D.prompt.opts.some(o => o.key === b.dataset.k)) send([b.dataset.k]); }; }
+    t.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || !D || !D.prompt || tutLocked()) return; e.stopPropagation(); if (b.dataset.ph ? !phJump(b.dataset.ph) : !D.prompt.opts.some(o => o.key === b.dataset.k)) return; if (!b.dataset.ph) send([b.dataset.k]); }; }
   const pr = D.prompt, ph = shownPhase(), at = TRACK.findIndex(x => x[0] === ph);
   if ($('#phaseTxt')) $('#phaseTxt').textContent = PH[ph] || ph;
   const can = k => pr && pr.type === 'idle' && D.tp === 0 && pr.opts.some(o => o.key === k);
   // every phase change pulses the phase it arrives in once, on either turn, so each move shows on the bar (your own moves open no window for you to blink on; a player's Discord report, 2026-12-06)
   const arr = D.phAt ? Date.now() - D.phAt : 1e9;
   // in Battle, End turn ends the turn straight from the Battle Phase
-  const html = list => list.map(([k, n0, sh], i0) => { const n = MOBILE ? sh : n0; const i = TRACK.findIndex(x => x[0] === k), key = TRACK_KEY[k], go = key && i > at && can(key) ? key : null;
+  const html = list => list.map(([k, n0, sh], i0) => { const n = MOBILE ? sh : n0; const i = TRACK.findIndex(x => x[0] === k), key = TRACK_KEY[k], go = key && i > at && (can(key) || phStep(k)) ? key : null;
     const ka = { battle: 'bp', main2: 'mp2', end: 'end' }[k], kc = ka && !MOBILE && !TOUCH ? `<kbd class="phk">${esc(keyTag(ka))}</kbd>` : '';   // the phase's own key beside its name (card keys, option A); dimmed when you can't go there
-    return `${i0 ? '<i class="phd"></i>' : ''}${go ? `<button class="phs go" data-k="${go}" title="Go to ${n0}${ka ? ` (${keyTag(ka)})` : ''}">${n}${kc}</button>` : `<span class="phs${i === at ? ' on' : i < at ? ' past' : ''}${i === at && arr < 900 ? ' arrive" style="animation-delay:-' + arr + 'ms' : ''}">${n}${kc}</span>`}`; }).join('');
+    return `${i0 ? '<i class="phd"></i>' : ''}${go ? `<button class="phs go" data-k="${go}" data-ph="${k}" title="Go to ${n0}${ka ? ` (${keyTag(ka)})` : ''}">${n}${kc}</button>` : `<span class="phs${i === at ? ' on' : i < at ? ' past' : ''}${i === at && arr < 900 ? ' arrive" style="animation-delay:-' + arr + 'ms' : ''}">${n}${kc}</span>`}`; }).join('');
   t.querySelector('.l').innerHTML = html(TRACK.slice(0, 3)); t.querySelector('.r').innerHTML = html(TRACK.slice(3));
   t.classList.toggle('op', D.tp !== 0); const mv = D.prompt && D.prompt.type === 'respond' && /moving from its (Draw Phase|Standby Phase|Main Phase 1|Battle Phase|Main Phase 2|End Phase) to /.exec(D.prompt.text || '');
   // the phase being left blinks: your last chance before the next one; also when the window opens while still in it (the computer's Standby Phase, end of its Main Phase; a player's Discord report, 2026-12-06)
@@ -4604,6 +4670,8 @@ function clearInteract() {
 function setPrompt(pr) {
   if (D && D.tut) setTimeout(() => { if (D && D.tut && D.prompt === pr && !D.tut.narr) tutShow(pr); }, 80);
   D.prompt = pr; if (pr && D.pkHold && !(pr.type === 'pick' && pr.oneAtATime)) pkDrop(); clearInteract();
+  if (pr && pr.type === 'idle' && D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); arrowsOff('attack'); }   // the attack was stopped before the Damage Step (I-1369)
+  if (phGoOn(pr)) return;
   if (pr && pr.type === 'respond') phaseTrack();   // the phase bar follows a response window too: it kept Battle while the window said Main Phase 1 was still being left (a player's videos, Dec 5)
   const rib = $('#prompt');
   if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.tp === 1 ? 'The computer is playing…' : 'Resolving…'; rib.classList.toggle('hidden', !D.view); return; }
@@ -4847,7 +4915,7 @@ function promptPick(pr) {
     const k = e.target.closest('[data-k]'); if (k && pr.oneAtATime) { S.play('click'); const key = k.dataset.k;
       // the last pick of a set ends the pick in the engine, so it waits here until Confirm; a second tap takes it back
       if (pr.last && !(pr.unpick || []).some(o => o.key === key)) { D.stage = D.stage === key ? null : key; dl.querySelectorAll('.pk:not(.picked)').forEach(x => x.classList.toggle('on', x.dataset.k === D.stage)); okB.disabled = !D.stage && pr.min > 0; return; }
-      const pk = !k.classList.contains('picked'); k.classList.toggle('on', pk); k.classList.toggle('picked', pk); dl.dataset.hold = v.dataset.hold = '1'; D.pkHold = { dl, v }; send([key]); return; } if (k) { togglePick(k.dataset.k, pr); k.classList.toggle('on', D.picks.has(k.dataset.k)); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); if (pr.max === 1 && pr.min === 1 && D.picks.size === 1) send([...D.picks]); }
+      const pk = !k.classList.contains('picked'); k.classList.toggle('on', pk); k.classList.toggle('picked', pk); dl.dataset.hold = v.dataset.hold = '1'; D.pkHold = { dl, v }; send([key]); return; } if (k) { togglePick(k.dataset.k, pr); dl.querySelectorAll('.pk[data-k]:not(.picked)').forEach(x => x.classList.toggle('on', D.picks.has(x.dataset.k))); okB.disabled = !(D.picks.size >= pr.min && D.picks.size <= pr.max); /* a one-card pick waits for Confirm, so a mis-tap can be changed (a player's idea I-1369, Hotfix v763: Magician of Faith's Spell sent on the first tap) */ }
     if (e.target.closest('[data-ok]') && !okB.disabled) send(pr.oneAtATime && D.stage ? [D.stage] : [...D.picks]);
   };
   dl.onmouseover = e => { const k = e.target.closest('[data-k]'); const o = k && pr.opts.find(x => x.key === k.dataset.k); if (o && o.id != null) inspect(o.id); };
@@ -5405,6 +5473,7 @@ function duelKey(e) {
   if (pr.type === 'yesno' && (keyIs(e, 'yes') || keyIs(e, 'no'))) return send([keyIs(e, 'yes') ? 'y' : 'n']);
   if (pr.type === 'choose' && SPACE(e, 'pos') && !$('.askd')) { const o = pr.opts.find(x => x.label === 'Attack Position'); if (o) { e.preventDefault(); return send([o.key]); } }
   if (pr.type === 'idle' && keyIs(e, 'next')) { const k = nextPhaseKey(); if (k) { e.preventDefault(); return send([k]); } }
+  if (pr.type === 'idle' && keyIs(e, 'mp2') && D.phase === 'main1' && phJump('main2')) return e.preventDefault();   // jump to a phase (I-1369)
   if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? 'endbp' : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
   if (D.menu && (keyIs(e, 'attack') || SPACE(e, 'atk'))) { const o = D.menu.os.find(x => x.kind === 'atk'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && SPACE(e, 'act')) { const o = D.menu.os.find(x => x.kind === 'act'); if (o) { e.preventDefault(); return choose(o); } }

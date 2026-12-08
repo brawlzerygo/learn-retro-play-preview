@@ -170,7 +170,8 @@ const hooks = {
     } else if (t === 'summon') buf.push({ ...base, us: ev.cs.map(c => c.u), how: ev.how, p: ev.p });
     else if (t === 'flip') buf.push({ ...base, u: ev.c.u, id: cid(ev.c), p: ev.p });
     else if (t === 'pos') buf.push({ ...base, u: ev.c.u, pos: ev.c.pos, fdAtk: !!ev.c.fdAtk, id: ev.c.pos !== 'set' ? cid(ev.c) : null });
-    else if (t === 'attack') buf.push({ ...base, a: ev.a.u, t: ev.t ? ev.t.u : null, p: ev.p });
+    else if (t === 'attack') buf.push({ ...base, a: ev.a.u, t: ev.t ? ev.t.u : null, p: ev.p, defer: 1 });   // the lunge waits for 'clash' (I-1369)
+    else if (t === 'clash') buf.push({ ...base, a: ev.a.u, t: ev.t ? ev.t.u : null, p: ev.p });
     else if (t === 'damage') buf.push({ ...base, p: ev.p, n: ev.n, battle: !!ev.battle, lp: g.p[ev.p].lp });
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
@@ -557,7 +558,7 @@ function handle(m) {
       // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
       const ssZone = (m.replay ? m.replay.ssZone : m.ssZone) === 0 ? 0 : undefined;
       // yv: the YGOPro layer's rules revision (game-engine, 2026-12-01): new duels play revision 2; a replayed duel uses the one it was saved with (1 before)
-      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([123456])\b/.exec(self.location.search) || [])[1]) || 6);   // 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
+      const yv = m.replay ? (m.replay.yv || 1) : (+((/[?&]yv=([1234567])\b/.exec(self.location.search) || [])[1]) || 7);   // 7: dice and coins well mixed from the first roll (R-1372, 2026-12-08); 6: each player's own Deck shuffle (R-1236, 2026-12-05)   // new duels play rules revision 5 (5: Edison trigger and Set Trap windows kept open, 2026-12-02); before: 4 (2: since 1.85; 3: Edison rules; 4: Goat rules, game-engine 2026-12-01, 2026-12-01); saved duels keep their own; ?yv=1 or 2 tries an older one
       // an empty search (duel batch 2a, game-engine 2026-12-02): new duels tell the game when a search finds nothing, and pause for your
       // Fail to find; saved duels replay with the setting they were played under (older duels had none)
       const nofind = m.replay ? !!m.replay.nofind : true;

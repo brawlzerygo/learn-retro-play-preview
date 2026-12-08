@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Snatch Steal'], bug: 'With Zone selection on, when Snatch Steal was destroyed the question about where your monster goes said "the summoned monster", so it looked like your monster was not coming back.', fix: 'The question now reads "Choose a zone for the monster". Pick a zone and your monster returns.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'Opening the game from a phone home screen right after an update played the intro twice, because the game reloaded itself to update.', fix: 'The intro now plays once: after the update reload it goes straight to the room.' },
       { cards: ['Duels'], group: 'Screens', bug: 'If the browser refused the 3D board once when a duel started, the duel screen stayed dead and the game seemed to crash.', fix: 'The game tries again and builds the board, and offers a reload if it still can\'t.' },
       { cards: ['Duels'], group: 'Screens', bug: 'On wide screens, the Summon and Set menu for a card at the left of your hand covered the card text panel.', fix: 'The menu now sits beside the panel, so the card text stays readable.' },

@@ -357,6 +357,7 @@ const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line s
 // test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
 export function xvDemo(k, data) {
   if (k === 'ranks' || k === 'board' || k === 'badges') { Object.assign(RK, { view: k, menu: k === 'board', ...data }); const sv = G.signedIn; G.signedIn = () => !data.guest; draw(document.querySelector('#rkBody')); G.signedIn = sv; return; }
+  if (k === 'welcome') return xpWelcome(data);
   if (k === 'result' || k === 'guest') { const L = loadL(); if (k === 'guest') { L.total = data.held; saveL(L); } const sv = G.signedIn; G.signedIn = () => k === 'result'; paint(null, data.d, data.r, data.before, ''); G.signedIn = sv; }
 }
 
@@ -370,9 +371,42 @@ function decoAcct() {
 let acctAsked = 0;
 async function acctLevel() { decoAcct(); if (acctAsked || !signedIn() || loadL().srv != null) return; acctAsked = 1;   // one read per visit, only until the first known total
   const me = await call('/xp/me'); if (me && me.status === 200) { const L = loadL(); L.srv = me.total; saveL(L); decoAcct(); } }
+/* the 1.92 welcome (Zack, 2026-12-08: "C and option 2", play/mockups/xp2/?s=wb): once a signed-in player's past duels are scored, one pop-up on the
+   home screen shows how many duels counted, the XP they added and the level they start at. Count my duels runs the number up, then opens Ranks;
+   Later closes it and it comes back next visit. lrplay:xpwel keeps the XP already shown, so newly linked duels can show it again. */
+const WK = 'lrplay:xpwel';
+let welAsked = 0;
+async function xpWelcome(demo) {
+  let me = demo;
+  if (!demo) { if (welAsked || !signedIn()) return; welAsked = 1;
+  let seen = 0; try { seen = +localStorage.getItem(WK) || 0; } catch (e) {}
+  me = await call('/xp/me'); if (!me || me.status !== 200 || !me.bf || !(me.bf.xp > seen)) return;
+  const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, #xvWel, .dk3s');
+  for (let i = 0; i < 60 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
+  if (!quiet()) { welAsked = 0; return; } }
+  const lv = xpLevel(me.total || 0), pct = lv.need ? Math.round(100 * lv.into / lv.need) : 100, o = document.createElement('div');
+  o.id = 'xvWel'; o.className = 'xv ' + (G.MOBILE ? 'xv-m' : 'xv-w');
+  o.innerHTML = `<div class="xv-bg"></div><div class="xvw-dim"></div><div class="xv-body xvw-body">
+    <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">NEW IN 1.92</div><div style="font-size:30px;font-weight:700;line-height:1.1">Levels, ranks and badges</div></div>
+    <div class="xv-pn"><div class="xv-pb" style="text-align:center;padding-top:16px"><div class="xv-mono" style="letter-spacing:.18em;font-size:12px;color:#b83a06;font-weight:700">${num(me.bf.duels)} DUEL${me.bf.duels === 1 ? '' : 'S'} COUNTED</div><div id="xvwX" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px" class="xvw-t">+${num(me.bf.xp)} XP</div>
+    <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left">${frame(lv.rank, 58, myPfp(), lv.stars)}<div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t">Level ${lv.level} · ${esc(lv.rank)}</div><div class="xv-bar" style="margin-top:8px"><i id="xvwB" style="width:${pct}%"></i></div></div></div></div>
+    <div style="font-size:20px;font-weight:700;margin-top:16px" class="xvw-t">Your past duels count</div>
+    <p class="xvw-p" style="font-size:14px;margin:6px 0 14px;line-height:1.45">Every duel now earns XP, so you don't start from zero.</p>
+    <div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-w="later">Later</button><button class="xv-k xv-o" style="flex:1.6" data-w="go">Count my duels</button></div></div></div></div>`;
+  G.stage.appendChild(o); G.S.play && G.S.play('open');
+  let busy = 0;
+  o.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || busy) return; G.S.play && G.S.play('click');
+    if (b.dataset.w === 'later') { o.remove(); return; }
+    busy = 1; try { localStorage.setItem(WK, String(me.bf.xp)); } catch (er) {}
+    const x = o.querySelector('#xvwX'), bar = o.querySelector('#xvwB'), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1400;
+    const step = t => { const k = Math.min(1, (t - t0) / D), e2 = 1 - Math.pow(1 - k, 3); x.textContent = `+${num(Math.round(me.bf.xp * e2))} XP`; bar.style.width = Math.round(pct * e2) + '%';
+      if (k < 1) requestAnimationFrame(step); else { G.S.play && G.S.play('summon'); setTimeout(() => { o.remove(); G.show('ranks'); }, 700); } };
+    bar.style.width = '0%'; x.textContent = '+0 XP'; requestAnimationFrame(step); });
+}
 export function initRanks(g) {
   G = g;
   addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
   addEventListener('lr:acct', () => acctLevel()); setTimeout(acctLevel, 1500);
+  addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }

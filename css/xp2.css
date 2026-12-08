@@ -157,3 +157,12 @@ html.skdark #stage .xv [style*="color:#7a6250"],html.skdark #stage .xv [style*="
 html.skdark #stage .xv [style*="color:#b83a06"]{color:#ff8a4c!important}
 html.skdark #stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.85);opacity:.7}
 html.skdark #stage .xv [style*="#e2d6c2"]{border-color:#4a3c31!important}
+/* the 1.92 welcome pop-up (Zack, 2026-12-08: "C and option 2", play/mockups/xp2/?s=wb) */
+#stage #xvWel{position:absolute;inset:0;z-index:90;overflow:hidden}
+#stage #xvWel .xvw-dim{position:absolute;inset:0;background:rgba(10,6,4,.55)}
+#stage #xvWel .xvw-body{top:calc(var(--sat,0px) + 24px);bottom:24px;justify-content:center}
+#stage #xvWel.xv-w .xvw-body{left:50%;right:auto;width:358px;margin-left:-179px}
+#stage #xvWel .xvw-start{background:#e9dfcc;border-radius:10px;padding:12px}
+#stage #xvWel .xvw-t{color:#2a1c12}#stage #xvWel .xvw-p{color:#5a4636}
+html.skdark #stage #xvWel .xvw-start{background:#3d2c20}
+html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{color:#cdbb98}

@@ -1,45 +1,76 @@
 /* Decks option 3 on phones (1.92; Zack, 2026-12-08: "i like option 3 for decks"). Every size and colour is the mock-up's,
-   play/mockups/decks4/?s=3 (&sheet=more, &sheet=filter, &dark). Only #s-build.dk3 (and the sheets it opens) can reach these rules. */
+   play/mockups/decks4/?s=3 (&sheet=more, &dark) and, since Zack's "C and option 2", play/mockups/decks5/?s=C (&tab=deck, ?s=F). Only #s-build.dk3 (and the sheets it opens) can reach these rules. */
 #stage.m{--dkt:calc(var(--skt,0px) + 8px)}
 #stage.m.dk3[data-scr=build] #gBack,#stage.m.dk3[data-scr=build] .gbackbar{display:none!important}
 html #stage.m #s-build.dk3 :is(#bBoard,#bBar,.nbfloat,.menubg){display:none!important}
 #stage.m #s-build #dk3bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
 #stage.m #s-build #dk3{position:absolute;left:0;right:0;top:0;height:0;z-index:6}
 /* the Ranks top bar: cream square key, big centred title, Save key */
-#stage #dk3 .d3tb{position:absolute;left:16px;right:16px;top:var(--dkt);height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-#stage #dk3 .d3hk{width:46px;height:46px;flex:none;border-radius:10px;display:grid;place-items:center;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;color:#2a1c12;position:relative}
-#stage #dk3 :is(.d3hk,.d3ik) svg,#stage .dk3s :is(.d3ik,.d3two .xv-k,.d3mi,.d3row3 .xv-k) svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage #dk3 .d3tb{position:absolute;left:16px;right:16px;top:calc(var(--dkt) + 4px);height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#stage #dk3 .d3hk{width:40px;height:40px;flex:none;border-radius:9px;display:grid;place-items:center;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;color:#2a1c12;position:relative}
+#stage #dk3 :is(.d3hk,.d3ik) svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .dk3s :is(.d3ik,.d3two .xv-k,.d3mi,.d3row3 .xv-k) svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #stage #dk3 .d3hk.d3sv{color:#1f7a3a}
 #stage #dk3 .d3hk.d3sv.d3un{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #0d0805}
-#stage #dk3 .d3hk .d3lb{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font:700 9px 'Space Mono';letter-spacing:.12em;color:#9fe0ae;white-space:nowrap}
+#stage #dk3 .d3hk .d3lb{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:700 8px 'Space Mono';letter-spacing:.12em;color:#9fe0ae;white-space:nowrap}
 #stage #dk3 .d3hk.d3un .d3lb{color:#ffb27a}
 #stage #dk3 .d3hk:active,#stage #dk3 .d3ik:active{transform:translateY(2px)}
 #stage #dk3 .d3tt{flex:1;min-width:0;text-align:center;line-height:1.05}
-#stage #dk3 .d3tt .xv-ttl{display:block;width:100%;font:700 25px/1.05 'Space Grotesk',sans-serif;color:#fff7ec;text-align:center;background:none;border:0;outline:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;border-radius:0}
+#stage #dk3 .d3tt .xv-ttl{display:block;width:100%;font:700 21px/1.05 'Space Grotesk',sans-serif;color:#fff7ec;text-align:center;background:none;border:0;outline:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;border-radius:0}
 #stage #dk3 .d3tt .xv-ttl:focus{text-overflow:clip;box-shadow:0 2px 0 #ff5b1f}
-#stage #dk3 .d3tt .d3cp{margin-top:4px;font:700 12px 'Space Mono';letter-spacing:.08em;color:#e9d9bf;white-space:nowrap;display:flex;justify-content:center;gap:8px;align-items:center}
+#stage #dk3 .d3tt .d3cp{margin-top:3px;font:700 11px 'Space Mono';letter-spacing:.08em;color:#e9d9bf;white-space:nowrap;display:flex;justify-content:center;gap:8px;align-items:center}
 #stage #dk3 .d3tt .d3cp b{color:#ffb27a}
-#stage #dk3 .d3fmtp{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:#7fd39a;color:#10200f;font:700 11px 'Space Mono';letter-spacing:.08em}
-#stage #dk3 .d3fmtp.edison{background:#ffb27a;color:#2a1405}
+#stage :is(#dk3,.d3yd) .d3fmtp{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:10px;background:#7fd39a;color:#10200f;font:700 10px 'Space Mono';letter-spacing:.08em}
+#stage :is(#dk3,.d3yd) .d3fmtp.edison{background:#ffb27a;color:#2a1405}
 /* the search row */
-#stage #dk3 .d3srow{position:absolute;left:16px;right:16px;top:calc(var(--dkt) + 74px);display:flex;gap:10px;align-items:center}
-#stage #dk3 .d3sf{flex:1;min-width:0;height:46px;border-radius:10px;border:2px solid #1d130c;background:#fffaf0;display:flex;align-items:center;gap:8px;padding:0 12px;color:#8f7a62;box-shadow:inset 0 3px 0 #e6d8bd}
+#stage #dk3 .d3srow{position:absolute;left:16px;right:16px;top:calc(var(--dkt) + 114px);display:flex;gap:10px;align-items:center}
+#stage #dk3 .d3sf{flex:1;min-width:0;height:40px;border-radius:10px;border:2px solid #1d130c;background:#fffaf0;display:flex;align-items:center;gap:8px;padding:0 12px;color:#8f7a62;box-shadow:inset 0 3px 0 #e6d8bd}
 #stage #dk3 .d3sf svg{width:20px;height:20px;flex:none;stroke:#7a6250;fill:none;stroke-width:2.2;stroke-linecap:round}
 #stage #dk3 .d3sf input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:500 16px 'Space Grotesk',sans-serif;color:#2a1c12;padding:0;margin:0}
+#stage #dk3 .d3sf input::-webkit-search-cancel-button{display:none}
 #stage #dk3 .d3sf input::placeholder{color:#8f7a62;opacity:1}
-#stage #dk3 .d3ik,#stage .dk3s .d3ik{width:46px;height:46px;flex:none;border-radius:10px;display:grid;place-items:center;position:relative;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;color:#2a1c12}
+#stage #dk3 .d3ik{width:40px;height:40px}
+#stage #dk3 .d3ik,#stage .dk3s .d3ik{width:40px;height:40px;flex:none;border-radius:10px;display:grid;place-items:center;position:relative;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;color:#2a1c12}
 #stage #dk3 .d3ik.d3d{background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}
 #stage #dk3 .d3ik .d3dot{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff5b1f;border:2px solid #1d130c;color:#fff7ec;font:700 11px 'Space Mono';display:grid;place-items:center;padding:0 4px}
 #stage #s-build.deckview #dk3 .d3srow,#stage #s-build.listview #dk3 .d3srow{display:none}
 /* the card grid, the deck and the lists start under the header */
-html.m.sk #stage.m #s-build.dk3 .pool2{top:calc(var(--dkt) + 136px)!important;left:16px!important;right:16px!important;gap:10px 8px!important;padding:0 0 76px!important}
-html.m.sk #stage.m #s-build.dk3 .roster{top:calc(var(--dkt) + 86px)!important;padding-bottom:84px!important}
-html.m.sk #stage.m #s-build.dk3.listview .blists{top:calc(var(--dkt) + 86px)!important;padding-bottom:76px!important}
-/* Cards / Your deck / Lists float above the tab bar */
-html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs{position:absolute!important;top:auto!important;left:16px!important;right:16px!important;z-index:7!important;display:flex!important;gap:6px!important;padding:6px!important;border-radius:14px!important;background:#221b16!important;border:2px solid #4a3c31!important;box-shadow:0 10px 24px rgba(0,0,0,.6)!important}
-html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1!important;height:44px!important;min-height:0!important;padding:0 6px!important;border-radius:9px!important;border:2px solid #1d130c!important;transform:none!important;font:700 15px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#f3ead9!important;background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;white-space:nowrap}
-html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{color:#fff7ec!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #0d0805!important}
-html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button b{font:400 13px 'Space Mono'!important;opacity:.85;margin:0!important;color:inherit!important}
+html.m.sk #stage.m #s-build.dk3 .pool2{top:calc(var(--dkt) + 170px)!important;left:16px!important;right:16px!important;gap:10px 8px!important;padding:0 0 16px!important}
+html.m.sk #stage.m #s-build.dk3 .roster{top:calc(var(--dkt) + 114px)!important;padding-bottom:20px!important}
+html.m.sk #stage.m #s-build.dk3.listview .blists{top:calc(var(--dkt) + 114px)!important;padding-bottom:16px!important}
+/* Cards / Your deck / Lists: a dark track under the header, the open tab lit orange (Decks C, Zack 2026-12-08) */
+html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs{position:absolute!important;top:calc(var(--dkt) + 64px)!important;bottom:auto!important;left:16px!important;right:16px!important;z-index:7!important;display:flex!important;gap:4px!important;padding:4px!important;margin:0!important;border-radius:12px!important;background:#1b1410!important;border:2px solid #4a3c31!important;box-shadow:inset 0 2px 0 #0d0805!important;height:auto!important}
+html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1!important;height:32px!important;min-height:0!important;padding:0 6px!important;border-radius:8px!important;border:2px solid transparent!important;transform:none!important;font:700 14px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#d9c8ad!important;background:none!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;white-space:nowrap}
+html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{color:#fff7ec!important;border-color:#1d130c!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 3px 0 #0d0805!important}
+html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button b{font:700 11px 'Space Mono'!important;opacity:.8;margin:0!important;color:inherit!important}
+/* Your deck: Build for key, legal line, small counts, 8 across */
+html.m.sk #stage.m #s-build.dk3 .roster{left:12px!important;right:12px!important;padding-left:0!important;padding-right:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html.m.sk #stage.m #s-build.dk3 #bDeck{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+#stage #bDeck .d3yd{position:static;display:flex;flex-direction:column;gap:8px;color:#f3ead9}
+#stage #bDeck .d3bfr{display:flex;align-items:center;gap:8px;min-height:30px}
+#stage #bDeck .d3dd{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;flex:none;border-radius:8px;background:linear-gradient(#3a2a20,#261a12);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #55402f,0 3px 0 #0b0705;color:#f3ead9;font:700 13px 'Space Grotesk',sans-serif}
+#stage #bDeck .d3dd svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage #bDeck .d3dd .d3fmtp{height:17px;padding:0 6px;border-radius:9px;font-size:10px}
+#stage #bDeck .d3st{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font:700 11px/1.3 'Space Mono',monospace;letter-spacing:.06em;color:#8fe0a0;text-transform:uppercase}
+#stage #bDeck .d3st.bad{color:#ff8a7a;letter-spacing:.02em}
+#stage #bDeck .d3st svg{width:14px;height:14px;flex:none;stroke:#8fe0a0;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage #bDeck .d3q{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid #8f7a62;background:none;color:#d9c8ad;display:grid;place-items:center;font:700 12px 'Space Grotesk',sans-serif;padding:0}
+#stage #bDeck .d3s2{display:flex;align-items:baseline;gap:8px;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;color:#ff7a3d;margin-top:2px}
+#stage #bDeck .d3s2 span{color:#b9a68c;font-weight:400;letter-spacing:.02em}
+#stage #bDeck .d3lt2 button{background:none;border:0;padding:0;font:700 11px 'Space Mono',monospace;letter-spacing:.1em;color:#b9a68c}
+#stage #bDeck .d3lt2 button.on{color:#ff7a3d}
+#stage #bDeck .d3lt2 span{margin-left:auto;font-size:10px}
+#stage #bDeck .d3g{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px 4px}
+#stage #bDeck .d3g .x{position:relative;cursor:pointer}
+#stage #bDeck .d3g .x img{display:block;width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:3px;box-shadow:0 2px 0 #0b0705,0 0 0 1px #1d130c}
+/* the Build for menu */
+#stage #dk3bfm .d3bm{min-width:190px;padding:6px;border-radius:12px;background:#f3ecdf;border:2px solid #1d130c;box-shadow:0 5px 0 #0d0805,0 12px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px}
+#stage #dk3bfm .d3bi{display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;border-radius:8px;background:none;font:700 15px 'Space Grotesk',sans-serif;color:#2a1c12;text-align:left}
+#stage #dk3bfm .d3bi.on{background:#e9dfcc}
+#stage #dk3bfm .d3bi svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+#stage #dk3bfm .d3bi .ck{margin-left:auto;stroke:#f0500f;stroke-width:3}
+html.skdark #stage #dk3bfm .d3bm{background:#2b2019;border-color:#4a3c31}
+html.skdark #stage #dk3bfm .d3bi{color:#f3ead9}html.skdark #stage #dk3bfm .d3bi.on{background:#3d2c20}
 /* the sheets: the ⋯ menu and Filter and sort */
 #stage .dk3v{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 #stage .xv.dk3s{position:absolute;left:0;right:0;bottom:0;background:#f3ecdf;border-top:2px solid #1d130c;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);padding:10px 16px calc(var(--sab,10px) + 20px);color:#2a1c12;overflow:hidden;max-height:calc(100% - var(--dkt) - 10px);overflow-y:auto}
@@ -61,6 +92,8 @@ html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button b{font:400 13px 'Space M
 #stage .xv.dk3s .d3row3{display:flex;gap:8px;flex-wrap:wrap}
 #stage .xv.dk3s .d3row3 .xv-k{height:42px;font-size:14px;padding:0 13px}
 #stage .xv.dk3s .d3row3 .xv-k svg{width:18px;height:18px}
+#stage .xv.dk3s .d3lt{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px 'Space Mono';color:#fff;border:1.5px solid #1d130c;margin-right:2px}
+#stage .xv.dk3s .d3lt.F{background:#c0321a}#stage .xv.dk3s .d3lt.L{background:#e0801a}#stage .xv.dk3s .d3lt.S{background:#d8b21c;color:#2a1c12}
 /* dark mode, as the mock-up's &dark */
 html.skdark #stage #dk3 .d3sf{background:#211a15;border-color:#4a3c31;color:#b9a68c;box-shadow:inset 0 3px 0 #16110e}
 html.skdark #stage #dk3 .d3sf svg{stroke:#b9a68c}
@@ -69,3 +102,5 @@ html.skdark #stage #dk3 .d3sf input::placeholder{color:#b9a68c}
 html.skdark #stage :is(#dk3,.dk3s) :is(.d3hk:not(.d3un),.d3ik:not(.d3d)){background:linear-gradient(#3d2c20,#33251b);color:#f3ead9;border-color:#4a3c31;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}
 html.skdark #stage #dk3 .d3hk.d3sv:not(.d3un){color:#8fe0a0}
 html.skdark #stage #dk3bg .xv-bg{filter:blur(10px) brightness(.25)}
+#stage #bDeck .d3yd .dropme{border:0!important;background:rgba(27,20,16,.75)!important;border-radius:10px;padding:14px!important;min-height:0!important}
+#stage #bDeck .d3yd .dropme b{font-size:16px!important}#stage #bDeck .d3yd .dropme span{font-size:13px!important}

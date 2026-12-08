@@ -26,6 +26,7 @@ export const NOTES = [
     { t: 'The duel deck picker has its own Sort, so it can stay on Recently played while the Deck Builder keeps Manual.', shot: '191/picker-sort' },
     { t: 'The computer remembers cards you search and can hit them with Mind Crush.', noshot: 'a computer play, nothing new on screen' },
     { t: 'The computer switches a Defense Position monster to Attack when that wins the duel, and attacks monsters it beats when you have no Spells or Traps out.', noshot: 'a computer play, nothing new on screen' },
+    { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.' },
     { t: 'The computer weighs your attacks before using defensive cards on your turn, and chains Return from the Different Dimension when Heavy Storm or Typhoon would destroy it.', noshot: 'a computer play, nothing new on screen' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [

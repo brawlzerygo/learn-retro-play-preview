@@ -225,7 +225,14 @@ E.newDuel = function (cfg) {
   // cfg.lp: starting Life Points (4000 duels, I-1294, 2026-12-06; added by duel-simulator for game-engine to review). A preset board's own lp still wins below.
   const LP0 = cfg.lp > 0 ? cfg.lp | 0 : 8000; for (const q of g.p) q.lp = LP0;
   const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: LP0 };
-  g.h = LIB.createDuel({ flags: mode, seed: [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n], team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
+  /* the core's random stream (dice, coins, its own random picks). Revision 7 (a player's report R-1372, 2026-12-08: the first 3 dice
+   of every duel rolled 1 and the first coin was Tails): all 4 xoshiro words come from splitmix64 of the seed; before, two fixed small
+   words left its first outputs badly mixed. Older revisions keep the old words so saved duels replay the same. */
+  const coreSeed = (s, yv) => { if (yv < 7) return [BigInt(s), BigInt(s ^ 0x5bd1e995) + 1n, 7n, 13n];
+    const M = (1n << 64n) - 1n; let x = BigInt(s >>> 0) & M; const out = [];
+    for (let i = 0; i < 4; i++) { x = (x + 0x9E3779B97F4A7C15n) & M; let z = x; z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M; z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M; out.push(z ^ (z >> 31n)); }
+    return out; };
+  g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
@@ -613,7 +620,9 @@ function apply(g, m) {
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
     // the Damage Step is its own window for both players, the attacker included (Honest on your own attack: a player's report behind
     // guard ATK1; the "your own attack" skip below had swallowed it, 2026-12-01)
-    case 'DAMAGE_STEP_START': if (g.yv >= 2) { g.lastEv = 'damage'; g.inDmg = true; } break;
+    // the cards meet only once the Battle Step's window has closed (a player's idea I-1369, Hotfix v763: Mirror Force resolved after the hit
+    // had already shown); display only, the screen plays the attack's lunge on this event
+    case 'DAMAGE_STEP_START': if (g.aw) ev(g, { type: 'clash', a: g.aw.a, t: g.aw.t, p: g.aw.a.ctrl }); if (g.yv >= 2) { g.lastEv = 'damage'; g.inDmg = true; } break;
     // the next chance is after damage, not in it: named as after the battle, never "Damage Step" (a player's report, 2026-12-03: Waboku was offered
     // in a window labeled "Damage Step"; the core had already left it, and Waboku can't be activated in the Damage Step)
     case 'DAMAGE_STEP_END': g.inBattle = false; g.inDmg = false; if (g.yv >= 2 && (g.lastEv === 'damage' || g.lastEv === 'battle')) g.lastEv = 'bstep'; break;
@@ -805,11 +814,13 @@ function surface(g, m) {
         /* the player picks the zone for a Special Summon an effect makes (Zack's queue, 2026-12-04: "Pick the zone for Special Summons"):
          with cfg.ssZone set to the player's seat (Zone selection on, saved with the duel like standbyWin), a monster placed with no zone
          tapped first asks which open Monster Zone, one pick per monster, the opponent's zones too when the summon goes to their field.
-         A zone tapped before the action (pz: Normal Summons, Sets, hand Special Summons) is used once, as before. Guard ss-zone.mjs. */
+         A zone tapped before the action (pz: Normal Summons, Sets, hand Special Summons) is used once, as before. Guard ss-zone.mjs. 
+         The same prompt covers a monster coming back under your control (Snatch Steal destroyed), so it says "the monster", not
+         "the summoned monster" (a player's report, 2026-12-08: they thought their monster wasn't coming back). */
         const free = []; for (let b = 0; b < 32; b++) if (!(m.field_mask & (1 << b))) { const q = b >= 16 ? 1 - m.player : m.player, off = b % 16; if (off >= 5) continue;
           free.push({ place: { player: q, location: LOC.MZONE, sequence: off }, label: `${q === m.player ? 'Your' : "Your opponent's"} Monster Zone ${off + 1}`, zone: { side: seatOf(g, q), z: 'm', i: off } }); }
         const n = m.count || 1, allM = free.length && [...Array(32).keys()].every(b => (m.field_mask & (1 << b)) || b % 16 < 5);
-        if (allM && free.length > n) return steps(g, p, n, free.map(f => ({ label: f.label, have: 1, spot: f.zone })), 'Choose a zone for the summoned monster', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => free[i].place) }));
+        if (allM && free.length > n) return steps(g, p, n, free.map(f => ({ label: f.label, have: 1, spot: f.zone })), n > 1 ? 'Choose zones for the monsters' : 'Choose a zone for the monster', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => free[i].place) }));
       }
       if (g.pz && g.pz.zi != null) g.pzUsed = true;
       return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
