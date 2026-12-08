@@ -5,7 +5,7 @@ import { Table } from './table.js?v=762';
 import * as S from './sfx.js?v=762';
 import * as FX from './fx.js?v=762';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, verLabel } from './notes.js?v=763';
+import { NOTES, N192, verLabel } from './notes.js?v=764';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=2';
@@ -497,6 +497,7 @@ const RANKS_ON = location.hostname !== 'play.learnretro.com' && !/[?&]ranksoff\b
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 const V192 = location.hostname !== 'play.learnretro.com' && !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
+if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
 // Settings > Tutorial duel (1.92): play the scripted Yugi vs Kaiba duel again, under Screen tours
 if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Yugi vs Kaiba, that teaches the basics one play at a time.' }); }

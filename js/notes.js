@@ -3,6 +3,23 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
+   so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */
+export const N192 = { v: 192, date: 'Dec 2026', popTitle: 'XP, Ranks and No banlist are here!', pop: [
+    ['Earn XP every duel.', 'Wins, losses and bonus wins all count. Level up, rank up and collect badges. Your past duels count too.'],
+    ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
+    ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
+    ['New to the game?', 'A guided tutorial duel, Yugi vs Kaiba, teaches the basics step by step.'],
+  ], items: [
+    { t: 'XP: every duel earns XP, with bonuses for your first win of the day, win streaks, flawless and quick wins. Signed-in players get XP for their past duels too.' },
+    { t: 'Ranks: a new tab with your level and rank, badges to unlock, and weekly and all-time leaderboards for every format and mode.' },
+    { t: 'No banlist: a new mode where every card is allowed at 3 copies, plus a No banlist option in Draft and Sealed.' },
+    { t: 'Tutorial duel: a guided Yugi vs Kaiba match for brand-new players, one step at a time.' },
+    { t: 'Install Play as an app on your computer from the key in the top bar.' },
+    { t: 'First-time tours on Home, Duel, Decks, Practice and Ranks. Replay them any time from Settings.' },
+    { t: 'Home has a Ranks tile, and Settings and Stats now live in Profile.' },
+    { t: 'Phones: a shorter bottom bar with a Duel key in the middle, a new Decks screen, and menus that slide up and swipe away.' },
+  ] };
 export const NOTES = [
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
   { v: 191, date: 'Dec 6, 2026', popTitle: 'A whole new look, and a new way to duel', pop: [
