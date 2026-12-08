@@ -2702,6 +2702,13 @@ function screenTour(s, i, list) {
   left = Math.max(12, Math.min(W - 12 - tw, left)); top = Math.max(12, Math.min(H - 12 - th, top)); tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.dataset.side = side;
   tip.style.setProperty('--ax', Math.max(20, Math.min(tw - 20, box.l + box.w / 2 - left)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min(th - 20, box.t + box.h / 2 - top)) + 'px');
   tip.onclick = e => { const bt = e.target.closest('[data-t]'); if (!bt) return; S.play('click'); screenTour(s, bt.dataset.t === 'next' ? i + 1 : null, list); };
+  // the spotlight follows its target while the tip is open: the phone response box settles a few pixels after it opens (Zack, 2026-12-08: "this is not centered")
+  let fl = box.l, ft = box.t, tl = left, tt = top; const follow = () => { if (!hole.isConnected) return; if (els.some(e => !e.isConnected || !e.getBoundingClientRect().width)) { stClear(); return; }   // its target went away (the response box closed): close the tip
+    {
+    let l2 = 1e9, t2 = 1e9; els.forEach(e => { const x = e.getBoundingClientRect(); l2 = Math.min(l2, x.left); t2 = Math.min(t2, x.top); });
+    const nl = (l2 - sr.left) / k - pad, nt = (t2 - sr.top) / k - pad, dx = nl - fl, dy = nt - ft;
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) { fl = nl; ft = nt; tl += dx; tt += dy; hole.style.left = fl + 'px'; hole.style.top = ft + 'px'; tip.style.left = tl + 'px'; tip.style.top = tt + 'px'; } }
+    requestAnimationFrame(follow); }; requestAnimationFrame(follow);
 }
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
