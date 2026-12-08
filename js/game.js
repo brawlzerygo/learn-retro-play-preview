@@ -1204,7 +1204,7 @@ function howTo(f, xl) {
   const tip = (h, t) => `<div class="tip"><b>${h}</b><span>${t}</span></div>`;
   return `<div class="pn howto" id="howto"><h4 class="disp">Build your deck</h4>
     ${tip(TOUCH ? 'Tap a card' : 'Point at a card', TOUCH ? 'to read it, then Add to deck.' : 'to read it in the card pane.')}
-    ${MOBILE ? tip('Cards and Your deck', 'are tabs at the top. Tap a card in either to read it, then add or remove it.') : TOUCH ? tip('Hold a card and drag it', 'here to add it. Hold one in your deck and drag it back to the left to remove it.') : tip('Drag a card', `here to add it. Drag one back to the cards on the left to remove it.`)}
+    ${MOBILE ? tip('Cards and Your deck', `are tabs at the ${DK3() ? 'bottom' : 'top'}. Tap a card in either to read it, then add or remove it.`) : TOUCH ? tip('Hold a card and drag it', 'here to add it. Hold one in your deck and drag it back to the left to remove it.') : tip('Drag a card', `here to add it. Drag one back to the cards on the left to remove it.`)}
     ${TOUCH ? '' : tip('Click or right-click', 'a card on the left to add it to the Main Deck or the Side Deck. In your deck, click removes a copy and right-click moves it to or from the Side Deck.')}
     ${tip('Search and filter', `by name or card text, or show only Monsters, Spells, Traps or ${xl} cards.`)}
     ${tip('Deck rules', `40 to 60 cards in the Main Deck, up to 15 in the ${xl} Deck, 3 copies at most. Cards marked F, L or S are Forbidden, Limited (1) or Semi-Limited (2) on the ${f === 'goat' ? 'Goat' : 'Edison'} banlist.`)}
@@ -1411,12 +1411,101 @@ function renderBuilder() {
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
-  if (MOBILE) { let nf = $('#nbFloat'); const h = nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
+  if (MOBILE) { let nf = $('#nbFloat'); const h = DK3() ? '' : nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
     requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
+  if (MOBILE) dk3Draw();
   if (B.view && B.view !== 'build') setBView(B.view);
   /* the deck grid's class follows the view: Sealed's Build your deck (B.view = 'build') kept the grid on screen when My decks was the last view,
      so the player landed on My decks and couldn't build (R-1340, 2026-12-07) */
   else $('#s-build').classList.remove('listview');
+}
+/* Decks option 3 on phones (1.92; Zack, 2026-12-08: "i like option 3 for decks", play/mockups/decks4/?s=3): the Ranks header (Back, the deck's
+   name, its format and Main/Fusion counts, a Save key), one search row with a Filter key and a ⋯ key, and Cards / Your deck / Lists floating
+   above the tab bar. The old header, tool row and kind chips stay in the page hidden, so every action keeps its own code; the ⋯ sheet and the
+   Filter sheet call them. Sealed keeps its own header. */
+const DK3 = () => MOBILE && V192 && !B.sealed;
+const DK3I = { back: '<path d="M15 5l-7 7 7 7"/>', more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  filter: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>', sort: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>', hand: '<rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/>', plus: '<path d="M5 12h14M12 5v14"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>', pencil: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>', down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>', trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>' };
+const dk3sv = k => `<svg viewBox="0 0 24 24">${DK3I[k]}</svg>`;
+const dk3Dot = () => fltCount() + (B.type && B.type !== 'all' ? 1 : 0) + (BSORT !== 'kind' ? 1 : 0);
+function dk3Draw() {
+  const sb = $('#s-build'); let bg = $('#dk3bg'), h = $('#dk3');
+  if (!DK3()) { sb.classList.remove('dk3'); stage.classList.remove('dk3'); const mt0 = $('#mbTabs'); if (mt0) delete mt0.dataset.float; if (bg) bg.remove(); if (h) h.remove(); return; }
+  sb.classList.add('dk3'); stage.classList.add('dk3'); const mt = $('#mbTabs'); if (mt) mt.dataset.float = '';
+  if (!bg) { bg = document.createElement('div'); bg.id = 'dk3bg'; bg.className = 'xv xv-m'; bg.innerHTML = '<div class="xv-bg"></div>'; sb.prepend(bg); }
+  if (!h) { h = document.createElement('div'); h.id = 'dk3'; h.className = 'xv'; sb.appendChild(h);
+    h.addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (!k) return; const a = k.dataset.k;
+      if (a === 'back') { $('#gBack').click(); return; } if (a === 'save') { $('#bSave').click(); return; }
+      if (a === 'flt') return dk3Filter(); if (a === 'more') return dk3More(); });
+    h.addEventListener('input', e => { if (e.target.id === 'dk3q') { B.q = e.target.value; const q = $('#bQ'); if (q) q.value = B.q; renderPool(); }
+      if (e.target.id === 'dk3n') { const n = $('#bName'); n.value = e.target.value; n.dispatchEvent(new Event('input')); dk3Head(); } }); }
+  const d = B.deck, f = B.fmt, xn = f === 'goat' ? 'FUSION' : 'EXTRA', saved = MY().some(x => x.id === d.id), sv = !B.dirty && saved;
+  const pill = `<span class="d3fmtp ${f}">${f === 'goat' ? 'GOAT' : 'EDISON'}${bNB() ? ' · NB' : ''}</span>`, dot = dk3Dot();
+  const nm = $('#dk3n'), keepNm = nm && document.activeElement === nm;
+  if (keepNm) { dk3Head(); } else h.innerHTML = `<div class="d3tb"><button class="d3hk" data-k="back" aria-label="Back">${dk3sv('back')}</button><div class="d3tt"><input class="xv-ttl" id="dk3n" value="${esc(d.name)}" maxlength="40" aria-label="Deck name" spellcheck="false"><div class="d3cp">${pill}<span id="dk3c">MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b></span></div></div><button class="d3hk d3sv${sv ? '' : ' d3un'}" id="dk3s" data-k="save" aria-label="${sv ? 'Saved' : 'Save'}">${dk3sv('check')}<span class="d3lb">${sv ? 'SAVED' : 'SAVE'}</span></button></div>
+    <div class="d3srow"><label class="d3sf">${dk3sv('search')}<input id="dk3q" placeholder="Search cards" value="${esc(B.q)}" autocomplete="off"></label><button class="d3ik" data-k="flt" aria-label="Filter and sort">${dk3sv('filter')}${dot ? `<span class="d3dot">${dot}</span>` : ''}</button><button class="d3ik d3d" data-k="more" aria-label="More">${dk3sv('more')}</button></div>`;
+  // the long-name fit from the old header: shrink the title instead of cutting it off
+  const n2 = $('#dk3n'); if (n2 && !keepNm) requestAnimationFrame(() => { n2.style.removeProperty('font-size'); let fs = 25; while (n2.scrollWidth > n2.clientWidth + 1 && fs > 15) { fs -= 1; n2.style.setProperty('font-size', fs + 'px', 'important'); } });
+  const t = $('#mbTabs'); if (t) t.querySelectorAll('[data-mt]').forEach(b => { if (b.dataset.mt === 'lists') b.textContent = 'Lists'; });
+  dk3Place();
+}
+// the floating switch sits 14 px above the tab bar, like the mock-up
+function dk3Place() { requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'), t = $('#mbTabs'); if (!sb || !tb || !t || !sb.classList.contains('dk3')) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; t.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 14) + 'px'; }); }
+// the header's live parts (counts, Save) without redrawing the name field while it is being typed in
+function dk3Head() { if (!DK3() || !$('#dk3')) return; const d = B.deck, xn = B.fmt === 'goat' ? 'FUSION' : 'EXTRA', saved = MY().some(x => x.id === d.id), sv = !B.dirty && saved;
+  const c = $('#dk3c'); if (c) c.innerHTML = `MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b>`;
+  const s = $('#dk3s'); if (s) { s.classList.toggle('d3un', !sv); s.setAttribute('aria-label', sv ? 'Saved' : 'Save'); s.querySelector('.d3lb').textContent = sv ? 'SAVED' : 'SAVE'; }
+  const n = $('#dk3n'); if (n && document.activeElement !== n && n.value !== d.name) n.value = d.name; }
+function dk3Sheet(html, wire) {
+  S.play('click'); const v = document.createElement('div'); v.className = 'veil dk3v'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'xv dk3s'; p.style.zIndex = 80;
+  stage.append(v, p); const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+  document.addEventListener('keydown', key, true); v.onclick = done; const draw = () => { p.innerHTML = `<div class="d3grab" aria-hidden="true"></div>${html()}`; }; draw();
+  if (typeof sheetSwipe === 'function') sheetSwipe(p, done); wire(p, done, draw); return done;
+}
+// the ⋯ sheet: everything that was in Undo, Redo, Tools and the Deck menu, plus No banlist and Dark mode
+function dk3More() {
+  const k = (a, i, l, dis, red) => `<button class="xv-k" data-a="${a}"${dis ? ' disabled' : ''}${red ? ' style="color:#c0321a"' : ''}>${dk3sv(i)}${l}</button>`;
+  dk3Sheet(() => { const dk = document.documentElement.classList.contains('skdark');
+    return `<div class="d3sh"><h3>Deck</h3><button class="d3ik d3x" data-a="close" aria-label="Close">${dk3sv('x')}</button></div>
+    <div class="d3two">${k('undo', 'undo', 'Undo', !canUndo())}${k('redo', 'redo', 'Redo', !canRedo())}${k('hand', 'hand', 'Test hand')}${k('stats', 'chart', 'Stats')}${k('fav', 'star', 'Favorites')}${k('mine', 'folder', 'My decks')}</div>
+    <div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export a list')}</div>
+    ${nbCan() ? `<button class="d3mi" data-a="nb" style="margin-top:8px">${dk3sv('ban')}No banlist<span class="d3sw${bNB() ? ' d3on' : ''}"></span></button>` : ''}<button class="d3mi" data-a="dark"${nbCan() ? '' : ' style="margin-top:8px"'}>${dk3sv('moon')}Dark mode<span class="d3sw${dk ? ' d3on' : ''}"></span></button>
+    <div class="d3two" style="margin-top:10px">${k('clr', 'eraser', 'Clear all cards', 0, 1)}${k('del', 'trash', 'Delete deck', 0, 1)}</div>`; },
+  (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
+    if (a === 'close') return done();
+    if (a === 'undo' || a === 'redo') { S.play('click'); (a === 'undo' ? deckUndo : deckRedo)(); draw(); return; }
+    if (a === 'dark') { dkToggle(); draw(); return; }
+    done(); S.play('click');
+    if (a === 'hand') testHand(); else if (a === 'stats') deckStats(); else if (a === 'nb') nbSwitch();
+    else if (a === 'ren') { const n = $('#dk3n'); if (n) { n.focus(); n.select(); } }
+    else dkAction(a); }));
+}
+// the Filter sheet: card pool, card type, sort, and the full filters a tap away
+function dk3Filter() {
+  const F = () => fltG(), on = (...ks) => ks.reduce((n, k) => n + (Array.isArray(F()[k]) ? F()[k].length : F()[k] !== undefined && F()[k] !== '' ? 1 : 0), 0);
+  const val = n => n ? `${n} on ›` : 'Any ›', xn = B.fmt === 'goat' ? 'Fusion' : 'Extra';
+  dk3Sheet(() => `<div class="d3sh"><h3>Filter and sort</h3><button class="xv-k xv-o" data-a="close" style="height:40px;font-size:14px">Done</button></div>
+    <div class="d3sec">CARD POOL</div><div class="d3row3">${['goat', 'edison'].map(x => `<button class="xv-k ${x === B.fmt ? 'xv-o' : 'xv-d'}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
+    <div class="d3sec">CARD TYPE</div><div class="d3row3">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', xn], ['fav', dk3sv('star') + 'Favorites']].map(([k, l]) => `<button class="xv-k ${(B.type || 'all') === k ? 'xv-o' : 'xv-d'}" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="d3sec">SORT BY</div><div class="d3row3">${[['kind', dk3sv('sort') + 'Card kind'], ['atk', 'ATK'], ['def', 'DEF']].map(([k, l]) => `<button class="xv-k ${BSORT === k ? 'xv-o' : 'xv-d'}" data-s="${k}">${l}</button>`).join('')}</div>
+    <div class="d3sec">MORE FILTERS</div><button class="d3mi" data-a="more">Attribute and monster type<small>${val(on('a', 'r', 'kd'))}</small></button><button class="d3mi" data-a="more">Level, ATK and DEF<small>${val(on('lv', 'atk0', 'atk1', 'def0', 'def1'))}</small></button><button class="d3mi" data-a="more">Spell and Trap type, banlist<small>${val(on('sp', 'tr', 'lim'))}</small></button><button class="d3mi" data-a="clear" style="border:0;color:#b83a06">Clear all filters</button>`,
+  (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-f],[data-t],[data-s]'); if (!b) return; S.play('click');
+    if (b.dataset.f) { if (b.dataset.f !== B.fmt) { done(); const x = $(`#bFmt [data-f="${b.dataset.f}"]`); if (x) x.click(); } return; }
+    if (b.dataset.t) { B.type = b.dataset.t; renderBuilder(); draw(); return; }
+    if (b.dataset.s) { BSORT = b.dataset.s; try { localStorage.setItem('lrplay:bsort', BSORT); } catch (er) {} renderPool(); renderDeckSide(); dk3Draw(); draw(); return; }
+    const a = b.dataset.a; if (a === 'close') return done();
+    if (a === 'more') { done(); openFilters(); return; }
+    if (a === 'clear') { const G = fltG(); for (const k in G) delete G[k]; B.type = 'all'; BSORT = 'kind'; try { localStorage.setItem('lrplay:bsort', BSORT); } catch (er) {} renderBuilder(); draw(); } }));
 }
 /* card search covers names AND card text (Zack, Dec 4: "lets shift entire search across pool to name and effect monster text"; replaces the
    names-only rule of 2026-11-30). Effect monsters, Spells and Traps; Normal monster flavor text is left out. Each format's own text (Edison's
@@ -1653,11 +1742,12 @@ function renderDeckSide() {
     return `<div class="r10">${h}</div>`; };
   if (!MOBILE) renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, nTr);
   else $('#bDeck').innerHTML = `${nbMode()}<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
-    <div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>40 to 60</i></div>
+    <div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${DK3() ? `${nMon} Mon · ${nSp} Spell · ${nTr} Trap` : '40 to 60'}</i></div>
     ${main.length ? rows10(main) : `<div class="dropme"><b>Drag cards here</b><span>or ${TAP()} a card on the left to read it and add it</span></div>`}
     ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
     <div class="ltabs"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button><span>Up to 15 each</span></div>
     <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck${TOUCH ? '' : ', or drag it here'}</span></div>`) : rows10(extra, '', 15)}</div>`;
+  if (MOBILE) dk3Head();
   if ($('#htQ')) $('#htQ').onclick = () => { B.howto = true; S.play('click'); renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
   $('#bName').oninput = e => { d.name = e.target.value; B.dirty = true; $('#bSave').textContent = 'Save'; const st = $('#bSt'); if (st) { st.className = 'bst un'; st.textContent = 'Unsaved changes'; } };
