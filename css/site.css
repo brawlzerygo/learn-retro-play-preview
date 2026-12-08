@@ -4200,3 +4200,21 @@ body.mdgrabbing,body.mdgrabbing *{cursor:grabbing!important}
 .mdfi.mdfmt:hover .mdgr{opacity:1}.mdfi.mdfmt:hover .mddot{opacity:0}.mdfi.mdfmt.on .mdgr{color:#16110e}
 #stage:not(.m) .mdfi.mdfmt{cursor:grab}
 .mdghost.mdfghost.mdfmt .mddot{opacity:1}
+
+/* duel picker, My decks tab: folder and sort keys in the credit line's spot (1.92 folders; sort for everyone) */
+#tdSrc.pkbar{display:flex;gap:8px;align-items:center;overflow:visible!important}
+#tdSrc.pkbar[hidden]{display:none}
+#tdSrc.pkbar .pkb{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#201813;color:#f3ead9;font:600 12px 'Space Grotesk',sans-serif;cursor:pointer;max-width:240px}
+#tdSrc.pkbar .pkb:hover{border-color:#ff5b1f}
+#tdSrc.pkbar .pkb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tdSrc.pkbar .pkb svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+#tdSrc.pkbar .pkb svg.cv{width:12px;height:12px;color:#8c7b66}
+#tdSrc.pkbar .pkb[data-pfold] svg:first-child{color:#ff8a52}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live #tdSrc.pkbar:not([hidden]){height:30px;top:48px}
+html.sk #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live .dk-wrap:has(#tdSrc.pkbar:not([hidden])) #deckList{top:88px}
+html.m.sk #stage.m #s-deck#s-deck.skd3 #tdSrc.pkbar:not([hidden]){height:30px}
+html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap:has(#tdSrc.pkbar:not([hidden])) #deckList{top:124px}
+#stage.m #tdSrc.pkbar .pkb{height:30px;font-size:13px;flex:1;max-width:none;justify-content:flex-start}
+#stage.m #tdSrc.pkbar .pkb .cv{margin-left:auto}
+/* phone menu icons stay visible on the cream sheet too */
+html.sk #stage.m .pn.dlg.pmenu2 button:not(.red) svg{color:#e2602a}

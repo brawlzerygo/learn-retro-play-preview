@@ -624,7 +624,7 @@ const defDeck = f => (SEL.def || {})[f] || null;
    Recently played (a deck never played counts from its last save, so a new deck isn't buried). The Default deck stays first; favorites
    come next except in Manual, where your own order wins. SEL.dsort holds the choice for every deck list. */
 const DSORTS = [['played', 'Recently played', 'Played'], ['edited', 'Recently edited', 'Edited'], ['az', 'A to Z', 'A to Z'], ['manual', 'Manual', 'Manual']];   // third: the phone label
-function deckOrder(f) { const own = new Map(MY().filter(x => x.fmt === f).map(x => ['my:' + x.id, x])), u = (SEL.used || {})[f] || {}, def = defDeck(f), fav = new Set(FAVS()[f] || []), so = SEL.dsort || 'played';
+function deckOrder(f, so0) { const own = new Map(MY().filter(x => x.fmt === f).map(x => ['my:' + x.id, x])), u = (SEL.used || {})[f] || {}, def = defDeck(f), fav = new Set(FAVS()[f] || []), so = so0 || SEL.dsort || 'played';
   const rk = k => k === def ? 0 : so === 'manual' && own.has(k) ? 2 : fav.has(k) ? 1 : 2, ed = k => (own.get(k) || {}).updated || 0, at = k => Math.max(u[k] || 0, ed(k));
   const by = (a, b) => { const A = own.get(a), Bd = own.get(b);
     if (so === 'manual') return ((A.ord ?? 1e9) - (Bd.ord ?? 1e9)) || ed(b) - ed(a);
@@ -723,9 +723,29 @@ async function renderDecks() {
   const q = DKQ.trim().toLowerCase(), hits = new Map();
   const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true;
     for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d.key, r.n); return true; } } return false; };
-  const ord = deckOrder(f);
-  const NBR = SEL.rule === 'nobanlist', nbMine = d => !!d.custom && isNB(d.pool);   // No banlist decks only in No Banlist mode, listed first there (spec, Dec 7)
-  const list = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
+  /* the duel picker keeps its own sort, apart from the Deck Builder's (a player's Discord ask, Dec 7: "manual in deck builder but recent in the
+     duel selection"), and in 1.92 a folder pick under My decks, from the same folders as the Deck Builder (SEL.psort, SEL.pfold[f]) */
+  const ord = deckOrder(f, SEL.psort || 'played');
+  const NBR = SEL.rule === 'nobanlist', nbMine = d => !!d.custom && isNB(d.pool);
+  const PROOTS = V192 ? (NBR ? ['nb', f] : [f]) : [], pf = ((SEL.pfold || {})[f]) || '', pfr = pf.split(':')[0], pfn = pf.split(':').slice(1).join(':');
+  const pfOk = V192 && pf && PROOTS.includes(pfr) && FOLDERS(pfr).includes(pfn), pfTree = pfOk ? fTree(pfr, pfn) : null;
+  const inPf = d => !pfOk || (d.custom && (isNB(d.pool) ? 'nb' : f) === pfr && pfTree.includes(d.folder));
+  const src = $('#tdSrc');
+  if (SEL.tier === 'my') { const so = DSORTS.find(x => x[0] === (SEL.psort || 'played')) || DSORTS[0], fl = pfOk ? pfn : 'All my decks';
+    src.innerHTML = `${V192 ? `<button class="pkb" data-pfold><svg><use href="#i-folder"/></svg><span>${esc(fl)}</span><svg class="cv"><use href="#i-chev"/></svg></button>` : ''}<button class="pkb" data-psort><svg><use href="#i-sort"/></svg><span>${MOBILE ? so[2] : so[1]}</span><svg class="cv"><use href="#i-chev"/></svg></button>`;
+    src.hidden = false; src.classList.add('pkbar');
+    src.onclick = e => { const fb = e.target.closest('[data-pfold]'), sb = e.target.closest('[data-psort]'); if (!fb && !sb) return; e.stopPropagation();
+      const setF = k => { SEL.pfold = { ...(SEL.pfold || {}), [f]: k === 'all' ? '' : k }; saveSel(); S.play('click'); renderDecks(); };
+      const setS = k => { SEL.psort = k; saveSel(); S.play('click'); renderDecks(); };
+      if (sb) { const it = DSORTS.map(x => [x[0], x[0] === (SEL.psort || 'played') ? 'check' : 'sort', x[1]]);
+        return MOBILE ? phoneMenu('Sort my decks', it, setS) : mdPop('Sort my decks', it, sb, setS, 220); }
+      const rows = [['all', pf ? 'grid' : 'check', 'All my decks']];
+      for (const r of PROOTS) { const walk = (p, dep) => fKids(r, p).flatMap(n => [[r + ':' + n, pf === r + ':' + n ? 'check' : 'folder', (PROOTS.length > 1 && !p ? mdName(r) + ' › ' : '') + (dep ? '\u2003'.repeat(dep) : '') + esc(n)], ...walk(n, dep + 1)]); rows.push(...walk(null, 0)); }
+      if (rows.length === 1) rows.push(['new', 'folder-plus', 'Make folders in the Deck Builder']);
+      const run = k => k === 'new' ? (S.play('click'), toast('Open the Deck Builder, then My decks, to make folders.')) : setF(k);
+      return MOBILE ? phoneMenu('Show folder', rows, run) : mdPop('Show folder', rows, fb, run, 250); }; }
+  else { src.classList.remove('pkbar'); src.onclick = null; }   // No banlist decks only in No Banlist mode, listed first there (spec, Dec 7)
+  const list = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
   // Random pool (No Banlist spec, 2026-12-07): first in the opponent list after a Draft or Sealed deck and in No Banlist mode, picked by default
   const RPA = rpAvail(f, deckByKey(f, s.you)); if (RPA && SEL.rpool == null) { SEL.rpool = true; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; }
   const RP = RPA && SEL.rpool === true && PK.cpu, MYS0 = !!SEL.mystery && PK.cpu && !RP;
@@ -745,6 +765,7 @@ async function renderDecks() {
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = posterId(f, d);
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
     || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
+    || (SEL.tier === 'my' && pfOk ? `<div class="mute" style="font-size:20px;padding:20px">No decks in ${esc(pfn)} yet.</div>` : '')
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : SEL.tier === 'fav' ? '<div class="mute" style="font-size:20px;padding:20px">No favorites yet. Tap the star on any deck to add it here.</div>' : '');
   $('#deckList').onclick = e => {
     const vb = e.target.closest('[data-ver]'), vd = vb && deckByKey(f, vb.dataset.ver);
