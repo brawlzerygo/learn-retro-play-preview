@@ -233,9 +233,11 @@ function draw(host) {
     host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Badges</div></div><div class="xv-body">
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M) {
+    /* the board menu opens in the page, pushing the rows down, so the page scroll reaches every item; a floating menu inside the panel was
+       cut off at the panel's edge with no way to scroll (Zack, 2026-12-08: "click the leaderboard dropdown on mobile, can't scroll down on it") */
     /* phones: the leaderboard is the first tab beside Challenges, Next badges and Recent XP, with your own row in it, and the page scrolls as one
        (Zack, 2026-12-08: "leaderboards should be 4th tab on ranks screen way left, you this week should be integrated to leaderboard") */
-    const lbM = `<div style="position:relative"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button>${menu.replace(/style="[^"]*"/, 'style="left:0;right:0;top:calc(100% + 6px)"')}</div>
+    const lbM = `<div style="position:relative"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button>${menu.replace(/style="[^"]*"/, 'style="position:relative;left:auto;right:auto;top:auto;margin-top:6px"')}</div>
       ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin:10px 0 4px">${blurb}. Resets Monday.</div><div class="xv-lbrows">${rowsH(RK.data, 25)}${guestLine}</div>`;
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
     host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">

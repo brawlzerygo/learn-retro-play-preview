@@ -29,7 +29,7 @@ function quad(p) {
   return `matrix3d(${[a * k, d * k, 0, g * k, b * k, e * k, 0, h * k, 0, 0, 1, 0, x0, y0, 0, 1].join(',')})`;
 }
 
-/* Show it. o: { mobile, touch, reduced, ver (the version label), S (the sound module), done () => {} once the home menu shows } */
+/* Show it. o: { mobile, touch, reduced, ver (the version label), S (the sound module), quick (the update reload: no rewind again), done () => {} once the home menu shows } */
 export function welcome(o) {
   const hr = new Date().getHours(), night = o.room ? o.room === 'a' : !(hr >= 6 && hr < 18), d0 = new Date(), day = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 864e5);
   const i0 = day % POOL.length, order = POOL.slice(i0).concat(POOL.slice(0, i0)), anim = !o.reduced;
@@ -117,11 +117,11 @@ export function welcome(o) {
   else { key.style.opacity = 0; ver.style.opacity = 0; }
   // The loading screen shows until the room picture is in (at least 2.6 s so the rewind reads, with a VHS rewind sound), then the room starts and the TV switches on.
   // Reduced motion: no rewind, the screen just waits for the picture.
-  let started = false; const L0 = performance.now(), MINL = anim ? 2.6 : 0, y0 = new Date().getFullYear();
+  let started = false; const L0 = performance.now(), MINL = anim && !o.quick ? 2.6 : 0, y0 = new Date().getFullYear();
   const ready = () => room.complete && room.naturalWidth > 0 || roomErr; let roomErr = false; room.onerror = () => { roomErr = true; };
   const go = () => { if (started) return; started = true; load.remove(); t0 = performance.now(); if (anim) { try { o.S.tv('on'); } catch (e) {} } raf = requestAnimationFrame(frame); };
   // the rewind sound: at once when sound is already allowed, else from the player's first tap while it loads
-  const rewS = tap => { if (!anim || started) return; const left = MINL - (performance.now() - L0) / 1000; if (left > .5) { try { o.S.tv('rew', left, tap); } catch (e) {} } };
+  const rewS = tap => { if (!anim || o.quick || started) return; const left = MINL - (performance.now() - L0) / 1000; if (left > .5) { try { o.S.tv('rew', left, tap); } catch (e) {} } };
   rewS(); const rewTap = () => rewS(true); el.addEventListener('pointerdown', rewTap, { once: true });
   (function loading() { if (gone || started) return; const t = (performance.now() - L0) / 1000, p = Math.min(MINL ? t / MINL : 1, ready() ? 1 : .9), e = 1 - Math.pow(1 - p, 2.2);
     if (anim) { yr.textContent = Math.round(y0 - (y0 - 2005) * e); bar.style.width = p * 100 + '%'; rew.style.opacity = t % .5 < .32 ? 1 : .15; } else { yr.textContent = '2005'; bar.style.width = '100%'; }

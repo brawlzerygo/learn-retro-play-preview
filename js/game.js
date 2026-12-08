@@ -9,7 +9,7 @@ import { NOTES, verLabel } from './notes.js?v=762';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=2';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=2';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=3';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -43,6 +43,12 @@ const PHONE = FORCE_M || /[?&]phone\b/.test(location.search) || (TOUCH && Math.m
 // version on mobile is literally just the web ui. it needs to match the mobile ui but be formatted for landscape")
 const uprightNow = () => FORCE_M || innerHeight >= innerWidth;
 const MOBILE = PHONE;
+/* on phones, scrollIntoView moves only the nearest list that scrolls, never the page behind it: iPhones scroll the whole page too, so the
+   screen jumped and snapped back (the My decks folder flicker, Zack 2026-12-08). One fix here covers every scrollIntoView in the game. */
+if (MOBILE) { const own = (e, ax) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (ax === 'y' ? /auto|scroll/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 1 : /auto|scroll/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 1) return a; } return null; };
+  Element.prototype.scrollIntoView = function (o) { const opt = typeof o === 'object' && o ? o : { block: o === false ? 'end' : 'start' }, beh = opt.behavior === 'smooth' ? 'smooth' : 'auto', r = this.getBoundingClientRect();
+    const sy = own(this, 'y'); if (sy) { const a = sy.getBoundingClientRect(), bl = opt.block || 'start'; let d = bl === 'center' ? r.top + r.height / 2 - (a.top + a.height / 2) : bl === 'end' ? r.bottom - a.bottom : bl === 'nearest' ? (r.top < a.top ? r.top - a.top : r.bottom > a.bottom ? r.bottom - a.bottom : 0) : r.top - a.top; if (d) sy.scrollBy({ top: d, behavior: beh }); }
+    const sx = own(this, 'x'); if (sx) { const a = sx.getBoundingClientRect(), il = opt.inline || 'nearest'; let d = il === 'center' ? r.left + r.width / 2 - (a.left + a.width / 2) : il === 'start' ? r.left - a.left : il === 'end' ? r.right - a.right : (r.left < a.left ? r.left - a.left : r.right > a.right ? r.right - a.right : 0); if (d) sx.scrollBy({ left: d, behavior: beh }); } }; }
 // sideways phones were tried and set aside (Zack, 2026-11-25: "the landscape view looks super janky right now, lets just stick to upright"):
 // LAND stays false and a phone held sideways sees "Turn your phone upright" (#rotate); the #stage.ml styles remain for a later try
 let LAND = false;
@@ -1960,6 +1966,11 @@ function mdDragRoot(pane, src, e, redraw) { const x0 = e.clientX, y0 = e.clientY
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }
 // phones (option A's phone mock-up): one full panel, the folder list on top (the open top folder shows its folders), then that folder's decks.
 // Press and hold a folder or a top folder for its menu (new folder inside, rename, delete); ⋯ on a deck for everything else.
+/* after a folder tap, bring the deck list into view by scrolling the panel's own list only, and only when it's below the fold. scrollIntoView
+   also scrolls the page behind on iPhones, so the whole screen jumped about 12 px and snapped back: that was the flicker (Zack, 2026-12-08:
+   "screen STILL flickers when changing folders in my decks"). Never use scrollIntoView on a phone screen; scroll the one list that should move. */
+function mdShowList(p, fi) { if (!fi.classList.contains('mdsub')) return; const sc = p.querySelector('.mdsc'), l = p.querySelector('.mdlab'); if (!sc || !l) return;
+  const a = sc.getBoundingClientRect(), b = l.getBoundingClientRect(); if (b.top + 120 > a.bottom) sc.scrollTo({ top: sc.scrollTop + b.top - a.top - 8, behavior: 'smooth' }); }
 function myDecksDialog(f) {
   if (!V192) return myDecksDialogOld(f);
   S.play('click'); B.md = B.md || {}; if (!B.md.sel) B.md.sel = 'fmt:' + f; let q = '', srch = false;
@@ -1998,7 +2009,7 @@ function myDecksDialog(f) {
     const mt = e.target.closest('.mdtabs [data-mt]'); if (mt) { if (mt.dataset.mt === 'mine') return; close(); const tb = $(`#mbTabs [data-mt="${mt.dataset.mt}"]`); if (tb) tb.click(); return; }
     if (e.target.closest('[data-q]')) { srch = !srch; if (!srch) q = ''; paint(); const qi = p.querySelector('#mdQ'); if (qi) qi.focus(); return; }
     if (e.target.closest('[data-fmenu]')) { const c = e.target.closest('.mdfi'); return mdFolderMenu(c.dataset.r, c.dataset.fn, c, paint); }
-    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { B.md.sel = fi.dataset.s; S.play('click'); paint(); const l = p.querySelector('.mdlab'); if (l && fi.classList.contains('mdsub')) l.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { B.md.sel = fi.dataset.s; S.play('click'); paint(); mdShowList(p, fi); return; }
     if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), paint);
     const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!mdRootOf(mdSel()) && mdRootOf(mdSel()) !== 'nb', paint);
     if (e.target.closest('[data-grip]')) return;
@@ -7159,7 +7170,9 @@ const MYV = +(new URL(import.meta.url).searchParams.get('v') || 0);
 var UPD_SAFE = new Set(['title', 'mode', 'format', 'deck', 'stats', 'settings']);
 var UPD_ON = !/localhost|127\.0\.0\.1/.test(location.hostname) || new URLSearchParams(location.search).has('updtest');
 let UPD_NEW = 0, UPD_HIDE = 0;
-const updReload = nv => { const u = new URL(location.href); u.searchParams.set('r', nv); location.replace(u.href); };
+/* the launch update reload lands while the welcome is still rewinding (a player's Discord report, 2026-12-08: from the iPhone home screen the intro
+   played twice): the reloaded page skips the rewind it already showed and goes straight to the room */
+const updReload = nv => { const u = new URL(location.href); u.searchParams.set('r', nv); try { if (document.getElementById('welcome')) sessionStorage.setItem('lrplay:wquick', '1'); } catch (e) {} location.replace(u.href); };
 async function checkUpdate(first) {
   try {
     const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text();
@@ -7222,7 +7235,7 @@ $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releas
    anything but tracking tags or the update reload's ?r= (a replay, a report, a test option like ?mute) or the page is reloading into a turn; ?welcome forces it. */
 { const q = location.search.replace(/^\?/, '').split('&').filter(x => x && !/^(utm_|fbclid|gclid|r=|r$)/.test(x)).map(x => x.split('=')[0]);
   let turn = null; try { turn = sessionStorage.getItem('lrplay:turn'); } catch (e) {}
-  if (q.includes('welcome') || (!q.length && !turn && !navigator.webdriver)) welcome({ mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
+  if (q.includes('welcome') || (!q.length && !turn && !navigator.webdriver)) welcome({ quick: (() => { try { const k = sessionStorage.getItem('lrplay:wquick'); sessionStorage.removeItem('lrplay:wquick'); return !!k; } catch (e) { return false; } })(), mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
 // the footer's panels (option B, Zack, 2026-11-30): the full legal text, and how to report a problem. The report form sends a duel,
 // so from the home screen this explains where it is and offers Instagram for anything else.
 function infoPanel(title, html, btns) {

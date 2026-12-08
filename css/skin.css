@@ -92,6 +92,8 @@ html.sk .skh .case .lab{position:absolute;left:40px;right:14px;bottom:14px;backg
 html.sk .skh .case .lab:before{content:'';position:absolute;left:0;right:0;top:0;height:5px;border-radius:5px 5px 0 0}
 html.sk .skh .case .lab b{display:block;font-size:23px;line-height:1.05}
 html.sk .skh .case .lab small{display:block;font:400 12px 'Space Mono';opacity:.75;margin-top:3px}
+html.sk .skh .case .rnew{position:absolute;right:12px;top:14px;padding:7px 14px 6px;background:#ffd21f;color:#2a1c12;font:700 15px/1 'Space Mono';letter-spacing:.16em;border-radius:2px;box-shadow:inset 0 0 0 3px #ffd21f,inset 0 0 0 4px rgba(42,28,18,.45),0 3px 0 rgba(0,0,0,.4);transform:rotate(-4deg)}
+html.sk .skh .case .rnew.sm{right:8px;top:9px;padding:5px 9px 4px;font-size:11px;letter-spacing:.14em;box-shadow:inset 0 0 0 2px #ffd21f,inset 0 0 0 3px rgba(42,28,18,.45),0 2px 0 rgba(0,0,0,.4)}
 html.sk .skh .case .stk{position:absolute;right:12px;top:12px;width:62px;height:62px;border-radius:50%;background:#ffd21f;color:#2a1c12;font:700 15px 'Space Mono';display:grid;place-items:center;transform:rotate(12deg);box-shadow:0 3px 0 rgba(0,0,0,.4);border:2px dashed rgba(42,28,18,.5)}
 html.sk .skh .case.soon .art{filter:grayscale(.85) brightness(.55)}
 html.sk .skh .case .tape{position:absolute;right:-48px;top:26px;width:220px;text-align:center;transform:rotate(32deg);background:#f3ead9;color:#2a1c12;font:700 12px 'Space Mono';letter-spacing:.14em;padding:6px 0;box-shadow:0 3px 0 rgba(0,0,0,.4)}
