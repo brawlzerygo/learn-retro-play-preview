@@ -23,6 +23,9 @@ export const NOTES = [
     { t: 'Practice: Test hands and your own setups can be played as a best of three, siding between games. Still not counted.', shot: '191/practice-bo3' },
     { t: 'Siding between games: press Space to swap the cards you picked.', noshot: 'a keyboard key, nothing new on screen' },
     { t: 'Muting a card now lasts until the next phase, not the whole turn.', noshot: 'a timing change, nothing new on screen' },
+    { t: 'The duel deck picker has its own Sort, so it can stay on Recently played while the Deck Builder keeps Manual.', shot: '191/picker-sort' },
+    { t: 'The computer remembers cards you search and can hit them with Mind Crush.', noshot: 'a computer play, nothing new on screen' },
+    { t: 'The computer weighs your attacks before using defensive cards on your turn, and chains Return from the Different Dimension when Heavy Storm or Typhoon would destroy it.', noshot: 'a computer play, nothing new on screen' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
     ['Why can\'t I do this? (live rulings)', 'Tap a card you can\'t use and the game shows the rule or card stopping it.'],

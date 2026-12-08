@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=758';
-import * as S from './sfx.js?v=758&r=2';
-import * as FX from './fx.js?v=758';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=758';
-import { NOTES, verLabel } from './notes.js?v=758';
-import { BUGFIXES } from './bugfixes.js?v=758';
-import { paintMenuBg } from './menubg.js?v=758';
-import { initAccount, account as ACCT } from './account.js?v=758&r=4';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758&r=3';
-import { welcome } from './welcome.js?v=758';
+import { Table } from './table.js?v=760';
+import * as S from './sfx.js?v=760';
+import * as FX from './fx.js?v=760';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=760';
+import { NOTES, verLabel } from './notes.js?v=760';
+import { BUGFIXES } from './bugfixes.js?v=760';
+import { paintMenuBg } from './menubg.js?v=760';
+import { initAccount, account as ACCT } from './account.js?v=760';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=760';
+import { welcome } from './welcome.js?v=760';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=758&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=760' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -497,7 +497,8 @@ const SETGROUPS = [['Table', ['table']], ['Sound', ['music', 'vol', 'vMenu', 'vC
   ['Duel pace', ['speed', 'autoPass', 'startWait', 'cpuOk', 'ask_sum', 'ask_atk', 'ask_eff', 'cutins']],
   ['Playing your cards', ['hoverAct', 'handSize', 'zonePick', 'confirmPlay', 'whyMore', 'undo']],
   ['Help and learning', ['hintLimit', 'tutorial', 'tours']], ['Keyboard', ['keys', 'keyCaps', 'readKeys']], ['Privacy', ['share']]];
-{ const by = new Map(SETROWS.map(r => [r.k, r])), out = [];
+if (!V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); if (i >= 0) SETROWS.splice(i, 1); }   // Screen tours and grouped Settings are 1.92 (off on live until it ships)
+if (V192) { const by = new Map(SETROWS.map(r => [r.k, r])), out = [];
   for (const [g, ks] of SETGROUPS) for (const k of ks) { const r = by.get(k); if (r) { r.grp = g; out.push(r); by.delete(k); } }
   for (const r of by.values()) { r.grp = 'Other'; out.push(r); }
   SETROWS.splice(0, SETROWS.length, ...out); }
@@ -2703,7 +2704,7 @@ function screenTour(s, i, list) {
 }
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
-  if (cur !== s || !ST_STEPS[s] || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
+  if (!V192 || cur !== s || !ST_STEPS[s] || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
   if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
   screenTour(s, s === 'title' ? -1 : 0);
 }
@@ -3066,7 +3067,9 @@ let table = null, camData = null, D = null; // D: the duel's client state
 const CAMS = {};
 async function ensureTable() {
   if (table) return;
-  await makeTable();
+  /* the first board of a visit goes through the same retry as a rebuild: a browser that refuses a 3D context once ("Error creating WebGL
+     context") threw out of startDuel and left a dead duel screen (a player's report R-1360, 2026-12-08: "the game keeps crashing") */
+  await makeTableRetry();
 }
 async function makeTable() {
   const key = MOBILE && !LAND ? 'shop-m' : 'shop';
@@ -4081,7 +4084,7 @@ function setLP(p, v, instant) {
   el.classList.add(v < from ? 'hit' : 'heal'); if (v > from) { S.play('heal'); popNum(p, '+' + (v - from), true); }
   const t0 = performance.now(), dur = 650 * SPEED[SET.speed] + 50;
   const step = () => { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(from + (v - from) * k); if (k < 1) requestAnimationFrame(step); else { el.textContent = v; setTimeout(() => el.classList.remove('hit', 'heal'), 300); } };
-  requestAnimationFrame(step); if (v < from) { S.play('lpdrain', { gap: 200 }); if (D && !D.preview) lpDrop(p, from - v); }
+  requestAnimationFrame(step); if (v < from && V192) { S.play('lpdrain', { gap: 200 }); if (D && !D.preview) lpDrop(p, from - v); }   // 1.92 (off on live until it ships)
 }
 /* the Life Point loss in the middle of the screen (Zack, 2026-12-07: "a minus life point animation in the middle of the screen and a sound effect to all duels"):
    "-1500" big over the board with whose Life Points under it, in, a beat, then it slides toward that player's Life Points and fades. Every loss: battle, effects, costs */
@@ -4267,7 +4270,7 @@ function actPanel(pr) {
   const el = document.createElement('div'); el.id = 'actp'; el.className = 'actp';
   el.innerHTML = `<div class="art" style="background-image:url(${artUrl(L.id)})"></div><div class="tx"><div class="who">Computer${L.link ? ' · chain link ' + L.link : ''}</div><div class="act">${esc(act)}</div>${tgts.length ? `<div class="tgts">${tgts.map(t => `<span class="tg">${L.k === 'attack' ? 'Attack' : 'Target'}</span><span class="tn">${esc(t)}</span>`).join('')}</div>` : ''}${L.k === 'attack' || L.k === 'summon' ? (r.atk != null ? `<div class="et adl">ATK ${esc(r.atk)} / DEF ${esc(r.def)}</div>` : '') : `<div class="et">${esc(cardText(D.fmt, r))}</div>`}</div>`;
   /* Hide (a player's video, Dec 5: the pop-up covered his Set cards while he decided whether to respond): hides this panel and the response box together */
-  el.insertAdjacentHTML('afterbegin', '<button class="aphide" data-aphide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>');
+  el.insertAdjacentHTML('afterbegin', '<button class="aphide" data-aphide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>');
   el.onclick = e => { if (e.target.closest('[data-aphide]')) { e.stopPropagation(); respPeek(true); return; } S.play('click'); if (MOBILE) cardSheet(L.id); else pinInspect(L.id); };
   if (MOBILE && !LAND) { const oh = $('#ohand'), sr = stage.getBoundingClientRect(), b = oh && oh.getBoundingClientRect(); el.style.top = (b && b.height ? Math.round((b.bottom - sr.top) / scale) + 4 : 110) + 'px'; }
   $('#layer').appendChild(el); $('#s-duel').classList.add('acting-p');
@@ -4607,22 +4610,28 @@ function fitBtns(root) {
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.amenu,.dial-menu') || n.querySelector('.amenu,.dial-menu') || n.matches(FITSEL))) requestAnimationFrame(() => fitBtns(n.isConnected ? n : document)); }).observe(document.body, { childList: true, subtree: true });
 addEventListener('resize', () => requestAnimationFrame(() => fitBtns(document)));
 function respPeek(on) { const sd = $('#s-duel'); sd.classList.toggle('rpeek', on); S.play('click'); let b = $('#rShow');
-  if (on && !b) { b = document.createElement('button'); b.id = 'rShow'; b.className = 'rshow'; b.innerHTML = '<svg><use href="#i-eyeoff"/></svg>Show the response'; b.onclick = () => respPeek(false); $('#layer').appendChild(b); }
+  if (on && !b) { b = document.createElement('button'); b.id = 'rShow'; b.className = 'rshow'; b.innerHTML = '<svg><use href="#i-tl"/></svg>Back to response'; b.onclick = () => respPeek(false); $('#layer').appendChild(b); }
   if (!on && b) b.remove(); }
 function promptRespond(pr) {
   const reopen = D.reopen || !!D.tut; D.reopen = false;   // (the tutorial never passes by itself) the End Phase window reopened from the Start turn bar is always asked
   if (D.phase === 'battle' && /^Damage Step/.test(pr.text || '')) stepShow('damage');
   if ($('#s-duel').classList.contains('rpeek')) { $('#s-duel').classList.remove('rpeek'); const sb = $('#rShow'); if (sb) sb.remove(); }
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
-  if (pr.minor && SET.autoPass !== false && !AUTO && !reopen) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  /* Chain key (Zack, 2026-12-08, after players asked for smoother responses; the Master Duel / Duel Links model): Auto (default) skips the
+     box after your own plays, On is the old behavior, Off never asks; holding the board in any mode stops at your next chance (D.holdStop) */
+  const CH = V192 ? SET.chain || 'auto' : 'on', held = !!D.holdStop; if (held) { D.holdStop = false; holdChip(); }   // the Chain key is 1.92 only (off on live until it ships)
+  const quiet = !(D.chain && D.chain.length) && !askKind(pr) && D.step !== 'damage';   // nothing happened to answer: an open window or a phase change
+  // Auto: never after your own plays; on the computer's turn only when it summons, attacks or activates, plus its Battle Phase and End Phase
+  if (!AUTO && !reopen && !held && !pr.trig && (CH === 'off' || (CH === 'auto' && quiet && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || ''))))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  if (pr.minor && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
   if (D.mute && D.mute.at !== muteAt()) D.mute = null;
   muteChip();
   const muted = o => D.mute && o.id != null && D.mute.ids.has(+o.id);
   const offer = pr.opts.filter(o => o.key !== 'pass');
-  { const k = askKind(pr); if (k && SET['ask_' + k] === false && !AUTO && !pr.trig && !reopen) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; } }   // Settings > Respond to summons, attacks, effects
-  if (D.mute && offer.length && offer.every(muted) && !AUTO && !reopen) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
+  { const k = askKind(pr); if (k && SET['ask_' + k] === false && !AUTO && !pr.trig && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; } }   // Settings > Respond to summons, attacks, effects
+  if (D.mute && offer.length && offer.every(muted) && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   const by = optsByU(pr); D.byU = by;
   const mine = D.tp === 0; // on your own turn this window is optional: any other card you click keeps you playing
   const dmg = D.step === 'damage';
@@ -4644,7 +4653,7 @@ function promptRespond(pr) {
   // phones: each card's mute is its own key left of its button, never inside it (a player's report, 2026-12-07: a tap near the right
   // of Activate muted the card)
   // Hide is on every response box, web too (a player's Discord report, 2026-12-05: pop-ups still couldn't be minimized)
-  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="Hide to see the board"><svg><use href="#i-eyeoff"/></svg>Hide</button>${muteAll}</div>` + shown.map((o, i) => `${MOBILE ? (o.id != null ? `<i class="omute side" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this phase" title="Don't ask about this card again this phase"><svg><use href="#i-mute"/></svg></i>` : '') : ''}<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
+  box.innerHTML = `<div class="ph">${pr.trig ? 'Your effect can activate' : dmg ? 'Damage Step' : fresh ? 'Play now' : about ? 'Respond to ' + esc(about) : 'Respond'}<button class="rhide" data-hide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>${muteAll}</div>` + shown.map((o, i) => `${MOBILE ? (o.id != null ? `<i class="omute side" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this phase" title="Don't ask about this card again this phase"><svg><use href="#i-mute"/></svg></i>` : '') : ''}<button class="gb sm wide" data-k="${esc(o.key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${about && !fresh && /^Activate$/i.test(o.label) && respName(o) ? esc(nameOfU(o.u)) : respName(o) + esc(o.label)}</span>${MOBILE ? '' : (o.id != null ? `<i class="omute" data-muteid="${esc(String(o.id))}" role="button" aria-label="Don't ask about this card again this turn" title="Don't ask about this card again this turn"><svg><use href="#i-mute"/></svg></i>` : '')}<span class="key">${i + 1}</span><span class="shine"></span></button>`).join('')
     + rUndo
     + `<button class="gb sm wide pri" data-k="pass"><svg><use href="#i-pass"/></svg>${mine ? 'Continue' : 'Pass'}${keyTag('pass') ? `<span class="key">${esc(keyTag('pass'))}</span>` : ''}<span class="shine"></span></button>`;
   /* phones: Hide puts the computer's panel and this bar away so the whole board shows; Show brings them back (a player's report, 2026-12-03:
@@ -5188,7 +5197,7 @@ const toOppField = u => { const h = D.disp.p[0].hand.find(x => x.u === u), r = h
 function zoneFor(o) {
   if (o.kind === 'sp' && toOppField(o.u)) return null;
   // a Tribute Summon picks its zone too, after its Tributes (Zack, 2026-12-07: "all duel mechanic need to be able to select any open zone for a tribute/special/synchro summon"); the label test only keeps effects named 'Tribute ...' out
-  if (['ns', 'set'].includes(o.kind) || (['sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label))) return 'm';
+  if ((V192 && ['ns', 'set'].includes(o.kind)) || (['ns', 'set', 'sp', 'syn', 'cf'].includes(o.kind) && !/Tribute/.test(o.label))) return 'm';   // the Tribute zone pick is 1.92 (off on live until it ships)
   const h = D.disp.p[0].hand.find(x => x.u === o.u); const r = h && rec(D.fmt, h.id);
   if (r && ['spell', 'trap'].includes(r.k) && r.sub !== 'Field' && (o.kind === 'setst' || o.kind === 'act')) return 'st';
   return null;
@@ -5283,6 +5292,25 @@ function duelKey(e) {
 $('#tHint').onclick = askHint;
 /* undo (Zack, 2026-11-29, a player's request; off by default, Settings > Undo): takes back your last choice and everything after it */
 $('#tUndo').onclick = askUndo;
+const CHAINS = [['auto', 'Auto', 'Asks when the computer summons, attacks or activates a card, and at its Battle and End Phase. Not after your own plays.'], ['on', 'On', 'Asks at every chance, after your own plays too (how it worked before).'], ['off', 'Off', 'Never asks. Hold the board to stop at your next chance.']];
+function chainButton() { const b = $('#tChain'); if (!b) return; if (!V192) { b.remove(); return; } const c = CHAINS.find(x => x[0] === (SET.chain || 'auto')) || CHAINS[0]; b.querySelector('.lbl').textContent = 'Chain: ' + c[1]; b.classList.toggle('chon', c[0] !== 'auto'); }
+$('#tChain').onclick = e => { e.stopPropagation(); const cur = SET.chain || 'auto', set = k => { SET.chain = k; saveSet(); S.play('click'); chainButton(); const c = CHAINS.find(x => x[0] === k); toast(`Chain: ${c[1]}. ${c[2]}`); };
+  if (MOBILE) return phoneMenu('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', x[1], x[2]]), set);
+  mdPop('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', `<b>${x[1]}</b><small class="chdesc">${x[2]}</small>`]), $('#tChain'), set, 300); };
+chainButton();
+// hold the board (empty space, not a card or a key) for 0.4 s: the duel stops at your next chance to respond, in every Chain setting
+function holdChip() { let c = $('#holdChip'); const on = D && D.holdStop && !D.over;
+  if (!on) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = 'holdChip'; c.className = 'pn holdchip'; $('#s-duel').appendChild(c);
+    c.onclick = () => { D.holdStop = false; S.play('click'); holdChip(); }; }
+  c.innerHTML = '<svg><use href="#i-pause"/></svg><span>Stopping at your next chance</span><b>Cancel</b>'; }
+{ let ht = null, hx = 0, hy = 0, ring = null; const stopH = () => { clearTimeout(ht); ht = null; if (ring) { ring.remove(); ring = null; } };
+  $('#s-duel').addEventListener('pointerdown', e => { if (!V192 || !D || D.over || RP || (e.button && e.button !== 0)) return; if (e.target.closest('button, .pn, #hand, .hc, input, a, [data-k]')) return;
+    { const h = table && table.pickAt ? table.pickAt(e) : null; if (h != null && (typeof h !== 'object' || h.u != null || h.pile)) return; }   // a card or a pile opens its own menu; an empty zone or the mat holds
+    hx = e.clientX; hy = e.clientY; stopH();
+    const r = stage.getBoundingClientRect(); ring = document.createElement('div'); ring.className = 'holdring'; Object.assign(ring.style, { left: ((hx - r.left) / scale) + 'px', top: ((hy - r.top) / scale) + 'px' }); $('#s-duel').appendChild(ring);
+    ht = setTimeout(() => { stopH(); D.holdStop = true; S.play('click'); if (navigator.vibrate) navigator.vibrate(15); holdChip(); }, 400); }, true);   // capture: the table's own handlers stop the event
+  addEventListener('pointermove', e => { if (ht && Math.hypot(e.clientX - hx, e.clientY - hy) > 14) stopH(); });
+  addEventListener('pointerup', () => { if (ht) stopH(); }); addEventListener('pointercancel', () => { if (ht) stopH(); }); }
 function undoButton() { const b = $('#tUndo'); if (!b) return; const uk = b.querySelector('.key'); if (uk) uk.textContent = keyTag('undo'); b.title = `Undo your last play (${keyTag('undo')})`; b.hidden = !(SET.undo || (D && D.practice)) || !!RP; b.disabled = !(D && D.canUndo && D.prompt && !D.busy && !D.over); }
 async function askUndo() {
   if (!(SET.undo || (D && D.practice)) || !D || D.over || RP) return; if (!D.canUndo || !D.prompt || D.busy) { S.play('error'); return; }

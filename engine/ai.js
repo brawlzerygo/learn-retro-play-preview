@@ -586,11 +586,26 @@ function remember(g, me) {
   for (const z of ['hand', 'gy', 'ban', 'deck', 'extra']) for (const c of o[z]) m.delete(c.u);
   for (const c of [...o.m, ...o.st]) if (c && c.pos !== 'set') m.set(c.u, c.id);
   KNOWN = m;
+  /* Cards they added to their hand in the open (a player's report I-1357, 2026-12-07, Edison: the computer saw Vayu searched with
+   Black Whirlwind and never declared it with Mind Crush). A search or a card returned from the Graveyard is shown, so a person knows
+   it's in that hand until it leaves. A card new to their hand counts as known when this turn's log says they added a card of that
+   name to the hand; a draw stays unknown. hide() keeps these cards as they are, and Mind Crush (any declare) names them first. */
+  let k = SEEN_HAND.get(g); if (!k) SEEN_HAND.set(g, k = { known: new Map(), prev: new Set(), log: 0 });
+  const lg = g.log || [], added = new Map(), re = new RegExp('^' + (o.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' added (.+) to the hand\\.$');
+  for (let i = Math.min(k.log, lg.length); i < lg.length; i++) { const x = String(lg[i]).match(re); if (x) added.set(x[1], (added.get(x[1]) || 0) + 1); }
+  k.log = lg.length; const now = new Set(o.hand.map(c => c.u));
+  for (const u of [...k.known.keys()]) if (!now.has(u)) k.known.delete(u);
+  for (const c of o.hand) if (!k.prev.has(c.u)) { const n = E().name(c), left = added.get(n) || 0; if (left) { k.known.set(c.u, c.id); added.set(n, left - 1); } }
+  k.prev = now; KHAND = k.known;
 }
+function crushCard(c) { const d = c && E().data(c); return !!d && d.k !== 'normal' && /Declare 1 card name; if that card is in your opponent's hand, they must discard/i.test(d.tx || ''); }
+const SEEN_HAND = new WeakMap(); let KHAND = null;
+const knownHand = c => !!(KHAND && c && KHAND.get(c.u) === c.id);
+function knownHandNames(g, p) { return g.p[p].hand.filter(knownHand).map(c => E().name(c)); }
 const known = c => !!(KNOWN && c && KNOWN.get(c.u) === c.id);
 function hide(h, me) {
   const o = h.p[1 - me];
-  for (const c of o.hand) c.id = 'unk-mon';
+  for (const c of o.hand) if (!knownHand(c)) c.id = 'unk-mon';
   for (const c of o.m) if (c && c.pos === 'set' && !known(c)) c.id = 'unk-mon';
   o.st.forEach((c, i) => { if (c && c.pos === 'set' && !known(c)) c.id = TRAPPLAN && TRAPPLAN.zone === i ? TRAPPLAN.id : 'unk-st'; });
   for (const c of o.deck) c.id = 'unk-mon';
@@ -624,6 +639,10 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   // nothing on its own, so without this the levels that don't look ahead scored it the same as ending the turn and often never
   // attacked (a player's report R-1034, 2026-11-30: an Intermediate CPU kept Junk Synchron and Swap Frog home against an empty field)
   else if (mine && keys[0] === 'bp') { const b = greedyBattle(h, me); v = b === -Infinity ? evaluate(h, me) : b; }
+  // their attacks (2026-12-07, Zack: "general fix"): a choice made on their turn before their Battle Phase is over is scored after their
+  // attacks are played out the plain way, so a card whose worth is stopping those attacks (Return from the Different Dimension,
+  // Scapegoat, Waboku) is seen for what it saves. Before this the line stopped at their next free action and never saw the damage.
+  else if (theirAttacks(g, h, me)) { greedyBattle(h, 1 - me); v = evaluate(h, me); }
   else {
     v = evaluate(h, me);
     // a line that ends my turn is scored after their draw, the others before it; give that draw back so ending the
@@ -664,6 +683,10 @@ function finishTurn(h, me) {
 /* The rest of my Battle Phase, played the plain way on the line's own copy: direct attacks first, then attacks that
  win their battle (the most valuable target first), a face-down monster only with 1800 or more ATK. */
 // whether the guessed Trap has left its zone (sprung earlier in the line, which a replay doesn't flag)
+function theirAttacks(g, h, me) {
+  return g.tp !== me && h.tp === g.tp && h.turnNo === g.turnNo && h.winner == null && h.prompt && h.prompt.p !== me && h.prompt.type === 'idle'
+    && (h.phase === 'main1' || h.phase === 'battle') && h.p[1 - me].m.some(c => c && c.pos === 'atk') && (g.turnNo > 1 || (g.cfg && g.cfg.board));
+}
 function trapGone(h, me) { if (!TRAPPLAN || TRAPPLAN.sprung) return; const c = h.p[1 - me].st[TRAPPLAN.zone]; if (!(c && c.u === TRAPPLAN.u && c.pos === 'set')) TRAPPLAN.sprung = true; }
 function greedyBattle(h, me) {
   try {
@@ -761,6 +784,7 @@ function defaultAnswer(g, pr) {
   if (pr.type === 'respond') return ['pass'];
   if (pr.type === 'yesno') return ['y'];
   if (pr.type === 'choose') return [pr.opts[0].key];
+  if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - pr.p), o = pr.opts.find(x => kn.includes(x.label)); if (o) return [o.key]; }
   if (pr.type === 'pick') {
     const cards = pr.opts.map(o => findCard(g, o.u));
     const val = c => c ? cardValue(g, c, E().onField(c)) : 0;
@@ -835,7 +859,8 @@ function handKeep(g, pr, popts) {
 function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
-  if (pr.declare) return pr.opts.slice(0, Math.max(1, Math.min(pr.suggested || 1, 6))).map(o => [o.key]);
+  if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
+    return [...first, ...pr.opts.filter(o => !first.includes(o))].slice(0, Math.max(1, Math.min((pr.suggested || 1) + first.length, 6))).map(o => [o.key]); }
   if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = pr.opts;
@@ -944,6 +969,11 @@ function candidates(g, pr) {
      can still flip up to fight. In candidates(), so slips, the Hint and the review follow it too. Guard AI52. */
   if (pr.type === 'idle' && skillDrainUp(g)) opts = opts.filter(o => { if (!/^flip:/.test(o.key)) return true; const c = findCard(g, o.u), d = c && E().data(c);
     return !(d && isFlipMon(d) && (parseInt(d.atk, 10) || 0) < FLIP_SET_ATK); });
+  /* Cards that stop battle damage or block attacks (Waboku, Scapegoat) wait for an attack on their turn (2026-12-07, Zack: "Waboku/Scapegoat
+     after an attack is declared; Threatening Roar at the start of Battle"): used once an attack is declared, in the End Phase
+     (Scapegoat as Tribute fodder) or to chain to a card that would destroy them, never earlier, so they've committed first. Guard AI64. */
+  if (pr.type === 'respond' && g.tp !== pr.p && !(g.chain || []).length && g.phase !== 'end' && !(g.phase === 'battle' && g.aw && g.aw.a))
+    opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && holdForAttack(findCard(g, o.u))));
   /* Threatening Roar at the start of the opponent's Battle Phase (a Discord report, 2026-12-07, Edison: "the sim activated it during my
      second attack... it should activate it at the beginning of the BP"; at Advanced and up it was never used at all, since the lookahead
      never saw the attacks it stops). A Trap that stops attack declarations for the turn is activated in the opponent's Battle Phase as
@@ -979,6 +1009,8 @@ function candidates(g, pr) {
   return opts.map(o => [o.key]);
 }
 const NOATK = /opponent can(?:'t|not) declare an attack this turn/i;
+function holdForAttack(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); if (!d) return false;
+  const t = d.tx || ''; return (d.k === 'trap' && /no battle damage|cannot be destroyed by battle/i.test(t)) || (d.k === 'spell' && /Sheep Token/i.test(t)); }
 function noAttackTrap(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); return !!d && d.k === 'trap' && NOATK.test(cardText(d) + ' ' + (d.tx || '')) && !/destroy|special summon/i.test(d.tx || ''); }
 function attackersLeft(g, p) { const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], cur = g.aw && g.aw.a ? g.aw.a.u : null;
   return g.p[p].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u) && c.u !== cur).length; }
@@ -1524,10 +1556,14 @@ function scoreAll(g, me, L, cands) {
  A new rule joins this list only when it's something every player does every time, with a guard in build/test_root.js. */
 const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
-  try { const h = play(g, me, [k]); rollout(h, me, true); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
+  try { const h = play(g, me, [k]); rollout(h, me, true); if (theirAttacks(g, h, me)) greedyBattle(h, 1 - me); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
 }
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
+  // a card they added to their hand in the open is hit with Mind Crush at the first chance, and named when declaring (I-1357; guard AI65)
+  if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - me), o = kn.length && pr.opts.find(x => kn.includes(x.label)); if (o) { MUSTWHY = 'crush'; return [o.key]; } }
+  if ((pr.type === 'respond' || pr.type === 'idle') && knownHandNames(g, 1 - me).length) {
+    const k = cands.find(k => /^a:/.test(k[0]) && crushCard(findCard(g, +k[0].split(':')[1]))); if (k) { MUSTWHY = 'crush'; return k; } }
   if (pr.type === 'respond' || pr.type === 'yesno') {
     const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
     const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
@@ -1639,7 +1675,7 @@ function chainOrLose(g, me, cands, L) {
   const pass = sc.find(s => s.k[0] === 'pass'), best = sc.find(s => s.k[0] !== 'pass');
   return best && best.v >= pass.v - CHAIN_TIE ? best.k : null;
 }
-const CHAIN_TIE = 120;
+const CHAIN_TIE = 300; // Zack (2026-12-07): chain a card that's about to be destroyed "almost always", unless it would clearly hurt
 /* Return from the Different Dimension about to be destroyed on the opponent's turn (a Discord report, 2026-12-07, Edison: the
  computer let Heavy Storm destroy its Set Return with Goyo Guardian and two more banished, then faced 4200 ATK with an empty field).
  The lookahead stops before their attacks, so it saw only half the Life Points paid and the monsters banished again in the End
