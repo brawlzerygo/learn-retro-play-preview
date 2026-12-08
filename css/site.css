@@ -3940,3 +3940,9 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 /* the card slot gives up height so How it works always fits inside the card pane (Zack, 2026-12-07: "how it works bottom right broken") */
 #stage:not(.m) #s-build #bRead{overflow:hidden}
 #stage:not(.m) #s-build .rslot{flex:1 1 0;min-height:0;height:auto;width:auto;max-width:300px}
+/* first-time screen tours (Dec 7): the welcome card's veil, no arrow on it, an arrow under a note that sits above its spotlight */
+#stage .stveil{position:absolute;inset:0;z-index:89;background:rgba(8,6,4,.78)}
+#stage .tourtip[data-side=n]::before{display:none}
+#stage .tourtip[data-side=t]::before{left:calc(var(--ax) - 8px);bottom:-9px;transform:rotate(225deg)}
+#stage .tourtip.stw{padding:26px 26px 20px}
+#stage .tourtip.stw .tth{font-size:28px}

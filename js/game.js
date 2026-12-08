@@ -238,6 +238,7 @@ const SETROWS = [
   ...(TOUCH ? [] : [{ k: 'keyCaps', name: 'Key labels on cards', short: 'The small key letters on the corners of your cards and zones.', vals: ['off', 'shift', 'always'], lab: v => ({ off: 'off', shift: 'while holding Shift', always: 'always' })[v] || 'off', desc: 'Off: no key labels on cards. The keys still work.\nWhile holding Shift: the labels show only while you hold Shift.\nAlways: every hand card and zone shows its key.' }]),
   ...(TOUCH ? [] : [{ k: 'readKeys', name: 'Card view arrow keys', short: 'The left and right arrow keys read the next card in the card view.', vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'On: while a card is open in the card view, the left and right arrow keys read the card before or after it. A key you set yourself in Duel keys always comes first.\nOff: the arrow keys never move the card view. Its arrow buttons still work.' }]),
   ...(TOUCH ? [] : [{ k: 'keys', name: 'Duel keys', open: () => keysPicker(), vals: [{}], lab: v => v && Object.keys(v).length ? 'custom' : 'default', desc: 'Pick your own keys for actions, the phases, your hand cards (1 to 9) and your zones (Q W E R T, A S D F G).' }]),
+  { k: 'tours', name: 'Screen tours', open: () => tourReplay(), vals: [0], lab: () => 'Show again', desc: 'The quick guided tour of each screen shows the first time you open it. Show them all again from here.' },
   { k: 'table', name: 'Table', open: () => boardPicker(), vals: ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark'], lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
 if (!SETROWS.find(r => r.k === 'table').vals.includes(SET.table)) SET.table = 'rewind';   // Card Shop retired (2026-11-26): its players move to Rewind
@@ -2329,6 +2330,71 @@ function deckTour(i) {
   tip.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); deckTour(b.dataset.t === 'next' ? i + 1 : null); };
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tourTip')) { e.stopPropagation(); deckTour(null); } }, true);
+/* First-time screen tours (Zack, 2026-12-07: "a guided screen tutorial tour (similar to deck builder) when they open the game for the first
+   time, on every screen"; approved mock-up play/mockups/screen-tours/A-spotlight-tours.jpg, "just needs to say 'new to learn retro'"):
+   the first visit to Home, Duel modes, Practice and Ranks spotlights each part with a note (Next, Skip tour, Esc). Home opens with a
+   welcome card. Seen screens are kept in lrplay:tours; Settings > Screen tours shows them all again. The Deck Builder keeps deckTour. */
+const STQ = q => $$(q).filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed');
+const STT = (q, re) => STQ(q).filter(e => re.test(e.textContent));
+const STtile = re => STT('.screen.on .case, .screen.on .tile, .screen.on [data-c]', re).sort((a, b) => { const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect(); return B2.width * B2.height - A.width * A.height; }).slice(0, 1);
+const ST_STEPS = {
+  title: () => [
+    [STQ('.screen.on .scr').slice(0, 1).concat(STT('.screen.on .k', /^\s*PLAY NOW\s*$/i)), 'Duel the computer', `${MOBILE ? 'Tap' : 'Press'} <b>Play now</b> to pick Goat or Edison, your deck and how good the computer is.`],
+    [STtile(/^\s*Decks/), 'Decks', 'Build your own decks, browse 100+ tournament lists and save your favorites.'],
+    [STtile(/Ranks/), 'Ranks', 'Every duel earns XP. Unlock badges and climb the weekly leaderboard.'],
+    [STtile(/^\s*Practice/), 'Practice', 'Set up any hand and board, then play it out against the computer.'],
+    MOBILE ? [STQ('.screen.on .k.ic[data-mode]'), 'Dark mode', 'Switch dark mode on or off here. Your decks, stats and sign-in live under <b>Profile</b>.']
+      : [STQ('.screen.on .k.inst').concat(STT('.screen.on .k', /^\s*(Dark|Light|DarkLight)\s*$/), STQ('.screen.on .k.o').filter(e => /Sign in/.test(e.textContent) && e.getBoundingClientRect().top < 120)), 'Your keys', '<b>Download</b> puts the game on your computer like an app, <b>Dark</b> switches dark mode, and <b>Sign in</b> keeps your decks and stats on every device.'],
+    [STQ('.screen.on [data-c="#cfReport"], .screen.on [data-c="#cfIdea"]').filter(e => e.getBoundingClientRect().width > 60), 'Tell us', 'Found a bug or want a feature? Send it here. We read every one.']],
+  mode: () => [
+    [STQ('.screen.on .case.rel').filter(e => /Retro/.test(e.textContent)), 'How long a duel runs', '<b>Standard Retro</b> is a full 8000 Life Point duel. <b>Rapid Retro</b> starts at 4000 for quicker games.'],
+    [STQ('.screen.on .case.rel').filter(e => /Draft|Sealed|Random|No Banlist/.test(e.textContent)), 'Other ways to play', '<b>Draft</b> and <b>Sealed</b> build a deck from packs, <b>Random & Jank</b> deals you a wild deck, and <b>No Banlist</b> lets you play 3 of any card.']],
+  practice: () => [
+    [STT('.screen.on button', /^\s*Test hands\s*$/).map(b => b.closest('section,.pn,.card,div[class]') || b), 'Test hands', 'Draw opening hands from any deck to see how it starts.'],
+    [STT('.screen.on button', /^\s*New setup\s*$/).map(b => b.closest('section,.pn,.card,div[class]') || b), 'Set up a board', 'Put any cards in each hand, field and Graveyard, then duel the computer from that spot.']],
+  ranks: () => [
+    [STQ('.screen.on .xv-bk'), 'Badges', `Win in special ways to unlock badges. ${MOBILE ? 'Tap' : 'Click'} one to see how to earn it.`],
+    [STQ('.screen.on .xv-sel').map(e => e.closest('.xv-pn') || e), 'Leaderboard', 'See who earned the most XP this week or of all time. Your XP and level sit at the top.']] };
+const stSeen = () => { try { return JSON.parse(localStorage.getItem('lrplay:tours')) || {}; } catch (e) { return {}; } };
+const stDone = s => { const o = stSeen(); o[s] = 1; localStorage.setItem('lrplay:tours', JSON.stringify(o)); };
+function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
+function screenTour(s, i, list) {
+  stClear(); if (cur !== s) return;
+  if (i == null) { stDone(s); return; }
+  if (i < 0) {   // the welcome card, home only
+    const v = document.createElement('div'); v.id = 'stVeil'; v.className = 'stveil';
+    const p = document.createElement('div'); p.id = 'stTip'; p.className = 'tourtip stw'; p.dataset.side = 'n'; const W = stage.offsetWidth, tw = Math.min(520, W - 32);
+    p.style.cssText = `width:${tw}px;left:${(W - tw) / 2}px;top:${stage.offsetHeight / 2 - 150}px`;
+    p.innerHTML = `<div class="ttk">Welcome</div><div class="tth">New to Learn Retro?</div><div class="ttx">Take a quick tour of the home screen. It shows where to start a duel, build decks, practice and track your rank. You can replay it any time from Settings.</div><div class="ttf"><span></span><button data-t="skip">Skip</button><button class="go" data-t="next">Take the tour</button></div>`;
+    p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); screenTour(s, b.dataset.t === 'next' ? 0 : null, list); };
+    stage.append(v, p); return; }
+  list = list || ST_STEPS[s]().filter(x => x[0].length);
+  if (i >= list.length) return screenTour(s, null);
+  const [els, h, txt] = list[i], n = list.length, last = i === n - 1;
+  const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth; let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+  els.forEach(e => { const x = e.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom); });
+  const pad = 8, box = { l: (l - sr.left) / k - pad, t: (t - sr.top) / k - pad, w: (r - l) / k + pad * 2, h: (b - t) / k + pad * 2 };
+  const hole = document.createElement('div'); hole.id = 'stHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
+  const tip = document.createElement('div'); tip.id = 'stTip'; tip.className = 'tourtip';
+  tip.innerHTML = `<div class="ttk">Step ${i + 1} of ${n}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${list.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
+  stage.append(hole, tip);
+  // below the spotlight when there's room; else above (phones) or beside it; always on screen
+  const W = stage.offsetWidth, H = stage.offsetHeight, tw = Math.min(420, W - 24); tip.style.width = tw + 'px'; const th = tip.offsetHeight || 200;
+  let left = box.l + box.w / 2 - tw / 2, top = box.t + box.h + 16, side = 'b';
+  if (top + th > H - 16) { if (box.t - 16 - th > 16 && W < 800) { top = box.t - 16 - th; side = 't'; } else { top = Math.max(110, box.t + box.h / 2 - th / 2); if (box.l + box.w + 16 + tw < W - 16) { left = box.l + box.w + 16; side = 'r'; } else if (box.l - 16 - tw > 16) { left = box.l - 16 - tw; side = 'l'; } else { top = Math.max(16, box.t - 16 - th); side = 't'; } } }
+  left = Math.max(12, Math.min(W - 12 - tw, left)); top = Math.max(12, Math.min(H - 12 - th, top)); tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.dataset.side = side;
+  tip.style.setProperty('--ax', Math.max(20, Math.min(tw - 20, box.l + box.w / 2 - left)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min(th - 20, box.t + box.h / 2 - top)) + 'px');
+  tip.onclick = e => { const bt = e.target.closest('[data-t]'); if (!bt) return; S.play('click'); screenTour(s, bt.dataset.t === 'next' ? i + 1 : null, list); };
+}
+// starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
+function stMaybe(s, tries = 0) {
+  if (cur !== s || !ST_STEPS[s] || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
+  if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
+  screenTour(s, s === 'title' ? -1 : 0);
+}
+addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); screenTour(cur, null); } }, true);
+function tourReplay() { localStorage.removeItem('lrplay:tours'); localStorage.removeItem('lrplay:tour'); toast('Tours will show again on each screen.'); show('title'); }
 async function saveDeck() {
   const d = B.deck;
   // a deck's first save asks for its name (Zack, 2026-11-24: "when clicking save for the first time on a deck, we should prompt them to name it")
