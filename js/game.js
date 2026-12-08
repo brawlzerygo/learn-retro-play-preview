@@ -537,8 +537,10 @@ function show(s) { if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR;
 function pfHr() { if (MOBILE || $('#pfHr')) return; const b = document.createElement('div'); b.id = 'pfHr'; stage.appendChild(b);
   const mo = new MutationObserver(() => pfHrDraw()); for (const id of ['fsCorner', 'instTop']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
   b.onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; S.unlock();
-    if (k.dataset.k === 'dark') { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (x) {} S.play('click'); return pfHrDraw(); }
+    if (k.dataset.k === 'dark') return dkToggle();
     const r = document.querySelector(k.dataset.k); if (r) r.click(); setTimeout(pfHrDraw, 300); }; }
+function dkToggle() { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (x) {} S.play('click'); pfHrDraw(); }
+{ const t = document.createElement('button'); t.id = 'dkTgl'; t.hidden = true; t.type = 'button'; t.onclick = dkToggle; document.body.appendChild(t); }
 function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none', dk = document.documentElement.classList.contains('skdark');
   const fs = $('#fsCorner'), ins = $('#instTop'), I = n => `<svg><use href="#i-${n}"/></svg>`;
   const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Install app</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>`;
@@ -547,6 +549,8 @@ function pf192(s) { pfHr(); pfHrDraw(); const inp = s === 'stats' || s === 'sett
   pf.classList.toggle('pfu', inp && !MOBILE); if (inp && !MOBILE) pf.classList.remove('leaving');
   for (const k of ['stats', 'settings']) { const e = $('#s-' + k); e.classList.toggle('inpf', !MOBILE && s === k); e.classList.toggle('inpfm', MOBILE && s === k); }
   stage.classList.toggle('pfon', s === 'profile' || inp);
+  // every other menu screen gets the home screen's nav keys too (Zack, 2026-12-07: "dark mode needs to be on every screen... needs to match the home screen nav bar")
+  stage.classList.toggle('navr', !(s === 'profile' || inp) && !['title', 'duel', 'load'].includes(s));
   if (inp) { ACCT.pfFrame(s); if (MOBILE) { const sc = $('#s-' + s); sc.scrollTop = 0; for (const t of [0, 220, 600, 1300]) setTimeout(() => cur === s && pfFit(s), t); } } }
 // phones: the real screen's content starts under Profile's tabs, and the whole column scrolls as one
 function pfFit(s) { const sc = $('#s-' + s), f = sc && sc.querySelector(':scope > .pfm'); if (!f || !sc.classList.contains('inpfm')) return;

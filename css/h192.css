@@ -58,3 +58,13 @@ html.h192 #stage:not(.m) #s-stats.inpf .stkrow .k.ic{width:42px!important;paddin
 /* the home header pins 14 down in Profile's own scroller (its padding); over Stats and Settings the screen scrolls, so it sits 14 down itself */
 html.h192 #stage.m .screen.inpfm > .pfm > .hmhd > .mhd{position:relative;top:14px}
 html.h192 #stage.m #s-settings.inpfm > .pfacct > .pfm{display:block}
+/* every menu screen gets the home screen's nav keys (Zack, 2026-12-07: "dark mode needs to be on every screen... match the home screen nav bar") */
+html.h192 #stage:not(.m).navr #pfHr{display:flex;position:absolute;top:37px;right:calc(40px + var(--acw, 210px) + 14px);z-index:60;gap:14px}
+html.h192 #stage:not(.m).navr #pfHr .fsc{position:static;display:inline-flex}
+html.h192 #stage:not(.m).navr #pfHr .fsc[hidden]{display:none}
+html.h192 #stage:not(.m).navr #fsCorner{display:none!important}
+html.h192 #stage:not(.m):not(:has(.acctk.cnr:not([hidden]))) #pfHr{right:40px}
+html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) #pfHr{display:none!important}
+html.sk #stage .skh .k.dkk span{display:inline-flex;align-items:center;gap:inherit}
+html.sk #stage .skh .k.dkk .dk1,html.sk.skdark #stage .skh .k.dkk .dk0{display:none}
+html.sk.skdark #stage .skh .k.dkk .dk1{display:inline-flex}
