@@ -123,7 +123,9 @@ function fit() {
   // keep the bars clear of the notch and the home indicator
   stage.style.transform = MOBILE ? `scale(${scale})` : `translate(-50%,-50%) scale(${scale})`;
   stage.classList.toggle('m', MOBILE); stage.classList.toggle('ml', LAND); document.documentElement.classList.toggle('m', MOBILE);
-  stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6); }
+  stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6);
+  // first fit done: show the stage (index.html keeps it hidden until now, so it never flashes unscaled)
+  if (document.documentElement.classList.contains('boot')) requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('boot'))); }
 const TAB_W = 600;   // the widest the phone layout gets on a tablet (phones are 390; the screens are built for up to about 430-480)
 // a tablet turned the other way: reload into the other layout once the turn settles, carrying the duel (resume) or an unsaved deck
 let turnT = 0;
