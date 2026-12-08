@@ -29,7 +29,7 @@ html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar{width:8px}
 html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}
 
 /* Settings: the TV and its cards in the pane (skin-misc.js draws them there); the real rows ride on the TV */
-html.sk.h192 #stage:not(.m) #s-settings.inpf #setList{left:460px!important;top:317px!important;height:621px!important}
+html.sk.h192 #stage:not(.m) #s-settings.inpf #setList{left:460px!important;top:317px!important;height:668px!important}   /* 13 rows on page 1, like the mock-up (game-design, Dec 7) */
 
 /* ---------- phones: Profile's head, card and tabs ---------- */
 html.h192 #stage.m :is(#pfBody,.pfm) > .hmhd{position:relative;inset:auto;height:82px;flex:none;margin:-14px -16px 0;overflow:visible;pointer-events:auto}
