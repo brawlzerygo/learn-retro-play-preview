@@ -1242,7 +1242,8 @@ html.m.hs #stage.m{position:absolute}
 
 /* the buttons of a pick sheet stay on screen: with 5 or more cards (Pot of Avarice, Return from the Different Dimension, Salvage) Confirm sat
    under the cards, off the bottom of the phone, and players read it as stuck (players' reports R-1116, R-1123, 2026-12-03) */
-#stage.m .dlg .btns{position:sticky;bottom:calc(-18px - var(--sab));z-index:3;margin:16px -18px calc(-18px - var(--sab));padding:12px 18px calc(12px + var(--sab));background:linear-gradient(to top,#16110e 80%,rgba(22,17,14,0))}
+#stage.m .dlg .btns{position:sticky;bottom:calc(-18px - var(--sab));z-index:3;margin:16px -18px calc(-18px - var(--sab));padding:12px 18px calc(12px + var(--sab));background:var(--dlgbg,linear-gradient(to top,#16110e 80%,rgba(22,17,14,0)))}
+/* the sticky key bar takes its pop-up's own colour (--dlgbg, set by each skin), never a dark fade over a cream card (Zack, 2026-12-08: "shouldn't be faded at the bottom needs to match the rest of the cards") */
 /* deck pictures and version pins (Dec 4 hotfix) */
 #stage.m .ppick{width:auto;max-height:82%}
 #stage.m .ppg{grid-template-columns:repeat(4,1fr);gap:10px}
