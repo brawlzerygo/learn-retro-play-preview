@@ -480,6 +480,19 @@ const nameFor = (c, p) => hidFrom(c, p) ? (c.zone === 'm' ? 'Face-down monster' 
 // " targeting X" for the response question: the target the player can see (a face-down card is "a Set card")
 const tgtWords = (g, L) => { const t = (L.t || []).filter(Boolean); if (!t.length) return ''; const nm = c => (c.pos === 'set' || c.pos === 'fdd' || c.faceDown) ? 'a Set card' : E.name(c); const n = [...new Set(t.map(nm))]; return ' targeting ' + (n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ')); };
 const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
+/* the yes/no for an optional trigger comes with only the system "activate?" string (221), so it read "Activate X's effect?" and never said
+ which effect: Black Luster Soldier - Envoy of the Beginning's second attack shares one use a turn with its banish, so a player needs to know
+ (a player's report R-1343, 2026-12-07). When the card's own script has exactly one optional trigger with a description, that is the one being
+ asked about: name it. Guard EY1 in tests/nofind.mjs. */
+const TRIGDESC = new Map();
+function trigDesc(code) {
+  if (!code) return ''; if (TRIGDESC.has(code)) return TRIGDESC.get(code);
+  const src = scriptReader('c' + code + '.lua') || ''; const found = [];
+  for (const chunk of src.split(/Effect\.CreateEffect\(/).slice(1)) {
+    const body = chunk.split(/\n\s*(?:c:RegisterEffect|Duel\.RegisterEffect)\(/)[0];
+    if (!/EFFECT_TYPE_TRIGGER_O/.test(body)) continue; const k = body.match(/SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/); if (k) found.push(+k[1]); }
+  const out = found.length === 1 ? desc(code, (BigInt(code) << 20n) | BigInt(found[0])) : ''; TRIGDESC.set(code, out); return out;
+}
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
   if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i]) || ''; }
@@ -758,7 +771,7 @@ function surface(g, m) {
         : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'phase' || why === 'turn' ? `${PHNAME[g.phase]}. Activate a card or effect?` : 'Activate a card or effect?';
       return ask(g, p, 'respond', text, out);
     }
-    case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+    case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description) || trigDesc(m.code); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)

@@ -73,8 +73,18 @@
 #stage .xv .xv-gap{text-align:center;color:#a8957a;font:700 12px 'Space Mono';padding:4px}
 #stage .xv .xv-mute{font:400 12px 'Space Mono';color:#7a6250;padding:8px 4px}
 /* the Ranks screen sits under the phone tab bar; the game's own tab bar stays on top */
-#stage #s-ranks.xvon > :not(#rkBody){visibility:hidden}
-#stage #s-ranks.xvon > .skh{display:none}
+/* the Ranks screen uses the app's own header (web) and the daily monster background (Zack, 2026-12-07: "needs to match the rest of the app"; spec ranks-fixes.md) */
+#stage #s-ranks.xvon > :not(#rkBody):not(.menubg):not(.skh){visibility:hidden}
+#stage.m #s-ranks.xvon > .skh{display:none}
+#stage #s-ranks .xv.xv-scr{background:none;z-index:2}
+#stage:not(.m) #s-ranks .xv.xv-scr{pointer-events:none}
+#stage:not(.m) #s-ranks .xv.xv-scr > *{pointer-events:auto}
+/* badges are keys: tap one for its details */
+#stage .xv .xv-bk{align-self:start;justify-self:stretch;appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;display:block;transition:transform .08s}
+#stage .xv .xv-bk:hover{transform:translateY(-2px)}
+#stage .xv .xv-bk:active{transform:translateY(1px)}
+#stage .xv-bdlg .askm.xv-bst{font-weight:700;color:#7a6250}
+#stage .xv-bdlg .askm.xv-got{color:#2f8a5a}
 #stage #s-ranks.xvon > #rkBody{position:absolute!important;inset:0!important;padding:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;transform:none!important}
 #stage .xv .xv-body > *{flex-shrink:0}
 /* the results XP screen covers the results screen until Review */
@@ -82,3 +92,4 @@
 #stage #xvRes[hidden]{display:none}
 #stage #xvRes.xv-w .xv-body{left:50%;right:auto;width:358px;margin-left:-179px}
 #stage #s-ranks .xv .xv-body{bottom:calc(var(--mtb,76px) + 8px)}
+#stage:not(.m) #s-ranks #rkBody{--rkTop:153px}

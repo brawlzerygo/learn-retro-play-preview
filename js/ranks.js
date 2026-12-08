@@ -102,6 +102,27 @@ function frame(rank, s, pfp, stars) {
   return `<div class="xv-fr xv-${v[0]}" style="--s:${s}px"><div class="xv-ring"><i${st ? ` class="xv-pic" style="${st}"` : ''}></i></div><div class="xv-chip">${ico(v[1])}</div>${stars ? `<div class="xv-stars">${'★'.repeat(Math.min(stars, 9))}</div>` : ''}</div>`;
 }
 const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bd${off ? ' xv-off' : ''}" style="--c:${v[1]};--b:${w}px">${ico(v[0])}</div>`; };
+// a badge you can tap (Zack, 2026-12-07: "if you click on a badge you should be able to see what it is and what it takes to get there")
+const badgeK = (id, w, off, inner) => `<button class="xv-bk" data-bd="${id}" title="${esc(BADGEV[id][2])}">${inner || badge(id, w, off)}</button>`;
+// the badge's details in the app's confirm dialog look (.pn.dlg.askd), one Got it key; spec notes/sessions/game-design/specs/ranks-fixes.md
+function badgeInfo(id) {
+  const L = loadL(), me = RK.me, got = me && me.badges.find(b => b.badge === id), total = me ? me.total : signedIn() ? (L.srv || 0) : (L.total || 0);
+  let line;
+  if (got) { const t = got.at ? new Date(got.at) : null; line = 'Earned' + (t && !isNaN(t) ? ' ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''); }
+  else {
+    const lvN = /^lv(\d+)$/.exec(id), duels = me ? me.duels || 0 : L.list.length;
+    let streak = me ? me.streak || 0 : 0; if (!me) for (const x of L.list) { if (x.result !== 'win') break; streak++; }
+    const prog = lvN ? `Level ${xpLevel(total).level} of ${lvN[1]}` : id === 'duels100' ? `${num(Math.min(duels, 100))} of 100 duels` : id === 'streak5' ? `Win streak ${Math.min(streak, 5)} of 5` : '';
+    line = 'Not earned yet' + (prog ? ' · ' + prog : '');
+  }
+  const stage = document.querySelector('#stage'); G.S.play && G.S.play('open');
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd xv-bdlg'; p.style.zIndex = 70;
+  p.innerHTML = `<div class="xv" style="display:flex;justify-content:center;margin-bottom:12px">${badge(id, 64, !got)}</div><h3 class="askq">${esc(BADGES[id])}</h3><p class="askm">How to earn it: ${esc(BADGEV[id][2])}</p><p class="askm xv-bst${got ? ' xv-got' : ''}">${esc(line)}</p><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
+  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
+  stage.append(v, p);
+}
 const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp, 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
 // the rank card: frame, rank, level, bar, then This week / Total / Badges
 function rankCard(s, lv, total, week, nb, pfp) {
@@ -196,36 +217,36 @@ function draw(host) {
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
   if (M && RK.view === 'board') {
-    host.innerHTML = `<div class="xv-bg"></div><div class="xv-phd"><div class="xv-ttl">Leaderboards</div></div><div class="xv-body">
+    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Leaderboards</div></div><div class="xv-body">
       <div class="xv-pn"><div class="xv-pb"><div style="display:flex;gap:10px;align-items:flex-end"><div style="flex:1"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div></div>
       ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:10px">${blurb}. Resets Monday.</div></div></div>
       <div class="xv-pn" style="flex:1;overflow:auto"><div class="xv-pb" style="padding:8px 10px">${rowsH(RK.data, 7)}${guestLine}</div></div>${menu}</div>`;
   } else if (M && RK.view === 'badges') {
-    host.innerHTML = `<div class="xv-bg"></div><div class="xv-phd"><div class="xv-ttl">Badges</div></div><div class="xv-body">
-      <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BIDS.map(id => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></div>`).join('')}</div></div></div></div>`;
+    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Badges</div></div><div class="xv-body">
+      <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M) {
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
-    host.innerHTML = `<div class="xv-bg"></div><div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">
+    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">
       ${rankCard(84, lv, total, week, nb, pfp)}
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span><button class="xv-lnk" data-xv="badges">See all</button></div>
-      <div style="display:flex;gap:8px">${shown6.map(id => badge(id, 48, !owned.has(id))).join('')}</div></div></div>
+      <div style="display:flex;gap:8px">${shown6.map(id => badgeK(id, 48, !owned.has(id))).join('')}</div></div></div>
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px 6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="xv-cap">Total · this week</span><button class="xv-lnk" data-xv="board">Leaderboards</button></div>
       ${rowsH(RK.top, 3, 1)}${guestLine}</div></div></div>`;
   } else {
-    host.innerHTML = `<div class="xv-bg"></div>
-      <div style="position:absolute;left:40px;right:40px;top:30px;height:60px;display:flex;align-items:center;justify-content:space-between"><div style="color:#fff7ec;font-size:34px;font-weight:700">Ranks</div><div style="display:flex;gap:14px"><button class="xv-k" data-xv="home">Home</button><button class="xv-k" data-xv="stats">Stats</button><button class="xv-k" data-xv="settings">Settings</button></div></div>
-      <div style="position:absolute;left:40px;top:120px;width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
+    host.innerHTML = `
+      <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
         ${rankCard(110, lv, total, week, nb, pfp)}
-        <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px">${BIDS.map(id => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px" title="${esc(BADGEV[id][2])}">${badge(id, 64, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span></div>`).join('')}</div></div></div>
+        <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px">${badge(id, 64, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span></span>`)).join('')}</div></div></div>
         <div class="xv-pn"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:6px">How to earn XP · every amount is a range</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:30px">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div></div>
       </div>
-      <div style="position:absolute;left:690px;right:40px;top:120px;bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
+      <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
         <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
         <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 10)}${guestLine}</div>${menu}
       </div></div>`;
   }
   host.onclick = async e => {
     const b = e.target.closest('button'); if (!b) { if (RK.menu) { RK.menu = false; draw(host); } return; }
+    if (b.dataset.bd) { RK.menu = false; return badgeInfo(b.dataset.bd); }
     G.S.play && G.S.play('click');
     const x = b.dataset.xv;
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }

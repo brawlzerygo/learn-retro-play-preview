@@ -1262,9 +1262,56 @@ function pointlessGyBanish(g, me, c) {
  then attack over it (Enemy Controller: or take it). Every level and the Hint. */
 const FLIPDOWN = /(?:target|select) 1 face-up monster(?:[^.]*(?:to|into) face-down Defense Position|; Set it)/i, SWITCHPOS = /change that target's battle position/i;
 function idleHandTrap(c) { const d = c && c.zone === 'hand' && E().data(c); return !!d && d.k !== 'spell' && d.k !== 'trap' && rolesOf(d.n).has('hand_trap') && (+d.atk || 0) <= 1000; }
-function lethalOnBoard(g, me) {
+/* Lethal on board, checked for real (a player's report R-1345, 2026-12-07, Goat: the computer's own Thousand-Eyes Restrict
+ stopped its other monsters from attacking, Dekoichi's 1400 still counted as lethal against 300 LP, so every turn it went
+ straight to battle, found no attack and never played Book of Moon on its own Restrict). On my turn the sum only counts when
+ the Battle Phase really offers those direct attacks: in Main Phase 1 it plays the Battle Phase forward on a copy. */
+function rawLethal(g, me) {
   if (g.p[1 - me].m.some(Boolean)) return false; const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   return g.p[me].m.reduce((s, c) => s + (c && c.pos === 'atk' && !done.includes(c.u) ? E().atk(g, c) || 0 : 0), 0) >= g.p[1 - me].lp;
+}
+function directDmg(h, me) { // my Battle Phase idle: the most direct attacks can deal (each attacker once), or null when not there
+  const p = h.prompt; if (!p || p.p !== me || p.type !== 'idle' || h.phase !== 'battle') return null;
+  const seen = new Set(); let d = 0; for (const o of p.opts) if (o.kind === 'atk' && o.t == null && !seen.has(o.u)) { seen.add(o.u); d += E().atk(h, findCard(h, o.u)) || 0; }
+  return d;
+}
+const LETHAL_SEEN = new WeakMap();
+function lethalOnBoard(g, me) {
+  if (!rawLethal(g, me)) return false;
+  if (g.tp !== me) return true;
+  const n = g.history ? g.history.length : -1, hit = LETHAL_SEEN.get(g); if (hit && hit.n === n && hit.me === me) return hit.v;
+  let v = true;
+  if (g.phase === 'battle') { const d = directDmg(g, me); if (d != null) v = d >= g.p[1 - me].lp; }
+  else if (g.phase === 'main1' && g.prompt && g.prompt.p === me && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp')) {
+    try { const h = play(g, me, [['bp']]); rollout(h, me, true); const d = directDmg(h, me); drop(h); if (d != null) v = d >= g.p[1 - me].lp; } catch (e) {} }
+  LETHAL_SEEN.set(g, { n, me, v }); return v;
+}
+/* Unlock the win (R-1345): their monster field is empty and my face-up Attack Position monsters are lethal on paper, but something
+ stops the attacks (my own Thousand-Eyes Restrict, a lock). Try each Main Phase play, its targets and yes/no answers included, and
+ make the one that leaves real lethal for the Battle Phase (Book of Moon on my own Restrict). Every player takes the win. */
+let UNLOCK = null; // the targets and answers of the unlocking play, followed in the prompts right after it (every level)
+function unlockNext(g, me) { const pr = g.prompt, u = UNLOCK; if (!u || u.me !== me || u.turn !== g.turnNo || !u.keys.length) return null;
+  const k = u.keys[0]; if (!(pr.type === 'yesno' ? /^[yn]$/.test(k[0]) : pr.opts && pr.opts.some(o => o.key === k[0]))) { UNLOCK = null; return null; }
+  u.keys.shift(); return k; }
+function unlockWin(g, me, cands) {
+  const lp = g.p[1 - me].lp; if (g.p[1 - me].m.some(Boolean)) return null;
+  if (g.p[me].m.reduce((s, c) => s + (c && c.pos !== 'set' ? E().atk(g, c) || 0 : 0), 0) < lp) return null;
+  const end = Date.now() + 1500; let path = [];
+  const reach = (h, depth) => { // play my picks/choices forward (a few levels), true when my next free action is Main Phase 1 with real lethal
+    for (let n = 0; n < 40 && h.prompt && Date.now() < end; n++) {
+      const p = h.prompt; if (h.winner === me) return true; if (h.winner != null) return false;
+      if (p.type === 'idle') return p.p === me && h.tp === me && h.phase === 'main1' && lethalOnBoard(h, me);
+      if (p.p === me && (p.type === 'pick' || p.type === 'choose' || p.type === 'yesno') && depth < 3) {
+        const keys = p.type === 'yesno' ? [['y'], ['n']] : p.type === 'choose' ? p.opts.map(o => [o.key]) : p.max === 1 ? p.opts.map(o => [o.key]) : [defaultAnswer(h, p)];
+        for (const k of keys.slice(0, 10)) { let x; try { x = E().clone(h); E().act(x, k); const ok = reach(x, depth + 1); drop(x); if (ok) { path.unshift(k); return true; } } catch (e) { if (x) drop(x); } }
+        return false; }
+      E().act(h, defaultAnswer(h, p));
+    }
+    return false; };
+  for (const k of cands) { if (k[0] === 'bp' || k[0] === 'end' || /^(?:setst|set):/.test(k[0])) continue;
+    let h; path = []; try { h = play(g, me, [k]); const ok = reach(h, 0); drop(h); if (ok) { UNLOCK = { turn: g.turnNo, me, keys: path }; return k; } } catch (e) { if (h) drop(h); }
+    if (Date.now() > end) break; }
+  return null;
 }
 function pointlessSwitch(g, me, c) {
   if (!c || (c.zone !== 'hand' && c.zone !== 'st')) return false; const d = E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
@@ -1273,13 +1320,16 @@ function pointlessSwitch(g, me, c) {
   const pr = g.prompt, w = pr.type === 'respond' ? windowKind(pr.text) : 'idle';
   if (g.tp !== me) return !(w === 'attack' || w === 'after-summon' || w === 'activation' || w === 'negate-summon' || g.phase === 'battle');
   if (g.phase !== 'main1' && g.phase !== 'battle') return true;
-  const theirs = g.p[1 - me].m.filter(x => x && x.pos !== 'set'); if (!theirs.length) return true;
+  const theirs = g.p[1 - me].m.filter(x => x && x.pos !== 'set');
+  // R-1345: flipping my own lock (Thousand-Eyes Restrict) face-down can open lethal; unlockWin decides that
+  if (flip && g.phase === 'main1' && !g.p[1 - me].m.some(Boolean) && g.p[me].m.reduce((s, x) => s + (x && x.pos !== 'set' ? E().atk(g, x) || 0 : 0), 0) >= g.p[1 - me].lp && !lethalOnBoard(g, me)) return false;
+  if (!theirs.length) return true;
   const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   const mine = g.p[me].m.filter(x => x && x.pos === 'atk' && !done.includes(x.u));
   if (ec) return !(mine.length || (g.phase === 'main1' && g.p[me].m.some(Boolean)));
   return !theirs.some(x => mine.some(m => (E().atk(g, m) || 0) > (E().def(g, x) || 0)));
 }
-AI.pointlessSwitch = pointlessSwitch;
+AI.pointlessSwitch = pointlessSwitch; AI.lethalOnBoard = lethalOnBoard; AI.unlockWin = unlockWin;
 // 'all' for Heavy Storm-style cards that hit both sides, 'theirs' for Harpie's Feather Duster-style ones; a card in hand or my Set one
 const MASSST_ALL = /destroy all (?:spells?\/traps?|spell and trap cards) on the field/i, MASSST_THEIRS = /destroy all (?:spells?\/traps?|spell and trap cards) your opponent controls/i;
 function massST(c) {
@@ -1431,8 +1481,10 @@ function mustDo(g, me, cands, L) {
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
+  if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target
   if (pr.type === 'choose') { const k = wallPay(g, me); if (k) { MUSTWHY = 'cost'; return k; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && lethalOnBoard(g, me) && cands.some(k => k[0] === 'bp')) { MUSTWHY = 'win'; return ['bp']; } // lethal on board: go to battle (AI48)
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && cands.some(k => k[0] === 'bp')) { const k = unlockWin(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI59
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
