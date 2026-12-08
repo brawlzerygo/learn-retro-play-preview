@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=760';
-import * as S from './sfx.js?v=760';
-import * as FX from './fx.js?v=760';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=760';
-import { NOTES, verLabel } from './notes.js?v=760';
-import { BUGFIXES } from './bugfixes.js?v=760';
-import { paintMenuBg } from './menubg.js?v=760';
-import { initAccount, account as ACCT } from './account.js?v=760';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=760';
-import { welcome } from './welcome.js?v=760';
+import { Table } from './table.js?v=762';
+import * as S from './sfx.js?v=762';
+import * as FX from './fx.js?v=762';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
+import { NOTES, verLabel } from './notes.js?v=762';
+import { BUGFIXES } from './bugfixes.js?v=762';
+import { paintMenuBg } from './menubg.js?v=762';
+import { initAccount, account as ACCT } from './account.js?v=762&r=1';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=1';
+import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=760' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=762' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -543,7 +543,7 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
 homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show('practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); $$('.screen').forEach(e => { const on = e.id === 's-' + s; if (!on && e.classList.contains('on') && !REDUCED) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show('practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -562,13 +562,15 @@ function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e
   const h = `${fs && !fs.hidden && PFS !== 'build' ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>${PFS === 'settings' ? '' : `<button class="fsc" type="button" data-k="settings">${I('cog')}Settings</button>`}`;
   if (b.innerHTML !== h) b.innerHTML = h; }
 // Settings on computers is its own screen again with its own nav key (Zack, 2026-12-07: "lets move the settings back to the nav bar and back to how they used to be so the profile card doesnt push it over"); phones keep it under Profile
-let PFS = ''; function pf192(s) { PFS = s; pfHr(); pfHrDraw(); const inp = s === 'stats' || (MOBILE && s === 'settings'), pf = $('#s-profile');
+let PFS = ''; function pf192(s) { PFS = s; pfHr(); pfHrDraw(); const inp = s === 'stats', pf = $('#s-profile');   // phones: Settings is its own page again, opened from the gear at the top right of Home and Profile (Zack, 2026-12-08)
   pf.classList.toggle('pfu', inp && !MOBILE); if (inp && !MOBILE) pf.classList.remove('leaving');
   for (const k of ['stats', 'settings']) { const e = $('#s-' + k); e.classList.toggle('inpf', !MOBILE && s === k && k === 'stats'); e.classList.toggle('inpfm', MOBILE && s === k); }
   stage.classList.toggle('pfon', s === 'profile' || inp);
   // every other menu screen gets the home screen's nav keys too (Zack, 2026-12-07: "dark mode needs to be on every screen... needs to match the home screen nav bar")
   stage.classList.toggle('navr', !(s === 'profile' || inp) && !['title', 'duel', 'load'].includes(s));
-  if (inp) { ACCT.pfFrame(s); if (MOBILE) { const sc = $('#s-' + s); sc.scrollTop = 0; for (const t of [0, 220, 600, 1300]) setTimeout(() => cur === s && pfFit(s), t); } } }
+  if (inp) { ACCT.pfFrame(s); if (MOBILE) { const sc = $('#s-' + s); sc.scrollTop = 0; for (const t of [0, 220, 600, 1300]) setTimeout(() => cur === s && pfFit(s), t);
+    /* Profile's header can grow after these (the rank card loads from the server): re-place the content whenever the header or the content changes size (Zack, 2026-12-08: format keys "too far under" the tabs, stats overlapping) */
+    if (!sc.dataset.pfro && window.ResizeObserver) { sc.dataset.pfro = 1; const ro = new ResizeObserver(() => { if (cur === s) pfFit(s); }); const watch = () => { const f = sc.querySelector(':scope > .pfm'); if (f && f !== sc._pfw) { sc._pfw = f; ro.observe(f); } }; watch(); new MutationObserver(watch).observe(sc, { childList: true }); } } } }
 // phones: the real screen's content starts under Profile's tabs, and the whole column scrolls as one
 function pfFit(s) { const sc = $('#s-' + s), f = sc && sc.querySelector(':scope > .pfm'); if (!f || !sc.classList.contains('inpfm')) return;
   const lay = sc.querySelector(':scope > .mz'), h = f.offsetTop + f.offsetHeight + 12;
@@ -1530,10 +1532,13 @@ const poolTag = c => !c.b ? '' : bNB() ? (c.b === 'F' ? NBTAG : '') : limTag(c.b
 // the No banlist toggle at the bottom right of the card pool (Zack, 2026-12-07: "it should be in the bottom right of pool"), kept beside Build for
 const nbTog = () => nbCan() ? `<div class="rpsw nbtog"><span>No banlist</span><button class="sw" role="switch" aria-checked="${bNB()}" aria-label="No banlist" data-nbsw><i></i></button></div>` : '';
 const NBX = '<svg viewBox="0 0 24 24" class="nbx"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const nbMode = () => { if (!nbCan()) return ''; const nb = bNB(), fn = B.fmt === 'goat' ? 'Goat' : 'Edison';
-  return MOBILE ? `<div class="nbmode m"><span class="nbl">Build for</span><div class="nbk"><button class="gb sm ${nb ? '' : 'pri'}" data-nbm="std">${fn}<span class="shine"></span></button><button class="gb sm ${nb ? 'pri' : ''}" data-nbm="nb">${NBX}No banlist<span class="shine"></span></button></div></div>`
-    : `<div class="nbmode w"><span class="nbl">Build for</span><div class="sl cr"><button class="${nb ? '' : 'on'}" data-nbm="std">${fn}</button><button class="${nb ? 'on' : ''}" data-nbm="nb">${NBX}No banlist</button></div></div>`; };
-document.addEventListener('click', e => { const b = e.target.closest('#s-build [data-nbm]'); if (b && (b.dataset.nbm === 'nb') !== bNB()) nbSwitch(); });
+/* Build for also picks the format (Zack, 2026-12-08: "the 'build for' option should let you select between goat or edison on that screen"): Goat, Edison, No banlist */
+const nbMode = () => { if (!nbCan()) return ''; const nb = bNB(), fk = x => `data-nbm="std" data-bf="${x}"`, fl = x => x === 'goat' ? 'Goat' : 'Edison';
+  return MOBILE ? `<div class="nbmode m"><span class="nbl">Build for</span><div class="nbk">${['goat', 'edison'].map(x => `<button class="gb sm ${!nb && B.fmt === x ? 'pri' : ''}" ${fk(x)}>${fl(x)}<span class="shine"></span></button>`).join('')}<button class="gb sm ${nb ? 'pri' : ''}" data-nbm="nb">${NBX}No banlist<span class="shine"></span></button></div></div>`
+    : `<div class="nbmode w"><span class="nbl">Build for</span><div class="sl cr">${['goat', 'edison'].map(x => `<button class="${!nb && B.fmt === x ? 'on' : ''}" ${fk(x)}>${fl(x)}</button>`).join('')}<button class="${nb ? 'on' : ''}" data-nbm="nb">${NBX}No banlist</button></div></div>`; };
+document.addEventListener('click', e => { const b = e.target.closest('#s-build [data-nbm]'); if (!b) return;
+  if (b.dataset.bf && b.dataset.bf !== B.fmt) { const t = $(`#bFmt [data-f="${b.dataset.bf}"]`); if (t) t.click(); return; }
+  if ((b.dataset.nbm === 'nb') !== bNB()) nbSwitch(); });
 function ask3(q, more, a, b, c) {   // three answers: c (orange), b, a (Cancel); resolves 'c', 'b' or null
   return new Promise(res => { S.play('open'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd ask3'; p.style.zIndex = 70;
     p.innerHTML = `<h3 class="askq">${esc(q)}</h3><p class="askm">${esc(more)}</p><div class="btns"><button class="gb" data-n>${esc(a)}<span class="shine"></span></button><button class="gb" data-s>${esc(b)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(c)}<span class="shine"></span></button></div>`;
@@ -1973,16 +1978,20 @@ function myDecksDialog(f) {
     const list = mdSort(all.filter(d => (ql ? true : mdIn(d, s, true)) && (!ql || d.name.toLowerCase().includes(ql))));
     const lab = ql ? `Matching “${esc(q.trim())}”` : r1 && !mdFoldOf(s) ? `${mdName(r1)} · not in a folder` : mdCrumb(s, true);
     const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
-    p.innerHTML = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
+    const head = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
       <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk on" data-mt="mine">My decks</button></div>
-      ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}
-      <div class="mdsc">${ql ? '' : `<div class="mdcap">Folders</div><div class="mdfl2">${mdRail(all, s, true)}</div>`}
+      ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}`;
+    /* a folder tap redraws only the list, and every deck row that stays keeps its painted picture, so phones don't flash (Zack, 2026-12-08: "screen flickers a few times") */
+    const keep = {}; if (sc) sc.querySelectorAll('.mdpr').forEach(r => { const a = r.querySelector('.mdart'); if (a) keep[r.dataset.k + '|' + a.getAttribute('style')] = a; });
+    const body = `${ql ? '' : `<div class="mdcap">Folders</div><div class="mdfl2">${mdRail(all, s, true)}</div>`}
       <div class="mdlab"><span class="mdcap">${lab}</span><button class="mdsortb" data-sort>${so[2]}<svg><use href="#i-chev"/></svg></button></div>
       <div class="mdl2">${list.length ? list.map(d => { const ok = mdReady(d), isDef = defDeck(d.fmt) === d.key, fav = isFav(d.fmt, d.key);
         return `<div class="mdpr ${ok ? '' : 'off'}" data-k="${esc(d.key)}" data-f="${d.fmt}">${man ? '<b class="mdgrip" data-grip aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<div class="mdart" style="${posterBg(posterId(d.fmt, d))}"></div>
           <div class="mdtx"><h3>${fav ? `<span class="mdfav">${STAR(true)}</span>` : ''}${esc(d.name)}</h3><p>${s === 'all' || r1 === 'nb' || ql ? `${mdName(d.fmt)} · ` : ''}${d.main.length} cards · ${ok ? '<b class="rdy">Ready</b>' : '<b class="nrd">Not ready</b>'}${isDef ? ' · Default' : ''}</p></div>
           <button class="wk sm pri" data-a="open">Open</button><button class="wk ic sm" data-a="more" aria-label="More"><svg><use href="#i-dots"/></svg></button></div>`; }).join('')
-        : `<p class="mdempty">${ql ? `No deck matches “${esc(q.trim())}”.` : !all.length ? 'No saved decks yet. Build one and tap Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Use ⋯ on a deck to move it here.` : 'No decks here yet.'}</p>`}</div></div>`;
+        : `<p class="mdempty">${ql ? `No deck matches “${esc(q.trim())}”.` : !all.length ? 'No saved decks yet. Build one and tap Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Use ⋯ on a deck to move it here.` : 'No decks here yet.'}</p>`}</div>`;
+    if (sc && p._mdhead === head) sc.innerHTML = body; else { p.innerHTML = `${head}<div class="mdsc">${body}</div>`; p._mdhead = head; }
+    p.querySelectorAll('.mdsc .mdpr').forEach(r => { const a = r.querySelector('.mdart'), id = a && r.dataset.k + '|' + a.getAttribute('style'), o = id && keep[id]; if (o) { delete keep[id]; a.replaceWith(o); } });
     p.querySelector('.mdsc').scrollTop = top; if (man) wireGrip(p.querySelector('.mdl2'), '.mdpr', r => r.dataset.k.slice(3), r1, paint);
     const qi = p.querySelector('#mdQ'); if (qi) { qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; paint(); const n = p.querySelector('#mdQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }; } };
   paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close;
@@ -2653,7 +2662,7 @@ const ST_STEPS = {
     [STtile(/^\s*Decks/), 'Decks', 'Build your own decks, browse 100+ tournament lists and save your favorites.'],
     [STtile(/Ranks/), 'Ranks', 'Every duel earns XP. Unlock badges and climb the weekly leaderboard.'],
     [STtile(/^\s*Practice/), 'Practice', 'Set up any hand and board, then play it out against the computer.'],
-    MOBILE ? [STQ('.screen.on .k.ic[data-mode]'), 'Dark mode', 'Switch dark mode on or off here. Your decks, stats and sign-in live under <b>Profile</b>.']
+    MOBILE ? [STQ('.screen.on .k.ic[data-mode], .screen.on .mhd [data-c="#s-title .mgear"]'), 'Your keys', 'Switch dark mode on or off here, and the gear opens <b>Settings</b>. Your decks, stats and sign-in live under <b>Profile</b>.']
       : (() => {   // every top key that's showing, named in the note (Zack, Dec 7: the step lit only Dark when signed in and Download was hidden)
         const top = e => e.getBoundingClientRect().top < 120, fs = STT('.screen.on .k', /Full screen/).filter(top), inst = STQ('.screen.on .k.inst').filter(top),
           dk = STT('.screen.on .k', /^\s*(Dark|Light|DarkLight)\s*$/).filter(top), ac = STQ('.screen.on .acctk, .screen.on [data-c=".acctk.cnr"]').filter(top), on = !!document.querySelector('.acctk.in');
@@ -2687,6 +2696,9 @@ function screenTour(s, i, list) {
   list = list || ST_STEPS[s]().filter(x => x[0].length);
   if (i >= list.length) return screenTour(s, null);
   const [els, h, txt] = list[i], n = list.length, last = i === n - 1;
+  { // a target below the bottom keys or off the screen scrolls into view first, so its tip never points at nothing (Zack, 2026-12-08)
+    const e0 = els[0], x = e0.getBoundingClientRect(), nav = MOBILE ? $('#mTabs') : null, lim = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
+    if (x.bottom > lim - 8 || x.top < 0) e0.scrollIntoView({ block: 'center' }); }
   const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth; let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
   els.forEach(e => { const x = e.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom); });
   const pad = 8, box = { l: (l - sr.left) / k - pad, t: (t - sr.top) / k - pad, w: (r - l) / k + pad * 2, h: (b - t) / k + pad * 2 };
@@ -2704,6 +2716,7 @@ function screenTour(s, i, list) {
   tip.onclick = e => { const bt = e.target.closest('[data-t]'); if (!bt) return; S.play('click'); screenTour(s, bt.dataset.t === 'next' ? i + 1 : null, list); };
   // the spotlight follows its target while the tip is open: the phone response box settles a few pixels after it opens (Zack, 2026-12-08: "this is not centered")
   let fl = box.l, ft = box.t, tl = left, tt = top; const follow = () => { if (!hole.isConnected) return; if (els.some(e => !e.isConnected || !e.getBoundingClientRect().width)) { stClear(); return; }   // its target went away (the response box closed): close the tip
+    if (s !== 'duel' && $('.veil, .dlg, .msheet, #tutStart')) { stClear(); setTimeout(() => stMaybe(s), 900); return; }   // a sheet or pop-up opened over it (the Learn the basics key): close it, show it again after (Zack, 2026-12-08: "tutorial sitting above page... cant click on it")
     {
     let l2 = 1e9, t2 = 1e9; els.forEach(e => { const x = e.getBoundingClientRect(); l2 = Math.min(l2, x.left); t2 = Math.min(t2, x.top); });
     const nl = (l2 - sr.left) / k - pad, nt = (t2 - sr.top) / k - pad, dx = nl - fl, dy = nt - ft;
@@ -2713,7 +2726,7 @@ function screenTour(s, i, list) {
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
   if (!V192 || cur !== s || !ST_STEPS[s] || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
-  if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
+  if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
   screenTour(s, s === 'title' ? -1 : 0);
 }
 addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
@@ -4459,7 +4472,7 @@ function inspect(id) {
   const meta = cardMeta(r, 1);
   const text = (D.fmt === 'edison' || D.fmt === 'goat') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
   el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${esc(r.n)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}<p>${esc(text)}</p>`;
-  el.classList.remove('hidden');
+  el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
 }
@@ -5157,10 +5170,11 @@ function openMenu(u, os, el, at, why) {
     const place = () => { if (!m.isConnected) return; const sr = stage.getBoundingClientRect(); let cx, top, bot;
       if (el) { const r = fin; cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale; bot = (r.bottom - sr.top) / scale; }
       else { cx = at.x; top = at.y; const lo = table.cardScreen(u, 1); bot = lo ? lo.y : top + 90; }
-      const W0 = m.offsetWidth, H0 = m.offsetHeight, left = Math.max(8, Math.min((MOBILE ? SW : 1920) - W0 - 8, cx - W0 / 2));
+      const W0 = m.offsetWidth, H0 = m.offsetHeight; let left = Math.max(8, Math.min((MOBILE ? SW : 1920) - W0 - 8, cx - W0 / 2));
       const above = top - H0 - TIP >= (MOBILE ? 56 : 110); m.classList.toggle('below', !above);
+      if (!MOBILE) left = clearInspect(left, W0, above ? top - H0 - TIP : bot + TIP, H0);   // never over the card text panel
       m.style.left = left + 'px'; m.style.top = (above ? top - H0 - TIP : bot + TIP) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = ''; };
-    place();
+    place(); D.menu.place = place;
     // a card with legal plays: its locked ones join the row when the engine says why (your own Main or Battle Phase only)
     if (!why && D.prompt && D.prompt.type === 'idle' && D.tp === 0 && !RP) { const pr0 = D.prompt; askWhy(u, false).then(res => { if (D && D.prompt === pr0 && whyAddTo(m, u, res, place)) place(); }); }
     return; }
@@ -5171,15 +5185,21 @@ function openMenu(u, os, el, at, why) {
     m.style.visibility = 'hidden'; $('#layer').appendChild(m);
     const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), cx = (r.left + r.width / 2 - sr.left) / scale, top = (r.top - sr.top) / scale - (el.matches(':hover') || el.classList.contains('up') ? 0 : 46);   // the card's top once it has lifted
     const w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(20, Math.min(1900 - w, cx - w / 2)) + 'px'; m.style.top = Math.max(120, top - h - 22) + 'px'; m.style.visibility = '';
+    const mt = Math.max(120, top - h - 22); m.style.left = clearInspect(Math.max(20, Math.min(1900 - w, cx - w / 2)), w, mt, h) + 'px'; m.style.top = mt + 'px'; m.style.visibility = '';
     m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
     D.menu = { u, os }; el.classList.add('up'); return;
   }
-  m.style.left = Math.max(stage.classList.contains('phone') ? 650 : 20, Math.min(stage.classList.contains('phone') ? 1450 : 1600, x)) + 'px';   // on phones it clears the card text on the left
+  m.style.left = Math.max(stage.classList.contains('phone') ? 650 : 20, Math.min(stage.classList.contains('phone') ? 1450 : 1600, x)) + 'px';
+  if (!stage.classList.contains('phone')) { $('#layer').appendChild(m); m.style.left = clearInspect(parseFloat(m.style.left), m.offsetWidth, Math.max(150, y), m.offsetHeight) + 'px'; }   // on phones it clears the card text on the left
   m.style.top = Math.max(150, y) + 'px';   // was stuck behind the comment above, so the menu sat at the top of the screen (a player's report, 2026-11-29)
   m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
   $('#layer').appendChild(m); D.menu = { u, os }; if (el) el.classList.add('up');
 }
+// the card text panel on the left (#inspect) stays readable: a menu that would cover it moves just right of it when it fits there
+// (a Discord report, 2026-12-08: a hand card's Summon menu hid the card text on a wide screen)
+function clearInspect(left, w, top, h) { const p = $('#inspect'); if (!p || !p.offsetWidth || getComputedStyle(p).display === 'none' || getComputedStyle(p).visibility === 'hidden') return left;
+  const r = p.getBoundingClientRect(), sr = stage.getBoundingClientRect(), pl = (r.left - sr.left) / scale, pr = (r.right - sr.left) / scale, pt = (r.top - sr.top) / scale, pb = (r.bottom - sr.top) / scale;
+  if (left >= pr || left + w <= pl || top >= pb || top + h <= pt) return left; const nl = pr + 12; return nl + w <= 1900 ? nl : left; }
 function closeMenu() { const m = $('#amenu'); if (m) m.remove(); $('#s-duel').classList.remove('acting'); $$('#hand .hc.up').forEach(c => c.classList.remove('up')); if (D) D.menu = null; }
 const PLAYK = new Set(['ns', 'set', 'sp', 'syn', 'act', 'setst', 'flip']);
 function choose(o) {

@@ -114,3 +114,17 @@ html.skdark #stage .xv .xv-bar{background:#16110e;border-color:#4a3c31}
 #stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#ffd9bd}
 html.skdark #stage .xv .xv-menu button.xv-mi:hover{background:#3a2a1f}
 html.skdark #stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#5a331d}
+/* every screen scrolls on phones (Zack, 2026-12-08: "WE NEED TO BE ABLE TO SCROLL ON EVERY SCREEN IN THE APP ON MOBILE"): the Ranks body was overflow:hidden */
+#stage .xv .xv-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .xv .xv-body::-webkit-scrollbar{width:6px}#stage .xv .xv-body::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}
+/* Badges drawn clean (Zack, 2026-12-08: "badges on web and mobile are squares sitting over their frame (need to be within the shape and look clean)"):
+   the cut shape no longer has a border or rounded corners for the clip to slice; the wrapper's drop-shadows draw the outline and the lip */
+#stage .xv .xv-bdw{flex:none;display:inline-block;line-height:0;filter:drop-shadow(1.5px 0 0 #1d130c) drop-shadow(-1.5px 0 0 #1d130c) drop-shadow(0 1.5px 0 #1d130c) drop-shadow(0 -1.5px 0 #1d130c) drop-shadow(0 3px 0 #0b0705)}
+#stage .xv .xv-bd{border:0;border-radius:0;box-shadow:none;clip-path:polygon(7% 0,93% 0,100% 6%,100% 88%,88% 100%,12% 100%,0 88%,0 6%)}
+#stage .xv .xv-bd:before{border-bottom:2px solid #1d130c;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+#stage .xv .xv-bdw.xv-off{filter:drop-shadow(1.5px 0 0 #1d130c) drop-shadow(-1.5px 0 0 #1d130c) drop-shadow(0 1.5px 0 #1d130c) drop-shadow(0 -1.5px 0 #1d130c) drop-shadow(0 3px 0 #0b0705) grayscale(1) brightness(.6);opacity:.55}
+#stage .xv .xv-bdw.xv-off .xv-bd:before{background:#6b5545}
+/* back key on the phone Badges and Leaderboards pages (Zack, 2026-12-08: "no way to x out of see all badges on mobile"), drawn like the deck screens' back key */
+#stage .xv .xv-back{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:10px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;background:linear-gradient(#f6ecd9,#e3d3b8);box-shadow:inset 0 -4px 0 #c9b391,0 3px 0 #120c08;color:#2a1d14}
+#stage .xv .xv-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#stage .xv .xv-back:active{transform:translateY(calc(-50% + 2px));box-shadow:inset 0 -2px 0 #c9b391,0 1px 0 #120c08}

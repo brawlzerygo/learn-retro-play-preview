@@ -3,8 +3,8 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=760';
-import { GI } from './xpicons.js?v=760';
+import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=762';
+import { GI } from './xpicons.js?v=762';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -111,7 +111,8 @@ function frame(rank, s, pfp, stars) {
   const v = RANKV[rank] || RANKV['Player 1'], st = pfp && G.pfp ? G.pfp.style(pfp) : '';
   return `<div class="xv-fr xv-${v[0]}" style="--s:${s}px"><div class="xv-ring"><i${st ? ` class="xv-pic" style="${st}"` : ''}></i></div><div class="xv-chip">${ico(v[1])}</div>${stars ? `<div class="xv-stars">${'★'.repeat(Math.min(stars, 9))}</div>` : ''}</div>`;
 }
-const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bd${off ? ' xv-off' : ''}" style="--c:${v[1]};--b:${w}px">${ico(v[0])}</div>`; };
+// the wrapper draws the outline and drop shadow around the cut shape (Zack, 2026-12-08: badges were "squares sitting over their frame")
+const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bdw${off ? ' xv-off' : ''}" style="--b:${w}px"><div class="xv-bd" style="--c:${v[1]};--b:${w}px">${ico(v[0])}</div></div>`; };
 // a badge you can tap (Zack, 2026-12-07: "if you click on a badge you should be able to see what it is and what it takes to get there")
 const badgeK = (id, w, off, inner) => `<button class="xv-bk" data-bd="${id}" title="${esc(BADGEV[id][2])}">${inner || badge(id, w, off)}</button>`;
 // the badge's details in the app's confirm dialog look (.pn.dlg.askd), one Got it key; spec notes/sessions/game-design/specs/ranks-fixes.md
@@ -228,12 +229,12 @@ function draw(host) {
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
   if (M && RK.view === 'board') {
-    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Leaderboards</div></div><div class="xv-body">
+    host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Leaderboards</div></div><div class="xv-body">
       <div class="xv-pn"><div class="xv-pb"><div style="display:flex;gap:10px;align-items:flex-end"><div style="flex:1"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div></div>
       ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:10px">${blurb}. Resets Monday.</div></div></div>
       <div class="xv-pn" style="flex:1;overflow:auto"><div class="xv-pb" style="padding:8px 10px">${rowsH(RK.data, 7)}${guestLine}</div></div>${menu}</div>`;
   } else if (M && RK.view === 'badges') {
-    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Badges</div></div><div class="xv-body">
+    host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Badges</div></div><div class="xv-body">
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M) {
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
@@ -263,6 +264,7 @@ function draw(host) {
     const x = b.dataset.xv;
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
+    if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)
     if (x === 'home') return G.show('title');
     if (b.dataset.tab) { RK.tab = b.dataset.tab; return draw(host); }
     if (x === 'howxp') return howXp();

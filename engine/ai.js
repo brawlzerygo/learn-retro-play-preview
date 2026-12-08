@@ -1331,6 +1331,68 @@ function pressAttackers(g, me) {
     return dies ? lp - Math.max(0, PRESS_WALL - a) > PRESS_LP : a >= PRESS_ATK; });
 }
 AI.pressAttackers = pressAttackers;
+/* Lethal with a position switch (a player's report, Discord 2026-12-08: "have the sim calculate how much attack is needed for lethal, it
+ had a necro gardna that it randomly put in defense, and had it left it in attack it would have killed me"). Gorz beat Thestalos and
+ Honest attacked directly for 1400 of the player's 1700 LP; Necro Gardna's 600 was the rest, but it sat in Defense Position and the
+ switch to Attack was struck as pointless because Necro beat nothing on their field. paperLethal counts the damage on paper: their
+ monsters are each beaten by the weakest attacker that can (a face-down one needs 1800 ATK, as greedyBattle attacks one), battle
+ damage from their Attack Position monsters counts, and every attacker left over attacks directly. switchLethal: switching my face-up
+ Defense Position monsters to Attack makes lethal that isn't there without them; checked by playing the switches and the battle out.
+ Every player makes that switch (must-do, every level; guard AI66). */
+function paperLethal(g, me, extra) {
+  const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  const att = g.p[me].m.filter(c => c && !done.includes(c.u) && (c.pos === 'atk' || (extra && extra.includes(c)))).map(c => E().atk(g, c) || 0).sort((a, b) => a - b);
+  const tg = g.p[op].m.filter(Boolean).map(t => t.pos === 'set' ? { v: known(t) ? E().def(g, t) || 0 : 1799, d: false } : t.pos === 'atk' ? { v: E().atk(g, t) || 0, d: true } : { v: E().def(g, t) || 0, d: false }).sort((a, b) => b.v - a.v);
+  let dmg = 0;
+  for (const t of tg) { const i = att.findIndex(a => a > t.v); if (i < 0) return false; const a = att.splice(i, 1)[0]; if (t.d) dmg += a - t.v; }
+  return dmg + att.reduce((x, a) => x + a, 0) >= g.p[op].lp;
+}
+function switchOpts(g, me) { const pr = g.prompt; if (!pr || pr.type !== 'idle' || pr.p !== me) return [];
+  return (pr.opts || []).filter(o => /^pos:/.test(o.key) && /Attack/.test(o.label || '')).map(o => [o, findCard(g, o.u)]).filter(([, c]) => c && c.ctrl === me && c.pos === 'def'); }
+function lethalBattle(h, me) { // play my Battle Phase the paper way: biggest direct attack first, else the weakest attacker that beats their strongest monster
+  for (let n = 0; n < 14 && h.prompt && h.winner == null && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me; n++) {
+    const pr = h.prompt;
+    if (h.phase === 'main1') { const sw = switchOpts(h, me)[0]; if (sw) { E().act(h, [sw[0].key]); rollout(h, me, true); continue; } if (!pr.opts.some(o => o.key === 'bp')) break; E().act(h, ['bp']); rollout(h, me, true); continue; }
+    if (h.phase !== 'battle') break;
+    const at = pr.opts.filter(o => o.kind === 'atk'); let best = null;
+    const dir = at.filter(o => o.t == null).sort((a, b) => (E().atk(h, findCard(h, b.u)) || 0) - (E().atk(h, findCard(h, a.u)) || 0))[0];
+    if (dir) best = dir.key;
+    else { const val = t => t.pos === 'set' ? (known(t) ? E().def(h, t) || 0 : 1799) : t.pos === 'atk' ? E().atk(h, t) || 0 : E().def(h, t) || 0;
+      const kills = at.filter(o => o.t != null).map(o => [o, E().atk(h, findCard(h, o.u)) || 0, val(findCard(h, o.t))]).filter(x => x[1] > x[2]).sort((a, b) => b[2] - a[2] || a[1] - b[1]);
+      if (kills.length) best = kills[0][0].key; }
+    E().act(h, [best || 'endbp']); rollout(h, me, true);
+  }
+  return h.winner === me || h.p[1 - me].lp <= 0;
+}
+function switchLethal(g, me, cands) {
+  if (g.tp !== me || g.phase !== 'main1' || !canBattle(g)) return null;
+  const sw = switchOpts(g, me).filter(([o]) => cands.some(k => k[0] === o.key)); if (!sw.length) return null;
+  if (paperLethal(g, me, []) || !paperLethal(g, me, sw.map(x => x[1]))) return null;
+  sw.sort((a, b) => (E().atk(g, b[1]) || 0) - (E().atk(g, a[1]) || 0));
+  let h; try { h = play(g, me, [[sw[0][0].key]]); rollout(h, me, true); const ok = lethalBattle(h, me); drop(h); return ok ? [sw[0][0].key] : null; } catch (e) { if (h) drop(h); return null; }
+}
+/* Free attacks (a player's report, Discord 2026-12-08: "sometimes the sim doesnt attack my monsters, I get that attacking my treeborn may
+ not be worth it, but I feel like it should"). With no Spells or Traps on their side, a face-up monster that my Attack Position monster
+ beats in battle is attacked, at every level: the most valuable one, by the weakest attacker that beats it. Not a monster that can't be
+ destroyed by battle or that punishes being attacked (Marshmallon, Spirit Reaper). Guard AI67. */
+const NOFREE = /cannot be destroyed by battle|is attacked|when this card is targeted for an attack|battle damage .{0,40}is inflicted to (?:its|the) (?:controller|attacker)/i;
+function freeAttack(g, me, cands) {
+  const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
+  const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
+  const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !NOFREE.test(cardText(E().data(t))))
+    .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
+  return k ? [k[0].key] : null;
+}
+// in Main Phase 1, a free attack waiting on the board takes the computer to the Battle Phase (the lookahead scored ending the turn 2 above it:
+// a Treeborn Frog that comes back is worth nothing to it)
+function freeOnBoard(g, me) {
+  const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
+  const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
+  const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !NOFREE.test(cardText(E().data(t))));
+  return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t)));
+}
+AI.paperLethal = paperLethal; AI.switchLethal = switchLethal; AI.freeAttack = freeAttack; AI.freeOnBoard = freeOnBoard;
 /* Round 2 of Zack's basic-plays interview (2026-12-07, notes/sessions/game-engine/basic-plays.md). Every level.
  R2a Recruiters stay walls: Mystic Tomato, Giant Rat and the like never attack into a face-up monster that destroys them just to
      recruit ("No, hold it as a wall").
@@ -1531,7 +1593,10 @@ function scoreAll(g, me, L, cands) {
   SINFO = { b: nBeam && pr.type === 'idle' && scored.length > 1 ? Math.min(nBeam, scored.length) : 0, t: TRAPS_CHECKED, tg: TRAPS_CHECKED ? (TG.cards || []).map(c => c[0]) : [], gone: RG ? RG.gone : [], n: WORK - w0, ms: Date.now() - t0, cut: Date.now() >= DEADLINE || WORK >= WORK_END, d: depth };
   if (L.budget) { const ms = Date.now() - t0; WSTAT.n++; WSTAT.work += WORK - w0; WSTAT.ms += ms; if (Date.now() >= DEADLINE || WORK >= WORK_END) WSTAT.cut++; if (WSTAT.log) WSTAT.log.push([L.budget, WORK - w0, ms]); }
   DEADLINE = Infinity; WORK_END = Infinity;
-  for (const s of scored) s.v += learnedBias(g, me, s.k, L) + principleBias(g, me, s.k); // what players do in this kind of spot (LEARNED), and timing principles
+  for (const s of scored) s.v += learnedBias(g, me, s.k, L) + principleBias(g, me, s.k);
+  // summon before battle (Discord 2026-12-08: Breaker the Magical Warrior's Normal Summon scored the same as going to battle, the battle went
+  // first and Breaker was summoned in Main Phase 2, so it never attacked): a Normal Summon that scores within 15 of the Battle Phase goes first (AI67)
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'main1') { const bp = scored.find(s => s.k[0] === 'bp'); if (bp) for (const s of scored) if (/^ns:/.test(s.k[0]) && s.v >= bp.v - 15) s.v = Math.max(s.v, bp.v + 10); } // what players do in this kind of spot (LEARNED), and timing principles
   // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
   // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
   if (pr.type === 'respond' && g.tp !== me && g.phase !== 'end' && windowKind(pr.text) !== 'attack') {
@@ -1579,6 +1644,7 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'choose') { const k = wallPay(g, me); if (k) { MUSTWHY = 'cost'; return k; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && lethalOnBoard(g, me) && cands.some(k => k[0] === 'bp')) { MUSTWHY = 'win'; return ['bp']; } // lethal on board: go to battle (AI48)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && cands.some(k => k[0] === 'bp')) { const k = unlockWin(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI59
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'main1') { const k = switchLethal(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI66: switch to Attack for lethal
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && canBattle(g) && !trapNegator(g, me) && g.p[1 - me].st.some(c => c && c.pos === 'set')
     && g.p[me].m.some(c => c && c.pos === 'atk' && (E().atk(g, c) || 0) >= GOOD_ATK)) { // R2c: clear the Set card, then attack
     const k = cands.find(k => /^a:/.test(k[0]) && stKill(findCard(g, +k[0].split(':')[1])) && !(massST(findCard(g, +k[0].split(':')[1])) && pointlessMassST(g, me, findCard(g, +k[0].split(':')[1]))));
@@ -1591,6 +1657,7 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const pa = pressAttackers(g, me).sort((a, b) => (E().atk(g, b) || 0) - (E().atk(g, a) || 0)); // AI61
     for (const c of pa) { const o = pr.opts.find(o => o.kind === 'atk' && o.u === c.u); if (o && cands.some(k => k[0] === o.key)) { MUSTWHY = 'press'; return [o.key]; } } }
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = freeAttack(g, me, cands); if (k) { MUSTWHY = 'press'; return k; } } // AI67: free attacks
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && intoBackrow(g, me) && !behind(g, me)) { // R2b: usually attack
     const o = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u)])
       .filter(([, c]) => c && (E().atk(g, c) || 0) >= GOOD_ATK).sort((a, b) => (E().atk(g, b[1]) || 0) - (E().atk(g, a[1]) || 0))[0];
@@ -1719,6 +1786,7 @@ function pointlessAttackPos(g, me, k) {
   if (g.tp !== me || g.phase !== 'main1') return true;   // no battle left this turn: Attack Position only gives them a target
   const A = E().atk(g, c), opp = g.p[1 - me].m.filter(Boolean);
   if (!opp.length) return A <= 0;
+  if (paperLethal(g, me, switchOpts(g, me).map(x => x[1]))) return false;   // the switch is part of lethal (Discord 2026-12-08, Necro Gardna; AI66)
   return !opp.some(t => t.pos === 'set' ? A >= 1800 : A > (t.pos === 'atk' ? E().atk(g, t) : E().def(g, t)));
 }
 function throwAway(g, me, k) {
@@ -1786,6 +1854,8 @@ AI.decide = function (g, me, level = 'intermediate') {
   const scored = scoreAll(g, me, L, pool.length ? pool : cands);
   let best = null, bestV = -Infinity;
   for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
+  // AI67: a free attack waits on the board, so ending the turn without a Battle Phase is never the pick (Main Phase plays still go first)
+  if (best && best[0] === 'end' && pr.type === 'idle' && g.phase === 'main1' && cands.some(k => k[0] === 'bp') && freeOnBoard(g, me)) best = ['bp'];
   const fin = finish(g, me, L, best);
   why = { w: fin !== best && fin && best && fin[0] !== best[0] ? 'last' : 'think', f, wob: Math.round((L.noise || 0) / 2),
     top: scored.slice().sort((a, b) => b.v - a.v).slice(0, 3).map(s => [s.k.join(' '), Math.round(s.v)]), ...(SINFO || {}) };

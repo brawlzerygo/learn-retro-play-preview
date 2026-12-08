@@ -25,6 +25,7 @@ export const NOTES = [
     { t: 'Muting a card now lasts until the next phase, not the whole turn.', noshot: 'a timing change, nothing new on screen' },
     { t: 'The duel deck picker has its own Sort, so it can stay on Recently played while the Deck Builder keeps Manual.', shot: '191/picker-sort' },
     { t: 'The computer remembers cards you search and can hit them with Mind Crush.', noshot: 'a computer play, nothing new on screen' },
+    { t: 'The computer switches a Defense Position monster to Attack when that wins the duel, and attacks monsters it beats when you have no Spells or Traps out.', noshot: 'a computer play, nothing new on screen' },
     { t: 'The computer weighs your attacks before using defensive cards on your turn, and chains Return from the Different Dimension when Heavy Storm or Typhoon would destroy it.', noshot: 'a computer play, nothing new on screen' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [

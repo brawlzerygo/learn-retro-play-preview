@@ -72,3 +72,20 @@ html.sk.skdark #stage .skh .k.dkk .dk1{display:inline-flex}
    screen on top passes clicks through its empty area; its own boxes and keys still take them */
 html.h192 #stage:not(.m) .screen.inpf{pointer-events:none}
 html.h192 #stage:not(.m) .screen.inpf > :not(.mz){pointer-events:auto}
+
+html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5.p3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* phones, Deck Builder Cards tab: the type keys fill the row with even 6px gaps and the Favorites star stays on screen; the Goat/Edison keys use the same 6px gap (Zack, 2026-12-08: "need to be equally spaced") */
+html.m.sk #stage.m #s-build #bBar > #bType{overflow:visible}
+html.m.sk #stage.m:not(.ml) #s-build #bBar > #bType > .gb{flex:1 1 auto!important;padding:0 6px!important;min-width:0!important}
+html.m.sk #stage.m:not(.ml) #s-build #bBar > #bType > .gb[data-t="fav"]{flex:0 0 40px!important;padding:0!important;justify-content:center}
+#stage.m #s-build #bBar > .seg.fmtb{gap:6px;margin-left:auto}
+/* phones: Build for now holds Goat, Edison and No banlist; the label sits above so the three keys fit the width (Zack, 2026-12-08) */
+#stage.m .nbmode.m{flex-direction:column;align-items:stretch;gap:7px}
+#stage.m .nbmode.m .nbk{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px;min-width:0}
+#stage.m .nbmode.m .gb{min-width:0;padding:0 6px;font-size:14px;white-space:nowrap}
+#stage.m .nbmode.m .gb .nbx{width:13px;height:13px;flex:none}
+/* phones: My decks starts under the status bar, not behind it (Zack, 2026-12-08: "my decks page on mobile is pushed up") */
+#stage.m .mdphone{padding-top:var(--sat,0px);background:linear-gradient(#1b1410 0 var(--sat,0px),#120d0a var(--sat,0px))}
+#stage.m .mdphone .mdsc{-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* phones: the Learn the basics key sits under the status bar like the back key beside it, so a notched iPhone can tap it (Zack, 2026-12-08: "tutorial sitting above page in mobile cant click on it") */
+#stage.m #tuChip{top:calc(var(--sat,10px) + 3px)}

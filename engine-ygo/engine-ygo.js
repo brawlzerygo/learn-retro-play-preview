@@ -495,7 +495,7 @@ function trigDesc(code) {
 }
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
-  if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i]) || ''; }
+  if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i] && s[i].replace(/\s{2,}/g, ' ')) || ''; }   /* some strings carry a double space (Swap Frog's "monster  to the GY") */
   return HINTMSG[i] || '';
 }
 let NAMECODE = null; // YGOPro's card names to their codes, built once (main cards only: the lowest code for a name)
