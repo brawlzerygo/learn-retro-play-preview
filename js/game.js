@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=758&r=1' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=758&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -657,7 +657,7 @@ async function renderFormats() {
 function focusFmt(f) { SEL.fmtFocus = f; $$('.fmt').forEach(x => x.classList.toggle('sel', x.dataset.fmt === f)); if (f) S.play('hover'); }
 function chooseFmt(f) { if (!readyDecks(f).length) { toast('No deck in this format is ready yet.'); S.play('error'); return; } SEL.fmt = f; saveSel(); show('match'); }
 $$('.fmt').forEach(x => { x.onclick = () => { S.unlock(); chooseFmt(x.dataset.fmt); }; x.onmouseenter = () => focusFmt(x.dataset.fmt); x.onmouseleave = () => focusFmt(null); });
-const TIERS = { edison: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'], goat: ['A', 'B', 'C', 'D', 'T'] };   // Edison tiers since 2026-12-03 (Zack): tournament decks from TopDeck, our Casual lists and 40 Starters
+const TIERS = { edison: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'], goat: ['A', 'B', 'C', 'D', 'T'], pc: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'] };   // Edison tiers since 2026-12-03 (Zack): tournament decks from TopDeck, our Casual lists and 40 Starters
 const TIERNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
 let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cpu: false };
 /* Practice uses the duel's deck screen (a player's Discord suggestion, Dec 5 and 6: "choosing decks in practice mode is a bit unclear"):
@@ -1124,11 +1124,7 @@ function openMoveFolder(f, id, anchor, done) { const d = MY().find(x => x.id ===
   const nbOk = !d.draft && (!d.pool || isNB(d.pool)), nb = isNB(d.pool);   // No banlist is a built-in folder: moving a deck there builds it for No banlist (Zack, 2026-12-07: "it doesnt show no banlist as an option")
   const p = deckPop('dkfold', `<div class="kick">Move to folder</div>${nbOk ? `<button class="frow nbr ${nb ? 'on' : ''}" data-nb><svg><use href="#i-folder"/></svg><span>No banlist</span>${nb ? '<b>✓</b>' : ''}</button>` : ''}${FOLDERS(f).map(x => `<button class="frow ${d.folder === x ? 'on' : ''}" data-mv="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span>${d.folder === x ? '<b>✓</b>' : ''}</button>`).join('')}<button class="frow ${d.folder ? '' : 'on'}" data-mv=""><span>No folder</span>${d.folder ? '' : '<b>✓</b>'}</button><button class="frow fnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder…</span></button>`, anchor, 250);
   p.onclick = async e => { const m = e.target.closest('[data-mv]'); if (m) { closeDeckPop(); S.play('click'); moveToFolder(id, m.dataset.mv || null); done(); return; }
-    if (e.target.closest('[data-nb]')) { closeDeckPop(); const fn = f === 'goat' ? 'Goat' : 'Edison';
-      if (!(await ask(nb ? `Take ${d.name} out of No banlist? It goes back to the ${fn} banlist, so any Forbidden cards in it need to come out before a duel.` : `Move ${d.name} to No banlist? It plays only in No Banlist mode, with 3 of any card allowed.`, nb ? 'Take it out' : 'Move it'))) return;
-      const all = MY(), x = all.find(y => y.id === id); if (!x) return; if (nb) delete x.pool; else x.pool = f + '~nb'; saveMY(all);
-      if (B.deck && B.deck.id === id) { if (nb) delete B.deck.pool; else B.deck.pool = f + '~nb'; }
-      S.play('place'); toast(nb ? `${x.name} uses the ${fn} banlist again.` : `${x.name} moved to No banlist.`); done(); return; }
+    if (e.target.closest('[data-nb]')) { closeDeckPop(); return toggleNB(f, id, done); }
     if (e.target.closest('[data-fnew]')) { closeDeckPop(); const n = await newFolder(f); if (n) { moveToFolder(id, n); done(); } } }; }
 function folderMenu(f, name, anchor, done) { S.play('click');
   const p = deckPop('dkfold', `<div class="kick">${esc(name)}</div><button class="frow" data-fa="ren"><svg><use href="#i-pencil"/></svg><span>Rename</span></button><button class="frow red" data-fa="del"><svg><use href="#i-trash"/></svg><span>Delete folder</span></button>`, anchor, 220);
@@ -1740,11 +1736,178 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   { const nm = $('#bName'); if (nm) { const fit = () => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(nm).font; nm.style.width = Math.min(300, Math.ceil(c.measureText(nm.value || nm.placeholder || '').width + 8)) + 'px'; }; fit(); nm.addEventListener('input', fit); } }
 }
 
+/* My decks, option A (Zack, 2026-12-07: "Build A"; mock-up play/mockups/mydecks-v2/option-A.jpg): a folder rail on the left (All decks, Goat and
+   Edison as built-in folders with your own folders under each, No banlist, Draft and Sealed, New folder) and the selected folder's decks as
+   cards on the right (Open, Duel, a ⋯ menu, a star). Drag a deck onto a folder to move it; drag a folder up or down to reorder it.
+   B.md.sel: 'all' | 'fmt:<f>' | 'fold:<f>:<name>' | 'nb' | 'ds'. Phones get the same folders as a list (myDecksDialog). */
+const MDF = { goat: ['Goat', '#7fd39a', 'g'], edison: ['Edison', '#ff8a52', 'e'] };
+const mdDs = d => !!d.draft || d.kind === 'Sealed' || d.kind === 'Draft';
+const mdNBok = d => !d.draft && (!d.pool || isNB(d.pool));
+function mdDecks() { return ['goat', 'edison'].flatMap(f => allDecks(f).filter(d => d.custom).map(d => ({ ...d, fmt: f, id: d.key.slice(3) }))); }
+function mdSel() { B.md = B.md || {}; let s = B.md.sel || 'fmt:' + (B.fmt || SEL.fmt || 'goat'); const p = s.split(':');
+  if (p[0] === 'fold' && !FOLDERS(p[1]).includes(p.slice(2).join(':'))) s = 'fmt:' + p[1]; return B.md.sel = s; }
+const mdFmtOf = s => /^(fmt|fold):/.test(s) ? s.split(':')[1] : null;
+const mdFoldOf = s => s.startsWith('fold:') ? s.split(':').slice(2).join(':') : null;
+function mdIn(d, s, phone) { if (s === 'all') return true; if (s === 'nb') return isNB(d.pool); if (s === 'ds') return mdDs(d);
+  if (d.fmt !== mdFmtOf(s)) return false; const fo = mdFoldOf(s); return fo ? d.folder === fo : phone ? !d.folder : true; }
+function mdSort(list) { const so = SEL.dsort || 'played', raw = new Map(MY().map(x => [x.id, x])), R = d => raw.get(d.id) || {};
+  const ed = d => R(d).updated || 0, pl = d => (((SEL.used || {})[d.fmt] || {})[d.key]) || ed(d);
+  const rk = d => defDeck(d.fmt) === d.key ? 0 : so !== 'manual' && isFav(d.fmt, d.key) ? 1 : 2;
+  return list.sort((a, b) => rk(a) - rk(b) || (so === 'manual' ? ((R(a).ord ?? 1e9) - (R(b).ord ?? 1e9)) || ed(b) - ed(a)
+    : so === 'az' ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) : so === 'edited' ? ed(b) - ed(a) : pl(b) - pl(a))); }
+function mdAgo(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60); if (h < 24) return h === 1 ? '1 hour ago' : `${h} hours ago`; const dd = Math.round(h / 24); return dd <= 1 ? 'yesterday' : `${dd} days ago`; }
+function mdWhen(d) { const u = ((SEL.used || {})[d.fmt] || {})[d.key]; if (u) return 'played ' + mdAgo(u); const r = MY().find(x => x.id === d.id); return r && r.updated ? 'edited ' + mdAgo(r.updated) : ''; }
+function mdCrumb(s) { if (s === 'all') return 'All decks'; if (s === 'nb') return 'No banlist'; if (s === 'ds') return 'Draft and Sealed';
+  const f = mdFmtOf(s), fo = mdFoldOf(s); return esc(MDF[f][0]) + (fo ? ` <span>›</span> ${esc(fo)}` : ''); }
+function mdRail(all, s, phone) {
+  const n = fn => all.filter(fn).length, it = (sel, ic, label, cnt, cls = '', drop = sel) => `<button class="mdfi ${cls} ${s === sel ? 'on' : ''}" data-s="${esc(sel)}" data-drop="${esc(drop)}">${ic}<span class="mdfl">${label}</span><i>${cnt}</i></button>`;
+  const dot = c => `<span class="mddot" style="background:${c}"></span>`, fold = '<svg><use href="#i-folder"/></svg>';
+  let h = `${phone ? '' : '<div class="mdcap">Folders</div>'}${it('all', '<svg><use href="#i-grid"/></svg>', 'All decks', all.length)}`;
+  for (const f of ['goat', 'edison']) { const open = !phone || mdFmtOf(s) === f;
+    h += it('fmt:' + f, dot(MDF[f][1]), MDF[f][0], n(d => d.fmt === f), 'mdfmt' + (phone ? (open ? ' open' : ' shut') : ''));
+    if (open) for (const fo of FOLDERS(f)) { const k = 'fold:' + f + ':' + fo;
+      h += `<button class="mdfi mdsub ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-ff="${f}" data-fn="${esc(fo)}">${fold}<span class="mdfl">${esc(fo)}</span><i>${n(d => d.fmt === f && d.folder === fo)}</i>${s === k ? '<b class="mdfm" data-fmenu title="Rename or delete this folder" aria-label="Rename or delete this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>`; } }
+  h += `<div class="mdsep"></div>${it('nb', dot('#ffcf6b'), 'No banlist', n(d => isNB(d.pool)))}${it('ds', fold, 'Draft and Sealed', n(mdDs))}<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>`;
+  return h; }
+function mdTags(d) { return `<span class="mdtag ${isNB(d.pool) ? 'n' : MDF[d.fmt][2]}">${isNB(d.pool) ? 'No banlist' : MDF[d.fmt][0]}</span>${d.kind ? `<span class="mdtag">${esc(d.kind)}</span>` : d.draft ? '<span class="mdtag">Draft</span>' : ''}`; }
+const mdReady = d => deckInfo(d.fmt, d).ready || (isNB(d.pool) && !deckInfo(d.fmt, d).missing.length && !deckProblems(d.fmt, d).length);
+function renderMyDecks() {
+  const el = $('#bListsPanel'), s = mdSel(), q = (B.lq || '').trim().toLowerCase(), all = mdDecks();
+  const list = mdSort(all.filter(d => mdIn(d, s) && (!q || d.name.toLowerCase().includes(q)))), f1 = mdFmtOf(s), man = SEL.dsort === 'manual' && !q && !!f1;
+  const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], oldG = el.querySelector('.mdgrid'), keep = B.mdKey === s + '|' + q && oldG ? oldG.scrollTop : 0; B.mdKey = s + '|' + q;
+  const empty = q ? `No deck matches “${esc(q)}”.` : !all.length ? 'No saved decks yet. Build one and press Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Drag a deck onto the folder to move it here.` : s === 'nb' ? 'No No banlist decks yet. Drag a deck here to build it for No Banlist mode.' : s === 'ds' ? 'No Draft or Sealed decks yet. Save one from Draft or Sealed.' : 'No decks here yet.';
+  el.innerHTML = `<div class="gpanel mdpane"><div class="mdrail">${mdRail(all, s)}<div class="mdhint">Drag a deck onto a folder to move it.<br>Right-click a folder to rename or delete it.</div></div>
+    <div class="mdmain"><div class="mdbar"><div class="mdcrumb">${mdCrumb(s)}</div><span class="sp"></span><div class="dksearch gsearch"><svg><use href="#i-search"/></svg><input id="gQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(B.lq || '')}"></div><span class="mdcap">Sort</span><button class="wk sm mdsortb" data-sort>${so[1]}<svg><use href="#i-chev"/></svg></button></div>
+    <div class="mdgrid">${list.length ? list.map(d => { const fav = isFav(d.fmt, d.key), isDef = defDeck(d.fmt) === d.key, ok = mdReady(d), xl = d.fmt === 'goat' ? 'Fusion' : 'Extra', w = mdWhen(d);
+      return `<div class="mdk ${ok ? '' : 'off'}${isDef ? ' isdef' : ''}" data-k="${esc(d.key)}" data-f="${d.fmt}"><div class="mdart" style="${posterBg(posterId(d.fmt, d))}">${isDef ? '<span class="gdef">Default</span>' : ''}</div>
+        <div class="mdtx">${man ? '<b class="ggrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<div class="mdtags">${mdTags(d)}</div><h3>${esc(d.name)}</h3>
+          <p>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${w ? ` · ${w}` : ''}${ok ? '' : ' · <b class="nrd">Not ready</b>'}</p>${d.desc ? `<p class="mddesc" title="${esc(d.desc)}">${esc(d.desc)}</p>` : ''}
+          <div class="mdrow"><button class="wk sm pri" data-a="open">Open</button><button class="wk sm" data-a="duel" ${ok ? '' : 'disabled title="Finish the deck first"'}>Duel</button><button class="wk ic sm" data-a="more" title="More" aria-label="More"><svg><use href="#i-dots"/></svg></button></div></div>
+        <button class="gstar mdstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${STAR(fav)}</button></div>`; }).join('') : `<p class="gempty">${empty}</p>`}</div></div></div>`;
+  const gg = el.querySelector('.mdgrid'); gg.scrollTop = keep;
+  if (man) wireGrip(gg, '.mdk', t => t.dataset.k.slice(3), f1, renderDeckGrid);
+  const gi = $('#gQ'); gi.oninput = () => { B.lq = gi.value; const pos = gi.selectionStart; renderDeckGrid(); const nI = $('#gQ'); nI.focus(); try { nI.setSelectionRange(pos, pos); } catch (x) {} };
+  mdDrag(el.querySelector('.mdpane'), renderDeckGrid);
+  el.oncontextmenu = e => { const c = e.target.closest('.mdfi.mdsub'); if (!c) return; e.preventDefault(); mdFolderMenu(c, renderDeckGrid); };
+  el.onclick = async e => {
+    if (el._noclick) { el._noclick = 0; return; }
+    if (e.target.closest('[data-fmenu]')) { e.stopPropagation(); return mdFolderMenu(e.target.closest('.mdfi'), renderDeckGrid); }
+    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { if (B.md.sel !== fi.dataset.s) { B.md.sel = fi.dataset.s; S.play('click'); renderDeckGrid(); } return; }
+    if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), renderDeckGrid);
+    const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!f1, renderDeckGrid);
+    if (e.target.closest('[data-grip]')) return;
+    const card = e.target.closest('.mdk'); if (!card) return; const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    mdAct(b.dataset.a, card.dataset.f, card.dataset.k, b, renderDeckGrid);
+  };
+}
+async function mdAct(a, f, key, btn, redraw, after) {
+  const d = allDecks(f).find(x => x.key === key), all = MY(), mine = all.find(x => 'my:' + x.id === key); if (!d || !mine) return;
+  if (a === 'fav') { const on = toggleFav(f, key); S.play('click'); toast(on ? `${d.name} added to Favorites.` : `${d.name} removed from Favorites.`); return redraw(); }
+  if (a === 'open') { if (B.dirty && B.deck && B.deck.id !== mine.id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; if (after) after();
+    B.fmt = f; B.deck = JSON.parse(JSON.stringify(mine)); B.dirty = false; S.play('click'); if (!MOBILE) setBView('build'); renderBuilder(); return; }
+  if (a === 'duel') { if (B.dirty && B.deck && !(await ask('Start a duel without saving the deck you are building?', 'Duel'))) return; if (after) after();
+    SEL.fmt = f; SEL.rule = isNB(mine.pool) ? 'nobanlist' : null; show('deck'); SEL[f].you = key; PK.you = true; LOCK.you = true; if (MOBILE) SEL.mtab = 'opp'; else pickingOpp = true; saveSel(); renderDecks(); return; }
+  if (a === 'more') return mdMore(f, d, mine, btn, redraw);
+}
+function mdMore(f, d, mine, btn, redraw) { const isDef = defDeck(f) === d.key, items = [['ren', 'pencil', 'Rename'], ['desc', 'info', mine.desc ? 'Edit description' : 'Add a description'], ['fold', 'folder', 'Move to folder'], ['def', 'pin', isDef ? 'Default deck ✓' : 'Make default deck'], ['pic', 'image', 'Change picture'], ['copy', 'copy', 'Duplicate'], ['del', 'trash', 'Delete', 1]];
+  const run = async a => { const all = MY(), m = all.find(x => x.id === mine.id); if (!m) return;
+    if (a === 'fold') return openMoveFolder(f, m.id, btn, redraw);
+    if (a === 'def') { const on = setDefDeck(f, d.key); S.play('click'); toast(on ? `${m.name} is your default deck. The Deck Builder and Choose your decks open on it.` : 'No default deck now.'); return redraw(); }
+    if (a === 'pic') return openPosterPick(f, d, id => { const al = MY(), x = al.find(y => y.id === m.id); if (!x) return; if (id) x.poster = +id; else delete x.poster; saveMY(al); if (B.deck && B.deck.id === x.id) { if (id) B.deck.poster = +id; else delete B.deck.poster; } toast('Deck picture set.'); redraw(); });
+    if (a === 'ren') { const n = await askText('Rename this deck', m.name); if (n == null || !n.trim()) return; const old = m.name; m.name = n.trim().slice(0, 40); deckRenamed(m, old); m.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === m.id) { B.deck.name = m.name; B.deck.was = m.was; } S.play('click'); return redraw(); }
+    if (a === 'desc') { if (!(await editDesc(m))) return; m.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === m.id) { if (m.desc) B.deck.desc = m.desc; else delete B.deck.desc; } S.play('click'); return redraw(); }
+    if (a === 'copy') { const n = await askText('Name the copy', (m.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return; const c = JSON.parse(JSON.stringify(m)); delete c.was; delete c.ord; c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); return redraw(); }
+    if (a === 'del') { if (!(await ask(`Delete "${m.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== m.id)); if (B.deck && B.deck.id === m.id) { B.deck = newDeck(f); B.dirty = false; } S.play('set'); return redraw(); } };
+  if (MOBILE) return phoneMenu(d.name, [['fav', 'star', isFav(f, d.key) ? 'Remove from Favorites' : 'Add to Favorites'], ...items.map(x => [x[0], x[1], x[2], '', x[3]])], a => a === 'fav' ? mdAct('fav', f, d.key, btn, redraw) : run(a));
+  S.play('click'); const p = deckPop('dkfold mdmore', `<div class="kick">${esc(d.name)}</div>${items.map(x => `<button class="frow ${x[3] ? 'red' : ''}" data-m="${x[0]}"><svg><use href="#i-${x[1]}"/></svg><span>${x[2]}</span></button>`).join('')}`, btn, 230);
+  p.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; closeDeckPop(); run(b.dataset.m); }; }
+function mdSortPop(btn, single, redraw) { S.play('click'); const so = SEL.dsort || 'played';
+  if (MOBILE) return phoneMenu('Sort decks', DSORTS.map(x => [x[0], x[0] === so ? 'check' : 'sort', x[1]]), k => { SEL.dsort = k; saveSel(); redraw(); });
+  const p = deckPop('dkfold', `<div class="kick">Sort</div>${DSORTS.map(x => `<button class="frow ${x[0] === so ? 'on' : ''}" data-k="${x[0]}"><span>${x[1]}</span>${x[0] === so ? '<b>✓</b>' : ''}</button>`).join('')}`, btn, 220);
+  p.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; closeDeckPop(); SEL.dsort = b.dataset.k; saveSel(); S.play('click'); redraw();
+    if (SEL.dsort === 'manual') toast(single ? 'Drag a deck by its grip to put it where you want.' : 'Open Goat or Edison to drag decks into your own order.'); }; }
+async function mdNewFolder(btn, redraw) { let f = mdFmtOf(mdSel());
+  if (!f) f = await new Promise(res => { S.play('click'); const p = deckPop('dkfold', `<div class="kick">New folder in</div>${['goat', 'edison'].map(x => `<button class="frow" data-nf="${x}"><span class="mddot" style="background:${MDF[x][1]}"></span><span>${MDF[x][0]}</span></button>`).join('')}`, btn, 220);
+    p.onclick = e => { const b = e.target.closest('[data-nf]'); if (!b) return; closeDeckPop(); res(b.dataset.nf); }; setTimeout(() => { const o = () => { if (!$('#dkPop')) { res(null); clearInterval(t); } }, t = setInterval(o, 300); }, 0); });
+  if (!f) return; const n = await newFolder(f); if (n) { B.md.sel = 'fold:' + f + ':' + n; toast(`Folder ${n} made in ${MDF[f][0]}.`); redraw(); } }
+function mdFolderMenu(c, redraw) { if (!c || !c.dataset.ff) return; const f = c.dataset.ff, name = c.dataset.fn, was = B.md.sel; FOLD[f] = name;
+  folderMenu(f, name, c, () => { if (was === 'fold:' + f + ':' + name) B.md.sel = FOLD[f] ? 'fold:' + f + ':' + FOLD[f] : 'fmt:' + f; redraw(); }); }
+// No banlist as a folder: moving a deck in builds it for No Banlist mode, moving it out puts it back on its format's banlist (both ask first)
+async function toggleNB(f, id, done) { const all0 = MY(), d = all0.find(x => x.id === id); if (!d) return; const nb = isNB(d.pool), fn = MDF[f][0];
+  if (!mdNBok(d)) { toast(`${d.name} keeps its own card pool, so it can't go in No banlist.`); return; }
+  if (!(await ask(nb ? `Take ${d.name} out of No banlist? It goes back to the ${fn} banlist, so any Forbidden cards in it need to come out before a duel.` : `Move ${d.name} to No banlist? It plays only in No Banlist mode, with 3 of any card allowed.`, nb ? 'Take it out' : 'Move it'))) return;
+  const all = MY(), x = all.find(y => y.id === id); if (!x) return; if (nb) delete x.pool; else x.pool = f + '~nb'; saveMY(all);
+  if (B.deck && B.deck.id === id) { if (nb) delete B.deck.pool; else B.deck.pool = f + '~nb'; }
+  S.play('place'); toast(nb ? `${x.name} uses the ${fn} banlist again.` : `${x.name} moved to No banlist.`); done(); }
+// drag a deck card onto a folder in the rail (mouse or pen), or a folder up and down the rail to reorder it within its format
+function mdDrag(pane, redraw) { if (TOUCH) return;
+  pane.addEventListener('pointerdown', e => { if (e.button) return; const card = e.target.closest('.mdk'), fo = e.target.closest('.mdfi.mdsub');
+    if (!(card || fo) || e.target.closest('button:not(.mdfi), input, [data-grip], [data-fmenu]')) return;
+    const src = card || fo, x0 = e.clientX, y0 = e.clientY; let ghost = null, hov = null;
+    const sr = () => stage.getBoundingClientRect();
+    const drops = () => card ? [...pane.querySelectorAll('.mdfi[data-drop]')].filter(x => x.dataset.drop !== 'all' && x.dataset.drop !== 'ds') : [...pane.querySelectorAll('.mdfi.mdsub')].filter(x => x !== fo && x.dataset.ff === fo.dataset.ff);
+    const mv = ev => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        if (card) { ghost = card.cloneNode(true); ghost.className = 'mdk mdghost'; ghost.querySelectorAll('.mdrow,.mdstar,.ggrip,.mddesc').forEach(x => x.remove()); const p = ghost.querySelector('.mdtx p'); if (p) p.textContent = 'Drop on a folder to move it'; stage.appendChild(ghost); card.classList.add('dragsrc'); }
+        else { ghost = 1; fo.classList.add('dragsrc'); }
+        pane.classList.add('mddragging'); S.play('click'); }
+      const r = sr(); if (ghost !== 1) { ghost.style.left = ((ev.clientX - r.left) / scale - 60) + 'px'; ghost.style.top = ((ev.clientY - r.top) / scale - 50) + 'px'; }
+      const t = drops().find(x => { const b = x.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom; }) || null;
+      if (t !== hov) { if (hov) hov.classList.remove('hov'); hov = t; if (hov) hov.classList.add('hov'); } };
+    const up = async () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!ghost) return; pane.parentElement._noclick = 1; setTimeout(() => { if (pane.parentElement) pane.parentElement._noclick = 0; }, 0);
+      if (ghost !== 1) ghost.remove(); src.classList.remove('dragsrc'); pane.classList.remove('mddragging'); const t = hov; if (t) t.classList.remove('hov'); if (!t) return;
+      if (fo) { const f = fo.dataset.ff, l = FOLDERS(f).filter(x => x !== fo.dataset.fn), at = l.indexOf(t.dataset.fn), below = FOLDERS(f).indexOf(fo.dataset.fn) < FOLDERS(f).indexOf(t.dataset.fn);
+        l.splice(at + (below ? 1 : 0), 0, fo.dataset.fn); saveFolders(f, l); S.play('place'); return redraw(); }
+      const f = card.dataset.f, id = card.dataset.k.slice(3), d = MY().find(x => x.id === id); if (!d) return; const dr = t.dataset.drop;
+      if (dr === 'nb') { if (isNB(d.pool)) return; return toggleNB(f, id, redraw); }
+      const tf = mdFmtOf(dr), to = mdFoldOf(dr);
+      if (tf !== f) { toast(`${d.name} is ${f === 'goat' ? 'a Goat' : 'an Edison'} deck, so it can only go in ${MDF[f][0]} folders.`); return; }
+      if ((d.folder || null) === (to || null)) return; moveToFolder(id, to || null); S.play('place'); redraw(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }); }
+// phones (option A's phone mock-up): one full panel, the folder list on top (the open format shows its folders), then that folder's decks
+function myDecksDialog(f) {
+  S.play('click'); B.md = B.md || {}; if (!B.md.sel) B.md.sel = 'fmt:' + f; let q = '', srch = false;
+  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn mydecks mdphone'; p.style.zIndex = 60;
+  const paint = () => { const s = mdSel(), all = mdDecks(), ql = q.trim().toLowerCase(), f1 = mdFmtOf(s), man = SEL.dsort === 'manual' && !ql && !!f1;
+    const list = mdSort(all.filter(d => (ql ? true : mdIn(d, s, true)) && (!ql || d.name.toLowerCase().includes(ql))));
+    const lab = ql ? `Matching “${esc(q.trim())}”` : f1 && !mdFoldOf(s) ? `${MDF[f1][0]} · not in a folder` : mdCrumb(s).replace(/ <span>›<\/span> /, ' › ');
+    const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
+    p.innerHTML = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
+      <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk on" data-mt="mine">My decks</button></div>
+      ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}
+      <div class="mdsc">${ql ? '' : `<div class="mdcap">Folders</div><div class="mdfl2">${mdRail(all, s, true)}</div>`}
+      <div class="mdlab"><span class="mdcap">${lab}</span><button class="mdsortb" data-sort>${so[2]}<svg><use href="#i-chev"/></svg></button></div>
+      <div class="mdl2">${list.length ? list.map(d => { const ok = mdReady(d), isDef = defDeck(d.fmt) === d.key, fav = isFav(d.fmt, d.key);
+        return `<div class="mdpr ${ok ? '' : 'off'}" data-k="${esc(d.key)}" data-f="${d.fmt}">${man ? '<b class="mdgrip" data-grip aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<div class="mdart" style="${posterBg(posterId(d.fmt, d))}"></div>
+          <div class="mdtx"><h3>${fav ? `<span class="mdfav">${STAR(true)}</span>` : ''}${esc(d.name)}</h3><p>${s === 'all' || s === 'nb' || s === 'ds' || ql ? `${isNB(d.pool) ? 'No banlist' : MDF[d.fmt][0]} · ` : ''}${d.main.length} cards · ${ok ? '<b class="rdy">Ready</b>' : '<b class="nrd">Not ready</b>'}${isDef ? ' · Default' : ''}</p></div>
+          <button class="wk sm pri" data-a="open">Open</button><button class="wk ic sm" data-a="more" aria-label="More"><svg><use href="#i-dots"/></svg></button></div>`; }).join('')
+        : `<p class="mdempty">${ql ? `No deck matches “${esc(q.trim())}”.` : !all.length ? 'No saved decks yet. Build one and tap Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Use ⋯ on a deck to move it here.` : 'No decks here yet.'}</p>`}</div></div>`;
+    p.querySelector('.mdsc').scrollTop = top; if (man) wireGrip(p.querySelector('.mdl2'), '.mdpr', r => r.dataset.k.slice(3), f1, paint);
+    const qi = p.querySelector('#mdQ'); if (qi) { qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; paint(); const n = p.querySelector('#mdQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }; } };
+  paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close;
+  let lp = null, held = 0;   // press and hold a folder for Rename / Delete
+  p.addEventListener('touchstart', e => { const c = e.target.closest('.mdfi.mdsub'); held = 0; clearTimeout(lp); if (c) lp = setTimeout(() => { held = 1; mdFolderMenu(c, paint); }, 500); }, { passive: true });
+  p.addEventListener('touchmove', () => clearTimeout(lp), { passive: true }); p.addEventListener('touchend', () => clearTimeout(lp));
+  p.oncontextmenu = e => { const c = e.target.closest('.mdfi.mdsub'); if (!c) return; e.preventDefault(); if (!TOUCH) mdFolderMenu(c, paint); };
+  p.onclick = e => { if (held) { held = 0; return; }
+    if (e.target.closest('[data-x]')) return close();
+    const mt = e.target.closest('.mdtabs [data-mt]'); if (mt) { if (mt.dataset.mt === 'mine') return; close(); const tb = $(`#mbTabs [data-mt="${mt.dataset.mt}"]`); if (tb) tb.click(); return; }
+    if (e.target.closest('[data-q]')) { srch = !srch; if (!srch) q = ''; paint(); const qi = p.querySelector('#mdQ'); if (qi) qi.focus(); return; }
+    if (e.target.closest('[data-fmenu]')) return mdFolderMenu(e.target.closest('.mdfi'), paint);
+    const fi = e.target.closest('.mdfi[data-s]'); if (fi) { B.md.sel = fi.dataset.s; S.play('click'); paint(); const l = p.querySelector('.mdlab'); if (l && fi.classList.contains('mdsub')) l.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), paint);
+    const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!mdFmtOf(mdSel()), paint);
+    if (e.target.closest('[data-grip]')) return;
+    const row = e.target.closest('.mdpr'), b = e.target.closest('[data-a]'); if (!row || !b) return;
+    mdAct(b.dataset.a, row.dataset.f, row.dataset.k, b, paint, close); };
+}
 /* the web's deck views (Zack, 2026-12-02: "3 decks per row and make them bigger so its not as noisy on the screen"; "cant favorite a deck in
    deck lists"; My decks and Favorites are their own screens): one panel, a header with search and sliders, big tiles 3 across, a star on every
    tile. One scrolling list, no pages (Zack, 2026-12-03: "get rid of the pages in the deck lists in the deck builder... the better experience
    would just be people scrolling"): three rows fill the panel, the rest scroll; off-screen tiles skip drawing (content-visibility). */
 function renderDeckGrid() {
+  if (B.view === 'mine') return renderMyDecks();
   const v = B.view, f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'), xl = f === 'goat' ? 'Fusion' : 'Extra'; B.ltier = B.ltier || 'all';
   const q = (B.lq || '').trim().toLowerCase(), match = d => !q || d.name.toLowerCase().includes(q);
   let list;
@@ -2129,31 +2292,6 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
 })();
 
 /* My decks (Zack, 2026-11-24: "a rename and delete option"; no scroll bar): open, rename or delete each saved deck in this format */
-function myDecksDialog(f) {
-  S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn dlg mydecks'; p.style.zIndex = 60;
-  const paint = () => { const ord = deckOrder(f), fc = curFold(f), list = MY().filter(x => x.fmt === f && inFold(x, fc)).sort((a, b) => ord('my:' + a.id, 'my:' + b.id));
-    const so = SEL.dsort || 'played', man = so === 'manual';
-    p.innerHTML = `<h3 class="disp">My decks</h3><div class="mdfold">${folderChips(f)}</div><div class="mdsort"><span class="cap">Sort</span>${DSORTS.map(([k, n, sh]) => `<button class="dfc ${so === k ? 'on' : ''}" data-sort="${k}" title="${n}"><span>${MOBILE ? sh : n}</span></button>`).join('')}${man && !MOBILE ? '<span class="dfhint">Drag the grip to move a deck</span>' : ''}</div><div class="mdl ${man ? 'man' : ''}">${list.length ? list.map(x => `<div class="mdr" data-id="${esc(x.id)}">${man ? '<b class="mdgrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<button class="gb wide" data-a="open"><span class="mdnm"><span class="lbl">${esc(x.name)}</span>${isNB(x.pool) ? '<span class="mdd">No banlist</span>' : x.desc ? `<span class="mdd">${esc(x.desc)}</span>` : ''}</span><span class="mute">${x.main.length} cards</span><span class="shine"></span></button>
-      <button class="gb sm mdfld ${x.folder ? 'in' : ''}" data-a="fold" aria-label="Move to folder"><svg><use href="#i-folder"/></svg><span class="shine"></span></button><button class="gb sm mdfav ${isFav(f, 'my:' + x.id) ? 'on' : ''}" data-a="fav" aria-label="Favorite">${STAR(isFav(f, 'my:' + x.id))}<span class="shine"></span></button><button class="gb sm mdpin ${defDeck(f) === 'my:' + x.id ? 'on' : ''}" data-a="def" aria-label="Default deck"><svg><use href="#i-pin"/></svg><span class="shine"></span></button><button class="gb sm" data-a="copy">Copy<span class="shine"></span></button><button class="gb sm" data-a="ren">Rename<span class="shine"></span></button><button class="gb sm mddsc ${x.desc ? 'on' : ''}" data-a="desc" aria-label="Description" title="${x.desc ? 'Edit the description' : 'Add a description'}"><svg><use href="#i-info"/></svg><span class="shine"></span></button><button class="gb sm" data-a="del">Delete<span class="shine"></span></button></div>`).join('') : `<p class="mute">${fc ? `No decks in ${esc(fc)} yet. Tap the folder button on a deck to move it here.` : 'No saved decks yet.'}</p>`}</div>
-      <div class="btns"><button class="gb" data-a="x">Close<span class="shine"></span></button></div>`;
-    const fr = p.querySelector('.dfold'); if (fr) wireFold(fr, f, paint); if (man) wireGrip(p.querySelector('.mdl'), '.mdr', r => r.dataset.id, f, paint); };
-  paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); };
-  v.onclick = close;
-  p.onclick = async e => { const sb = e.target.closest('[data-sort]'); if (sb) { SEL.dsort = sb.dataset.sort; saveSel(); S.play('click'); return paint(); }
-    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return close();
-    const id = b.closest('[data-id]').dataset.id, all = MY(), d = all.find(x => x.id === id); if (!d) return;
-    if (a === 'fold') return openMoveFolder(f, id, b, paint);
-    if (a === 'def') { const on = setDefDeck(f, 'my:' + id); S.play('click'); toast(on ? `${d.name} is your default deck.` : 'No default deck now.'); paint(); return; }
-    if (a === 'open') { if (B.dirty && B.deck && B.deck.id !== id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; close(); B.deck = JSON.parse(JSON.stringify(d)); B.dirty = false; S.play('click'); renderBuilder(); }
-    // favorite your own decks and copy one to make a variation (a player's request, 2026-12-01)
-    if (a === 'fav') { const on = toggleFav(f, 'my:' + id); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); return paint(); }
-    if (a === 'desc') { if (!(await editDesc(d))) return; d.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === id) { if (d.desc) B.deck.desc = d.desc; else delete B.deck.desc; renderDeckSide(); } S.play('click'); return paint(); }
-    if (a === 'copy') { const n = await askText('Name the copy', (d.name + ' (copy)').slice(0, 40)); if (n == null || !n.trim()) return;
-      const c = JSON.parse(JSON.stringify(d)); delete c.was; c.id = Date.now().toString(36); c.name = n.trim().slice(0, 40); c.updated = Date.now(); all.push(c); saveMY(all); S.play('place'); toast(`Saved "${c.name}" to My decks.`); return paint(); }
-    if (a === 'ren') { const n = await askText('Rename this deck', d.name); if (n == null || !n.trim()) return; const old = d.name; d.name = n.trim().slice(0, 40); deckRenamed(d, old); d.updated = Date.now(); saveMY(all); if (B.deck && B.deck.id === id) { B.deck.name = d.name; B.deck.was = d.was; renderDeckSide(); } S.play('click'); paint(); }
-    if (a === 'del') { if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== id)); if (B.deck && B.deck.id === id) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); } S.play('set'); paint(); }
-  };
-}
 /* Manual sort: press the grip and drag a deck onto another to swap the two (mouse or finger), in the My decks sheet (rows) or the gallery (tiles). Only the
    decks shown move; their new order is written as d.ord on every deck of this format, so a folder's order and the full list agree. */
 function wireGrip(box, sel, idOf, f, paint) {
@@ -3982,6 +4120,10 @@ function cpuAsk(pr) {
 function tName(u) {
   const own = D.view ? D.view.p.findIndex(P => [...P.m, ...P.st, P.fz].some(c => c && c.u === u)) : -1, c = findU(u), tc = table && table.cards.get(u);
   const who = own === 1 ? 'its' : 'your', mon = D.view && own >= 0 && D.view.p[own].m.some(x => x && x.u === u);
+  // a target in a Graveyard or banished (Debris Dragon, Monster Reborn): name it there, not "your Set card" (a player's Discord report, 2026-12-07)
+  if (!c && D.view) for (let i = 0; i < D.view.p.length; i++) { const P = D.view.p[i];
+    for (const [k, w] of [['gy', 'Graveyard'], ['ban', 'banished']]) { const g = (P[k] || []).find(x => x && x.u === u), gr = g && g.id != null && rec(D.fmt, g.id);
+      if (gr) return `${gr.n} (${i === 1 ? 'its' : 'your'} ${w === 'banished' ? 'banished card' : w})`; } }
   const down = (c && (c.pos === 'set' || c.id == null)) || (tc && !tc.up), r = !down && rec(D.fmt, (c && c.id) != null ? c.id : tc && tc.id);
   return down || !r ? `${who} Set ${mon ? 'monster' : 'card'}` : `${who} ${r.n}`;
 }

@@ -1631,6 +1631,7 @@ function chainOrLose(g, me, cands, L) {
   const mineUp = g.p[me].m.some(c => c && c.pos !== 'set');
   const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set') && (mineUp || !tempBoostOnly(x.c)); });
   if (!doomed.length) return null;
+  const back = doomed.find(x => returnWorth(g, me, x.c)); if (back) return back.k; // AI63
   const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
   // the card is gone either way, so near ties go to using it: the score is read at the next free action, before a later phase, so a card
   // whose worth comes later (Threatening Roar stops this turn's attacks) looked as good as losing it (a player's report R-1154, 2026-12-04:
@@ -1639,6 +1640,20 @@ function chainOrLose(g, me, cands, L) {
   return best && best.v >= pass.v - CHAIN_TIE ? best.k : null;
 }
 const CHAIN_TIE = 120;
+/* Return from the Different Dimension about to be destroyed on the opponent's turn (a Discord report, 2026-12-07, Edison: the
+ computer let Heavy Storm destroy its Set Return with Goyo Guardian and two more banished, then faced 4200 ATK with an empty field).
+ The lookahead stops before their attacks, so it saw only half the Life Points paid and the monsters banished again in the End
+ Phase, never the attacks they block. Chained before their Battle Phase is over when the returning monsters are worth the payment
+ (their ATK adds up to half my Life Points or more) or their attackers would otherwise deal lethal. Every level and the Hint. */
+function returnCard(c) { const d = c && E().data(c); return !!d && d.k === 'trap' && /Special Summon as many of your banished monsters/i.test(d.tx || ''); }
+function returnWorth(g, me, c) {
+  if (!returnCard(c) || g.tp === me || !['draw', 'standby', 'main1', 'battle'].includes(g.phase)) return false;
+  const back = g.p[me].ban.filter(x => { const d = x && E().data(x); return d && d.k !== 'spell' && d.k !== 'trap'; });
+  if (!back.length) return false;
+  const free = g.p[me].m.filter(x => !x).length, atk = back.map(x => parseInt(E().data(x).atk, 10) || 0).sort((a, b) => b - a).slice(0, free).reduce((s, a) => s + a, 0);
+  const incoming = g.p[1 - me].m.reduce((s, x) => s + (x && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), 0);
+  return atk >= g.p[me].lp / 2 || (incoming >= g.p[me].lp && !g.p[me].m.some(Boolean));
+}
 AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candidates(g, g.prompt); return c.length > 1 ? mustDo(g, me, c, levelOf(level)) : null; };
 /* One decision path (2026-11-30, Zack: the Hint has to keep up as the computer gets smarter). prepare() and finish() are shared by
  AI.decide (the computer's own move, with its level's slips and noise in between) and AI.best (the strongest move with none: the

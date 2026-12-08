@@ -20,6 +20,10 @@ const YGO = true;
 const load = (...f) => { for (let i = 0; ; i++) try { return importScripts(...f); } catch (e) { if (i >= 2) throw e; } };
 load('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=' + V);
 load('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
+// Perfect Circle (v1.94, game-engine, 2026-12-07): its cards and scripts load only when the game asks (pc=1, set off the live site until the
+// screen ships), so live players never download its 4.8 MB. Same lazy script handling as the other formats below.
+const PC = /[?&]pc=1\b/.test(self.location.search);
+if (PC) load('../data/pc.js?v=' + V, '../engine-ygo/scripts-pc.js?v=' + V);
 self.EdisonEngine = self.EdisonEngineYGO;
 load('../engine/ai.js?v=' + V);
 /* Leaner duels (Zack, 2026-12-05: "make the game run leaner and lighter so crashes are limited"): each format's card scripts are several MB
@@ -518,7 +522,7 @@ function handle(m) {
     }
     if (m.type === 'init') {
       const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
-      self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat') }, tokens: self.TOKEN_ART });
+      self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat'), ...(PC && self.FORMATS.pc ? { pc: fmtInfo('pc') } : {}) }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
       fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });
