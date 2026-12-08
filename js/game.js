@@ -5304,8 +5304,9 @@ function holdChip() { let c = $('#holdChip'); const on = D && D.holdStop && !D.o
     c.onclick = () => { D.holdStop = false; S.play('click'); holdChip(); }; }
   c.innerHTML = '<svg><use href="#i-pause"/></svg><span>Stopping at your next chance</span><b>Cancel</b>'; }
 { let ht = null, hx = 0, hy = 0, ring = null; const stopH = () => { clearTimeout(ht); ht = null; if (ring) { ring.remove(); ring = null; } };
-  $('#s-duel').addEventListener('pointerdown', e => { if (!V192 || !D || D.over || RP || (e.button && e.button !== 0)) return; if (e.target.closest('button, .pn, #hand, .hc, input, a, [data-k]')) return;
-    { const h = table && table.pickAt ? table.pickAt(e) : null; if (h != null && (typeof h !== 'object' || h.u != null || h.pile)) return; }   // a card or a pile opens its own menu; an empty zone or the mat holds
+  $('#s-duel').addEventListener('pointerdown', e => { if (!V192 || !D || D.over || RP || (e.button && e.button !== 0)) return; const cpuTurn = D.tp === 1;   // on the computer's turn a hold anywhere stops (holding a card still opens it too; Zack held Griggle, 2026-12-08)
+    if (e.target.closest(cpuTurn ? 'button, .pn, input, a, [data-k]' : 'button, .pn, #hand, .hc, input, a, [data-k]')) return;
+    { const h = table && table.pickAt ? table.pickAt(e) : null; if (!cpuTurn && h != null && (typeof h !== 'object' || h.u != null || h.pile)) return; }   // a card or a pile opens its own menu; an empty zone or the mat holds
     hx = e.clientX; hy = e.clientY; stopH();
     const r = stage.getBoundingClientRect(); ring = document.createElement('div'); ring.className = 'holdring'; Object.assign(ring.style, { left: ((hx - r.left) / scale) + 'px', top: ((hy - r.top) / scale) + 'px' }); $('#s-duel').appendChild(ring);
     ht = setTimeout(() => { stopH(); D.holdStop = true; S.play('click'); if (navigator.vibrate) navigator.vibrate(15); holdChip(); }, 400); }, true);   // capture: the table's own handlers stop the event
@@ -5378,6 +5379,7 @@ function duelMenu() {
     return `<div class="vrow${r.short ? ' hasub' : ''}" data-i="${i}"><span>${r.name}${r.short ? `<small class="vsub">${esc(r.short)}</small>` : ''}</span><span class="dots"></span><span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span></span></div>`; }).join('');
   const main = () => { if (D && D.practice) return prMenu(dl); dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
+      ${MOBILE && V192 && hintLimit() !== 0 ? `<button class="gb wide" data-a="hint"${hintsLeft() ? '' : ' disabled'}><svg><use href="#i-bulb"/></svg><span class="lbl">Hint${hintLimit() === Infinity ? '' : ` (${hintsLeft()} left)`}</span><span class="shine"></span></button>` : ''}
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
@@ -5394,6 +5396,7 @@ function duelMenu() {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'resume') return closeDuelMenu();
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
+    if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
     if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
     if (a === 'report') { closeDuelMenu(); return openReport(); }
     if (a === 'fixscreen') return fixScreen(false);
@@ -5821,7 +5824,7 @@ function toast(t, ms = 2600) {
 /* ---------- hints (Zack, 2026-11-24): the strongest play and why, with a per-duel limit set in Settings ---------- */
 const hintLimit = () => D && D.hintsOn && SET.hintLimit === 'off' ? 3 : SET.hintLimit === 'unlimited' ? Infinity : SET.hintLimit === 'off' ? 0 : +SET.hintLimit;
 function hintsLeft() { return D ? Math.max(0, hintLimit() - (D.hintsUsed || 0)) : 0; }
-function hintButton() { const b = $('#tHint'); if (!b) return; if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
+function hintButton() { const b = $('#tHint'); if (!b) return; b.classList.toggle('inmenu', MOBILE && V192 && !(D && D.practice)); if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
 function askHint() {
   if (D && D.practice) return prRestart();   // practice: Restart sits in the Hint spot (option B)
   if (!D || !D.prompt) return; if (!AUTO) { if (hintLimit() === 0) { toast('Hints are off. Turn them on in Settings.'); return; } if (!hintsLeft()) { toast('No hints left this duel.'); S.play('error'); return; } }
