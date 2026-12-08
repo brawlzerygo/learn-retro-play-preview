@@ -435,7 +435,7 @@ async function xpWelcome(demo) {
   o.innerHTML = `<div class="xvw-dim"></div><div class="xv-body xvw-body">
     <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">NEW IN 1.92</div><div style="font-size:30px;font-weight:700;line-height:1.1">Levels, ranks and badges</div></div>
     <div class="xv-pn"><div class="xv-pb" style="text-align:center;padding-top:16px"><div class="xv-mono" style="letter-spacing:.18em;font-size:12px;color:#b83a06;font-weight:700">${num(me.bf.duels)} DUEL${me.bf.duels === 1 ? '' : 'S'} COUNTED</div><div id="xvwX" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px" class="xvw-t">+${num(me.bf.xp)} XP</div>
-    <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left">${frame(lv.rank, 58, myPfp(), lv.stars)}<div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t">Level ${lv.level} · ${esc(lv.rank)}</div><div class="xv-bar" style="margin-top:8px"><i id="xvwB" style="width:${pct}%"></i></div></div></div></div>
+    <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left"><span id="xvwF">${frame(lv.rank, 58, myPfp(), lv.stars)}</span><div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t" id="xvwL">Level ${lv.level} · ${esc(lv.rank)}</div><div class="xv-bar" style="margin-top:8px"><i id="xvwB" style="width:${pct}%"></i></div></div></div></div>
     <div style="font-size:20px;font-weight:700;margin-top:16px" class="xvw-t">Your past duels count</div>
     <p class="xvw-p" style="font-size:14px;margin:6px 0 14px;line-height:1.45">Every duel now earns XP, so you don't start from zero.</p>
     <div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-w="later">Later</button><button class="xv-k xv-o" style="flex:1.6" data-w="go">Count my duels</button></div></div></div></div>`;
@@ -444,9 +444,18 @@ async function xpWelcome(demo) {
   o.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || busy) return; G.S.play && G.S.play('click');
     if (b.dataset.w === 'later') { o.remove(); return; }
     busy = 1; try { localStorage.setItem(WK, String(me.bf.xp)); } catch (er) {}
-    const x = o.querySelector('#xvwX'), bar = o.querySelector('#xvwB'), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1400;
-    const step = t => { const k = Math.min(1, (t - t0) / D), e2 = 1 - Math.pow(1 - k, 3); x.textContent = `+${num(Math.round(me.bf.xp * e2))} XP`; bar.style.width = Math.round(pct * e2) + '%';
-      if (k < 1) requestAnimationFrame(step); else { G.S.play && G.S.play('summon'); setTimeout(() => { o.remove(); G.show('ranks'); }, 700); } };
+    // the bar fills once for every level the past duels earn, and each new level pops (Zack, 2026-12-08: "if theyre level 17 it pops 17 times (but can make it quick)")
+    const x = o.querySelector('#xvwX'), bar = o.querySelector('#xvwB'), lab = o.querySelector('#xvwL'), fr = o.querySelector('#xvwF'), t0 = performance.now();
+    const fl = v => { const l = xpLevel(v); return l.level + (l.need ? l.into / l.need : 0); }, f0 = fl(Math.max(0, (me.total || 0) - me.bf.xp)), f1 = fl(me.total || 0);
+    const ups = Math.floor(f1) - Math.floor(f0), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(4200, 700 + ups * 190);
+    let shown = Math.floor(f0), rk = xpRank(shown);
+    const showLv = L => { lab.textContent = `Level ${L} · ${xpRank(L)}`; if (xpRank(L) !== rk) { rk = xpRank(L); fr.innerHTML = frame(rk, 58, myPfp(), xpStars(L)); }
+      for (const el of [lab, bar.parentNode]) { el.classList.remove('xvw-pop'); void el.offsetWidth; el.classList.add('xvw-pop'); } G.S.play && G.S.play('place'); };
+    showLv(shown); lab.classList.remove('xvw-pop'); bar.parentNode.classList.remove('xvw-pop');
+    const step = t => { const k = Math.min(1, (t - t0) / D), e2 = k < 1 ? 1 - Math.pow(1 - k, 1.6) : 1, f = f0 + (f1 - f0) * e2, L = Math.floor(f);
+      x.textContent = `+${num(Math.round(me.bf.xp * e2))} XP`; bar.style.width = (L > shown && f - L < .02 ? 100 : Math.round((f - L) * 100)) + '%';
+      if (L > shown) { shown = L; showLv(L); }
+      if (k < 1) requestAnimationFrame(step); else { G.S.play && G.S.play('summon'); setTimeout(() => { o.remove(); G.show('ranks'); }, 900); } };
     bar.style.width = '0%'; x.textContent = '+0 XP'; requestAnimationFrame(step); });
 }
 export function initRanks(g) {

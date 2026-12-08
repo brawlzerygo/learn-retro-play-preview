@@ -9,7 +9,7 @@ import { NOTES, N192, verLabel } from './notes.js?v=764&r=2';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=19';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=20';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
