@@ -9,7 +9,6 @@ export const N192 = { v: 192, date: 'Dec 2026', popTitle: 'XP, Ranks and No banl
     ['Earn XP every duel.', 'Wins, losses and bonus wins all count. Level up, rank up and collect badges. Your past duels count too.'],
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
-    ['New to the game?', 'A guided tutorial duel, Pharaoh vs Big Brother, teaches the basics step by step.'],
   ], items: [
     { t: 'XP: every duel earns XP, with bonuses for your first win of the day, win streaks, flawless and quick wins. Signed-in players get XP for their past duels too.' },
     { t: 'Ranks: a new tab with your level and rank, badges to unlock, and weekly and all-time leaderboards for every format and mode.' },

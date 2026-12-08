@@ -5,7 +5,7 @@ import { Table } from './table.js?v=762';
 import * as S from './sfx.js?v=762';
 import * as FX from './fx.js?v=762';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, N192, verLabel } from './notes.js?v=764&r=1';
+import { NOTES, N192, verLabel } from './notes.js?v=764&r=2';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=3';
@@ -7517,7 +7517,8 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
         : `<button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`);
     { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'anndlg');
       // a small line above the big title (Zack, 2026-12-06: "header above big text should start say 'version 1.91 is here!'")
-      const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', `<div class="annkick">Version ${verLabel(N.v).slice(1)} is here!</div>`); } }
+      // now "Version 1.xx is live!" (Zack, 2026-12-08: "change to 1.92 is live instead of here")
+      const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', `<div class="annkick">Version ${verLabel(N.v).slice(1)} is live!</div>`); } }
     const close = () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); };
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { close(); setTimeout(releaseNotes, 200); });
     const u = document.querySelector('[data-annup]'); if (u) { const d = u.closest('.cfdlg'); d.classList.add('annup', 'dcdlg'); u.classList.add('pri'); const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
