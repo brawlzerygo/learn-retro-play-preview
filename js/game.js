@@ -2347,6 +2347,7 @@ const ST_STEPS = {
       : [STQ('.screen.on .k.inst').concat(STT('.screen.on .k', /^\s*(Dark|Light|DarkLight)\s*$/), STQ('.screen.on .k.o').filter(e => /Sign in/.test(e.textContent) && e.getBoundingClientRect().top < 120)), 'Your keys', '<b>Download</b> puts the game on your computer like an app, <b>Dark</b> switches dark mode, and <b>Sign in</b> keeps your decks and stats on every device.'],
     [STQ('.screen.on [data-c="#cfReport"], .screen.on [data-c="#cfIdea"]').filter(e => e.getBoundingClientRect().width > 60), 'Tell us', 'Found a bug or want a feature? Send it here. We read every one.']],
   mode: () => [
+    ...(STQ('#tuChip').length ? [[STQ('#tuChip'), 'Learn the basics', `New to Yu-Gi-Oh!, or been a while? ${MOBILE ? 'Tap' : 'Click'} here for one quick duel that teaches the basics.`]] : []),
     [STQ('.screen.on .case.rel').filter(e => /Retro/.test(e.textContent)), 'How long a duel runs', '<b>Standard Retro</b> is a full 8000 Life Point duel. <b>Rapid Retro</b> starts at 4000 for quicker games.'],
     [STQ('.screen.on .case.rel').filter(e => /Draft|Sealed|Random|No Banlist/.test(e.textContent)), 'Other ways to play', '<b>Draft</b> and <b>Sealed</b> build a deck from packs, <b>Random & Jank</b> deals you a wild deck, and <b>No Banlist</b> lets you play 3 of any card.']],
   practice: () => [
@@ -2394,6 +2395,24 @@ function stMaybe(s, tries = 0) {
 }
 addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); screenTour(cur, null); } }, true);
+/* Tutorial chip on Pick a mode (Zack, 2026-12-07: "option A top middle on web but need ability to x it out. i like tutorial icon in top right
+   on mobile"; mock-ups play/mockups/tutorial-chip/): web, a chip in the header row's middle with an X that hides it for good (lrplay:tuchip);
+   phones, a graduation-cap key in the header's empty top-right corner, which the Pick a mode tour points at first. 1.92 only (V192).
+   Until the tutorial duel is built, it says it's coming soon. */
+const TUT_READY = () => typeof startTutorial === 'function';
+function tutChip() {
+  const s = $('#s-mode'); if (!s) return; let c = $('#tuChip');
+  const off = !V192 || (!MOBILE && localStorage.getItem('lrplay:tuchip') === 'x');
+  if (off) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('div'); c.id = 'tuChip'; c.className = 'tuchip' + (MOBILE ? ' m' : ''); c.setAttribute('role', 'button'); c.tabIndex = 0;
+    c.innerHTML = MOBILE ? `<svg class="ic"><use href="#i-cap"/></svg>` : `<svg class="ic"><use href="#i-cap"/></svg><span>New to Yu-Gi-Oh!, or been a while? <b>Try the tutorial</b></span><svg class="ar"><use href="#i-next"/></svg><button class="tux" aria-label="Hide this"><svg><use href="#i-x"/></svg></button>`;
+    if (MOBILE) c.setAttribute('aria-label', 'Tutorial duel');
+    c.addEventListener('click', e => { S.play('click');
+      if (e.target.closest('.tux')) { localStorage.setItem('lrplay:tuchip', 'x'); c.remove(); return; }
+      if (TUT_READY()) startTutorial(); else toast('The tutorial duel is coming soon.'); });
+    s.append(c); }
+}
+addEventListener('lr:show', e => { if (e.detail === 'mode') tutChip(); });
 function tourReplay() { localStorage.removeItem('lrplay:tours'); localStorage.removeItem('lrplay:tour'); toast('Tours will show again on each screen.'); show('title'); }
 async function saveDeck() {
   const d = B.deck;

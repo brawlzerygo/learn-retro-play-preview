@@ -1317,7 +1317,7 @@ function behind(g, me) { return g.p[me].lp <= BEHIND_LP || cardCount(g, me) < ca
 function recruiter(c) { const R = c && rolesOf(E().data(c).n); return !!R && R.has('battle_recruiter'); }
 function intoBackrow(g, me) { const op = 1 - me, theirs = g.p[op].m.filter(Boolean);
   return theirs.length > 0 && theirs.every(c => c.pos === 'set') && g.p[op].st.some(c => c && c.pos === 'set'); }
-function trapNegator(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && /Trap Cards? cannot be activated|negate the effects of all Trap/i.test(cardText(E().data(c)) + ' ' + (E().data(c).tx || ''))); } // Jinzo: their Set Traps can't hurt
+function trapNegator(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && /Trap Cards?(?:, and their effects on the field,)? cannot be activated|negate (?:the effects of )?all Trap/i.test(cardText(E().data(c)) + ' ' + (E().data(c).tx || ''))); } // Jinzo: their Set Traps can't hurt
 function canBattle(g) { return g.turnNo > 1 || !!(g.cfg && g.cfg.board); } // no attacks on the first turn (a preset board can)
 function stKill(c) { return !!c && c.zone === 'hand' && STKILL.includes(E().name(c)); }
 /* Lethal on board, checked for real (a player's report R-1345, 2026-12-07, Goat: the computer's own Thousand-Eyes Restrict

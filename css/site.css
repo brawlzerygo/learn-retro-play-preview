@@ -3946,3 +3946,16 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #stage .tourtip[data-side=t]::before{left:calc(var(--ax) - 8px);bottom:-9px;transform:rotate(225deg)}
 #stage .tourtip.stw{padding:26px 26px 20px}
 #stage .tourtip.stw .tth{font-size:28px}
+/* tutorial chip on Pick a mode (Dec 7, option A): web in the header row's middle with an X; phones a key in the top-right corner */
+#stage #tuChip{position:absolute;z-index:40;left:50%;top:37px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:999px;background:#fff8ee;border:1.5px solid #ff5b1f;color:#2a1f17;font:500 15px 'Space Grotesk';white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}
+#stage #tuChip .ic,#stage #tuChip .ar{width:18px;height:18px;flex:none;color:#ff5b1f}
+#stage #tuChip .ar{width:16px;height:16px}
+#stage #tuChip b{color:#e2602a;font-weight:700}
+#stage #tuChip .tux{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-left:2px;border:0;border-left:1px solid rgba(255,91,31,.35);border-radius:0 999px 999px 0;background:none;color:#8a7866;cursor:pointer}
+#stage #tuChip .tux svg{width:15px;height:15px}
+#stage #tuChip .tux:hover{color:#ff5b1f}
+#stage #tuChip:hover{border-color:#ff7a45}
+html.skdark #stage #tuChip{background:#211a15;color:#f3ead9}
+html.skdark #stage #tuChip b{color:#ff8a52}
+#stage.m #tuChip{left:auto;right:12px;top:10px;transform:none;width:42px;height:42px;padding:0;justify-content:center;border-radius:12px}
+#stage.m #tuChip .ic{width:22px;height:22px}
