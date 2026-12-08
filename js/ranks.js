@@ -228,23 +228,34 @@ function draw(host) {
   const guestLine = !signed ? `<div class="xv-mute" style="padding:8px 10px">Only signed-in players earn XP. <button class="xv-lnk" data-xv="signup">Create a profile</button></div>` : '';
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
-  if (M && RK.view === 'board') { RK.view = 'ranks'; RK.tab = 'lb'; }
+  /* phones (Zack, 2026-12-08: picked Ranks A + Leaderboard 1, play/mockups/ranks3/): Ranks and the full-page Leaderboard both have Back and the
+     dark mode key in the top bar; Ranks shows a Leaderboard row that opens the page */
+  const DKon = document.documentElement.classList.contains('skdark');
+  const phd = (t, back) => `<div class="xv-phd"><button class="xv-back" data-xv="${back}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">${t}</div><button class="xv-back xv-dkk" data-xv="dark" aria-label="${DKon ? 'Light mode' : 'Dark mode'}"><svg viewBox="0 0 24 24">${DKon ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'}</svg></button></div>`;
   if (M && RK.view === 'badges') {
-    host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Badges</div></div><div class="xv-body">
+    host.innerHTML = `${phd('Badges', 'back')}<div class="xv-body">
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
+  } else if (M && RK.view === 'board') {
+    const D = RK.data, chips = MENU.filter(m => m && typeof m !== 'string' && m[2] !== 'soon');
+    const rows = D && !D.err && D.rows.length ? D.rows : null, top3 = rows ? rows.slice(0, 3) : [], mine = D && D.me && D.me.place ? D.me : null;
+    const pc = (r, i) => !r ? '<div class="xv-pc"></div>' : `<div class="xv-pc">${frame(xpRank(r.level), i === 0 ? 62 : 50, r.pfp || (r.me ? myPfp() : null), 0)}<span class="xv-pn2">${esc(r.me ? 'You' : r.username)}</span><span class="xv-mono" style="font-size:12px">${num(r.xp)}</span><div class="xv-st xv-st${i + 1}">${i + 1}</div></div>`;
+    const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
+    const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 25).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 25)}</div>`;
+    host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
+      <div class="xv-chips" data-hscroll>${chips.map(m => `<button class="xv-k ${m[0] === RK.board ? 'xv-o' : 'xv-d'}" data-board="${m[0]}">${m[1]}</button>`).join('')}</div>
+      ${tabs.replace(' style="margin-top:12px"', '')}
+      <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${blurb}.${RK.period === 'week' ? ' Resets Monday.' : ''}</div></div>
+      ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div></div>` : ''}</div>`;
   } else if (M) {
-    /* the board menu opens in the page, pushing the rows down, so the page scroll reaches every item; a floating menu inside the panel was
-       cut off at the panel's edge with no way to scroll (Zack, 2026-12-08: "click the leaderboard dropdown on mobile, can't scroll down on it") */
-    /* phones: the leaderboard is the first tab beside Challenges, Next badges and Recent XP, with your own row in it, and the page scrolls as one
-       (Zack, 2026-12-08: "leaderboards should be 4th tab on ranks screen way left, you this week should be integrated to leaderboard") */
-    const lbM = `<div style="position:relative"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button>${menu.replace(/style="[^"]*"/, 'style="position:relative;left:auto;right:auto;top:auto;margin-top:6px"')}</div>
-      ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin:10px 0 4px">${blurb}. Resets Monday.</div><div class="xv-lbrows">${rowsH(RK.data, 25)}${guestLine}</div>`;
+    const T3 = RK.top && !RK.top.err ? RK.top.rows.slice(0, 3) : [], wme = RK.top && RK.top.me && RK.top.me.place ? RK.top.me : null;
+    const lbRow = `<div class="xv-pn"><button class="xv-go" data-xv="board"><span class="xv-gi">${ico('high')}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Leaderboard</b><span class="xv-mono" style="font-size:12px;color:#7a6250">${wme ? `<span style="white-space:nowrap">You're #${wme.place} this week ·</span> <span style="white-space:nowrap">${num(wme.xp)} XP</span>` : signed ? 'This week · not ranked yet' : 'See who\'s on top this week'}</span></span><span style="display:flex">${T3.map((r, i) => `<span style="margin-left:${i ? -12 : 0}px">${frame(xpRank(r.level), 30, r.pfp || (r.me ? myPfp() : null), 0)}</span>`).join('')}</span><svg class="xv-cv" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
-    host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">
-      ${rankCard(84, lv, total, week, nb, pfp)}
+    host.innerHTML = `${phd('Ranks', 'home')}<div class="xv-body">
+      ${rankCard(80, lv, total, week, nb, pfp)}
+      ${lbRow}
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span><button class="xv-lnk" data-xv="badges">See all</button></div>
       <div style="display:flex;gap:8px">${shown6.map(id => badgeK(id, 48, !owned.has(id))).join('')}</div></div></div>
-      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv, lbM)}</div></div></div>`;
+      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv)}</div></div></div>`;
   } else {
     host.innerHTML = `
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
@@ -267,6 +278,7 @@ function draw(host) {
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)
     if (x === 'home') return G.show('title');
+    if (x === 'dark') { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} return draw(host); }
     if (b.dataset.tab) { RK.tab = b.dataset.tab; if (RK.tab === 'lb' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'howxp') return howXp();
     if (x === 'allbadges') { RK.tab = 'nb'; return draw(host); }
