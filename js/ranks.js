@@ -42,11 +42,18 @@ function localHeld(duel, xk, xp, at) {
 const signedIn = () => !!(G && G.signedIn && G.signedIn());
 
 /* ---------- the accounts Worker ---------- */
+// leaderboards and /xp/me are kept 3 minutes in this tab, so moving between boards and tabs reads nothing again on the server
+// (Zack, 2026-12-07: "light on worker checks/rows/usage"); a new duel's XP clears them
+const MEMO = new Map(), MEMO_MS = 180000;
+const memoOk = p => /^\/xp\/(board\b|me$)/.test(p);
 async function call(path, body, method) {
   const A = G && G.acct; if (!A) return null;
+  const mk = !body && !method && memoOk(path) ? path + "|" + (A.uid ? A.uid() : "") : null, hit = mk && MEMO.get(mk);
+  if (hit && Date.now() - hit.at < MEMO_MS) return hit.v;
+  if (body || method) MEMO.clear();
   const tok = await A.token();
   try { const r = await fetch(A.API + path, { method: method || (body ? 'POST' : 'GET'), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({})); j.status = r.status; return j; } catch (e) { return null; }
+    const j = await r.json().catch(() => ({})); j.status = r.status; if (mk && r.ok) MEMO.set(mk, { at: Date.now(), v: j }); return j; } catch (e) { return null; }
 }
 const pidOf = () => { try { return localStorage.getItem('lrplay:pid') || undefined; } catch (e) { return undefined; } };
 // once per profile on this browser: the guest duels saved from here join the profile, and the picture goes to the boards
@@ -237,7 +244,7 @@ function draw(host) {
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
         ${rankCard(110, lv, total, week, nb, pfp)}
         <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px">${badge(id, 64, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span></span>`)).join('')}</div></div></div>
-        <div class="xv-pn"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:6px">How to earn XP · every amount is a range</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:30px">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div></div>
+        <div class="xv-pn"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:6px">How to earn XP</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:30px">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
         <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
@@ -259,7 +266,8 @@ function draw(host) {
     if (b.dataset.period && b.dataset.period !== RK.period) { RK.period = b.dataset.period; return reloadBoard(host); }
   };
 }
-const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
+// one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
+const EARN = () => { const rg = k => { const m = (XPR[k][0] + XPR[k][1]) / 2; return String(m < 20 ? Math.round(m) : Math.round(m / 10) * 10); }; return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
 
 // test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
 export function xvDemo(k, data) {

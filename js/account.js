@@ -720,7 +720,7 @@ export async function initAccount(g) {
   G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) G.reports = { load: rpLoad, pending: rpPending, read: rpRead, open: rpOpen, chip: rpChip };   // My reports: the Home pop-up and the forms (js/game.js)
-  G.acct = { API, token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
+  G.acct = { API, uid: () => (auth && auth.currentUser ? auth.currentUser.uid : ""), token: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } } };
   paint();
   document.addEventListener('click', e => { if (e.target.closest('.mgear')) { G.S.play && G.S.play('click'); return G.show('settings'); } const k = e.target.closest('.acctk'); if (!k) return; G.S.unlock && G.S.unlock();
     if (st().uid && !G.MOBILE && k.classList.contains('acctk')) return acctMenu(k);   // web: a short menu under the key (Zack, 2026-12-03)
