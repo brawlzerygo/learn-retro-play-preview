@@ -378,3 +378,11 @@ html.m.sk #skqs .skqc small{display:block;font:600 10px 'Space Mono',monospace;c
 html.sk body:not(:has(#s-duel.on)) #stage .logdlg .lines{color:#2a1c12!important}
 html.sk body:not(:has(#s-duel.on)) #stage .logdlg .lines div.turn{color:#b83a06!important}
 html.sk body:not(:has(#s-duel.on)) #stage .kpick .klbl{color:#6b5545}
+/* no dark strip above the bottom bar (Zack, 2026-12-08: "persistent black bar above bottom nav bar on many screens"): scrolling
+   panels run all the way down to the bar, with the old 6-8 px gap kept as padding inside so the last item still clears it */
+html.m.sk #stage.m .skh{bottom:var(--mtb)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-random) > .skp.m{bottom:var(--mtb)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{bottom:0}
+html.m.sk #stage.m #s-random > .skp.m:has(.skintro){bottom:var(--mtb)!important}
+html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro){bottom:0}
+html.m.sk #stage.m #s-build #bPool{bottom:var(--mtb)!important}
