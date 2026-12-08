@@ -1274,13 +1274,14 @@ function idleHandTrap(c) { const d = c && c.zone === 'hand' && E().data(c); retu
  dies attacks if the computer can afford it, other monsters attack when they survive a flip (1500+ ATK), and passive turns are not an
  Intermediate mistake). When their field is only face-down monsters and they have no Spells or Traps, these attackers attack at every
  level: floaters and searchers with a Graveyard effect (Sangan, Witch, Mystic Tomato) when my LP stays above PRESS_LP after the worst
- bounce-back from a 2000 DEF wall, and any other face-up Attack Position monster with PRESS_ATK or more. */
+ bounce-back from a 2000 DEF wall, and any other face-up Attack Position monster with PRESS_ATK or more. With no monsters and
+ no Spells or Traps on their side, every Attack Position monster attacks (free damage). */
 const PRESS_ATK = 1500, PRESS_WALL = 2000, PRESS_LP = 1000;
 function pressAttackers(g, me) {
   const op = 1 - me, theirs = g.p[op].m.filter(Boolean);
-  if (!theirs.length || theirs.some(c => c.pos !== 'set') || stCount(g, op) > 0) return [];
+  if (theirs.some(c => c.pos !== 'set') || stCount(g, op) > 0) return [];
   const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], lp = g.p[me].lp;
-  return g.p[me].m.filter(c => { if (!c || c.pos !== 'atk' || done.includes(c.u)) return false; const a = E().atk(g, c) || 0, R = rolesOf(E().data(c).n);
+  return g.p[me].m.filter(c => { if (!c || c.pos !== 'atk' || done.includes(c.u)) return false; if (!theirs.length) return true; /* an open field: free damage */ const a = E().atk(g, c) || 0, R = rolesOf(E().data(c).n);
     const dies = R.has('floater') || (R.has('searcher') && R.has('gy_effect'));
     return dies ? lp - Math.max(0, PRESS_WALL - a) > PRESS_LP : a >= PRESS_ATK; });
 }
@@ -1510,7 +1511,7 @@ function mustDo(g, me, cands, L) {
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && cands.some(k => k[0] === 'bp')) { const k = unlockWin(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI59
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const pa = pressAttackers(g, me).sort((a, b) => (E().atk(g, b) || 0) - (E().atk(g, a) || 0)); // AI61
-    for (const c of pa) { const o = pr.opts.find(o => o.kind === 'atk' && o.u === c.u && o.t != null); if (o && cands.some(k => k[0] === o.key)) { MUSTWHY = 'press'; return [o.key]; } } }
+    for (const c of pa) { const o = pr.opts.find(o => o.kind === 'atk' && o.u === c.u); if (o && cands.some(k => k[0] === o.key)) { MUSTWHY = 'press'; return [o.key]; } } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
   if (pr.type === 'pick' && pr.max === 1 && pr.hint === 'bad') { // and the removal's target is the clock
     const o = pr.opts.find(o => { const c = findCard(g, o.u); return c && c.zone === 'st' && c.ctrl !== me && c.pos !== 'set' && counterBurn(g, c, g.p[me].lp) >= 2500; });

@@ -1355,7 +1355,7 @@ function renderBuilder() {
   if (!MOBILE) $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search cards" value="${esc(B.q)}"></div>${fltKey()}${srtKey()}
     <div class="sl cr fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="${x === f ? 'on' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}</button>`).join('')}</div>
     <div class="sl" id="bType">${KINDS.map(([k, l]) => `<button class="${B.type === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>`;
-  if (!MOBILE) { let lg = $('#bLegend'); if (!lg) { lg = document.createElement('div'); lg.id = 'bLegend'; lg.className = 'bweb'; $('#s-build').appendChild(lg); } lg.innerHTML = B.sealed ? '' : tagLegend(); }
+  if (!MOBILE) { let lg = $('#bLegend'); if (!lg) { lg = document.createElement('div'); lg.id = 'bLegend'; lg.className = 'bweb'; $('#s-build').appendChild(lg); } lg.innerHTML = B.sealed ? '' : tagLegend() + nbTog(); lg.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); }; }
   else $('#bBar').innerHTML = `<div class="dksearch bqs"><svg><use href="#i-search"/></svg><input class="inp" id="bQ" placeholder="Search" value="${esc(B.q)}"></div>${fltKey()}${srtKey()}
     <div class="seg" id="bType">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', f === 'goat' ? 'Fusion' : 'Extra'], ['fav', STAR(B.type === 'fav')]].map(([k, l]) => `<button class="gb sm ${B.type === k ? 'pri' : ''}" data-t="${k}">${l}<span class="shine"></span></button>`).join('')}</div>
     <div class="seg fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${['goat', 'edison'].map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-f="${x}">${x === 'goat' ? 'Goat' : 'Edison'}<span class="shine"></span></button>`).join('')}</div>`;
@@ -1369,7 +1369,8 @@ function renderBuilder() {
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
     t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
-  { const nf = $('#nbFloat'); if (nf) nf.remove(); }
+  if (MOBILE) { let nf = $('#nbFloat'); const h = nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
+    requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
   if (B.view && B.view !== 'build') setBView(B.view);
   /* the deck grid's class follows the view: Sealed's Build your deck (B.view = 'build') kept the grid on screen when My decks was the last view,
      so the player landed on My decks and couldn't build (R-1340, 2026-12-07) */
@@ -1482,6 +1483,8 @@ const NBTAG = '<span class="lim N" title="No banlist only"><b>NB</b></span>';
 const poolTag = c => !c.b ? '' : bNB() ? (c.b === 'F' ? NBTAG : '') : limTag(c.b);
 /* Build for (Zack, 2026-12-07: "build the mockup", option A in play/mockups/nb-copy/): a Build for switch in Your deck,
    web in Your deck at a glance, phones at the top of the Your deck tab. Turning a saved deck to No banlist asks: copy or switch. */
+// the No banlist toggle at the bottom right of the card pool (Zack, 2026-12-07: "it should be in the bottom right of pool"), kept beside Build for
+const nbTog = () => nbCan() ? `<div class="rpsw nbtog"><span>No banlist</span><button class="sw" role="switch" aria-checked="${bNB()}" aria-label="No banlist" data-nbsw><i></i></button></div>` : '';
 const NBX = '<svg viewBox="0 0 24 24" class="nbx"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const nbMode = () => { if (!nbCan()) return ''; const nb = bNB(), fn = B.fmt === 'goat' ? 'Goat' : 'Edison';
   return MOBILE ? `<div class="nbmode m"><span class="nbl">Build for</span><div class="nbk"><button class="gb sm ${nb ? '' : 'pri'}" data-nbm="std">${fn}<span class="shine"></span></button><button class="gb sm ${nb ? 'pri' : ''}" data-nbm="nb">${NBX}No banlist<span class="shine"></span></button></div></div>`
