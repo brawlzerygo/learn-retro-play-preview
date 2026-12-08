@@ -9,7 +9,7 @@ import { NOTES, N192, verLabel } from './notes.js?v=764&r=1';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=18';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=19';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -7538,6 +7538,7 @@ initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('no
   const verDue = () => { try { const N = NOTES[0]; if (!N) return false; const id = N.v + (N.popRev ? 'r' + N.popRev : ''), was = localStorage.getItem('lrplay:seenv') || '';
     return was !== id && !(parseFloat(was) > N.v); } catch (e) { return false; } };
   const dcSeen = () => { try { return !!localStorage.getItem('lrplay:discord'); } catch (e) { return true; } };
+  ACCTG.verDue = verDue;   // ranks.js: the past-XP pop-up waits until the version pop-up has been seen
   let shown = new Set(), waits = 0;
   const tryShow = () => {
     const R = ACCTG.reports; if (!R) return ++waits < 6 ? setTimeout(tryShow, 3000) : null;   // off on the live game until 1.90

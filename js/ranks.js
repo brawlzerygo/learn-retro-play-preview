@@ -426,12 +426,13 @@ async function xpWelcome(demo) {
   welAsked = 1;
   let seen = 0; try { seen = +localStorage.getItem(WK) || 0; } catch (e) {}
   me = await call('/xp/me'); if (!me || me.status !== 200) { welAsked = 0; if (welTry++ < 15) setTimeout(xpWelcome, 4000); return; } if (!me.bf || !(me.bf.xp > seen)) return;
-  const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, #xvWel, .dk3s');
-  for (let i = 0; i < 60 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
+  // on the home screen itself, after the welcome screen and after the version pop-up (Zack, 2026-12-08: "needs to pop up after 1.92 popup")
+  const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, .cfdlg, #welcome, #xvWel, .dk3s') && !(G.verDue && G.verDue());
+  for (let i = 0; i < 400 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
   if (!quiet()) { welAsked = 0; return; } }
   const lv = xpLevel(me.total || 0), pct = lv.need ? Math.round(100 * lv.into / lv.need) : 100, o = document.createElement('div');
   o.id = 'xvWel'; o.className = 'xv ' + (G.MOBILE ? 'xv-m' : 'xv-w');
-  o.innerHTML = `<div class="xv-bg"></div><div class="xvw-dim"></div><div class="xv-body xvw-body">
+  o.innerHTML = `<div class="xvw-dim"></div><div class="xv-body xvw-body">
     <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">NEW IN 1.92</div><div style="font-size:30px;font-weight:700;line-height:1.1">Levels, ranks and badges</div></div>
     <div class="xv-pn"><div class="xv-pb" style="text-align:center;padding-top:16px"><div class="xv-mono" style="letter-spacing:.18em;font-size:12px;color:#b83a06;font-weight:700">${num(me.bf.duels)} DUEL${me.bf.duels === 1 ? '' : 'S'} COUNTED</div><div id="xvwX" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px" class="xvw-t">+${num(me.bf.xp)} XP</div>
     <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left">${frame(lv.rank, 58, myPfp(), lv.stars)}<div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t">Level ${lv.level} · ${esc(lv.rank)}</div><div class="xv-bar" style="margin-top:8px"><i id="xvwB" style="width:${pct}%"></i></div></div></div></div>

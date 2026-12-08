@@ -219,3 +219,10 @@ html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}
 #stage .pxp :is(.pxph b,.pxpn,small){color:var(--tx,#2a1f17)!important;-webkit-text-fill-color:var(--tx,#2a1f17)}
 #stage .pplayer .pxp .pxpb{background:rgba(255,246,232,.14)}
 #stage .pplayer .pxp .pxph em{filter:brightness(1.35)}
+/* never the bedroom behind an XP screen (Zack, 2026-12-08: "no backgrounds should ever be the bedroom, needs to be our home screen"): a dim over whatever screen is underneath */
+#stage .xv .xv-bg,#stage .xv.xv-m .xv-bg{background:rgba(10,6,4,.62)!important;filter:none!important;inset:0}
+#stage:not(.m) .xv .xv-bg{backdrop-filter:blur(6px)}
+html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
+/* the past-XP pop-up, bigger on computers (Zack, 2026-12-08: "and be bigger") */
+#stage #xvWel.xv-w .xvw-body{transform:scale(1.45);transform-origin:50% 50%}
+#stage #xvWel .xvw-dim{background:rgba(10,6,4,.74)}
