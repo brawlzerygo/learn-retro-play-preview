@@ -67,5 +67,44 @@ function xpBadges(d, ctx, levelAfter, have = []) {
   for (const id of Object.keys(BADGES)) if (ok[id] && !have.includes(id)) got.push(id);
   return got;
 }
+// daily and weekly challenges (1.92; Zack, 2026-12-07: "yes build it"; spec notes/sessions/game-design/specs/xp-challenges.md). Picked by date, the same
+// for every player; only duels that earn XP count, and a "win" challenge never counts a Beginner win. d: xpFor's duel facts plus second, turn, lpLeft.
+const chWin = d => d.result === 'win' && d.level !== 'beginner', chMode = (d, ...k) => (d.modes || []).some(m => k.includes(m));
+const XP_CH = {
+  easy: [{ id: 'e_play2', t: 'Play 2 duels', need: 2, xp: 20, f: () => true }, { id: 'e_goat', t: 'Play a Goat duel', need: 1, xp: 20, f: d => d.fmt === 'goat' },
+    { id: 'e_edison', t: 'Play an Edison duel', need: 1, xp: 20, f: d => d.fmt === 'edison' }, { id: 'e_limited', t: 'Play a Draft or Sealed duel', need: 1, xp: 20, f: d => chMode(d, 'draft', 'sealed') },
+    { id: 'e_jank', t: 'Play a Random & Jank duel', need: 1, xp: 20, f: d => chMode(d, 'random') }],
+  med: [{ id: 'm_win2', t: 'Win 2 duels', need: 2, xp: 40, f: chWin }, { id: 'm_goat', t: 'Win a Goat duel', need: 1, xp: 40, f: d => chWin(d) && d.fmt === 'goat' },
+    { id: 'm_edison', t: 'Win an Edison duel', need: 1, xp: 40, f: d => chWin(d) && d.fmt === 'edison' }, { id: 'm_lp', t: 'Win with 2000 LP or more left', need: 1, xp: 40, f: d => chWin(d) && d.lpLeft >= 2000 },
+    { id: 'm_second', t: 'Win going second', need: 1, xp: 40, f: d => chWin(d) && !!d.second }],
+  hard: [{ id: 'h_adv', t: 'Win against Advanced or higher', need: 1, xp: 50, f: d => chWin(d) && (d.level === 'advanced' || d.level === 'tournament') },
+    { id: 'h_t6', t: 'Win a duel by turn 6', need: 1, xp: 50, f: d => chWin(d) && d.turn > 0 && d.turn <= 6 },
+    { id: 'h_nohint', t: 'Win without using a Hint', need: 1, xp: 50, f: d => chWin(d) && !(d.hints > 0) }, { id: 'h_draft', t: 'Win a Draft duel', need: 1, xp: 50, f: d => chWin(d) && chMode(d, 'draft') }],
+  week: [{ id: 'w_goat3', t: 'Win 3 Goat duels', need: 3, xp: 150, f: d => chWin(d) && d.fmt === 'goat' }, { id: 'w_edison3', t: 'Win 3 Edison duels', need: 3, xp: 150, f: d => chWin(d) && d.fmt === 'edison' },
+    { id: 'w_win5', t: 'Win 5 duels', need: 5, xp: 150, f: chWin }, { id: 'w_tour2', t: 'Win 2 against Tournament', need: 2, xp: 150, f: d => chWin(d) && d.level === 'tournament' },
+    { id: 'w_limited3', t: 'Win 3 Draft or Sealed duels', need: 3, xp: 150, f: d => chWin(d) && chMode(d, 'draft', 'sealed') }, { id: 'w_play10', t: 'Play 10 duels', need: 10, xp: 150, f: () => true }]
+};
+// the day's 3 and the week's 1. dayKey/wkKey: the Chicago midnight that starts the day / Monday, as ISO. Consecutive days step each list by one, so no
+// challenge repeats two days running.
+function xpChPick(dayKey, wkKey) {
+  const i = Math.round(Date.parse(dayKey) / 864e5), w = Math.round(Date.parse(wkKey) / 6048e5), at = (L, n) => L[((n % L.length) + L.length) % L.length];
+  return { day: [at(XP_CH.easy, i), at(XP_CH.med, i + 2), at(XP_CH.hard, i + 1)], week: at(XP_CH.week, w) };
+}
+// moves the player's challenges on by one finished duel. st: { d, dh: {id: have}, w, wh } (profiles.xp_ch). Returns the new state and a results line
+// for each challenge this duel finishes ({ k: 'CH', label, n }).
+function xpChallenges(d, earned, st, dayKey, wkKey) {
+  const s = { d: dayKey, dh: st && st.d === dayKey ? { ...st.dh } : {}, w: wkKey, wh: st && st.w === wkKey ? { ...st.wh } : {} }, lines = [];
+  if (!earned) return { st: s, lines };
+  const P = xpChPick(dayKey, wkKey), step = (c, h, label) => { const was = h[c.id] || 0; if (was >= c.need || !c.f(d)) return;
+    h[c.id] = was + 1; if (h[c.id] >= c.need) lines.push({ k: 'CH', label: `${label}: ${c.t}`, n: c.xp }); };
+  P.day.forEach(c => step(c, s.dh, 'Daily challenge')); step(P.week, s.wh, 'Weekly challenge');
+  return { st: s, lines };
+}
+// what the Ranks screen shows: each challenge with how far along it is
+function xpChView(st, dayKey, wkKey) {
+  const P = xpChPick(dayKey, wkKey), dh = st && st.d === dayKey ? st.dh || {} : {}, wh = st && st.w === wkKey ? st.wh || {} : {};
+  const v = (c, h) => ({ id: c.id, t: c.t, need: c.need, xp: c.xp, have: Math.min(c.need, h[c.id] || 0) });
+  return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
+}
 // XP:END
-export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges };
+export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };

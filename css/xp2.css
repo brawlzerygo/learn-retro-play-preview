@@ -104,3 +104,13 @@ html.skdark #stage .xv :is(.xv-sel,.xv-menu){background:#211a15;border-color:#4a
 html.skdark #stage .xv .xv-menu .xv-mi.xv-on{background:#4a2a18}
 html.skdark #stage .xv :is(.xv-how b,.xv-lnk){color:#ff8a4c}
 html.skdark #stage .xv .xv-bar{background:#16110e;border-color:#4a3c31}
+/* the profile key: rank frame + level (Zack, 2026-12-07) */
+#stage .abadge.xvring,html.sk .skh .k.ak .abadge.xvring{border:2px solid #1d130c!important;box-shadow:0 0 0 3px var(--rc),0 0 0 4px #1d130c;margin:0 4px}
+#stage :is(.acctk,.k.akx) .anm small.xvhdl,html.sk .skh .k.ak .anm small.xvhdl{display:block;font:700 10px 'Space Mono',monospace;letter-spacing:.04em;opacity:.7;margin-top:1px;white-space:nowrap}
+#stage :is(.acctk.in,.k.akx) .anm{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+/* board menu: hover lights each option (Zack, 2026-12-07) */
+#stage .xv .xv-menu button.xv-mi{transition:background .12s}
+#stage .xv .xv-menu button.xv-mi:hover{background:#f6e9d8}
+#stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#ffd9bd}
+html.skdark #stage .xv .xv-menu button.xv-mi:hover{background:#3a2a1f}
+html.skdark #stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#5a331d}

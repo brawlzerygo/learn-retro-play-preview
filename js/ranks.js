@@ -3,8 +3,8 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES } from './xp.js?v=758';
-import { GI } from './xpicons.js?v=758';
+import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=758';
+import { GI } from './xpicons.js?v=758&r=1';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -98,10 +98,13 @@ const RANKV = { 'Player 1': ['r1', 'p1', '#a8957a'], 'Player 2': ['r2', 'p2', '#
 // each badge: icon, colour and the line under its name (ids in js/xp.js BADGES)
 const BADGEV = { lv10: ['p2', '#5fc4b8', 'Reach level 10'], lv20: ['bonus', '#b28ae8', 'Reach level 20'], lv30: ['high', '#ffcf3f', 'Reach level 30'], lv40: ['boss', '#ff5a4a', 'Reach level 40'], lv50: ['hof', '#ff7a2a', 'Reach level 50'],
   first_win: ['first', '#ff7a2a', 'Win your first duel'], flawless: ['flawless', '#5fc4b8', 'Win without losing any LP'], comeback: ['comeback', '#ff5a4a', 'Win from 1000 LP or less'], special_win: ['special', '#ffcf3f', 'Win with Exodia, Destiny Board...'],
-  streak5: ['streak', '#ff7a2a', 'Win 5 duels in a row'], giant_slayer: ['slayer', '#b28ae8', 'Beat the Tournament computer'], every_format: ['formats', '#5fc4b8', 'Win in every format'], duels100: ['hundred', '#d9cbb4', 'Finish 100 duels'] };
+  streak5: ['streak', '#ff7a2a', 'Win 5 duels in a row'], giant_slayer: ['slayer', '#b28ae8', 'Beat the Tournament computer'], every_format: ['formats', '#5fc4b8', 'Win in every format'], duels100: ['hundred', '#d9cbb4', 'Finish 100 duels'],
+  tutorial: ['cap', '#ffb21f', 'Win the tutorial duel'] };
 const BADGE_GOT = { lv10: 'Reached level 10', lv20: 'Reached level 20', lv30: 'Reached level 30', lv40: 'Reached level 40', lv50: 'Reached level 50', first_win: 'Won your first duel', flawless: 'Won without losing any LP', comeback: 'Won from 1000 LP or less',
-  special_win: 'Won with a special win', streak5: 'Won 5 duels in a row', giant_slayer: 'Beat the Tournament computer', every_format: 'Won in every format', duels100: 'Finished 100 duels' };
-const BIDS = Object.keys(BADGES);
+  special_win: 'Won with a special win', streak5: 'Won 5 duels in a row', giant_slayer: 'Beat the Tournament computer', every_format: 'Won in every format', duels100: 'Finished 100 duels', tutorial: 'Won the tutorial duel' };
+/* the Graduate badge (1.92 tutorial duel): earned on this device for now, kept in lrplay:tutdone, until the server's XP block awards it */
+const BNAME = { ...BADGES, tutorial: 'Graduate' }, tutGot = () => { try { return !!localStorage.getItem('lrplay:tutdone'); } catch (e) { return false; } };
+const BIDS = Object.keys(BNAME);
 const myPfp = () => { try { return JSON.parse(localStorage.getItem('lrplay:pfp')); } catch (e) { return null; } };
 // the profile picture in its rank frame (the mock-up's person outline when there's no picture)
 function frame(rank, s, pfp, stars) {
@@ -113,7 +116,7 @@ const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bd$
 const badgeK = (id, w, off, inner) => `<button class="xv-bk" data-bd="${id}" title="${esc(BADGEV[id][2])}">${inner || badge(id, w, off)}</button>`;
 // the badge's details in the app's confirm dialog look (.pn.dlg.askd), one Got it key; spec notes/sessions/game-design/specs/ranks-fixes.md
 function badgeInfo(id) {
-  const L = loadL(), me = RK.me, got = me && me.badges.find(b => b.badge === id), total = me ? me.total : signedIn() ? (L.srv || 0) : (L.total || 0);
+  const L = loadL(), me = RK.me, got = (me && me.badges.find(b => b.badge === id)) || (id === 'tutorial' && tutGot() && { at: +localStorage.getItem('lrplay:tutdone') }), total = me ? me.total : signedIn() ? (L.srv || 0) : (L.total || 0);
   let line;
   if (got) { const t = got.at ? new Date(got.at) : null; line = 'Earned' + (t && !isNaN(t) ? ' ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''); }
   else {
@@ -124,17 +127,17 @@ function badgeInfo(id) {
   }
   const stage = document.querySelector('#stage'); G.S.play && G.S.play('open');
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd xv-bdlg'; p.style.zIndex = 70;
-  p.innerHTML = `<div class="xv" style="display:flex;justify-content:center;margin-bottom:12px">${badge(id, 64, !got)}</div><h3 class="askq">${esc(BADGES[id])}</h3><p class="askm">How to earn it: ${esc(BADGEV[id][2])}</p><p class="askm xv-bst${got ? ' xv-got' : ''}">${esc(line)}</p><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
+  p.innerHTML = `<div class="xv" style="display:flex;justify-content:center;margin-bottom:12px">${badge(id, 64, !got)}</div><h3 class="askq">${esc(BNAME[id])}</h3><p class="askm">How to earn it: ${esc(BADGEV[id][2])}</p><p class="askm xv-bst${got ? ' xv-got' : ''}">${esc(line)}</p><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
   const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
   const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
   stage.append(v, p);
 }
-const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp, 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
+const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
 // the rank card: frame, rank, level, bar, then This week / Total / Badges
 function rankCard(s, lv, total, week, nb, pfp) {
   const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`;
-  return `<div class="xv-pn"><div class="xv-pb" style="display:flex;gap:16px;align-items:center">${frame(lv.rank, s, pfp, lv.stars)}<div style="flex:1;min-width:0"><div class="xv-cap">${lv.rank}</div><div style="font-size:28px;font-weight:700;line-height:1.1">Level ${lv.level}</div><div class="xv-bar" style="margin:10px 0 6px"><i style="width:${Math.round(lv.into / lv.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;display:flex;justify-content:space-between;white-space:nowrap"><span>${num(lv.into)} / ${num(lv.need)} XP</span><span>${nx}</span></div></div></div><div style="display:flex;border-top:1px solid #e2d6c2">${[['This week', num(week) + ' XP'], ['Total', num(total) + ' XP'], ['Badges', `${nb} of ${BIDS.length}`]].map(([a, b]) => `<div style="flex:1;padding:9px 14px"><div class="xv-lbl">${a.toUpperCase()}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div></div>`;
+  return `<div class="xv-pn"><div class="xv-pb" style="display:flex;gap:16px;align-items:center;position:relative"><button class="xv-lnk" data-xv="howxp" style="position:absolute;right:16px;top:14px;font-size:12px">How XP works</button>${frame(lv.rank, s, pfp, lv.stars)}<div style="flex:1;min-width:0"><div class="xv-cap">${lv.rank}</div><div style="font-size:28px;font-weight:700;line-height:1.1">Level ${lv.level}</div><div class="xv-bar" style="margin:10px 0 6px"><i style="width:${Math.round(lv.into / lv.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;display:flex;justify-content:space-between;white-space:nowrap"><span>${num(lv.into)} / ${num(lv.need)} XP</span><span>${nx}</span></div></div></div><div style="display:flex;border-top:1px solid #e2d6c2">${[['This week', num(week) + ' XP'], ['Total', num(total) + ' XP'], ['Badges', `${nb} of ${BIDS.length}`]].map(([a, b]) => `<div style="flex:1;padding:9px 14px"><div class="xv-lbl">${a.toUpperCase()}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div></div>`;
 }
 
 /* ---------- the results XP screen (phones full screen; computers the same column centred over the results screen) ---------- */
@@ -169,7 +172,7 @@ function paint(host, d, r, before, state) {
   if (r.mult !== 1 && r.xp) L.splice(r.lines.findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
   const v = RANKV[b.rank] || RANKV['Player 1'];
   const cap = up ? `<div class="xv-cap" style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
-  const bdg = (r.badges || []).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BADGES[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
+  const bdg = (r.badges || []).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
   const note = state === 'offline' ? `<div class="xv-mute" style="color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why ? `<div class="xv-mute" style="color:#fff7ec;text-align:center">${esc(r.why)}</div>` : '';
   o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
     <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+${num(r.xp)} XP</div></div>
@@ -191,7 +194,8 @@ export async function renderRanks() {
   const [me, bd, top] = await Promise.all([signed ? call('/xp/me') : null, call(`/xp/board?board=${RK.board}&period=${RK.period}`), RK.board === 'total' && RK.period === 'week' ? null : call('/xp/board?board=total&period=week')]);
   RK.me = me && me.status === 200 ? me : null; RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true };
   RK.top = RK.board === 'total' && RK.period === 'week' ? RK.data : top && top.status === 200 ? top : { rows: [], err: true };
-  if (RK.me) { const L = loadL(); L.srv = RK.me.total; saveL(L); }
+  if (RK.me && myPfp() && RK.me.pfp !== myPfp()) { call('/me/pfp', { pfp: myPfp() }, 'POST'); RK.me.pfp = myPfp(); }   // a picture picked before the server kept a copy (Zack, Dec 7: not showing on the leaderboard)
+  if (RK.me) { const L = loadL(); L.srv = RK.me.total; saveL(L); document.querySelectorAll('.xvhd').forEach(x => x.closest('.acctk') && dispatchEvent(new Event('lr:acct'))); }
   if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
   draw(host);
 }
@@ -213,7 +217,7 @@ function draw(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), sec = document.querySelector('#s-ranks');
   const total = RK.me ? RK.me.total : signed ? (L.srv || 0) : (L.total || 0), lv = xpLevel(total);
   const week = RK.me ? RK.me.week : L.list.filter(x => chiDay(x.at, true) === chiDay(Date.now(), true)).reduce((a, x) => a + x.xp, 0);
-  const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []), pfp = myPfp() || (RK.me && RK.me.pfp);
+  const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []); if (tutGot()) owned.add('tutorial'); const pfp = myPfp() || (RK.me && RK.me.pfp);
   const nb = owned.size;
   const menu = RK.menu ? `<div class="xv-menu" style="${M ? 'left:16px;right:16px;top:100px' : 'left:24px;width:320px;top:104px'}">${MENU.map(m => !m ? '<hr>' : typeof m === 'string' ? `<div class="xv-gh">${m}</div>`
     : m[2] === 'soon' ? `<div class="xv-mi xv-soon">${m[1]}<small>Soon</small></div>`
@@ -230,25 +234,26 @@ function draw(host) {
       <div class="xv-pn" style="flex:1;overflow:auto"><div class="xv-pb" style="padding:8px 10px">${rowsH(RK.data, 7)}${guestLine}</div></div>${menu}</div>`;
   } else if (M && RK.view === 'badges') {
     host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Badges</div></div><div class="xv-body">
-      <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
+      <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M) {
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
     host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">
       ${rankCard(84, lv, total, week, nb, pfp)}
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span><button class="xv-lnk" data-xv="badges">See all</button></div>
       <div style="display:flex;gap:8px">${shown6.map(id => badgeK(id, 48, !owned.has(id))).join('')}</div></div></div>
+      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv)}</div></div>
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px 6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="xv-cap">Total · this week</span><button class="xv-lnk" data-xv="board">Leaderboards</button></div>
       ${rowsH(RK.top, 3, 1)}${guestLine}</div></div></div>`;
   } else {
     host.innerHTML = `
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
         ${rankCard(110, lv, total, week, nb, pfp)}
-        <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px">${badge(id, 64, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BADGES[id])}</span></span>`)).join('')}</div></div></div>
-        <div class="xv-pn"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:6px">How to earn XP</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:30px">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div></div>
+        <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px 6px">${BIDS.map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 50, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span></span>`)).join('')}</div></div></div>
+        <div class="xv-pn"><div class="xv-pb">${tabPanel(owned, lv)}</div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
         <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
-        <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 10)}${guestLine}</div>${menu}
+        <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 10)}${guestLine}</div>${signed ? spotH() : ''}${menu}
       </div></div>`;
   }
   host.onclick = async e => {
@@ -259,12 +264,58 @@ function draw(host) {
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'home') return G.show('title');
+    if (b.dataset.tab) { RK.tab = b.dataset.tab; return draw(host); }
+    if (x === 'howxp') return howXp();
+    if (x === 'allbadges') { RK.tab = 'nb'; return draw(host); }
     if (x === 'stats') return G.show('stats');
     if (x === 'settings') return G.show('settings');
     if (x === 'signup') return G.signUp && G.signUp();
     if (b.dataset.board) { RK.menu = false; if (b.dataset.board !== RK.board) { RK.board = b.dataset.board; return reloadBoard(host); } return draw(host); }
     if (b.dataset.period && b.dataset.period !== RK.period) { RK.period = b.dataset.period; return reloadBoard(host); }
   };
+}
+
+/* ---------- under Badges: Challenges | Next badges | Recent XP; under the leaderboard: Your spot (Zack, 2026-12-07: "i love all of these, how can we get them all built in?"; mock-up play/mockups/xp2/ranks-spot/E-all-in.jpg) ---------- */
+const LVNAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', tournament: 'Tournament' };
+const FMTNAME = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle' };
+const pbar = p => `<div class="xv-bar" style="margin:5px 0 0;height:7px"><i style="width:${Math.max(0, Math.min(100, Math.round(p)))}%"></i></div>`;
+const hoursTo = t => { const h = Math.max(1, Math.round((t - Date.now()) / 3600000)); return h >= 48 ? `${Math.round(h / 24)} days` : `${h} h`; };
+function nextBadges(owned, lv) {
+  const me = RK.me || {}, out = [], lvl = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50'].find(id => !owned.has(id));
+  if (lvl) { const t = +lvl.slice(2); out.push([lvl, `Level ${lv.level} of ${t}`, lv.level / t * 100, `${t - lv.level} to go`]); }
+  if (!owned.has('streak5') && me.streak != null) out.push(['streak5', `${me.streak} of 5 wins in a row`, me.streak / 5 * 100, `${5 - me.streak} to go`]);
+  if (!owned.has('duels100') && me.duels != null) out.push(['duels100', `${me.duels} of 100 duels`, me.duels, `${100 - me.duels} to go`]);
+  if (!owned.has('every_format') && Array.isArray(me.fmtsWon)) { const all = XP_FORMATS, won = all.filter(f => me.fmtsWon.includes(f)), left = all.filter(f => !won.includes(f));
+    out.push(['every_format', won.length ? `Won in ${won.map(f => FMTNAME[f] || f).join(' and ')} · ${left.map(f => FMTNAME[f] || f).join(' and ')} next` : `Win in ${all.map(f => FMTNAME[f] || f).join(' and ')}`, won.length / all.length * 100, `${left.length} to go`]); }
+  return out.sort((a, b) => b[2] - a[2]).slice(0, 3);
+}
+const chRow = c => `<div style="padding:6px 0;border-top:1px solid #e2d6c2"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:14px">${esc(c.t)}</b><span class="xv-mono" style="font-size:12px;color:#b83a06;white-space:nowrap">+${c.xp} XP</span></div><div class="xv-mono" style="font-size:11px;color:#7a6250">${c.have >= c.need ? 'Done' : `${c.have} of ${c.need}`}</div>${pbar(c.have / c.need * 100)}</div>`;
+function tabPanel(owned, lv) {
+  const me = RK.me, ch = me && me.challenges, T = [ch && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
+  if (!RK.tab || !T.some(t => t[0] === RK.tab)) RK.tab = T[0][0];
+  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:32px;padding:0 14px;font-size:13px">${n}</button>`).join('')}</div>`;
+  if (!me) return tabs + `<div class="xv-mute" style="padding:6px 0">${signedIn() ? 'Loading…' : 'Sign in to track challenges, badges and your XP.'}</div>`;
+  if (RK.tab === 'ch') return tabs + `<div class="xv-lbl" style="display:flex;justify-content:space-between">TODAY<span>NEW IN ${hoursTo(ch.dayEnds).toUpperCase()}</span></div>${(ch.day || []).map(chRow).join('')}`
+    + (ch.week ? `<div class="xv-lbl" style="display:flex;justify-content:space-between;margin-top:10px">THIS WEEK<span>ENDS MONDAY</span></div>${chRow(ch.week)}` : '');
+  if (RK.tab === 'nb') { const L = nextBadges(owned, lv); return tabs + (L.length ? L.map(([id, prog, p, left]) => `<div style="display:flex;gap:14px;align-items:center;padding:7px 0;border-top:1px solid #e2d6c2">${badgeK(id, 44, 1)}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="font-size:15px">${esc(BADGES[id])}</b><span class="xv-mono" style="font-size:12px;color:#b83a06">${left}</span></div><div class="xv-mono" style="font-size:11px;color:#7a6250">${esc(prog)}</div>${pbar(p)}</div></div>`).join('') : '<div class="xv-mute" style="padding:6px 0">Every badge with a count is yours. The rest come from special wins.</div>'); }
+  const R = (me.recent || []).slice(0, 4);
+  return tabs + (R.length ? R.map(r => { const w = r.result === 'win', bon = (r.lines || []).filter(l => !['W', 'L', 'WL'].includes(l.k)).map(l => l.label.replace(/ by your turn 5| from 1000 LP or less/, '')).join(' · ');
+    return `<div style="display:flex;gap:12px;align-items:center;padding:7px 0;border-top:1px solid #e2d6c2"><span class="xv-mono" style="width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;background:${w ? '#2f8f5b' : '#9a3a2a'}">${w ? 'W' : 'L'}</span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${w ? 'Win' : 'Loss'} vs ${LVNAME[r.level] || 'Computer'} <span style="font-weight:400;color:#7a6250;font-size:13px">· ${esc([FMTNAME[r.fmt] || r.fmt, ...(r.modes || []).filter(m => m && m !== 'standard').map(m => m[0].toUpperCase() + m.slice(1))].filter(Boolean).join(' · '))}</span></div>${bon ? `<div class="xv-mono" style="font-size:11px;color:#b83a06">${esc(bon)}</div>` : ''}</div><b class="xv-mono" style="font-size:15px;color:#b83a06">+${r.xp}</b></div>`; }).join('') : '<div class="xv-mute" style="padding:6px 0">Finish a duel to see the XP it earned here.</div>');
+}
+function spotH() {
+  const D = RK.data, me = D && D.me; if (!D || D.err) return '';
+  const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['EDISON', S.edison && '#' + S.edison]].filter(x => x[1]);
+  let line, p = 0;
+  if (!me || !me.place) line = 'Win a duel to get on this board.';
+  else if (me.place === 1) { line = `You're <b>#1</b> on this board.`; p = 100; }
+  else { const above = D.rows.filter(r => r.place < me.place).pop(); if (above) { line = `<b>${num(above.xp - me.xp + 1)} XP</b> to pass <b>${esc(above.username)}</b> for #${above.place}`; p = me.xp / above.xp * 100; } }
+  return `<div style="border-top:2px solid #e2d6c2;padding-top:14px;margin-top:10px;display:flex;align-items:center;gap:22px"><div class="xv-mono" style="font-size:40px;font-weight:700;line-height:1;color:#b83a06">${me && me.place ? '#' + me.place : '—'}</div><div style="flex:1"><div style="font-size:15px">${line || ''}</div>${me && me.place ? pbar(p) : ''}</div>${st.map(([a, b]) => `<div><div class="xv-lbl">${a}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div>`;
+}
+function howXp() {
+  const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.width = '480px';
+  p.innerHTML = `<h3 class="askq">How XP works</h3><div class="xv" style="margin:6px 0 14px;background:none">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
+  const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.querySelector('[data-y]').onclick = () => { G.S.play && G.S.play('click'); close(); };
+  (document.querySelector('#stage') || document.body).append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
 }
 // one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
 const EARN = () => { const rg = k => { const m = (XPR[k][0] + XPR[k][1]) / 2; return String(m < 20 ? Math.round(m) : Math.round(m / 10) * 10); }; return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
@@ -274,8 +325,20 @@ export function xvDemo(k, data) {
   if (k === 'ranks' || k === 'board' || k === 'badges') { Object.assign(RK, { view: k, menu: k === 'board', ...data }); const sv = G.signedIn; G.signedIn = () => !data.guest; draw(document.querySelector('#rkBody')); G.signedIn = sv; return; }
   if (k === 'result' || k === 'guest') { const L = loadL(); if (k === 'guest') { L.total = data.held; saveL(L); } const sv = G.signedIn; G.signedIn = () => k === 'result'; paint(null, data.d, data.r, data.before, ''); G.signedIn = sv; }
 }
+
+// the profile key at the top right shows your rank frame and level (Zack, 2026-12-07: "the profile icon in the top right should show the border and level")
+function decoAcct() {
+  if (!signedIn()) return; const L = loadL(); if (L.srv == null) return; const lv = xpLevel(L.srv || 0);
+  for (const b of document.querySelectorAll('.acctk.in')) { const a = b.querySelector('.abadge'), n = b.querySelector('.anm'); if (!a || !n || n.querySelector('.xvhdl')) continue;
+    a.classList.add('xvring'); a.style.setProperty('--rc', (RANKV[lv.rank] || RANKV['Player 1'])[2]);   // the same round picture, ringed in the rank's color (Zack, Dec 7: "not a square... a ring around the prof pic")
+    n.innerHTML = `${esc(n.textContent)}<small class="xvhdl">Lv ${lv.level} · ${esc(lv.rank)}</small>`; }
+}
+let acctAsked = 0;
+async function acctLevel() { decoAcct(); if (acctAsked || !signedIn() || loadL().srv != null) return; acctAsked = 1;   // one read per visit, only until the first known total
+  const me = await call('/xp/me'); if (me && me.status === 200) { const L = loadL(); L.srv = me.total; saveL(L); decoAcct(); } }
 export function initRanks(g) {
   G = g;
   addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
+  addEventListener('lr:acct', () => acctLevel()); setTimeout(acctLevel, 1500);
 }

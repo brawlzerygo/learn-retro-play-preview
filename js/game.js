@@ -9,7 +9,7 @@ import { NOTES, verLabel } from './notes.js?v=758';
 import { BUGFIXES } from './bugfixes.js?v=758';
 import { paintMenuBg } from './menubg.js?v=758';
 import { initAccount, account as ACCT } from './account.js?v=758&r=2';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758&r=1';
 import { welcome } from './welcome.js?v=758';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -431,7 +431,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=758' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=758&r=1' + (AITIME ? '&aitime' : '') + ((/[?&]yv=([123456])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -489,6 +489,8 @@ const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (n
 const V192 = location.hostname !== 'play.learnretro.com' && !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
+// Settings > Tutorial duel (1.92): play the scripted Yugi vs Kaiba duel again, under Screen tours
+if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Yugi vs Kaiba, that teaches the basics one play at a time.' }); }
 const BACK = { practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -2344,7 +2346,12 @@ const ST_STEPS = {
     [STtile(/Ranks/), 'Ranks', 'Every duel earns XP. Unlock badges and climb the weekly leaderboard.'],
     [STtile(/^\s*Practice/), 'Practice', 'Set up any hand and board, then play it out against the computer.'],
     MOBILE ? [STQ('.screen.on .k.ic[data-mode]'), 'Dark mode', 'Switch dark mode on or off here. Your decks, stats and sign-in live under <b>Profile</b>.']
-      : [STQ('.screen.on .k.inst').concat(STT('.screen.on .k', /^\s*(Dark|Light|DarkLight)\s*$/), STQ('.screen.on .k.o').filter(e => /Sign in/.test(e.textContent) && e.getBoundingClientRect().top < 120)), 'Your keys', '<b>Download</b> puts the game on your computer like an app, <b>Dark</b> switches dark mode, and <b>Sign in</b> keeps your decks and stats on every device.'],
+      : (() => {   // every top key that's showing, named in the note (Zack, Dec 7: the step lit only Dark when signed in and Download was hidden)
+        const top = e => e.getBoundingClientRect().top < 120, fs = STT('.screen.on .k', /Full screen/).filter(top), inst = STQ('.screen.on .k.inst').filter(top),
+          dk = STT('.screen.on .k', /^\s*(Dark|Light|DarkLight)\s*$/).filter(top), ac = STQ('.screen.on .acctk, .screen.on [data-c=".acctk.cnr"]').filter(top), on = !!document.querySelector('.acctk.in');
+        const t = [fs.length && '<b>Full screen</b> hides the browser bars', inst.length && '<b>Download</b> puts the game on your computer like an app', dk.length && '<b>Dark</b> switches dark mode',
+          ac.length && (on ? 'your <b>profile</b> holds your decks, stats and rank' : '<b>Sign in</b> keeps your decks and stats on every device')].filter(Boolean);
+        return [fs.concat(inst, dk, ac), 'Your keys', t.length > 1 ? t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1] + '.' : (t[0] || '') + '.']; })(),
     [STQ('.screen.on [data-c="#cfReport"], .screen.on [data-c="#cfIdea"]').filter(e => e.getBoundingClientRect().width > 60), 'Tell us', 'Found a bug or want a feature? Send it here. We read every one.']],
   mode: () => [
     ...(STQ('#tuChip').length ? [[STQ('#tuChip'), 'Learn the basics', `New to Yu-Gi-Oh!, or been a while? ${MOBILE ? 'Tap' : 'Click'} here for one quick duel that teaches the basics.`]] : []),
@@ -2413,6 +2420,247 @@ function tutChip() {
     s.append(c); }
 }
 addEventListener('lr:show', e => { if (e.detail === 'mode') tutChip(); });
+/* ---------- The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted to effectively teach and leave no room for error"; coach bubble,
+   option B, mock-ups play/mockups/tutorial/B-*.jpg; Rapid Retro, 4000 LP; turn list verified by game-engine, notes/sessions/game-design/specs/
+   tutorial-duel-final.md, and engine-ygo/tests/tutorial-duel.mjs). Starter Deck Yugi (you) vs Starter Deck Kaiba from a preset board. The host
+   (js/worker.js, tutorial flag) plays Kaiba's scripted steps and offers you only your step's one option; the coach bubble says what to do and
+   why, everything else is dimmed, and a tap on a dimmed card says why not yet. After the win: the Graduate badge, then a free duel against the
+   Beginner computer with Hints on, or the Deck Builder. Never counted (no stats, XP or saved duel). */
+const TUT_SDY = ['Mystical Elf','Feral Imp','Winged Dragon, Guardian of the Fortress #1','Summoned Skull','Beaver Warrior','Dark Magician','Gaia The Fierce Knight','Curse of Dragon','Celtic Guardian','Mammoth Graveyard','Great White','Silver Fang','Giant Soldier of Stone','Dragon Zombie','Doma The Angel of Silence','Ansatsu','Witty Phantom','Claw Reacher','Mystic Clown','Sword of Dark Destruction','Book of Secret Arts','Dark Hole','Dian Keto the Cure Master','Ancient Elf','Magical Ghost','Fissure','Trap Hole','Two-Pronged Attack','De-Spell','Monster Reborn','Reinforcements','Change of Heart','The Stern Mystic','Wall of Illusion','Neo the Magic Swordsman','Baron of the Fiend Sword','Man-Eating Treasure Chest','Sorcerer of the Doomed','Last Will','Waboku','Soul Exchange','Card Destruction','Trap Master','Dragon Capture Jar','Yami','Man-Eater Bug','Reverse Trap','Remove Trap','Castle Walls','Ultimate Offering'];
+const TUT_SDK = ['Blue-Eyes White Dragon','Hitotsu-Me Giant','Ryu-Kishin','The Wicked Worm Beast','Battle Ox','Koumori Dragon','Judge Man','Rogue Doll','Kojikocy','Uraby','Gyakutenno Megami','Mystic Horseman','Terra the Terrible','Dark Titan of Terror','Dark Assailant','Master & Expert','Unknown Warrior of Fiend','Mystic Clown','Ogre of the Black Shadow','Dark Energy','Invigoration','Dark Hole','Ookazi','Ryu-Kishin Powered','Swordstalker','La Jinn the Mystical Genie of the Lamp','Rude Kaiser','Destroyer Golem','Skull Red Bird','D. Human','Pale Beast','Fissure','Trap Hole','Two-Pronged Attack','De-Spell','Monster Reborn','The Inexperienced Spy','Reinforcements','Ancient Telescope','Just Desserts','Lord of D.','The Flute of Summoning Dragon','Mysterious Puppeteer','Trap Master','Sogen','Hane-Hane','Reverse Trap','Remove Trap','Castle Walls','Ultimate Offering'];
+const TUT_BOARD = [{ hand: ['Celtic Guardian', 'Dark Magician', 'Gaia The Fierce Knight', 'Trap Hole', 'Dian Keto the Cure Master', 'Remove Trap'], deckTop: ['Summoned Skull', 'Neo the Magic Swordsman', 'Mystical Elf', 'Monster Reborn', 'Fissure'] },
+  { hand: ['Mystic Horseman', 'Reinforcements', 'Dark Hole', 'Blue-Eyes White Dragon', 'The Flute of Summoning Dragon'], deckTop: ['Ookazi', 'La Jinn the Mystical Genie of the Lamp', 'Rogue Doll', 'Battle Ox', 'Castle Walls'] }];
+// the script (engine-ygo/tests/tutorial-duel.json): who, what, the card, its target
+const TUT_STEPS = [['you','ns','Celtic Guardian'],['you','setst','Trap Hole'],['you','end'],['kaiba','a','Ookazi'],['kaiba','set','Mystic Horseman'],['kaiba','setst','Reinforcements'],['kaiba','end'],
+  ['you','ns','Summoned Skull'],['you','pick','Celtic Guardian'],['you','bp'],['you','atk','Summoned Skull','Mystic Horseman'],['you','endbp'],['you','end'],
+  ['kaiba','a','Dark Hole'],['kaiba','ns','La Jinn the Mystical Genie of the Lamp'],['you','a','Trap Hole'],['kaiba','end'],
+  ['you','ns','Neo the Magic Swordsman'],['you','bp'],['you','atk','Neo the Magic Swordsman','direct'],['you','endbp'],['you','end'],
+  ['kaiba','ns','Rogue Doll'],['kaiba','bp'],['kaiba','atk','Rogue Doll','Neo the Magic Swordsman'],['kaiba','a','Reinforcements'],['kaiba','pick','Rogue Doll'],['kaiba','endbp'],['kaiba','end'],
+  ['you','set','Mystical Elf'],['you','end'],
+  ['kaiba','ns','Battle Ox'],['kaiba','bp'],['kaiba','atk','Battle Ox','Mystical Elf'],['kaiba','endbp'],['kaiba','end'],
+  ['you','a','Monster Reborn'],['you','pick','Summoned Skull'],['you','choose','Attack Position'],['you','bp'],['you','atk','Summoned Skull','Battle Ox'],['you','endbp'],['you','end'],
+  ['kaiba','pos','Rogue Doll'],['kaiba','setst','Castle Walls'],['kaiba','end'],
+  ['you','a','Fissure'],['you','bp'],['you','atk','Summoned Skull','direct']];
+const TC = n => `<span class="tcn">${n}</span>`, TAP2 = () => TOUCH ? 'Tap' : 'Click';
+// the coach's lines. A step: t title, l what to do, w why, n the short "do this first" line for a dimmed card; pre: lines before it (each with
+// Next); after: a line once it has happened. Kaiba's steps have only after lines. Written from the cards' Goat text, in plain words.
+const TUT_COACH = {
+  0: { pre: [
+      { t: 'Welcome to your first duel', l: 'You\'re Yugi and the computer is Kaiba. You each start with 4000 Life Points.', w: 'Take Kaiba\'s Life Points to 0 and you win. Do the play the coach points at; the other cards stay dimmed until they\'re needed.' },
+      { at: 'hand', t: 'Card colors', l: 'Yellow cards are monsters, green cards are Spells and pink cards are Traps.', w: () => `Orange monsters have effects; yellow ones don't. ${TOUCH ? 'Hold' : 'Point at'} any card to read its text.` },
+      { at: 'phase', t: 'Every turn has phases', l: 'Draw, Standby, Main 1, Battle, Main 2, End.', w: 'You play cards in your Main Phase and attack in the Battle Phase. Whoever goes first skips the first draw and can\'t attack on turn 1.' }],
+    t: 'Summon your first monster', l: () => `Pick ${TC('Celtic Guardian')}, then a Monster Zone.`, w: 'It\'s Level 4, so it needs no Tribute. You get one Normal Summon a turn. Dark Magician is Level 7 and needs 2 Tributes, so it waits.', n: () => `Summon ${TC('Celtic Guardian')} first.` },
+  1: { t: 'Set a Trap', l: () => `Pick ${TC('Trap Hole')}, then Set it in a Spell & Trap Zone.`, w: 'A Set Trap waits face-down for your opponent\'s turn. Trap Hole destroys a monster with 1000 or more ATK the moment it\'s Normal Summoned.', n: () => `Set ${TC('Trap Hole')} first.` },
+  2: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'You can\'t attack on turn 1, so you\'re done. Kaiba plays next.', n: 'End your turn first.' },
+  3: { after: { t: 'Kaiba plays a Spell', l: 'Ookazi deals 800 damage to you. You\'re at 3200.', w: 'A Spell like this works right away, then goes to the Graveyard.' } },
+  4: { after: { t: 'Kaiba Sets a monster', l: 'He put a monster face-down in Defense Position.', w: 'A face-down monster hides what it is. You find out when you attack it.' } },
+  5: { after: { t: 'Kaiba Sets a card', l: 'He put a Spell or Trap face-down too.', w: 'Keep an eye on it: a Set card can be a Trap that springs when you least expect it.' } },
+  7: { t: 'Tribute Summon', l: () => `You drew ${TC('Summoned Skull')}. Pick it and Normal Summon it.`, w: 'It\'s Level 6, so it needs 1 Tribute: one of your monsters goes to the Graveyard to make room. Level 5 or 6 needs 1 Tribute, Level 7 or more needs 2.', n: () => `Summon ${TC('Summoned Skull')} first.` },
+  8: { t: 'Pick the Tribute', l: () => `Choose ${TC('Celtic Guardian')}.`, w: 'Celtic Guardian goes to your Graveyard, and Summoned Skull takes the field with 2500 ATK.', n: () => `Tribute ${TC('Celtic Guardian')} first.` },
+  9: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'Monsters attack in the Battle Phase, once each per turn.', n: 'Start the Battle Phase first.' },
+  10: { t: 'Attack the Set monster', l: () => `Pick ${TC('Summoned Skull')} and attack Kaiba's face-down monster.`, w: 'An attacked face-down monster flips face-up. If your ATK beats its DEF, it\'s destroyed.', n: () => `Attack with ${TC('Summoned Skull')} first.`,
+    after: { t: 'It was Mystic Horseman', l: 'Its 1550 DEF was lower than Skull\'s 2500 ATK, so it was destroyed.', w: 'Kaiba took no damage: a monster in Defense Position keeps its owner\'s Life Points safe.' } },
+  11: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Skull has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
+  12: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Your Set Trap Hole is still waiting for Kaiba\'s turn.', n: 'End your turn first.' },
+  13: { after: { at: 'gy', t: 'Kaiba plays Dark Hole', l: 'It destroys every monster on the field, so Summoned Skull is gone.', w: () => `Destroyed cards go to the Graveyard, the pile beside your Deck. ${TAP2()} it any time to see what's in it.` } },
+  15: { t: 'Spring your Trap', l: () => `Kaiba Normal Summoned ${TC('La Jinn the Mystical Genie of the Lamp')}, 1800 ATK. Activate ${TC('Trap Hole')}.`, w: 'This is what Trap Hole waits for: a monster with 1000 or more ATK was just Normal Summoned. Traps can be used on your opponent\'s turn.', n: () => `Activate ${TC('Trap Hole')} first.`,
+    after: { t: 'La Jinn is destroyed', l: 'Trap Hole destroyed it, and both went to the Graveyard.', w: 'Kaiba already used his Normal Summon this turn, so his field stays empty.' } },
+  17: { t: 'Summon Neo', l: () => `You drew ${TC('Neo the Magic Swordsman')}. Normal Summon it.`, w: 'It\'s Level 4, so no Tribute. Kaiba\'s field is empty.', n: () => `Summon ${TC('Neo the Magic Swordsman')} first.` },
+  18: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'With no monsters in the way, you can attack Kaiba directly.', n: 'Start the Battle Phase first.' },
+  19: { t: 'Attack directly', l: () => `Pick ${TC('Neo the Magic Swordsman')} and attack Kaiba directly.`, w: 'A direct attack takes its full ATK off your opponent\'s Life Points.', n: () => `Attack with ${TC('Neo the Magic Swordsman')} first.`,
+    after: { t: 'Direct hit', l: 'Neo dealt 1700 damage. Kaiba is at 2300.', w: 'Kaiba had no monster to block the attack.' } },
+  20: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Neo has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
+  21: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Neo stays on the field in Attack Position.', n: 'End your turn first.' },
+  22: { after: { t: 'Kaiba summons Rogue Doll', l: 'Rogue Doll has 1600 ATK, less than Neo\'s 1700.', w: 'So why summon it? Kaiba still has that Set card from his first turn.' } },
+  26: { after: { t: 'Kaiba\'s Trap: Reinforcements', l: 'Rogue Doll attacked Neo, and Reinforcements gave it 500 ATK: 2100 against 1700.', w: 'Neo was destroyed and you took the 400 difference. That\'s why he Set it: battle damage is the gap between the two monsters\' ATK.' } },
+  29: { t: 'Set a monster', l: () => `You drew ${TC('Mystical Elf')}. Set it face-down.`, w: 'Elf has only 800 ATK, but 2000 DEF. Set face-down in Defense Position, it can stop Rogue Doll\'s attack.', n: () => `Set ${TC('Mystical Elf')} first.` },
+  30: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Mystical Elf guards your Life Points.', n: 'End your turn first.' },
+  31: { after: { t: 'Kaiba summons Battle Ox', l: 'Battle Ox has 1700 ATK.', w: 'He doesn\'t know what your face-down monster is.' } },
+  33: { after: { t: 'Your Set monster held', l: 'Battle Ox attacked your face-down Mystical Elf. It flipped face-up, and its 2000 DEF beat 1700 ATK.', w: 'Elf survived, and Kaiba took the 300 difference: hitting a higher DEF costs the attacker. Rogue Doll didn\'t dare attack.' } },
+  36: { t: 'Bring back Summoned Skull', l: () => `You drew ${TC('Monster Reborn')}. Activate it.`, w: 'You play Spells from your hand in your Main Phase. Monster Reborn Special Summons a monster from either Graveyard.', n: () => `Activate ${TC('Monster Reborn')} first.` },
+  37: { t: 'Pick from the Graveyard', l: () => `Choose ${TC('Summoned Skull')}.`, w: 'It\'s the strongest monster in either Graveyard, with 2500 ATK.', n: () => `Choose ${TC('Summoned Skull')} first.` },
+  38: { t: 'Attack Position', l: 'Pick Attack Position.', w: 'Only monsters in Attack Position can attack. In Defense Position they guard.', n: 'Pick Attack Position first.' },
+  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'Kaiba has two monsters, so a direct attack isn\'t possible this turn.', n: 'Start the Battle Phase first.' },
+  40: { t: 'Attack Battle Ox', l: () => `Pick ${TC('Summoned Skull')} and attack ${TC('Battle Ox')}.`, w: '2500 ATK against 1700 ATK: Battle Ox is destroyed and Kaiba takes the 800 difference.', n: () => `Attack with ${TC('Summoned Skull')} first.` },
+  41: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Mystical Elf has only 800 ATK, so it stays back.', n: 'Leave the Battle Phase first.' },
+  42: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Kaiba is down to 1200 Life Points.', n: 'End your turn first.' },
+  43: { after: { t: 'Kaiba switches to Defense', l: 'He changed Rogue Doll to Defense Position.', w: 'In Defense, battle damage can\'t reach his Life Points. A monster can change position once a turn, in the Main Phase.' } },
+  44: { after: { t: 'Kaiba Sets a card', l: 'Another face-down card in his Spell & Trap Zone.', w: 'It stays there until he uses it.' } },
+  46: { t: 'Clear the way', l: () => `You drew ${TC('Fissure')}. Activate it.`, w: 'Fissure destroys your opponent\'s face-up monster with the lowest ATK. Rogue Doll is his only one.', n: () => `Activate ${TC('Fissure')} first.` },
+  47: { t: 'Go for the win', l: () => `${TAP2()} Battle.`, w: 'Kaiba has 1200 Life Points and nothing left to block.', n: 'Start the Battle Phase first.' },
+  48: { t: 'Finish it', l: () => `Pick ${TC('Summoned Skull')} and attack directly.`, w: '2500 damage is more than his 1200 Life Points.', n: () => `Attack with ${TC('Summoned Skull')} first.` } };
+// why a dimmed card can't be used right now
+const TUT_NOT = { 'Dark Magician': 7, 'Gaia The Fierce Knight': 7, 'Dian Keto the Cure Master': 'It gives you 1000 Life Points. Save it for when you need them.', 'Remove Trap': 'It destroys a face-up Trap, and there isn\'t one to hit.',
+  'Summoned Skull': 6, 'Mystical Elf': 'It\'s better saved for later.', 'Neo the Magic Swordsman': 'It\'s better saved for later.', 'Monster Reborn': 'It\'s better saved for later.', 'Fissure': 'It\'s better saved for later.', 'Trap Hole': 'It\'s better saved for later.' };
+const TUT_HOW = { ns: n => `${TAP2()} ${n} in your hand, then Normal Summon, then a lit Monster Zone.`, set: n => `${TAP2()} ${n} in your hand, then Set, then a lit Monster Zone.`, setst: n => `${TAP2()} ${n} in your hand, then Set, then a lit Spell & Trap Zone.`,
+  a: n => `${TAP2()} ${n}, then Activate.`, pick: n => `${TAP2()} ${n} to choose it.`, choose: () => `${TAP2()} Attack Position.`, atk: (n, t) => t === 'direct' ? `${TAP2()} ${n}, then Direct attack.` : `${TAP2()} ${n}, then Attack, then ${t}.`,
+  bp: () => `${TAP2()} Battle on the phase bar${MOBILE ? ', or the phase key above your hand' : ''}.`, endbp: () => `${TAP2()} Main 2 on the phase bar.`, end: () => `${TAP2()} End on the phase bar.` };
+const tutV = v => typeof v === 'function' ? v() : v || '';
+const TI = { redo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', skip: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>', arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>',
+  cap: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>' };
+const tic = (n, s = 18) => `<svg viewBox="0 0 24 24" style="width:${s}px;height:${s}px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">${TI[n]}</svg>`;
+const TUT_TURNS = 11, TUT_K = 'lrplay:tutdone', TUT_CAP = 'M256 89.61L22.486 177.18 256 293.937l111.22-55.61-104.337-31.9A16 16 0 0 1 256 208a16 16 0 0 1-16-16 16 16 0 0 1 16-16l-2.646 8.602 18.537 5.703a16 16 0 0 1 .008.056l27.354 8.365L455 246.645v12.146a16 16 0 0 0-7 13.21 16 16 0 0 0 7.293 13.406C448.01 312.932 448 375.383 448 400c16 10.395 16 10.775 32 0 0-24.614-.008-87.053-7.29-114.584A16 16 0 0 0 480 272a16 16 0 0 0-7-13.227v-25.42L413.676 215.1l75.838-37.92L256 89.61zM119.623 249L106.5 327.74c26.175 3.423 57.486 18.637 86.27 36.627 16.37 10.232 31.703 21.463 44.156 32.36 7.612 6.66 13.977 13.05 19.074 19.337 5.097-6.288 11.462-12.677 19.074-19.337 12.453-10.897 27.785-22.128 44.156-32.36 28.784-17.99 60.095-33.204 86.27-36.627L392.375 249h-6.25L256 314.063 125.873 249h-6.25z';   // game-icons graduate-cap (Delapouite, CC BY 3.0)
+function tutIds(names) { const by = new Map(); for (const c of FM.goat.cards) if (!by.has(c.n)) by.set(c.n, c.id); return names.map(n => by.get(n)).filter(x => x != null).map(Number); }
+function tutDecks(full) {   // the two Starter Decks; for the scripted duel, minus the cards the preset board puts in each hand and on top of each Deck
+  const less = (list, b) => { const r = list.slice(); if (!full) for (const n of [...b.hand, ...b.deckTop]) { const i = r.indexOf(n); if (i >= 0) r.splice(i, 1); } return r; };
+  return { you: { name: 'Yugi', main: tutIds(less(TUT_SDY, TUT_BOARD[0])), extra: [] }, cpu: { name: 'Starter Deck', main: tutIds(less(TUT_SDK, TUT_BOARD[1])), extra: [] } };
+}
+// the start card (B-*-1-entry): the two decks, then Start the duel
+function startTutorial() {
+  if (D && !D.over && cur === 'duel') return toast('Finish or quit this duel first.');
+  $$('#tutStart,#tutStartV').forEach(x => x.remove()); S.play('open'); const M = MOBILE;
+  const v = document.createElement('div'); v.id = 'tutStartV'; v.className = 'tveil'; const p = document.createElement('div'); p.id = 'tutStart'; p.className = 'tz tpanel tsheet' + (M ? ' m' : '');
+  const deck = (id, who, name, col) => `<div style="flex:1;min-width:0;text-align:center"><div style="position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:2px solid ${col};box-shadow:0 8px 24px rgba(0,0,0,.5)"><img src="assets/art/${id}.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><div style="position:absolute;left:0;right:0;bottom:0;padding:${M ? '18px 8px 7px' : '28px 10px 10px'};background:linear-gradient(transparent,rgba(10,7,5,.75) 35%,rgba(10,7,5,.95))"><div class="mono" style="font-size:${M ? 10 : 12}px;font-weight:700;letter-spacing:.14em;color:${col};text-shadow:0 1px 3px #000,0 0 8px #000">${who}</div><div style="font-weight:700;font-size:${M ? 14 : 18}px">${name}</div></div></div></div>`;
+  const body = `<div class="kick" style="display:flex;align-items:center;gap:8px">${tic('cap', 16)}Tutorial · new to the game?</div>
+    <div style="font-weight:700;font-size:${M ? 26 : 34}px;line-height:1.1;margin:${M ? 8 : 10}px 0 ${M ? 6 : 8}px">Learn to duel: Yugi vs Kaiba</div>
+    <div style="font-size:${M ? 15 : 17}px;line-height:1.45;color:#d8c8b0">One quick duel that teaches the basics, with the two classic starter decks. Every draw and move is set up, so you learn one play at a time and why it works.</div>
+    <div style="display:flex;align-items:center;gap:${M ? 10 : 16}px;margin:${M ? 16 : 22}px 0">${deck(46986414, 'YOU', 'Yugi\'s deck', '#ff5b1f')}<div class="mono" style="font-weight:700;font-size:${M ? 16 : 20}px;color:#b9a68c">VS</div>${deck(89631139, 'COMPUTER', 'Kaiba\'s deck', '#5aa9ff')}</div>
+    <div style="display:flex;gap:${M ? 8 : 10}px;flex-wrap:wrap;margin-bottom:${M ? 16 : 22}px">
+      <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('book', 16)}Learn as you play</span><span style="color:#5a4a3d">·</span>
+      <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('swords', 16)}Then a free duel</span></div>
+    <div style="display:flex;gap:10px;${M ? 'flex-direction:column-reverse' : 'justify-content:flex-end'}"><button class="tkey" data-t="no" style="${M ? 'height:50px;font-size:16px' : ''}">Not now</button><button class="tkey pri" data-t="go" style="${M ? 'height:54px;font-size:17px' : 'padding:0 22px'}">Start the duel${tic('arrow', 18)}</button></div>`;
+  p.innerHTML = M ? `<div class="tgrab"></div><div style="padding:8px 18px 26px">${body}</div>` : `<div class="tstripes"></div><div style="padding:26px 30px 28px">${body}</div>`;
+  const close = () => { v.remove(); p.remove(); };
+  v.onclick = () => { S.play('click'); close(); }; p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); close(); if (b.dataset.t === 'go') tutGo(); };
+  stage.append(v, p); if (M) try { phoneSheet(p, close); } catch (e) {}
+}
+async function tutGo() {
+  await readyP; const d = tutDecks(false);
+  if (d.you.main.length < 30 || d.cpu.main.length < 30) return toast('The tutorial decks could not load. Reload the game and try again.');
+  startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Yugi' }, cpu: { ...d.cpu, name: 'Starter Deck Kaiba' }, first: 0, tutorial: { board: TUT_BOARD.map(b => ({ ...b, lp: 4000 })), steps: TUT_STEPS } });
+}
+const tutL = () => { let l = $('#tutL'); if (!l) { l = document.createElement('div'); l.id = 'tutL'; stage.appendChild(l); } return l; };
+function tutClear() { const l = $('#tutL'); if (l) l.innerHTML = ''; $$('.tutglow').forEach(x => x.classList.remove('tutglow')); }
+const tutProg = n => `<div class="tprog">${Array.from({ length: TUT_TURNS }, (_, i) => `<i class="${i < n - 1 ? 'on' : i === n - 1 ? 'now' : ''}"></i>`).join('')}</div>`;
+// where the coach points: a hand card (its tilted outline), a card on the table, a phase key, a button in a pick
+function tutRect(el) { const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, r = el.getBoundingClientRect(); return { l: (r.left - sr.left) / k, t: (r.top - sr.top) / k, w: r.width / k, h: r.height / k }; }
+function tutHandPoly(el) { const sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, r = el.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight;
+  const m = new DOMMatrix(getComputedStyle(el).transform), a = Math.atan2(m.b, m.a), cx = (r.left + r.width / 2 - sr.left) / k, cy = (r.top + r.height / 2 - sr.top) / k;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const px = x * W / 2, py = y * H / 2; return [cx + px * Math.cos(a) - py * Math.sin(a), cy + px * Math.sin(a) + py * Math.cos(a)]; }); }
+function tutCardPoly(u) { if (!table || !table.has(u)) return null; const t = table.cardScreen(u, -1), b = table.cardScreen(u, 1); if (!t || !b) return null; const c = table.cards.get(u), half = (c && c.def ? table.CH : table.CW) / 2;
+  const v = c.g.position.clone(), ex = table.project(v.clone().setX(v.x + half)), mid = { x: (t.x + b.x) / 2 }, hw = Math.abs(ex.x - mid.x) || 30;
+  return [[mid.x - hw, t.y], [mid.x + hw, t.y], [mid.x + hw, b.y], [mid.x - hw, b.y]]; }
+const tutBox = poly => { const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]); return { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) }; };
+const rectPoly = (r, pad = 0) => [[r.l - pad, r.t - pad], [r.l + r.w + pad, r.t - pad], [r.l + r.w + pad, r.t + r.h + pad], [r.l - pad, r.t + r.h + pad]];
+const tutVis = el => el && el.offsetParent && el.getBoundingClientRect().width > 4;
+function tutTarget(pr, at) {
+  if (at === 'hand') { const cs = $$('#hand .hc'); if (!cs.length) return null; const ps = cs.flatMap(tutHandPoly), b = tutBox(ps); return { poly: rectPoly({ l: b.l, t: b.t, w: b.r - b.l, h: b.b - b.t }, 6), hand: true }; }
+  if (at === 'phase') { const el = [$('#phTrack'), $('#dial')].find(tutVis); return el ? { poly: rectPoly(tutRect(el), 6) } : null; }
+  if (at === 'gy') { const el = pileEls['1:gy']; if (tutVis(el)) return { poly: rectPoly(tutRect(el), 8) }; return null; }
+  if (!pr || !pr.opts || !pr.opts.length) return null; const o = pr.opts[0], key = o.key;
+  if (['bp', 'endbp', 'end', 'm2'].includes(key) || o.kind === 'phase') { const el = [$(`#phTrack [data-k="${key}"]`), $('#phNext'), $('#dial')].find(tutVis); return el ? { poly: rectPoly(tutRect(el), 6), el } : null; }
+  const btn = [...document.querySelectorAll(`#stage [data-k="${CSS.escape(key)}"]`)].find(tutVis);
+  if (btn && btn.closest('.dlg')) return { poly: rectPoly(tutRect(btn), 4), el: btn, dlg: true };
+  const hc = o.u != null && $(`#hand .hc[data-u="${o.u}"]`); if (tutVis(hc)) return { poly: tutHandPoly(hc), el: hc, hand: true, u: o.u };
+  const cp = o.u != null && tutCardPoly(o.u); if (cp) return { poly: cp, u: o.u };
+  if (btn) return { poly: rectPoly(tutRect(btn), 4), el: btn };
+  return null;
+}
+// draw the coach: veil with a hole round the target, the bubble, its tail and the coach's mark
+function tutDraw(o) {
+  const L = tutL(); L.innerHTML = ''; const W = stage.offsetWidth, H = stage.offsetHeight, M = MOBILE;
+  const busy = !!($('#amenu') || (D && D.zoneMode) || (D && D.atkMode)); const tg = busy ? null : o.tg; const tgB = tg && tutBox(tg.poly);
+  if (tg && !tg.dlg) { const P = tg.poly, cx = (tgB.l + tgB.r) / 2, cy = (tgB.t + tgB.b) / 2, g = P.map(([x, y]) => [cx + (x - cx) * 1.06, cy + (y - cy) * 1.045].join(',')).join(' ');
+    L.insertAdjacentHTML('beforeend', `<svg class="tveilsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><filter id="tglo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${M ? 5 : 9}"/></filter></defs>
+      <path fill="rgba(10,7,5,.66)" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${P.map(p => p.join(' ')).join(' L')}Z"/>${`<polygon points="${g}" fill="none" stroke="#ff5b1f" stroke-width="${M ? 6 : 10}" filter="url(#tglo)" opacity=".95"/>
+      <polygon points="${g}" fill="none" stroke="#ffb21f" stroke-width="${M ? 2.5 : 3.5}" stroke-linejoin="round"/>`}</svg>`); }
+  else if (o.dim) L.insertAdjacentHTML('beforeend', `<div class="tveilflat"></div>`);
+  if (tg && tg.dlg && tg.el) tg.el.classList.add('tutglow');
+  let muteB = null; if (o.mute) { const P = o.mute, b = tutBox(P), cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2, w = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), h = Math.hypot(P[3][0] - P[0][0], P[3][1] - P[0][1]);
+    muteB = { cx, top: cy - h / 2 - (M ? 8 : 14) }; L.insertAdjacentHTML('beforeend', `<div class="tmute" style="left:${cx - w / 2}px;top:${muteB.top}px;width:${w}px;height:${h}px"></div>`); }
+  const keys = o.next ? `<button class="tkey pri" data-t="next">${o.nextLab || 'Next'}${tic('arrow', 16)}</button><button class="tkey ghost tskip" data-t="skip">Skip tutorial${tic('skip', 15)}</button>`
+    : `<button class="tkey" data-t="repeat">${tic('redo', 16)}Repeat</button><button class="tkey" data-t="hint">${tic('bulb', 16)}Hint</button><button class="tkey ghost tskip" data-t="skip">Skip tutorial${tic('skip', 15)}</button>`;
+  const b = document.createElement('div'); b.className = 'tz tpanel tbub' + (M ? ' m' : ''); b.id = 'tutBub';
+  b.innerHTML = `<div class="tbh"><div class="kick">Coach</div><div class="tbp">${tutProg(Math.max(1, Math.min(TUT_TURNS, (D && D.turn) || 1)))}</div></div>
+    <div class="tbt${o.no ? ' no' : ''}">${o.t}</div>${o.l ? `<div class="tbl">${o.l}</div>` : ''}${o.w ? `<div class="tbw">${o.w}</div>` : ''}<div class="tbk">${keys}</div>`;
+  b.onclick = e => { const k = e.target.closest('[data-t]'); if (!k) return; S.play('click'); if (o.on) o.on(k.dataset.t); };
+  L.appendChild(b); const bw = M ? W - 20 : 470, bh = b.offsetHeight; b.style.width = bw + 'px';
+  const BH = b.offsetHeight; let left, top, tx = null, ty = null, below = false;
+  const pt = muteB || (tgB && { cx: (tgB.l + tgB.r) / 2, top: tgB.t, bottom: tgB.b });
+  if (M) { left = 10;
+    if (busy) top = 8;
+    else if (pt && !(tg && tg.dlg)) { tx = pt.cx + (muteB ? 0 : 8); if (pt.top - 100 - BH > 8) { top = pt.top - 100 - BH; ty = pt.top - 2; } else { top = Math.min(H - BH - 8, (pt.bottom || pt.top) + 60); ty = (pt.bottom || pt.top) + 2; below = true; } }
+    else if (tg && tg.dlg) top = 8; else top = o.low ? H - BH - 96 : Math.max(8, H * .4 - BH / 2); }
+  else { if (busy || (tg && tg.dlg)) { left = 40; top = 110; }
+    else if (pt) { const hand = (tg && tg.hand) || muteB; tx = muteB ? pt.cx : pt.cx + 40;
+      left = muteB ? tx - 45 : Math.min(tx + 100, W - bw - 40);
+      if (pt.top - 85 - BH > 20 || hand) { top = Math.max(20, pt.top - 85 - BH); ty = pt.top + 2; } else { top = Math.min(H - BH - 20, (pt.bottom || pt.top) + 60); ty = (pt.bottom || pt.top) - 2; below = true; }
+      left = Math.max(20, Math.min(W - bw - 20, left)); }
+    else { left = W - bw - 60; top = Math.round(H * .48); } }
+  b.style.left = left + 'px'; b.style.top = top + 'px';
+  if (tx != null) { const by = below ? top : top + BH, A = M ? Math.max(left + 20, Math.min(left + bw - 52, tx - 40)) : Math.max(left + 20, Math.min(left + bw - 90, left + 40)), C = A + (M ? 32 : 70);
+    L.insertAdjacentHTML('beforeend', `<svg class="ttail" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="M${A} ${by} L${tx} ${ty} L${C} ${by}Z" fill="#1c1612" stroke="#ff5b1f" stroke-width="2" stroke-linejoin="round"/><rect x="${A + 1.5}" y="${by - 2.5}" width="${C - A - 3}" height="5" fill="#1c1612"/></svg>`); }
+  L.insertAdjacentHTML('beforeend', M ? `<div class="tmark m" style="left:${left + 6}px;top:${top - 40}px"><img src="assets/logo-t4.png" alt=""></div>`
+    : `<div class="tmark" style="left:${left - 54}px;top:${top - 58}px"><div class="tmk"><img src="assets/logo-t4.png" alt=""></div><div class="mono tmkl">COACH</div></div>`);
+}
+// the bubble for the step you're on: its lines before (each with Next), then the play itself
+function tutStepLines(i) { const c = TUT_COACH[i] || {}, st = TUT_STEPS[i] || [], nm = st[2] || '';
+  return { t: c.t || (st[1] === 'end' ? 'End your turn' : 'Your move'), l: tutV(c.l) || (TUT_HOW[st[1]] ? TUT_HOW[st[1]](nm, st[3]) : ''), w: tutV(c.w), n: tutV(c.n) }; }
+function tutShow(pr) {
+  if (!D || !D.tut || D.over) return; const T = D.tut;
+  if (!pr || pr.tut == null) { if (!T.narr) tutClear(); return; }
+  const i = pr.tut; if (T.i !== i) { T.i = i; T.pre = 0; T.hint = false; T.no = null; }
+  const c = TUT_COACH[i] || {}, pre = c.pre || [];
+  if (T.pre < pre.length) { const p = pre[T.pre]; T.drawn = () => tutDraw({ t: p.t, l: tutV(p.l), w: tutV(p.w), next: true, dim: !p.at, tg: p.at ? tutTarget(pr, p.at) : null, mute: null, low: true,
+    on: k => { if (k === 'skip') return tutSkip(); T.pre++; tutShow(D.prompt); } }); T.drawn(); return; }
+  const s = tutStepLines(i), st = TUT_STEPS[i];
+  const why = T.hint ? `<b class="thw">How:</b> ${TUT_HOW[st[1]] ? TUT_HOW[st[1]](st[2] || '', st[3]) : s.l}` : s.w;
+  T.drawn = () => {
+    if (T.no) { const nm = T.no.name; tutDraw({ t: `Not yet: ${nm}`, no: true, l: T.no.why, w: s.n || s.l, tg: tutTarget(pr), mute: T.no.poly, on: tutKeyAct }); return; }
+    tutDraw({ t: s.t, l: s.l, w: why, tg: tutTarget(pr), on: tutKeyAct }); };
+  T.drawn();
+}
+function tutKeyAct(k) { const T = D && D.tut; if (!T) return;
+  if (k === 'skip') return tutSkip();
+  if (k === 'repeat') { T.no = null; T.hint = false; T.pre = 0; const b = $('#tutBub'); tutShow(D.prompt); const nb = $('#tutBub'); if (nb) { nb.classList.remove('tpulse'); void nb.offsetWidth; nb.classList.add('tpulse'); } }
+  if (k === 'hint') { T.no = null; T.hint = true; tutShow(D.prompt); const nb = $('#tutBub'); if (nb) nb.classList.add('tpulse'); }
+}
+// Kaiba's plays and what yours did: a line with Next, read before the duel goes on (the host has already moved on; the game waits here)
+function tutNarrate(i) {
+  const c = TUT_COACH[i]; if (!c || !c.after || !D || !D.tut) return Promise.resolve();
+  const a = c.after, T = D.tut; T.narr = true;
+  return new Promise(res => { T.drawn = () => tutDraw({ t: a.t, l: tutV(a.l), w: tutV(a.w), next: true, tg: a.at ? tutTarget(null, a.at) : null, low: true, dim: false,
+    on: k => { if (k === 'skip') return tutSkip(); T.narr = false; T.drawn = null; tutClear(); res(); } }); T.drawn(); });
+}
+async function tutSkip() { if (!(await ask('Leave the tutorial? You can play it again any time from Settings.', 'Leave'))) return;
+  tutClear(); W.postMessage({ type: 'giveup' }); clearResume(); duelLive(false); D = null; show('title'); }
+// a dimmed hand card: why not yet, its outline white, the step's line under it
+function tutNotYet(u, el) { const T = D.tut, h = D.disp && D.disp.p[0].hand.find(x => x.u === u), id = h && h.id, c = id != null && FM.goat.cards.find(x => String(x.id) === String(id)), nm = c ? c.n : 'This card';
+  const r = TUT_NOT[nm], mons = D.view ? D.view.p[0].m.filter(Boolean).length : 0;
+  const why = typeof r === 'number' ? `It's Level ${r}, so it needs ${r >= 7 ? 2 : 1} Tribute${r >= 7 ? 's' : ''}, and you have ${mons ? (mons === 1 && r >= 7 ? 'only 1 monster' : 'used your Normal Summon') : 'no monsters'} to Tribute yet.` : r || 'Not this card right now.';
+  T.no = { name: nm, why, poly: tutHandPoly(el) }; S.play('error'); if (T.drawn) T.drawn(); clearTimeout(T.noT); T.noT = setTimeout(() => { if (D && D.tut === T && T.no) { T.no = null; tutShow(D.prompt); } }, 6000); }
+$('#hand').addEventListener('click', e => { if (!D || !D.tut || D.over) return; const c = e.target.closest('.hc'); if (!c) return; const u = +c.dataset.u;
+  const ok = D.prompt && D.prompt.opts && D.prompt.opts.some(o => o.u === u); if (ok) { D.tut.no = null; return; } e.stopImmediatePropagation(); e.preventDefault(); tutNotYet(u, c); }, true);
+// redraw on resize and while a card's menu or a zone pick opens and closes (the veil steps aside so the menu and lit zones stay clear)
+let tutTick = null; function tutWatch(on) { clearInterval(tutTick); tutTick = null; if (!on) return; let last = '';
+  tutTick = setInterval(() => { if (!D || !D.tut) return tutWatch(false); const k = [!!$('#amenu'), !!(D.zoneMode), !!D.atkMode, !!$('.dlg'), stage.offsetWidth, stage.offsetHeight, ($('#hand') || {}).childElementCount].join(); if (k !== last) { last = k; if (D.tut.drawn && $('#tutBub')) D.tut.drawn(); } }, 300); }
+// the end card (B-*-5-end): what you learned, the badge, then a free duel against Beginner (Hints on) or the Deck Builder
+function tutEnd(win) {
+  tutClear(); tutWatch(false); if (!win) { D = null; show('title'); return; }
+  const first = !localStorage.getItem(TUT_K); try { localStorage.setItem(TUT_K, String(Date.now())); } catch (e) {} const M = MOBILE;
+  const L = ['Normal Summon a monster, and when one needs a Tribute', 'Attack, and how battle damage comes off Life Points', 'Set a Trap and spring it on your opponent\'s turn', 'Clear the field with a Spell like Dark Hole', 'Win by taking your opponent to 0 Life Points'];
+  const v = document.createElement('div'); v.className = 'tveil'; v.style.background = 'rgba(10,7,5,.8)'; const p = document.createElement('div'); p.className = 'tz tpanel tsheet tend' + (M ? ' m' : '');
+  const body = `<div style="display:flex;align-items:center;gap:14px;margin-bottom:${M ? 12 : 16}px"><div style="width:${M ? 48 : 60}px;height:${M ? 48 : 60}px;flex:none;border-radius:14px;background:linear-gradient(#ffcf5a,#ffb21f);color:#1a120c;display:flex;align-items:center;justify-content:center">${tic('trophy', M ? 26 : 32)}</div>
+      <div><div class="kick" style="color:#ffb21f">Tutorial complete</div><div style="font-weight:700;font-size:${M ? 25 : 34}px;line-height:1.1;margin-top:4px">You won your first duel</div></div></div>
+    <div style="margin-bottom:${M ? 14 : 18}px">${tutProg(TUT_TURNS + 1)}</div>
+    <div class="mono" style="font-size:11px;letter-spacing:.14em;color:#b9a68c;margin-bottom:10px">WHAT YOU LEARNED</div>
+    <ul class="tbul" style="${M ? 'gap:8px' : ''}">${L.map(x => `<li style="${M ? 'font-size:15px' : ''}"><span class="ck">${tic('check', 15)}</span>${x}</li>`).join('')}</ul>
+    <div class="tebadge"><span class="tebi"><svg viewBox="0 0 512 512"><path d="${TUT_CAP}"/></svg></span><span><span class="mono">${first ? 'NEW BADGE' : 'BADGE'}</span><b>Graduate</b></span></div>
+    <div class="mono" style="font-size:11px;letter-spacing:.14em;color:#b9a68c;margin:${M ? 18 : 24}px 0 6px">NEXT</div><div style="font-size:${M ? 14 : 15}px;color:#d8c8b0;margin-bottom:10px">Now try it on your own: same decks, no script, against the Beginner computer.</div>
+    <div style="display:flex;gap:10px;${M ? 'flex-direction:column' : ''}"><button class="tkey pri" data-t="free" style="flex:${M ? 'none' : 1};height:${M ? 54 : 52}px;font-size:17px">${tic('swords', 18)}Free duel vs Beginner</button><button class="tkey" data-t="build" style="flex:${M ? 'none' : 1};height:${M ? 50 : 52}px;font-size:16px">${tic('layers', 18)}Build your own deck</button></div>
+    <div style="text-align:center;margin-top:12px"><button class="tkey ghost" data-t="again" style="height:auto;font-size:14px;gap:6px">${tic('redo', 14)}Replay the tutorial</button></div>`;
+  p.innerHTML = M ? `<div class="tgrab"></div><div style="padding:8px 18px 22px">${body}</div>` : `<div class="tstripes"></div><div style="padding:26px 30px 22px">${body}</div>`;
+  p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); v.remove(); p.remove(); const t = b.dataset.t; D = null;
+    if (t === 'free') { const d = tutDecks(true); SEL.level = 'beginner'; startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Yugi' }, cpu: { ...d.cpu, name: 'Starter Deck Kaiba' }, hintsOn: true }); }
+    else if (t === 'build') show('build'); else if (t === 'again') tutGo(); };
+  stage.append(v, p);
+}
+
 function tourReplay() { localStorage.removeItem('lrplay:tours'); localStorage.removeItem('lrplay:tour'); toast('Tours will show again on each screen.'); show('title'); }
 async function saveDeck() {
   const d = B.deck;
@@ -2592,7 +2840,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   PRLIVE = null;   // a new duel replaces a practice duel left for Edit setup
   togglePause(false); pauseKey();   // a new duel never starts paused
   prPvOff(true);
-  const PRX = !rp && again && again.practice || null;   // a Practice or Test hands duel (prPlay, testHandsGo): never counted
+  const PRX = !rp && again && again.practice || null, TUT = !rp && again && again.tutorial || null;   // TUT: the scripted tutorial duel (startTutorial)   // a Practice or Test hands duel (prPlay, testHandsGo): never counted
   if (!rp) clearResume();   // a new duel replaces the one waiting to be resumed
   // best of three (1.87): a match starts from the deck screen when Best of three was picked; the next games come back with again.match
   if (rp) MATCH = null; else if (!again && SEL.bo3) MATCH = 'new'; else if (PRX && PRX.bo3 && !again.match) MATCH = 'new'; else if (!again || !again.match) MATCH = null;   // Practice best of three (Discord #suggestions, Dec 7)
@@ -2600,9 +2848,10 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   if (!rp && !again) markUsed(f, s.you);   // Default, favorites, then most recent first in the deck lists (deckOrder)
   const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck0 = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck0) { show('deck'); return; }
   // the Random pool (No Banlist spec): a new box or draft for the computer every duel, the next games of a match keep it
-  const RPOOL = !rp && !PRX && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck), cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuDeck0;
-  const RULE = rp ? rp.rule || null : PRX ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
-  const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
+  const RPOOL = !rp && !PRX && !TUT && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck), cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuDeck0;
+  const RULE = rp ? rp.rule || null : PRX || TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
+  const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : TUT ? false : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
+  if (TUT) $('#loadSub').textContent = 'Yugi vs Kaiba · Tutorial · 4000 Life Points';
   S.play('shuffle');
   await ensureTable();
   // ?demo (recordings of the duel's look, tools/record.mjs): you go first from a set-up Goat board, so a clip shows summons, attacks and a destroy at once
@@ -2610,20 +2859,23 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
     { hand: ['Black Luster Soldier - Envoy of the Beginning', 'Jinzo', 'Mystical Space Typhoon', 'Sinister Serpent'], m: ['Sangan'], gy: ['Shining Angel', 'Mystic Tomato'], turn: 2 },
     { m: ['Airknight Parshath', { n: 'Spirit Reaper', pos: 'def' }], st: [{ n: 'Sakuretsu Armor', pos: 'set' }], hand: ['Scapegoat', 'Book of Moon'] }] : null;
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
-  let BOARD = rp ? rp.board : PRX ? PRX.board : DEMO; if (!rp && !PRX) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
+  let BOARD = rp ? rp.board : PRX ? PRX.board : TUT ? TUT.board : DEMO; if (!rp && !PRX && !TUT) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
   if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: modeLP(), you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [], ...(PRX ? { pr: { x: PRX } } : {}) };   // pr: a practice match, never counted; x is game 1's setup for Play again
   const first = rp ? rp.first || 0 : again && again.first != null ? again.first : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
   const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
   await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
   await sleep(1100);
   // Starting Life Points (I-1294, Dec 6): 8000, or 4000 for a short duel; a match keeps its own, a replay plays what was saved, practice is always 8000
-  const LP0 = rp ? (rp.lp === 4000 ? 4000 : 8000) : PRX ? 8000 : MATCH && MATCH.lp ? MATCH.lp : modeLP();
+  const LP0 = rp ? (rp.lp === 4000 ? 4000 : 8000) : PRX ? 8000 : TUT ? 4000 : MATCH && MATCH.lp ? MATCH.lp : modeLP();
   // reset the duel
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [LP0, LP0], lp0: LP0, turn: 0, phase: '', tp: first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0] };
-  D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; D.rule = RULE; D.rpool = RPOOL; if (!rp) gaEvent(PRX ? 'practice_start' : 'duel_start', { format: f, level: SEL.level });
+  D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; D.rule = RULE; D.rpool = RPOOL; if (!rp) gaEvent(PRX ? 'practice_start' : TUT ? 'tutorial_start' : 'duel_start', { format: f, level: SEL.level });
   D.seed = rp ? rp.seed : PRX && PRX.seed != null ? PRX.seed : Math.floor(Math.random() * 2 ** 31);
-  if (PRX) { D.practice = PRX; D.rewound = true; D.recorded = true; }   // practice: no stats, XP, Ranks, match record or saved duel
+  if (PRX) { D.practice = PRX; D.rewound = true; D.recorded = true; }
+  if (again && again.hintsOn) D.hintsOn = true;   // the free duel after the tutorial: Hints on even when Settings has them off
+  if (TUT) { D.tut = { i: -1, pre: 0 }; D.rewound = true; D.recorded = true; D.hintShown = true; }   // the tutorial: never counted, no first-moves tip
+  $('#s-duel').classList.toggle('tutm', !!TUT); tutClear(); tutWatch(!!TUT);   // practice: no stats, XP, Ranks, match record or saved duel
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); table.pruneTex();
   table.setPile(1, 'deck', youDeck.main.length, null); table.setPile(-1, 'deck', cpuDeck.main.length, null); if (table.board) table.board.reset();
   table.setPile(1, 'extra', youDeck.extra.length, null); table.setPile(-1, 'extra', cpuDeck.extra.length, null);
@@ -2632,7 +2884,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
   setLP(0, LP0, true); setLP(1, LP0, true); if (table.board) { table.board.lp(1, LP0); table.board.lp(-1, LP0); }
   $('#emMe').style.backgroundImage = `url(${artUrl(posterId(f, youDeck))})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : D.rpool ? RP_IMG : artUrl(posterId(f, cpuDeck))})`;
-  $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name);
+  $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = TUT ? 'Kaiba · Starter Deck' : 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name); if (TUT) $('#whoMe').textContent = 'You · Yugi';
   // replays show the player's profile picture in their emblem (profile pictures, 1.89 hotfix); duels keep the deck's card
   { const pf = stage.classList.contains('rpl') && pfpMine(); $('#emMe').classList.toggle('pfem', !!pf); if (pf) $("#emMe").setAttribute("style", pfpStyle(pf)); else { $("#emMe").style.backgroundSize = ""; $("#emMe").style.backgroundPosition = ""; } }
   $('#hcMe').textContent = 0; $('#hcOp').textContent = 0; $('#turnNo').textContent = 1; $('#phaseTxt').textContent = 'Draw';
@@ -2640,7 +2892,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
   try { artPreload([...(youDeck.main || []), ...(youDeck.extra || [])]); } catch (e) { /* only a head start */ }   // your own deck only: the computer's cards stay unseen until played
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(RULE ? { rule: RULE } : {}), ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: rp ? rp.level : SEL.level, lvv: NEWLV[f], board: BOARD, seed: D.seed, first, ...(RULE ? { rule: RULE } : {}), ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), ...(TUT ? { tutorial: { steps: TUT.steps } } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
   if (PRX) toast(PRX.test ? 'Test hands: not counted. Restart deals the same hand; the menu has New hand.' : 'Practice: not counted. Restart and Edit setup are in the menu.', 3800);
@@ -2967,7 +3219,7 @@ async function pump() {
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
       const play = ['summon', 'chain', 'attack', 'flip', 'pos'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]);
-      if (SET.cpuOk && !AUTO && !RP && ev.p === 1 && (ev.type === 'summon' || ev.type === 'chain')) { await cpuConfirm(ev); if (D !== myD) return; } }
+      if (SET.cpuOk && !AUTO && !RP && !D.tut && ev.p === 1 && (ev.type === 'summon' || ev.type === 'chain')) { await cpuConfirm(ev); if (D !== myD) return; } }
     if (D.abortBatch) { D.abortBatch = false; continue; }   // Undo pressed on the Start turn bar: this batch is being taken back
     // a card the computer revealed that no move showed (a player's report R-1087, 2026-12-02: Super-Nimble Mega Hamster Special Summoned
     // Ryko face-down from the Deck and only the log named it): shown the same way as a searched card
@@ -2982,6 +3234,7 @@ async function pump() {
     if (m.reset) { D.barHi = null; D.chain = []; renderChain(); table.ringsOff(); D.arrows = []; arrowKey = null; drawArrows(); if (m.reopened) toast("Back to the computer's End Phase. Use your card now."); else if (!m.rewound) toast(m.log && m.log[0] && /^You (took back|backed out)/.test(m.log[0]) ? m.log[0] : 'You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
     miniLog(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo;
+    if (m.tutSay != null && D.tut && !m.over) { await tutNarrate(m.tutSay); if (D !== myD) return; }   // the coach's line about the play that just happened
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt) setPrompt(m.prompt);
     else setPrompt(null);
@@ -3907,6 +4160,7 @@ function clearInteract() {
   if (!D || !D.keepHint) $$('#layer .hintp').forEach(e => e.remove());
 }
 function setPrompt(pr) {
+  if (D && D.tut) setTimeout(() => { if (D && D.tut && D.prompt === pr && !D.tut.narr) tutShow(pr); }, 80);
   D.prompt = pr; if (pr && D.pkHold && !(pr.type === 'pick' && pr.oneAtATime)) pkDrop(); clearInteract();
   if (pr && pr.type === 'respond') phaseTrack();   // the phase bar follows a response window too: it kept Battle while the window said Main Phase 1 was still being left (a player's videos, Dec 5)
   const rib = $('#prompt');
@@ -4032,7 +4286,7 @@ function respPeek(on) { const sd = $('#s-duel'); sd.classList.toggle('rpeek', on
   if (on && !b) { b = document.createElement('button'); b.id = 'rShow'; b.className = 'rshow'; b.innerHTML = '<svg><use href="#i-eyeoff"/></svg>Show the response'; b.onclick = () => respPeek(false); $('#layer').appendChild(b); }
   if (!on && b) b.remove(); }
 function promptRespond(pr) {
-  const reopen = D.reopen; D.reopen = false;   // the End Phase window reopened from the Start turn bar is always asked
+  const reopen = D.reopen || !!D.tut; D.reopen = false;   // (the tutorial never passes by itself) the End Phase window reopened from the Start turn bar is always asked
   if (D.phase === 'battle' && /^Damage Step/.test(pr.text || '')) stepShow('damage');
   if ($('#s-duel').classList.contains('rpeek')) { $('#s-duel').classList.remove('rpeek'); const sb = $('#rShow'); if (sb) sb.remove(); }
   // a minor chance (nothing new since the last one, or right after your own play) passes by itself when Skip minor chances is on (Zack's call, game-engine 2026-12-01)
@@ -4863,7 +5117,8 @@ function xpFacts(over) {
   const q = new URLSearchParams(location.search), practice = q.has('board') || q.has('demo') || AUTO || !!D.practice;
   return { result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', gaveUp: /gave up/i.test(why), level: SEL.level, fmt: D.fmt, modes, source: 'cpu', practice,
     undos: D.undos || 0, hints: D.hintsUsed || 0, lpLost: t.lost, minLp: t.min, yourTurns,
-    alt: win && !!why && !/0 LP|couldn't draw|gave up/i.test(why) };
+    alt: win && !!why && !/0 LP|couldn't draw|gave up/i.test(why),
+    second: D.first !== 0, turn: D.turn || 0, lpLeft: Math.max(0, D.lp[0] || 0) };
 }
 function saveDuel(data) {
   const over = D && D.saveOver; if (!over) return; D.saveOver = null;
@@ -5211,7 +5466,7 @@ function toast(t, ms = 2600) {
 
 
 /* ---------- hints (Zack, 2026-11-24): the strongest play and why, with a per-duel limit set in Settings ---------- */
-const hintLimit = () => SET.hintLimit === 'unlimited' ? Infinity : SET.hintLimit === 'off' ? 0 : +SET.hintLimit;
+const hintLimit = () => D && D.hintsOn && SET.hintLimit === 'off' ? 3 : SET.hintLimit === 'unlimited' ? Infinity : SET.hintLimit === 'off' ? 0 : +SET.hintLimit;
 function hintsLeft() { return D ? Math.max(0, hintLimit() - (D.hintsUsed || 0)) : 0; }
 function hintButton() { const b = $('#tHint'); if (!b) return; if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
 function askHint() {
@@ -5475,6 +5730,7 @@ async function endDuel(over) {
   if (MATCH && !RP && (!D.rewound || MATCH.pr)) { if (over.winner === 0 || over.winner === 1) MATCH.score[over.winner]++; MATCH.games.push({ w: over.winner, turns: D.turn, first: D.first }); MATCH.lastW = over.winner;
     MATCH.done = MATCH.score[0] >= 2 || MATCH.score[1] >= 2; if (MATCH.done && !MATCH.pr) recordBo3(MATCH); matchChip(); }
   if (!RP && !D.rewound) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: win ? 'win' : over.winner === -1 ? 'draw' : 'loss', turns: D.turn });
+  if (D.tut) { tutClear(); tutWatch(false); await banner(win ? 'Victory' : 'Defeat', '', !win); return tutEnd(win); }   // the tutorial: its own end card
   await banner(win ? 'Victory' : over.winner === -1 ? 'Draw' : 'Defeat', '', !win);
   if (D.practice) return prEnd(win, over);   // practice: no results screen, just Restart, Edit setup or Back
   await sleep(500);
@@ -6340,7 +6596,7 @@ function renderPackPick(pk) {
   };
 }
 // testing only (?test in the address): the pack code, for the balance simulation in the browser console
-if (new URLSearchParams(location.search).has('test')) readyP.then(() => { Object.defineProperties(self.__lr, Object.getOwnPropertyDescriptors({ makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; }, get B() { return B; }, show: x => show(x), sealedOwn, sealedAuto, rpDeck, nbPool, limitIn, xpAfterDuel, xvDemo, $ })); });   // adds to the duel test hooks instead of replacing them
+if (new URLSearchParams(location.search).has('test')) readyP.then(() => { Object.defineProperties(self.__lr, Object.getOwnPropertyDescriptors({ makePack, packTypes, boxTypes, draftTiers, DPOOLS, rec, PACK_CAP, packSlots, renderSealed, send: (k, pz) => send(k, pz), get D() { return D; }, get B() { return B; }, show: x => show(x), sealedOwn, sealedAuto, rpDeck, nbPool, limitIn, xpAfterDuel, xvDemo, $, get ACCTG() { return ACCTG; } })); });   // adds to the duel test hooks instead of replacing them
 
 /* ---------- FULLY RANDOM ROLL (Zack, 2026-11-25: "graceful dice dropping a die...spinning a wheel"; then "make it feel more interactive") ----------
    1. Tap the die in Graceful Dice's hand (or Roll): it's thrown, tumbles in 3D, bounces with its shadow and settles on 1 to 6:

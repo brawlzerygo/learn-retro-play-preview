@@ -362,6 +362,7 @@ function paint() {
   const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
   const html = on ? `${avatar('abadge', name)}<span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
   for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
+  dispatchEvent(new Event('lr:acct'));   // ranks.js puts the rank frame and level on the key
   if (G && G.cur && G.cur() === 'profile') renderProfile();
   const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small>${on ? 'Signed in · saved to your account' : 'Decks and stats are saved in this browser only'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
 }

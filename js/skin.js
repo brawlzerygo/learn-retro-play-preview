@@ -7,7 +7,8 @@ window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains
 window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
   if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });
 // the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
-window.skAk = name => { const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
+window.skAk = name => { const f = document.querySelector('.acctk.in .abadge.xvring'), n = f && document.querySelector('.acctk.in .anm'); if (f && n) return { c: 'k ak akx', h: f.outerHTML + n.outerHTML };   // rank frame + level (Zack, Dec 7)
+  const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
 // the account key toggles its menu (Zack, 2026-12-07): the menu closes on any press outside it and the game only spares its own key,
 // so a press on our copy of the key closed the menu and the click opened it again; keep that press from the outside check
 if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if (document.querySelector('.acmenu') && e.target.closest && e.target.closest('[data-c*="acctk"]')) e.stopPropagation(); }, true); }

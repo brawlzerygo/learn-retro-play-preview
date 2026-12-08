@@ -45,6 +45,40 @@ const REVIEWER = /[?&]reviewer\b/.test(self.location.search);
 let RV = null, rvId = 0, rvFail = false, finishing = false, revGen = 0; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
+/* The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted... no room for error"; turn list by game-engine, notes/sessions/game-design/specs/
+   tutorial-duel-final.md, checked by engine-ygo/tests/tutorial-duel.mjs): Starter Deck Yugi vs Starter Deck Kaiba from a preset board. Kaiba plays
+   exactly his scripted steps; you're offered only your step's one option; every other window (a chance to respond, a yes/no) passes by itself.
+   tut: { steps: [[who, kind, card, target]], i }. say: the step a coach line follows, sent with the update that ends that play */
+let tut = null, tutSayOut = null, tutSayPend = null;
+const tutName = u => { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'deck', 'ban', 'extra']) for (const c of P[z]) if (c && c.u === u) return E.name(c); return ''; };
+function tutKey(pr, st) {   // the option this step means, the same matching as the engine test
+  const [, kind, a, b] = st;
+  if (['end', 'bp', 'endbp', 'pass'].includes(kind)) return pr.opts.some(o => o.key === kind) ? kind : null;
+  if (kind === 'resp') return 'pass'; if (kind === 'yes') return 'y';
+  if (kind === 'pick' || kind === 'choose') { const o = pr.opts.find(o => (o.u != null && tutName(o.u) === a) || (o.label && new RegExp(a, 'i').test(o.label))); return o ? o.key : null; }
+  const o = pr.opts.find(o => { const k = o.key.split(':')[0]; if (k !== kind && o.kind !== kind) return false; if (tutName(o.u) !== a) return false;
+    if (kind === 'atk') return b === 'direct' ? o.t == null : o.t != null && tutName(o.t) === b; return true; });
+  return o ? o.key : null;
+}
+// what the duel waits on now: 'auto' (answer it ourselves), 'kaiba' or 'you' (this step), or 'stop' (over, or off the script)
+function tutWhat() {
+  const pr = g.prompt; if (!pr || g.winner != null) return 'stop';
+  const st = tut.steps[tut.i]; const p = st ? (st[0] === 'you' ? 0 : 1) : -1, mine = pr.p === p, kind = st && st[1];
+  const offered = st && pr.opts && pr.opts.some(o => /^a:/.test(o.key) && tutName(o.u) === st[2]);
+  if (pr.type === 'respond' && !(mine && (kind === 'resp' || (kind === 'a' && offered)))) return 'auto';
+  if (pr.type === 'yesno' && !(mine && kind === 'yes')) return 'auto';
+  if (!st || !mine || !tutKey(pr, st)) return 'stop';
+  return p === 0 ? 'you' : 'kaiba';
+}
+function tutRun() {
+  for (let n = 0; n < 400; n++) {
+    const w = tutWhat(); if (w === 'you' || w === 'stop') { if (w === 'stop' && g.prompt && g.winner == null) console.error('tutorial: off the script at step', tut.i, g.prompt.type, g.prompt.text); return; }
+    if (w === 'auto') E.act(g, [g.prompt.type === 'yesno' ? 'n' : 'pass']);
+    else { tutSayPend = tut.i; E.act(g, [tutKey(g.prompt, tut.steps[tut.i])]); tut.i++; }
+    const nx = tutWhat(); if (nx !== 'auto' && tutSayPend != null) { tutSayOut = tutSayPend; tutSayPend = null; }
+    post();
+  }
+}
 // undo (Zack, 2026-11-29, from a player's request; Settings > Undo): the history length before each of your plays (a free action, or a card
 // you chained; passing a response window isn't a play), so a duel can be rebuilt from its recorded moves up to the start of your last
 // play. undos counts them (saved with the duel, so learning can tell)
@@ -148,7 +182,8 @@ const hooks = {
 };
 
 function promptFor0() {
-  const pr = g.prompt; if (!pr || pr.p !== 0) return null;
+  const pr0 = g.prompt; if (!pr0 || pr0.p !== 0) return null;
+  let pr = pr0; if (tut) { if (tutWhat() !== 'you') return null; const k = tutKey(pr0, tut.steps[tut.i]); pr = { ...pr0, opts: pr0.opts.filter(o => o.key === k), min: Math.min(pr0.min || 1, 1), max: 1 }; }
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
@@ -164,7 +199,7 @@ function promptFor0() {
     reveal: pr.reveal ? pr.reveal.map(u => byU.get(u)).filter(Boolean).map(cid) : null,
     // the rest of a hand the effect revealed (Trap Dustshoot shows the whole hand but you pick a monster; players' reports R-1061, R-1056,
     // 2026-12-01): shown beside the choices, greyed out
-    shown: revealedRest(pr) };
+    shown: revealedRest(pr), ...(tut ? { tut: tut.i } : {}) };
 }
 function revealedRest(pr) {
   if (pr.type !== 'pick' || !g.revealed || !g.revealed.size) return null;
@@ -229,8 +264,9 @@ function post() {
   const vw = view(), toks = tokenDefs(vw, buf);
   // resume after a crash (Zack, 2026-12-01: "implement picking a duel up after a crash ... allowing a resume if they left their phone
   // idle"): whenever it's your choice, the duel's setup and every move so far go with the update; the game keeps the latest copy
-  const resume = !rp && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy, told } : undefined;
-  self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, log: newLog(), undo: !over && canUndo(), endWin: !over && !!endWinOk(), toks, resume });
+  const resume = !rp && !tut && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy, told } : undefined;
+  const say = tutSayOut; tutSayOut = null;
+  self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, ...(say != null ? { tutSay: say } : {}), log: newLog(), undo: !over && canUndo(), endWin: !over && !!endWinOk(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
     self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
@@ -241,7 +277,7 @@ function post() {
 }
 // the computer answers its own prompts, one update per answer so the game can animate each
 function runComputer() {
-  if (rp || frozen) return;
+  if (rp || frozen) return; if (tut) return tutRun();
   let guard = 0;
   while (g.prompt && g.prompt.p === 1 && g.winner == null && guard++ < 400) {
     let k;
@@ -503,6 +539,15 @@ function handle(m) {
         const vw = view(); self.postMessage({ type: 'update', events: [], view: vw, prompt: g.prompt && g.prompt.p === 0 ? promptFor0() : null, over: null, log: ['Duel resumed.'], resumed: true, undo: false, toks: tokenDefs(vw, []) });
         runComputer(); return;
       }
+      tut = m.tutorial ? { steps: m.tutorial.steps, i: 0 } : null; tutSayOut = tutSayPend = null;
+      if (tut) {   // the tutorial: the exact setup engine-ygo/tests/tutorial-duel.mjs checks (no shuffle, 4000 LP, you first from the preset board)
+        noReview = true;
+        g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, noShuffle: true, names: ['You', 'Kaiba'], lp: 4000, yv: 6, board: m.board });   // yv 6: the rules revision the test plays (engine-ygo/test.mjs)
+        setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, board: m.board, lp: 4000, yv: 6, tutorial: true, ...(YGO ? { engine: 'ygo' } : {}) };
+        g.hooks = hooks;
+        for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
+        post(); runComputer(); return;
+      }
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
       const standbyWin = m.replay ? !!m.replay.standbyWin : true, drawWin = m.replay ? !!m.replay.drawWin : true;
       // Special Summon zone pick (Dec 4): the player's seat when Zone selection is on; a saved duel replays with what it was played under
@@ -586,6 +631,12 @@ function handle(m) {
       if (m.quiet) post();
     } else if (m.type === 'act') {
       if (!g || !g.prompt || g.prompt.p !== 0) return;
+      if (tut) {   // the tutorial takes only this step's option; anything else (a stale tap) just shows the step again
+        if (tutWhat() !== 'you' || m.keys[0] !== tutKey(g.prompt, tut.steps[tut.i])) { post(); return; }
+        tutSayPend = tut.i; tut.i++; try { E.act(g, m.keys, m.pz || undefined); } catch (e) { console.error('tutorial step', e && e.message); tut.i--; tutSayPend = null; post(); return; }
+        if (tutWhat() !== 'auto') { tutSayOut = tutSayPend; tutSayPend = null; }
+        post(); runComputer(); return;
+      }
       // remember your choice for the review (free actions and responses with more than one option)
       acts0++; if ((g.prompt.type === 'idle' || g.prompt.type === 'respond') && g.prompt.opts.length > 1) pending.push({ at: g.history.length, keys: m.keys, turn: g.turnNo, phase: g.phase, type: g.prompt.type });
       if (!rp && (g.prompt.type === 'idle' || (g.prompt.type === 'respond' && (m.keys[0] !== 'pass' || m.up)))) { marks.push(g.history.length); markInfo.push(m.keys[0] === 'pass' ? { turn: g.turnNo, phase: g.phase, what: 'Passed' } : playWords(m.keys[0])); markSnap.push(tallySnap()); }   // the start of a play, or a pass you chose (Undo one pass, Dec 5), for undo and Rewind   // the start of a play, for undo and Rewind

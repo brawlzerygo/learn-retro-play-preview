@@ -3959,3 +3959,73 @@ html.skdark #stage #tuChip{background:#211a15;color:#f3ead9}
 html.skdark #stage #tuChip b{color:#ff8a52}
 #stage.m #tuChip{left:auto;right:12px;top:10px;transform:none;width:42px;height:42px;padding:0;justify-content:center;border-radius:12px}
 #stage.m #tuChip .ic{width:22px;height:22px}
+/* The tutorial duel's coach (1.92, option B; mock-ups play/mockups/tutorial/B-*.jpg) */
+#stage .tz{position:absolute;z-index:9500;font-family:'Space Grotesk',sans-serif;color:#f3e6d2;box-sizing:border-box;text-align:left}
+#stage .tz *{box-sizing:border-box}
+#stage .tz .kick{font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff5b1f}
+#stage .tz .mono,#stage .tmark .mono{font-family:'Space Mono',monospace}
+#stage .tkey{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:9px;border:1px solid #4a3c31;background:linear-gradient(#2c231c,#211a15);color:#f3e6d2;font:600 15px 'Space Grotesk',sans-serif;box-shadow:0 2px 0 #0b0806,inset 0 1px 0 rgba(255,255,255,.06);white-space:nowrap;cursor:pointer;text-transform:none;letter-spacing:0;margin:0}
+#stage .tkey:hover{border-color:#6a5545}
+#stage .tkey.pri{background:linear-gradient(#ff7a40,#ff5b1f);border-color:#ff8a55;color:#1a120c;font-weight:700;box-shadow:0 3px 0 #a8360d,inset 0 1px 0 rgba(255,255,255,.35)}
+#stage .tkey.pri:hover{filter:brightness(1.06)}
+#stage .tkey.ghost{background:none;border-color:transparent;box-shadow:none;color:#b9a68c}
+#stage .tkey.ghost:hover{color:#f3e6d2}
+#stage .tpanel{background:#1c1612;border:1px solid #4a3c31;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05)}
+#stage .tstripes{height:6px;background:linear-gradient(#ff5b1f 0 33%,#ffb21f 33% 66%,#e8dcc8 66%);border-radius:14px 14px 0 0}
+#stage .tgrab{width:44px;height:5px;border-radius:3px;background:#5a4a3d;margin:8px auto 4px}
+#stage .tprog{display:flex;gap:4px}
+#stage .tprog i{flex:1;height:5px;border-radius:3px;background:#3a2e25}
+#stage .tprog i.on{background:#ff5b1f}
+#stage .tprog i.now{background:#ffb21f}
+#stage .tcn{display:inline;color:#ffb21f;font-weight:700}
+#stage .tbul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#stage .tbul li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.35}
+#stage .tbul li span.ck{flex:none;width:24px;height:24px;border-radius:6px;background:#2f6b3a;color:#e9ffe9;display:flex;align-items:center;justify-content:center}
+#stage .tveil{position:absolute;inset:0;z-index:9400;background:rgba(10,7,5,.72)}
+#stage .tsheet{width:620px;left:650px;top:140px}
+#stage .tsheet.tend{width:600px;left:660px;top:130px}
+#stage .tsheet.m,#stage .tsheet.tend.m{width:auto;left:0;right:0;top:auto;bottom:0;border-radius:18px 18px 0 0;border-bottom:0;max-height:100%;overflow:auto}
+#stage .tebadge{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px 12px;border:1px solid #4a3c31;border-radius:10px;background:#211a15}
+#stage .tebadge .tebi{width:40px;height:40px;flex:none;border-radius:10px;background:linear-gradient(#ffcf5a,#ffb21f);display:flex;align-items:center;justify-content:center}
+#stage .tebadge .tebi svg{width:28px;height:28px;fill:#1a120c}
+#stage .tebadge>span:last-child{display:flex;flex-direction:column;gap:2px}
+#stage .tebadge .mono{font-size:10px;letter-spacing:.14em;color:#ffb21f;font-weight:700}
+#stage .tebadge b{font-size:16px}
+#stage #tutL{position:absolute;inset:0;z-index:9300;pointer-events:none}
+#stage #tutL>*{position:absolute}
+#stage #tutL svg.tveilsvg,#stage #tutL svg.ttail{left:0;top:0;pointer-events:none}
+#stage #tutL .tveilflat{inset:0;background:rgba(10,7,5,.5)}
+#stage #tutL .tmute{border:3px solid #d8c8b0;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#stage.m #tutL .tmute{border-width:2px;border-radius:5px}
+#stage #tutL .tbub{pointer-events:auto;padding:20px 22px 18px;border:2px solid #ff5b1f;width:470px}
+#stage #tutL .tbub .tbh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#stage #tutL .tbub .tbp{width:110px}
+#stage #tutL .tbub .tbt{font-weight:700;font-size:25px;line-height:1.2;margin-bottom:8px}
+#stage #tutL .tbub .tbt.no{color:#ff8a55}
+#stage #tutL .tbub .tbl{font-size:18px;line-height:1.4;margin-bottom:8px}
+#stage #tutL .tbub .tbw{font-size:15px;line-height:1.45;color:#d8c8b0;margin-bottom:14px}
+#stage #tutL .tbub .tbt.no~.tbw{font-size:18px;line-height:1.4;color:#f3e6d2}
+#stage #tutL .tbub .thw{color:#ffb21f}
+#stage #tutL .tbub .tbk{display:flex;gap:8px}
+#stage #tutL .tbub .tbk .tkey{height:40px;padding:0 12px;font-size:14px}
+#stage #tutL .tbub .tbk .tskip{margin-left:auto}
+#stage #tutL .tbub.m{padding:14px 14px 12px}
+#stage #tutL .tbub.m .tbh{margin-bottom:6px}
+#stage #tutL .tbub.m .kick{font-size:10px}
+#stage #tutL .tbub.m .tbp{width:70px}
+#stage #tutL .tbub.m .tbt{font-size:18px;margin-bottom:5px}
+#stage #tutL .tbub.m .tbl{font-size:15px;margin-bottom:6px}
+#stage #tutL .tbub.m .tbw{font-size:12px;margin-bottom:10px}
+#stage #tutL .tbub.m .tbt.no~.tbw{font-size:15px}
+#stage #tutL .tbub.m .tbk{gap:6px}
+#stage #tutL .tbub.m .tbk .tkey{height:36px;padding:0 10px;font-size:13px;gap:5px}
+#stage #tutL .tmark{z-index:2;display:flex;flex-direction:column;align-items:center}
+#stage #tutL .tmark .tmk,#stage #tutL .tmark.m{width:84px;height:84px;border-radius:50%;background:radial-gradient(#2c231c,#16110e);border:2px solid #ff5b1f;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+#stage #tutL .tmark.m{width:52px;height:52px}
+#stage #tutL .tmark img{width:72%;height:72%;object-fit:contain}
+#stage #tutL .tmark .tmkl{text-align:center;font-size:11px;letter-spacing:.14em;color:#ffb21f;margin-top:6px}
+#stage #tutL .tpulse{animation:tpulse .5s ease}
+@keyframes tpulse{40%{transform:scale(1.02)}}
+#stage .tutglow{outline:3px solid #ffb21f !important;outline-offset:3px;box-shadow:0 0 18px #ff5b1f !important}
+#s-duel.tutm #tUndo,#s-duel.tutm #prompt{display:none !important}
+@media (prefers-reduced-motion:reduce){#stage #tutL .tpulse{animation:none}}
