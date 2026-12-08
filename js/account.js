@@ -447,7 +447,7 @@ function renderProfile() {
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
       <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2><p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
-      <div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
+      ${G.xpStrip ? G.xpStrip() : ''}<div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
     const tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length < 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && x[0] === 'account')))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
@@ -462,7 +462,7 @@ function renderProfile() {
   } else {
     const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
       : (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
-    const nav = `<div class="pcard pnav"><div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name, guest)}<i class="pfpen">${ic('pencil')}</i></button><h2>${esc(name)}</h2><p class="pmeta">${guest ? 'Saved in this browser only' : sinceS}</p></div>
+    const nav = `<div class="pcard pnav"><div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name, guest)}<i class="pfpen">${ic('pencil')}</i></button><h2>${esc(name)}</h2><p class="pmeta">${guest ? 'Saved in this browser only' : sinceS}</p></div>${!guest && G.xpStrip ? G.xpStrip() : ''}
       <div class="pnavk">${navItems.map(([k, i, l]) => `<button class="akey${pfTab === k ? ' pri' : ''}" data-t="${k}" type="button">${ic(i)}<span>${l}</span>${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
       ${guest ? key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' }) + key('Sign in', { d: 'signin', cls: 'wide' }) : key('Edit name', { ic: 'pencil', d: 'rename', cls: 'wide pedit' })}</div>`;
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
@@ -494,7 +494,7 @@ function pfClick(e, host) { const M = G.MOBILE; { const sf = e.target.closest('[
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
-    if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
+    if (b.dataset.a === 'ranks') return G.show('ranks'); if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
     if (b.dataset.a === 'mrnew' || b.dataset.a === 'rpidea') { G.show('title'); return setTimeout(() => b.dataset.a === 'rpidea' ? G.ideaForm() : G.reportForm(), 350); }
     if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); }
 }

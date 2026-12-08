@@ -40,6 +40,11 @@ function localHeld(duel, xk, xp, at) {
   if (duel && xk) { L.held = [{ duel, xk, at }, ...(L.held || [])].slice(0, 100); } saveL(L);
 }
 const signedIn = () => !!(G && G.signedIn && G.signedIn());
+// the signed-in player's server XP total, kept with whose it is, so the top-right level, Profile and Ranks all show the same number (Zack, 2026-12-08:
+// the top right still showed a test account's Lv 23 while Ranks showed Lv 1)
+const myUid = () => { try { return G && G.uid ? G.uid() || '' : ''; } catch (e) { return ''; } };
+function setSrv(total) { const L = loadL(); L.srv = total; L.srvUid = myUid(); saveL(L); }
+const srvNow = () => { const L = loadL(); return L.srv != null && L.srvUid && L.srvUid === myUid() ? L.srv : null; };
 
 /* ---------- the accounts Worker ---------- */
 // leaderboards and /xp/me are kept 3 minutes in this tab, so moving between boards and tabs reads nothing again on the server
@@ -64,7 +69,7 @@ async function joinGuest() {
   const r = await call('/xp/claim-guest', { pid: pidOf(), held }); if (r && r.status === 409) { try { localStorage.setItem(k, '1'); } catch (e) {} return; }   // not a new profile: held XP stays a guest's
   if (!r || r.status !== 200) return;
   try { localStorage.setItem(k, '1'); } catch (e) {}
-  const L = loadL(); L.srv = r.total; L.held = []; L.total = 0; L.list = []; saveL(L);   // the held XP is on the profile now
+  const L = loadL(); L.srv = r.total; L.srvUid = myUid(); L.held = []; L.total = 0; L.list = []; saveL(L);   // the held XP is on the profile now
   let pf = null; try { pf = JSON.parse(localStorage.getItem('lrplay:pfp')); } catch (e) {}
   if (pf) call('/me/pfp', { pfp: String(pf) });
 }
@@ -74,7 +79,7 @@ async function joinGuest() {
 export function xpAfterDuel(d, host) {
   if (!host) return { claim() {} };
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
-  const before = signed ? (L.srv || 0) : (L.total || 0);
+  const before = signed ? (srvNow() || 0) : (L.total || 0);
   let at = 0; if (!signed) { localAdd(d, est); at = loadL().list[0].at; }
   paint(host, d, est, before, signed && est.xp ? 'counting' : '');
   return {
@@ -84,7 +89,7 @@ export function xpAfterDuel(d, host) {
       if (!duelId) { paint(host, d, est, before, 'offline'); return; }
       const r = await call('/xp/claim', { duel: duelId, pid: pidOf(), xk });
       if (!r || r.status !== 200) { paint(host, d, est, before, 'offline'); return; }
-      const c = (r.claimed || [])[0]; const L2 = loadL(); L2.srv = r.total; saveL(L2);
+      const c = (r.claimed || [])[0]; setSrv(r.total);
       if (c) paint(host, d, c, r.total - c.xp, ''); else paint(host, d, est, before, '');
     }
   };
@@ -117,7 +122,7 @@ const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bdw
 const badgeK = (id, w, off, inner) => `<button class="xv-bk" data-bd="${id}" title="${esc(BADGEV[id][2])}">${inner || badge(id, w, off)}</button>`;
 // the badge's details in the app's confirm dialog look (.pn.dlg.askd), one Got it key; spec notes/sessions/game-design/specs/ranks-fixes.md
 function badgeInfo(id) {
-  const L = loadL(), me = RK.me, got = (me && me.badges.find(b => b.badge === id)) || (id === 'tutorial' && tutGot() && { at: +localStorage.getItem('lrplay:tutdone') }), total = me ? me.total : signedIn() ? (L.srv || 0) : (L.total || 0);
+  const L = loadL(), me = RK.me, got = (me && me.badges.find(b => b.badge === id)) || (id === 'tutorial' && tutGot() && { at: +localStorage.getItem('lrplay:tutdone') }), total = me ? me.total : signedIn() ? (srvNow() || 0) : (L.total || 0);
   let line;
   if (got) { const t = got.at ? new Date(got.at) : null; line = 'Earned' + (t && !isNaN(t) ? ' ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''); }
   else {
@@ -196,7 +201,7 @@ export async function renderRanks() {
   RK.me = me && me.status === 200 ? me : null; RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true };
   RK.top = RK.board === 'total' && RK.period === 'week' ? RK.data : top && top.status === 200 ? top : { rows: [], err: true };
   if (RK.me && myPfp() && RK.me.pfp !== myPfp()) { call('/me/pfp', { pfp: myPfp() }, 'POST'); RK.me.pfp = myPfp(); }   // a picture picked before the server kept a copy (Zack, Dec 7: not showing on the leaderboard)
-  if (RK.me) { const L = loadL(); L.srv = RK.me.total; saveL(L); document.querySelectorAll('.xvhd').forEach(x => x.closest('.acctk') && dispatchEvent(new Event('lr:acct'))); }
+  if (RK.me) { setSrv(RK.me.total); acctPaint(); }
   if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
   draw(host);
 }
@@ -247,7 +252,7 @@ function draw(host) {
 }
 function draw0(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), sec = document.querySelector('#s-ranks');
-  const total = RK.me ? RK.me.total : signed ? (L.srv || 0) : (L.total || 0), lv = xpLevel(total);
+  const total = RK.me ? RK.me.total : signed ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total);
   const week = RK.me ? RK.me.week : L.list.filter(x => chiDay(x.at, true) === chiDay(Date.now(), true)).reduce((a, x) => a + x.xp, 0);
   const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []); if (tutGot()) owned.add('tutorial'); const pfp = myPfp() || (RK.me && RK.me.pfp);
   const nb = owned.size;
@@ -386,24 +391,41 @@ export function xvDemo(k, data) {
 
 // the profile key at the top right shows your rank frame and level (Zack, 2026-12-07: "the profile icon in the top right should show the border and level")
 function decoAcct() {
-  if (!signedIn()) return; const L = loadL(); if (L.srv == null) return; const lv = xpLevel(L.srv || 0);
-  for (const b of document.querySelectorAll('.acctk.in')) { const a = b.querySelector('.abadge'), n = b.querySelector('.anm'); if (!a || !n || n.querySelector('.xvhdl')) continue;
+  if (!signedIn()) return; const t = srvNow(); if (t == null) return; const lv = xpLevel(t);
+  for (const b of document.querySelectorAll('.acctk.in')) { const a = b.querySelector('.abadge'), n = b.querySelector('.anm'); if (!a || !n) continue;
     a.classList.add('xvring'); a.style.setProperty('--rc', (RANKV[lv.rank] || RANKV['Player 1'])[2]);   // the same round picture, ringed in the rank's color (Zack, Dec 7: "not a square... a ring around the prof pic")
-    n.innerHTML = `${esc(n.textContent)}<small class="xvhdl">Lv ${lv.level} · ${esc(lv.rank)}</small>`; }
+    let h = n.querySelector('.xvhdl'); if (!h) { h = document.createElement('small'); h.className = 'xvhdl'; n.appendChild(h); }
+    h.textContent = `Lv ${lv.level} · ${lv.rank}`; }   // rewritten each time, never left on an older total
 }
+// the top right and the Profile level strip, redrawn from the one server total
+function acctPaint() { decoAcct(); for (const el of document.querySelectorAll('[data-xvstrip]')) el.outerHTML = xpStrip(); }
 let acctAsked = 0;
-async function acctLevel() { decoAcct(); if (acctAsked || !signedIn() || loadL().srv != null) return; acctAsked = 1;   // one read per visit, only until the first known total
-  const me = await call('/xp/me'); if (me && me.status === 200) { const L = loadL(); L.srv = me.total; saveL(L); decoAcct(); } }
+// one /xp/me read per visit (kept 3 minutes in the tab), so a total cached from an older visit or another account is corrected
+let acctTry = 0;
+async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
+  // the saved sign-in shows before the sign-in itself is ready: wait for it rather than ask without a token (then nothing would ask again)
+  if (!(G.acct && G.acct.uid && G.acct.uid())) { if (acctTry++ < 15) setTimeout(acctLevel, 2000); return; }
+  acctAsked = 1; const me = await call('/xp/me'); if (me && me.status === 200) { setSrv(me.total); acctPaint(); } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
+// Profile's level strip (Zack, 2026-12-08: "add the level ui on the account screen"): rank, level, the bar to the next level; tap opens Ranks
+function xpStrip() {
+  if (!signedIn()) return ''; const t = srvNow();
+  if (t == null) return '<div class="pxp pxp-wait" data-xvstrip></div>';
+  const lv = xpLevel(t), next = RANKS.find(([, from]) => from > lv.level), c = (RANKV[lv.rank] || RANKV['Player 1'])[2];
+  return `<button class="pxp" data-xvstrip data-a="ranks" type="button" style="--rc:${c}"><span class="pxph"><b>Level ${lv.level}</b><em>${esc(lv.rank)}</em><span class="pxpn">${num(lv.into)} / ${num(lv.need)} XP</span></span><i class="pxpb"><u style="width:${Math.round(lv.into / lv.need * 100)}%"></u></i><small>${next ? `Next rank: ${esc(next[0])} at Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`}</small></button>`;
+}
 /* the 1.92 welcome (Zack, 2026-12-08: "C and option 2", play/mockups/xp2/?s=wb): once a signed-in player's past duels are scored, one pop-up on the
    home screen shows how many duels counted, the XP they added and the level they start at. Count my duels runs the number up, then opens Ranks;
    Later closes it and it comes back next visit. lrplay:xpwel keeps the XP already shown, so newly linked duels can show it again. */
 const WK = 'lrplay:xpwel';
 let welAsked = 0;
+let welTry = 0;
 async function xpWelcome(demo) {
   let me = demo;
-  if (!demo) { if (welAsked || !signedIn()) return; welAsked = 1;
+  if (!demo) { if (welAsked || !signedIn()) return;
+  if (!(G.acct && G.acct.uid && G.acct.uid())) { if (welTry++ < 15) setTimeout(xpWelcome, 2000); return; }   // the sign-in isn't ready yet: ask once it is
+  welAsked = 1;
   let seen = 0; try { seen = +localStorage.getItem(WK) || 0; } catch (e) {}
-  me = await call('/xp/me'); if (!me || me.status !== 200 || !me.bf || !(me.bf.xp > seen)) return;
+  me = await call('/xp/me'); if (!me || me.status !== 200) { welAsked = 0; if (welTry++ < 15) setTimeout(xpWelcome, 4000); return; } if (!me.bf || !(me.bf.xp > seen)) return;
   const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, #xvWel, .dk3s');
   for (let i = 0; i < 60 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
   if (!quiet()) { welAsked = 0; return; } }
@@ -430,6 +452,6 @@ export function initRanks(g) {
   G = g;
   addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
-  addEventListener('lr:acct', () => acctLevel()); setTimeout(acctLevel, 1500);
+  G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }

@@ -202,3 +202,20 @@ html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}
 #stage .bpick .xv.bp2f .xv-k{width:100%;height:52px;font-size:17px;box-sizing:border-box}
 #stage .bpick .xv.bp2f .xv-k.bp2in{cursor:default;color:#8be29a}
 #stage .bpick .xv.bp2f .xv-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+/* Profile level strip (Zack, 2026-12-08: "add the level ui on the account screen"): the same level and bar as Ranks, tap to open Ranks */
+#stage .pxp{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(127,104,80,.1);border:1px solid rgba(127,104,80,.28);border-left:4px solid var(--rc,#a8957a);border-radius:10px;padding:10px 12px;margin:12px 0 4px;cursor:pointer}
+#stage .pxp.pxp-wait{min-height:62px;padding:0;border-color:rgba(127,104,80,.15);background:rgba(127,104,80,.05)}
+#stage .pxp .pxph{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#stage .pxp .pxph b{font:700 17px/1.1 'Space Grotesk',sans-serif}
+#stage .pxp .pxph em{font:700 10px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--rc,#a8957a)}
+#stage .pxp .pxpn{margin-left:auto;font:400 11px 'Space Mono',monospace;opacity:.75}
+#stage .pxp .pxpb{display:block;height:8px;border-radius:5px;background:rgba(29,19,12,.55);margin:8px 0 6px;overflow:hidden}
+#stage .pxp .pxpb u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff5b1f,#ffb547)}
+#stage .pxp small{display:block;font:400 11px 'Space Mono',monospace;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .pnav .pxp{margin:12px 0 2px}
+/* the phone player card is always dark; the web side card is cream */
+#stage .pplayer .pxp{--tx:#fff6e8;background:rgba(255,246,232,.06);border-color:rgba(255,246,232,.16);border-left-color:var(--rc,#a8957a)}
+#stage .pnav .pxp{--tx:#2a1f17}
+#stage .pxp :is(.pxph b,.pxpn,small){color:var(--tx,#2a1f17)!important;-webkit-text-fill-color:var(--tx,#2a1f17)}
+#stage .pplayer .pxp .pxpb{background:rgba(255,246,232,.14)}
+#stage .pplayer .pxp .pxph em{filter:brightness(1.35)}
