@@ -8,8 +8,8 @@ import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=758';
 import { NOTES, verLabel } from './notes.js?v=758';
 import { BUGFIXES } from './bugfixes.js?v=758';
 import { paintMenuBg } from './menubg.js?v=758';
-import { initAccount, account as ACCT } from './account.js?v=758&r=2';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758&r=1';
+import { initAccount, account as ACCT } from './account.js?v=758&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=758&r=2';
 import { welcome } from './welcome.js?v=758';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
