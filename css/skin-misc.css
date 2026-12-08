@@ -462,3 +462,9 @@ html.sk #stage:not(.m) .acmenu button:hover{background:#ffe2c9!important}
 html.sk #stage:not(.m) .acmenu hr{border-color:rgba(42,28,18,.25)!important}
 html.sk #stage:not(.m) .acmenu .mrcnt{background:#f0500f!important;color:#fff7ec!important}
 /*WEBPROF:END*/
+/* Settings groups (Zack, 2026-12-07): a small amber heading over each group of rows, like the TV's SETTINGS label */
+html.sk #stage #s-settings #setList .vgrp{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#ffb21f;padding:18px 18px 6px;margin:0 0 4px;border-bottom:1px solid rgba(255,178,31,.25)}
+html.sk #stage #s-settings #setList .vgrp:first-child{padding-top:4px}
+html.sk #stage.m #s-settings #setList .vgrp{font-size:11px;padding:14px 12px 5px}
+html.sk #stage.m #s-settings #setList .vgrp:first-child{padding-top:2px}
+html.sk #stage:not(.m) #s-settings #setList{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}

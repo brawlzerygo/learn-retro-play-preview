@@ -4029,3 +4029,5 @@ html.skdark #stage #tuChip b{color:#ff8a52}
 #stage .tutglow{outline:3px solid #ffb21f !important;outline-offset:3px;box-shadow:0 0 18px #ff5b1f !important}
 #s-duel.tutm #tUndo,#s-duel.tutm #prompt{display:none !important}
 @media (prefers-reduced-motion:reduce){#stage #tutL .tpulse{animation:none}}
+/* Settings groups (Zack, 2026-12-07): the old look's heading over each group */
+#setList .vgrp{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.7;padding:14px 12px 4px}
