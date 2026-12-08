@@ -344,7 +344,7 @@ function howXp() {
   (document.querySelector('#stage') || document.body).append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
 }
 // one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
-const EARN = () => { const rg = k => { const m = (XPR[k][0] + XPR[k][1]) / 2; return String(m < 20 ? Math.round(m) : Math.round(m / 10) * 10); }; return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
+const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
 
 // test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
 export function xvDemo(k, data) {
