@@ -191,3 +191,5 @@ html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{
 html.skdark #stage .xv .xv-lbd{background:#211a15;border-color:#4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0d0907}
 #stage .xv.xv-bsh .d3grab.grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:6px auto 8px;opacity:1;position:static;transform:none}
 html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}
+/* the Leaderboard row on Ranks: a trophy like the bottom bar's Ranks key (Zack, 2026-12-08: "change the leaderboard icon... to a trophy") */
+#stage .xv .xv-gi.xv-gtro svg{fill:none;stroke:#f5c33b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
