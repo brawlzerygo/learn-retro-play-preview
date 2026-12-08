@@ -123,7 +123,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   let timer = 0, T0 = 0;
   function tune(d) {
     clearInterval(timer);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // reduced motion (Windows with Animation effects off, a player's stream, Dec 7) still changes channel every 10 s, just without the static and glitch
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const CYC = 10, t0 = T0 || (T0 = performance.now()), imgs = {}; let shown = 0, lit = false;
     const img = i => { const id = HEROES[i % HEROES.length]; if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = art(id); } return imgs[id]; }; img(0); img(1);
     const sn = document.createElement('canvas'); sn.width = sn.height = 128; const snx = sn.getContext('2d'), snd = snx.createImageData(128, 128);
@@ -134,7 +135,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       const cv = scr.querySelector('canvas'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
       const t = (performance.now() - t0) / 1000, cy = t / CYC, ci = Math.floor(cy), sw = cy >= 1 ? (cy % 1) * CYC : 9, im = img(ci); img(ci + 1);
       if (ci !== shown && im.complete) { shown = ci; scr.querySelector('.pic.a').style.backgroundImage = `url(${im.src})`; const ch = scr.querySelector('.ch'); if (ch) ch.textContent = 'CH ' + String(ci % HEROES.length + 1).padStart(2, '0'); }
-      const glitch = (t % 6.5) > 3.4 && (t % 6.5) < 3.58, a = sw < .5 ? 1 : sw < .95 ? 1 - (sw - .5) / .45 : glitch ? .35 : 0;
+      const glitch = !RM && (t % 6.5) > 3.4 && (t % 6.5) < 3.58, a = RM ? 0 : sw < .5 ? 1 : sw < .95 ? 1 - (sw - .5) / .45 : glitch ? .35 : 0;
       if (!a) { if (lit) { cx.clearRect(0, 0, W, H); lit = false; } return; }
       lit = true; cx.clearRect(0, 0, W, H);
       if (glitch && sw >= .95 && im.complete && im.naturalWidth) {   // the picture, cut in strips and knocked sideways
