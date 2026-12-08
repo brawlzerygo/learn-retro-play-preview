@@ -7507,8 +7507,12 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     const dcRow = `<a class="anndc" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener"><span class="anndci"><svg><use href="#i-dc"/></svg></span><span class="anndct"><b>Join our Discord</b>Talk decks, report bugs, get news first.</span><span class="gb sm anndcb">Join<span class="shine"></span></span></a>`;
     // a version can carry its own title, lead line and a Create a profile key (1.89, Zack, 2026-12-03: "title it profiles are here ... the top
     // button, just create a profile"); a player already signed in gets See what's new instead
+    // In case you missed it (1.92 on; duel-simulator's release plan, Zack 2026-12-08): the previous version's two headliners under the new lines,
+    // above the Discord row, one short line each so the pop-up stays short on phones (Zack, 2026-12-08). A version can name its own with icymi: [[title, text], ...]; [] turns it off.
+    const icyL = N.icymi || (N.v >= 192 && NOTES[1] && NOTES[1].pop ? NOTES[1].pop.slice(0, 2) : []);
+    const icy = icyL.length ? `<div class="annicy"><p class="annicyh">In case you missed it · ${esc(verLabel(NOTES[1] ? NOTES[1].v : N.v))}</p><ul class="annlist annicyl">${icyL.map(l => `<li>${esc(Array.isArray(l) ? l[0].replace(/[.:]$/, '') : l)}</li>`).join('')}</ul></div>` : '';
     const cta = N.popCta === 'profile' && ACCTG.signUp && !ACCTG.signedIn();
-    infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
+    infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${icy}${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
       cta ? `<button class="gb" data-annup>${ACCTG.userIc || ''}Create a profile<span class="shine"></span></button><button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`
         : `<button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`);
     { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'anndlg');

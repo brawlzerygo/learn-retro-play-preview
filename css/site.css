@@ -4231,3 +4231,13 @@ html.sk #stage.m .pn.dlg.pmenu2 button:not(.red) svg{color:#e2602a}
 html.sk #stage.m .amenu .gb.pri[data-ok][disabled], html.sk #stage.m .amenu .gb.pri[data-ok][disabled] .cl, html.sk #stage.m .amenu .gb.pri[data-ok][disabled] svg{color:#fff6ea!important;opacity:1!important}
 /* phones, 1.92: Hint lives in the ☰ menu, the bar keeps Log, Chain and the phase keys (Zack, 2026-12-08) */
 #stage.m #tHint.inmenu, html.sk #stage.m #tHint.inmenu{display:none!important}
+
+/* In case you missed it, under the version pop-up's new lines (1.92): one short line each (Zack, 2026-12-08) */
+#stage .cfdlg .annicy{margin:-4px 0 12px;padding:8px 12px;border-radius:8px;background:rgba(74,60,49,.07);border:1px solid rgba(74,60,49,.18)}
+#stage .cfdlg .annicy p.annicyh{margin:0 0 4px!important;font:700 10px/1.2 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a6a4a!important;font-size:10px!important}
+#stage .cfdlg .annicyl{margin:0;gap:2px}
+#stage .cfdlg .annicyl li{padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:1.35}
+#stage .cfdlg .annicyl li::before{background:#8a7a66;width:5px;height:5px;left:1px;top:.6em}
+#stage.m .cfdlg .annicyl li,#stage.m .cfdlg.annup .annicyl li{font-size:12px}
+#stage:not(.m) .cfdlg .annicyl li,#stage:not(.m) .cfdlg.annup .annicyl li{font-size:14px}
+#stage:not(.m) .cfdlg .annicy p.annicyh{font-size:11px!important}
