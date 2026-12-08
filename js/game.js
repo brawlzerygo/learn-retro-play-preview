@@ -2424,7 +2424,7 @@ addEventListener('lr:show', e => { if (e.detail === 'mode') tutChip(); });
    option B, mock-ups play/mockups/tutorial/B-*.jpg; Rapid Retro, 4000 LP; turn list verified by game-engine, notes/sessions/game-design/specs/
    tutorial-duel-final.md, and engine-ygo/tests/tutorial-duel.mjs). Starter Deck Yugi (you) vs Starter Deck Kaiba from a preset board. The host
    (js/worker.js, tutorial flag) plays Kaiba's scripted steps and offers you only your step's one option; the coach bubble says what to do and
-   why, everything else is dimmed, and a tap on a dimmed card says why not yet. After the win: the Graduate badge, then a free duel against the
+   why, everything else is dimmed, and a tap on a dimmed card says why not yet. After the win: the Graduate badge, then a duel against the
    Beginner computer with Hints on, or the Deck Builder. Never counted (no stats, XP or saved duel). */
 const TUT_SDY = ['Mystical Elf','Feral Imp','Winged Dragon, Guardian of the Fortress #1','Summoned Skull','Beaver Warrior','Dark Magician','Gaia The Fierce Knight','Curse of Dragon','Celtic Guardian','Mammoth Graveyard','Great White','Silver Fang','Giant Soldier of Stone','Dragon Zombie','Doma The Angel of Silence','Ansatsu','Witty Phantom','Claw Reacher','Mystic Clown','Sword of Dark Destruction','Book of Secret Arts','Dark Hole','Dian Keto the Cure Master','Ancient Elf','Magical Ghost','Fissure','Trap Hole','Two-Pronged Attack','De-Spell','Monster Reborn','Reinforcements','Change of Heart','The Stern Mystic','Wall of Illusion','Neo the Magic Swordsman','Baron of the Fiend Sword','Man-Eating Treasure Chest','Sorcerer of the Doomed','Last Will','Waboku','Soul Exchange','Card Destruction','Trap Master','Dragon Capture Jar','Yami','Man-Eater Bug','Reverse Trap','Remove Trap','Castle Walls','Ultimate Offering'];
 const TUT_SDK = ['Blue-Eyes White Dragon','Hitotsu-Me Giant','Ryu-Kishin','The Wicked Worm Beast','Battle Ox','Koumori Dragon','Judge Man','Rogue Doll','Kojikocy','Uraby','Gyakutenno Megami','Mystic Horseman','Terra the Terrible','Dark Titan of Terror','Dark Assailant','Master & Expert','Unknown Warrior of Fiend','Mystic Clown','Ogre of the Black Shadow','Dark Energy','Invigoration','Dark Hole','Ookazi','Ryu-Kishin Powered','Swordstalker','La Jinn the Mystical Genie of the Lamp','Rude Kaiser','Destroyer Golem','Skull Red Bird','D. Human','Pale Beast','Fissure','Trap Hole','Two-Pronged Attack','De-Spell','Monster Reborn','The Inexperienced Spy','Reinforcements','Ancient Telescope','Just Desserts','Lord of D.','The Flute of Summoning Dragon','Mysterious Puppeteer','Trap Master','Sogen','Hane-Hane','Reverse Trap','Remove Trap','Castle Walls','Ultimate Offering'];
@@ -2522,7 +2522,7 @@ function startTutorial() {
     <div style="display:flex;align-items:center;gap:${M ? 10 : 16}px;margin:${M ? 16 : 22}px 0">${deck(46986414, 'YOU', 'Yugi\'s deck', '#ff5b1f')}<div class="mono" style="font-weight:700;font-size:${M ? 16 : 20}px;color:#b9a68c">VS</div>${deck(89631139, 'COMPUTER', 'Kaiba\'s deck', '#5aa9ff')}</div>
     <div style="display:flex;gap:${M ? 8 : 10}px;flex-wrap:wrap;margin-bottom:${M ? 16 : 22}px">
       <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('book', 16)}Learn as you play</span><span style="color:#5a4a3d">·</span>
-      <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('swords', 16)}Then a free duel</span></div>
+      <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('swords', 16)}Then a real duel</span></div>
     <div style="display:flex;gap:10px;${M ? 'flex-direction:column-reverse' : 'justify-content:flex-end'}"><button class="tkey" data-t="no" style="${M ? 'height:50px;font-size:16px' : ''}">Not now</button><button class="tkey pri" data-t="go" style="${M ? 'height:54px;font-size:17px' : 'padding:0 22px'}">Start the duel${tic('arrow', 18)}</button></div>`;
   p.innerHTML = M ? `<div class="tgrab"></div><div style="padding:8px 18px 26px">${body}</div>` : `<div class="tstripes"></div><div style="padding:26px 30px 28px">${body}</div>`;
   const close = () => { v.remove(); p.remove(); };
@@ -2639,7 +2639,7 @@ $('#hand').addEventListener('click', e => { if (!D || !D.tut || D.over) return; 
 // redraw on resize and while a card's menu or a zone pick opens and closes (the veil steps aside so the menu and lit zones stay clear)
 let tutTick = null; function tutWatch(on) { clearInterval(tutTick); tutTick = null; if (!on) return; let last = '';
   tutTick = setInterval(() => { if (!D || !D.tut) return tutWatch(false); const k = [!!$('#amenu'), !!(D.zoneMode), !!D.atkMode, !!$('.dlg'), stage.offsetWidth, stage.offsetHeight, ($('#hand') || {}).childElementCount].join(); if (k !== last) { last = k; if (D.tut.drawn && $('#tutBub')) D.tut.drawn(); } }, 300); }
-// the end card (B-*-5-end): what you learned, the badge, then a free duel against Beginner (Hints on) or the Deck Builder
+// the end card (B-*-5-end): what you learned, the badge, then a duel against Beginner (Hints on) or the Deck Builder
 function tutEnd(win) {
   tutClear(); tutWatch(false); if (!win) { D = null; show('title'); return; }
   const first = !localStorage.getItem(TUT_K); try { localStorage.setItem(TUT_K, String(Date.now())); } catch (e) {} const M = MOBILE;
@@ -2652,7 +2652,7 @@ function tutEnd(win) {
     <ul class="tbul" style="${M ? 'gap:8px' : ''}">${L.map(x => `<li style="${M ? 'font-size:15px' : ''}"><span class="ck">${tic('check', 15)}</span>${x}</li>`).join('')}</ul>
     <div class="tebadge"><span class="tebi"><svg viewBox="0 0 512 512"><path d="${TUT_CAP}"/></svg></span><span><span class="mono">${first ? 'NEW BADGE' : 'BADGE'}</span><b>Graduate</b></span></div>
     <div class="mono" style="font-size:11px;letter-spacing:.14em;color:#b9a68c;margin:${M ? 18 : 24}px 0 6px">NEXT</div><div style="font-size:${M ? 14 : 15}px;color:#d8c8b0;margin-bottom:10px">Now try it on your own: same decks, no script, against the Beginner computer.</div>
-    <div style="display:flex;gap:10px;${M ? 'flex-direction:column' : ''}"><button class="tkey pri" data-t="free" style="flex:${M ? 'none' : 1};height:${M ? 54 : 52}px;font-size:17px">${tic('swords', 18)}Free duel vs Beginner</button><button class="tkey" data-t="build" style="flex:${M ? 'none' : 1};height:${M ? 50 : 52}px;font-size:16px">${tic('layers', 18)}Build your own deck</button></div>
+    <div style="display:flex;gap:10px;${M ? 'flex-direction:column' : ''}"><button class="tkey pri" data-t="free" style="flex:${M ? 'none' : 1};height:${M ? 54 : 52}px;font-size:17px">${tic('swords', 18)}Duel the Beginner computer</button><button class="tkey" data-t="build" style="flex:${M ? 'none' : 1};height:${M ? 50 : 52}px;font-size:16px">${tic('layers', 18)}Build your own deck</button></div>
     <div style="text-align:center;margin-top:12px"><button class="tkey ghost" data-t="again" style="height:auto;font-size:14px;gap:6px">${tic('redo', 14)}Replay the tutorial</button></div>`;
   p.innerHTML = M ? `<div class="tgrab"></div><div style="padding:8px 18px 22px">${body}</div>` : `<div class="tstripes"></div><div style="padding:26px 30px 22px">${body}</div>`;
   p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); v.remove(); p.remove(); const t = b.dataset.t; D = null;
@@ -2873,7 +2873,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; D.rule = RULE; D.rpool = RPOOL; if (!rp) gaEvent(PRX ? 'practice_start' : TUT ? 'tutorial_start' : 'duel_start', { format: f, level: SEL.level });
   D.seed = rp ? rp.seed : PRX && PRX.seed != null ? PRX.seed : Math.floor(Math.random() * 2 ** 31);
   if (PRX) { D.practice = PRX; D.rewound = true; D.recorded = true; }
-  if (again && again.hintsOn) D.hintsOn = true;   // the free duel after the tutorial: Hints on even when Settings has them off
+  if (again && again.hintsOn) D.hintsOn = true;   // the duel after the tutorial: Hints on even when Settings has them off
   if (TUT) { D.tut = { i: -1, pre: 0 }; D.rewound = true; D.recorded = true; D.hintShown = true; }   // the tutorial: never counted, no first-moves tip
   $('#s-duel').classList.toggle('tutm', !!TUT); tutClear(); tutWatch(!!TUT);   // practice: no stats, XP, Ranks, match record or saved duel
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); table.pruneTex();
