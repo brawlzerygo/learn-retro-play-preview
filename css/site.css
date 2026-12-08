@@ -4194,3 +4194,9 @@ body.mdgrabbing,body.mdgrabbing *{cursor:grabbing!important}
 .dkpop .mdmsep{display:block;height:1px;background:#3a2e25;margin:5px 6px}
 #stage.m .mdphone .mdfl2 .mdfi.mdsub{padding-left:calc(28px + var(--dep,0) * 18px)}
 #stage.m .mdphone .mdfl2 .mdfi.mdsub.on{padding-left:calc(28px + var(--dep,0) * 18px)}
+
+/* top folders reorder (1.92): the grip sits where the dot is and swaps in on hover */
+.mdfi.mdfmt .mdgr.mdrg{left:9px}
+.mdfi.mdfmt:hover .mdgr{opacity:1}.mdfi.mdfmt:hover .mddot{opacity:0}.mdfi.mdfmt.on .mdgr{color:#16110e}
+#stage:not(.m) .mdfi.mdfmt{cursor:grab}
+.mdghost.mdfghost.mdfmt .mddot{opacity:1}

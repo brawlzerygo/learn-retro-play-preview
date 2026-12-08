@@ -1744,7 +1744,9 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
    a folder's parent is SET.fpar[root][name]. B.md.sel: 'all' | 'fmt:<root>' | 'fold:<root>:<name>'. Phones get the same folders as a list. */
 const MDFMTS = ['goat', 'edison'];   // the formats you can build decks in; a new format adds its key here and a line in MDF
 const MDF = { goat: ['Goat', '#7fd39a', 'g'], edison: ['Edison', '#ff8a52', 'e'], nb: ['No banlist', '#ffcf6b', 'n'] };
-const MDROOTS = () => [...MDFMTS, 'nb'];
+const MDROOTS = () => { const all = [...MDFMTS, 'nb'], o = (SET.rootOrder || []).filter(x => all.includes(x)); return [...o, ...all.filter(x => !o.includes(x))]; };   // the player's own order of the top folders (Zack, 2026-12-07: "if they want to put no ban list on top, they can")
+const saveRootOrder = l => { SET.rootOrder = l; saveSet(); };
+function mdMoveRoot(r, d) { const l = MDROOTS(), i = l.indexOf(r), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; l.splice(i, 1); l.splice(j, 0, r); saveRootOrder(l); }
 const mdName = r => (MDF[r] || [r])[0];
 const fRoot = d => isNB(d.pool) ? 'nb' : d.fmt;
 const FPAR = r => ((SET.fpar || {})[r] || {});
@@ -1778,9 +1780,9 @@ function mdRail(all, s, phone) {
   const root = r => { const open = !phone || sr === r, sel = 'fmt:' + r;
     const tree = (p, dep) => fKids(r, p).map(n => { const k = `fold:${r}:${n}`, sub = fTree(r, n);
       return `<button class="mdfi mdsub ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>` + tree(n, dep + 1); }).join('');
-    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i></button>${open ? tree(null, 0) : ''}`; };
+    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i></button>${open ? tree(null, 0) : ''}`; };
   return `${phone ? '' : '<div class="mdcap">Folders</div>'}<button class="mdfi ${s === 'all' ? 'on' : ''}" data-s="all"><svg><use href="#i-grid"/></svg><span class="mdfl">All decks</span><i>${all.length}</i></button>
-    ${MDFMTS.map(root).join('')}<div class="mdsep"></div>${root('nb')}<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>`; }
+    ${MDROOTS().map(root).join('')}<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>`; }
 function mdTags(d) { const k = d.kind || (d.draft ? 'Draft' : ''); return `<span class="mdtag ${MDF[d.root][2]}">${mdName(d.root)}</span>${d.root === 'nb' ? `<span class="mdtag ${MDF[d.fmt][2]}">${mdName(d.fmt)}</span>` : ''}${k ? `<span class="mdtag">${esc(k)}</span>` : ''}`; }
 const mdReady = d => deckInfo(d.fmt, d).ready || (isNB(d.pool) && !deckInfo(d.fmt, d).missing.length && !deckProblems(d.fmt, d).length);
 const mdAt = e => ({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) });   // a menu at the pointer
@@ -1857,7 +1859,9 @@ async function mdMakeFolder(r, parent, redraw) { const n = await askText(parent 
   B.md = B.md || {}; B.md.sel = `fold:${r}:${name}`; toast(`Folder ${name} made in ${parent || mdName(r)}.`); redraw(); }
 function mdNewFolder(btn, redraw) { const s = mdSel(), r = mdRootOf(s), fo = mdFoldOf(s);
   mdPop('New folder in', [...(fo ? [['in', 'folder', `Inside ${esc(fo)}`], '-'] : []), ...MDROOTS().map(x => ['r:' + x, MDDOT(MDF[x][1]), mdName(x)])], btn, k => k === 'in' ? mdMakeFolder(r, fo, redraw) : mdMakeFolder(k.slice(2), null, redraw), 230); }
-function mdRootMenu(r, at, redraw) { mdPop(mdName(r), [['new', 'folder-plus', `New folder in ${mdName(r)}`]], at, () => mdMakeFolder(r, null, redraw)); }
+function mdRootMenu(r, at, redraw) { const l = MDROOTS(), i = l.indexOf(r);
+  mdPop(mdName(r), [['new', 'folder-plus', `New folder in ${mdName(r)}`], ...(i > 0 || i < l.length - 1 ? ['-'] : []), ...(i > 0 ? [['up', 'mvup', 'Move up']] : []), ...(i < l.length - 1 ? [['down', 'mvdown', 'Move down']] : [])], at,
+    k => k === 'new' ? mdMakeFolder(r, null, redraw) : (mdMoveRoot(r, k === 'up' ? -1 : 1), S.play('place'), redraw())); }
 function mdHereMenu(s, at, redraw) { const r = mdRootOf(s), fo = mdFoldOf(s); mdPop(fo || mdName(r), [['new', 'folder-plus', fo ? `New folder inside ${esc(fo)}` : `New folder in ${mdName(r)}`]], at, () => mdMakeFolder(r, fo, redraw)); }
 function mdFolderMenu(r, name, at, redraw) {
   mdPop(name, [['new', 'folder-plus', 'New folder inside'], ['ren', 'pencil', 'Rename'], '-', ['del', 'trash', 'Delete folder', 1]], at, async a => {
@@ -1886,7 +1890,8 @@ async function toggleNB(f, id, done) { const all0 = MY(), d = all0.find(x => x.i
 // drag (mouse or pen): a deck card onto a folder or a top folder; a folder onto another folder (inside it) or between two (a line shows where).
 // Whatever you hold shows a grip and a grab hand; the spot it will land on lights up, and spots it can't go are dimmed.
 function mdDrag(pane, redraw) { if (TOUCH) return;
-  pane.addEventListener('pointerdown', e => { if (e.button) return; const card = e.target.closest('.mdk'), fo = e.target.closest('.mdfi.mdsub');
+  pane.addEventListener('pointerdown', e => { if (e.button) return; const card = e.target.closest('.mdk'), fo = e.target.closest('.mdfi.mdsub'), ro = !card && !fo ? e.target.closest('.mdfi.mdfmt') : null;
+    if (ro) return mdDragRoot(pane, ro, e, redraw);
     if (!(card || fo) || e.target.closest('button:not(.mdfi), input, [data-grip], [data-fmenu]')) return;
     const src = card || fo, x0 = e.clientX, y0 = e.clientY; let ghost = null, hov = null, zone = null;
     const r0 = fo ? fo.dataset.r : null, n0 = fo ? fo.dataset.fn : null, sub0 = fo ? fTree(r0, n0) : [];
@@ -1919,6 +1924,23 @@ function mdDrag(pane, redraw) { if (TOUCH) return;
       if (tr === 'nb' || (dk.root === 'nb' && tr === f)) return toggleNB(f, id, () => { if (to) mdSetFolder(id, to); redraw(); });
       toast(`${dk.name} is ${f === 'edison' ? 'an' : 'a'} ${mdName(f)} deck, so it can only go in ${mdName(f)} or No banlist folders.`); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }); }
+// drag a top folder (Goat, Edison, No banlist) above or below another to reorder them
+function mdDragRoot(pane, src, e, redraw) { const x0 = e.clientX, y0 = e.clientY, r0 = src.dataset.root; let ghost = null, hov = null, zone = null;
+  const targets = () => [...pane.querySelectorAll('.mdfi.mdfmt')].filter(t => t !== src);
+  const clear = () => pane.querySelectorAll('.mdfi.dropb,.mdfi.dropa').forEach(x => x.classList.remove('dropb', 'dropa'));
+  const mv = ev => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      ghost = src.cloneNode(true); ghost.className = 'mdfi mdfmt mdghost mdfghost'; ghost.querySelectorAll('.mdgr').forEach(x => x.remove());
+      stage.appendChild(ghost); src.classList.add('dragsrc'); pane.classList.add('mddragging'); document.body.classList.add('mdgrabbing');
+      pane.querySelectorAll('.mdfi[data-drop]').forEach(t => { if (!t.classList.contains('mdfmt')) t.classList.add('mdno'); }); S.play('click'); }
+    const r = stage.getBoundingClientRect(); ghost.style.left = ((ev.clientX - r.left) / scale - 30) + 'px'; ghost.style.top = ((ev.clientY - r.top) / scale - 20) + 'px';
+    const t = targets().find(x => { const b = x.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top - 6 && ev.clientY <= b.bottom + 6; }) || null;
+    const z = t ? ((ev.clientY - t.getBoundingClientRect().top) / t.getBoundingClientRect().height < .5 ? 'dropb' : 'dropa') : null;
+    if (t !== hov || z !== zone) { clear(); hov = t; zone = z; if (t) t.classList.add(z); } };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (!ghost) return; pane.parentElement._noclick = 1; setTimeout(() => { if (pane.parentElement) pane.parentElement._noclick = 0; }, 0);
+    ghost.remove(); src.classList.remove('dragsrc'); pane.classList.remove('mddragging'); document.body.classList.remove('mdgrabbing'); pane.querySelectorAll('.mdno').forEach(x => x.classList.remove('mdno'));
+    const t = hov, z = zone; clear(); if (!t) return; const l = MDROOTS().filter(x => x !== r0); l.splice(l.indexOf(t.dataset.root) + (z === 'dropa' ? 1 : 0), 0, r0); saveRootOrder(l); S.play('place'); redraw(); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }
 // phones (option A's phone mock-up): one full panel, the folder list on top (the open top folder shows its folders), then that folder's decks.
 // Press and hold a folder or a top folder for its menu (new folder inside, rename, delete); ⋯ on a deck for everything else.
 function myDecksDialog(f) {
