@@ -541,16 +541,18 @@ function pfHr() { if (MOBILE || $('#pfHr')) return; const b = document.createEle
   const mo = new MutationObserver(() => pfHrDraw()); for (const id of ['fsCorner', 'instTop']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
   b.onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; S.unlock();
     if (k.dataset.k === 'dark') return dkToggle();
+    if (k.dataset.k === 'settings') { S.play('click'); return show('settings'); }
     const r = document.querySelector(k.dataset.k); if (r) r.click(); setTimeout(pfHrDraw, 300); }; }
 function dkToggle() { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (x) {} S.play('click'); pfHrDraw(); }
 { const t = document.createElement('button'); t.id = 'dkTgl'; t.hidden = true; t.type = 'button'; t.onclick = dkToggle; document.body.appendChild(t); }
 function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none', dk = document.documentElement.classList.contains('skdark');
   const fs = $('#fsCorner'), ins = $('#instTop'), I = n => `<svg><use href="#i-${n}"/></svg>`;
-  const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>`;
+  const h = `${fs && !fs.hidden ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>${PFS === 'settings' ? '' : `<button class="fsc" type="button" data-k="settings">${I('cog')}Settings</button>`}`;
   if (b.innerHTML !== h) b.innerHTML = h; }
-function pf192(s) { pfHr(); pfHrDraw(); const inp = s === 'stats' || s === 'settings', pf = $('#s-profile');
+// Settings on computers is its own screen again with its own nav key (Zack, 2026-12-07: "lets move the settings back to the nav bar and back to how they used to be so the profile card doesnt push it over"); phones keep it under Profile
+let PFS = ''; function pf192(s) { PFS = s; pfHr(); pfHrDraw(); const inp = s === 'stats' || (MOBILE && s === 'settings'), pf = $('#s-profile');
   pf.classList.toggle('pfu', inp && !MOBILE); if (inp && !MOBILE) pf.classList.remove('leaving');
-  for (const k of ['stats', 'settings']) { const e = $('#s-' + k); e.classList.toggle('inpf', !MOBILE && s === k); e.classList.toggle('inpfm', MOBILE && s === k); }
+  for (const k of ['stats', 'settings']) { const e = $('#s-' + k); e.classList.toggle('inpf', !MOBILE && s === k && k === 'stats'); e.classList.toggle('inpfm', MOBILE && s === k); }
   stage.classList.toggle('pfon', s === 'profile' || inp);
   // every other menu screen gets the home screen's nav keys too (Zack, 2026-12-07: "dark mode needs to be on every screen... needs to match the home screen nav bar")
   stage.classList.toggle('navr', !(s === 'profile' || inp) && !['title', 'duel', 'load'].includes(s));

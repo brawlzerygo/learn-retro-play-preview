@@ -1,6 +1,6 @@
 // the home screen's nav keys on every screen's header (Zack, 2026-12-07: "needs to match the home screen nav bar"): Full screen, Install app, Dark
 self.skNav = () => { const fc = document.querySelector('#fsCorner'), fs = !!fc && !fc.hidden, I = n => `<svg viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`, ins = document.querySelector('#instTop');
-  return `${fs ? `<div class="k" data-c="#fsCorner">${I('full')}Full screen<kbd>F</kbd></div>` : ''}${ins && !ins.hidden ? `<div class="k inst" data-c="#instTop">${I('mdown')}Download</div>` : ''}<div class="k dkk" data-c="#dkTgl"><span class="dk0">${I('moon')}Dark</span><span class="dk1">${I('sun')}Light</span></div>`; };
+  return `${fs ? `<div class="k" data-c="#fsCorner">${I('full')}Full screen<kbd>F</kbd></div>` : ''}${ins && !ins.hidden ? `<div class="k inst" data-c="#instTop">${I('mdown')}Download</div>` : ''}<div class="k dkk" data-c="#dkTgl"><span class="dk0">${I('moon')}Dark</span><span class="dk1">${I('sun')}Light</span></div>${document.querySelector("#s-settings.on") ? "" : `<div class="k" data-c="#s-title .hk[data-go=settings]">${I("cog")}Settings</div>`}`; };
 window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
 // redraw scheduler for the skin's screen overlays (skin audit, 2026-12-06): on menus a change is redrawn before the next paint, so a new
 // screen never shows a frame of the game's own Back key or a missing tab bar; in a duel (where nothing of ours shows) a slow throttle keeps phones cool
@@ -72,7 +72,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const MNEW = '<div class="stk" style="width:44px;height:44px;font-size:11px;right:8px;top:8px">NEW</div>';
   // 1.92 web header keys, left to right: Full screen, Install app, Dark, profile (Full screen first, so nothing leaves a gap when it hides)
   function webKeys(q, acct) {
-    return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
+    return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div><div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
   }
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;

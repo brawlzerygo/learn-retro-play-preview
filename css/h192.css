@@ -64,7 +64,7 @@ html.h192 #stage:not(.m).navr #pfHr .fsc{position:static;display:inline-flex}
 html.h192 #stage:not(.m).navr #pfHr .fsc[hidden]{display:none}
 html.h192 #stage:not(.m).navr #fsCorner{display:none!important}
 html.h192 #stage:not(.m):not(:has(.acctk.cnr:not([hidden]))) #pfHr{right:40px}
-html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) #pfHr{display:none!important}
+html.sk body:has(.screen.on:is(.skd,.skd2,.skd3,.skrun):not(.pedit)) #stage:not(.pfon) #pfHr{display:none!important}
 html.sk #stage .skh .k.dkk span{display:inline-flex;align-items:center;gap:inherit}
 html.sk #stage .skh .k.dkk .dk1,html.sk.skdark #stage .skh .k.dkk .dk0{display:none}
 html.sk.skdark #stage .skh .k.dkk .dk1{display:inline-flex}
