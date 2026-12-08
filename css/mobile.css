@@ -355,6 +355,11 @@ html.m,html.m body{background:#0b0c10;overflow:hidden;height:100%}
 #stage.m .amenu.mrow,#stage.m .dial-menu.mrow,#stage.m .amenu.respond{animation:rowIn .2s cubic-bezier(.2,.8,.2,1)}
 #stage.m .screen.on:not(#s-duel){animation:mScrIn .3s cubic-bezier(.2,.8,.2,1)}
 #stage.m .czoom{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
+/* every bottom sheet on phones slides up to open and down to close, never snaps (Zack, 2026-12-08: "needs to swipe up and down instead of snap
+   (this should be a design rule across the entire app)"): the deck versions list, the Deck Builder's Filter and ⋯ sheets, any phoneSheet */
+#stage.m :is(.dkpop,.dk3s,.psheet){animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}
+#stage.m :is(.dkpop,.dk3s,.psheet).out{animation:sheetDown .17s ease forwards!important}
+#stage .dkpopv{animation:fadeIn .2s ease}#stage .dkpopv.out{animation:fadeOut .17s ease forwards!important}
 #stage.m #s-build.deckview .roster,#stage.m #s-build:not(.deckview) .pool2{animation:fadeIn .2s ease}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 @keyframes sheetDown{to{transform:translateY(100%)}}

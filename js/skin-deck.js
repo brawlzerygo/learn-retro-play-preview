@@ -134,7 +134,12 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
           <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="position:absolute;z-index:2;left:24px;right:24px;bottom:24px;height:58px;justify-content:center;font-size:20px">${esc(key.t)}</div>` });
       }
     }
-    if (d.dataset.state !== state) { d.dataset.state = state; d.innerHTML = html(); }
+    if (d.dataset.state !== state) {
+      /* only the level changed: rename the Level key in place, so the header and footer don't redraw and blink (Zack, 2026-12-08: "screen flickers... when changing difficulties") */
+      const lk = d.querySelector('[data-c=level]');
+      const was = d.dataset.state ? JSON.parse(d.dataset.state) : null, now = JSON.parse(state);
+      if (m && lk && lvl && was && was.length === now.length && was.every((x, i) => i === 3 || JSON.stringify(x) === JSON.stringify(now[i]))) { lk.textContent = 'Level: ' + lvl; d.dataset.state = state; }
+      else { d.dataset.state = state; d.innerHTML = html(); } }
   }
   window.__skDeck = deck;
 

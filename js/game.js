@@ -9,12 +9,12 @@ import { NOTES, verLabel } from './notes.js?v=763';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=2';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=12';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=13';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LEAVES = '.dlg,.veil,.msheet,.dlist,.czoom,.hintp,.logp,.amenu,.dial-menu,.toast,.mydecks';
+const LEAVES = '.dlg,.veil,.msheet,.dlist,.czoom,.hintp,.logp,.amenu,.dial-menu,.toast,.mydecks,.psheet,.dkpop,.dkpopv,.dk3s';   // every phone sheet slides away (Zack, 2026-12-08)
 { const rm = Element.prototype.remove;
   Element.prototype.remove = function () {
     if (!REDUCED && this.isConnected && !this.dataset.leaving && this.matches && this.matches(LEAVES)) {
@@ -835,13 +835,18 @@ async function renderDecks() {
     $('#mdTools').innerHTML = `<button class="gb sm" id="mdList" ${chosen && !(pickingOpp && MYS) ? '' : 'disabled'}><svg><use href="#i-list"/></svg>See ${pickingOpp ? "the computer's" : 'your'} deck list<span class="shine"></span></button>`;
     $('#mdList').onclick = () => pickingOpp ? deckList(f, cur2, "The computer's deck") : qeStart(f, s.you);
     $('#mdFoot').innerHTML = `<div class="lvls">${LEVELS.map(([k, n]) => `<button class="${SEL.level === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div>`;
-    $('#mdFoot').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
+    $('#mdFoot').onclick = e => { const b = e.target.closest('[data-l]'); if (b) lvPick(b.dataset.l); };
   }
   $('#seeList').onclick = () => qeStart(f, s.you);
   $('#seeOpp').onclick = () => deckList(f, cpu, "The computer's deck");
   $('#oppPick').onclick = () => { pickingOpp = !pickingOpp; S.play('click'); renderDecks(); };
-  $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } };
+  $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) lvPick(b.dataset.l); };
 }
+/* picking the computer's level only updates the level keys and their line, so the deck list isn't rebuilt (a full redraw reloaded every deck
+   picture and replayed the list's entrance, which flickered; Zack, 2026-12-08: "when changing difficulties in duel mode, screen flickers") */
+function lvPick(k) { SEL.level = k; saveSel(); S.play('click'); const L = LEVELS.find(l => l[0] === k);
+  for (const x of $$('#s-deck [data-l]')) { const on = x.dataset.l === k; x.classList.toggle(x.closest('#lvl') ? 'pri' : 'on', on); }
+  const ld = $('#dkReady .ld'); if (ld && L) ld.textContent = L[2]; const lv = $('#lvl'), dn = lv && lv.nextElementSibling; if (dn && L) dn.textContent = L[2]; }
 $('#duelGo').onclick = () => { S.unlock(); if (!(PK.you && PK.cpu && LOCK.you && LOCK.cpu)) { S.play('error'); toast(!(PK.you && LOCK.you) ? 'Lock in your deck first.' : "Lock in the computer's deck first."); return; } if (DKPR) return dkprDone(); startDuel(); };
 /* Lock in (Zack, 2026-12-01: "they click a deck, then get an indicator or button where they lock in their selection (can always go back)
    which then prompts them to pick opponents deck. it needs to be clear"): the bar under the list shows the seat being picked: nothing yet,
@@ -913,7 +918,7 @@ function webCols(f, s, you, cpu, MYS, ready) {
   const R = $('#dkReady'); R.hidden = !ready; scr.classList.toggle('ready', !!ready);
   if (ready) { const dg = $('#duelGo'); R.innerHTML = `<span class="lab">Computer level</span><div class="lv">${LEVELS.map(([k, n]) => `<button class="${SEL.level === k ? 'on' : ''}" data-l="${k}">${n}</button>`).join('')}</div><span class="ld">${esc(LEVELS.find(l => l[0] === SEL.level)[2])}</span>`;
     R.appendChild(dg);   // keep the one Duel button (Enter clicks it): taken before the redraw, or the redraw would wipe it
-    R.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { SEL.level = b.dataset.l; saveSel(); S.play('click'); renderDecks(); } }; }
+    R.onclick = e => { const b = e.target.closest('[data-l]'); if (b) lvPick(b.dataset.l); }; }
   if (fq && document.activeElement !== fq) { fq.focus({ preventScroll: true }); try { fq.setSelectionRange(fs[0], fs[1]); } catch (e) {} }
 }
 function lockBar(f, s, you, cpu, MYS, ready) {
@@ -4870,7 +4875,9 @@ function pkOrder(pr) {
 function promptPick(pr) {
   // Cancel in a one-at-a-time pick (Future Fusion, Hotfix v730) puts every picked card back, one step each
   if (D.clearPicks && pr.oneAtATime && pr.unpick && pr.unpick.length) { send([pr.unpick[0].key]); return; } D.clearPicks = false; D.stage = null;
-  const held = D.pkHold; pkDrop(true);
+  /* a one-at-a-time pick (Future Fusion) rebuilds this window after every tap: keep each list's scroll, so the list doesn't jump back to
+     the top after each pick (a player's report, 2026-12-07; it came back on 2026-12-08 because that fix never landed in the code) */
+  const held = D.pkHold, heldSc = held ? [held.dl, ...held.dl.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => ({ c: e === held.dl ? '' : e.className, i: e === held.dl ? 0 : [...held.dl.getElementsByClassName(e.className.split(' ')[0])].indexOf(e), t: e.scrollTop })) : []; pkDrop(true);
   const n = pr.min === pr.max ? pr.min : `${pr.min} to ${pr.max}`;
   $('#prompt').innerHTML = `${esc(pr.text)} <span class="mute">(${pr.oneAtATime ? 'tap a card' : 'choose ' + n})</span>`;
   D.picks = new Set();
@@ -4903,6 +4910,7 @@ function promptPick(pr) {
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime && !pr.last ? 'Done' : 'Confirm'}<span class="key">${keyTag('confirm')}</span><span class="shine"></span></button>${pr.oneAtATime && !pr.cancel && !pr.back && ((pr.unpick || []).length || pr.last) ? '<button class="gb" data-pkx><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}${pr.cancel || pr.back ? '<button class="gb" data-pkc><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}</div>`;
   if (held) { v.classList.add('noanim'); dl.classList.add('noanim'); }
   dlgUndo(dl); $('#layer').appendChild(dl);
+  for (const k of heldSc) { const e = !k.c ? dl : dl.getElementsByClassName(k.c.split(' ')[0])[k.i]; if (e) e.scrollTop = k.t; }
   const okB = dl.querySelector('[data-ok]');
   if (pr.oneAtATime && !pr.min) okB.disabled = false;
   { const cb = dl.querySelector('[data-pkc]'); if (cb) cb.onclick = e => { e.stopPropagation(); pickCancel(pr); }; }

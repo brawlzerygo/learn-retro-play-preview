@@ -219,7 +219,11 @@ function rowsH(D, n, nogap) {
 let lastView = null;
 function draw(host) {
   const same = host && lastView === RK.view, keep = same ? [...host.querySelectorAll('.xv-body,[data-hscroll]')].map(e => [e.scrollTop, e.scrollLeft]) : null;
-  draw0(host); lastView = RK.view;
+  const was = lastView; draw0(host); lastView = RK.view;
+  /* moving between Ranks, Leaderboard and Badges slides the new page in (Zack, 2026-12-08: "transitions between ranks screens to leaderboard needs
+     to be smooth not snappy", an app-wide rule): forward from the right, Back from the left */
+  if (host && was && was !== RK.view && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dir = RK.view === 'ranks' ? 'xv-inl' : 'xv-inr'; host.querySelectorAll(':scope > .xv-phd, :scope > .xv-body').forEach(e => { e.classList.remove('xv-inl', 'xv-inr'); void e.offsetWidth; e.classList.add(dir); }); }
   if (keep && host) host.querySelectorAll('.xv-body,[data-hscroll]').forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
 }
 function draw0(host) {

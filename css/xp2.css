@@ -166,3 +166,8 @@ html.skdark #stage .xv [style*="#e2d6c2"]{border-color:#4a3c31!important}
 #stage #xvWel .xvw-t{color:#2a1c12}#stage #xvWel .xvw-p{color:#5a4636}
 html.skdark #stage #xvWel .xvw-start{background:#3d2c20}
 html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{color:#cdbb98}
+/* Ranks, Leaderboard and Badges slide between each other (Zack, 2026-12-08: "smooth not snappy") */
+#stage .xv .xv-inr{animation:xvInR .32s cubic-bezier(.2,.8,.2,1)}
+#stage .xv .xv-inl{animation:xvInL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes xvInR{from{opacity:0;transform:translateX(40px)}}
+@keyframes xvInL{from{opacity:0;transform:translateX(-40px)}}
