@@ -4253,3 +4253,10 @@ html.sk #stage.m .amenu .gb.pri[data-ok][disabled], html.sk #stage.m .amenu .gb.
 #stage.m .cfdlg.anndlg:not(.annup) .annfoot{font-size:12px!important;line-height:1.35;margin:6px 0 0!important}
 html.sk #stage.m .pn.dlg.cfdlg.anndlg:not(.annup) .btns{margin:10px 0 calc(var(--sab,0px) + 4px)!important}
 html.sk #stage.m .pn.dlg.cfdlg.anndlg:not(.annup) .btns .gb{height:44px!important}
+/* smaller "In case you missed it" box, bigger title (Zack, 2026-12-08) */
+#stage.m .cfdlg.anndlg:not(.annup) .annicy{margin:0 0 8px;padding:5px 10px}
+#stage.m .cfdlg.anndlg:not(.annup) .annicy p.annicyh{font-size:9px!important;margin:0 0 2px!important}
+#stage.m .cfdlg.anndlg:not(.annup) .annicyl{gap:0;margin:0}
+#stage.m .cfdlg.anndlg:not(.annup) .annicyl li{font-size:11px;line-height:1.3}
+#stage.m .cfdlg.anndlg:not(.annup) h3.disp{font-size:32px!important}
+#stage.m .cfdlg.anndlg:not(.annup) .annkick{font-size:14px}
