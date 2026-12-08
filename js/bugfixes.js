@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 191, date: 'Dec 6, 2026', items: [
+      { cards: ['Treeborn Frog'], bug: 'When the CPU already had a monster on its field, it often left Treeborn Frog in the Graveyard in its Standby Phase.', fix: 'The CPU now brings it back every time it can, at every level.' },
+      { cards: ['Snipe Hunter', 'Time Wizard'], group: 'Dice and coins', bug: 'The first few dice rolls in a duel always came up 1, and the first coin toss always came up Tails.', fix: 'Dice and coins are random from the first roll.' },
       { cards: ['Future Fusion'], bug: 'Picking Machines one at a time still jumped the list back to the top after each pick.', fix: 'The list now stays where you scrolled it.' },
       { cards: ['Snatch Steal'], bug: 'With Zone selection on, when Snatch Steal was destroyed the question about where your monster goes said "the summoned monster", so it looked like your monster was not coming back.', fix: 'The question now reads "Choose a zone for the monster". Pick a zone and your monster returns.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'Opening the game from a phone home screen right after an update played the intro twice, because the game reloaded itself to update.', fix: 'The intro now plays once: after the update reload it goes straight to the room.' },

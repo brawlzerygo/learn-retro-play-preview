@@ -1646,8 +1646,16 @@ const MUST_BURN = 2500;
 function losesAfter(g, me, k) {
   try { const h = play(g, me, [k]); rollout(h, me, true); if (theirAttacks(g, h, me)) greedyBattle(h, 1 - me); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
 }
+const FREEREVIVE_NAMES = ['Treeborn Frog'], FREEREVIVE = new RegExp('^(?:' + FREEREVIVE_NAMES.join('|') + '): Special Summon\\?');
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
+  /* a free revive from the GY in my Standby Phase (Treeborn Frog: no cost, nothing lost) is always taken while a Monster Zone is open
+   (Zack's queue, 2026-12-08: "Sim isnt consistently reborning treeborn frog on standby"; Advanced and Tournament passed it 6 of 6 times
+   with a monster already out). Every player takes it: free Tribute fodder, a blocker, a body for a Synchro. Guard AI68. */
+  if (g.tp === me && g.phase === 'standby' && g.p[me].m.some(c => !c) && (FREEREVIVE.test(pr.type === 'yesno' ? pr.text || '' : '') )) { MUSTWHY = 'free'; return ['y']; }
+  if (g.tp === me && g.phase === 'standby' && (pr.type === 'respond' || pr.type === 'idle') && g.p[me].m.some(c => !c)) {
+    const k = cands.find(k => { if (!/^a:/.test(k[0])) return false; const c = findCard(g, +k[0].split(':')[1]); return c && g.p[me].gy.includes(c) && FREEREVIVE_NAMES.includes(E().name(c)); });
+    if (k) { MUSTWHY = 'free'; return k; } }
   // a card they added to their hand in the open is hit with Mind Crush at the first chance, and named when declaring (I-1357; guard AI65)
   if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - me), o = kn.length && pr.opts.find(x => kn.includes(x.label)); if (o) { MUSTWHY = 'crush'; return [o.key]; } }
   if ((pr.type === 'respond' || pr.type === 'idle') && knownHandNames(g, 1 - me).length) {

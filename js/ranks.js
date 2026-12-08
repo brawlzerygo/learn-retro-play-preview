@@ -200,6 +200,25 @@ export async function renderRanks() {
   if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
   draw(host);
 }
+/* phones: the board picker is a dropdown beside This week / All time that opens a sheet of every board (Zack, 2026-12-08: "B + duel 3",
+   play/mockups/lbdrop/patch.js ?opt=B). Total first, then Formats and Modes, Online greyed until it opens. */
+const BDESC = { total: 'Computer and online XP together', online: 'Ranked online duels', nobanlist: 'XP earned with no banlist' };
+function boardSheet(host) {
+  const st = G.stage || document.getElementById('stage'), v = document.createElement('div'), p = document.createElement('div');
+  v.className = 'veil dk3v'; v.style.zIndex = 79; p.className = 'xv dk3s xv-bsh'; p.style.zIndex = 80;
+  let sec = '';
+  p.innerHTML = `<div class="d3grab grab" aria-hidden="true"></div><div class="d3sh"><h3>Leaderboard</h3></div>` + MENU.map(m => {
+    if (!m) return ''; if (typeof m === 'string') { sec = m; return `<div class="d3sec">${m}</div>`; }
+    const [k, n, soon] = m;
+    return `<button class="lbi${k === RK.board ? ' on' : ''}${soon ? ' soon' : ''}"${soon ? ' disabled' : ` data-board="${k}"`}><span><b>${n}</b><i>${BDESC[k] || 'XP earned in ' + n}</i></span>${soon ? '<span class="sn">SOON</span>' : '<span class="ck"></span>'}</button>`; }).join('');
+  /* Online sits last, after Modes, as in the mock-up */
+  const on = p.querySelector('.lbi.soon'); if (on) p.appendChild(on);
+  st.append(v, p);
+  const close = () => { v.remove(); p.remove(); }; v.onclick = close;
+  if (G.phoneSheet) G.phoneSheet(p, close);
+  p.onclick = e => { const b = e.target.closest('[data-board]'); if (!b) return; G.S && G.S.play && G.S.play('click'); close();
+    if (b.dataset.board !== RK.board) { RK.board = b.dataset.board; RK.menu = false; reloadBoard(host); } };
+}
 async function reloadBoard(host) {
   RK.data = null; draw(host);
   const bd = await call(`/xp/board?board=${RK.board}&period=${RK.period}`);
@@ -254,8 +273,7 @@ function draw0(host) {
     const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
     const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 25).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 25)}</div>`;
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
-      <div class="xv-chips" data-hscroll>${chips.map(m => `<button class="xv-k ${m[0] === RK.board ? 'xv-o' : 'xv-d'}" data-board="${m[0]}">${m[1]}</button>`).join('')}</div>
-      ${tabs.replace(' style="margin-top:12px"', '')}
+      <div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
       <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${blurb}.${RK.period === 'week' ? ' Resets Monday.' : ''}</div></div>
       ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div></div>` : ''}</div>`;
   } else if (M) {
@@ -286,6 +304,7 @@ function draw0(host) {
     G.S.play && G.S.play('click');
     const x = b.dataset.xv;
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }
+    if (x === 'bpick') return boardSheet(host);
     if (x === 'board' || x === 'badges' || x === 'back') { const top = () => { host.scrollTop = 0; host.querySelectorAll('.xv-body').forEach(b => b.scrollTop = 0); const sc = host.closest('.screen'); if (sc) sc.scrollTop = 0; }; setTimeout(top, 0); }   // a new view starts at its top, so its Back key is on screen (phone-check, 2026-12-08)
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)

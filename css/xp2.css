@@ -171,3 +171,23 @@ html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{
 #stage .xv .xv-inl{animation:xvInL .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes xvInR{from{opacity:0;transform:translateX(40px)}}
 @keyframes xvInL{from{opacity:0;transform:translateX(-40px)}}
+/* phones: Leaderboard board picker, option B (Zack, 2026-12-08: "B + duel 3"; play/mockups/lbdrop/patch.js ?opt=B) */
+#stage .xv .xv-lbrow{display:flex;gap:8px;align-items:stretch}
+#stage .xv .xv-lbd{flex:1.15;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:2px solid #1d130c;border-radius:10px;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:0 3px 0 #1d130c;color:#2a1c12;font:700 17px 'Space Grotesk';min-width:0}
+#stage .xv .xv-lbd span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .xv .xv-lbd svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .xv .xv-lbrow .xv-tabs{flex:1;margin:0!important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#stage .xv .xv-lbrow .xv-tabs .xv-k{height:46px;font-size:13px;padding:0 4px;min-width:0;white-space:nowrap}
+#stage .xv.dk3s .lbi{display:flex;align-items:center;gap:12px;width:100%;height:52px;padding:0 6px;border-bottom:1px solid #e2d6c2;color:#2a1c12;text-align:left}
+#stage .xv.dk3s .lbi b{font:700 16px 'Space Grotesk';display:block}
+#stage .xv.dk3s .lbi i{font:400 12px 'Space Grotesk';font-style:normal;color:#7a6250}
+#stage .xv.dk3s .lbi .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #cdbb98}
+#stage .xv.dk3s .lbi.on .ck{background:#ff5b1f;border-color:#1d130c;display:grid;place-items:center}
+#stage .xv.dk3s .lbi.on .ck:after{content:'';width:8px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+#stage .xv.dk3s .lbi.soon{opacity:.45}
+#stage .xv.dk3s .lbi .sn{margin-left:auto;font:700 9px 'Space Mono';letter-spacing:.14em;color:#7a6250;border:1.5px solid #cdbb98;border-radius:5px;padding:3px 6px}
+#stage .xv.xv-bsh{max-height:calc(100% - var(--skt,0px) - 20px);overflow:auto}
+#stage .xv.xv-bsh > .grab:not(.d3grab){display:none}
+html.skdark #stage .xv .xv-lbd{background:#211a15;border-color:#4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0d0907}
+#stage .xv.xv-bsh .d3grab.grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:6px auto 8px;opacity:1;position:static;transform:none}
+html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}

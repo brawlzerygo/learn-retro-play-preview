@@ -41,14 +41,19 @@ html.sk body:not(:has(#s-duel.on)) #stage .pn.dlg:not(.relnotes):not(.pmenu:not(
 /* iPhone home-screen app (skin audit, 2026-12-06; Zack: "logo/top line too high cant get up there", "bottom nav too tall"): the skin's phone
    layers sat at fixed tops under the status bar and used a fixed gap over the tab bar. Every phone layer and the screen bodies the skin places
    now start below the top safe area (--skt is 0 in Safari, where --sat is its 10 px floor) and end above the tab bar, which is native height. */
-html.m.sk{--mtb:calc(76px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}
+html.m.sk{--mtb:calc(58px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}
 html.m.sk #stage.m{--skt:calc(var(--sat,10px) - 10px)}
 html.m.sk #stage.m .skh{top:var(--skt);bottom:calc(var(--mtb) + 6px)}
-/* one bar on every phone screen, drawn like the XP mock-up (game-design, 2026-12-07): 76 px, Space Mono 11 px labels, 26 px icons. On an
-   iPhone home-screen app it stays 84 px (76 plus what the home strip needs past 26 px), the height Zack OKd on 2026-12-06. --mtb is its height. */
+/* one bar on every phone screen: 58 px, Space Mono 9.5 px labels, 20 px icons, a Duel key in an orange circle in the middle (Zack, 2026-12-08:
+   "make the mobile bottom nav bar smaller/less tall with smaller scaled icons", "B + duel 3"; play/mockups/lbdrop/nav.js ?nav=short&duel=3; was 76 px).
+   On an iPhone home-screen app it grows by what the home strip needs past 26 px. --mtb is its height. */
 html.m.sk.v192 body #stage.m #mTabs#mTabs{height:var(--mtb)!important;padding:0 8px max(0px, calc(var(--sab,10px) - 26px))!important;background:linear-gradient(#a0582a,#7a3c18)!important;border:0!important;border-top:2px solid #c97a3e!important;box-shadow:none!important;box-sizing:border-box}
-html.m.sk.v192 body #stage.m #mTabs#mTabs button{gap:5px!important;font:700 11px 'Space Mono',monospace!important;letter-spacing:.14em!important;color:#e9c9a8!important;opacity:1!important;text-transform:uppercase}
-html.m.sk.v192 body #stage.m #mTabs#mTabs button svg{width:26px!important;height:26px!important;stroke-width:1.8!important}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button{gap:3px!important;font:700 9.5px 'Space Mono',monospace!important;letter-spacing:.12em!important;color:#e9c9a8!important;opacity:1!important;text-transform:uppercase}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button svg{width:20px!important;height:20px!important;stroke-width:2!important}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button.mduel{color:#ffd9a8!important;gap:2px!important}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button.mduel .orb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#ff8a3d,#ff5b1f);border:2px solid #1d130c;box-shadow:0 2px 0 #1d130c;box-sizing:border-box}
+html.m.sk.v192 body #stage.m #mTabs#mTabs button.mduel .orb svg{width:18px!important;height:18px!important;stroke:#fff!important;stroke-width:2.2!important}
+html:not(.v192) #mTabs .mduel,html:not(.sk) #mTabs .mduel{display:none!important}
 html.m.sk.v192 body #stage.m #mTabs#mTabs button.on,html.m.sk.v192 body #stage.m #mTabs#mTabs button.on svg{color:#ff8a3d!important;stroke:#ff8a3d!important}
 /* until 1.92 ships (live game, no .v192 on html): the old bar, and --mtb is its height */
 html.m.sk:not(.v192),html.m.sk:not(.v192) #stage.m{--mtb:calc(max(env(safe-area-inset-bottom,0px),10px) + 50px)}
