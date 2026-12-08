@@ -7,8 +7,8 @@
 html.h192 #stage:not(.m).pfon #pfHr{display:flex;position:absolute;top:37px;right:calc(40px + var(--acw, 210px) + 14px);z-index:60;gap:14px}
 html.h192 #stage:not(.m).pfon #pfHr .fsc{position:static;display:inline-flex}
 html.h192 #stage:not(.m).pfon #pfHr .fsc[hidden]{display:none}
-html.h192 #stage:not(.m).pfon #pfHr .fsc.inst{color:#c2410c!important}
-html.h192 #stage:not(.m).pfon #pfHr .fsc.inst svg{color:#c2410c!important}
+html.h192 #stage:not(.m).pfon #pfHr .fsc.inst{color:#fff7ec!important}
+html.h192 #stage:not(.m).pfon #pfHr .fsc.inst svg{color:#fff7ec!important}
 html.h192 #stage:not(.m).pfon #fsCorner{display:none!important}
 html.h192 #stage:not(.m).pfon .acctk.cnr{border-color:#ff5b1f}
 

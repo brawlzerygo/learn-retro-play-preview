@@ -1,6 +1,7 @@
 /* Install Play as an app on computers (v1.92, mock-ups in mockups/install-app/) */
-html.sk #s-title .skh .k.inst,#s-title .whead .hk.inst{color:#c2410c!important;box-shadow:inset 0 0 0 2px #f59e0b,0 5px 0 #150d08!important}
-html.sk #s-title .skh .k.inst svg{color:#c2410c}
+/* the key is filled orange like Sign in, in light and dark mode (Zack, 2026-12-07: "fill orange") */
+html.sk #stage .skh .k.inst,html.sk.skdark #stage .skh .k.inst,#stage .whead .hk.inst,#stage .hk.inst,html.sk body #stage .fsc.inst.inst,html.sk body #stage #pfHr .fsc.inst.inst,#stage .fsc.inst{background:linear-gradient(#ff7a3d,#f0500f)!important;color:#fff7ec!important;border-color:transparent!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage .skh .k.inst svg,#stage .hk.inst svg,html.sk body #stage .fsc.inst svg,html.sk body #stage #pfHr .fsc.inst.inst svg,#stage .fsc.inst svg{color:#fff7ec!important;stroke:currentColor}
 #stage .pn.dlg.instdlg{z-index:61;position:absolute;inset:0;margin:auto;width:640px;max-width:calc(100% - 32px);height:max-content;translate:none}
 #stage .pn.dlg.instdlg h3{color:#2a1f17}
 #stage .pn.dlg.instdlg .instln{margin:8px 0 6px;font:400 17px/1.45 'Space Grotesk',sans-serif;color:#5c4936}

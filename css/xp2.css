@@ -93,3 +93,14 @@
 #stage #xvRes.xv-w .xv-body{left:50%;right:auto;width:358px;margin-left:-179px}
 #stage #s-ranks .xv .xv-body{bottom:calc(var(--mtb,76px) + 8px)}
 #stage:not(.m) #s-ranks #rkBody{--rkTop:153px}
+/* dark mode on the Ranks screen (Zack, 2026-12-07: "dark mode toggle needs to be persistent on all screens"): the same dark panels as the rest of the app */
+html.skdark #stage .xv{color:#f3ead9}
+html.skdark #stage .xv .xv-pn{background:#2b2019;border-color:#4a3c31}
+html.skdark #stage .xv :is(.xv-cap,.xv-lbl,.xv-mute,.xv-row .xv-pl,.xv-row .xv-nm small,.xv-menu .xv-mi small){color:#b9a68c}
+html.skdark #stage .xv .xv-k:not(.xv-o):not(.xv-d){background:linear-gradient(#3d2c20,#33251b);color:#f3ead9;border-color:#4a3c31}
+html.skdark #stage .xv .xv-row+.xv-row,html.skdark #stage .xv .xv-how+.xv-how,html.skdark #stage .xv .xv-menu hr{border-color:#4a3c31}
+html.skdark #stage .xv .xv-row.xv-me{background:#4a2a18}
+html.skdark #stage .xv :is(.xv-sel,.xv-menu){background:#211a15;border-color:#4a3c31;color:#f3ead9}
+html.skdark #stage .xv .xv-menu .xv-mi.xv-on{background:#4a2a18}
+html.skdark #stage .xv :is(.xv-how b,.xv-lnk){color:#ff8a4c}
+html.skdark #stage .xv .xv-bar{background:#16110e;border-color:#4a3c31}
