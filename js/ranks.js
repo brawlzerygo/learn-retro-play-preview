@@ -214,7 +214,15 @@ function rowsH(D, n, nogap) {
   const top = D.rows.slice(0, n), mine = D.me && D.me.place && !top.some(r => r.me) ? D.me : null;
   return top.map(r => rowH(r, r.me)).join('') + (mine ? `${nogap ? '' : '<div class="xv-gap">· · ·</div>'}${rowH(mine, 1)}` : '');
 }
+/* a redraw on the same screen (a tab, This week / All time, a board chip, dark mode) keeps the scroll spot; a new screen starts at the top
+   (Zack, 2026-12-08: "clicking between challenges next badges recent xp kicks back to the top of the screen, needs to stay in same spot") */
+let lastView = null;
 function draw(host) {
+  const same = host && lastView === RK.view, keep = same ? [...host.querySelectorAll('.xv-body,[data-hscroll]')].map(e => [e.scrollTop, e.scrollLeft]) : null;
+  draw0(host); lastView = RK.view;
+  if (keep && host) host.querySelectorAll('.xv-body,[data-hscroll]').forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
+}
+function draw0(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), sec = document.querySelector('#s-ranks');
   const total = RK.me ? RK.me.total : signed ? (L.srv || 0) : (L.total || 0), lv = xpLevel(total);
   const week = RK.me ? RK.me.week : L.list.filter(x => chiDay(x.at, true) === chiDay(Date.now(), true)).reduce((a, x) => a + x.xp, 0);
