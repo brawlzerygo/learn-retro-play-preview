@@ -228,23 +228,21 @@ function draw(host) {
   const guestLine = !signed ? `<div class="xv-mute" style="padding:8px 10px">Only signed-in players earn XP. <button class="xv-lnk" data-xv="signup">Create a profile</button></div>` : '';
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
-  if (M && RK.view === 'board') {
-    host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Leaderboards</div></div><div class="xv-body">
-      <div class="xv-pn"><div class="xv-pb"><div style="display:flex;gap:10px;align-items:flex-end"><div style="flex:1"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div></div>
-      ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:10px">${blurb}. Resets Monday.</div></div></div>
-      <div class="xv-pn" style="flex:1;overflow:auto"><div class="xv-pb" style="padding:8px 10px">${rowsH(RK.data, 7)}${guestLine}</div></div>${menu}</div>`;
-  } else if (M && RK.view === 'badges') {
+  if (M && RK.view === 'board') { RK.view = 'ranks'; RK.tab = 'lb'; }
+  if (M && RK.view === 'badges') {
     host.innerHTML = `<div class="xv-phd"><button class="xv-back" data-xv="back" aria-label="Back to Ranks"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Badges</div></div><div class="xv-body">
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M) {
+    /* phones: the leaderboard is the first tab beside Challenges, Next badges and Recent XP, with your own row in it, and the page scrolls as one
+       (Zack, 2026-12-08: "leaderboards should be 4th tab on ranks screen way left, you this week should be integrated to leaderboard") */
+    const lbM = `<div style="position:relative"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button>${menu.replace(/style="[^"]*"/, 'style="left:0;right:0;top:calc(100% + 6px)"')}</div>
+      ${tabs}<div class="xv-mono" style="font-size:11px;color:#7a6250;margin:10px 0 4px">${blurb}. Resets Monday.</div><div class="xv-lbrows">${rowsH(RK.data, 25)}${guestLine}</div>`;
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
     host.innerHTML = `<div class="xv-phd"><div class="xv-ttl">Ranks</div></div><div class="xv-body">
       ${rankCard(84, lv, total, week, nb, pfp)}
       <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span><button class="xv-lnk" data-xv="badges">See all</button></div>
       <div style="display:flex;gap:8px">${shown6.map(id => badgeK(id, 48, !owned.has(id))).join('')}</div></div></div>
-      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv)}</div></div>
-      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px 6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="xv-cap">Total · this week</span><button class="xv-lnk" data-xv="board">Leaderboards</button></div>
-      ${rowsH(RK.top, 3, 1)}${guestLine}</div></div></div>`;
+      <div class="xv-pn"><div class="xv-pb" style="padding:12px 14px">${tabPanel(owned, lv, lbM)}</div></div></div>`;
   } else {
     host.innerHTML = `
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
@@ -263,10 +261,11 @@ function draw(host) {
     G.S.play && G.S.play('click');
     const x = b.dataset.xv;
     if (x === 'menu') { RK.menu = !RK.menu; return draw(host); }
+    if (x === 'board' || x === 'badges' || x === 'back') { const top = () => { host.scrollTop = 0; host.querySelectorAll('.xv-body').forEach(b => b.scrollTop = 0); const sc = host.closest('.screen'); if (sc) sc.scrollTop = 0; }; setTimeout(top, 0); }   // a new view starts at its top, so its Back key is on screen (phone-check, 2026-12-08)
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)
     if (x === 'home') return G.show('title');
-    if (b.dataset.tab) { RK.tab = b.dataset.tab; return draw(host); }
+    if (b.dataset.tab) { RK.tab = b.dataset.tab; if (RK.tab === 'lb' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'howxp') return howXp();
     if (x === 'allbadges') { RK.tab = 'nb'; return draw(host); }
     if (x === 'stats') return G.show('stats');
@@ -294,10 +293,12 @@ function nextBadges(owned, lv) {
 const chRow = c => `<div style="padding:6px 0;border-top:1px solid #e2d6c2"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:14px">${esc(c.t)}</b><span class="xv-mono" style="font-size:12px;color:#b83a06;white-space:nowrap">+${c.xp} XP</span></div><div class="xv-mono" style="font-size:11px;color:#7a6250">${c.have >= c.need ? 'Done' : `${c.have} of ${c.need}`}</div>${pbar(c.have / c.need * 100)}</div>`;
 // earned badges first, then the rest, each in its usual order (Zack, Dec 7: "completed badges should show completed first")
 const BORD = owned => [...BIDS.filter(id => owned.has(id)), ...BIDS.filter(id => !owned.has(id))];
-function tabPanel(owned, lv) {
-  const me = RK.me, ch = me && me.challenges, T = [ch && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
+function tabPanel(owned, lv, lb) {
+  const me = RK.me, ch = me && me.challenges, T = [lb && ['lb', 'Leaderboard'], ch && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
   if (!RK.tab || !T.some(t => t[0] === RK.tab)) RK.tab = T[0][0];
-  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:32px;padding:0 14px;font-size:13px">${n}</button>`).join('')}</div>`;
+  const tabs = lb ? `<div class="xv-tabs4" style="display:grid;grid-template-columns:repeat(${T.length},minmax(0,1fr));gap:6px;margin-bottom:12px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:36px;padding:0 2px;font-size:12px;min-width:0;white-space:nowrap">${n}</button>`).join('')}</div>`
+    : `<div style="display:flex;gap:6px;margin-bottom:10px">${T.map(([k, n]) => `<button class="xv-k ${k === RK.tab ? 'xv-o' : 'xv-d'}" data-tab="${k}" style="height:32px;padding:0 14px;font-size:13px">${n}</button>`).join('')}</div>`;
+  if (RK.tab === 'lb') return tabs + lb;
   if (!me) return tabs + `<div class="xv-mute" style="padding:6px 0">${signedIn() ? 'Loading…' : 'Sign in to track challenges, badges and your XP.'}</div>`;
   const P = {};
   if (ch) P.ch = `<div class="xv-lbl" style="display:flex;justify-content:space-between">TODAY<span>NEW IN ${hoursTo(ch.dayEnds).toUpperCase()}</span></div>${(ch.day || []).map(chRow).join('')}`

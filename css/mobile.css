@@ -664,7 +664,7 @@ html.m,html.m body{position:fixed;inset:0;width:100%;height:100%;margin:0}
 #stage.m .blists .lfmt{order:0}
 #stage.m .blists .lfmt .gb{flex:1}
 /* the home-screen app: iOS lays the page out 59 points shorter than the screen it draws on; the page box takes the full screen */
-html.m.hs,html.m.hs body{position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;height:calc(100vh + env(safe-area-inset-top,0px));min-height:100lvh}
+html.m.hs,html.m.hs body{position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;height:calc(100vh + env(safe-area-inset-top,0px));min-height:100lvh}   /* phone-check: ok, the page box itself */
 html.m.hs #stage.m{position:absolute}
 /* Draft on phones: three small cards in a row, tap one to read it, then Pick */
 #stage.m #mainMenu .mi[data-practice]{order:0}
@@ -1180,7 +1180,17 @@ html.m.hs #stage.m{position:absolute}
 #stage.m #s-deck .dk.mysrow{height:auto!important;min-height:64px;padding-top:8px!important;padding-bottom:8px!important;align-items:flex-start}
 #stage.m #s-deck .dk.mysrow .mpool{gap:5px}
 #stage.m .ldeck .lmeta{padding-right:52px;min-width:0;width:100%;box-sizing:border-box}#stage.m .ldeck .lname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}   /* room for the (i) key; long names wrap to 2 lines (game-design, 2026-12-03) */
-#stage.m .ldeck .lmeta{padding-right:0}#stage.m .ldeck .lname{padding-right:52px;box-sizing:border-box}#stage.m .ldeck .vchip{max-width:none;flex:none;width:max-content}#stage.m .ldeck .vchip span{overflow:visible;text-overflow:clip}   /* the chip sizes to its text, never cut (game-design, 2026-12-03) */
+/* phones, Deck lists tiles (Zack, 2026-12-08: "deck list should not scroll side to side just vertical, deck tiles overlapped and broken looking"):
+   the chip used to size to its full text (width:max-content), so a long version name ran past the tile, over its count and off the grid, which then
+   scrolled sideways. Now the chip is the full width of the tile and its text ends in "..." when long; the info key sits on the picture's top left. */
+#stage#stage.m #s-build .ldeck .lmeta{padding-right:0;width:100%;min-width:0}
+#stage#stage.m #s-build .ldeck .lname{padding-right:0;box-sizing:border-box}
+#stage#stage.m #s-build .ldeck .vchip.vnm{display:flex;width:100%;max-width:100%;min-width:0;flex:none;box-sizing:border-box}
+#stage#stage.m #s-build .ldeck .vchip span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage#stage.m #s-build .ldeck .vchip :is(i,.chev){flex:none}
+#stage#stage.m #s-build .ldeck .lin{left:16px;right:auto;top:16px;bottom:auto;width:36px;height:36px;z-index:2}
+#stage#stage.m #s-build .blists .lgrid{overflow-x:hidden!important}
+#stage#stage.m #s-build .blists .ldeck{min-width:0;overflow:hidden}
 
 /* Start from a deck on phones: a bottom sheet, 2 tiles across */
 #stage.m .sfpanel{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;height:auto;max-width:none;max-height:88%;border-radius:16px 16px 0 0;padding:10px 14px 0;gap:10px}

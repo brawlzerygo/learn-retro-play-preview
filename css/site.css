@@ -3570,9 +3570,9 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #welcome .wintro{position:absolute;inset:0;background:#0b0807;pointer-events:none}
 #welcome .wout{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 /* Stats > By your deck > Cards (Dec 6): a deck name with counted card use is a button; the Cards view is a table with small card art */
-#s-stats .stcu{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:inherit}
-#s-stats .stcu span{font:600 11px/1 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#ff7a30;border:1px solid rgba(255,122,48,.55);padding:3px 6px}
-#s-stats .stcu:hover span,#s-stats .stcu:focus-visible span{background:#ff7a30;color:#16110e}
+:is(#s-stats,#pfBody) .stcu{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:inherit}
+:is(#s-stats,#pfBody) .stcu span{font:600 11px/1 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#ff7a30;border:1px solid rgba(255,122,48,.55);padding:3px 6px}
+:is(#s-stats,#pfBody) .stcu:hover span,:is(#s-stats,#pfBody) .stcu:focus-visible span{background:#ff7a30;color:#16110e}
 .dlist.cuse .body{overflow:auto}
 .dlist.cuse .cunote{margin:0 0 10px;font-size:15px}
 .dlist.cuse .cutab{width:100%}

@@ -117,7 +117,7 @@ html.sk #stage.m #s-title.skleave:not(.on){display:flex}
 html.sk body:has(.screen.on.skd:not(.pedit):not(#s-title)) #gBack{opacity:0!important;pointer-events:none!important}
 /* ===== skin audit round 2 (Zack's iPhone notes, 2026-12-06) ===== */
 /* 9. nothing scrolls under the status bar: a solid strip covers the top safe area on every phone screen but the duel */
-html.m.sk #stage.m:not([data-scr=duel])::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#120c09;z-index:44;pointer-events:none}
+html.m.sk #stage.m:not([data-scr=duel])::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#120c09;z-index:44;pointer-events:none}   /* phone-check: ok, the status bar band */
 /* 4, 5. Pick a mode and Pick your match fit one screen: the overlay is sized to the space above the tab bar and the screen doesn't scroll */
 html.m.sk #stage.m :is(#s-mode,#s-match).skd{overflow:hidden!important}
 html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m{bottom:calc(var(--mtb) + 6px)!important}
@@ -130,7 +130,7 @@ html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro{background:rgba(18,12
 html.m.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro + .r2row{background:rgba(18,12,9,.88);border:2px solid #2a1c12;border-top:0;border-radius:0 0 12px 12px;padding:4px 14px 14px;margin-top:0!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 html.sk :is(#s-draft,#s-sealed,#s-random) .draft > .dintro:not(:has(+ .r2row)){border-bottom:2px solid #2a1c12;border-radius:12px;padding-bottom:12px}
 /* 10. Profile: no "Profile" title; the settings cog sits in the profile card's top right, beside the edit pencil; the page starts below the safe area */
-html.m.sk #stage #s-profile #pfBody{padding-top:calc(env(safe-area-inset-top,0px) + 14px)!important}
+html.m.sk #stage #s-profile #pfBody{padding-top:calc(var(--skt,0px) + 14px)!important}   /* --skt like Home, never env(): the page already sits below the status bar */
 html.m.sk #stage :is(#s-profile #pfBody,.pfm) .pmhead{height:0!important;margin:0 0 -12px!important;padding:0!important;z-index:3;overflow:visible}
 html.m.sk #stage :is(#s-profile #pfBody,.pfm) .pmhead h1{display:none!important}
 html.m.sk #stage :is(#s-profile #pfBody,.pfm) .pmhead .pgear{top:14px!important;right:12px!important;width:36px!important;height:36px!important;padding:0!important;border-radius:9px!important;z-index:3}

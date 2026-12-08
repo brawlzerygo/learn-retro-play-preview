@@ -1,6 +1,5 @@
 /* 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mock-ups in mockups/home-192/, spec notes/sessions/game-design/specs/home-layout-ranks.md).
    Only on html.h192 (localhost and the preview until 1.92 ships). Stats and Settings stay their own screens: on computers Profile sits under them
-   as the frame (.pfu) and their content moves into its pane (.inpf); on phones Profile's head, card and tabs sit on top of them (.inpfm). */
 
 /* ---------- computers: Profile's header keys, left to right Full screen, Install app, Dark, then the profile key ---------- */
 #pfHr{display:none}
@@ -38,26 +37,13 @@ html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5.p4{grid-template-columns:repeat(4
 html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5 button{min-width:0;padding-left:0;padding-right:0}
 
 /* phones: over Stats and Settings, the whole column scrolls as one: Profile's head first, then the screen's own content */
-html.h192 #stage.m .screen.inpfm{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-html.h192 #stage.m .screen.inpfm::-webkit-scrollbar{display:none}
-html.h192 #stage.m .screen.inpfm > .pfm{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 0;box-sizing:border-box;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
-html:where(.skdark).h192 #stage.m .screen.inpfm > .pfm{color:#f3ead9}
 html.h192 #stage.m .screen > .pfm,html.h192 #stage.m .screen > .pfacct{display:none}
-html.h192 #stage.m .screen.inpfm > :is(.pfm,.pfacct){display:flex}
-html.h192 #stage.m .screen.inpfm > .mz > :is(.mh,.k[data-c="#gBack"]){display:none!important}
-html.h192 #stage.m .screen.inpfm > .mz{transform:translateY(var(--pfdy, 280px))}
-html.h192 #stage.m #s-stats.inpfm #stBody{margin-top:var(--pfst, 280px)!important}
-html.h192 #stage.m #s-settings.inpfm #setList{transform:translateY(var(--pfdy, 280px))}
-html.h192 #stage.m #s-settings.inpfm > .pfacct{position:absolute;left:16px;right:16px;flex-direction:column;gap:10px;padding-bottom:calc(var(--sab,0px) + 96px);color:#2a1c12;font-family:'Space Grotesk',sans-serif}
-html:where(.skdark).h192 #stage.m #s-settings.inpfm > .pfacct{color:#f3ead9}
 
 /* the slim key row over Stats' pane (format keys and Boxes), sized to its keys */
 html.h192 #stage:not(.m) #s-stats.inpf .stkrow{left:auto!important;width:max-content!important}
 html.h192 #stage:not(.m) #s-stats.inpf .stkrow .k{flex:none!important;width:auto!important;height:42px!important;padding:0 16px!important;font-size:14px!important}
 html.h192 #stage:not(.m) #s-stats.inpf .stkrow .k.ic{width:42px!important;padding:0!important;justify-content:center}
 /* the home header pins 14 down in Profile's own scroller (its padding); over Stats and Settings the screen scrolls, so it sits 14 down itself */
-html.h192 #stage.m .screen.inpfm > .pfm > .hmhd > .mhd{position:relative;top:14px}
-html.h192 #stage.m #s-settings.inpfm > .pfacct > .pfm{display:block}
 /* every menu screen gets the home screen's nav keys (Zack, 2026-12-07: "dark mode needs to be on every screen... match the home screen nav bar") */
 html.h192 #stage:not(.m).navr #pfHr{display:flex;position:absolute;top:37px;right:calc(40px + var(--acw, 210px) + 14px);z-index:60;gap:14px}
 html.h192 #stage:not(.m).navr #pfHr .fsc{position:static;display:inline-flex}
@@ -89,3 +75,40 @@ html.m.sk #stage.m:not(.ml) #s-build #bBar > #bType > .gb[data-t="fav"]{flex:0 0
 #stage.m .mdphone .mdsc{-webkit-overflow-scrolling:touch;touch-action:pan-y}
 /* phones: the Learn the basics key sits under the status bar like the back key beside it, so a notched iPhone can tap it (Zack, 2026-12-08: "tutorial sitting above page in mobile cant click on it") */
 #stage.m #tuChip{top:calc(var(--sat,10px) + 3px)}
+
+/* ---------- phones, Profile (Zack, 2026-12-08, second pass) ----------
+   Profile's logo header is Home's own .skh header, a direct child of the screen like on Home, so it lands in exactly the same spot on every
+   phone (both use --skt for the iPhone status bar; the old copy sat inside the scrolling body and counted the status bar twice). */
+html.h192 #stage.m #s-profile > .pfhd > .skh{bottom:auto!important;height:82px;z-index:6;pointer-events:none}
+html.h192 #stage.m #s-profile > .pfhd > .skh .mhd > *{pointer-events:auto}
+html.h192 #stage.m #s-profile > .pfhd{display:block}
+html.h192 #stage:not(.m) #s-profile > .pfhd{display:none}
+html.m.sk.h192 #stage.m #s-profile #pfBody{padding-top:calc(var(--skt,0px) + 82px)!important}
+/* Profile's Stats tab holds the real stats body: it flows in the page like every other tab and the page scrolls as one */
+html.h192 #stage.m #pfBody #stBody{position:static!important;inset:auto!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;font-family:'Space Grotesk',sans-serif;color:#2a1c12}
+html:where(.skdark).h192 #stage.m #pfBody #stBody{color:#f3ead9}
+/* Stats inside Profile wears Profile's own boxes (cream in light mode, dark in dark mode), so the Profile skin's text colors always read */
+html.h192 #stage.m #pfBody #stBody .pn::before{background:#fdf6e9!important;box-shadow:inset 0 0 0 2px #2a1c12!important;border-radius:10px!important}
+html.h192 #stage.m #pfBody #stBody .pn::after{display:none!important}
+html:where(.skdark).h192 #stage.m #pfBody #stBody .pn::before{background:#1c1511!important;box-shadow:inset 0 0 0 2px #5a4636!important}
+html:where(.skdark).h192 #stage.m #pfBody #stBody .pn{color:#f3ead9}
+html.h192 #stage.m #pfBody .pstseg button[data-sbx]{flex:0 0 42px;padding:0}
+html.h192 #stage.m #pfBody .pstseg button[data-sbx] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+html.h192 #stage.m #s-profile > .stbxp{position:absolute;left:16px!important;right:16px!important;top:calc(var(--skt,0px) + 120px)!important;z-index:60}
+/* phones, Deck lists: the six tier keys sit in a 3 by 2 grid that fits the width, never a row that scrolls sideways (Zack, 2026-12-08) */
+html.m.sk #stage.m:not(.ml) #s-build .blists .ltiers.ltiers{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible!important;height:auto!important;gap:6px!important}
+html.m.sk #stage.m:not(.ml) #s-build .blists .ltiers.ltiers .gb{width:auto!important;min-width:0!important;padding:0 4px!important;justify-content:center!important;text-align:center}
+/* My decks: every deck picture is painted once off screen when the panel opens, so folder taps reuse it with no flash */
+.mdpark{position:absolute;left:-10000px;top:0;width:1px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none}
+.mdpark .mdart{width:48px;height:48px;display:block}
+/* phones, Deck Builder header: the deck name's box stops short of the Saved key on both sides, so the two never overlap (found by tools/phone-check.mjs) */
+html.m.sk #stage.m:not(.ml) #s-build .board .cell.name.name{padding:0 92px!important}
+/* phones, Ranks: the title, back key and body start below the iPhone status bar like Home (--skt), so Back can be tapped
+   (Zack, 2026-12-08: "can't click back"; the title row sat at the very top, under the status bar band) */
+#stage.m #s-ranks .xv.xv-m .xv-phd{top:var(--skt,0px)}
+#stage.m #s-ranks .xv.xv-m .xv-body{top:calc(70px + var(--skt,0px))}
+/* phones, Deck lists: the last row scrolls fully clear of the tab bar on every phone (phone-check found it 10 px under on the iPhone SE) */
+#stage#stage.m #s-build .blists .lgrid{padding-bottom:24px!important}
+/* light-mode Profile: section titles and text links in the darker orange, so they read on the cream (the bright orange is for dark panels) */
+html.h192:not(.skdark) #stage.m #pfBody :is(#stBody .ph, .plink){color:#b4410e!important}
+html.h192:not(.skdark) #stage.m #pfBody #stBody .ph{border-bottom-color:rgba(42,28,18,.15)}

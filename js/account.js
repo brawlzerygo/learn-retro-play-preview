@@ -392,7 +392,7 @@ function renderProfile() {
   // a web guest only reaches the profile page for My reports (the Home pop-up and the report forms send them there)
   if (guest && !M && pfTab !== 'reports' && !G.H192) { G.show('title'); return; }
   // 1.92 (mockups/home-192): Stats and Settings live in Profile; a web guest's Profile is Stats, My reports and Settings
-  if (G.H192 && G.cur() === 'profile' && (pfTab === 'stats' || pfTab === 'settings')) pfTab = 'overview';   // back on Profile itself (bottom bar), never a Stats or Settings tab lit over Overview's content
+  if (G.H192 && G.cur() === 'profile' && ((pfTab === 'stats' && !M) || pfTab === 'settings')) pfTab = 'overview';   // back on Profile itself (bottom bar), never a Stats or Settings tab lit over Overview's content
   if (G.H192 && guest && !M && !['stats', 'settings', 'reports'].includes(pfTab)) { pfTab = 'stats'; if (G.cur() !== 'stats') { G.show('stats'); return; } }
   if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
@@ -451,12 +451,13 @@ function renderProfile() {
     const tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length < 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && x[0] === 'account')))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
-    const body = pfTab === 'reports' ? rpBody(true)
+    const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button">${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
+      : pfTab === 'reports' ? rpBody(true)
       : pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
       : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
       : `<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
     PF.card = card; PF.tabs = tabs;
-    if (G.H192) html = `${headM()}${card}${tabs}<div class="ptab">${pfTab === 'account' ? `<div class="pacct">${acct}</div>` : body}</div>`;
+    if (G.H192) html = `${card}${tabs}<div class="ptab">${pfTab === 'account' ? `<div class="pacct">${acct}</div>` : body}</div>`;
     else html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${key('Stats', { ic: 'chart', d: 'stats', cls: 'wide pstatk' })}${tabs}<div class="ptab">${body}</div>`;
   } else {
     const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
@@ -475,15 +476,17 @@ function renderProfile() {
         ${box('Top decks', deckRows(F.decks, 4))}</div>`;
     html = nav + `<div class="pmain">${main}</div>`;
   }
-  host.innerHTML = html; { const side = host.querySelector('.mrside'); if (side) rpWire(side); }
+  if (M && G.statsPark) G.statsPark();
+  host.innerHTML = html; if (M && G.H192) { pfHead(); if (pfTab === 'stats') G.statsInto(host.querySelector('.pstats')); } { const side = host.querySelector('.mrside'); if (side) rpWire(side); }
   PF.acct = acct; PF.guest = guest;
   host.onclick = e => pfClick(e, host); }
-function pfClick(e, host) { const M = G.MOBILE; { const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
+function pfClick(e, host) { const M = G.MOBILE; { const sf = e.target.closest('[data-sf]'); if (sf) { G.S.play('click'); G.stFmt(sf.dataset.sf); host.querySelectorAll('[data-sf]').forEach(b => b.classList.toggle('on', b === sf)); return; }
+    if (e.target.closest('[data-sbx]')) { G.S.play('click'); return G.stBoxes(); } const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
     const rk = e.target.closest('[data-rk]'); if (rk) { RP.kind = rk.dataset.rk; RP.sel = null; G.S.play('click'); return renderProfile(); }
     const rr = e.target.closest('[data-mr]'); if (rr) { G.S.play('click'); const r = (RP.list || []).find(x => x.id === rr.dataset.mr); if (!r) return;
       if (M) return rpSheet(r); RP.sel = r.id; rpRead([r.id]); return renderProfile(); }
     const t = e.target.closest('[data-t]'); if (t) { pfTab = t.dataset.t; G.S.play('click');
-      if (G.H192 && (pfTab === 'stats' || pfTab === 'settings')) return G.show(pfTab);   // 1.92: the real screens, framed as Profile (game.js pf192)
+      if (G.H192 && ((pfTab === 'stats' && !M) || pfTab === 'settings')) return G.show(pfTab);   // 1.92: the real screens, framed as Profile (game.js pf192)
       if (G.cur() !== 'profile') return G.show('profile'); renderProfile(); if (M) host.scrollTop = 0; return; }
     const hm = e.target.closest('[data-hm]'); if (hm) { const o = document.querySelector(hm.dataset.hm); if (o) o.click(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
@@ -501,6 +504,9 @@ function headM() { const h = document.querySelector('#s-title .skh .mhd'); if (!
   const c = h.cloneNode(true); c.querySelectorAll('[data-c]').forEach(k => { k.dataset.hm = k.dataset.c; k.removeAttribute('data-c'); });
   c.querySelectorAll('[data-mode]').forEach(k => { k.dataset.hm = '#s-title .skh .mhd [data-mode]'; k.removeAttribute('data-mode'); });
   return `<div class="skh hmhd">${c.outerHTML}</div>`; }
+/* phones: Profile's logo header is Home's own header element and CSS (.skh), placed the same way, so the two can't drift apart (Zack, 2026-12-08: "needs to be exact same as home screen") */
+function pfHead() { const sc = document.getElementById('s-profile'); if (!sc) return; let h = sc.querySelector(':scope > .pfhd'); if (!h) { h = document.createElement('div'); h.className = 'pfhd'; sc.appendChild(h); h.onclick = e => pfClick(e, h); }
+  const x = headM(); if (h.innerHTML !== x) h.innerHTML = x; }
 /* the same head, card and tabs over the real Stats and Settings screens on phones, and Account as its own section under Settings */
 function pfFrame(tab) { pfTab = tab; renderProfile(); if (!G.MOBILE) return;
   const s = document.getElementById('s-' + tab); if (!s) return; let f = s.querySelector(':scope > .pfm');
@@ -530,7 +536,7 @@ function acctMenu(k) {
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; G.S.play('click'); closeAcctMenu();
     if (b.dataset.a === 'signout') return signOut();
     if (b.dataset.a === 'pfp') return pfpPicker();
-    pfTab = b.dataset.t; if (G.H192 && (pfTab === 'stats' || pfTab === 'settings')) return G.show(pfTab); if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
+    pfTab = b.dataset.t; if (G.H192 && ((pfTab === 'stats' && !G.MOBILE) || pfTab === 'settings')) return G.show(pfTab); if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
 }
 addEventListener('lr:show', () => closeAcctMenu());
 function renameNote() {
@@ -758,4 +764,4 @@ export async function initAccount(g) {
     profile = me.profile; paint(); rpLoad(true); await loadSave(false);
   } catch (e) { console.warn('account', e); }
 }
-export const account = { st, renderProfile, signInDlg, pfFrame };
+export const account = { st, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };
