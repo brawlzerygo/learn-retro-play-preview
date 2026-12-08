@@ -1121,8 +1121,14 @@ async function newFolder(f) { const n = await askText('New folder', '', 'Folder 
 function moveToFolder(id, name) { const all = MY(), d = all.find(x => x.id === id); if (!d) return; if (name) d.folder = name; else delete d.folder; saveMY(all);
   if (B.deck && B.deck.id === id) { if (name) B.deck.folder = name; else delete B.deck.folder; } toast(name ? `${d.name} moved to ${name}.` : `${d.name} is in no folder now.`); }
 function openMoveFolder(f, id, anchor, done) { const d = MY().find(x => x.id === id); if (!d) return; S.play('click');
-  const p = deckPop('dkfold', `<div class="kick">Move to folder</div>${FOLDERS(f).map(x => `<button class="frow ${d.folder === x ? 'on' : ''}" data-mv="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span>${d.folder === x ? '<b>✓</b>' : ''}</button>`).join('')}<button class="frow ${d.folder ? '' : 'on'}" data-mv=""><span>No folder</span>${d.folder ? '' : '<b>✓</b>'}</button><button class="frow fnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder…</span></button>`, anchor, 250);
+  const nbOk = !d.draft && (!d.pool || isNB(d.pool)), nb = isNB(d.pool);   // No banlist is a built-in folder: moving a deck there builds it for No banlist (Zack, 2026-12-07: "it doesnt show no banlist as an option")
+  const p = deckPop('dkfold', `<div class="kick">Move to folder</div>${nbOk ? `<button class="frow nbr ${nb ? 'on' : ''}" data-nb><svg><use href="#i-folder"/></svg><span>No banlist</span>${nb ? '<b>✓</b>' : ''}</button>` : ''}${FOLDERS(f).map(x => `<button class="frow ${d.folder === x ? 'on' : ''}" data-mv="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span>${d.folder === x ? '<b>✓</b>' : ''}</button>`).join('')}<button class="frow ${d.folder ? '' : 'on'}" data-mv=""><span>No folder</span>${d.folder ? '' : '<b>✓</b>'}</button><button class="frow fnew" data-fnew><svg><use href="#i-folder-plus"/></svg><span>New folder…</span></button>`, anchor, 250);
   p.onclick = async e => { const m = e.target.closest('[data-mv]'); if (m) { closeDeckPop(); S.play('click'); moveToFolder(id, m.dataset.mv || null); done(); return; }
+    if (e.target.closest('[data-nb]')) { closeDeckPop(); const fn = f === 'goat' ? 'Goat' : 'Edison';
+      if (!(await ask(nb ? `Take ${d.name} out of No banlist? It goes back to the ${fn} banlist, so any Forbidden cards in it need to come out before a duel.` : `Move ${d.name} to No banlist? It plays only in No Banlist mode, with 3 of any card allowed.`, nb ? 'Take it out' : 'Move it'))) return;
+      const all = MY(), x = all.find(y => y.id === id); if (!x) return; if (nb) delete x.pool; else x.pool = f + '~nb'; saveMY(all);
+      if (B.deck && B.deck.id === id) { if (nb) delete B.deck.pool; else B.deck.pool = f + '~nb'; }
+      S.play('place'); toast(nb ? `${x.name} uses the ${fn} banlist again.` : `${x.name} moved to No banlist.`); done(); return; }
     if (e.target.closest('[data-fnew]')) { closeDeckPop(); const n = await newFolder(f); if (n) { moveToFolder(id, n); done(); } } }; }
 function folderMenu(f, name, anchor, done) { S.play('click');
   const p = deckPop('dkfold', `<div class="kick">${esc(name)}</div><button class="frow" data-fa="ren"><svg><use href="#i-pencil"/></svg><span>Rename</span></button><button class="frow red" data-fa="del"><svg><use href="#i-trash"/></svg><span>Delete folder</span></button>`, anchor, 220);
@@ -2175,6 +2181,29 @@ function askText(title, value, ph = '', o = {}) {   // o.area: a wrapping box fo
   });
 }
 
+// a new deck's first save: its name and a folder to put it in, or a new folder made right there (Zack, 2026-12-07: "when theyre naming the deck,
+// they should have the option pick a folder to save it to, or create a new folder"). Resolves { name, folder } or null.
+function nameDeckDlg(f, value, cur) {
+  return new Promise(res => {
+    const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg ndlg'; p.style.zIndex = 70;
+    let pick = cur || '', fresh = ''; const fs = () => [...FOLDERS(f), ...(fresh && !FOLDERS(f).includes(fresh) ? [fresh] : [])];
+    const chips = () => `<button class="dfc ${pick ? '' : 'on'}" data-fp=""><span>No folder</span></button>${fs().map(x => `<button class="dfc ${pick === x ? 'on' : ''}" data-fp="${esc(x)}"><svg><use href="#i-folder"/></svg><span>${esc(x)}</span></button>`).join('')}<button class="dfc dfnew" data-fn><svg><use href="#i-folder-plus"/></svg><span>New folder</span></button>`;
+    p.innerHTML = `<h3 class="disp" style="font-size:28px">Name your deck</h3><input class="inp tinp" maxlength="40" value="${esc(value)}" placeholder="e.g. My Goat Control">
+      <div class="nfcap">Save it in a folder</div><div class="nfold">${chips()}</div><div class="nfnew" hidden><input class="inp" maxlength="30" placeholder="Folder name"><button class="gb" data-fa>Add</button></div>
+      <div class="btns"><button class="gb" data-n>Cancel</button><button class="gb pri" data-y>Save<span class="shine"></span></button></div>`;
+    stage.append(v, p); const inp = p.querySelector('.tinp'), row = p.querySelector('.nfold'), nw = p.querySelector('.nfnew'), ni = nw.querySelector('input'); inp.focus(); inp.select();
+    const paint = () => { row.innerHTML = chips(); };
+    const addNew = () => { const n = ni.value.trim().slice(0, 30); if (!n) { ni.focus(); return; } fresh = n; pick = n; nw.hidden = true; ni.value = ''; paint(); S.play('place'); };
+    const done = r => { v.remove(); p.remove(); res(r); };
+    v.onclick = () => done(null);
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done({ name: inp.value, folder: pick }); } if (e.key === 'Escape') done(null); };
+    ni.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); addNew(); } if (e.key === 'Escape') { nw.hidden = true; inp.focus(); } };
+    p.onclick = e => { const c = e.target.closest('[data-fp]'); if (c) { pick = c.dataset.fp; S.play('click'); paint(); return; }
+      if (e.target.closest('[data-fn]')) { nw.hidden = false; ni.focus(); S.play('click'); return; }
+      if (e.target.closest('[data-fa]')) { addNew(); return; }
+      if (e.target.closest('[data-y]')) done({ name: inp.value, folder: pick }); else if (e.target.closest('[data-n]')) done(null); };
+  });
+}
 // a deck's short description (a player's Discord suggestion, Dec 7): to tell versions of a deck apart and note why cards are in it
 async function editDesc(d) { const t = await askText('Deck description', d.desc || '', 'e.g. Plant version with 3 Brionac, sided for Blackwings', { area: true, max: 140, sub: 'A short note to tell your decks apart. It shows under the name in My decks.' });
   if (t == null) return false; const v = t.trim().replace(/\s+/g, ' ').slice(0, 140); if (v) d.desc = v; else delete d.desc; return true; }
@@ -2183,6 +2212,7 @@ function builderDesc() { const d = B.deck; editDesc(d).then(ch => { if (!ch) ret
 /* the first save shows where decks live (Zack, 2026-11-24: "a popup notice... where they have to say 'ok' and a 'do not show me this again' checkbox") */
 function saveNotice() {
   if (localStorage.getItem('lrplay:savenote') === 'off') return;
+  if (ACCT.st().uid) return;   // signed in: decks save to the account, so the toast's "Saved" is all they need (Zack, 2026-12-07: "this should only show if someone is not signed in")
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg snote'; p.style.zIndex = 70;
   p.innerHTML = `<h3 class="disp">Saved in this browser</h3><p>Your decks, stats and settings are saved in this browser on this device. Clearing cookies and site data deletes them, and they don't carry over to another browser or device.</p>
     <label class="chk"><input type="checkbox" id="snOff"><span></span>Don't show this again</label><div class="btns"><button class="gb pri" data-ok>OK<span class="shine"></span></button></div>`;
@@ -2682,7 +2712,8 @@ function tourReplay() { localStorage.removeItem('lrplay:tours'); localStorage.re
 async function saveDeck() {
   const d = B.deck;
   // a deck's first save asks for its name (Zack, 2026-11-24: "when clicking save for the first time on a deck, we should prompt them to name it")
-  if (!MY().some(x => x.id === d.id)) { const n = await askText('Name your deck', d.name === 'My new deck' ? '' : d.name, 'e.g. My Goat Control'); if (n == null) return; if (!n.trim()) { toast('Give your deck a name to save it.'); S.play('error'); return; } d.name = n.trim().slice(0, 40); }
+  if (!MY().some(x => x.id === d.id)) { const r = await nameDeckDlg(d.fmt || B.fmt, d.name === 'My new deck' ? '' : d.name, d.folder || (FOLD[d.fmt || B.fmt] && FOLD[d.fmt || B.fmt] !== '~nb' ? FOLD[d.fmt || B.fmt] : '')); if (r == null) return; if (!r.name.trim()) { toast('Give your deck a name to save it.'); S.play('error'); return; } d.name = r.name.trim().slice(0, 40);
+    if (r.folder) { const fl = FOLDERS(d.fmt || B.fmt); if (!fl.includes(r.folder)) saveFolders(d.fmt || B.fmt, [...fl, r.folder]); d.folder = r.folder; } else delete d.folder; }
   d.name = (d.name || '').trim() || 'My deck'; d.updated = Date.now(); const prev = MY().find(x => x.id === d.id); if (prev) { d.was = prev.was; if (prev.ord != null) d.ord = prev.ord; else delete d.ord; deckRenamed(d, prev.name); }
   const all = MY().filter(x => x.id !== d.id); all.unshift(JSON.parse(JSON.stringify(d))); saveMY(all); B.dirty = false; S.play('summon');
   toast(deckProblems(d.fmt, d).length ? `Saved "${d.name}". Fix the problems listed before dueling with it.` : `Saved "${d.name}". Pick it under My decks before a duel.`); renderDeckSide(); saveNotice();

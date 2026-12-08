@@ -4050,3 +4050,16 @@ html.skdark #stage #tuChip b{color:#ff8a52}
 #stage.m #layer .lpdrop.op{--lpdx:110px;--lpdy:-220px}
 #stage.m #layer .lpdrop.me{--lpdx:-100px;--lpdy:240px}
 @media (prefers-reduced-motion:reduce){#layer .lpdrop{animation-name:lpfade}@keyframes lpfade{0%,100%{opacity:0}15%,70%{opacity:1}}}
+
+/* the first-save name box with its folder picker (2026-12-07) */
+.ndlg .nfcap{margin:16px 0 8px;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.ndlg .nfold{display:flex;flex-wrap:wrap;gap:8px;max-height:132px;overflow-y:auto}
+.ndlg .nfnew{display:flex;gap:8px;margin-top:10px}.ndlg .nfnew[hidden]{display:none}.ndlg .nfnew .inp{flex:1;min-width:0;height:38px}
+.ndlg .nfnew .gb{height:38px;padding:0 16px}
+#stage.m .ndlg .dfc{height:40px}
+html body #stage#stage#stage .ndlg .dfc{background:#fffaf0;border:1.5px solid #cdbca3;color:#2a1f18}
+html body #stage#stage#stage .ndlg .dfc span{color:#2a1f18!important}
+html body #stage#stage#stage .ndlg .dfc:hover{border-color:#ff5b1f}
+html body #stage#stage#stage .ndlg .dfc.on{background:#ff5b1f;border-color:#ff5b1f}
+html body #stage#stage#stage .ndlg .dfc.on span{color:#16110e!important}
+html body #stage#stage#stage .ndlg .dfc.dfnew,html body #stage#stage#stage .ndlg .dfc.dfnew span{color:#c2410c!important}
