@@ -2692,7 +2692,8 @@ function screenTour(s, i, list) {
   const pad = 8, box = { l: (l - sr.left) / k - pad, t: (t - sr.top) / k - pad, w: (r - l) / k + pad * 2, h: (b - t) / k + pad * 2 };
   const hole = document.createElement('div'); hole.id = 'stHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
   const tip = document.createElement('div'); tip.id = 'stTip'; tip.className = 'tourtip';
-  tip.innerHTML = `<div class="ttk">Step ${i + 1} of ${n}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${list.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
+  const [si, sn] = list.step || [i + 1, n];   // list.step: a tour shown one tip at a time (the 1.92 Chain tips) keeps its own count
+  tip.innerHTML = `<div class="ttk">Step ${si} of ${sn}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${Array.from({ length: sn }, (_, j) => `<i class="${j === si - 1 ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
   stage.append(hole, tip);
   // below the spotlight when there's room; else above (phones) or beside it; always on screen
   const W = stage.offsetWidth, H = stage.offsetHeight, tw = Math.min(420, W - 24); tip.style.width = tw + 'px'; const th = tip.offsetHeight || 200;
@@ -4536,7 +4537,7 @@ function markPiles(by) {
 }
 $('#prompt').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b || !D) return; e.stopPropagation(); pileView(0, b.dataset.pv); });
 function promptIdle(pr) {
-  if (D.mute && D.mute.at !== muteAt()) D.mute = null; muteChip();
+  if (D.mute && D.mute.at !== muteAt()) D.mute = null; muteChip(); if (V192) setTimeout(() => chainTour('chain'), 600);
   /* a free action means nothing is happening: every attack and target mark goes (a player's report, 2026-12-03: "Targeting is a bit too
      residual... the last thing to be targeted lasts until the next thing is targeted"); marks show only while an effect or attack is live */
   if (!(D.chain && D.chain.length)) { D.arrows = []; table.ringsOff(); arrowKey = null; } arrowsOff('attack'); drawArrows(); phaseTrack();
@@ -4652,7 +4653,8 @@ function promptRespond(pr) {
   const muteAll = shown.some(o => o.id != null) ? `<button class="rmute" data-muteall title="Stop asking about these cards until the next phase"><svg><use href="#i-mute"/></svg>Don't ask again this phase</button>` : '';
   // phones: one mute key beside Pass for every card in the box (Zack, 2026-12-08: two per-card keys wrapped onto one row and read as a pair);
   // it sits apart from the card buttons, so a tap near Activate never mutes (a player's report, 2026-12-07)
-  const rMute = MOBILE && muteAll ? `<button class="gb sm rmuteb" data-muteall title="Don't ask again this phase"><svg><use href="#i-mute"/></svg><span class="lbl">Mute this phase</span></button>` : '';
+  const muteN = shown.filter(o => o.id != null).length;   // two cards: "Mute both", three or more: "Mute all" (Zack, 2026-12-08)
+  const rMute = MOBILE && muteAll ? `<button class="gb sm rmuteb" data-muteall title="Don't ask again this phase"><svg><use href="#i-mute"/></svg><span class="lbl">${muteN > 2 ? 'Mute all' : muteN === 2 ? 'Mute both' : 'Mute this phase'}</span></button>` : '';
   // phones: View field, mute and Undo are small keys on Pass's row, so the box stays two rows and View field shows on every box (Zack, 2026-12-08: "this is pretty big")
   const rView = MOBILE ? `<button class="gb sm rviewb" data-hide title="See the field"><svg><use href="#i-eye"/></svg><span class="lbl">See field</span></button>` : '';
   // Hide is on every response box, web too (a player's Discord report, 2026-12-05: pop-ups still couldn't be minimized)
@@ -4663,7 +4665,8 @@ function promptRespond(pr) {
      "you can't minimize the pop up menus to view the board" while asked to respond) */
   box.onclick = e => { if (e.target.closest('[data-muteall]')) { e.stopPropagation(); for (const o of shown) if (o.id != null) muteOne(o.id); S.play('click'); toast('Not asking about these cards again this phase.'); muteChip(); send(['pass']); return; }
     const mu = e.target.closest('[data-muteid]'); if (mu) { e.stopPropagation(); const id = mu.dataset.muteid; muteOne(id); S.play('click'); toast(`Not asking about ${(rec(D.fmt, id) || {}).n || 'this card'} again this phase.`); muteChip();
-      if (offer.every(muted)) { send(['pass']); return; } for (const o of offer) if (+o.id === +id) { const b = box.querySelector(`[data-k="${CSS.escape(o.key)}"]`); if (b) b.remove(); } box.classList.toggle('multi', box.querySelectorAll('[data-k]:not([data-k="pass"])').length > 1); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) { if (b.dataset.k === 'pass') D.userPass = true; send([b.dataset.k]); } };
+      if (offer.every(muted)) { send(['pass']); return; } for (const o of offer) if (+o.id === +id) { const b = box.querySelector(`[data-k="${CSS.escape(o.key)}"]`); if (b) b.remove(); } box.classList.toggle('multi', box.querySelectorAll('[data-k]:not([data-k="pass"])').length > 1); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) { if (b.dataset.k === 'pass') { D.userPass = true; passTip(shown); } else { const o = shown.find(x => x.key === b.dataset.k); if (o && o.id != null && D.passN) delete D.passN[o.id]; } send([b.dataset.k]); } };
+  if (V192) setTimeout(() => chainTour('mute'), 450);
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
   $('#layer').appendChild(box);
   // a card name too long for the row beside Pass (Compulsory Evacuation Device) stacks the keys full width, so the whole name shows
@@ -5310,6 +5313,24 @@ function timingStop(pr) {
     TIMING.hand.includes(n) ? early && !asked.n.has(n) : TIMING.search.includes(n) ? grew || (early && !asked.n.has(n)) : TIMING.any.includes(n) && !asked.n.has(n)));
   if (hit) asked.n.add(hit); return !!hit;
 }
+/* 1.92 (Zack, 2026-12-08: "build the tip and highlight"): players who duelled before 1.92 get a one-time 2-step highlight, the Chain key on
+   their first free turn, then the mute key on their first response box. Anyone who passes the same card 3 times in a row gets a one-time
+   tip about the mute key, new players too. Seen flags live in lrplay:chaintip. */
+const ctSeen = () => { try { return JSON.parse(localStorage.getItem('lrplay:chaintip')) || {}; } catch (e) { return {}; } };
+const ctDone = k => { const o = ctSeen(); o[k] = 1; try { localStorage.setItem('lrplay:chaintip', JSON.stringify(o)); } catch (e) {} };
+function chainTour(step) {
+  if (!V192 || !D || D.over || D.tut || RP || cur !== 'duel' || $('#stTip') || navigator.webdriver || /[?&](replay|demo|notour)\b/.test(location.search)) return;
+  const seen = ctSeen(); if (seen[step] || (step === 'mute' && !seen.chain)) return;
+  if (step === 'chain' && !seen.chain && !MATCHES().length) { ctDone('chain'); ctDone('mute'); return; }   // a new player: no "what's new" for them
+  const el = step === 'chain' ? $('#tChain') : $('.amenu.respond .rmuteb') || $('.amenu.respond .rmute');
+  if (!el || !el.offsetParent) return; ctDone(step);
+  const list = step === 'chain'
+    ? [[[el], 'New: Chain', 'Auto asks you to respond only when the computer does something you can answer. Tap here for On, which asks after every play like before.']]
+    : [[[el], 'Not using these cards?', `${MOBILE ? 'Tap' : 'Click'} Mute to stop being asked about them until the next phase.`]];
+  list.step = step === 'chain' ? [1, 2] : [2, 2]; screenTour('duel', 0, list); }
+function passTip(shown) {
+  if (!V192 || ctSeen().pass) return; D.passN = D.passN || {};
+  for (const o of shown) if (o.id != null && (D.passN[o.id] = (D.passN[o.id] || 0) + 1) >= 3) { ctDone('pass'); toast(`Not using ${(rec(D.fmt, o.id) || {}).n || 'that card'}? Tap Mute to stop being asked until the next phase.`, 5200); return; } }
 const CHAINS = [['auto', 'Auto', 'Asks when the computer summons, attacks or activates a card, and at its Battle and End Phase. Not after your own plays.'], ['on', 'On', 'Asks at every chance, after your own plays too (how it worked before).']];   // Off and hold-to-stop were cut (Zack, 2026-12-08: "cut off and hold, keep auto and on"); a saved Off reads as Auto
 function chainButton() { if (SET.chain === 'off') SET.chain = 'auto'; const b = $('#tChain'); if (!b) return; if (!V192) { b.remove(); return; } const c = CHAINS.find(x => x[0] === (SET.chain || 'auto')) || CHAINS[0]; b.querySelector('.lbl').textContent = 'Chain: ' + c[1]; b.classList.toggle('chon', c[0] !== 'auto'); }
 $('#tChain').onclick = e => { e.stopPropagation(); const cur = SET.chain || 'auto', set = k => { SET.chain = k; saveSet(); S.play('click'); chainButton(); const c = CHAINS.find(x => x[0] === k); toast(`Chain: ${c[1]}. ${c[2]}`); };
