@@ -50,7 +50,7 @@ let RV = null, rvId = 0, rvFail = false, finishing = false, revGen = 0; const in
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
 /* The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted... no room for error"; turn list by game-engine, notes/sessions/game-design/specs/
-   tutorial-duel-final.md, checked by engine-ygo/tests/tutorial-duel.mjs): Starter Deck Yugi vs Starter Deck Kaiba from a preset board. Kaiba plays
+   tutorial-duel-final.md, checked by engine-ygo/tests/tutorial-duel.mjs): Starter Deck Pharaoh vs Starter Deck Big Brother from a preset board. Big Brother plays
    exactly his scripted steps; you're offered only your step's one option; every other window (a chance to respond, a yes/no) passes by itself.
    tut: { steps: [[who, kind, card, target]], i }. say: the step a coach line follows, sent with the update that ends that play */
 let tut = null, tutSayOut = null, tutSayPend = null;
@@ -64,7 +64,7 @@ function tutKey(pr, st) {   // the option this step means, the same matching as 
     if (kind === 'atk') return b === 'direct' ? o.t == null : o.t != null && tutName(o.t) === b; return true; });
   return o ? o.key : null;
 }
-// what the duel waits on now: 'auto' (answer it ourselves), 'kaiba' or 'you' (this step), or 'stop' (over, or off the script)
+// what the duel waits on now: 'auto' (answer it ourselves), 'bro' or 'you' (this step), or 'stop' (over, or off the script)
 function tutWhat() {
   const pr = g.prompt; if (!pr || g.winner != null) return 'stop';
   const st = tut.steps[tut.i]; const p = st ? (st[0] === 'you' ? 0 : 1) : -1, mine = pr.p === p, kind = st && st[1];
@@ -72,7 +72,7 @@ function tutWhat() {
   if (pr.type === 'respond' && !(mine && (kind === 'resp' || (kind === 'a' && offered)))) return 'auto';
   if (pr.type === 'yesno' && !(mine && kind === 'yes')) return 'auto';
   if (!st || !mine || !tutKey(pr, st)) return 'stop';
-  return p === 0 ? 'you' : 'kaiba';
+  return p === 0 ? 'you' : 'bro';
 }
 function tutRun() {
   for (let n = 0; n < 400; n++) {
@@ -547,7 +547,7 @@ function handle(m) {
       tut = m.tutorial ? { steps: m.tutorial.steps, i: 0 } : null; tutSayOut = tutSayPend = null;
       if (tut) {   // the tutorial: the exact setup engine-ygo/tests/tutorial-duel.mjs checks (no shuffle, 4000 LP, you first from the preset board)
         noReview = true;
-        g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, noShuffle: true, names: ['You', 'Kaiba'], lp: 4000, yv: 6, board: m.board });   // yv 6: the rules revision the test plays (engine-ygo/test.mjs)
+        g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, noShuffle: true, names: ['You', 'Big Brother'], lp: 4000, yv: 6, board: m.board });   // yv 6: the rules revision the test plays (engine-ygo/test.mjs)
         setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, board: m.board, lp: 4000, yv: 6, tutorial: true, ...(YGO ? { engine: 'ygo' } : {}) };
         g.hooks = hooks;
         for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });

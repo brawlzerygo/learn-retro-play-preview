@@ -5,7 +5,7 @@ import { Table } from './table.js?v=762';
 import * as S from './sfx.js?v=762';
 import * as FX from './fx.js?v=762';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, N192, verLabel } from './notes.js?v=764';
+import { NOTES, N192, verLabel } from './notes.js?v=764&r=1';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=2';
@@ -440,7 +440,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=763' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=763&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -499,8 +499,8 @@ const V192 = location.hostname !== 'play.learnretro.com' && !/[?&]v192off\b/.tes
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
 if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
-// Settings > Tutorial duel (1.92): play the scripted Yugi vs Kaiba duel again, under Screen tours
-if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Yugi vs Kaiba, that teaches the basics one play at a time.' }); }
+// Settings > Tutorial duel (1.92): play the scripted Pharaoh vs Big Brother duel again, under Screen tours
+if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Pharaoh vs Big Brother, that teaches the basics one play at a time.' }); }
 /* Settings in groups by the part of the game they change, the table first (Zack, 2026-12-07: "move the table selector to the top option in
    settings, and group all the settings into groups/categories on what parts of the game they affect"); a row not listed lands in Other */
 const SETGROUPS = [['Table', ['table']], ['Sound', ['music', 'vol', 'vMenu', 'vCard', 'vEffect', 'vBattle', 'muted']],
@@ -2894,8 +2894,8 @@ function tutChip() {
 addEventListener('lr:show', e => { if (e.detail === 'mode') tutChip(); });
 /* ---------- The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted to effectively teach and leave no room for error"; coach bubble,
    option B, mock-ups play/mockups/tutorial/B-*.jpg; Rapid Retro, 4000 LP; turn list verified by game-engine, notes/sessions/game-design/specs/
-   tutorial-duel-final.md, and engine-ygo/tests/tutorial-duel.mjs). Starter Deck Yugi (you) vs Starter Deck Kaiba from a preset board. The host
-   (js/worker.js, tutorial flag) plays Kaiba's scripted steps and offers you only your step's one option; the coach bubble says what to do and
+   tutorial-duel-final.md, and engine-ygo/tests/tutorial-duel.mjs). Starter Deck Pharaoh (you) vs Starter Deck Big Brother from a preset board. The host
+   (js/worker.js, tutorial flag) plays Big Brother's scripted steps and offers you only your step's one option; the coach bubble says what to do and
    why, everything else is dimmed, and a tap on a dimmed card says why not yet. After the win: the Graduate badge, then a duel against the
    Beginner computer with Hints on, or the Deck Builder. Never counted (no stats, XP or saved duel). */
 const TUT_SDY = ['Mystical Elf','Feral Imp','Winged Dragon, Guardian of the Fortress #1','Summoned Skull','Beaver Warrior','Dark Magician','Gaia The Fierce Knight','Curse of Dragon','Celtic Guardian','Mammoth Graveyard','Great White','Silver Fang','Giant Soldier of Stone','Dragon Zombie','Doma The Angel of Silence','Ansatsu','Witty Phantom','Claw Reacher','Mystic Clown','Sword of Dark Destruction','Book of Secret Arts','Dark Hole','Dian Keto the Cure Master','Ancient Elf','Magical Ghost','Fissure','Trap Hole','Two-Pronged Attack','De-Spell','Monster Reborn','Reinforcements','Change of Heart','The Stern Mystic','Wall of Illusion','Neo the Magic Swordsman','Baron of the Fiend Sword','Man-Eating Treasure Chest','Sorcerer of the Doomed','Last Will','Waboku','Soul Exchange','Card Destruction','Trap Master','Dragon Capture Jar','Yami','Man-Eater Bug','Reverse Trap','Remove Trap','Castle Walls','Ultimate Offering'];
@@ -2903,63 +2903,63 @@ const TUT_SDK = ['Blue-Eyes White Dragon','Hitotsu-Me Giant','Ryu-Kishin','The W
 const TUT_BOARD = [{ hand: ['Celtic Guardian', 'Dark Magician', 'Gaia The Fierce Knight', 'Trap Hole', 'Dian Keto the Cure Master', 'Remove Trap'], deckTop: ['Summoned Skull', 'Neo the Magic Swordsman', 'Mystical Elf', 'Monster Reborn', 'Fissure'] },
   { hand: ['Mystic Horseman', 'Reinforcements', 'Dark Hole', 'Blue-Eyes White Dragon', 'The Flute of Summoning Dragon'], deckTop: ['Ookazi', 'La Jinn the Mystical Genie of the Lamp', 'Rogue Doll', 'Battle Ox', 'Castle Walls'] }];
 // the script (engine-ygo/tests/tutorial-duel.json): who, what, the card, its target
-const TUT_STEPS = [['you','ns','Celtic Guardian'],['you','setst','Trap Hole'],['you','end'],['kaiba','a','Ookazi'],['kaiba','set','Mystic Horseman'],['kaiba','setst','Reinforcements'],['kaiba','end'],
+const TUT_STEPS = [['you','ns','Celtic Guardian'],['you','setst','Trap Hole'],['you','end'],['bro','a','Ookazi'],['bro','set','Mystic Horseman'],['bro','setst','Reinforcements'],['bro','end'],
   ['you','ns','Summoned Skull'],['you','pick','Celtic Guardian'],['you','bp'],['you','atk','Summoned Skull','Mystic Horseman'],['you','endbp'],['you','end'],
-  ['kaiba','a','Dark Hole'],['kaiba','ns','La Jinn the Mystical Genie of the Lamp'],['you','a','Trap Hole'],['kaiba','end'],
+  ['bro','a','Dark Hole'],['bro','ns','La Jinn the Mystical Genie of the Lamp'],['you','a','Trap Hole'],['bro','end'],
   ['you','ns','Neo the Magic Swordsman'],['you','bp'],['you','atk','Neo the Magic Swordsman','direct'],['you','endbp'],['you','end'],
-  ['kaiba','ns','Rogue Doll'],['kaiba','bp'],['kaiba','atk','Rogue Doll','Neo the Magic Swordsman'],['kaiba','a','Reinforcements'],['kaiba','pick','Rogue Doll'],['kaiba','endbp'],['kaiba','end'],
+  ['bro','ns','Rogue Doll'],['bro','bp'],['bro','atk','Rogue Doll','Neo the Magic Swordsman'],['bro','a','Reinforcements'],['bro','pick','Rogue Doll'],['bro','endbp'],['bro','end'],
   ['you','set','Mystical Elf'],['you','end'],
-  ['kaiba','ns','Battle Ox'],['kaiba','bp'],['kaiba','atk','Battle Ox','Mystical Elf'],['kaiba','endbp'],['kaiba','end'],
+  ['bro','ns','Battle Ox'],['bro','bp'],['bro','atk','Battle Ox','Mystical Elf'],['bro','endbp'],['bro','end'],
   ['you','a','Monster Reborn'],['you','pick','Summoned Skull'],['you','choose','Attack Position'],['you','bp'],['you','atk','Summoned Skull','Battle Ox'],['you','endbp'],['you','end'],
-  ['kaiba','pos','Rogue Doll'],['kaiba','setst','Castle Walls'],['kaiba','end'],
+  ['bro','pos','Rogue Doll'],['bro','setst','Castle Walls'],['bro','end'],
   ['you','a','Fissure'],['you','bp'],['you','atk','Summoned Skull','direct']];
 const TC = n => `<span class="tcn">${n}</span>`, TAP2 = () => TOUCH ? 'Tap' : 'Click';
 // the coach's lines. A step: t title, l what to do, w why, n the short "do this first" line for a dimmed card; pre: lines before it (each with
-// Next); after: a line once it has happened. Kaiba's steps have only after lines. Written from the cards' Goat text, in plain words.
+// Next); after: a line once it has happened. Big Brother's steps have only after lines. Written from the cards' Goat text, in plain words.
 const TUT_COACH = {
   0: { pre: [
-      { t: 'Welcome to your first duel', l: 'You\'re Yugi and the computer is Kaiba. You each start with 4000 Life Points.', w: 'Take Kaiba\'s Life Points to 0 and you win. Do the play the coach points at; the other cards stay dimmed until they\'re needed.' },
+      { t: 'Welcome to your first duel', l: 'You\'re Pharaoh and the computer is Big Brother. You each start with 4000 Life Points.', w: 'Take Big Brother\'s Life Points to 0 and you win. Do the play the coach points at; the other cards stay dimmed until they\'re needed.' },
       { at: 'hand', t: 'Card colors', l: 'Yellow cards are monsters, green cards are Spells and pink cards are Traps.', w: () => `Orange monsters have effects; yellow ones don't. ${TOUCH ? 'Hold' : 'Point at'} any card to read its text.` },
       { at: 'phase', t: 'Every turn has phases', l: 'Draw, Standby, Main 1, Battle, Main 2, End.', w: 'You play cards in your Main Phase and attack in the Battle Phase. Whoever goes first skips the first draw and can\'t attack on turn 1.' }],
     t: 'Summon your first monster', l: () => `Pick ${TC('Celtic Guardian')}, then a Monster Zone.`, w: 'It\'s Level 4, so it needs no Tribute. You get one Normal Summon a turn. Dark Magician is Level 7 and needs 2 Tributes, so it waits.', n: () => `Summon ${TC('Celtic Guardian')} first.` },
   1: { t: 'Set a Trap', l: () => `Pick ${TC('Trap Hole')}, then Set it in a Spell & Trap Zone.`, w: 'A Set Trap waits face-down for your opponent\'s turn. Trap Hole destroys a monster with 1000 or more ATK the moment it\'s Normal Summoned.', n: () => `Set ${TC('Trap Hole')} first.` },
-  2: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'You can\'t attack on turn 1, so you\'re done. Kaiba plays next.', n: 'End your turn first.' },
-  3: { after: { t: 'Kaiba plays a Spell', l: 'Ookazi deals 800 damage to you. You\'re at 3200.', w: 'A Spell like this works right away, then goes to the Graveyard.' } },
-  4: { after: { t: 'Kaiba Sets a monster', l: 'He put a monster face-down in Defense Position.', w: 'A face-down monster hides what it is. You find out when you attack it.' } },
-  5: { after: { t: 'Kaiba Sets a card', l: 'He put a Spell or Trap face-down too.', w: 'Keep an eye on it: a Set card can be a Trap that springs when you least expect it.' } },
+  2: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'You can\'t attack on turn 1, so you\'re done. Big Brother plays next.', n: 'End your turn first.' },
+  3: { after: { t: 'Big Brother plays a Spell', l: 'Ookazi deals 800 damage to you. You\'re at 3200.', w: 'A Spell like this works right away, then goes to the Graveyard.' } },
+  4: { after: { t: 'Big Brother Sets a monster', l: 'He put a monster face-down in Defense Position.', w: 'A face-down monster hides what it is. You find out when you attack it.' } },
+  5: { after: { t: 'Big Brother Sets a card', l: 'He put a Spell or Trap face-down too.', w: 'Keep an eye on it: a Set card can be a Trap that springs when you least expect it.' } },
   7: { t: 'Tribute Summon', l: () => `You drew ${TC('Summoned Skull')}. Pick it and Normal Summon it.`, w: 'It\'s Level 6, so it needs 1 Tribute: one of your monsters goes to the Graveyard to make room. Level 5 or 6 needs 1 Tribute, Level 7 or more needs 2.', n: () => `Summon ${TC('Summoned Skull')} first.` },
   8: { t: 'Pick the Tribute', l: () => `Choose ${TC('Celtic Guardian')}.`, w: 'Celtic Guardian goes to your Graveyard, and Summoned Skull takes the field with 2500 ATK.', n: () => `Tribute ${TC('Celtic Guardian')} first.` },
   9: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'Monsters attack in the Battle Phase, once each per turn.', n: 'Start the Battle Phase first.' },
-  10: { t: 'Attack the Set monster', l: () => `Pick ${TC('Summoned Skull')} and attack Kaiba's face-down monster.`, w: 'An attacked face-down monster flips face-up. If your ATK beats its DEF, it\'s destroyed.', n: () => `Attack with ${TC('Summoned Skull')} first.`,
-    after: { t: 'It was Mystic Horseman', l: 'Its 1550 DEF was lower than Skull\'s 2500 ATK, so it was destroyed.', w: 'Kaiba took no damage: a monster in Defense Position keeps its owner\'s Life Points safe.' } },
+  10: { t: 'Attack the Set monster', l: () => `Pick ${TC('Summoned Skull')} and attack Big Brother's face-down monster.`, w: 'An attacked face-down monster flips face-up. If your ATK beats its DEF, it\'s destroyed.', n: () => `Attack with ${TC('Summoned Skull')} first.`,
+    after: { t: 'It was Mystic Horseman', l: 'Its 1550 DEF was lower than Skull\'s 2500 ATK, so it was destroyed.', w: 'Big Brother took no damage: a monster in Defense Position keeps its owner\'s Life Points safe.' } },
   11: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Skull has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
-  12: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Your Set Trap Hole is still waiting for Kaiba\'s turn.', n: 'End your turn first.' },
-  13: { after: { at: 'gy', t: 'Kaiba plays Dark Hole', l: 'It destroys every monster on the field, so Summoned Skull is gone.', w: () => `Destroyed cards go to the Graveyard, the pile beside your Deck. ${TAP2()} it any time to see what's in it.` } },
-  15: { t: 'Spring your Trap', l: () => `Kaiba Normal Summoned ${TC('La Jinn the Mystical Genie of the Lamp')}, 1800 ATK. Activate ${TC('Trap Hole')}.`, w: 'This is what Trap Hole waits for: a monster with 1000 or more ATK was just Normal Summoned. Traps can be used on your opponent\'s turn.', n: () => `Activate ${TC('Trap Hole')} first.`,
-    after: { t: 'La Jinn is destroyed', l: 'Trap Hole destroyed it, and both went to the Graveyard.', w: 'Kaiba already used his Normal Summon this turn, so his field stays empty.' } },
-  17: { t: 'Summon Neo', l: () => `You drew ${TC('Neo the Magic Swordsman')}. Normal Summon it.`, w: 'It\'s Level 4, so no Tribute. Kaiba\'s field is empty.', n: () => `Summon ${TC('Neo the Magic Swordsman')} first.` },
-  18: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'With no monsters in the way, you can attack Kaiba directly.', n: 'Start the Battle Phase first.' },
-  19: { t: 'Attack directly', l: () => `Pick ${TC('Neo the Magic Swordsman')} and attack Kaiba directly.`, w: 'A direct attack takes its full ATK off your opponent\'s Life Points.', n: () => `Attack with ${TC('Neo the Magic Swordsman')} first.`,
-    after: { t: 'Direct hit', l: 'Neo dealt 1700 damage. Kaiba is at 2300.', w: 'Kaiba had no monster to block the attack.' } },
+  12: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Your Set Trap Hole is still waiting for Big Brother\'s turn.', n: 'End your turn first.' },
+  13: { after: { at: 'gy', t: 'Big Brother plays Dark Hole', l: 'It destroys every monster on the field, so Summoned Skull is gone.', w: () => `Destroyed cards go to the Graveyard, the pile beside your Deck. ${TAP2()} it any time to see what's in it.` } },
+  15: { t: 'Spring your Trap', l: () => `Big Brother Normal Summoned ${TC('La Jinn the Mystical Genie of the Lamp')}, 1800 ATK. Activate ${TC('Trap Hole')}.`, w: 'This is what Trap Hole waits for: a monster with 1000 or more ATK was just Normal Summoned. Traps can be used on your opponent\'s turn.', n: () => `Activate ${TC('Trap Hole')} first.`,
+    after: { t: 'La Jinn is destroyed', l: 'Trap Hole destroyed it, and both went to the Graveyard.', w: 'Big Brother already used his Normal Summon this turn, so his field stays empty.' } },
+  17: { t: 'Summon Neo', l: () => `You drew ${TC('Neo the Magic Swordsman')}. Normal Summon it.`, w: 'It\'s Level 4, so no Tribute. Big Brother\'s field is empty.', n: () => `Summon ${TC('Neo the Magic Swordsman')} first.` },
+  18: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'With no monsters in the way, you can attack Big Brother directly.', n: 'Start the Battle Phase first.' },
+  19: { t: 'Attack directly', l: () => `Pick ${TC('Neo the Magic Swordsman')} and attack Big Brother directly.`, w: 'A direct attack takes its full ATK off your opponent\'s Life Points.', n: () => `Attack with ${TC('Neo the Magic Swordsman')} first.`,
+    after: { t: 'Direct hit', l: 'Neo dealt 1700 damage. Big Brother is at 2300.', w: 'Big Brother had no monster to block the attack.' } },
   20: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Neo has attacked, so the battle is over for this turn.', n: 'Leave the Battle Phase first.' },
   21: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Neo stays on the field in Attack Position.', n: 'End your turn first.' },
-  22: { after: { t: 'Kaiba summons Rogue Doll', l: 'Rogue Doll has 1600 ATK, less than Neo\'s 1700.', w: 'So why summon it? Kaiba still has that Set card from his first turn.' } },
-  26: { after: { t: 'Kaiba\'s Trap: Reinforcements', l: 'Rogue Doll attacked Neo, and Reinforcements gave it 500 ATK: 2100 against 1700.', w: 'Neo was destroyed and you took the 400 difference. That\'s why he Set it: battle damage is the gap between the two monsters\' ATK.' } },
+  22: { after: { t: 'Big Brother summons Rogue Doll', l: 'Rogue Doll has 1600 ATK, less than Neo\'s 1700.', w: 'So why summon it? Big Brother still has that Set card from his first turn.' } },
+  26: { after: { t: 'Big Brother\'s Trap: Reinforcements', l: 'Rogue Doll attacked Neo, and Reinforcements gave it 500 ATK: 2100 against 1700.', w: 'Neo was destroyed and you took the 400 difference. That\'s why he Set it: battle damage is the gap between the two monsters\' ATK.' } },
   29: { t: 'Set a monster', l: () => `You drew ${TC('Mystical Elf')}. Set it face-down.`, w: 'Elf has only 800 ATK, but 2000 DEF. Set face-down in Defense Position, it can stop Rogue Doll\'s attack.', n: () => `Set ${TC('Mystical Elf')} first.` },
   30: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Mystical Elf guards your Life Points.', n: 'End your turn first.' },
-  31: { after: { t: 'Kaiba summons Battle Ox', l: 'Battle Ox has 1700 ATK.', w: 'He doesn\'t know what your face-down monster is.' } },
-  33: { after: { t: 'Your Set monster held', l: 'Battle Ox attacked your face-down Mystical Elf. It flipped face-up, and its 2000 DEF beat 1700 ATK.', w: 'Elf survived, and Kaiba took the 300 difference: hitting a higher DEF costs the attacker. Rogue Doll didn\'t dare attack.' } },
+  31: { after: { t: 'Big Brother summons Battle Ox', l: 'Battle Ox has 1700 ATK.', w: 'He doesn\'t know what your face-down monster is.' } },
+  33: { after: { t: 'Your Set monster held', l: 'Battle Ox attacked your face-down Mystical Elf. It flipped face-up, and its 2000 DEF beat 1700 ATK.', w: 'Elf survived, and Big Brother took the 300 difference: hitting a higher DEF costs the attacker. Rogue Doll didn\'t dare attack.' } },
   36: { t: 'Bring back Summoned Skull', l: () => `You drew ${TC('Monster Reborn')}. Activate it.`, w: 'You play Spells from your hand in your Main Phase. Monster Reborn Special Summons a monster from either Graveyard.', n: () => `Activate ${TC('Monster Reborn')} first.` },
   37: { t: 'Pick from the Graveyard', l: () => `Choose ${TC('Summoned Skull')}.`, w: 'It\'s the strongest monster in either Graveyard, with 2500 ATK.', n: () => `Choose ${TC('Summoned Skull')} first.` },
   38: { t: 'Attack Position', l: 'Pick Attack Position.', w: 'Only monsters in Attack Position can attack. In Defense Position they guard.', n: 'Pick Attack Position first.' },
-  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'You can attack Kaiba\'s monsters with Summoned Skull.', n: 'Start the Battle Phase first.' },
-  40: { t: 'Attack Battle Ox', l: () => `Pick ${TC('Summoned Skull')} and attack ${TC('Battle Ox')}.`, w: '2500 ATK against 1700 ATK: Battle Ox is destroyed and Kaiba takes the 800 difference.', n: () => `Attack with ${TC('Summoned Skull')} first.` },
+  39: { t: 'Go to battle', l: () => `${TAP2()} Battle.`, w: 'You can attack Big Brother\'s monsters with Summoned Skull.', n: 'Start the Battle Phase first.' },
+  40: { t: 'Attack Battle Ox', l: () => `Pick ${TC('Summoned Skull')} and attack ${TC('Battle Ox')}.`, w: '2500 ATK against 1700 ATK: Battle Ox is destroyed and Big Brother takes the 800 difference.', n: () => `Attack with ${TC('Summoned Skull')} first.` },
   41: { t: 'Leave the Battle Phase', l: () => `${TAP2()} Main 2.`, w: 'Mystical Elf has only 800 ATK, so it stays back.', n: 'Leave the Battle Phase first.' },
-  42: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Kaiba is down to 1200 Life Points.', n: 'End your turn first.' },
-  43: { after: { t: 'Kaiba switches to Defense', l: 'He changed Rogue Doll to Defense Position.', w: 'In Defense, battle damage can\'t reach his Life Points. A monster can change position once a turn, in the Main Phase.' } },
-  44: { after: { t: 'Kaiba Sets a card', l: 'Another face-down card in his Spell & Trap Zone.', w: 'It stays there until he uses it.' } },
+  42: { t: 'End your turn', l: () => `${TAP2()} End.`, w: 'Big Brother is down to 1200 Life Points.', n: 'End your turn first.' },
+  43: { after: { t: 'Big Brother switches to Defense', l: 'He changed Rogue Doll to Defense Position.', w: 'In Defense, battle damage can\'t reach his Life Points. A monster can change position once a turn, in the Main Phase.' } },
+  44: { after: { t: 'Big Brother Sets a card', l: 'Another face-down card in his Spell & Trap Zone.', w: 'It stays there until he uses it.' } },
   46: { t: 'Clear the way', l: () => `You drew ${TC('Fissure')}. Activate it.`, w: 'Fissure destroys your opponent\'s face-up monster with the lowest ATK. Rogue Doll is his only one.', n: () => `Activate ${TC('Fissure')} first.` },
-  47: { t: 'Go for the win', l: () => `${TAP2()} Battle.`, w: 'Kaiba has 1200 Life Points and nothing left to block.', n: 'Start the Battle Phase first.' },
+  47: { t: 'Go for the win', l: () => `${TAP2()} Battle.`, w: 'Big Brother has 1200 Life Points and nothing left to block.', n: 'Start the Battle Phase first.' },
   48: { t: 'Finish it', l: () => `Pick ${TC('Summoned Skull')} and attack directly.`, w: '2500 damage is more than his 1200 Life Points.', n: () => `Attack with ${TC('Summoned Skull')} first.` } };
 // why a dimmed card can't be used right now
 const TUT_NOT = { 'Dark Magician': 7, 'Gaia The Fierce Knight': 7, 'Dian Keto the Cure Master': 'It gives you 1000 Life Points. Save it for when you need them.', 'Remove Trap': 'It destroys a face-up Trap, and there isn\'t one to hit.',
@@ -2980,7 +2980,7 @@ const TUT_TURNS = 11, TUT_K = 'lrplay:tutdone', TUT_CAP = 'M256 89.61L22.486 177
 function tutIds(names) { const by = new Map(); for (const c of FM.goat.cards) if (!by.has(c.n)) by.set(c.n, c.id); return names.map(n => by.get(n)).filter(x => x != null).map(Number); }
 function tutDecks(full) {   // the two Starter Decks; for the scripted duel, minus the cards the preset board puts in each hand and on top of each Deck
   const less = (list, b) => { const r = list.slice(); if (!full) for (const n of [...b.hand, ...b.deckTop]) { const i = r.indexOf(n); if (i >= 0) r.splice(i, 1); } return r; };
-  return { you: { name: 'Yugi', main: tutIds(less(TUT_SDY, TUT_BOARD[0])), extra: [] }, cpu: { name: 'Starter Deck', main: tutIds(less(TUT_SDK, TUT_BOARD[1])), extra: [] } };
+  return { you: { name: 'Pharaoh', main: tutIds(less(TUT_SDY, TUT_BOARD[0])), extra: [] }, cpu: { name: 'Starter Deck', main: tutIds(less(TUT_SDK, TUT_BOARD[1])), extra: [] } };
 }
 // the start card (B-*-1-entry): the two decks, then Start the duel
 function startTutorial() {
@@ -2989,9 +2989,9 @@ function startTutorial() {
   const v = document.createElement('div'); v.id = 'tutStartV'; v.className = 'tveil'; const p = document.createElement('div'); p.id = 'tutStart'; p.className = 'tz tpanel tsheet' + (M ? ' m' : '');
   const deck = (id, who, name, col) => `<div style="flex:1;min-width:0;text-align:center"><div style="position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:2px solid ${col};box-shadow:0 8px 24px rgba(0,0,0,.5)"><img src="assets/art/${id}.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><div style="position:absolute;left:0;right:0;bottom:0;padding:${M ? '18px 8px 7px' : '28px 10px 10px'};background:linear-gradient(transparent,rgba(10,7,5,.75) 35%,rgba(10,7,5,.95))"><div class="mono" style="font-size:${M ? 10 : 12}px;font-weight:700;letter-spacing:.14em;color:${col};text-shadow:0 1px 3px #000,0 0 8px #000">${who}</div><div style="font-weight:700;font-size:${M ? 14 : 18}px">${name}</div></div></div></div>`;
   const body = `<div class="kick" style="display:flex;align-items:center;gap:8px">${tic('cap', 16)}Tutorial · new to the game?</div>
-    <div style="font-weight:700;font-size:${M ? 26 : 34}px;line-height:1.1;margin:${M ? 8 : 10}px 0 ${M ? 6 : 8}px">Learn to duel: Yugi vs Kaiba</div>
+    <div style="font-weight:700;font-size:${M ? 26 : 34}px;line-height:1.1;margin:${M ? 8 : 10}px 0 ${M ? 6 : 8}px">Learn to duel: Pharaoh vs Big Brother</div>
     <div style="font-size:${M ? 15 : 17}px;line-height:1.45;color:#d8c8b0">One quick duel that teaches the basics, with the two classic starter decks. Every draw and move is set up, so you learn one play at a time and why it works.</div>
-    <div style="display:flex;align-items:center;gap:${M ? 10 : 16}px;margin:${M ? 16 : 22}px 0">${deck(46986414, 'YOU', 'Yugi\'s deck', '#ff5b1f')}<div class="mono" style="font-weight:700;font-size:${M ? 16 : 20}px;color:#b9a68c">VS</div>${deck(89631139, 'COMPUTER', 'Kaiba\'s deck', '#5aa9ff')}</div>
+    <div style="display:flex;align-items:center;gap:${M ? 10 : 16}px;margin:${M ? 16 : 22}px 0">${deck(46986414, 'YOU', 'Pharaoh\'s deck', '#ff5b1f')}<div class="mono" style="font-weight:700;font-size:${M ? 16 : 20}px;color:#b9a68c">VS</div>${deck(89631139, 'COMPUTER', 'Big Brother\'s deck', '#5aa9ff')}</div>
     <div style="display:flex;gap:${M ? 8 : 10}px;flex-wrap:wrap;margin-bottom:${M ? 16 : 22}px">
       <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('book', 16)}Learn as you play</span><span style="color:#5a4a3d">·</span>
       <span class="tkey ghost" style="height:auto;padding:0;gap:6px;color:#f3e6d2;font-size:${M ? 14 : 15}px;cursor:default">${tic('swords', 16)}Then a real duel</span></div>
@@ -3004,7 +3004,7 @@ function startTutorial() {
 async function tutGo() {
   await readyP; const d = tutDecks(false);
   if (d.you.main.length < 30 || d.cpu.main.length < 30) return toast('The tutorial decks could not load. Reload the game and try again.');
-  startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Yugi' }, cpu: { ...d.cpu, name: 'Starter Deck Kaiba' }, first: 0, tutorial: { board: TUT_BOARD.map(b => ({ ...b, lp: 4000 })), steps: TUT_STEPS } });
+  startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Pharaoh' }, cpu: { ...d.cpu, name: 'Starter Deck Big Brother' }, first: 0, tutorial: { board: TUT_BOARD.map(b => ({ ...b, lp: 4000 })), steps: TUT_STEPS } });
 }
 const tutL = () => { let l = $('#tutL'); if (!l) { l = document.createElement('div'); l.id = 'tutL'; stage.appendChild(l); } return l; };
 function tutClear() { const l = $('#tutL'); if (l) l.innerHTML = ''; $$('.tutglow').forEach(x => x.classList.remove('tutglow')); }
@@ -3093,7 +3093,7 @@ function tutKeyAct(k) { const T = D && D.tut; if (!T) return;
   if (k === 'repeat') { T.no = null; T.hint = false; T.pre = 0; const b = $('#tutBub'); tutShow(D.prompt); const nb = $('#tutBub'); if (nb) { nb.classList.remove('tpulse'); void nb.offsetWidth; nb.classList.add('tpulse'); } }
   if (k === 'hint') { T.no = null; T.hint = true; tutShow(D.prompt); const nb = $('#tutBub'); if (nb) nb.classList.add('tpulse'); }
 }
-// Kaiba's plays and what yours did: a line with Next, read before the duel goes on (the host has already moved on; the game waits here)
+// Big Brother's plays and what yours did: a line with Next, read before the duel goes on (the host has already moved on; the game waits here)
 function tutNarrate(i) {
   const c = TUT_COACH[i]; if (!c || !c.after || !D || !D.tut) return Promise.resolve();
   const a = c.after, T = D.tut; T.narr = true;
@@ -3132,7 +3132,7 @@ function tutEnd(win) {
     <div style="text-align:center;margin-top:12px"><button class="tkey ghost" data-t="again" style="height:auto;font-size:14px;gap:6px">${tic('redo', 14)}Replay the tutorial</button></div>`;
   p.innerHTML = M ? `<div class="tgrab"></div><div style="padding:8px 18px 22px">${body}</div>` : `<div class="tstripes"></div><div style="padding:26px 30px 22px">${body}</div>`;
   p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); v.remove(); p.remove(); const t = b.dataset.t; D = null;
-    if (t === 'free') { const d = tutDecks(true); SEL.level = 'beginner'; startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Yugi' }, cpu: { ...d.cpu, name: 'Starter Deck Kaiba' }, hintsOn: true }); }
+    if (t === 'free') { const d = tutDecks(true); SEL.level = 'beginner'; startDuel(null, { fmt: 'goat', you: { ...d.you, name: 'Starter Deck Pharaoh' }, cpu: { ...d.cpu, name: 'Starter Deck Big Brother' }, hintsOn: true }); }
     else if (t === 'build') show('build'); else if (t === 'again') tutGo(); };
   stage.append(v, p);
 }
@@ -3330,7 +3330,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   const RPOOL = !rp && !PRX && !TUT && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck), cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuDeck0;
   const RULE = rp ? rp.rule || null : PRX || TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
   const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : TUT ? false : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
-  if (TUT) $('#loadSub').textContent = 'Yugi vs Kaiba · Tutorial · 4000 Life Points';
+  if (TUT) $('#loadSub').textContent = 'Pharaoh vs Big Brother · Tutorial · 4000 Life Points';
   S.play('shuffle');
   await ensureTable();
   // ?demo (recordings of the duel's look, tools/record.mjs): you go first from a set-up Goat board, so a clip shows summons, attacks and a destroy at once
@@ -3363,8 +3363,8 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   D.disp = { p: [{ hand: [], deck: youDeck.main.length }, { hand: [], deck: cpuDeck.main.length }] };
   setLP(0, LP0, true); setLP(1, LP0, true); if (table.board) { table.board.lp(1, LP0); table.board.lp(-1, LP0); }
   $('#emMe').style.backgroundImage = `url(${artUrl(posterId(f, youDeck))})`; $('#emOp').style.backgroundImage = `url(${D.mystery ? MYS_IMG : D.rpool ? RP_IMG : artUrl(posterId(f, cpuDeck))})`;
-  $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = TUT ? 'Kaiba · Starter Deck' : 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name); if (TUT) $('#whoMe').textContent = 'You · Yugi';
-  // the tutorial: Yugi's picture is Dark Magician, Kaiba's is Blue-Eyes White Dragon (Zack, 2026-12-07)
+  $('#whoMe').textContent = 'You · ' + youDeck.name; $('#whoOp').textContent = TUT ? 'Big Brother · Starter Deck' : 'Computer · ' + (D.mystery ? 'Mystery deck' : cpuDeck.name); if (TUT) $('#whoMe').textContent = 'You · Pharaoh';
+  // the tutorial: Pharaoh's picture is Dark Magician, Big Brother's is Blue-Eyes White Dragon (Zack, 2026-12-07)
   if (TUT) { $('#emMe').style.backgroundImage = `url(${artUrl(46986414)})`; $('#emOp').style.backgroundImage = `url(${artUrl(89631139)})`; }
   // replays show the player's profile picture in their emblem (profile pictures, 1.89 hotfix); duels keep the deck's card
   { const pf = stage.classList.contains('rpl') && pfpMine(); $('#emMe').classList.toggle('pfem', !!pf); if (pf) $("#emMe").setAttribute("style", pfpStyle(pf)); else { $("#emMe").style.backgroundSize = ""; $("#emMe").style.backgroundPosition = ""; } }
@@ -4285,7 +4285,7 @@ function setLP(p, v, instant) {
 /* the Life Point loss in the middle of the screen (Zack, 2026-12-07: "a minus life point animation in the middle of the screen and a sound effect to all duels"):
    "-1500" big over the board with whose Life Points under it, in, a beat, then it slides toward that player's Life Points and fades. Every loss: battle, effects, costs */
 function lpDrop(p, n) { const L = document.getElementById('layer'); if (!L) return; for (const o of L.querySelectorAll('.lpdrop')) o.remove();
-  const d = document.createElement('div'); d.className = 'lpdrop ' + (p === 0 ? 'me' : 'op'); const who = p === 0 ? 'Your Life Points' : (D && D.tut ? "Kaiba's Life Points" : "Computer's Life Points");
+  const d = document.createElement('div'); d.className = 'lpdrop ' + (p === 0 ? 'me' : 'op'); const who = p === 0 ? 'Your Life Points' : (D && D.tut ? "Big Brother's Life Points" : "Computer's Life Points");
   d.innerHTML = `<b>-${n}</b><span>${who}</span>`; if (D && D.lpSub) { d.insertAdjacentHTML('beforeend', `<i>${esc(D.lpSub)}</i>`); D.lpSub = null; }
   L.appendChild(d); setTimeout(() => d.remove(), 1700 * Math.max(.6, SPEED[SET.speed] || 1)); }
 /* the damage and heal number (Zack OK'd 2026-12-03, duel look update; play/mockups/duel-2b/BUILD_SPEC.md 4): "-500" with a small "Battle damage"
