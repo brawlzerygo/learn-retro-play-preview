@@ -342,9 +342,12 @@ function boardPicker() {
   const tick = '<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
   const draw = () => {
     const using = matChoice(SET.table), inUse = f === using;
-    const btn = inUse ? `<button class="bpuse inuse" data-use><span>In use</span></button>` : `<button class="bpuse" data-use><span>Use ${esc(r.lab(f))}</span></button>`;
-    d.innerHTML = `<button class="gb sm bpback" data-x><svg><use href="#i-tl"/></svg>Back<span class="shine"></span></button>
-      <h2 class="bptitle">Choose your table<small>${MOBILE ? 'Tap a board to see it. Use it when it looks right.' : 'Click a board to see it big, then use it. Your duels are played on it.'}</small></h2>
+    /* 1.92 phones: the Ranks top bar (cream Back key, centred title) and the new keys: orange Use, dark In use with a check (Zack, 2026-12-08: "these are our old buttons, need to update") */
+    const N = MOBILE && V192, btn = N ? `<div class="xv bp2f"><button class="xv-k ${inUse ? 'xv-d bp2in' : 'xv-o'}" data-use>${inUse ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>In use' : `Use ${esc(r.lab(f))}`}</button></div>`
+      : inUse ? `<button class="bpuse inuse" data-use><span>In use</span></button>` : `<button class="bpuse" data-use><span>Use ${esc(r.lab(f))}</span></button>`;
+    d.innerHTML = (N ? `<div class="xv bp2h"><div class="xv-phd"><button class="xv-back" data-x aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Choose your table</div></div><p class="bp2s">Tap a board to see it. Use it when it looks right.</p></div>`
+      : `<button class="gb sm bpback" data-x><svg><use href="#i-tl"/></svg>Back<span class="shine"></span></button>
+      <h2 class="bptitle">Choose your table<small>${MOBILE ? 'Tap a board to see it. Use it when it looks right.' : 'Click a board to see it big, then use it. Your duels are played on it.'}</small></h2>`) + `
       <div class="bphero"><div class="bpimg" style="background-image:url(${prevImg(f)})">${inUse ? '<div class="bptag">In use</div>' : ''}</div>
         <div class="bpcap"><div><div class="bpnm">${esc(r.lab(f))}</div><div class="bpds">${esc(BOARD_INFO[f] || '')}</div></div>${MOBILE ? '' : btn}</div></div>
       <div class="bpgal"><div class="bplbl"><span>All tables · ${ids.length}</span><span>${MOBILE ? 'Swipe for more' : 'Now: ' + esc(r.lab(using))}</span></div>

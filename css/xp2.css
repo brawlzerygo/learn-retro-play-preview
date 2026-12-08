@@ -193,3 +193,12 @@ html.skdark #stage .xv .xv-lbd{background:#211a15;border-color:#4a3c31;color:#f3
 html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}
 /* the Leaderboard row on Ranks: a trophy like the bottom bar's Ranks key (Zack, 2026-12-08: "change the leaderboard icon... to a trophy") */
 #stage .xv .xv-gi.xv-gtro svg{fill:none;stroke:#f5c33b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
+/* the table picker on 1.92 phones: Ranks top bar and the new keys (Zack, 2026-12-08: "these are our old buttons, need to update") */
+#stage .bpick .xv.bp2h{flex:none;position:relative}
+#stage .bpick .xv.bp2h .xv-phd{position:relative;height:60px}
+#stage .bpick .xv.bp2h .xv-ttl{font-size:24px}
+#stage .bpick .xv.bp2h .bp2s{margin:0 20px 10px;font:400 14px 'Space Grotesk';color:#bcb0a0;text-align:center}
+#stage .bpick .xv.bp2f{flex:none;margin:16px 16px 0}
+#stage .bpick .xv.bp2f .xv-k{width:100%;height:52px;font-size:17px;box-sizing:border-box}
+#stage .bpick .xv.bp2f .xv-k.bp2in{cursor:default;color:#8be29a}
+#stage .bpick .xv.bp2f .xv-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
