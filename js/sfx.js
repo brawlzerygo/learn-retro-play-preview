@@ -90,7 +90,10 @@ export function play(name, o = {}) {
     const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'hit' || name === 'destroy' ? 900 : 2600; s.connect(f); f.connect(g); s.start(t);
   } else { const o2 = c.createOscillator(); o2.type = type; o2.frequency.setValueAtTime(f0, t); o2.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); o2.connect(g); o2.start(t); o2.stop(t + len + .02); }
 }
-export function unlock() { const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
+/* music never starts before the player's first tap or key, even where the phone or browser would allow it (Zack, 2026-12-08: "the way the game
+   has ALWAYS been is music doesnt start until you click something. one track. not multiple."). Replaces the Dec 5 start-on-open. */
+let tapped = false;
+export function unlock() { tapped = true; const c = ac(); if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') { const go = () => music(mWant); if (c.state === 'running') go(); else c.resume().then(go).catch(() => {}); } }
 
 /* ---------- Music (1.90; playlists since the 1.90 hotfix): menu, duel and tense playlists, and win and lose stings.
    Zack (Dec 5): the single loop "tails off and then just restarts the same song"; he wants "a good handful of tracks... that cycle through
@@ -105,6 +108,29 @@ const PL = {
   tense: ['m3_bgm08boss1', 'm3_bgm08boss2'],
 }, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = { menu: 0, duel: 0, tense: 0 }, mbuf = {}, mreq = {}, XF = 3;
 let mvol = 0.5, mOut = null, mWant = null, mCur = null, mLoading = null, mTimer = 0;   // mCur: { name, file, src, g, end, next }
+/* one song at a time, always (Zack, 2026-12-08: "still playing double music PLEASE fix"): LIVE holds every music source this page started.
+   A new song fades out anything still in it; a second open copy of the game (an old page the phone kept alive) goes quiet when this
+   one starts a song; the music pauses while the app is in the background and picks up again when it's back. */
+const LIVE = new Set(), MID = Math.random().toString(36).slice(2);
+function mhush(fade = .4) { clearTimeout(mTimer); for (const x of [...LIVE]) { mstop(x, fade); LIVE.delete(x); } mCur = null; }
+let mbc = null; try { mbc = new BroadcastChannel('lrplay-music'); mbc.onmessage = e => { if (e.data && e.data.id !== MID && (mCur || LIVE.size)) mhush(.2); }; } catch (e) {}
+const mclaim = () => { try { mbc && mbc.postMessage({ id: MID }); } catch (e) {} try { localStorage.setItem('lrplay:musicOwner', MID + ':' + Date.now()); } catch (e) {} };
+addEventListener('storage', e => { if (e.key === 'lrplay:musicOwner' && e.newValue && !e.newValue.startsWith(MID) && (mCur || LIVE.size)) mhush(.2); });
+/* the real double (Zack, 2026-12-08): the game restarts itself (after sign-in to load the account, Restart on an update) while a song plays,
+   and on iPhones the old page's song kept playing under the restarted page's. Everything goes silent and the audio closes before any
+   restart or page change. */
+export function silence() {
+  clearTimeout(mTimer); mWant = null;
+  for (const x of [...LIVE]) { try { x.src.onended = null; x.src.stop(); } catch (e) {} LIVE.delete(x); } mCur = null;
+  try { if (mOut) mOut.gain.value = 0; } catch (e) {}
+  try { if (ctx) { const c = ctx; c.suspend().catch(() => {}).then(() => c.close()).catch(() => {}); } } catch (e) {}
+}
+for (const ev of ['pagehide', 'beforeunload']) addEventListener(ev, () => silence());
+// a page the phone brings back from memory gets a fresh audio setup (the old one was closed above); sound starts again on the next tap
+addEventListener('pageshow', e => { if (e.persisted && ctx && ctx.state === 'closed') { ctx = null; mOut = null; } });
+document.addEventListener('visibilitychange', () => { if (!ctx) return;
+  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
+  else if (tapped && ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
 const mfile = name => PL[name] ? PL[name][mpos[name] % PL[name].length] : MUS[name];
 const mnext = name => PL[name][(mpos[name] + 1) % PL[name].length];
@@ -126,8 +152,8 @@ export function loadMusic() {
   // the first menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome
   // visitors, the installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens")
   mLoading = mload(mfile(mWant && PL[mWant] ? mWant : 'menu')).then(() => {
-    const c = mnode(), go = () => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
-    if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go();
+    const c = mnode(), go = () => { if (tapped && mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
+    if (tapped) { if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go(); }
   }).then(() => Promise.all([mload(MUS.win), mload(MUS.lose)]));
   return mLoading;
 }
@@ -142,6 +168,7 @@ function mplay(name, file, b, at, fade) {
   const off = !sting && self.__musSkip ? Math.max(0, b.duration - self.__musSkip) : 0;   // test hook: start near the end to hear the joins
   s.start(at, off);
   const x = { name, file, src: s, g, end: at + b.duration - off, next: null };
+  LIVE.add(x); s.addEventListener('ended', () => LIVE.delete(x));
   // a track that ends with nothing after it (a sting, or the next file failed to load): clear it, and a playlist tries its next track
   // the next track is already playing when the hand-over timer runs late (a phone's dimmed screen or background slows timers, the audio
   // clock doesn't): hand over to it here instead of starting a second track on top (Zack, 2026-12-08: "music is playing twice on phones")
@@ -164,14 +191,15 @@ function mchain(x) {
 // music('menu' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
 export function music(name, fade = 1) {
   mWant = name;
-  if (!ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
+  if (!tapped || !ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
   if (mCur && mCur.name === name) return;
   mnode();
   if (mCur) { if (PL[mCur.name]) mpos[mCur.name]++; clearTimeout(mTimer); mstop(mCur, fade); mCur = null; }
   if (!name) return;
   const file = mfile(name), b = mbuf[file];
   if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx.state === 'running') music(name, fade); }); return; }
-  const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune();
+  for (const o of [...LIVE]) { mstop(o, fade); LIVE.delete(o); }   // nothing left over keeps playing under the new song
+  const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune(); mclaim();
   if (PL[name]) mchain(x);
 }
 export function musicNow() { return mWant; }
