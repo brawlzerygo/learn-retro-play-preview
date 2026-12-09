@@ -231,3 +231,8 @@ html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
 #stage #xvWel .xvw-pop{animation:xvwPop .2s ease-out;transform-origin:left center}
 /* the Ranks list runs down to the bottom bar, no dark strip (Zack, 2026-12-08) */
 #stage.m #s-ranks .xv .xv-body{bottom:var(--mtb,76px);padding-bottom:16px}
+/* the XP card over the final duel board (Zack, 2026-12-08): the board shows dimmed behind it, not a black screen */
+#stage #xvRes.xv-duel{background:none;z-index:80}
+#stage #xvRes.xv-duel .xv-bg{background:rgba(10,6,4,.55)!important}
+#stage #xvRes .xv-brd{display:block;margin:2px auto 0;padding:8px 12px;font:600 14px 'Space Grotesk',sans-serif;color:#fff7ec;opacity:.8;text-decoration:underline;text-underline-offset:3px}
+#stage #layer:has(> #xvRes.xv-duel:not([hidden])) #postBar{visibility:hidden}

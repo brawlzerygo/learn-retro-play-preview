@@ -28,6 +28,8 @@ function xpRoll(seed, key, r) {
 function xpFor(d, ctx = {}, seed = 0) {
   const lines = [], add = (k, label, n) => lines.push({ k, label, n }), roll = k => xpRoll(seed, k, XPR[k]);
   if (!d || d.practice || d.gaveUp || !(d.result === 'win' || d.result === 'loss')) return { xp: 0, lines, mult: 1, why: d && d.gaveUp ? 'Giving up earns no XP.' : 'No XP for this duel.' };
+  // no XP for a loss before your turn 5, so losing fast on purpose earns nothing (Zack, 2026-12-08: "if they lose in under 5 turns to penalize/no xp")
+  if (d.result === 'loss' && !(d.yourTurns >= 5)) return { xp: 0, lines, mult: 1, why: 'Losses before your turn 5 earn no XP.' };
   const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
   add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
   const fair = !(d.undos > 0) && !(d.hints > 3);
@@ -41,7 +43,8 @@ function xpFor(d, ctx = {}, seed = 0) {
   let sum = lines.reduce((a, l) => a + l.n, 0);
   const streak = win && fair ? ctx.streak || 0 : 0;
   if (streak) { const pct = Math.min(XP_STREAK_MAX, streak * roll('streak')), n = Math.round(sum * pct / 100); add('ST', `Win streak x${streak + 1}`, n); lines[lines.length - 1].pct = pct; sum += n; }
-  let mult = XP_MULT[level];
+  // a loss never gets more than x1: harder computers pay more for winning, not for losing (Zack, 2026-12-08: "need to patch that xp gap")
+  let mult = win ? XP_MULT[level] : Math.min(1, XP_MULT[level]);
   if (level === 'beginner' && (ctx.beginnerToday || 0) >= XP_BEGINNER_DAY) mult = XP_BEGINNER_LATE;
   if (d.source === 'online') mult *= XP_ONLINE;
   let xp = Math.round(sum * mult);

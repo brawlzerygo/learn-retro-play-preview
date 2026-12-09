@@ -1203,7 +1203,8 @@ E.why = function (g, p, u, opts = {}) {
       if (R.length) return R;
       const L = gyMon.filter(x => x.a === 'LIGHT').length, Dk = gyMon.filter(x => x.a === 'DARK').length;
       if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
-      else if (/exactly 3 DARK/i.test(txt)) add('summon_condition', null, { rule: 'exactly_3_dark', dark: Dk });
+      // Edison's 2010 Dark Armed Dragon text says "by having 3 DARKs in your GY" (no "exactly"), so it fell to the vague 'own' note (a player's report R-1387, 2026-12-08)
+      else if (/exactly 3 DARK|having 3 DARKs? in your (?:GY|Graveyard)/i.test(txt)) add('summon_condition', null, { rule: 'exactly_3_dark', dark: Dk });
       else if (/1 LIGHT and 1 DARK/i.test(txt)) add('summon_condition', null, { rule: 'light_dark', light: L, dark: Dk });
       else if (/send 1 (?:other )?monster from your hand to the (?:GY|Graveyard)/i.test(txt) && !P.hand.some(x => x.u !== c.u && (D(x) || {}).k && !/spell|trap/.test((D(x) || {}).k))) add('summon_condition', null, { rule: 'hand_monster' });
       else if (/4 or more "Lightsworn" monsters/i.test(txt)) add('summon_condition', null, { rule: 'lightsworn_4', have: new Set(gyMon.filter(x => /Lightsworn/.test(x.n)).map(x => x.n)).size });

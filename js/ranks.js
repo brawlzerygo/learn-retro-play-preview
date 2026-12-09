@@ -3,7 +3,7 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=762';
+import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS } from './xp.js?v=762&r=2';
 import { GI } from './xpicons.js?v=762';
 
 let G = null;
@@ -147,21 +147,29 @@ function rankCard(s, lv, total, week, nb, pfp) {
 }
 
 /* ---------- the results XP screen (phones full screen; computers the same column centred over the results screen) ---------- */
+/* the XP card is the first thing after a duel, over the final board (Zack, 2026-12-08: "should be the first thing they see after result over
+   the duel board"): it sits in the duel's own layer with the board dimmed behind it. Review opens the results screen, Duel again starts the
+   rematch, See the board closes it onto the final board (log, Rewind, See results). Once closed it never pops back when the claim lands. */
 function resLayer() {
-  const sec = document.querySelector('#s-results'); if (!sec) return null;
-  let o = sec.querySelector('#xvRes');
+  const duel = document.querySelector('#s-duel.on #layer'), sec = duel || document.querySelector('#s-results'); if (!sec) return null;
+  let o = document.querySelector('#xvRes');
+  if (o && o.parentNode !== sec && !duel) return o.dataset.done ? null : o;
   if (!o) { o = document.createElement('div'); o.id = 'xvRes'; o.className = 'xv xv-scr'; sec.appendChild(o);
     o.addEventListener('click', e => { const k = e.target.closest('[data-xv]'); if (!k) return; G.S.play && G.S.play('click');
-      if (k.dataset.xv === 'review') o.hidden = true;
-      else if (k.dataset.xv === 'again') { o.hidden = true; const a = document.querySelector('#resAgain'); if (a) a.click(); }
+      const done = () => { o.hidden = true; o.dataset.done = '1'; };
+      if (k.dataset.xv === 'review') { done(); const r = document.querySelector('#postBar [data-p="res"]'); if (r) r.click(); }
+      else if (k.dataset.xv === 'board') done();
+      else if (k.dataset.xv === 'again') { done(); const a = document.querySelector('#resAgain'); if (a) a.click(); }
       else if (k.dataset.xv === 'signup') { if (G.signUp) G.signUp(); }
       else if (k.dataset.xv === 'signin') { if (G.signIn) G.signIn(); } }); }
+  if (o.dataset.done) return null;
+  o.classList.toggle('xv-duel', !!o.closest('#s-duel'));
   o.classList.toggle('xv-m', !!G.MOBILE); o.classList.toggle('xv-w', !G.MOBILE); return o;
 }
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const o = resLayer(); if (!o) return;
-  const win = d.result === 'win', head = win ? 'YOU WIN' : 'YOU LOSE', pfp = myPfp(), keys = (dark) => `<div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-xv="review">Review</button><button class="xv-k ${dark ? 'xv-d' : 'xv-o'}" style="flex:1" data-xv="again">Duel again</button></div>`;
+  const win = d.result === 'win', head = win ? 'YOU WIN' : 'YOU LOSE', pfp = myPfp(), keys = (dark) => `<div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-xv="review">Review</button><button class="xv-k ${dark ? 'xv-d' : 'xv-o'}" style="flex:1" data-xv="again">Duel again</button></div><button class="xv-brd" data-xv="board">See the final board</button>`;
   if (!signedIn()) {   // a guest: what this duel would have earned, and the prompt to make a profile
     const held = loadL().total || 0, lv = xpLevel(held);
     o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
@@ -172,7 +180,7 @@ function paint(host, d, r, before, state) {
       ${keys(true)}</div>`;
     o.hidden = !r.xp; return;
   }
-  if (!r.xp && !r.lines.length) { o.hidden = true; return; }
+  if (!r.xp && !r.lines.length && !r.why) { o.hidden = true; return; }   // a quick loss still shows its +0 and why
   const after = before + r.xp, a = xpLevel(before), b = xpLevel(after), up = b.level > a.level, newRank = b.rank !== a.rank;
   const L = r.lines.map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
   if (r.mult !== 1 && r.xp) L.splice(r.lines.findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
@@ -380,7 +388,7 @@ function howXp() {
   (document.querySelector('#stage') || document.body).append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
 }
 // one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
-const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
+const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss (from your turn 5)', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament wins', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
 
 // test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
 export function xvDemo(k, data) {
