@@ -9,7 +9,7 @@ import { NOTES, N192, verLabel } from './notes.js?v=764&r=2';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=23';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=25';
 import { welcome } from './welcome.js?v=762';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -705,6 +705,14 @@ function keyCardsBy(f, d) {
 let DKQ = '';   // the deck screen's search
 function wireDeckSearch() { const i = $('#dkQ'), x = $('#dkQx'); if (!i || i.dataset.w) return; i.dataset.w = 1;
   i.oninput = () => { DKQ = i.value; x.hidden = !DKQ; renderDecks(); }; x.onclick = () => { i.value = DKQ = ''; x.hidden = true; S.play('click'); renderDecks(); i.focus(); }; }
+/* the Mystery opponent's pool, shared by the deck screen and startDuel: every new duel rolls a fresh deck from it (a player's report, Dec 8:
+   "random deck always Frogs": the deck screen rolled once and every later duel and Rematch reused that pick) */
+const MYS_POOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'fav', 'my'], MYS_PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
+const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MYS_POOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
+function mysteryPool(f, you, L = mpList(SEL.mpool), decks = allDecks(f), info = null) {
+  const inMp = d => L[0] === 'any' ? MYS_PREBUILT.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
+  return decks.filter(d => (info ? info.get(d.key) : deckInfo(f, d)).ready && d.key !== you && (f === 'edison' ? inMp(d) : d.tier !== 'my' && d.tier !== 'Casual')).map(d => d.key);
+}
 async function renderDecks() {
   wireDeckSearch();
   await readyP;
@@ -762,11 +770,9 @@ async function renderDecks() {
   // Edison (Zack, 2026-12-03): Mystery picks from a chosen pool (Any, Top 5, Competitive, Rogue, Casual), remembered; Goat keeps every tier but Casual
   // several pools at once (Zack, 2026-12-03: "Be able to select multiple categories for mystery match"): SEL.mpool is a list; Any clears the rest
   // Favorites and My decks join the pool too (same player, 2026-12-03: "Add favorites and my decks to the options too... To put multiple categories into the pool")
-  const MPOOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'fav', 'my'], MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks' }, PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
-  const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MPOOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
+  const MPOOLS = MYS_POOLS, MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks' };
   const mp = mpList(SEL.mpool);
-  const inMp = (L, d) => L[0] === 'any' ? PREBUILT.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
-  const mysPool = (L = mp) => decks.filter(d => info.get(d.key).ready && d.key !== s.you && (f === 'edison' ? inMp(L, d) : d.tier !== 'my' && d.tier !== 'Casual')).map(d => d.key);
+  const mysPool = (L = mp) => mysteryPool(f, s.you, L, decks, info);
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = posterId(f, d);
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${f === 'goat' ? 'Fusion' : 'Extra'} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
     || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
@@ -774,7 +780,7 @@ async function renderDecks() {
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : SEL.tier === 'fav' ? '<div class="mute" style="font-size:20px;padding:20px">No favorites yet. Tap the star on any deck to add it here.</div>' : '');
   $('#deckList').onclick = e => {
     const vb = e.target.closest('[data-ver]'), vd = vb && deckByKey(f, vb.dataset.ver);
-    if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { if (pickingOpp) { s.cpu = vd.key; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; SEL.rpool = false; } else { s.you = vd.key; PK.you = true; LOCK.you = false; } saveSel(); S.play('click'); renderDecks(); }); return; }
+    if (vd && vd.versions && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { if (pickingOpp) { s.cpu = vd.key; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; SEL.rpool = false; } else { s.you = vd.key; PK.you = true; LOCK.you = false; } saveSel(); S.play('click'); renderDecks(); }); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(deckByKey(f, ib.dataset.info), ib); return; }
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = toggleFav(f, fv.dataset.fav); S.play('click'); toast(on ? 'Added to Favorites.' : 'Removed from Favorites.'); renderDecks(); return; }
     const el = e.target.closest('[data-deck]'); if (!el) return; const r = info.get(el.dataset.deck);
@@ -1273,7 +1279,7 @@ const VCAP = 5;   // versions shown per deck (Zack, 2026-12-03: "let's for right
 function verChip(d, short) {
   const v = d.versions[verOf(d)], n = Math.min(d.versions.length, VCAP);
   if (n > 1) return `<button class="vchip vnm" data-ver="${esc(d.key || d.name)}"><svg class="vstk"><use href="#i-layers"/></svg><span>${esc(vName(v).replace(/ build$/, ''))}</span><i>${n}</i><svg class="chev"><use href="#i-chev"/></svg></button>`;
-  return `<button class="vchip" data-ver="${esc(d.key || d.name)}" ${n > 1 ? '' : 'tabindex="-1"'}><b>${ORD(v.standing)}</b><span>${short ? '' : esc(evShort(v.event)) + ' · '}${dShort(v.date)}</span>${n > 1 ? `<svg class="chev"><use href="#i-chev"/></svg>${short ? '' : `<i>${verOf(d) + 1} of ${n}</i>`}` : ''}</button>`;
+  return `<button class="vchip" data-ver="${esc(d.key || d.name)}"><b>${ORD(v.standing)}</b><span>${short ? '' : esc(evShort(v.event)) + ' · '}${dShort(v.date)}</span>${n > 1 ? `<svg class="chev"><use href="#i-chev"/></svg>${short ? '' : `<i>${verOf(d) + 1} of ${n}</i>`}` : ''}</button>`;
 }
 // one poster card per deck, art only (Zack via web-design, 2026-12-03): the deck's poster id, else its signature card; our art crop when we have one
 /* deck pictures (Zack queued a player's ask, Dec 4: "Profile picture for decks should be able to be changed by choice, to cards found in the
@@ -1387,7 +1393,7 @@ function renderLists() {
   el.onclick = e => {
     const t = e.target.closest('[data-lt]'); if (t) { B.ltier = t.dataset.lt; S.play('click'); renderLists(); return; }
     const fm = e.target.closest('[data-lf]'); if (fm && fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderLists(); return; }
-    const vb = e.target.closest('[data-ver]'), vd = vb && decks.find(x => x.key === vb.dataset.ver); if (vd && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderLists()); return; }
+    const vb = e.target.closest('[data-ver]'), vd = vb && decks.find(x => x.key === vb.dataset.ver); if (vd && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderLists()); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(decks.find(x => x.key === ib.dataset.info), ib); return; }
     const c = e.target.closest('[data-i]'); if (!c || tapAfterScroll()) return; const d0 = FM[f].decks[+c.dataset.i], d = d0 && withVer({ ...d0, key: d0.key || d0.name });
     deckList(f, d, f === 'goat' ? 'Goat' : 'Edison', { sep: ' · ', tier: TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); renderLists(); toast('Deck picture set.'); }), copy: async () => { if (B.dirty && !(await ask('Replace the deck you are building with a copy of this one?', 'Copy'))) return;
@@ -2176,7 +2182,7 @@ function renderDeckGrid() {
     const gs = e.target.closest('[data-gs]'); if (gs) { SEL.dsort = gs.dataset.gs; saveSel(); S.play('click'); renderDeckGrid(); if (SEL.dsort === 'manual') toast('Drag a deck by its grip to put it where you want.'); return; }
     if (e.target.closest('[data-grip]')) return;
     const fm = e.target.closest('[data-lf]'); if (fm) { if (fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderDeckGrid(); } return; }
-    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(f).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderDeckGrid()); return; }
+    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(f).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderDeckGrid()); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(allDecks(f).find(x => x.key === ib.dataset.info), ib); return; }
     const card = e.target.closest('[data-k]'); if (!card) return; const d = allDecks(f).find(x => x.key === card.dataset.k) || FM[f].decks.find(x => x.name === card.dataset.k); if (!d) return;
     const a = (e.target.closest('[data-a]') || {}).dataset?.a || (d.custom ? 'open' : 'view');
@@ -3204,7 +3210,7 @@ function startFromPicker(f0) {
     if (e.target.closest('[data-x]')) { close(); return; }
     const fb = e.target.closest('[data-f]'); if (fb) { if (fb.dataset.f !== SF.fmt) { SF.fmt = fb.dataset.f; SF.sel = null; SF.tab = 'all'; S.play('click'); draw(); } return; }
     const tb = e.target.closest('[data-t]'); if (tb) { SF.tab = tb.dataset.t; SF.sel = null; S.play('click'); draw(); p.querySelector('.sfg').scrollTop = 0; return; }
-    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(SF.fmt).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length > 1) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { SF.sel = vd.key; draw(true); }); return; }
+    const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(SF.fmt).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => { SF.sel = vd.key; draw(true); }); return; }
     const sel = SF.sel && allDecks(SF.fmt).find(d => d.key === SF.sel);
     if (e.target.closest('[data-go]')) { start(sel); return; }
     if (e.target.closest('[data-list]')) { if (sel) deckList(SF.fmt, sel, SF.fmt === 'goat' ? 'Goat' : 'Edison', { sep: ' · ', tier: sel.custom ? 'Yours' : TIERNAME[sel.tier] || sel.tier, copy: () => start(sel) }); return; }
@@ -3329,7 +3335,10 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   if (!rp && !again) markUsed(f, s.you);   // Default, favorites, then most recent first in the deck lists (deckOrder)
   const youDeck = rp ? rp.decks[0] : again ? again.you : deckByKey(f, s.you), cpuDeck0 = rp ? rp.decks[1] : again ? again.cpu : deckByKey(f, s.cpu); if (!youDeck || !cpuDeck0) { show('deck'); return; }
   // the Random pool (No Banlist spec): a new box or draft for the computer every duel, the next games of a match keep it
-  const RPOOL = !rp && !PRX && !TUT && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck), cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuDeck0;
+  const RPOOL = !rp && !PRX && !TUT && !(again && again.match) && SEL.rpool === true && rpAvail(f, youDeck);
+  // a Mystery opponent is rolled fresh for every new duel and Rematch (games 2 and 3 of a match keep theirs)
+  let cpuMys = null; if (!rp && !PRX && !TUT && !RPOOL && SEL.mystery && !(again && again.match)) { const o = mysteryPool(f, youDeck.key || s.you); if (o.length) { const k = o[Math.floor(Math.random() * o.length)]; cpuMys = deckByKey(f, k); if (cpuMys) s.cpu = k; } }
+  const cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuMys || cpuDeck0;
   const RULE = rp ? rp.rule || null : PRX || TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
   const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : TUT ? false : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${f === 'goat' ? 'Goat' : 'Edison'} · ${levelName(SEL.level)}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
   if (TUT) $('#loadSub').textContent = 'Pharaoh vs Big Brother · Tutorial · 4000 Life Points';
@@ -7530,7 +7539,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-const ACCTG = { H192, statsInto, statsPark, stFmt: (k) => { if (k) { stFmt = k; renderStats(); } return stFmt; }, stBoxes, pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
+const ACCTG = { H192, statsInto, statsPark, stFmt: (k) => { if (k) { stFmt = k; renderStats(); } return stFmt; }, stBoxes, pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, goResults, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
   ideaForm, reportForm: () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true) };
 initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('noranks');
 

@@ -81,9 +81,12 @@ export function xpAfterDuel(d, host) {
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
   const before = signed ? (srvNow() || 0) : (L.total || 0);
   let at = 0; if (!signed) { localAdd(d, est); at = loadL().list[0].at; }
-  paint(host, d, est, before, signed && est.xp ? 'counting' : '');
+  // the card waits for the server's count (up to 2.5 s) so it pops in once with the real numbers, not an estimate that then changes
+  if (host) { host.hidden = true; host.innerHTML = ''; }
+  let shown = false; const show = (r, b, st) => { shown = true; clearTimeout(tm); paint(host, d, r, b, st); };
+  const tm = setTimeout(() => { if (!shown) show(est, before, ''); }, 2500);
   return {
-    async claim(duelId, xk) {
+    async claim(duelId, xk) { const paint = (h, dd, r, b, st) => show(r, b, st);
       // a guest: roll the held amount from the saved duel's id (what the server will count if a profile is made here) and keep the key
       if (!signed) { if (duelId) { const g = xpFor(d, ctx, +String(duelId).replace(/^D-/, '') - 1000); localHeld(duelId, xk, g.xp, at); paint(host, d, g, before, ''); } return; }
       if (!duelId) { paint(host, d, est, before, 'offline'); return; }
@@ -157,7 +160,7 @@ function resLayer() {
   if (!o) { o = document.createElement('div'); o.id = 'xvRes'; o.className = 'xv xv-scr'; sec.appendChild(o);
     o.addEventListener('click', e => { const k = e.target.closest('[data-xv]'); if (!k) return; G.S.play && G.S.play('click');
       const done = () => { o.hidden = true; o.dataset.done = '1'; };
-      if (k.dataset.xv === 'review') { done(); const r = document.querySelector('#postBar [data-p="res"]'); if (r) r.click(); }
+      if (k.dataset.xv === 'review') { done(); const r = document.querySelector('#postBar [data-p="res"]'); if (r) r.click(); else if (G.goResults) G.goResults(); }
       else if (k.dataset.xv === 'board') done();
       else if (k.dataset.xv === 'again') { done(); const a = document.querySelector('#resAgain'); if (a) a.click(); }
       else if (k.dataset.xv === 'signup') { if (G.signUp) G.signUp(); }
@@ -169,15 +172,17 @@ function resLayer() {
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const o = resLayer(); if (!o) return;
-  const win = d.result === 'win', head = win ? 'YOU WIN' : 'YOU LOSE', pfp = myPfp(), keys = (dark) => `<div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-xv="review">Review</button><button class="xv-k ${dark ? 'xv-d' : 'xv-o'}" style="flex:1" data-xv="again">Duel again</button></div><button class="xv-brd" data-xv="board">See the final board</button>`;
+  const anim = !o.dataset.shown && !matchMedia('(prefers-reduced-motion: reduce)').matches; o.dataset.shown = '1'; o.classList.toggle('xv-anim', anim);
+  const nI = (r.lines || []).length + 4;   // how many pieces pop in before the button
+  const win = d.result === 'win', head = win ? 'YOU WIN' : 'YOU LOSE', pfp = myPfp(), keys = (dark) => `<button class="xv-k ${dark ? 'xv-d' : 'xv-o'} xva" style="width:100%;--i:${nI + 2}" data-xv="review">Continue</button>`;   // always on to the review (Zack, 2026-12-08)
   if (!signedIn()) {   // a guest: what this duel would have earned, and the prompt to make a profile
     const held = loadL().total || 0, lv = xpLevel(held);
     o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
-      <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700;opacity:.55;text-decoration:line-through 3px #ff7a2a">+${num(r.xp)} XP</div></div>
-      <div class="xv-pn"><div class="xv-pb" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 12px">${frame(lv.rank, 76, pfp, 0)}</div><div style="font-size:22px;font-weight:700">Create a profile to save your XP</div>
+      <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700;opacity:.55;text-decoration:line-through 3px #ff7a2a">+${num(r.xp)} XP</div></div>
+      <div class="xv-pn xva" style="--i:1"><div class="xv-pb" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 12px">${frame(lv.rank, 76, pfp, 0)}</div><div style="font-size:22px;font-weight:700">Create a profile to save your XP</div>
       <p style="font-size:14px;color:#5a4636;margin:8px 0 14px;line-height:1.45">This duel earned ${num(r.xp)} XP${lv.level > 1 ? ` and would take you to level ${lv.level}` : ''}. Make a free profile in this browser and it's yours, plus every duel after. Skip it and this XP isn't saved.</p>
       <button class="xv-k xv-o" style="width:100%" data-xv="signup">Create a profile</button><div style="margin-top:12px;font-size:14px;color:#7a6250">Already have one? <button style="font-weight:700;color:#b83a06" data-xv="signin">Sign in</button></div></div></div>
-      ${keys(true)}</div>`;
+      ${keys(true)}</div>`.replace(`--i:${nI + 2}`, '--i:2');
     o.hidden = !r.xp; return;
   }
   if (!r.xp && !r.lines.length && !r.why) { o.hidden = true; return; }   // a quick loss still shows its +0 and why
@@ -187,13 +192,23 @@ function paint(host, d, r, before, state) {
   const v = RANKV[b.rank] || RANKV['Player 1'];
   const cap = up ? `<div class="xv-cap" style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
   const bdg = (r.badges || []).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
-  const note = state === 'offline' ? `<div class="xv-mute" style="color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why ? `<div class="xv-mute" style="color:#fff7ec;text-align:center">${esc(r.why)}</div>` : '';
+  const note = state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : '';
   o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
-    <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+${num(r.xp)} XP</div></div>
-    <div class="xv-pn"><div class="xv-pb">${L.map(([x, y]) => `<div class="xv-how"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how" style="font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+${num(r.xp)}</b></div></div></div>
-    <div class="xv-pn"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i style="width:${Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.into)} / ${num(b.need)} XP to level ${b.level + 1}</div></div></div>${bdg}</div>
+    <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span> XP</div></div>
+    <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${L.map(([x, y], i) => `<div class="xv-how xva" style="--i:${i + 1.5}"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how xva" style="--i:${L.length + 1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span></b></div></div></div>
+    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.into)} / ${num(b.need)} XP to level ${b.level + 1}</div></div></div>${bdg}</div>
     ${note}${keys(false)}</div>`;
-  o.hidden = false;
+  o.hidden = false; if (anim) xvPlay(o, L.length);
+}
+// the pop-ins: pieces rise in one after another (CSS .xv-anim .xva), the XP counts up and the bar fills to where you are now
+function xvPlay(o, n) {
+  const t0 = performance.now(), dly = 140 + (n + 1.5) * 90, dur = 650;
+  G.S.play && G.S.play('place');
+  const tick = now => { if (!o.isConnected || o.hidden) return; const k = Math.min(1, Math.max(0, (now - t0 - 140) / dur)), e = 1 - (1 - k) ** 3;
+    o.querySelectorAll('[data-cnt]').forEach(c => { c.textContent = num(Math.round(+c.dataset.cnt * e)); }); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  setTimeout(() => { const i = o.querySelector('.xv-bar i[data-to]'); if (i && o.isConnected) { i.style.transition = 'width .6s cubic-bezier(.2,.8,.2,1)'; i.style.width = i.dataset.to + '%'; }
+    if (o.querySelector('.xv-up') && G.S.play) G.S.play('summon'); }, dly + 260);
 }
 
 /* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */

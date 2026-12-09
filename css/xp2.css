@@ -236,3 +236,15 @@ html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
 #stage #xvRes.xv-duel .xv-bg{background:rgba(10,6,4,.55)!important}
 #stage #xvRes .xv-brd{display:block;margin:2px auto 0;padding:8px 12px;font:600 14px 'Space Grotesk',sans-serif;color:#fff7ec;opacity:.8;text-decoration:underline;text-underline-offset:3px}
 #stage #layer:has(> #xvRes.xv-duel:not([hidden])) #postBar{visibility:hidden}
+/* the XP card's pop-ins (Zack, 2026-12-08: "short popup animations"): the veil fades, each piece rises in after the one before, a level-up card pulses */
+@keyframes xvaIn{from{opacity:0;transform:translateY(14px) scale(.94)}60%{opacity:1;transform:translateY(-2px) scale(1.02)}to{opacity:1;transform:none}}
+@keyframes xvaVeil{from{opacity:0}}
+@keyframes xvaUp{0%,100%{transform:none}40%{transform:scale(1.04)}}
+#stage #xvRes.xv-anim .xv-bg{animation:xvaVeil .25s ease-out both}
+#stage #xvRes.xv-anim .xva{animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(140ms + var(--i,0) * 90ms)}
+#stage #xvRes.xv-anim .xv-pn.xv-up{animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both,xvaUp .4s ease-out 1;animation-delay:calc(140ms + var(--i,0) * 90ms),calc(400ms + var(--i,0) * 90ms + .6s)}
+@media (prefers-reduced-motion:reduce){#stage #xvRes .xva,#stage #xvRes .xv-bg{animation:none!important}}
+/* computers: the breakdown and the level card side by side, so the whole card fits the screen (it ran off the top and bottom at 1440x900) */
+#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn){width:820px;margin-left:-410px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:center;align-items:start}
+#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > :not(.xv-pn){grid-column:1/-1}
+#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > .xv-k{width:360px!important;justify-self:center}
