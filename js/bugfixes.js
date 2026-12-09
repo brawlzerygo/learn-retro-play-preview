@@ -5,7 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
-  { v: 191, date: 'Dec 6, 2026', items: [
+  { v: 192, date: 'Dec 8, 2026', items: [
+      { cards: ['Updates'], group: 'Screens', bug: 'Opening the game onto an older copy restarted it on its own, which could play the intro twice or skip the version pop-up.', fix: 'The game now shows a New version ready pop-up with a Restart button instead, on every device.' },
+      { cards: ['Music'], group: 'Sound', bug: 'On phones, two songs could play at once after a track ended.', fix: 'The next song now takes over cleanly, even when the phone slows the game down in the background.' },
+      { cards: ['Screen tours'], group: 'Screens', bug: 'The New to Learn Retro tour could come back every time you opened the game, even after you skipped it.', fix: 'Each screen tour now shows once, whether you skip it or go through it. Settings, Screen tours plays them again.' },
+      { cards: ['Version pop-up'], group: 'Screens', bug: 'Signed in on a phone, the 1.92 pop-up could vanish before you saw it, when the game restarted to load your account.', fix: 'The game now waits until the pop-up is closed before it restarts.' },
       { cards: ['Chaos Emperor Dragon - Envoy of the End'], group: 'Rules check', bug: 'In Goat, the rules check said Chaos Emperor Dragon needed 2 Tributes, even though it can only be Special Summoned, and did not name the card stopping it.', fix: 'It now says it can only be Special Summoned and names the card in the way, like Jowgen the Spiritualist.' },
       { cards: ['Dark Armed Dragon'], group: 'Rules check', bug: 'In Edison, the rules check only said Dark Armed Dragon\'s summon condition wasn\'t met when the Graveyard had more or fewer than 3 DARK monsters.', fix: 'It now says it needs exactly 3 DARK monsters in your Graveyard and how many you have.' },
       { cards: ['Mystery deck'], group: 'Deck screen', bug: 'A Mystery opponent was picked once and then reused for every duel and Rematch, so it felt like the same deck every time.', fix: 'Every new duel and Rematch now rolls a fresh hidden deck. Games 2 and 3 of a match keep theirs.' },
@@ -15,6 +19,8 @@ export const BUGFIXES = [
       { cards: ['Future Fusion'], bug: 'Picking Machines one at a time still jumped the list back to the top after each pick.', fix: 'The list now stays where you scrolled it.' },
       { cards: ['Snatch Steal'], bug: 'With Zone selection on, when Snatch Steal was destroyed the question about where your monster goes said "the summoned monster", so it looked like your monster was not coming back.', fix: 'The question now reads "Choose a zone for the monster". Pick a zone and your monster returns.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'Opening the game from a phone home screen right after an update played the intro twice, because the game reloaded itself to update.', fix: 'The intro now plays once: after the update reload it goes straight to the room.' },
+  ] },
+  { v: 191, date: 'Dec 6, 2026', items: [
       { cards: ['Duels'], group: 'Screens', bug: 'If the browser refused the 3D board once when a duel started, the duel screen stayed dead and the game seemed to crash.', fix: 'The game tries again and builds the board, and offers a reload if it still can\'t.' },
       { cards: ['Duels'], group: 'Screens', bug: 'On wide screens, the Summon and Set menu for a card at the left of your hand covered the card text panel.', fix: 'The menu now sits beside the panel, so the card text stays readable.' },
       { cards: ['Swap Frog'], bug: 'When Swap Frog was Summoned, the game asked about returning a monster to the hand instead of its real question, sending a Level 2 or lower WATER Aqua monster to the GY.', fix: 'It now asks the right question.' },

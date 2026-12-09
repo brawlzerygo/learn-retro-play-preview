@@ -5,7 +5,8 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */
-export const N192 = { v: 192, date: 'Dec 2026', popTitle: 'XP, Ranks and No banlist are here!', pop: [
+const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to everyone (Zack, 2026-12-08: "reshow it to everyone"; a sign-in restart could hide it)
+  popTitle: 'XP, Ranks and No banlist are here!', pop: [
     ['Earn XP every duel.', 'Wins, losses and bonus wins all count. Level up, rank up and collect badges. Your past duels count too.'],
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
@@ -20,8 +21,10 @@ export const N192 = { v: 192, date: 'Dec 2026', popTitle: 'XP, Ranks and No banl
     { t: 'Phones: a new bottom bar with a Duel key in the middle, a new Decks screen, and menus that slide up and swipe away.', shot: '192/phone-bar', has: 'phone' },
     { t: 'Chain key in duels: Auto stops only when you can respond, On stops every time. View field lets you look at the board before you answer.', shot: '192/chain' },
     { t: 'My decks: your decks sit in folders by format, plus No banlist and your own folders.', shot: '192/mydecks', has: 'web' },
+    { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  N192,
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
   { v: 191, date: 'Dec 6, 2026', popTitle: 'A whole new look, and a new way to duel', pop: [
     ['A whole new look.', 'Every menu, the Deck Builder and the duel screens are redrawn, on the web and on phones.'],
@@ -44,7 +47,6 @@ export const NOTES = [
     { t: 'The duel deck picker has its own Sort, so it can stay on Recently played while the Deck Builder keeps Manual.', shot: '191/picker-sort' },
     { t: 'The computer remembers cards you search and can hit them with Mind Crush.', noshot: 'a computer play, nothing new on screen' },
     { t: 'The computer switches a Defense Position monster to Attack when that wins the duel, and attacks monsters it beats when you have no Spells or Traps out.', noshot: 'a computer play, nothing new on screen' },
-    { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.' },
     { t: 'The computer weighs your attacks before using defensive cards on your turn, and chains Return from the Different Dimension when Heavy Storm or Typhoon would destroy it.', noshot: 'a computer play, nothing new on screen' },
   ] },
   { v: 190, date: 'Dec 5, 2026', popTitle: 'Live rulings, Practice and Music are here!', pop: [
@@ -287,3 +289,4 @@ export const NOTES = [
   ] },
 ];
 export const verLabel = v => 'v' + (v / 100).toFixed(2);
+export { N192 };

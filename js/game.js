@@ -1,16 +1,16 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=762';
-import * as S from './sfx.js?v=762';
-import * as FX from './fx.js?v=762';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, N192, verLabel } from './notes.js?v=764&r=3';
-import { BUGFIXES } from './bugfixes.js?v=762';
-import { paintMenuBg } from './menubg.js?v=762';
-import { initAccount, account as ACCT } from './account.js?v=762&r=3';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=762&r=26';
-import { welcome } from './welcome.js?v=762';
+import { Table } from './table.js?v=769';
+import * as S from './sfx.js?v=769';
+import * as FX from './fx.js?v=769';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=769';
+import { NOTES, N192, verLabel } from './notes.js?v=769&r=3';
+import { BUGFIXES } from './bugfixes.js?v=769';
+import { paintMenuBg } from './menubg.js?v=769';
+import { initAccount, account as ACCT } from './account.js?v=769&r=3';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=769&r=26';
+import { welcome } from './welcome.js?v=769';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -442,7 +442,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=763&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=769&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -493,11 +493,11 @@ Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, fr
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
 // Preview only since 2026-12-07 (Zack, via game-design: "Yes, preview it"): on everywhere but play.learnretro.com; ?ranksoff tries it off
-const RANKS_ON = location.hostname !== 'play.learnretro.com' && !/[?&]ranksoff\b/.test(location.search);
+const RANKS_ON = !/[?&]ranksoff\b/.test(location.search);
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
-const V192 = location.hostname !== 'play.learnretro.com' && !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
+const V192 = !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
 if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
@@ -2836,6 +2836,10 @@ function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
 function screenTour(s, i, list) {
   stClear(); if (cur !== s) return;
   if (i == null) { stDone(s); return; }
+  // seen the moment it first shows: Skip, the last step, or anything that closes it early (a pop-up, a tab, a reload) never brings it back
+  // (Zack, 2026-12-08: "tutorial opening every time i open the game even after skipping... if they go thru the tour, should just be once");
+  // Settings > Screen tours replays them
+  stDone(s);
   if (i < 0) {   // the welcome card, home only
     const v = document.createElement('div'); v.id = 'stVeil'; v.className = 'stveil';
     const p = document.createElement('div'); p.id = 'stTip'; p.className = 'tourtip stw'; p.dataset.side = 'n'; const W = stage.offsetWidth, tw = Math.min(520, W - 32);
@@ -7368,6 +7372,7 @@ function rollFullyRandom(f) {
 // every 3 minutes and on coming back to the tab; a newer version shows a "New version ready" banner with Restart on the menu screens only
 // (never in a duel, on results or in the Deck Builder). Nothing reloads unless the player taps Restart.
 const MYV = +(new URL(import.meta.url).searchParams.get('v') || 0);
+const MYB = +((document.querySelector('meta[name="lr-build"]') || {}).content || 0);   // this page's push stamp
 var UPD_SAFE = new Set(['title', 'mode', 'format', 'deck', 'stats', 'settings']);
 var UPD_ON = !/localhost|127\.0\.0\.1/.test(location.hostname) || new URLSearchParams(location.search).has('updtest');
 let UPD_NEW = 0, UPD_HIDE = 0;
@@ -7378,8 +7383,14 @@ async function checkUpdate(first) {
   try {
     const t = await (await fetch('index.html?u=' + Date.now(), { cache: 'no-store' })).text();
     let nv = +((t.match(/game\.js\?v=(\d+)/) || [])[1] || 0); const fake = +(new URLSearchParams(location.search).get('updtest') || 0); if (fake) nv = Math.max(nv, fake);
-    if (nv <= MYV) return;
-    if (first === true && cur === 'title' && sessionStorage.getItem('lrplay:upd') !== String(nv)) { sessionStorage.setItem('lrplay:upd', String(nv)); updReload(nv); return; }
+    // every push stamps index.html with its time (build/publish.sh), so a push that keeps the same cache number (the preview, a quick
+    // follow-up) still counts as new (Zack, 2026-12-08: "that needs to show on all devices and preview")
+    const nb = +((t.match(/name="lr-build" content="(\d+)"/) || [])[1] || 0);
+    if (nv <= MYV && !(nb && MYB && nb > MYB)) return;
+    if (nv <= MYV) nv = MYV + 1e-3;
+    // no quiet restart on launch anymore: it made the intro play twice, lost the version pop-up and jumped to Home; the game asks with the
+    // New version ready pop-up instead, on every device (Zack, 2026-12-08: "we used to have a 'restart to get the latest version' popup...
+    // ever since then there have seemed to be problems with launches")
     UPD_NEW = nv; updBanner();
   } catch (e) { /* offline */ }
 }

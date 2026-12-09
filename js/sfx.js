@@ -143,7 +143,10 @@ function mplay(name, file, b, at, fade) {
   s.start(at, off);
   const x = { name, file, src: s, g, end: at + b.duration - off, next: null };
   // a track that ends with nothing after it (a sting, or the next file failed to load): clear it, and a playlist tries its next track
-  s.onended = () => { if (mCur !== x) return; mCur = null; if (!sting && mWant === name) { mpos[name]++; music(name); } };
+  // the next track is already playing when the hand-over timer runs late (a phone's dimmed screen or background slows timers, the audio
+  // clock doesn't): hand over to it here instead of starting a second track on top (Zack, 2026-12-08: "music is playing twice on phones")
+  s.onended = () => { if (mCur !== x) return; if (x.next) { const y = x.next; clearTimeout(mTimer); mpos[name]++; mCur = y; mlog(y); mprune(); mchain(y); return; }
+    mCur = null; if (!sting && mWant === name) { mpos[name]++; music(name); } };
   return x;
 }
 function mlog(x) { if (self.__sfxLog) self.__sfxLog.push(['music:' + x.file, Date.now(), mOut.gain.value, PL[x.name] ? 1 : 0]); }

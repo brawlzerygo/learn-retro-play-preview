@@ -9,8 +9,8 @@
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=762">
-<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(location.hostname!=='play.learnretro.com'&&!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=762'}catch(e){}})()</script>
+<link rel="manifest" href="manifest.webmanifest?v=769">
+<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=769'}catch(e){}})()</script>
 <meta name="theme-color" content="#17120f">
 <!-- no snap on open (Zack, 2026-12-08: "it starts cut away on the screen and snaps in place to load"): the stage stays hidden until game.js has sized it, then fades in -->
 <style>html.boot{background:#17120f}html.boot #stage{opacity:0!important}#stage{transition:opacity .18s ease-out}</style>
@@ -36,21 +36,21 @@
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=762&amp;r=2">
-<link rel="stylesheet" href="css/rewind.css?v=762">
-<link rel="stylesheet" href="css/mobile.css?v=762&amp;r=8">
-<link rel="stylesheet" href="css/site.css?v=762&amp;r=12">
+<link rel="stylesheet" href="css/game.css?v=769&amp;r=2">
+<link rel="stylesheet" href="css/rewind.css?v=769">
+<link rel="stylesheet" href="css/mobile.css?v=769&amp;r=8">
+<link rel="stylesheet" href="css/site.css?v=769&amp;r=12">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
 <script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='64';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0){try{sessionStorage.setItem('lrplay:wquick','1')}catch(e){}location.replace(location.pathname+'?r='+t)}})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
-<link rel="stylesheet" href="css/boards-ui.css?v=762">
-<link rel="stylesheet" href="css/xp2.css?v=762&amp;r=24">
-<link rel="stylesheet" href="css/nb.css?v=762">
-<link rel="stylesheet" href="css/inst.css?v=762">
-<link rel="stylesheet" href="css/h192.css?v=762&amp;r=7">
-<link rel="stylesheet" href="css/dk3.css?v=762&amp;r=5">
+<link rel="stylesheet" href="css/boards-ui.css?v=769">
+<link rel="stylesheet" href="css/xp2.css?v=769&amp;r=24">
+<link rel="stylesheet" href="css/nb.css?v=769">
+<link rel="stylesheet" href="css/inst.css?v=769">
+<link rel="stylesheet" href="css/h192.css?v=769&amp;r=7">
+<link rel="stylesheet" href="css/dk3.css?v=769&amp;r=5">
 
-<script src="js/bg-monsters.js?v=762"></script>
-<script src="js/tabtap.js?v=762"></script>
+<script src="js/bg-monsters.js?v=769"></script>
+<script src="js/tabtap.js?v=769"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -389,14 +389,14 @@
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=762"></script>
-<script src="data/goat.js?v=762"></script>
+<script src="data/edison.js?v=769"></script>
+<script src="data/goat.js?v=769"></script>
 <!-- Perfect Circle (v1.94): its cards load off the live site only until its screen ships (?pcoff turns it off); the worker follows window.FORMATS.pc -->
-<script>if (location.hostname !== 'play.learnretro.com' && !/[?&]pcoff\b/.test(location.search)) document.write('<script src="data/pc.js?v=762"><\/script>');</script>
+<script>if (location.hostname !== 'play.learnretro.com' && !/[?&]pcoff\b/.test(location.search)) document.write('<script src="data/pc.js?v=769"><\/script>');</script>
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=762"></script>
-<script type="module" src="js/game.js?v=762&amp;r=47"></script>
+<script src="data/tokens.js?v=769"></script>
+<script type="module" src="js/game.js?v=769&amp;r=47"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

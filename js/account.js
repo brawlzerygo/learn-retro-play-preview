@@ -177,7 +177,8 @@ async function loadSave(first) {
 }
 function reloadSoon(msg) {
   if (msg) sessionStorage.setItem('acct:toast', msg);
-  const go = async () => { if (G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') {
+  // never while a pop-up is open (the version pop-up marks itself seen when it opens; a reload under it lost it for good. Zack, 2026-12-08)
+  const go = async () => { if ((G.cur() === 'title' || G.cur() === 'settings' || G.cur() === 'profile') && !document.querySelector('.cfdlg, .dlg, #stTip')) {
     location.reload(); } else setTimeout(go, 1500); };
   go();
 }
