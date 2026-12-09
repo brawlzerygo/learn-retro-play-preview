@@ -5,7 +5,7 @@ import { Table } from './table.js?v=762';
 import * as S from './sfx.js?v=762';
 import * as FX from './fx.js?v=762';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=762';
-import { NOTES, N192, verLabel } from './notes.js?v=764&r=2';
+import { NOTES, N192, verLabel } from './notes.js?v=764&r=3';
 import { BUGFIXES } from './bugfixes.js?v=762';
 import { paintMenuBg } from './menubg.js?v=762';
 import { initAccount, account as ACCT } from './account.js?v=762&r=3';

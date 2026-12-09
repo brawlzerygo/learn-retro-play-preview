@@ -10,14 +10,16 @@ export const N192 = { v: 192, date: 'Dec 2026', popTitle: 'XP, Ranks and No banl
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
   ], items: [
-    { t: 'XP: every duel earns XP, with bonuses for your first win of the day, win streaks, flawless and quick wins. Signed-in players get XP for their past duels too.' },
-    { t: 'Ranks: a new tab with your level and rank, badges to unlock, and weekly and all-time leaderboards for every format and mode.' },
-    { t: 'No banlist: a new mode where every card is allowed at 3 copies, plus a No banlist option in Draft and Sealed.' },
-    { t: 'Tutorial duel: a guided Pharaoh vs Big Brother match for brand-new players, one step at a time.' },
-    { t: 'Install Play as an app on your computer from the key in the top bar.' },
-    { t: 'First-time tours on Home, Duel, Decks, Practice and Ranks. Replay them any time from Settings.' },
-    { t: 'Home has a Ranks tile, and Settings and Stats now live in Profile.' },
-    { t: 'Phones: a shorter bottom bar with a Duel key in the middle, a new Decks screen, and menus that slide up and swipe away.' },
+    { t: 'XP: every duel earns XP, with bonuses for your first win of the day, win streaks, flawless and quick wins. It pops up right after the duel, and signed-in players get XP for their past duels too.', shot: '192/xp' },
+    { t: 'Ranks: a new tab with your level and rank, badges to unlock, and weekly and all-time leaderboards for every format and mode.', shot: '192/ranks' },
+    { t: 'No banlist: a new mode where every card is allowed at 3 copies, plus a No banlist option in Draft and Sealed.', shot: '192/nobanlist' },
+    { t: 'Tutorial duel: a guided match for brand-new players, one step at a time.', shot: '192/tutorial', has: 'web' },
+    { t: 'Install Play as an app on your computer from the key in the top bar.', shot: '192/install', has: 'web' },
+    { t: 'First-time tours on Home, Duel, Decks, Practice and Ranks. Replay them any time from Settings.', shot: '192/tours', has: 'web' },
+    { t: 'Home has a Ranks tile, and Settings and Stats now live in Profile.', shot: '192/home' },
+    { t: 'Phones: a new bottom bar with a Duel key in the middle, a new Decks screen, and menus that slide up and swipe away.', shot: '192/phone-bar', has: 'phone' },
+    { t: 'Chain key in duels: Auto stops only when you can respond, On stops every time. View field lets you look at the board before you answer.', shot: '192/chain' },
+    { t: 'My decks: your decks sit in folders by format, plus No banlist and your own folders.', shot: '192/mydecks', has: 'web' },
   ] };
 export const NOTES = [
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
