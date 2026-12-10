@@ -59,3 +59,5 @@ html.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu.rpk .gb.rpback
 @media (prefers-reduced-motion:reduce){#stage .whypanel .jdots i{animation:none;opacity:.7}}
 #stage .whypanel .kick{white-space:nowrap}
 #stage .whypanel .kick .mlwhy{margin-left:auto;cursor:default;letter-spacing:0;text-transform:none}
+/* computers: every popup keeps its close key in the corner (webClose, Zack 2026-11-30), so the tag sits left of it */
+#stage:not(.m) .whypanel .kick:has(.mlwhy){padding-right:58px}

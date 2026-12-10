@@ -462,7 +462,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=785&r=1' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=785&r=2' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -5676,7 +5676,10 @@ function judgePanel(st, r) {
   const play = esc(r.h.line || r.h.title || `${r.h.n} was played.`).replace(new RegExp(`(^|[^\\w-])(${nms.join('|')})(?![\\w-])`, 'g'), '$1<b>$2</b>');   // every card in the play in bold, like the Rules check
   const asked = `<ol class="wsteps"><li><i class="wart"${own != null ? ` style="background-image:url(${artUrl(own)})"` : ''}></i><p>${play}${r.note ? `<span class="wquote">Your note: "${esc(r.note)}"</span>` : ''}</p></li></ol>`;
   const key = (lbl, w, cls = '', ic = '') => `<button class="gb ${cls}" data-j="${w}">${ic}<span class="lbl">${lbl}</span><span class="shine"></span></button>`;
-  const auto = st === 'auto', words = esc(r.words || '');
+  // card names in the judge's words in bold, like the Rules check: the play's cards, plus any card of this format the words name
+  const wn = String(r.words || ''), all = [...nms.map(n => n.replace(/\\(.)/g, '$1')), ...[...CARD[fmt0].values()].map(c => c.n).filter(n => n && n.length > 3 && wn.includes(n))];
+  const wre = all.length ? new RegExp(`(^|[^\\w-])(${[...new Set(all)].sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'g') : null;
+  const auto = st === 'auto', words = wre ? esc(wn).replace(wre, '$1<b>$2</b>') : esc(wn);
   const rul = (h, src) => words ? `<div class="wrul"><div class="rh">${h}<span>${src}</span></div><ul><li>${words}</li></ul></div>` : '';
   const rep = k => `<p class="wrep">${k === 'auto' ? '<b>This is an automated ruling.</b> If you think it’s a mistake,' : 'Think this ruling is wrong?'} <button class="mrlnk" type="button" data-j="report">Report this ruling</button></p>`;
   let kick, title, after, mid = '', btns, note = '', foot = '';
