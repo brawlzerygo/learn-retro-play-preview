@@ -1304,7 +1304,11 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .mydecks .mdsort .dfc{height:34px;padding:0 10px}
 
 /* phones: the cards on top, then one key row under them: See field, Undo, Mute this phase (labeled) and a smaller Pass (Zack, 2026-12-08) */
-#stage.m .amenu.respond .rmute,#stage.m .amenu.respond .ph .rhide{display:none!important}
+#stage.m .amenu.respond .rmute,#stage.m .amenu.respond .rmuteg,#stage.m .amenu.respond .ph .rhide{display:none!important}
+/* the mute key's menu: This phase / This turn, just above the key (Zack, 2026-12-09) */
+#stage.m .amenu.respond .rmpop{position:absolute;z-index:6;display:flex;flex-direction:column;gap:6px;padding:6px;min-width:150px;border-radius:12px;background:#14171b;border:1px solid #3a4048;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+#stage.m .amenu.respond .rmpop button{height:44px;padding:0 14px;border-radius:9px;border:1px solid #3a4048;background:#1d2127;color:#f3ead9;font:700 15px 'Space Grotesk',sans-serif;text-align:center;white-space:nowrap;cursor:pointer}
+#stage.m .amenu.respond .rmpop button:active{background:#2a2f37}
 #stage.m .amenu.respond .rkeys{display:flex;gap:8px;flex:1 1 100%!important;order:-5;min-width:0}
 #stage.m .amenu.respond.about .rkeys{order:5}
 #stage.m .amenu.respond .rkeys .gb{flex:1 1 0!important;min-width:0!important;min-height:44px!important;height:44px!important;padding:0 8px!important;gap:6px!important;font-size:14px!important}

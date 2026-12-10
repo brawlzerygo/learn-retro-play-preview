@@ -44,8 +44,6 @@
 #stage .ttz .rw-cnt span{display:inline-flex;align-items:center;gap:5px;font:700 11px 'Space Mono';color:#5a4636}
 #stage .ttz .rw-cnt .rt{margin:0}
 #stage .ttz .rw-f{display:flex;gap:8px}#stage .ttz .rw-f .xv-k{flex:1;height:38px;font-size:14px;padding:0 8px}
-#stage .ttz .ncell.lk .nb{filter:grayscale(1) brightness(.75);box-shadow:0 2px 0 #0b0705}
-#stage .ttz .ncell.lk .ttl{opacity:.75}
 #stage .ttz .ncell.eq{border-color:#f0500f!important;background:#ffe3cf!important}
 #stage .ttz .pg{display:flex;align-items:center;gap:8px;margin-top:5px}
 #stage .ttz .pg u{flex:1;height:7px;border-radius:4px;background:#e2d6c2;overflow:hidden;display:block}
@@ -61,7 +59,6 @@
 #stage .ttz .tile u{width:100%;height:6px;border-radius:3px;background:#e2d6c2;overflow:hidden;display:block}#stage .ttz .tile u i{display:block;height:100%;background:#ff7a2a}
 #stage .ttz .tile b{font:700 9.5px 'Space Mono';color:#b83a06;white-space:nowrap}
 #stage .ttz .tile .ok{font:700 9.5px 'Space Mono';color:#2f8a5a}
-#stage .ttz .tile.lk .nb{filter:grayscale(1) brightness(.75);box-shadow:0 2px 0 #0b0705}#stage .ttz .tile.lk .ttl{opacity:.75}
 #stage .ttz .tile.eq{border-color:#f0500f;background:#ffe3cf}
 #stage .ttz .tile .eqt{position:absolute;top:-8px;left:50%;transform:translateX(-50%)}
 #stage .ttz .tier.l .tile{border-color:#e8b52a;background:linear-gradient(#fffaf0,#fff0c4)}#stage .ttz .tier.e .tile{border-color:#c9a6f2}#stage .ttz .tier.r .tile{border-color:#9fdcd4}
@@ -138,3 +135,16 @@ html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl.ttd .ttl.r{c
 /* a long how-to line never pushes the check circle off the sheet */
 #stage .ttlsh .ti>div{flex:1;min-width:0}
 #stage .ttlsh .ti em{overflow:hidden;text-overflow:ellipsis}
+/* Phones: rarity counts stacked one per line, Mythic down to Common (Zack, 2026-12-10: "stack vertically by rarity instead of side by side") */
+#stage .ttz.xv-m .rw-cnt{flex-direction:column;flex-wrap:nowrap;gap:6px}
+#stage .ttz.xv-m .rw-cnt > span{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:2px 0;border-bottom:1px solid #e2d6c2}
+#stage .ttz.xv-m .rw-cnt > span:last-child{border-bottom:0}
+/* Phones: one badge per row (Zack, 2026-12-10) */
+#stage .ttz.xv-m .rwrows{display:flex;flex-direction:column;gap:8px}
+#stage .ttz.xv-m .rwrows .ncell{padding:10px 12px}
+#stage .ttz.xv-m .rwrows .ncell .ttl{font-size:16px}
+#stage .ttz.xv-m .rwrows .ncell em{font-size:11.5px}
+#stage .ttz.xv-m .rwrows .ncell .rt{margin:0 0 0 4px;vertical-align:2px}
+/* Unearned badges: full color with a lock in the corner (Zack, 2026-12-10) */
+#stage .ttz .nb .nlk{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:#1d130c;border:2px solid #fffaf0;display:grid;place-items:center}
+#stage .ttz .nb .nlk svg{width:11px;height:11px;fill:none;stroke:#fffaf0;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}

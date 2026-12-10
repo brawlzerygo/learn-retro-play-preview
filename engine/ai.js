@@ -1720,14 +1720,33 @@ function losesAfter(g, me, k) {
   try { const h = play(g, me, [k]); rollout(h, me, true); if (theirAttacks(g, h, me)) greedyBattle(h, 1 - me); drop(h); return h.winner === 1 - me || h.winner === -1 || h.p[me].lp <= 0; } catch (e) { return false; }
 }
 const FREEREVIVE_NAMES = ['Treeborn Frog'], FREEREVIVE = new RegExp('^(?:' + FREEREVIVE_NAMES.join('|') + '): Special Summon\\?');
+/* the free revive only dies again: a face-up King Tiger Wanghu destroys every monster with 1000 or less ATK that is summoned, or a revived
+ copy was already destroyed this turn (a player's report R-1480, 2026-12-10, Edison: two Treeborn Frogs came back into the player's
+ Wanghu 10+ times in one Standby Phase and the duel looked frozen). Then it stays in the GY. Guard AI82. */
+function reviveDoomed(g, me) {
+  if (g.p.some(P => P.m.some(x => x && x.pos !== 'set' && !x.negated && E().name(x) === 'King Tiger Wanghu'))) return true;
+  const log = g.log || []; let i = log.length - 1; while (i >= 0 && !/^— Turn /.test(log[i])) i--;
+  /* ...or its effect was already negated this turn (a player's report R-1483, 2026-12-10, Edison: Revived Ruler Ha Des negated the Frog
+   it had destroyed, the revive was offered again and again and the duel froze), or it was tried 3 times this turn (two Frogs try twice) */
+  let tries = 0; for (let j = i + 1; j < log.length; j++) { if (FREEREVIVE_NAMES.some(n => log[j] === n + ' was destroyed.' || log[j].startsWith(n + "'s effect was negated") || log[j].startsWith(n + "'s activation was negated"))) return true;
+    if (FREEREVIVE_NAMES.some(n => log[j].endsWith('activated ' + n + "'s effect."))) tries++; }
+  return tries >= 3;
+}
+function freeReviveDoomed(g, me, k) {
+  const pr = g.prompt; if (!k || g.tp !== me || g.phase !== 'standby') return false;
+  if (pr.type === 'yesno' && k[0] === 'y' && FREEREVIVE.test(pr.text || '')) return reviveDoomed(g, me);
+  if (!/^a:/.test(k[0])) return false; const c = findCard(g, +k[0].split(':')[1]);
+  return !!(c && g.p[me].gy.includes(c) && FREEREVIVE_NAMES.includes(E().name(c)) && reviveDoomed(g, me));
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
+  if (g.tp === me && g.phase === 'standby' && (pr.type === 'yesno' || pr.type === 'respond') && cands.some(k => freeReviveDoomed(g, me, k))) { MUSTWHY = 'free'; return pr.type === 'yesno' ? ['n'] : ['pass']; }
   /* a free revive from the GY in my Standby Phase (Treeborn Frog: no cost, nothing lost) is always taken while a Monster Zone is open
    (Zack's queue, 2026-12-08: "Sim isnt consistently reborning treeborn frog on standby"; Advanced and Tournament passed it 6 of 6 times
    with a monster already out). Every player takes it: free Tribute fodder, a blocker, a body for a Synchro. Guard AI68. */
   if (g.tp === me && g.phase === 'standby' && g.p[me].m.some(c => !c) && (FREEREVIVE.test(pr.type === 'yesno' ? pr.text || '' : '') )) { MUSTWHY = 'free'; return ['y']; }
   if (g.tp === me && g.phase === 'standby' && (pr.type === 'respond' || pr.type === 'idle') && g.p[me].m.some(c => !c)) {
-    const k = cands.find(k => { if (!/^a:/.test(k[0])) return false; const c = findCard(g, +k[0].split(':')[1]); return c && g.p[me].gy.includes(c) && FREEREVIVE_NAMES.includes(E().name(c)); });
+    const k = cands.find(k => { if (!/^a:/.test(k[0])) return false; const c = findCard(g, +k[0].split(':')[1]); return c && g.p[me].gy.includes(c) && FREEREVIVE_NAMES.includes(E().name(c)) && !freeReviveDoomed(g, me, k); });
     if (k) { MUSTWHY = 'free'; return k; } }
   // a card they added to their hand in the open is hit with Mind Crush at the first chance, and named when declaring (I-1357; guard AI65)
   if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - me), o = kn.length && pr.opts.find(x => kn.includes(x.label)); if (o) { MUSTWHY = 'crush'; return [o.key]; } }
@@ -1876,7 +1895,21 @@ function prepare(g, me, L) {
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
 }
-function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); return best || defaultAnswer(g, g.prompt); }
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); best = weakFirst(g, me, best); return best || defaultAnswer(g, g.prompt); }
+/* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
+ first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,
+ it would have won). A hand trap (Gorz, Battle Fader, Swift Scarecrow) then meets the smallest hit and the strong attackers are still to
+ come. One attack that wins on its own goes first, the smallest such. Every level; only the order of the direct attacks changes. Guard AI81. */
+function weakFirst(g, me, pick) {
+  const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
+  const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || o0.t != null) return pick;
+  const opp = g.p[1 - me]; if (!opp.hand.length) return pick;
+  const direct = pr.opts.filter(o => o.kind === 'atk' && o.t == null).map(o => ({ o, a: E().atk(g, findCard(g, o.u)) || 0 }));
+  if (direct.length < 2) return pick;
+  const lethal = direct.filter(x => x.a >= opp.lp).sort((x, y) => x.a - y.a);
+  const want = lethal.length ? lethal[0] : direct.slice().sort((x, y) => x.a - y.a)[0];
+  const cur = direct.find(x => x.o.key === pick[0]); return cur && cur.a === want.a ? pick : [want.o.key];
+}
 /* A throw-away attack (a player's report, 2026-11-30: Kycoo, 1800 ATK, attacked a face-up 1900 ATK Airknight Parshath at Advanced): attacking
  a face-up monster that wins the battle, with an attacker that gains nothing by being destroyed (not a floater or battle recruiter), is
  never a slip or a judgment wobble: no player makes it. It stays possible when the lookahead itself picks it. */
@@ -1906,6 +1939,16 @@ function negatedAct(g, me, k) {
    under his Royal Decree): the card is spent and its effect is negated. Guard AI78. */
   return !!(c && c.ctrl === me && c.zone === 'st' && (E().data(c) || {}).k === 'trap' && E().name(c) !== 'Royal Decree'
     && g.p.some(P => P.st.some(x => x && x !== c && x.pos !== 'set' && !x.negated && E().name(x) === 'Royal Decree')));
+}
+/* A card that discards my whole hand (Card Destruction) while another card in that hand can still be played for a plus (a draw or a
+ hand-disruption Spell: Pot of Greed, Delinquent Duo, Graceful Charity...). Those go first, then the hand is wiped (a player's idea I-1474,
+ 2026-12-09, Goat Tournament: Card Destruction at the start of the duel discarded its own Pot of Greed and Delinquent Duo). Guard AI80. */
+const HANDWIPE = /discard (?:their|your) entire hand|discard as many cards as possible from their hands/i;
+function wipeFirst(g, me, k) {
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]);
+  if (!c || c.zone !== 'hand' || c.ctrl !== me || !HANDWIPE.test(cardText(E().data(c) || {}))) return false;
+  return (g.prompt.opts || []).some(o => /^a:/.test(o.key) && o.u !== c.u && (() => { const x = findCard(g, o.u); if (!x || x.zone !== 'hand' || (E().data(x) || {}).k !== 'spell' || HANDWIPE.test(cardText(E().data(x) || {}))) return false;
+    const r = rolesOf(E().name(x)); return r.has('draw') || r.has('hand_disruption'); })());
 }
 /* A Flip Summon whose mandatory flip effect turns a face-up monster face-down, when the only face-up monster would be itself (Zack,
  2026-12-09: the computer kept Flip Summoning Tsukuyomi, which then turned itself face-down, turn after turn, with no attack). It ends
@@ -1971,8 +2014,8 @@ AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt; let why = null;
   try {
   MUSTWHY = null; SINFO = null;
-  const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = prep.fixed); }
-  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !dupFieldCard(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = weakFirst(g, me, prep.fixed)); }
+  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
@@ -1988,7 +2031,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
   /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
-  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !dupFieldCard(g, me, k)) : cands;
+  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k)) : cands;
   let scored = scoreAll(g, me, L, pool.length ? pool : cands);
   if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
@@ -2009,7 +2052,7 @@ AI.best = function (g, me, level = 'tournament') {
   const { cands, fixed, must } = prepare(g, me, L);
   if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
   const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v);
-  const keys = fixed || finish(g, me, L, sc[0] ? sc[0].k : null);
+  const keys = fixed ? weakFirst(g, me, fixed) : finish(g, me, L, sc[0] ? sc[0].k : null);
   const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
   return { keys, scores: sc, must: !!must };
 };
@@ -2020,7 +2063,7 @@ function sanity(g, me, pick) {
   const direct = pr.opts.filter(o => o.kind === 'atk' && o.t == null).map(o => ({ o, a: E().atk(g, findCard(g, o.u)) })).filter(x => x.a > 0);
   const seen = new Set(); let dmg = 0; for (const x of direct) if (!seen.has(x.o.u)) { seen.add(x.o.u); dmg += x.a; }
   if (!direct.length || dmg < g.p[1 - me].lp) return pick;
-  direct.sort((x, y) => y.a - x.a); return [direct[0].o.key];
+  direct.sort((x, y) => y.a - x.a); return [direct[0].o.key];   // weakFirst then orders them (weakest first unless one wins alone)
 }
 /* For the game's post-match review (Learn Retro Play): every legal answer to the current prompt scored the way the
  given level scores them (no slips, no noise), and the position a line leads to, for explaining the difference.

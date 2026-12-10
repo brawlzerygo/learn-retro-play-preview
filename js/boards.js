@@ -275,6 +275,158 @@ const t0 = k => k * 0.2;
 for (const [id, t] of Object.entries(THEMES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'hex', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot };
 export const THEME_IDS = Object.keys(THEMES);
 
+/* ---------------------------------------------------------------- the paper playmat (mock-up, 2026-12-10; only through ?mat=paper)
+   Zack: "let me see a mockup of this old paper playmat as a board in game". The fold-out paper mat from early starter decks, drawn in code as
+   our own: a sheet folded 2 x 7 with creases, a parchment frame per panel and a card-sized tile in the zone's color with its name in small caps.
+   No Konami art: the tiles get a soft ripple, not the card-back swirl, and the Learn Retro mark sits where the maker's mark was. Banished, which
+   the old mat lacks, is a matching panel beside the Graveyard. The opponent's sheet is the same sheet turned round. Not in Settings. */
+// its own layout: Rewind's rows, but Banished beside the Field Zone, so the sheet's right end stays clear of the duel's tools and phase key
+LAYOUTS.paper = grid(0.32, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [-4, 'M'] });
+const PAPER_ZONE = {
+  fz: { lab: ['Field Card', 'Zone'], edge: '#4f9a52', fill: '#3d5a2c', streak: '#c8d86a' },
+  m: { lab: ['Monster Card', 'Zone'], edge: '#c27a2c', fill: '#6e4426', streak: '#ffb84a' },
+  gy: { lab: ['Graveyard'], edge: '#c3c8cd', fill: '#5e5a55', streak: '#ece2c8' },
+  ban: { lab: ['Banished', 'Zone'], edge: '#b8433f', fill: '#5e2422', streak: '#ff9a5a' },
+  extra: { lab: null, edge: '#9a5cc4', fill: '#4d2f5c', streak: '#e7a2e0' },
+  st: { lab: ['Spell & Trap', 'Card Zone'], edge: '#2fa59a', fill: '#2a5550', streak: '#9fe6c4' },
+  deck: { lab: ['Deck Zone'], edge: '#6e6152', fill: '#3a2c22', streak: '#d8a058' },
+};
+// the format decides the Extra Deck's name: Fusion Deck in Goat (?pfmt= overrides, for the mock-up)
+function paperFmt(b) { const q = new URLSearchParams(location.search).get('pfmt'); if (q) return q; const f = b && b.fmtOf && b.fmtOf(); if (f) return f; try { return (JSON.parse(localStorage.getItem('lrplay:sel') || '{}').fmt) || 'edison'; } catch { return 'edison'; } }
+let PAPER_LOGO = null;
+function paperLogo(cb) { if (PAPER_LOGO) return PAPER_LOGO.complete ? PAPER_LOGO : null; PAPER_LOGO = new Image(); PAPER_LOGO.onload = cb; PAPER_LOGO.src = new URL('../assets/logo-t4.png', import.meta.url).href; return null; }
+// small caps: capitals at full size, the rest smaller, centered on x
+function smallCaps(g, s, x, y, px) {
+  const parts = [...s].map(ch => ({ ch: ch.toUpperCase(), sz: ch === ch.toUpperCase() && /[A-Z&]/.test(ch) ? px : px * 0.78 }));
+  let w = 0; for (const p of parts) { g.font = `800 ${p.sz}px "Barlow Condensed", "Arial Narrow", sans-serif`; p.w = g.measureText(p.ch).width + px * 0.06; w += p.w; }
+  let cx = x - w / 2; for (const p of parts) { g.font = `800 ${p.sz}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillText(p.ch, cx, y); cx += p.w; }
+}
+// one sheet in your side's frame, as its own canvas (k px per board unit); returns the canvas and where its corner sits on the board
+function paperSheet(b, k) {
+  const L = b.L, pw = PITCH, yM = L('m', 0)[1], yS = L('st', 0)[1], ph = yM - yS, mg = 0.07, mt = 0.13;
+  const xs0 = -3.5 * pw - mg, x1 = 3.5 * pw + mg, y0 = yS - ph / 2 - mg, y1 = yM + ph / 2 + mt, xb = L('ban')[0];
+  const x0 = Math.min(xs0, xb - pw / 2 - mg * 0.6), xb1 = Math.max(x1, xb + pw / 2 + mg * 0.6);   // the Banished panel's own little sheet
+  const W = Math.ceil((xb1 - x0) * k), H = Math.ceil((y1 - y0) * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const X = x => (x - x0) * k, Y = y => (y1 - y) * k, U = u => u * k, R = rnd(31), fusion = (b._pf = paperFmt(b)) === 'goat';
+  const piece = (ax0, ay0, ax1, ay1) => { g.beginPath(); g.rect(X(ax0), Y(ay1), U(ax1 - ax0), U(ay1 - ay0)); };
+  // the paper itself: the main sheet and the Banished piece, a gold-tan parchment
+  const sheets = [[xs0, y0, x1, y1], [xb - pw / 2 - mg * 0.6 + (xb < 0 ? 0 : mg * 0.6), yM - ph / 2 - mg * 0.6, xb + pw / 2 + mg * 0.6 - (xb < 0 ? mg * 0.6 : 0), yM + ph / 2 + mg * 0.6]];
+  for (const [a0, b0, a1, b1] of sheets) {
+    piece(a0, b0, a1, b1); const lg = g.createLinearGradient(X(a0), Y(b1), X(a1), Y(b0)); lg.addColorStop(0, '#c9a45e'); lg.addColorStop(0.5, '#b99247'); lg.addColorStop(1, '#a98039'); g.fillStyle = lg; g.fill();
+  }
+  // the panels: parchment mottle, a darker vignette at each edge, then the zone tile
+  const panels = [];
+  for (let i = -3; i <= 3; i++) panels.push({ x: i * pw, y: yM, z: i === -3 ? 'fz' : i === 3 ? 'gy' : 'm', r: 0 }, { x: i * pw, y: yS, z: i === -3 ? 'extra' : i === 3 ? 'deck' : 'st', r: 1 });
+  panels.push({ x: xb, y: yM, z: 'ban', r: 0 });
+  for (const p of panels) {
+    const px0 = X(p.x - pw / 2), py0 = Y(p.y + ph / 2), PW = U(pw), PH = U(ph);
+    g.save(); g.beginPath(); g.rect(px0, py0, PW, PH); g.clip();
+    // mottled parchment
+    for (let n = 0; n < 26; n++) { const bx = px0 + R() * PW, by = py0 + R() * PH, br = U(0.04 + R() * 0.16), rg = g.createRadialGradient(bx, by, 0, bx, by, br); rg.addColorStop(0, R() < 0.5 ? 'rgba(255,236,170,.22)' : 'rgba(110,70,20,.18)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(bx - br, by - br, br * 2, br * 2); }
+    for (let n = 0; n < 500; n++) { g.fillStyle = `rgba(${R() < 0.5 ? '255,240,200' : '70,40,10'},${0.05 + R() * 0.08})`; g.fillRect(px0 + R() * PW, py0 + R() * PH, 1.5, 1.5); }
+    // darker vignette toward the panel's edges
+    g.save(); g.translate(px0 + PW / 2, py0 + PH / 2); g.scale(PW / PH, 1); const vg = g.createRadialGradient(0, 0, PH * 0.28, 0, 0, PH * 0.74); vg.addColorStop(0, 'rgba(90,50,10,0)'); vg.addColorStop(1, 'rgba(70,36,8,.62)'); g.fillStyle = vg; g.fillRect(-PH, -PH, PH * 2, PH * 2); g.restore();
+    // each panel lies at its own slight angle to the light (the folds), a touch lighter or darker
+    g.fillStyle = (p.x / pw + (p.r ? 1 : 0)) % 2 ? 'rgba(255,245,220,.05)' : 'rgba(40,20,0,.05)'; g.fillRect(px0, py0, PW, PH);
+    // the tile: card-sized, a bevelled border in the zone's color, a soft radial fill with faint ripples, the zone's name in white small caps
+    const Z = PAPER_ZONE[p.z], tw = U(0.575), th = U(0.815), tx = px0 + (PW - tw) / 2, ty = py0 + (PH - th) / 2, bw = U(0.034);
+    g.shadowColor = 'rgba(40,20,0,.55)'; g.shadowBlur = U(0.02); g.shadowOffsetY = U(0.006);
+    g.fillStyle = Z.edge; g.beginPath(); g.roundRect(tx, ty, tw, th, U(0.012)); g.fill(); g.shadowColor = 'transparent';
+    const eg = g.createLinearGradient(tx, ty, tx + tw, ty + th); eg.addColorStop(0, 'rgba(255,255,255,.35)'); eg.addColorStop(0.5, 'rgba(255,255,255,0)'); eg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = eg; g.fill();
+    const ix = tx + bw, iy = ty + bw, iw = tw - bw * 2, ih = th - bw * 2, cx = ix + iw / 2, cy = iy + ih / 2;
+    g.beginPath(); g.rect(ix, iy, iw, ih); g.save(); g.clip();
+    // the fill, a blend of three old card-back styles (Zack, 2026-12-10: "use a blend of these"), drawn here as our own: a warm flat base in the
+    // zone's color, a fine pixel speckle over it, a dark oval in the middle and a few loose painted streaks curving round the oval
+    g.fillStyle = Z.fill; g.fillRect(ix, iy, iw, ih);
+    const sp = Math.max(1.5, U(0.007)); for (let n = 0; n < 900; n++) { const a = R(); g.fillStyle = a < 0.45 ? 'rgba(0,0,0,.22)' : a < 0.8 ? 'rgba(255,240,220,.10)' : rgba(parseInt(Z.streak.slice(1), 16), 0.16); g.fillRect(ix + R() * iw, iy + R() * ih, sp, sp); }
+    const ox = iw * 0.27, oy = ih * 0.33;
+    g.lineCap = 'round';
+    for (let n = 0; n < 7; n++) {
+      const rr = 1.12 + R() * 0.45, a0 = R() * 6.28, span = 0.5 + R() * 0.9, steps = 14, wmax = U(0.006 + R() * 0.008);
+      for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a = a0 + span * t0, b2 = a0 + span * t1, r0 = rr + t0 * 0.12, r1 = rr + t1 * 0.12;
+        g.strokeStyle = rgba(parseInt(Z.streak.slice(1), 16), 0.55 * Math.sin(Math.PI * (t0 + t1) / 2)); g.lineWidth = wmax * Math.sin(Math.PI * (t0 + t1) / 2) + 0.5;
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * ox * r0, cy + Math.sin(a) * oy * r0); g.lineTo(cx + Math.cos(b2) * ox * r1, cy + Math.sin(b2) * oy * r1); g.stroke(); }
+    }
+    const og = g.createRadialGradient(cx, cy, 0, cx, cy, oy * 1.05); og.addColorStop(0, 'rgba(14,9,7,1)'); og.addColorStop(0.85, 'rgba(18,12,9,.96)'); og.addColorStop(1, 'rgba(18,12,9,.7)');
+    g.save(); g.translate(cx, cy); g.scale(ox / oy, 1); g.beginPath(); g.arc(0, 0, oy, 0, 7); g.restore(); g.fillStyle = og; g.fill();
+    const ev = g.createRadialGradient(cx, cy, ih * 0.3, cx, cy, ih * 0.7); ev.addColorStop(0, 'rgba(0,0,0,0)'); ev.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = ev; g.fillRect(ix, iy, iw, ih);
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = U(0.006); g.strokeRect(ix, iy, iw, ih);
+    const lab = Z.lab || [fusion ? 'Fusion Deck' : 'Extra Deck', 'Zone'], px = U(0.088), lh = px * 1.05;
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = U(0.012); g.shadowOffsetY = U(0.005);
+    lab.forEach((s, j) => smallCaps(g, s, cx, cy + (j - (lab.length - 1) / 2) * lh, px)); g.shadowColor = 'transparent'; g.shadowOffsetY = 0;
+    g.restore();
+  }
+  // creases: every fold a dark valley line with a light ridge beside it and a soft falloff, alternating like a real folded sheet
+  const fold = (ax, ay, bx, by, vert, valley) => {
+    const n = vert ? [1, 0] : [0, -1], w = U(0.05), mx = X(ax), my = Y(ay);
+    const gr = vert ? g.createLinearGradient(mx - w, 0, mx + w, 0) : g.createLinearGradient(0, my - w, 0, my + w);
+    const d = valley ? 'rgba(50,25,0,.28)' : 'rgba(255,240,210,.16)', l = valley ? 'rgba(255,240,210,.12)' : 'rgba(50,25,0,.2)';
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.42, d); gr.addColorStop(0.5, valley ? 'rgba(40,20,0,.45)' : 'rgba(255,248,230,.32)'); gr.addColorStop(0.58, l); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; if (vert) g.fillRect(mx - w, Y(by), w * 2, Y(ay) - Y(by)); else g.fillRect(X(ax), my - w, X(bx) - X(ax), w * 2);
+    g.strokeStyle = valley ? 'rgba(45,22,0,.5)' : 'rgba(255,250,235,.4)'; g.lineWidth = Math.max(1, U(0.004)); g.beginPath(); g.moveTo(X(ax), Y(ay)); g.lineTo(X(bx), Y(by)); g.stroke(); void n;
+  };
+  for (let i = -2; i <= 3; i++) fold((i - 0.5) * pw, y0, (i - 0.5) * pw, y1, true, i % 2 === 0);
+  fold(x0, (yM + yS) / 2, x1, (yM + yS) / 2, false, true);
+  // uneven paper: broad soft swells of light and shade, a slight lift at the corners, a faint glossy sheen across it
+  g.save(); g.beginPath(); for (const [a0, b0, a1, b1] of sheets) g.rect(X(a0), Y(b1), U(a1 - a0), U(b1 - b0)); g.clip();
+  for (let n = 0; n < 14; n++) { const bx = R() * W, by = R() * H, br = U(0.4 + R() * 0.8), rg = g.createRadialGradient(bx, by, 0, bx, by, br); rg.addColorStop(0, R() < 0.5 ? 'rgba(255,240,210,.06)' : 'rgba(40,20,0,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(bx - br, by - br, br * 2, br * 2); }
+  for (const [cx, cy] of [[X(xs0), Y(y1)], [X(x1), Y(y1)], [X(xs0), Y(y0)], [X(x1), Y(y0)]]) { const rg = g.createRadialGradient(cx, cy, 0, cx, cy, U(0.35)); rg.addColorStop(0, 'rgba(255,245,220,.14)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(cx - U(0.35), cy - U(0.35), U(0.7), U(0.7)); }
+  const sh = g.createLinearGradient(0, 0, W, H); sh.addColorStop(0.3, 'rgba(255,255,255,0)'); sh.addColorStop(0.45, 'rgba(255,255,255,.07)'); sh.addColorStop(0.52, 'rgba(255,255,255,.1)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  g.restore();
+  // a thin worn edge round each piece
+  g.strokeStyle = 'rgba(80,48,12,.6)'; g.lineWidth = Math.max(1, U(0.006)); for (const [a0, b0, a1, b1] of sheets) g.strokeRect(X(a0) + 0.5, Y(b1) + 0.5, U(a1 - a0) - 1, U(b1 - b0) - 1);
+  // the Learn Retro mark in the top-left corner, where the maker's mark sat on the old mat
+  const logo = paperLogo(() => b.paintMat());
+  if (logo) { const s = U(mt * 0.86); g.drawImage(logo, X(xs0 + 0.06), Y(y1) + (U(mt) - s) / 2, s, s); g.fillStyle = 'rgba(70,40,8,.8)'; g.font = `700 ${U(0.05)}px "Space Mono", monospace`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('LEARN RETRO', X(xs0 + 0.06) + s + U(0.03), Y(y1) + U(mt) / 2); }
+  return { c, x0, y1 };
+}
+const PAPER = {
+  name: 'Paper mat', desc: 'The old fold-out paper playmat from the starter decks.', icons: { m: 'rune-stone', st: 'crystal-growth' },
+  bg: '#5a3f26', slab: 0x5a3f26, glow: 0xffc27a, glowCss: '#ffc27a', hot: 0xff7a3a, noSlab: true,
+  light: { sky: 0xfff4e6, ground: 0x3a2818, hemi: 1.5, key: 0xfff0dc, keyI: 1.25 }, under: 0.26,
+  // the table: plain brown cardboard, fibres and faint corrugation, a soft lamp in the middle
+  floor(P, g, R) {
+    g.fillStyle = '#6d4c2d'; g.fillRect(0, 0, P.c.width, P.c.height);
+    g.fillStyle = 'rgba(0,0,0,.06)'; for (let y = -14; y < 18; y += 0.16) g.fillRect(0, P.Y(y), P.c.width, P.U(0.05));
+    blobs(P, g, R, 60, ['rgba(255,220,170,.06)', 'rgba(30,15,0,.08)'], 40, 32, 0.6, 2.5);
+    dots(P, g, R, 9000, 'rgba(42,26,12,.5)', 40, 32, 1, 1.5); dots(P, g, R, 1500, 'rgba(200,154,102,.35)', 40, 32, 1, 1.5);
+    radial(P, g, 0, 0.2, 10, 'rgba(255,210,150,.16)');
+    const vg = g.createRadialGradient(P.X(0), P.Y(0), P.U(5), P.X(0), P.Y(0), P.U(16)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, P.c.width, P.c.height);
+  },
+  props() {},
+  // pile count tags (Zack, 2026-12-10: "make sure the gy/banish/menu buttons dont clash"): centered on the pile's foot edge, the edge nearest its
+  // owner, half on the card's lower frame and half on the paper, so they never cover a card's name or art and never sit on each other.
+  // Phones show Banished as a tag on the Graveyard: it sits just past the Graveyard's tag, on the face-down Deck's top edge
+  tagAt(b, s, k, phone) {
+    const pk = phone && k === 'ban' ? 'gy' : k, z = b.zones.find(q => q.side === s && q.zone === pk); if (!z) return null;
+    const y = z.y - s * (CH / 2 + (phone && k === 'ban' ? 0.3 : 0));
+    return B(z.x, y, 0.02);
+  },
+  // both sheets on the mat canvas, each with a soft shadow on the table; the computer's is the same sheet turned round
+  paint(b, P, g) {
+    const sh = paperSheet(b, P.S);
+    for (const s of [1, -1]) {
+      g.save(); g.translate(P.X(0), P.Y(0)); if (s === -1) g.rotate(Math.PI);
+      const dx = P.U(sh.x0), dy = -P.U(sh.y1);
+      g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = P.U(0.07); g.shadowOffsetY = P.U(0.025); g.shadowOffsetX = P.U(0.01);
+      g.drawImage(sh.c, dx, dy); g.restore();
+    }
+  },
+  // reactions run faintly along the tile edges and the creases, so the paper stays the look
+  mask(b) {
+    const P = new Paper(MAT_R, 150), g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = '#700000'; g.lineWidth = 2;
+    for (const z of b.zones) { P.rr(z.x, z.y, 0.575, 0.815, 0.01); g.stroke(); }
+    const yM = Math.abs(b.L('m', 0)[1]), yS = Math.abs(b.L('st', 0)[1]);
+    for (const s of [1, -1]) { P.line([[-3.5 * PITCH, -s * (yM + yS) / 2], [3.5 * PITCH, -s * (yM + yS) / 2]], 0.012); for (let i = -2; i <= 3; i++) P.line([[(i - 0.5) * PITCH, -s * (yS + 0.5)], [(i - 0.5) * PITCH, -s * (yM - 0.5)]], 0.012); }
+    g.fillStyle = '#000060'; for (const z of b.zones) { P.rr(z.x, z.y, 0.5, 0.74, 0.01); g.fill(); }
+    const t = new THREE.CanvasTexture(P.c); t.colorSpace = THREE.NoColorSpace; return t;
+  },
+};
+MATS.paper = { name: PAPER.name, desc: PAPER.desc, layout: 'paper', bg: PAPER.bg, light: PAPER.light, under: PAPER.under, theme: PAPER, glow: PAPER.glow, hot: PAPER.hot, noSlab: true };
+
 
 /* ---------------------------------------------------------------- the board */
 export class Board {
@@ -367,12 +519,13 @@ export class Board {
     const slab = this.slab = this.M.theme ? [7.8, 4.9, this.M.theme.slab] : { arena: [7.8, 4.9, 0x0b0d13], rewind: [7.5, 4.95, 0x1d1613], rune: [7.8, 4.9, 0x15181b] }[id];
     if (WIDE) this.slab = slab.slice(), this.slab[0] = 10.4;   // the wide zones need a wider slab
 
+    if (!this.M.noSlab) {   // the paper mat lies flat on the table, no slab
     const s = new THREE.Mesh(new THREE.BoxGeometry(this.slab[0] + 0.14, 0.12, this.slab[1] + 0.14), new THREE.MeshLambertMaterial({ color: slab[2] }));
-    s.position.copy(B(0, 0, -0.064)); this.root.add(s);
+    s.position.copy(B(0, 0, -0.064)); this.root.add(s); }
   }
   paintMat() {
     const P = new Paper(MAT_R, this.phone ? 300 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;
-    if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
+    if (this.M.theme && this.M.theme.paint) this.M.theme.paint(this, P, g, SW, SH); else if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
     const old = this.mat.material.map; this.mat.material.map = P.tex(this.T.renderer); this.mat.material.needsUpdate = true; if (old) old.dispose();
   }
   canScore() { return this.id === 'rewind' && !this.M.theme; }
@@ -514,6 +667,7 @@ export class Board {
   }
   // a theme's reaction mask, like Runestone's: R its lines (channels, lane, decoration), G cracks, B the zone marks
   themeMask() {
+    if (this.M.theme.mask) return this.M.theme.mask(this);
     const T = this.M.theme, P = new Paper(MAT_R, 150), g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     g.strokeStyle = '#ff0000'; g.shadowColor = '#ff0000'; g.shadowBlur = 5; this.runeNet(P, g, 'mask'); T.deco(P, g, 0.05); T.lane(P, g, 0.05, 'mask'); g.shadowBlur = 0;
     const R = rnd(23);
@@ -719,3 +873,6 @@ export class Board {
     T.board = this;
   }
 }
+
+/* the paper mat's hook (2026-12-10): count tags placed by the board */
+Board.prototype.tagAt = function (s, k, phone) { const T = this.M.theme; return T && T.tagAt ? T.tagAt(this, s, k, phone) : null; };

@@ -363,7 +363,7 @@ function whyBetter(h0, kBest, kOther) {
   // a strong card one line saves for later, a card one line adds to your hand
   const R = c => new Set(AI.roles(E.name(c))), nm = c => E.name(c);
   const live = h => h.p[0].m.filter(c => c && c.pos !== 'set');
-  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || '').split(/(?<=\.)\s/)[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
+  const effOf = c => { const d = E.data(c) || {}; const t = String(d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : d.tx || '').replace(/\.\s/g, '.\u0000').split('\u0000')[0]; return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, '') + '...' : t; };
   const oLive = new Set(live(ho).map(nm));
   for (const c of live(hb)) { const r = R(c); if (oLive.has(nm(c)) || !(r.has('floodgate') || r.has('negation'))) continue;
     add(1500, `${nm(c)}'s effect only works face-up, and it ${r.has('floodgate') ? 'locks your opponent out' : 'stops their plays'}: "${effOf(c)}"`); break; }

@@ -2186,6 +2186,12 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .amenu.respond .ph{display:flex;align-items:center;gap:8px}
 #stage .amenu.respond .rmute{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;border:1px solid #4a3c31;background:#1a1411;color:#a89c8d;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer;flex:none;white-space:nowrap}
 #stage .amenu.respond .rmute:hover{color:#f3ead9;border-color:#6b5326}
+/* Don't ask again: a label and two keys, This phase and This turn (Zack, 2026-12-09) */
+#stage .amenu.respond .rmuteg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none}
+#stage .amenu.respond .rhide + .rmuteg{margin-left:0}
+#stage .amenu.respond .rmuteg .rml{display:inline-flex;align-items:center;gap:6px;color:#a89c8d;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
+#stage .amenu.respond .rmuteg .rml svg{width:14px;height:14px}
+#stage .amenu.respond .rmuteg .rmute{margin-left:0}
 #stage .amenu.respond .rmute svg{width:14px;height:14px}
 #stage.m .amenu.respond .rmute{height:32px;font-size:12px}
 #stage.m .amenu.respond .rmute + .rhide{margin-left:0}

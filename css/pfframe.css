@@ -11,7 +11,7 @@ html.h192 #stage:not(.m) #pfBody > .pfxh{position:absolute;left:40px;right:40px;
 html.h192 #stage:not(.m) #pfBody > .pfxh .xv-ttl{position:absolute;left:0;top:2px;text-align:left}
 html.h192 #stage:not(.m) #pfBody > .pfxh .pfxk{position:absolute;right:0;top:0;display:flex;gap:16px}
 html.h192 #stage:not(.m) #pfBody > .pfxh .xv-k{cursor:pointer}
-html.h192 #stage:not(.m) #pfBody > .pfxl{position:absolute;left:40px;top:150px;width:400px}
+html.h192 #stage:not(.m) #pfBody > .pfxl{position:absolute;left:40px;top:112px;width:400px}
 html.h192 #stage:not(.m) #pfBody .pfwfr{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;flex:none}
 html.h192 #stage:not(.m) #pfBody .pfxnav{margin-top:18px;display:flex;flex-direction:column;gap:4px}
 html.h192 #stage:not(.m) #pfBody .pfxr{appearance:none;border:0;background:none;text-align:left;padding:11px 12px;border-radius:9px;font:700 16px 'Space Grotesk',sans-serif;color:#5a4636;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:none;height:auto;text-transform:none;letter-spacing:normal}
@@ -20,7 +20,7 @@ html.h192 #stage:not(.m) #pfBody .pfxr.on{background:#ffe3cf;border-left:4px sol
 html.h192 #stage:not(.m) #pfBody .pfxr .mrcnt{margin-left:auto}
 html.h192 #stage:not(.m) #pfBody .pfxb{margin-top:14px;display:flex;flex-direction:column;gap:10px}
 html.h192 #stage:not(.m) #pfBody .pfxb .xv-k{width:100%;cursor:pointer}
-html.h192 #stage:not(.m) #pfBody > .pmain{position:absolute;left:470px;top:150px;right:40px;bottom:30px;margin:0;padding:0}
+html.h192 #stage:not(.m) #pfBody > .pmain{position:absolute;left:470px;top:112px;right:40px;bottom:24px;margin:0;padding:0}
 html.h192 #stage:not(.m) #pfBody > .pmain > .xv,html.h192 #stage:not(.m) #pfBody > .pmain > .xv > .xv-pn{height:100%;box-sizing:border-box}
 /* dark mode: the same dark panels as Ranks */
 html.skdark.h192 #stage:not(.m) #pfBody .pfwnm{color:#f3ead9!important}
@@ -29,8 +29,8 @@ html.skdark.h192 #stage:not(.m) #pfBody .pfxr:hover{background:#3a2c22}
 html.skdark.h192 #stage:not(.m) #pfBody .pfxr.on{background:#4a2a18;color:#f3ead9}
 html.h192 #stage.pfon:not(.m) > #pfHr{display:none!important}   /* the frame has its own Home, Ranks and Settings keys */
 /* Stats draws over the frame's right side: its filter keys on the panel's top line, its panels under them */
-html.h192 #stage#stage:not(.m) #s-stats.inpf.screen #stBody#stBody{left:470px!important;right:40px!important;top:210px!important;bottom:30px!important}
-html.h192 #stage:not(.m) #s-stats.inpf .stkrow{top:150px!important;right:40px!important}
+html.h192 #stage#stage:not(.m) #s-stats.inpf.screen #stBody#stBody{left:470px!important;right:40px!important;top:172px!important;bottom:24px!important}
+html.h192 #stage:not(.m) #s-stats.inpf .stkrow{top:112px!important;right:40px!important}
 /* phones: the mock-up's player card (.pc) and tab keys (.tabs5) */
 #stage.m #pfBody .pfxc .pfpc{position:relative;background:#211812;border:2px solid #3a2a20;border-radius:14px;overflow:hidden;box-shadow:0 5px 0 #0b0705}
 #stage.m #pfBody .pfxc .pfpc:before{content:'';display:block;height:6px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
@@ -48,3 +48,5 @@ html.h192 #stage:not(.m) #s-stats.inpf .stkrow{top:150px!important;right:40px!im
 /* the shared header sits under #pfBody's full-screen box: let clicks through the empty parts (Dec 9) */
 html.h192 #stage:not(.m) #s-profile #pfBody{pointer-events:none}
 html.h192 #stage:not(.m) #s-profile #pfBody > *{pointer-events:auto}
+/* Rewards: every badge reachable, the list scrolls inside its panel when it's taller (Zack, 2026-12-10: "badges are cut off at the end") */
+html.h192 #stage:not(.m) #pfBody > .pmain.pfxrw > .xv > .xv-pn > .xv-pb{height:calc(100% - 11px);box-sizing:border-box;overflow-y:auto;padding-top:12px!important;padding-bottom:6px!important;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}

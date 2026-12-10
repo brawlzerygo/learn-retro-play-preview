@@ -240,14 +240,16 @@ function rwData() {
   return { got, pr, of, eq: myTitle(), n: got.size, all: BIDS.length };
 }
 const shortDay = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? ' ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
-const nbx = (r, id) => `<div class="nb ${r}">${ico(BADGEV[id][0])}</div>`;
-function rwCell(D, id) {
+// unearned badges keep their full color and wear a lock (Zack, 2026-12-10: "unearned badges should show the full color but have a locked icon"); Lucide lock (ISC)
+const LOCK = '<span class="nlk"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>';
+const nbx = (r, id, lk) => `<div class="nb ${r}">${ico(BADGEV[id][0])}${lk ? LOCK : ''}</div>`;
+function rwCell(D, id, showR) {
   const r = BRAR(id), got = D.got.has(id), p = D.pr[id], eq = id === D.eq;
-  return `<button class="ncell${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${nbx(r, id)}<div style="min-width:0;flex:1;text-align:left"><span class="ttl ${r}">${esc(BNAME[id])}</span><em>${esc(BADGEV[id][2])}</em>${got ? `<div class="got">${CHK}Earned${shortDay(D.got.get(id))}${eq ? ' <span class="eqt">SHOWING</span>' : ''}</div>` : `<div class="pg"><u><i style="width:${Math.max(2, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b></div>`}</div></button>`;
+  return `<button class="ncell${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${nbx(r, id, !got)}<div style="min-width:0;flex:1;text-align:left"><span class="ttl ${r}">${esc(BNAME[id])}</span>${showR && !got ? ` <span class="rt ${r}">${RNAME[r]}</span>` : ''}<em>${esc(BADGEV[id][2])}</em>${got ? `<div class="got">${CHK}Earned${shortDay(D.got.get(id))}${eq ? ' <span class="eqt">SHOWING</span>' : ''}</div>` : `<div class="pg"><u><i style="width:${Math.max(2, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b></div>`}</div></button>`;
 }
 function rwTile(D, id) {
   const r = BRAR(id), got = D.got.has(id), p = D.pr[id], eq = id === D.eq;
-  return `<button class="tile${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${eq ? '<span class="eqt">SHOWING</span>' : ''}${nbx(r, id)}<span class="ttl ${r}">${esc(BNAME[id])}</span>${got ? '<span class="ok">Earned</span>' : `<u><i style="width:${Math.max(3, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b>`}</button>`;
+  return `<button class="tile${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${eq ? '<span class="eqt">SHOWING</span>' : ''}${nbx(r, id, !got)}<span class="ttl ${r}">${esc(BNAME[id])}</span>${got ? '<span class="ok">Earned</span>' : `<u><i style="width:${Math.max(3, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b>`}</button>`;
 }
 const rwEarned = (D, r) => D.of(r).filter(id => D.got.has(id)).length, rwAll = r => BIDS.filter(id => BRAR(id) === r).length;
 const rwCounts = D => `<div class="rw-cnt">${RORD.map(r => `<span><span class="rt ${r}">${RNAME[r]}</span>${rwEarned(D, r)}/${rwAll(r)}</span>`).join('')}</div>`;
@@ -255,8 +257,11 @@ function rewardsHTML(M) {
   if (signedIn() && !RK.me) return `<div class="xv"><div class="xv-pn"><div class="xv-pb" style="padding:18px;font-size:15px;color:#5a4636">${rwFail ? "Couldn't load your rewards. Check your connection and open this tab again." : 'Loading your rewards…'}</div></div></div>`;
   const D = rwData();
   if (M) {
-    const ids = r => { const L = D.of(r); return RWF === 'earned' ? L.filter(id => D.got.has(id)) : RWF === 'closest' ? L.filter(id => !D.got.has(id)) : L; };
-    const secs = RWF === 'closest' ? [['', BIDS.filter(id => !D.got.has(id)).sort((a, b) => D.pr[b][1] - D.pr[a][1]).slice(0, 9)]] : RORD.map(r => [r, ids(r)]).filter(([, L]) => L.length);
+    // phones: one badge per row, earned first, then the rest; unearned rows carry their rarity (Zack, 2026-12-10: "earned first, then badge per row and show the rarity on the unearned view")
+    const byR = L => RORD.flatMap(r => D.of(r).filter(id => L.includes(id))), earned = byR(BIDS.filter(id => D.got.has(id))), left = byR(BIDS.filter(id => !D.got.has(id)));
+    const secs = RWF === 'closest' ? [['Closest to earning', left.slice().sort((a, b) => D.pr[b][1] - D.pr[a][1]).slice(0, 9)]]
+      : RWF === 'earned' ? [['Earned', earned]] : [['Earned', earned], ['Still to earn', left]];
+    const rowsOf = L => `<div class="rwrows">${L.map(id => `<div class="tier ${BRAR(id)}" style="display:contents">${rwCell(D, id, 1)}</div>`).join('')}</div>`;
     return `<div class="xv xv-m ttz rwbody">
      <div class="xv-pn"><div class="xv-pb" style="padding:14px 14px 12px">
        <div class="rw-top">${mbx(D.eq)}<div style="flex:1;min-width:0"><div class="xv-cap">Your title</div><div style="margin-top:2px">${ttl(D.eq, 18)}</div></div><button class="xv-k" data-rw="title" style="height:38px;font-size:14px;padding:0 12px">Change</button></div>
@@ -264,8 +269,7 @@ function rewardsHTML(M) {
        ${rwCounts(D)}
      </div></div>
      <div class="rw-f">${[['all', 'All'], ['earned', 'Earned'], ['closest', 'Closest']].map(([k, l]) => `<button class="xv-k ${RWF === k ? 'xv-o' : 'xv-d'}" data-rwf="${k}">${l}</button>`).join('')}</div>
-     <div class="xv-pn"><div class="xv-pb" style="padding:14px 12px">${secs.map(([r, L]) => r ? `<div class="tier ${r}"><h4><span class="rt ${r}">${RNAME[r]}</span> ${rwEarned(D, r)} of ${rwAll(r)}</h4><div class="rt3">${L.map(id => rwTile(D, id)).join('')}</div></div>`
-       : `<div class="tier"><h4>Closest to earning</h4><div class="rt3">${L.map(id => `<div class="tier ${BRAR(id)}" style="margin:0;display:contents">${rwTile(D, id)}</div>`).join('')}</div></div>`).join('')}<div class="xv-mono" style="font-size:11px;color:#7a6250;text-align:center;margin-top:4px">Tap a badge to see how to earn it</div></div></div>
+     <div class="xv-pn"><div class="xv-pb" style="padding:14px 12px">${secs.filter(([, L]) => L.length).map(([h, L]) => `<div class="tier"><h4>${h} · ${L.length}</h4>${rowsOf(L)}</div>`).join('')}<div class="xv-mono" style="font-size:11px;color:#7a6250;text-align:center;margin-top:4px">Tap a badge to see how to earn it</div></div></div>
     </div>`;
   }
   return `<div class="xv ttz rwweb"><div class="xv-pn"><div class="xv-pb" style="padding:18px 22px">
@@ -477,11 +481,11 @@ function draw0(host) {
     const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 25).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 25)}</div>`;
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
       <div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
-      <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' ? '<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">Resets Monday.</div>' : ''}</div>
-      ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div></div>` : ''}</div>`;
+      <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' || cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${[cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday.'].filter(Boolean).join(' · ')}</div>` : ''}</div>
+      ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div>${cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:0 16px 8px">#${mine.place} of ${cnt(D)} players</div>` : ''}</div>` : ''}</div>`;
   } else if (M) {
     const T3 = RK.top && !RK.top.err ? RK.top.rows.slice(0, 3) : [], wme = RK.top && RK.top.me && RK.top.me.place ? RK.top.me : null;
-    const lbRow = `<div class="xv-pn"><button class="xv-go" data-xv="board"><span class="xv-gi xv-gtro"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Leaderboard</b><span class="xv-mono" style="font-size:12px;color:#7a6250">${wme ? `<span style="white-space:nowrap">You're #${wme.place} this week ·</span> <span style="white-space:nowrap">${num(wme.xp)} XP</span>` : signed ? 'This week · not ranked yet' : 'See who\'s on top this week'}</span></span><span style="display:flex">${T3.map((r, i) => `<span style="margin-left:${i ? -12 : 0}px">${frame(xpRank(r.level), 30, r.pfp || (r.me ? myPfp() : null), 0)}</span>`).join('')}</span><svg class="xv-cv" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
+    const lbRow = `<div class="xv-pn"><button class="xv-go" data-xv="board"><span class="xv-gi xv-gtro"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Leaderboard</b><span class="xv-mono" style="font-size:12px;color:#7a6250">${wme ? `<span style="white-space:nowrap">You're #${wme.place}${cnt(RK.top) ? ' of ' + cnt(RK.top) : ''}</span> <span style="white-space:nowrap">this week ·</span> <span style="white-space:nowrap">${num(wme.xp)} XP</span>` : signed ? 'This week · not ranked yet' : 'See who\'s on top this week'}</span></span><span style="display:flex">${T3.map((r, i) => `<span style="margin-left:${i ? -12 : 0}px">${frame(xpRank(r.level), 30, r.pfp || (r.me ? myPfp() : null), 0)}</span>`).join('')}</span><svg class="xv-cv" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
     const shown6 = [...BIDS.filter(id => owned.has(id)).slice(0, 5), ...BIDS.filter(id => !owned.has(id))].slice(0, 6);
     host.innerHTML = `${phd('Ranks', 'home')}<div class="xv-body">
       ${metaSwitch('lb', 1)}
@@ -499,7 +503,7 @@ function draw0(host) {
         <div class="xv-pn" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="xv-pb" style="flex:1;min-height:0;overflow:auto">${tabPanel(owned, lv)}</div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
-        <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}${cnt(RK.data) ? `<div class="xv-mono" style="font-size:12px;color:#7a6250;padding-bottom:12px;white-space:nowrap">${cnt(RK.data)} ranked</div>` : ''}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
         <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 10)}${guestLine}</div>${signed ? spotH() : ''}${menu}
       </div></div>`;
   }
@@ -574,6 +578,8 @@ function tabPanel(owned, lv, lb) {
   // every tab is the same height as the tallest one (Challenges), so the panel never resizes on a toggle (Zack, Dec 7)
   return tabs + `<div style="display:grid">${T.map(([k]) => `<div style="grid-area:1/1;${k === RK.tab ? '' : 'visibility:hidden'}">${P[k]}</div>`).join('')}</div>`;
 }
+// "of 340 players": how many are ranked on a board (a player's ask, 2026-12-09); the server sends count, a number or "1,000+"; older answers have none
+const cnt = D => D && !D.err && D.count ? (typeof D.count === 'number' ? num(D.count) : esc(D.count)) : '';
 function spotH() {
   const D = RK.data, me = D && D.me; if (!D || D.err) return '';
   const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['EDISON', S.edison && '#' + S.edison]].filter(x => x[1]);
@@ -581,7 +587,7 @@ function spotH() {
   if (!me || !me.place) line = 'Win a duel to get on this board.';
   else if (me.place === 1) { line = `You're <b>#1</b> on this board.`; p = 100; }
   else { const above = D.rows.filter(r => r.place < me.place).pop(); if (above) { line = `<b>${num(above.xp - me.xp + 1)} XP</b> to pass <b>${esc(above.username)}</b> for #${above.place}`; p = me.xp / above.xp * 100; } }
-  return `<div style="border-top:2px solid #e2d6c2;padding-top:14px;margin-top:10px;display:flex;align-items:center;gap:22px"><div class="xv-mono" style="font-size:40px;font-weight:700;line-height:1;color:#b83a06">${me && me.place ? '#' + me.place : '—'}</div><div style="flex:1"><div style="font-size:15px">${line || ''}</div>${me && me.place ? pbar(p) : ''}</div>${st.map(([a, b]) => `<div><div class="xv-lbl">${a}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div>`;
+  return `<div style="border-top:2px solid #e2d6c2;padding-top:14px;margin-top:10px;display:flex;align-items:center;gap:22px"><div class="xv-mono" style="font-size:40px;font-weight:700;line-height:1;color:#b83a06">${me && me.place ? '#' + me.place : '—'}${me && me.place && cnt(D) ? `<div style="font-size:12px;font-weight:400;line-height:1.2;color:#7a6250;margin-top:6px;white-space:nowrap">of ${cnt(D)} players</div>` : ''}</div><div style="flex:1"><div style="font-size:15px">${line || ''}</div>${me && me.place ? pbar(p) : ''}</div>${st.map(([a, b]) => `<div><div class="xv-lbl">${a}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div>`;
 }
 function howXp() {
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.width = '480px';

@@ -173,3 +173,25 @@
 #stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
 #stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute{color:var(--k-mute)}
 #stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute:hover{color:var(--k-ink)}
+
+/* ---------- Paper mat (mock-up, 2026-12-10; only through ?mat=paper): the old fold-out playmat's own paper. Mottled gold-tan parchment
+   plates with a darker vignette at the edge like the mat's panels, dark brown ink, keys like folded parchment panels with a soft crease
+   bevel, the Monster Card Zone's amber for the primary key and the current phase. Bright like Light, so it takes Light's softer shadows,
+   dark-sheet text and pick-list keys below ---------- */
+#stage[data-mat="paper"]{
+  --k-ink:#2b1a0c;--k-mute:#6b4a26;--k-cap:#8a4e14;--k-acc:#c27a2c;--k-acc2:#e0a54e;--k-lp:#2b1a0c;--k-pri-ink:#fff4e0;--k-glow:rgba(194,122,44,.45);
+  --k-slot:rgba(70,40,10,.16);--k-prompt:radial-gradient(130% 140% at 50% 50%,transparent 55%,rgba(110,66,16,.32) 100%),linear-gradient(180deg,#e4c88e,#ceaa64);--k-bd:#8a6430;--k-phs:rgba(43,26,12,.78);--k-phs-past:rgba(43,26,12,.42);--k-keychip:rgba(90,55,15,.18);
+  --m-plate:radial-gradient(120% 120% at 50% 50%,transparent 52%,rgba(100,58,14,.4) 100%),radial-gradient(40% 35% at 22% 28%,rgba(255,242,205,.4),transparent 70%),radial-gradient(34% 30% at 76% 72%,rgba(120,74,20,.2),transparent 70%),radial-gradient(24% 20% at 58% 22%,rgba(110,68,18,.14),transparent 70%),radial-gradient(28% 24% at 12% 80%,rgba(255,236,190,.22),transparent 70%),linear-gradient(160deg,#dcbb7a,#c9a45e 50%,#b98f4c);
+  --m-pn-sh:inset 0 0 0 1px #8a6430,inset 0 1px 0 rgba(255,246,222,.55),inset 0 -2px 0 rgba(90,52,12,.35),0 16px 34px rgba(30,15,0,.45);
+  --m-key:radial-gradient(130% 130% at 50% 50%,transparent 58%,rgba(100,58,14,.32) 100%),radial-gradient(60% 50% at 30% 10%,rgba(255,246,222,.45),transparent 70%),linear-gradient(180deg,#e6cb93,#cfac68 55%,#bf9654);
+  --m-key-bd:#8a6430;--m-key-sh:inset 0 1px 0 rgba(255,248,228,.75),inset 0 -2px 0 rgba(110,70,20,.38),0 5px 0 #6e4a1e,0 8px 14px rgba(30,15,0,.35);
+  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,226,180,.55),transparent 60%),linear-gradient(180deg,#d98c3c,#c27a2c 55%,#9c5a1a);--m-pri-sh:inset 0 0 0 1px #8a4e14,0 5px 0 #5e3410,0 0 16px rgba(194,122,44,.45);
+  --m-stripe:linear-gradient(90deg,#8a5a24,#c27a2c 30%,#f0d39a 50%,#c27a2c 70%,#8a5a24) top/100% 4px no-repeat;--m-stripe-h:4px;
+  --m-num-fx:0 1px 0 rgba(255,246,222,.7)}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
+#stage#stage[data-mat="paper"] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(40,22,4,.4)!important}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(40,22,4,.4)!important}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
+#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}

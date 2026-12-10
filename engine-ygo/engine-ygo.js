@@ -416,7 +416,7 @@ function searchFrom(c) {
   // the trigger condition before a colon isn't the search: Wulf's "If this card is sent from your Deck to the GY:" read as a Deck search
   // and logged "found no valid card in the Deck" after it summoned itself (R-1249, 2026-12-05). Guard NF5 in tests/nofind.mjs.
   const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = tx.match(SEARCH_RE); if (!m) return null;
-  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.split(/(?<=\.)\s+/).find(x => SEARCH_RE.test(x)) || m[0];
+  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(x)) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
 // does the pile hold a card the search clause asks for? true / false, or null when the clause's limits can't be read
@@ -1119,7 +1119,7 @@ E.addScripts = () => {};   // our engine's card script files are not used here
 const PTXT = d => (d && d.ps && !/^No Edison-Accurate/i.test(d.ps) ? d.ps : (d && d.tx) || '');
 const TXT = c => String(PTXT(D(c))).replace(/[①-⑩]/g, '').replace(/\s+/g, ' ');
 const KIND = t => /draw/i.test(t) ? 'draw' : /discard|hand size|cards in (?:your|their) hand/i.test(t) ? 'discard' : /damage|life points|\bLP\b/i.test(t) ? 'damage' : /return|to the hand|to (?:the|its owner's) deck|shuffle/i.test(t) ? 'return' : 'other';
-const clause = (t, re) => { const m = t.split(/(?<=\.)\s+/).find(x => re.test(x)) || ''; const c = m.trim(); return c.length > 140 ? c.slice(0, 137) + '...' : c; };
+const clause = (t, re) => { const m = t.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => re.test(x)) || ''; const c = m.trim(); return c.length > 140 ? c.slice(0, 137) + '...' : c; };
 function later(g, L) {
   if (L.negated || !L.c) return; const t = TXT(L.c);
   const end = /during the end phase(?: of this turn)?/i.test(t) && !/during each end phase|during (?:each of )?your end phase/i.test(t), sb = /(?:during )?(?:your|the) next standby phase/i.test(t);
@@ -1348,7 +1348,7 @@ E.why = function (g, p, u, opts = {}) {
 const HP_LIST = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const HP_MOVE = { gy: 'sent to the GY', ban: 'banished', hand: 'returned to the hand', deck: 'returned to the Deck', extra: 'returned to the Extra Deck' };
 function hpQuote(txt, re, names = []) {
-  const parts = String(txt || '').split(/(?<=\.)\s+(?=[A-Z"])/).filter(x => re.test(x));
+  const parts = String(txt || '').replace(/\.\s+(?=[A-Z"])/g, '.\u0000').split('\u0000').filter(x => re.test(x));
   const score = x => names.reduce((n, nm) => n + (nm && (x.includes(nm) || / Token$/.test(nm) && /Token/.test(x)) ? 2 : 0), 0) - (/Special Summon this card/i.test(x) ? 1 : 0);
   let hit = null, best = -Infinity; for (const x of parts) { const v = score(x); if (v > best) { best = v; hit = x; } } if (!hit) return null;
   const i = hit.search(re), col = hit.lastIndexOf(':', i), semi = hit.lastIndexOf(';', i), cut = Math.max(col, semi);

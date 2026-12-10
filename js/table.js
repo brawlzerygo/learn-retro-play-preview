@@ -222,20 +222,19 @@ export class Table {
   }
   /* flipping face-up (Zack, 2026-12-09: "flipping cards in game has a lag/delay"): a Set card of the computer's never had its picture
      loaded (its name was hidden), so the face only started loading when the flip swapped it in, halfway through; the card landed showing
-     its back and the face popped in late (about 200 ms on a 150 ms connection). Now the picture is fetched first, waiting at most 250 ms
-     (it keeps loading through the first half of the turn too), so the face is there when the card turns over. The height is read before
-     the wait, so a position change running alongside (game.js) can't leave the card raised. */
+     its back and the face popped in late (about 170 ms late on a 150 ms connection). Now the picture starts loading as the flip starts, and
+     if it still isn't there when the card stands on its edge, the card holds there (at most 300 ms) until it is, so the face shows as it
+     turns over. A picture already loaded changes nothing. */
   async flip(u, id, up = true) {
-    const c = this.cards.get(u); if (!c) return; const y0 = c.g.position.y;
-    if (up && id != null && c.id !== id && !document.hidden && !this.dead && 380 * this.speed >= 8) { const fm = this.faceMat(id); if (!fm.userData.ok && fm.userData.ready) await Promise.race([fm.userData.ready, new Promise(r => setTimeout(r, 250))]); }
-    if (this.cards.get(u) !== c) return;
-    const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI;
-    let swapped = false;
-    await this.tween(380, k => {
-      if (!swapped && k > 0.5) { swapped = true; if (id != null) this.setFace(c, id); }
-      c.m.rotation.z = z0 + (z1 - z0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.32;
-    }, ease.lin);
-    if (!swapped && id != null) this.setFace(c, id);
+    const c = this.cards.get(u); if (!c) return; const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI, y0 = c.g.position.y;
+    const fm = up && id != null && c.id !== id ? this.faceMat(id) : null;   // starts the picture loading now
+    const pose = k => { c.m.rotation.z = z0 + (z1 - z0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.32; };
+    await this.tween(190, k => pose(k / 2), ease.lin);
+    if (fm && !fm.userData.ok && fm.userData.ready && !document.hidden && !this.dead) {
+      let held = true; this.tween(300, () => { if (held) pose(0.5); }, ease.lin);   // keeps the card up on its edge while a position turn runs alongside
+      await Promise.race([fm.userData.ready, new Promise(r => setTimeout(r, 300 * this.speed))]); held = false; }
+    if (id != null) this.setFace(c, id);
+    await this.tween(190, k => pose(0.5 + k / 2), ease.lin);
     c.up = up; c.g.position.y = y0; await this.settle(c, 0.03);
   }
   async turnTo(u, def) {
