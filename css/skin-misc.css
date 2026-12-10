@@ -468,3 +468,9 @@ html.sk #stage #s-settings #setList .vgrp:first-child{padding-top:4px}
 html.sk #stage.m #s-settings #setList .vgrp{font-size:11px;padding:14px 12px 5px}
 html.sk #stage.m #s-settings #setList .vgrp:first-child{padding-top:2px}
 html.sk #stage:not(.m) #s-settings #setList{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+/* Recent duels date (Dec 9): a quiet mono label after Level and Turns; on phones it sits on the right, before the replay keys */
+html.sk #stage .screen.mzd .rtab td.rdt{font:400 12px 'Space Mono',monospace!important;text-transform:uppercase;opacity:.7}
+html.sk #stage .screen.mzd .rtab td.rdt:not(:empty)::before{content:'· ';}
+html.m.sk #stage .screen.mzd .rtab td.rdt{margin-left:auto;font-size:11px!important}
+html.m.sk #stage .screen.mzd .rtab td.rdt::before{content:none}
+html.m.sk #stage .screen.mzd .rtab td.rdt + td.rpc{margin-left:4px}

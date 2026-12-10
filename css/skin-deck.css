@@ -390,3 +390,7 @@ html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:0!important}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:0!important;order:9;flex:none;margin:auto -16px 0!important}
 /* phone My decks sheet: folder chips are dark, so their names stay light (the sheet's dark-text rule turned them dark on dark; Dec 7) */
 html.sk body #stage#stage#stage .mydecks .dfc:not(.on) span{color:#f3ead9!important}html.sk body #stage#stage#stage .mydecks .dfc.on span{color:#16110e!important}
+/* the 1.92 phone bar already lifts the screen frame above itself (skin-pop .skh bottom: --mtb), so the deck list and its keys no longer
+   leave their own room for it: no dead gap above the bar (Zack, 2026-12-08: "Mobile deck selection broken need to fix now") */
+html.m.sk #stage.m #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px) + 126px)!important}
+html.m.sk #stage.m #s-deck.skd3 .skdk .foot{bottom:10px}

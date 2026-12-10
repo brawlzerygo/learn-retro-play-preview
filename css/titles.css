@@ -1,0 +1,140 @@
+/* Titles and the Rewards tab (1.93; Zack approved 2026-12-09, mock-up play/mockups/profile-titles ?s=rewards|rewardsweb&o=4). Rules copied from the mock-up. */
+#stage .ttz .mb{width:36px;height:38px;border-radius:8px;border:2px solid #1d130c;overflow:hidden;background:linear-gradient(#3a2a20,#21170f);position:relative;display:grid;place-items:center;box-shadow:0 2px 0 #0b0705}
+#stage .ttz .mb:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:var(--c);border-bottom:1.5px solid #1d130c}
+#stage .ttz .mb svg{width:20px;height:20px;fill:var(--c);margin-top:5px}
+#stage .ttl{display:inline-block;font-weight:700;letter-spacing:.01em;line-height:1.15;position:relative;white-space:nowrap}
+#stage .ttl.c{color:#8f7a62}
+#stage .ttl.r{color:#1f8f84}
+#stage .ttl.e{background:linear-gradient(100deg,#7a3fd0,#c07af0 45%,#7a3fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage .ttl.l{background:linear-gradient(100deg,#9a5c00 0%,#d08a00 30%,#f5b81f 44%,#d08a00 58%,#9a5c00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#stage .ttl.l:before{content:'';display:inline-block;width:.72em;height:.72em;margin-right:.25em;vertical-align:-.04em;background:linear-gradient(135deg,#fff1b0,#f2b41e 50%,#a86a00);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+#stage .ttd .ttl.c{color:#cdbfae}
+#stage .ttd .ttl.r{color:#5fd1c4}
+#stage .ttd .ttl.l{background-image:linear-gradient(100deg,#e0a21a 0%,#ffd45a 30%,#fff3c4 44%,#ffd45a 58%,#e0a21a 100%)}
+#stage .ttd .ttl.e{background-image:linear-gradient(100deg,#b88af5,#e7c6ff 45%,#b88af5)}
+#stage .ttz .rt{display:inline-block;font:700 9px 'Space Mono';letter-spacing:.14em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1.5px solid #1d130c;vertical-align:middle}
+#stage .ttz .rt.c{background:#e2d6c2;color:#5a4636}#stage .ttz .rt.r{background:#bfeee8;color:#145e57}#stage .ttz .rt.e{background:linear-gradient(#d7b8ff,#b88af5);color:#3a1670}#stage .ttz .rt.l{background:linear-gradient(#fff1b0,#f2b41e);color:#5a3a00}
+#stage .ttz .tier{margin-bottom:14px}#stage .ttz .tier h4{font:700 11px 'Space Mono';letter-spacing:.16em;text-transform:uppercase;color:#7a6250;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+#stage .ttz .tier .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#stage .ttz .tier .cell{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:2px solid #d8cab2;background:#fffaf0}
+#stage .ttz .tier .cell .ttl{font-size:15px}#stage .ttz .tier .cell em{display:block;font:400 10.5px 'Space Mono';font-style:normal;color:#7a6250;white-space:normal}
+#stage .ttz .tier.l .cell{border-color:#e8b52a;background:linear-gradient(#fffaf0,#fff3d0)}#stage .ttz .tier.e .cell{border-color:#c9a6f2}
+/* v3 sheet (Zack, Dec 8): harder titles and badges by rarity */
+#stage .ttz .nb{width:44px;height:46px;flex:none;border-radius:9px;border:2.5px solid #1d130c;background:linear-gradient(#3a2a20,#21170f);display:grid;place-items:center;position:relative;box-shadow:0 2px 0 #0b0705}
+#stage .ttz .nb svg{width:24px;height:24px}
+#stage .ttz .nb.c{border-color:#7a6250}#stage .ttz .nb.c svg{fill:#d9cbb4}
+#stage .ttz .nb.r{border-color:#1f8f84;background:linear-gradient(#1d3a37,#132522)}#stage .ttz .nb.r svg{fill:#5fd1c4}
+#stage .ttz .nb.e{border-color:#8a52d8;background:linear-gradient(#3a2457,#21143a)}#stage .ttz .nb.e svg{fill:#d2b0ff}
+#stage .ttz .nb.l{border-color:#d69a10;background:radial-gradient(circle at 50% 35%,#6a4a10,#2a1a05 70%);box-shadow:0 0 0 2px #f5c33b inset,0 2px 0 #0b0705,0 0 14px rgba(245,180,30,.55)}#stage .ttz .nb.l svg{fill:#ffd45a}
+#stage .ttz .ncell{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:2px solid #d8cab2;background:#fffaf0}
+#stage .ttz .ncell .ttl{font-size:15.5px}#stage .ttz .ncell em{display:block;font:400 10.5px 'Space Mono';font-style:normal;color:#5a4636;line-height:1.3}
+#stage .ttz .ncell small{display:block;font:700 9.5px 'Space Mono';letter-spacing:.06em;color:#a8957a;margin-top:2px}
+#stage .ttz .tier.l .ncell{border-color:#e8b52a;background:linear-gradient(#fffaf0,#fff0c4)}#stage .ttz .tier.e .ncell{border-color:#c9a6f2}#stage .ttz .tier.r .ncell{border-color:#9fdcd4}
+#stage .ttz .ncell .nw{font:700 8.5px 'Space Mono';letter-spacing:.1em;color:#fff;background:#ff5b1f;border:1.5px solid #1d130c;border-radius:4px;padding:1px 4px;margin-left:4px;vertical-align:2px}
+#stage .ttz .tier .sub{font:400 11px 'Space Mono';color:#7a6250;margin:-4px 0 8px}
+#stage .ttl.m{background:linear-gradient(100deg,#ff4d6d,#ff9f1c 18%,#ffe14d 34%,#3ddc97 50%,#3aa0ff 66%,#a55cff 82%,#ff4d6d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage .ttl.m:before{content:'';display:inline-block;width:.8em;height:.8em;margin-right:.25em;vertical-align:-.06em;background:conic-gradient(#ff4d6d,#ffe14d,#3ddc97,#3aa0ff,#a55cff,#ff4d6d);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+#stage .ttz .rt.m{background:linear-gradient(90deg,#ffb3c1,#ffe9a8,#b6f5d8,#b3dcff,#dcc0ff);color:#2a1440}
+#stage .ttz .nb.m{border:3px solid transparent;background:radial-gradient(circle at 50% 35%,#2a1d4a,#0d0820 72%) padding-box,conic-gradient(#ff4d6d,#ffe14d,#3ddc97,#3aa0ff,#a55cff,#ff4d6d) border-box;box-shadow:0 2px 0 #0b0705,0 0 16px rgba(165,92,255,.55),0 0 10px rgba(58,160,255,.4)}
+#stage .ttz .nb.m svg{fill:url(#holo)}
+#stage .ttz .tier.m .ncell{border:2px solid transparent;background:linear-gradient(#fbf7ff,#f2ecff) padding-box,linear-gradient(90deg,#ff8fa3,#ffd36e,#7fe8bb,#7cc3ff,#c49bff) border-box}
+/* Rewards page (Zack, Dec 8: the Profile Badges tab becomes Rewards; each badge unlocks its title) */
+#stage .ttz .rw-top{display:flex;gap:14px;align-items:center}
+#stage .ttz .rw-cnt{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#stage .ttz .rw-cnt span{display:inline-flex;align-items:center;gap:5px;font:700 11px 'Space Mono';color:#5a4636}
+#stage .ttz .rw-cnt .rt{margin:0}
+#stage .ttz .rw-f{display:flex;gap:8px}#stage .ttz .rw-f .xv-k{flex:1;height:38px;font-size:14px;padding:0 8px}
+#stage .ttz .ncell.lk .nb{filter:grayscale(1) brightness(.75);box-shadow:0 2px 0 #0b0705}
+#stage .ttz .ncell.lk .ttl{opacity:.75}
+#stage .ttz .ncell.eq{border-color:#f0500f!important;background:#ffe3cf!important}
+#stage .ttz .pg{display:flex;align-items:center;gap:8px;margin-top:5px}
+#stage .ttz .pg u{flex:1;height:7px;border-radius:4px;background:#e2d6c2;overflow:hidden;display:block}
+#stage .ttz .pg u i{display:block;height:100%;background:#ff7a2a}
+#stage .ttz .pg b{font:700 10.5px 'Space Mono';color:#b83a06;white-space:nowrap}
+#stage .ttz .got{font:700 10.5px 'Space Mono';color:#2f8a5a;margin-top:4px;display:flex;gap:6px;align-items:center}
+#stage .ttz .eqt{font:700 9px 'Space Mono';letter-spacing:.1em;color:#fff;background:#f0500f;border:1.5px solid #1d130c;border-radius:4px;padding:1px 5px}
+#stage .ttz .rwgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#stage .ttz .rt3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage .ttz .tile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:10px 6px 9px;border-radius:10px;border:2px solid #d8cab2;background:#fffaf0;min-width:0;position:relative}
+#stage .ttz .tile .ttl{font-size:13px;white-space:normal;line-height:1.15;text-transform:none;letter-spacing:.01em;margin-top:0}   /* .tile .l is also the game's menu-tile label (caps, spaced) */
+#stage .ttz .tile .ttl.l:before,#stage .ttz .tile .ttl.m:before{display:none}
+#stage .ttz .tile u{width:100%;height:6px;border-radius:3px;background:#e2d6c2;overflow:hidden;display:block}#stage .ttz .tile u i{display:block;height:100%;background:#ff7a2a}
+#stage .ttz .tile b{font:700 9.5px 'Space Mono';color:#b83a06;white-space:nowrap}
+#stage .ttz .tile .ok{font:700 9.5px 'Space Mono';color:#2f8a5a}
+#stage .ttz .tile.lk .nb{filter:grayscale(1) brightness(.75);box-shadow:0 2px 0 #0b0705}#stage .ttz .tile.lk .ttl{opacity:.75}
+#stage .ttz .tile.eq{border-color:#f0500f;background:#ffe3cf}
+#stage .ttz .tile .eqt{position:absolute;top:-8px;left:50%;transform:translateX(-50%)}
+#stage .ttz .tier.l .tile{border-color:#e8b52a;background:linear-gradient(#fffaf0,#fff0c4)}#stage .ttz .tier.e .tile{border-color:#c9a6f2}#stage .ttz .tier.r .tile{border-color:#9fdcd4}
+#stage .ttz .tier.m .tile{border:2px solid transparent;background:linear-gradient(#fbf7ff,#f2ecff) padding-box,linear-gradient(90deg,#ff8fa3,#ffd36e,#7fe8bb,#7cc3ff,#c49bff) border-box}
+#stage .ttz .tier.r .tile.eq{border-color:#f0500f;background:#ffe3cf}
+/* Change title sheet (the mock-up's picker, ?s=pick&o=4); on the web it sits centered as a dialog */
+#stage .sh.ttlsh{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#f3ecdf;border:2px solid #1d130c;border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+#stage .sh.ttlsh:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .ttlsh .grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:8px auto 6px}
+#stage .ttlsh .shh{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+#stage .ttlsh .shh h3{font-size:21px;font-weight:700;color:#2a1c12}
+#stage .ttlsh .prev{margin:10px 16px 6px;padding:10px 12px;border-radius:10px;background:#e9dfcc;display:flex;gap:10px;align-items:center}
+#stage .ttlsh .prev .ppn{font-weight:700;font-size:17px;color:#2a1c12;line-height:1.15}
+#stage .ttlsh .ti{display:flex;align-items:center;gap:12px;padding:0 16px;height:56px;border-top:1px solid #e2d6c2}
+#stage .ttlsh .ti .ic{width:36px;height:38px;flex:none}
+#stage .ttlsh .ti b{display:block;font-size:16px;color:#2a1c12}
+#stage .ttlsh .ti em{display:block;font:400 11px 'Space Mono';font-style:normal;color:#7a6250;white-space:nowrap}
+#stage .ttlsh .ti .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #cdbb98}
+#stage .ttlsh .ti.on{background:#ffe3cf}
+#stage .ttlsh .ti.on .ck{background:#ff5b1f;border-color:#1d130c;display:grid;place-items:center}
+#stage .ttlsh .ti.on .ck svg{width:15px;height:15px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#stage .ttlsh .ti.lk{opacity:.55}
+#stage .ttlsh .ti.lk .ic{filter:grayscale(1)}
+#stage .ttlsh .ti .pr{margin-left:auto;width:90px;white-space:nowrap;text-align:right;font:700 11px 'Space Mono';color:#b83a06}
+#stage .ttlsh .ti .pr u{display:block;height:5px;border-radius:3px;background:#d8cab2;margin-top:4px;overflow:hidden}
+#stage .ttlsh .ti .pr u i{display:block;height:100%;background:#ff7a2a}
+#stage .ttlsh .gh{font:700 10px 'Space Mono';letter-spacing:.16em;color:#a8957a;padding:10px 16px 6px}
+#stage .ttlsh{max-height:86%;overflow:auto;z-index:71}
+#stage:not(.m) .sh.ttlsh{left:50%;right:auto;bottom:auto;top:50%;width:460px;transform:translate(-50%,-50%);border-bottom:2px solid #1d130c;border-radius:14px}
+#stage:not(.m) .ttlsh .grab{display:none}
+#stage .ttlsh .ti{width:100%;font:inherit;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer}
+#stage .ttlsh .ti.on{background:#ffe3cf}
+#stage .ttlsh .ttlx{margin-left:auto;width:36px;height:36px;border-radius:9px;border:2px solid #1d130c;background:#fbf4e4;display:grid;place-items:center;cursor:pointer}
+#stage .ttlsh .ttlx svg{width:16px;height:16px;stroke:#2a1c12;stroke-width:2.6;fill:none;stroke-linecap:round}
+/* the title under your name: Profile (both cards) and the Ranks card */
+#stage .pttl{display:block;margin-top:3px;font-size:16px}
+#stage .rwbody{display:flex;flex-direction:column;gap:12px}
+#stage .ttz .xv-k{cursor:pointer}
+#stage .ttz button.tile,#stage .ttz button.ncell{font:inherit;color:inherit;cursor:pointer;width:100%}
+/* Login streak (1.93; Zack approved 2026-12-09, mock-up play/mockups/login-streak ?s=mix|mixb|mixp). Rules copied from the mock-up. */
+#stage .lsz .gi{width:44px;height:44px;flex:none;border-radius:10px;background:#2a1c12;display:grid;place-items:center}
+#stage .lsz .gi svg{width:24px;height:24px;stroke:#f5c33b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .lsz .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#stage .lsz .wd{display:flex;flex-direction:column;align-items:center;gap:5px}
+#stage .lsz .wd b{font:700 10px 'Space Mono';letter-spacing:.1em;color:#7a6250}
+#stage .lsz .wd span{width:100%;aspect-ratio:1;max-width:38px;border-radius:9px;border:2px solid #1d130c;display:grid;place-items:center;background:#e9dfcc}
+#stage .lsz .wd span svg{width:60%;height:60%;stroke:#fff7ec;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .lsz .wd.on span{background:linear-gradient(#ff7a3d,#f0500f);box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}
+#stage .lsz .wd.today span{outline:3px solid #f5c33b;outline-offset:2px}
+#stage .lsz .wd.todo span{background:#fffaf0;border-style:solid;border-color:#cdbb98}
+#stage .lsz .big{font:700 30px/1 'Space Grotesk'}
+#stage .lsz .rtg{display:inline-block;font:700 9px 'Space Mono';letter-spacing:.14em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1.5px solid #1d130c;vertical-align:3px;margin-left:6px}
+#stage .lsz .rtg.c{background:#e2d6c2;color:#5a4636}#stage .lsz .rtg.r{background:#bfeee8;color:#145e57}#stage .lsz .rtg.e{background:linear-gradient(#d7b8ff,#b88af5);color:#3a1670}#stage .lsz .rtg.l{background:linear-gradient(#fff1b0,#f2b41e);color:#5a3a00}
+#stage .lsz .tn{font-weight:700}#stage .lsz .tn.c{color:#8f7a62}#stage .lsz .tn.r{color:#1f8f84}#stage .lsz .tn.e{background:linear-gradient(100deg,#7a3fd0,#c07af0 45%,#7a3fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage .lsz .tn.l{background:linear-gradient(100deg,#9a5c00 0%,#d08a00 30%,#f5b81f 44%,#d08a00 58%,#9a5c00 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage .lsz .tn.l:before{content:'\2605 ';color:#d08a00;-webkit-text-fill-color:#d08a00}
+#stage .lsz .rtg.m{background:linear-gradient(90deg,#ffb3c1,#ffe9a8,#b6f5d8,#b3dcff,#dcc0ff);color:#2a1440}
+/* the check-in pop-up over Home (?s=mixp): dimmed home, title, the streak card, Let's duel */
+#stage #lsPop{position:absolute;inset:0;z-index:68}
+#stage #lsPop .lsdim{position:absolute;inset:0;background:rgba(10,6,4,.78)}
+#stage #lsPop .lsbox{position:absolute;left:16px;right:16px;top:170px;display:flex;flex-direction:column;gap:14px}
+#stage:not(.m) #lsPop .lsbox{left:50%;right:auto;width:420px;top:50%;transform:translate(-50%,-50%)}
+#stage #lsPop .lsttl{color:#fff7ec;font-size:26px;font-weight:700;text-align:center}
+#stage #lsPop .xv-k.xv-o{height:50px;font-size:17px;cursor:pointer}
+#stage .lsz .lsplus{font:700 9px 'Space Mono';background:#f0500f;color:#fff7ec;border-radius:5px;padding:2px 4px;vertical-align:2px}
+/* Profile on phones with the Rewards tab: six tabs in two rows of three (My reports and Account stay) */
+html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5.p6{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:8px}
+/* the title under the name on Profile: the skin's "every span in a Profile card is dark" rule (html.sk ... :is(h2,...,span)) would win otherwise */
+html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl .ttl.c{color:#8f7a62}
+html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl .ttl.r{color:#1f8f84}
+html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl .ttl:is(.e,.l,.m){color:transparent}
+html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl.ttd .ttl.c{color:#cdbfae}
+html #stage :is(#s-profile #pfBody,.pfm) :is(.pcard,.pplayer) .pttl.ttd .ttl.r{color:#5fd1c4}
+/* a long how-to line never pushes the check circle off the sheet */
+#stage .ttlsh .ti>div{flex:1;min-width:0}
+#stage .ttlsh .ti em{overflow:hidden;text-overflow:ellipsis}

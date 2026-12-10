@@ -192,7 +192,7 @@ function promptFor0() {
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
   const byU = new Map(all.map(c => [c.u, c]));
-  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, last: !!pr.last, unpick: (pr.unpick || []).map(o => { const c = byU.get(o.u); return { key: o.key, label: o.label, u: o.u, ...(c ? { id: cid(c), zone: c.zone, owner: c.owner } : {}) }; }), cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
+  return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, last: !!pr.last, unpick: (pr.unpick || []).map(o => { const c = byU.get(o.u); return { key: o.key, label: o.label, u: o.u, ...(c ? { id: cid(c), zone: c.zone, owner: c.owner } : {}) }; }), cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig, tstep: !!pr.tstep,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
     opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null, ...(o.spot ? { spot: o.spot } : {}) };   // spot: a zone to light (Special Summon zone pick)
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);

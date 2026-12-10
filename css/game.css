@@ -1,6 +1,8 @@
 /* Learn Retro Play: the game's look (Card Shop theme). Everything sits on a 1920x1080 stage that scales to the window. */
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grotesk','Space Grotesk',sans-serif;color:#fbf4ea;-webkit-font-smoothing:antialiased;user-select:none}
+html,body{height:100%;background:#0a0706;overflow:hidden;font-family:'Space Grotesk','Space Grotesk',sans-serif;color:#fbf4ea;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+/* Safari needs the prefixed property, so without it a select-all or a stray triple-click lit the whole screen blue there (a player's report, 2026-12-09); text fields stay selectable */
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:center center;
   --bg:#120d0a;--ink:#fbf4ea;--mute:#b9a796;--acc:#e8692e;--acc-hi:#ffa15e;--acc-lo:#9c3a10;--opp:#86b3d6;--you:#e8692e;
   --plate-top:#3b2a1f;--plate-bot:#1e1510;--edge:rgba(255,206,150,.32);--edge-lo:rgba(0,0,0,.55);--brk:#d9a45f;

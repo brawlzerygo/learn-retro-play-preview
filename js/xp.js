@@ -14,9 +14,6 @@ const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid'];   // a boa
 const XP_BOARDS = ['total', 'online', ...XP_FORMATS, 'pc', ...XP_MODES];   // 'online' stays hidden in the game until online play launches
 // a rank every 10 levels; from 50 on, a star every 10 levels (names are placeholders until Zack picks them on the mock-up)
 const RANKS = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]];
-// badges at launch: id -> name (icons come with game-design's mock-up)
-const BADGES = { lv10: 'Player 2', lv20: 'Bonus Round', lv30: 'High Score', lv40: 'Boss Level', lv50: 'Hall of Fame', first_win: 'First Win', flawless: 'Flawless',
-  comeback: 'Comeback', special_win: 'Special Win', streak5: 'On Fire', giant_slayer: 'Giant Slayer', every_format: 'World Tour', duels100: 'Century' };
 // a whole number in [lo, hi] from the duel's id and what it's for (FNV-1a), the same on the server and in the game
 function xpRoll(seed, key, r) {
   let h = 2166136261; const s = String(seed) + ':' + key;
@@ -60,15 +57,54 @@ function xpLevel(total) {
 }
 function xpRank(level) { let r = RANKS[0][0]; for (const [n, from] of RANKS) if (level >= from) r = n; return r; }
 function xpStars(level) { return level >= 60 ? Math.floor((level - 50) / 10) : 0; }
-// the badges this duel unlocks. ctx: { duels (counted duels including this one), fmtsWon (formats won, including this duel), streak }; have: badge ids already earned
+// badges and the titles they unlock (1.93; Zack, 2026-12-08/09: 27 in all, by rarity; spec notes/sessions/game-design/specs/titles-and-login-streak.md).
+// id -> [title, rarity: c common, r rare, e epic, l legendary, m mythic]. Ids from 1.92 that keep their meaning keep their id (first_win is Victor,
+// flawless Untouchable...), so nothing earned moves. Giant Slayer and Globetrotter got harder; anyone who already had them keeps them.
+// rookie is everyone's from the start (no row). lv20, lv30, lv40 and streak5 are retired: their rows stay, nothing shows them.
+const BADGES = { lv500: ['Duel King', 'm'], streak50: ['Unbeatable', 'm'], grand_champion: ['Grand Champion', 'm'], perfect10: ['Perfect Game', 'm'],
+  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Lifer', 'l'],
+  lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'],
+  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Grinder', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'],
+  rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
+// the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
+const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
+const LOGIN_BADGES = [['login7', 7], ['login30', 30], ['login100', 100], ['login365', 365]];
+// a fair win: no undo and 3 Hints at most (Zack's fairness rule for badges)
+const xpFair = d => !(d.undos > 0) && !(d.hints > 3);
+// the badge counters kept on the profile (profiles.xp_bs), moved on by one duel that earned XP. tw: Tournament wins; sn: wins in a row (not
+// Beginner); st: wins in a row against Tournament; sa: against Advanced or Tournament; sp: Tournament wins in a row without losing LP;
+// fw: wins per format; best*: the longest each streak has been. A loss or draw ends a streak; a Beginner or unfair win leaves it as it was.
+function xpBsStep(bs, d) {
+  const s = { tw: 0, sn: 0, st: 0, sa: 0, sp: 0, fw: {}, bsn: 0, bst: 0, bsa: 0, bsp: 0, ...(bs || {}) }; s.fw = { ...(s.fw || {}) };
+  const win = d.result === 'win', ok = win && xpFair(d), T = d.level === 'tournament', A = T || d.level === 'advanced';
+  if (!win) { s.sn = 0; if (T) { s.st = 0; s.sp = 0; } if (A) s.sa = 0; }
+  else if (ok && d.level !== 'beginner') {
+    s.sn++; s.fw[d.fmt] = (s.fw[d.fmt] || 0) + 1;
+    if (A) s.sa++; if (T) { s.tw++; s.st++; s.sp = d.lpLost === 0 ? s.sp + 1 : 0; }
+  }
+  s.bsn = Math.max(s.bsn, s.sn); s.bst = Math.max(s.bst, s.st); s.bsa = Math.max(s.bsa, s.sa); s.bsp = Math.max(s.bsp, s.sp);
+  return s;
+}
+// the badges this duel unlocks. ctx: { duels (counted duels including this one), bs (xpBsStep after this duel), allPlace (place on the all-time
+// Total board after this duel, or null), weekOne (finished last week #1 on a board) }; have: badge ids already earned
 function xpBadges(d, ctx, levelAfter, have = []) {
-  const win = d.result === 'win', fair = !(d.undos > 0) && !(d.hints > 3), got = [];
-  const ok = { lv10: levelAfter >= 10, lv20: levelAfter >= 20, lv30: levelAfter >= 30, lv40: levelAfter >= 40, lv50: levelAfter >= 50,
-    first_win: win, flawless: win && fair && d.lpLost === 0, comeback: win && fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt,
-    streak5: win && (ctx.streak || 0) + 1 >= 5, giant_slayer: win && d.level === 'tournament', every_format: XP_FORMATS.every(f => (ctx.fmtsWon || []).includes(f)),
-    duels100: (ctx.duels || 0) >= 100 };
-  for (const id of Object.keys(BADGES)) if (ok[id] && !have.includes(id)) got.push(id);
+  const win = d.result === 'win', fair = win && xpFair(d), bs = ctx.bs || {}, fw = bs.fw || {}, got = [];
+  const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv200: levelAfter >= 200, lv500: levelAfter >= 500,
+    first_win: win, flawless: fair && d.lpLost === 0, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
+    iron_wall: fair && d.level === 'tournament' && d.lpLost === 0, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
+    streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_FORMATS.every(f => (fw[f] || 0) >= 25),
+    grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne };
+  for (const id of Object.keys(ok)) if (ok[id] && !have.includes(id)) got.push(id);
   return got;
+}
+// the login streak, by the device's own date (YYYY-MM-DD). lg: { last, cur, best, days }. A new day after `last` adds a day; the very next day
+// keeps the streak going, a gap starts it over at 1. Days logged in and the best streak never go down. Returns { lg, step } (step: a new day).
+function xpLogin(lg, day) {
+  const s = { last: null, cur: 0, best: 0, days: 0, ...(lg || {}) };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || (s.last && day <= s.last)) return { lg: s, step: false };
+  const gap = s.last ? Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(s.last + 'T12:00:00Z')) / 864e5) : 0;
+  s.cur = gap === 1 ? s.cur + 1 : 1; s.days++; s.best = Math.max(s.best, s.cur); s.last = day;
+  return { lg: s, step: true };
 }
 // daily and weekly challenges (1.92; Zack, 2026-12-07: "yes build it"; spec notes/sessions/game-design/specs/xp-challenges.md). Picked by date, the same
 // for every player; only duels that earn XP count, and a "win" challenge never counts a Beginner win. d: xpFor's duel facts plus second, turn, lpLeft.
@@ -110,4 +146,4 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
-export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
+export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };

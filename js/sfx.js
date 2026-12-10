@@ -56,6 +56,10 @@ Object.assign(MAP, { draw: ['v_draw', 1, .8], deal: ['v_draw', 1.1, .55], phase:
 for (const n of ['activate', 'attack', 'back', 'chain', 'clash', 'click', 'coin', 'confirm', 'deal', 'destroy', 'dice', 'direct', 'draw', 'error', 'flip', 'gy', 'heal', 'hover',
   'levelup', 'lp', 'negate', 'open', 'phase', 'place', 'resolve', 'select', 'set', 'shuffle', 'special', 'summon', 'synchro', 'toggle', 'trap', 'tribute', 'turn']) MAP[n] = ['x_' + n, 1, .8];
 Object.assign(MAP, { nav: ['x_click', 1, .8], hit: ['x_direct', 1, .7], hover: ['x_hover', 1, .45] });
+// Snappy card sounds back for draws and plays (a player's report I-1444, 2026-12-09: the 1.90 x_ draw, deal, place and Set files are long, hissy
+// slides, about 0.1 to 0.3 s to peak and up to 1 s long, so they read as static shuffle noise): draw and deal go back to v_draw, place and Set
+// to c_place and c_set (the Nov 30 picks, a sharp snap that peaks in about 30 ms). They are quieter files than the x_ set, so they play at full gain.
+Object.assign(MAP, { draw: ['v_draw', 1, 1], deal: ['v_draw', 1.1, .7], place: ['c_place', 1, 1], set: ['c_set', 1, 1] });
 // Life Points dropping (Zack, 2026-12-07: "a minus life point animation in the middle of the screen and a sound effect"): a quick counter roll ending on a soft thud (tools: made from code, no samples)
 MAP.lpdrain = ['x_lpdrain', 1, .55];
 // Menu sounds (Zack, 2026-12-06: "anytime we are changing screens, clicking buttons, they should just be short, quick, and over, and they need to be

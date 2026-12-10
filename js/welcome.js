@@ -32,7 +32,11 @@ function quad(p) {
 /* Show it. o: { mobile, touch, reduced, ver (the version label), S (the sound module), quick (the update reload: no rewind again), done () => {} once the home menu shows } */
 export function welcome(o) {
   const hr = new Date().getHours(), night = o.room ? o.room === 'a' : !(hr >= 6 && hr < 18), d0 = new Date(), day = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 864e5);
-  const i0 = day % POOL.length, order = POOL.slice(i0).concat(POOL.slice(0, i0)), anim = !o.reduced;
+  // random and cycled on every launch (Zack, 2026-12-08: "welcome screen loads on the same monsters every time, needs to be random and cycled"):
+  // the first monster comes from this browser's own shuffled walk through the pool (LR_CYC in index.html), the rest in a fresh random order
+  const first = self.LR_CYC ? self.LR_CYC('welcome', POOL, 1)[0] : POOL[day % POOL.length], rest = POOL.filter(x => x !== first);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const order = [first, ...rest], anim = !o.reduced;
   const el = document.createElement('div'); el.id = 'welcome'; el.className = (o.mobile ? 'wm' : '') + (night ? ' wn' : '');
   el.innerHTML = `<div class="wframe"><div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
     <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><button class="wfull" type="button" hidden><svg><use href="#i-full"/></svg>Full screen</button><div class="wintro"></div><div class="wout"></div>

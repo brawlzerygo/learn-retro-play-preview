@@ -248,3 +248,9 @@ html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
 #stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn){width:820px;margin-left:-410px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:center;align-items:start}
 #stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > :not(.xv-pn){grid-column:1/-1}
 #stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > .xv-k{width:360px!important;justify-self:center}
+/* a long XP list (many bonuses, level up, badges) ran off the top and bottom of a phone, with no way to scroll to the top
+   (Zack, 2026-12-09): the column starts below the notch, scrolls, centers only when it fits, and Continue stays pinned at the bottom */
+#stage #xvRes .xv-body{top:calc(var(--sat,0px) + 14px)!important;bottom:calc(max(var(--sab,0px),env(safe-area-inset-bottom,0px)) + 14px)!important;justify-content:flex-start!important;overflow-y:auto!important;padding-bottom:2px}
+#stage #xvRes .xv-body > :first-child{margin-top:auto}
+#stage #xvRes .xv-body > :last-child{margin-bottom:auto}
+#stage #xvRes .xv-body > .xv-k:last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px rgba(10,6,4,.55)}

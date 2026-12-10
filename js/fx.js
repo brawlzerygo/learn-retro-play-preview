@@ -115,7 +115,8 @@ const el = (cls, html = '', style = '') => { const d = document.createElement('d
 const kill = (d, ms) => setTimeout(() => d.remove(), ms);
 const scr = u => T.cardScreen(u) || null;
 let comboN = 0, comboT = 0, CUT = 'big';
-export function setCutins(v) { CUT = v || 'big'; }   // Settings > Summon cut-ins: big | all | off
+export function setCutins(v) { CUT = v || 'big'; }
+let ZOOM = true; export function setZoom(v) { ZOOM = v !== false; if (!ZOOM) { const d = document.getElementById('s-duel'); if (d) d.classList.remove('lbox'); } }   // Settings > Battle zoom (a player's ask, 2026-12-09: the bars covered card info)   // Settings > Summon cut-ins: big | all | off
 
 /* ---------- the camera push (Cinematic): the backdrop, the 3D table and the badges scale together, so cards stay on the painted mat ---------- */
 // the 3D table zooms inside its own renderer (table.zoom): a CSS scale on the WebGL canvas broke the board in Chrome (R-1155, 2026-12-04)
@@ -124,11 +125,11 @@ const CAM = () => ['#scene', '#ov'].map(s => document.querySelector(s)).filter(B
 // left Chrome showing half-drawn frames as missing strips across the board (seen in a Practice demo, 2026-12-05)
 function camHook() { if (!T || T.onZoom) return; T.onZoom = (k, p) => { const on = Math.abs(k - 1) > 1e-4; for (const e of CAM()) { e.style.transition = ''; e.style.transformOrigin = p ? `${p.x}px ${p.y}px` : ''; e.style.transform = on ? `scale(${k})` : ''; } }; }
 async function push(pt, k = 1.12, ms = 520) {
-  if (STYLE !== 'b' || !pt) return;
+  if (STYLE !== 'b' || !pt || !ZOOM) return;
   camHook(); if (T && T.zoom) T.zoom(pt, k, ms, 'out');
 }
 function release(ms = 600) { if (STYLE !== 'b') return; camHook(); if (T && T.zoom) T.zoom(null, 1, ms, 'inOut'); }
-function letterbox(onn) { if (STYLE !== 'b') return; document.getElementById('s-duel').classList.toggle('lbox', onn); }
+function letterbox(onn) { if (STYLE !== 'b' || (onn && !ZOOM)) return; document.getElementById('s-duel').classList.toggle('lbox', onn); }
 
 /* ---------- ambient life around the table ---------- */
 function ambient() {

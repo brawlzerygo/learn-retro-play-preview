@@ -33,6 +33,11 @@ export class Table {
     const context = solid ? canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }) : null;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: context || undefined, antialias: !this.lite, alpha: !solid, preserveDrawingBuffer: solid, powerPreference: this.phone ? 'default' : 'high-performance' });
     if (solid) r.setClearColor(0x05060a, 1);
+    /* computers (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels): the 1920x1080 stage is scaled to the window, so a 2x screen
+     drew 3840x2160 for a board shown at about 2900 pixels wide. Draw at the pixels the board really covers on screen (never above 2x), the
+     same sharpness for ~40% less GPU work on every frame; a window resize re-fits it */
+    if (!this.phone && !opts.view && !this.lite) { this.fitDpr = () => { const w = canvas.getBoundingClientRect().width; if (!w) return; const d = Math.max(1, Math.min(2, w * (window.devicePixelRatio || 1) / this.V.w)); if (Math.abs(d - this.V.dpr) < 0.02) return; this.V.dpr = d; this.renderer.setPixelRatio(d); this.renderer.setSize(this.V.w, this.V.h, false); this.renderer.shadowMap.needsUpdate = true; this.wake(); };
+      this.onResize = () => { clearTimeout(this.rsT); this.rsT = setTimeout(() => { if (!this.dead) this.fitDpr(); }, 150); }; addEventListener('resize', this.onResize); }
     r.setPixelRatio(this.V.dpr); r.setSize(this.V.w, this.V.h, false);
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = !this.lite; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
@@ -52,17 +57,24 @@ export class Table {
 
     this.loader = new THREE.TextureLoader(); this.tex = new Map();
     // draw on demand: anything that changes the scene marks it dirty (adds, removes, a texture arriving, any table method that isn't a read)
-    this.hot = 0; this.wake = () => { this.hot = performance.now() + 350; };
+    this.hot = 0; this.wake = () => { const now = performance.now(); this.hot = now + 350; this.act = now; if (this.calm) this.setCalm(false); this.resume(); };
+    /* idle duels draw nothing (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels). The frame loop stops asking for frames
+     when nothing moves and nothing shimmers, and any change wakes it (resume). After 8 s with no change and no mouse, key or touch input
+     the duel goes calm: glows and lit zones hold their last picture and the duel screen's looping CSS (dust, lamp, hand glows) pauses
+     where it is (html[data-lrcalm], css/site.css); the first input picks every one up again from where it stopped */
+    this.act = performance.now(); this.calm = false; this.tOff = 0;
+    this.onInput = () => { this.act = performance.now(); if (this.calm) { this.setCalm(false); this.resume(); } };
+    for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, this.onInput, { passive: true, capture: true });
     /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
      the board that stayed until something moved): redraw at once when the context comes back, and once a second while idle on computers */
     // a context the browser never gives back (phones under memory pressure: the field turned all white, a player's report R-1138, 2026-12-04)
     // asks the game to build a fresh table after 2.5 s
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; setTimeout(() => { if (this.lost && !this.dead) dispatchEvent(new CustomEvent('lr:gllost')); }, 2500); }, false);
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.renderer.shadowMap.needsUpdate = true; this.hot = performance.now() + 1500; }, false);
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.renderer.shadowMap.needsUpdate = true; this.wake(); this.hot = performance.now() + 1500; }, false);
     { const sa = this.scene.add.bind(this.scene), sr = this.scene.remove.bind(this.scene); this.scene.add = (...a) => { this.wake(); return sa(...a); }; this.scene.remove = (...a) => { this.wake(); return sr(...a); }; }
     { const ld = this.loader.load.bind(this.loader); this.loader.load = (u, ok, pr, er) => ld(u, t => { this.wake(); if (ok) ok(t); }, pr, er); }
     // canvasHidden runs every idle frame: if it woke the table, one lit glow kept it drawing at 60 fps with shadows (2026-11-26 audit)
-    const READS = new Set(['constructor', 'url', 'slot', 'pileTop', 'screenToWorld', 'ndc', 'project', 'cardScreen', 'where', 'has', 'loop', 'step', 'wait', 'bindPointer', 'dispose', 'canvasHidden', 'pose']);
+    const READS = new Set(['constructor', 'url', 'slot', 'pileTop', 'screenToWorld', 'ndc', 'project', 'cardScreen', 'where', 'has', 'loop', 'step', 'wait', 'bindPointer', 'dispose', 'canvasHidden', 'pose', 'resume', 'setCalm', 'draw']);
     for (const k of Object.getOwnPropertyNames(Table.prototype)) if (!READS.has(k) && typeof this[k] === 'function') { const f = this[k]; this[k] = function (...a) { this.wake(); return f.apply(this, a); }; }
     this.cardGeo = new THREE.BoxGeometry(this.CW, 0.008, this.CH);
     this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
@@ -79,8 +91,13 @@ export class Table {
     this.ray = new THREE.Raycaster(); this.ptr = new THREE.Vector2();
     this.onHover = () => {}; this.onClick = () => {}; this.onFrame = () => {};
     this.buildZones();
-    this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
-    this.lastFrame = performance.now(); this.tick = setInterval(() => { const now = performance.now(); if (now - this.lastFrame > 250) this.step(now); }, 100);
+    this.loop = this.loop.bind(this); this.asleep = false; requestAnimationFrame(this.loop);
+    this.lastFrame = performance.now(); this.tick = setInterval(() => { const now = performance.now(); if (now - this.lastFrame > 250) this.step(now);
+      // a sleeping loop still repaints once a second on computers (graphics drivers that drop the picture, 2026-12-03), and the duel goes calm
+      if (this.asleep && !this.phone && now - (this.lastDraw || 0) > 1000 && !this.canvasHidden()) this.draw(now);
+      if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
+      if (!this.calm && now - this.act > 8000 && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
+    if (this.fitDpr) this.fitDpr();
     this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
   }
 
@@ -365,7 +382,7 @@ export class Table {
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
-  dispose() { this.dead = true; clearInterval(this.tick); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.dead = true; clearInterval(this.tick); for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
   // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {
@@ -373,19 +390,27 @@ export class Table {
     if (z === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2, a * (H - h), w, h); }
     this.camera.updateMatrixWorld(); this.wake();
   }
+  // the frame loop sleeps when nothing moves (see wake): this starts it again
+  resume() { if (this.asleep && !this.dead) { this.asleep = false; requestAnimationFrame(this.loop); } }
+  setCalm(on) { const now = performance.now(); if (on === this.calm) return; this.calm = on; if (on) this.calmAt = now; else this.tOff += now - (this.calmAt || now);
+    try { if (on) document.documentElement.setAttribute('data-lrcalm', ''); else document.documentElement.removeAttribute('data-lrcalm'); } catch (e) {} }
   loop(t) {
     if (this.dead) return;
-    requestAnimationFrame(this.loop);
     const now = performance.now(); this.lastFrame = now;
-    if (this.tweens.length) this.wake();
+    if (this.tweens.length) this.hot = Math.max(this.hot, now + 350);
     this.step(now);
-    // nothing moving: skip the frame. Glows, rings and lit zones only shimmer, so they draw at 30 fps (20 on phones) without the shadow pass
-    const busy = now < this.hot, ambient = this.glows.size || this.rings.length || this.zones.some(z => z.visible);
+    // nothing moving: skip the frame. Glows, rings and lit zones only shimmer, so they draw at 30 fps (20 on phones) without the shadow pass;
+    // once calm they hold still, and with nothing to draw the loop stops asking for frames until something wakes it
+    const busy = now < this.hot || this.tweens.length, ambient = !this.calm && (this.glows.size || this.rings.length || this.zones.some(z => z.visible));
+    if (!busy && !ambient) { this.asleep = true; return; }
+    requestAnimationFrame(this.loop);
     // (the clock check comes before canvasHidden, whose offsetParent read can force a layout: once per shimmer frame, not every frame)
-    if (!busy) { const refresh = !this.phone && now - (this.lastDraw || 0) > 1000; if ((!ambient && !refresh) || now - (this.lastDraw || 0) < (this.phone ? 50 : 33) || this.canvasHidden()) return; }
+    if (!busy && (now - (this.lastDraw || 0) < (this.phone ? 50 : 33) || this.canvasHidden())) return;
+    this.draw(now, busy);
+  }
+  draw(now, busy) {
     this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
-    const pulse = 0.5 + 0.5 * Math.sin(now / 220);
-    const T = now / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
+    const T = (now - this.tOff) / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
     for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
     for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
       if (!c || k >= 1) { this.scene.remove(m); this.rings.splice(this.rings.indexOf(m), 1); continue; }

@@ -39,10 +39,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const q = [...new Set([...p, ...(self.TILE_ART || []).map(Number)])], u = new Uint32Array(q.length); try { crypto.getRandomValues(u); } catch (e) { u.forEach((_, i) => { u[i] = Math.random() * 4294967296; }); }
     for (let i = q.length - 1; i > 0; i--) { const j = u[i] % (i + 1); [q[i], q[j]] = [q[j], q[i]]; } return q; })();
   const T = { decks: 46986414, site: 38033121, practice: 73915051, online: 72989439 };
-  // the four tiles take a new monster every day, by the game's own daily walk (game.js webHome)
-  (() => { const ids = (self.TILE_ART || []).map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
-    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), used = new Set([ids[(day * 7) % ids.length]]), pick = [];
-    for (let k = 1; pick.length < 4 && k < ids.length; k++) { const id = ids[(day * 7 + k * 29) % ids.length]; if (!used.has(id)) { used.add(id); pick.push(id); } }
+  // the four tiles take new monsters on every visit, random and cycled (Zack, 2026-12-08): the page head's pick (LR_TILES, from LR_CYC)
+  (() => { const pick = self.LR_TILES || [];
     ['decks', 'site', 'practice', 'online'].forEach((k, i) => { if (pick[i] != null) T[k] = pick[i]; }); })();
   const art = id => `assets/art/${id}.webp`, px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;

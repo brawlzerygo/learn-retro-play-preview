@@ -1,0 +1,44 @@
+/* the web Profile frame, built from play/mockups/profile-titles ?s=rewardsweb&o=4 (Zack, 2026-12-09: "yes match the frame"):
+   "Profile" top-left with Home, Ranks and Settings keys top-right, the player card and its tabs in a 400 px panel at 40,110, the tab's page
+   in the panel from 470 px to the right edge. Phones keep their own Profile. */
+html.h192 #stage:not(.m) #s-profile > :is(.htitle,.crumbs,.skh,.mz,.lamp){visibility:hidden!important}
+html.h192 body:has(#stage.pfon:not(.m) #s-profile.screen) :is(#gBack,.acctk.cnr,#fsCorner){opacity:0!important;pointer-events:none!important}
+html.h192 #stage:not(.m) #s-profile #pfBody{position:absolute!important;inset:0!important;display:block!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;transform:none!important;z-index:3}
+html.h192 #stage:not(.m) #pfBody > .pfxh{position:absolute;left:40px;right:40px;top:28px;height:48px}
+html.h192 #stage:not(.m) #pfBody > .pfxh .xv-ttl{position:absolute;left:0;top:2px;text-align:left}
+html.h192 #stage:not(.m) #pfBody > .pfxh .pfxk{position:absolute;right:0;top:0;display:flex;gap:16px}
+html.h192 #stage:not(.m) #pfBody > .pfxh .xv-k{cursor:pointer}
+html.h192 #stage:not(.m) #pfBody > .pfxl{position:absolute;left:40px;top:110px;width:400px}
+html.h192 #stage:not(.m) #pfBody .pfwfr{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;flex:none}
+html.h192 #stage:not(.m) #pfBody .pfxnav{margin-top:18px;display:flex;flex-direction:column;gap:4px}
+html.h192 #stage:not(.m) #pfBody .pfxr{appearance:none;border:0;background:none;text-align:left;padding:11px 12px;border-radius:9px;font:700 16px 'Space Grotesk',sans-serif;color:#5a4636;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:none;height:auto;text-transform:none;letter-spacing:normal}
+html.h192 #stage:not(.m) #pfBody .pfxr:hover{background:#ebe1cf}
+html.h192 #stage:not(.m) #pfBody .pfxr.on{background:#ffe3cf;border-left:4px solid #f0500f;color:#2a1c12}
+html.h192 #stage:not(.m) #pfBody .pfxr .mrcnt{margin-left:auto}
+html.h192 #stage:not(.m) #pfBody .pfxb{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+html.h192 #stage:not(.m) #pfBody .pfxb .xv-k{width:100%;cursor:pointer}
+html.h192 #stage:not(.m) #pfBody > .pmain{position:absolute;left:470px;top:110px;right:40px;bottom:30px;margin:0;padding:0}
+html.h192 #stage:not(.m) #pfBody > .pmain > .xv,html.h192 #stage:not(.m) #pfBody > .pmain > .xv > .xv-pn{height:100%;box-sizing:border-box}
+/* dark mode: the same dark panels as Ranks */
+html.skdark.h192 #stage:not(.m) #pfBody .pfwnm{color:#f3ead9!important}
+html.skdark.h192 #stage:not(.m) #pfBody .pfxr{color:#b9a68c}
+html.skdark.h192 #stage:not(.m) #pfBody .pfxr:hover{background:#3a2c22}
+html.skdark.h192 #stage:not(.m) #pfBody .pfxr.on{background:#4a2a18;color:#f3ead9}
+html.h192 #stage.pfon:not(.m) > #pfHr{display:none!important}   /* the frame has its own Home, Ranks and Settings keys */
+/* Stats draws over the frame's right side: its filter keys on the panel's top line, its panels under them */
+html.h192 #stage#stage:not(.m) #s-stats.inpf.screen #stBody#stBody{left:470px!important;right:40px!important;top:170px!important;bottom:30px!important}
+html.h192 #stage:not(.m) #s-stats.inpf .stkrow{top:110px!important;right:40px!important}
+/* phones: the mock-up's player card (.pc) and tab keys (.tabs5) */
+#stage.m #pfBody .pfxc .pfpc{position:relative;background:#211812;border:2px solid #3a2a20;border-radius:14px;overflow:hidden;box-shadow:0 5px 0 #0b0705}
+#stage.m #pfBody .pfxc .pfpc:before{content:'';display:block;height:6px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage.m #pfBody .pfxc .pfpc .pfin{padding:16px 16px 14px;display:flex;gap:14px;align-items:center}
+#stage.m #pfBody .pfxc .pfpc .pfnm{font-size:24px;font-weight:700;color:#fff6e8;line-height:1.1}
+#stage.m #pfBody .pfxc .pfpc .pfsub{font:400 12px 'Space Mono';color:#b9a68c;margin-top:4px}
+#stage.m #pfBody .pfxc .pfpc .pfed{margin-left:auto;align-self:flex-start;width:40px;height:40px;border-radius:9px;border:1.5px solid #4a3c31;display:grid;place-items:center;color:#e9d6bd;background:none;padding:0;cursor:pointer;flex:none}
+#stage.m #pfBody .pfxc .pfpc .pfed svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage.m #pfBody .pfwfr{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;flex:none}
+#stage.m #pfBody .pfxt .tabs5{display:flex;gap:6px;margin-top:2px}
+#stage.m #pfBody .pfxt .tabs5.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px}
+#stage.m #pfBody .pfxt .tabs5 .xv-k{height:40px;font-size:14px;padding:0 10px;flex:1;min-width:0;cursor:pointer;position:relative}
+#stage.m #pfBody .pfxt .tabs5 .mrnd{position:absolute;top:6px;right:6px}
+#stage.m #pfBody > :is(.pfxc,.pfxt){flex:none}

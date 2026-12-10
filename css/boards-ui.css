@@ -164,3 +164,12 @@
 #stage#stage[data-mat] #s-duel#s-duel .logdlg .lines{color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel .logdlg .lines div.turn{color:var(--k-cap)!important}
 #stage#stage[data-mat] #s-duel#s-duel #reportDlg p.sub{color:var(--k-mute)!important}
+/* the pick list's name buttons and the respond box's mute key follow the board's ink (a player's report, 2026-12-09): they were a fixed
+   light cyan, so on the Light table's white plate the card names could not be read. The text takes the board's ink everywhere; on the
+   light board the buttons take its key look too (the dark boards keep their cyan outline) */
+#stage#stage[data-mat] #s-duel#s-duel .respond .pko{color:var(--k-ink)}
+#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
+#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
+#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
+#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute{color:var(--k-mute)}
+#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute:hover{color:var(--k-ink)}

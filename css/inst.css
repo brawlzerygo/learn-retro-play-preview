@@ -11,3 +11,8 @@ html.sk #stage .skh .k.inst svg,#stage .hk.inst svg,html.sk body #stage .fsc.ins
 #stage .instdlg .instep>span b{font-weight:700}
 #stage .instdlg .instep>svg{width:28px;height:28px;color:#c2410c}
 #stage .instdlg .btns{margin-top:18px}
+/* dark mode (a player's report, 2026-12-09): the dark skin turns every dialog's text light, so the steps' cream boxes go dark with it
+   (panels and their text change together); without this the step text was light on cream and could not be read */
+html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep{background:#3d2c20;border-color:#4a3c31}
+html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep>span{color:#f3ead9!important}
+html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep>svg{color:#ff8a4c}
