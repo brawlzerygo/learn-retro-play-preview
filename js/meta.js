@@ -43,12 +43,12 @@ async function load() {
 /* Me (Zack approved game-design's mock-up 2026-12-10, play/mockups/meta-report-me/): the same report over the signed-in player's own saved
    duels of the last 30 days (accounts Worker POST /duels/meta, one ask per format each time the tab opens). The 7-day range and the
    computer level are filtered here. A duel saved before the meta report existed has no deck group, so it is worked out from its deck's
-   name: a prebuilt deck by name, a deck saved in this browser by its cards; anything else is left out. */
+   name: a prebuilt deck by name, a deck saved in this browser by its cards; anything else counts as Other. */
 const signed = () => !!(G && G.signedIn && G.signedIn());
 function groupOld(f, name) {
   const pre = ((window.FORMATS || {})[f] || { decks: [] }).decks; if (pre.some(x => x.name === name)) return { g: name, c: 0 };
   try { const d = JSON.parse(localStorage.getItem('lrplay:decks') || '[]').find(x => x && x.name === name && (!x.fmt || x.fmt === f)); if (d) return metaGroup(f, { ...d, custom: true }); } catch (e) {}
-  return null;
+  return { g: 'Other', c: 1 };   // a custom deck built on another device, or renamed or deleted since: still the player's duel
 }
 async function loadMine() {
   const f = MS.f; if (!signed() || MS.mine.has(f) || MS.mbusy.has(f)) return; MS.mbusy.add(f);
@@ -56,7 +56,7 @@ async function loadMine() {
   try { const A = G.acct; let tok = null; for (let i = 0; i < 8 && A && !(tok = await A.token()); i++) await new Promise(r => setTimeout(r, 500));   // sign-in may still be starting up right after the game opens
     let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
     if (tok) { const r = await fetch(A.API + '/duels/meta', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ pid, format: f }) });
-      if (r.ok) { const j = await r.json(); v = { duels: (j.duels || []).map(d => { const g = d.dg ? { g: String(d.dg), c: d.dgc ? 1 : 0 } : groupOld(f, d.you); const lv = LVA[d.level] || d.level;
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j.duels)) v = { duels: (j.duels || []).map(d => { const g = d.dg ? { g: String(d.dg), c: d.dgc ? 1 : 0 } : groupOld(f, d.you); const lv = LVA[d.level] || d.level;
         return g && LVN.some(l => l[0] === lv) ? { t: Date.parse(d.created), lv, win: d.result === 'win' ? 1 : 0, g: g.g, c: g.c, you: d.you || '' } : null; }).filter(Boolean) }; } } }
   catch (e) {}
   MS.mbusy.delete(f); MS.mine.set(f, v);
@@ -74,7 +74,8 @@ function viewMe() {
     if (MS.level !== 'all' && d.lv !== MS.level) continue;
     total++; r.plays++; r.wins += d.win; r.cust += d.c; if (d.g === 'Other') builds.add(d.you); }
   const rows0 = [...by.values()].filter(r => r.plays).map(r => ({ ...r, share: r.plays / total * 100, wr: r.wins / r.plays * 100, low: r.plays < min }));
-  const other = rows0.find(r => r.name === 'Other') || null, named = rows0.filter(r => r.name !== 'Other');
+  let other = rows0.find(r => r.name === 'Other') || null, named = rows0.filter(r => r.name !== 'Other');
+  if (!named.length && other && total >= min) { named = [other]; other = null; }   // every duel was with a deck we can't name: show them as one Other row, never as "not enough duels"
   if (total < min || !named.length) return { state: 'empty', me: true, total, decks: named.length, min };
   const byShare = [...named].sort((a, b) => b.plays - a.plays || b.wins - a.wins); byShare.forEach((r, i) => { r.srank = i + 1; const d = deckOf(r.name); r.tag = d ? d.tier : ''; });
   const rows = MS.sort === 'wr' ? [...named].sort((a, b) => (a.low - b.low) || (b.wr - a.wr) || (b.plays - a.plays)) : byShare;

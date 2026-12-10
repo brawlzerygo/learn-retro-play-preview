@@ -9,11 +9,11 @@ import { NOTES, N192, N1921, verLabel } from './notes.js?v=785&r=5';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=8';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=45';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=46';
 import { initFriends } from './friends.js?v=785';
 import { makeNet, RoomHost, flipSeat } from './net.js?v=785';
 import { initOnline } from './online.js?v=785';
-import { metaGroup } from './meta.js?v=785&r=1';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];

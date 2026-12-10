@@ -14,7 +14,7 @@ const C193 = location.hostname !== 'play.learnretro.com' || /[?&]curve193\b/.tes
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
 import { GI } from './xpicons.js?v=785';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=785&r=1';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=785&r=2';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -342,11 +342,17 @@ function resLayer() {
   o.classList.toggle('xv-duel', !!o.closest('#s-duel'));
   o.classList.toggle('xv-m', !!G.MOBILE); o.classList.toggle('xv-w', !G.MOBILE); return o;
 }
-/* Space, Enter or Esc closes the XP card onto the board, and the key does nothing else (a Discord report, 2026-12-09: the first Space
-   should close it, not slip past it to the next screen) */
+/* the XP card's keys, and the key does nothing else (a Discord report, 2026-12-09: the first Space should not slip past it to the next screen).
+   Space and Enter press Continue, the same as a click (a player's Instagram videos, 2026-12-10: in a match Space only closed the card, so the
+   next key skipped the Game won screen and went straight to siding); Esc still closes it onto the board. A held key's repeats are swallowed
+   for a moment so they don't press on through the screen it opened. */
+let xvKeyHold = 0;
 document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Escape'].includes(e.key) || (e.target.closest && e.target.closest('input, textarea'))) return;
+  if (e.repeat && Date.now() < xvKeyHold) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   const o = document.querySelector('#xvRes'); if (!o || o.hidden || o.dataset.done || !o.isConnected) return;
-  e.preventDefault(); e.stopImmediatePropagation(); G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; }, true);
+  e.preventDefault(); e.stopImmediatePropagation(); xvKeyHold = Date.now() + 600;
+  const go = e.key !== 'Escape' && o.querySelector('[data-xv="review"]'); if (go) return go.click();
+  G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; }, true);
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const o = resLayer(); if (!o) return;
