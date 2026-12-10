@@ -48,3 +48,14 @@ html.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu.rpk .gb.rpback
 #stage:not(.m) .repdlg.rfirst{max-width:640px}
 #stage.m .repdlg.rfirst .rfq{font-size:21px;margin:6px 0 10px}
 #stage.m .repdlg.rfirst .sub{margin:0 0 22px}
+/* Ask a judge (automated rulings 1.93, mock-up play/mockups/ruling-judge/): the waiting dots (transform and opacity only) and the
+   "Answered automatically" tag, the Why? key's chip shown as a label */
+#stage .whypanel .jwait{display:flex;align-items:center;justify-content:center;gap:10px}
+#stage .whypanel .jdots{display:inline-flex;gap:5px}
+#stage .whypanel .jdots i{width:7px;height:7px;border-radius:50%;background:#f5b544;opacity:.25;animation:jdot 1.6s ease-in-out infinite}
+#stage .whypanel .jdots i:nth-child(2){animation-delay:.2s}
+#stage .whypanel .jdots i:nth-child(3){animation-delay:.4s}
+@keyframes jdot{0%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#stage .whypanel .jdots i{animation:none;opacity:.7}}
+#stage .whypanel .kick{white-space:nowrap}
+#stage .whypanel .kick .mlwhy{margin-left:auto;cursor:default;letter-spacing:0;text-transform:none}

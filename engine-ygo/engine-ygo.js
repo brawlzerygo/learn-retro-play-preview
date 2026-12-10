@@ -510,7 +510,7 @@ function playCtx(g, c, size, wasSet) {
 }
 function keepPlay(g, L, link) {
   if (L.kept || !g.plays) return; L.kept = true;
-  g.plays.push({ id: L.id, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, t: L.tref || (L.t || []).map(x => pref(x)),
+  g.plays.push({ id: L.id, at: L.at, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, t: L.tref || (L.t || []).map(x => pref(x)),
     neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
   if (g.plays.length > 40) g.plays.splice(0, g.plays.length - 40);
 }
@@ -654,7 +654,7 @@ function apply(g, m) {
       if (was === 'set' && c.pos !== 'set') { log(g, `${E.name(c)} was flipped face-up.`); ev(g, { type: 'flip', c, p: c.ctrl }); } else { if (c.pos === 'set') log(g, `${E.name(c)} was turned face-down.`); else log(g, `${PN(g, c.ctrl)} changed ${E.name(c)} to ${c.pos === 'atk' ? 'Attack' : 'Defense'} Position.`); ev(g, { type: 'pos', c }); } break; }
     case 'CHAINING': { g.ipOk = false; const c = findAt(g, m) || findAt(g, { controller: m.triggering_controller, location: m.triggering_location, sequence: m.triggering_sequence }); const p = seatOf(g, m.controller);
       const wasSet = !!c && c.pos === 'set'; if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
-      const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
+      const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.at = g.history.length;   // the move that led to it (a judge's Go back rewinds to before it) L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
       if (g.lastAct && c && g.lastAct.u === c.u && g.lastAct.p !== p) L.p = g.lastAct.p;   // the opponent used this player's card (Royal Oppression)
       g.lastAct = null;
       log(g, `${PN(g, L.p)} activated ${L.p !== p && c ? `${PN(g, p) === 'You' ? 'your' : PN(g, p) + "'s"} ` : ''}${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
@@ -1366,14 +1366,14 @@ const HP_VERB = { destroy: /\bdestroy/i, ban: /\bbanish|remove[^.]*from play/i, 
   summon: /\bspecial summon/i, control: /\bcontrol\b/i, damage: /\bdamage/i, recover: /\bgain[^.]*(?:LP|Life Points)/i, draw: /\bdraw/i, pos: /\bposition|face-down/i };
 E.plays = function (g, me = 0) {
   const W = hpWords(g, me);
-  return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
+  return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, at: r.at, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
 };
 E.happened = function (g, id, me = 0) {
   const r = (g.plays || []).find(x => x.id === id); if (!r) return null;
   const W = hpWords(g, me), C = r.c.n;
   const card = findU(g, r.c.u), text = card ? TXT(card) : '', sub = card ? (D(card) || {}).sub || '' : '';
   const steps = [], add = (code, s, us) => steps.push({ code, s, cards: (us || []).filter(u => u != null) });
-  const res = { id, u: r.c.u, n: C, p: r.p, turn: r.turn, link: r.link, title: `What did ${C} do?`, steps, after: null, text, lines: r.log.slice(), hit: [], missed: [], covered: false };
+  const res = { id, at: r.at, u: r.c.u, n: C, p: r.p, turn: r.turn, link: r.link, title: `What did ${C} do?`, steps, after: null, text, lines: r.log.slice(), hit: [], missed: [], covered: false };
   // 1. what let it activate
   const x = r.ctx || {}, P = W.nm(r.p);
   if (x.kind === 'chain' && x.by) add('in_response', `${W.cap(P)} activated ${C} in response to ${W.cn(x.by)}${x.by.k && x.by.k !== 'spell' && x.by.k !== 'trap' ? "'s effect" : ''} (Chain Link ${r.link}).`, [r.c.u, x.by.u]);

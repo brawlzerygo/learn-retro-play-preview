@@ -599,7 +599,9 @@ function handle(m) {
       for (let k = 0; k < hist.length; k++) E.act(g2, hist[k], pz[k] || undefined);
       const keep = g; let v = null; try { g = g2; v = view(); } finally { g = keep; }
       self.postMessage({ type: 'rewindPeek', i, view: v });
-    } else if (m.type === 'rewind') {
+    } else if (m.type === 'rewind' || m.type === 'rewindAt') {
+      // rewindAt (a judge's Go back, automated rulings 1.93): to your last choice before the move at history index m.at
+      if (m.type === 'rewindAt') { let k = -1; marks.forEach((x, j) => { if (x < m.at) k = j; }); m.i = k; }
       const i = m.i | 0; if (!setup || i < 0 || i >= marks.length) return;
       endWin = null;
       const target = marks[i]; marks = marks.slice(0, i); markInfo = markInfo.slice(0, i); tallyBack(markSnap[i]); markSnap = markSnap.slice(0, i);
