@@ -89,7 +89,9 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     if (!t && !ph) return; const d = document.createElement('div'); d.className = 'mzft'; d.textContent = [t && 'Turn ' + t, ph && ph.charAt(0).toUpperCase() + ph.slice(1).toLowerCase()].filter(Boolean).join(' · '); p.append(d);
   }
 
-  const SCREENS = { settings, stats, ranks: plain('s-ranks'), pause };
+  // web Profile wears the same header as Ranks (Zack, 2026-12-09: "what is this top nav bar?? nothing like the rest of the game"); phones keep their own
+  const profile = () => { if (!M()) plain('s-profile')(); };
+  const SCREENS = { settings, stats, ranks: plain('s-ranks'), profile, pause };
   const go = () => { if (document.querySelector('#s-duel.on')) { try { pause(); } catch (e) {} return; }   // in a duel only the menu's small line is ours
     for (const k in SCREENS) try { SCREENS[k](); } catch (e) { console.warn('skin misc', k, e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

@@ -20,7 +20,7 @@ html.h192 #stage:not(.m) .screen.inpf > .mz > :not(.tv):not(.mzside):not(.stkrow
 html.h192 #stage:not(.m) .screen.inpf > .mz{pointer-events:none}
 html.h192 #stage:not(.m) .screen.inpf > .mz > *{pointer-events:auto}
 /* the real Back and profile key stay on (the refreshed look hides them on its own screens and draws its own) */
-html.sk.h192 body:has(#stage:not(.m) .screen.on.inpf) #gBack,html.sk.h192 body:has(#stage:not(.m) .screen.on.inpf) .acctk.cnr{opacity:1!important;pointer-events:auto!important}
+/* Profile's tabs use the shared header's Back and account key now (Dec 9), so the real ones stay hidden */
 
 /* Stats: the pane right of the menu, under the slim key row; only the pane scrolls, with the brand scrollbar */
 html.h192 #stage:not(.m) #s-stats.inpf #stBody{left:380px!important;right:40px!important;top:258px!important;bottom:42px!important;width:auto!important;padding-right:12px!important;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
@@ -28,7 +28,7 @@ html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar{width:8px}
 html.h192 #stage:not(.m) #s-stats.inpf #stBody::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:8px}
 
 /* Settings: the TV and its cards in the pane (skin-misc.js draws them there); the real rows ride on the TV */
-html.sk.h192 #stage:not(.m) #s-settings.inpf #setList{left:460px!important;top:317px!important;height:668px!important}   /* 13 rows on page 1, like the mock-up (game-design, Dec 7) */
+html.sk.h192 #stage:not(.m) #s-settings.inpf #setList{left:460px!important;top:357px!important;height:668px!important}   /* 13 rows on page 1, like the mock-up (game-design, Dec 7) */
 
 /* ---------- phones: Profile's head, card and tabs ---------- */
 html.h192 #stage.m :is(#pfBody,.pfm) > .hmhd{position:relative;inset:auto;height:82px;flex:none;margin:-14px -16px 0;overflow:visible;pointer-events:auto}
