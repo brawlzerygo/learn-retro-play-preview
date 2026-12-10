@@ -37,7 +37,7 @@ export function makeNet(G) {
   const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
   const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
   const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
-  const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp || null, level: u.level || null }; };
+  const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
   let pingT = 0, backT = 0, dropAt = 0;
 
   function open(qs) {

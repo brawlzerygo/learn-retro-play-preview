@@ -714,6 +714,11 @@ export function initRanks(g) {
   G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;
     if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else rwFail = Date.now(); redraw(); };
   setTimeout(owedPop, 3000);
+  // the player as Ranks and Profile show them, for the online lobby and room (1.93; Zack, 2026-12-10: "it says im level 1 with no prof pic - should be the same profile")
+  G.userLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
+  G.userLevel = () => { const l = G.userLv(); return l ? l.level : 1; };
+  G.userTitle = () => signedIn() ? (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
+  G.userPfp = () => myPfp() || (RK.me && RK.me.pfp) || null;
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }

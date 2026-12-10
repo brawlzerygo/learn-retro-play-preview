@@ -354,3 +354,9 @@ html.sk .skfade{animation:skFade .36s ease both!important}
 /* the step trail's HOME is a link back to the home screen (2026-12-06) */
 .skh .skhome{cursor:pointer;pointer-events:auto}
 .skh .skhome:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+/* Online "LIVE NOW!" sticker (Zack, 2026-12-10): the Ranks NEW starburst, in the accent orange with white text */
+html.sk .skh .case .rnew.live{width:84px;height:84px;transform:rotate(12deg)}
+html.sk .skh .case .rnew.live::before{background:#FF5B1F}
+html.sk .skh .case .rnew.live b{color:#fff;font-size:15px;line-height:.95;text-align:center}
+html.sk .skh .case .rnew.sm.live{width:56px;height:56px}
+html.sk .skh .case .rnew.sm.live b{font-size:10px}

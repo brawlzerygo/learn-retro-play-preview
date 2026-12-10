@@ -43,7 +43,7 @@ const card = (id, w, h = Math.round(w * 1.458)) => `<span class="cd" style="widt
 
 /* ---------- players: { name, pfp, level, tname, tc ('e' for the purple titles), r, ic } -> the mock-up's frame and title ---------- */
 const RANKV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round': ['r3', 'bonus'], 'High Score': ['r4', 'high'], 'Boss Level': ['r4', 'boss'], 'Hall of Fame': ['r4', 'hof'] };
-const rv = p => p && p.r ? [p.r, p.ic] : (RANKV[xpRank((p && p.level) || 1)] || RANKV['Player 1']);
+const rv = p => p && p.r ? [p.r, p.ic] : (p && p.rank && RANKV[p.rank]) || (RANKV[xpRank((p && p.level) || 1)] || RANKV['Player 1']);   // rank: the player's own rank name, from Ranks (1.93)
 function frame(p, s, noChip, cls = '') {
   const v = rv(p), st = p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
   return `<div class="fr ${v[0]} ${cls}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st};background-size:cover;background-position:center 25%"` : ''}></i></div>${noChip || !v[1] ? '' : `<div class="chip">${ico(v[1])}</div>`}</div>`;
@@ -54,7 +54,8 @@ const tcls = p => (p && p.tc) || '';
 const nm = p => esc(p && p.name || '');
 function me() {
   const m = API.me ? API.me() : null; if (m) return m;
-  return { name: (G.userName && G.userName()) || 'You', level: G.userLevel ? G.userLevel() : 1, pfp: G.userPfp ? G.userPfp() : null, tname: G.userTitle ? G.userTitle() : '' };
+  const lv = G.userLv && G.userLv();
+  return { name: (G.userName && G.userName()) || 'You', level: lv ? lv.level : 1, rank: lv ? lv.rank : null, pfp: G.userPfp ? G.userPfp() : null, tname: G.userTitle ? G.userTitle() : '', tc: G.userTc ? G.userTc() : '' };
 }
 const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 

@@ -2,17 +2,17 @@
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
 import { Table } from './table.js?v=785';
-import * as S from './sfx.js?v=785&r=1';
+import * as S from './sfx.js?v=785&r=2';
 import * as FX from './fx.js?v=785&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
-import { NOTES, N192, N1921, verLabel } from './notes.js?v=785&r=5';
+import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=6';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=8';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=46';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
 import { initFriends } from './friends.js?v=785';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785';
-import { initOnline } from './online.js?v=785';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=1';
+import { initOnline } from './online.js?v=785&r=1';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -508,7 +508,7 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
-window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), judge: (st, r) => judgePanel(st, r), judgeAsk, menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
+window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
@@ -520,7 +520,8 @@ const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (n
 const V192 = !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
 if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);
-if (V192 && NOTES[0].v < 192.1) NOTES.unshift(N1921);   // 1.92.1: titles and duel streaks (notes.js)   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
+if (V192 && NOTES[0].v < 192.1) NOTES.unshift(N1921);
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.hostname === 'preview-play.learnretro.com') { if (NOTES[0].v < 193) NOTES.unshift(N193); }   // 1.93 draft pop-up (notes.js N193), preview only until Zack OKs it   // 1.92.1: titles and duel streaks (notes.js)   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
 // Settings > Tutorial duel (1.92): play the scripted Pharaoh vs Big Brother duel again, under Screen tours
 if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Pharaoh vs Big Brother, that teaches the basics one play at a time.' }); }
@@ -3502,7 +3503,8 @@ async function resumeDuel(r) {
 }
 /* ---------- online duels (1.93): the same duel screen, with the room server as the duel host (js/net.js RoomHost). The room decides
    who goes first, the decks and every rule; nothing here is counted in your stats, XP or saved duels against the computer. ---------- */
-const NET = makeNet({ me: () => ({ name: (ACCTG.userName && ACCTG.userName()) || 'Guest', pfp: (typeof pfpMine === 'function' && pfpMine()) || null, level: (window.__lrLevel && window.__lrLevel()) || null }),
+const onlineMe = () => { const lv = ACCTG.userLv && ACCTG.userLv(); return { name: (ACCTG.userName && ACCTG.userName()) || 'Guest', pfp: (ACCTG.userPfp && ACCTG.userPfp()) || pfpMine() || null, level: lv ? lv.level : 1, rank: lv ? lv.rank : null, tname: ACCTG.userTitle ? ACCTG.userTitle() : '', tc: ACCTG.userTc ? ACCTG.userTc() : '' }; };   // the same profile as Ranks (level, rank frame, picture, title)
+const NET = makeNet({ me: onlineMe,
   get friends() { return ACCTG.friends; } });
 let W0 = null;
 const OPNM = () => self.__lrOpp || 'Computer', THEC = () => self.__lrOpp || 'The computer';   // the opponent's name in online duels
@@ -3550,7 +3552,7 @@ function onlineWire() {
   const y = () => NET.seat || 0, real = s => s === 0 ? y() : 1 - y();
   const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', lp: (r && r.lp) || 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
   const srv = r => ({ fmt: r.fmt, lp: +r.lp || 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
-  const pl = p => p ? { name: p.name, level: p.level || 1, pfp: p.pfp || null, deck: p.deck } : null;
+  const pl = p => p ? { name: p.name, level: p.level || 1, rank: p.rank || null, tname: p.tname || '', tc: p.tc || '', pfp: p.pfp || null, deck: p.deck } : null;
   const overL = []; let lastOver = null;
   const ONA = {
     on(t, fn) {
@@ -5643,7 +5645,7 @@ async function happenedOpen(pid, o = {}) {
     <ol class="wsteps">${steps.map((x, i) => `<li><i class="wart"${x.id != null ? ` style="background-image:url(${artUrl(x.id)})"` : ''}></i><span class="wn">${i + 1}</span><p>${x.t}</p></li>`).join('')}</ol>
     ${after ? `<p class="wafter">${after}</p>` : ''}
     ${rul}
-    <div class="btns">${onl ? key('Ask to rewind', 'rewind', '', REW_SVG) : own != null ? key(`Read ${esc(h.n)}`, 'read') : ''}${key('Got it', 'ok', 'pri')}</div>
+    <div class="btns">${onl ? key('Ask to rewind', 'rewind', '', REW_SVG) : (own != null ? key(`Read ${esc(h.n)}`, 'read') : '') + (h.at != null && D.canUndo ? key('Rewind', 'rewcpu', '', REW_SVG) : '')}${key('Got it', 'ok', 'pri')}</div>
     ${onl ? `<p class="wonl">Only you see this. ${esc(onl.name || 'Your opponent')} is told only if you ask to rewind.</p>` : ''}
     ${!onl && REPORT_URL ? '<p class="wrep"><b>This is an automated ruling.</b> If you think it’s a mistake, <button class="mrlnk" type="button" data-w="report">Report this ruling</button></p>' : ''}`;
   if (MOBILE) { const v = document.createElement('div'); v.className = 'veil'; v.id = 'whyVeil'; v.onclick = whyClose; $('#layer').appendChild(v); }
@@ -5658,73 +5660,10 @@ async function happenedOpen(pid, o = {}) {
     if (w === 'more') { b.closest('.wrul').querySelectorAll('li[hidden]').forEach(li => { li.hidden = false; }); b.remove(); p.classList.add('long'); S.play('click'); }
     if (w === 'read') { if (MOBILE) cardSheet(own); else { whyClose(); inspPin = null; pinInspect(own); S.play('click'); } }
     if (w === 'rewind') { S.play('click'); whyClose(); if (onl.rewind) onl.rewind(h); }
+    // vs the computer: straight back to your last choice before that play (Zack, 2026-12-10: "its all automated and they can report it if
+    // they feel its incorrect then rewind if they want to"); the duel host rebuilds it from the seed, like Rewind in the duel menu
+    if (w === 'rewcpu') { S.play('click'); whyClose(); W.postMessage({ type: 'rewindAt', at: h.at }); toast('Back to just before that play.'); }
     if (w === 'report') { whyClose(); d.reportPre = { card: h.n, said: steps.map(x => x.t.replace(/<[^>]+>/g, '')).join(' ') + ' ' + after.replace(/<[^>]+>/g, '') }; openReport(); } };
-}
-/* Ask a judge (automated rulings 1.93; Zack approved the screens 2026-12-10, mock-up play/mockups/ruling-judge/, spec play/RULINGS_BOT.md).
-   The request goes to the rulings Worker (server/rulings-worker.js). A question a judge already ruled on comes back at once ("Answered
-   automatically"); a new one waits for a judge on Discord. The screens are the Rules check panel itself: Waiting on a judge, then the
-   judge's answer (Correct as played, or Go back, which rewinds the duel to just before that play). Off until the Worker is live:
-   RULINGS_URL is null, so nothing here shows; ?rulings=<url> on localhost turns it on for testing. */
-const RULINGS_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('rulings')) || null;
-const BOT_SVG = '<svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>';   // Lucide "bot"
-let JR = null;   // the request on screen: { id, h, note, poll, until }
-function judgePanel(st, r) {
-  const d = D; if (!d) return; closeMenu(); closeDuelMenu(); whyClose();
-  const own = r.h.cid != null ? r.h.cid : rulCid(r.h.u, r.h.n);
-  const fmt0 = whyFmt(), nms = [...new Set([r.h.n, ...(r.h.steps || []).flatMap(s => (s.cards || []).map((u, i) => { const id = s.ids && s.ids[i] != null ? s.ids[i] : rulCid(u); const c = id != null && rec(fmt0, id); return c ? c.n : null; }))].filter(Boolean))]
-    .sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const play = esc(r.h.line || r.h.title || `${r.h.n} was played.`).replace(new RegExp(`(^|[^\\w-])(${nms.join('|')})(?![\\w-])`, 'g'), '$1<b>$2</b>');   // every card in the play in bold, like the Rules check
-  const asked = `<ol class="wsteps"><li><i class="wart"${own != null ? ` style="background-image:url(${artUrl(own)})"` : ''}></i><p>${play}${r.note ? `<span class="wquote">Your note: "${esc(r.note)}"</span>` : ''}</p></li></ol>`;
-  const key = (lbl, w, cls = '', ic = '') => `<button class="gb ${cls}" data-j="${w}">${ic}<span class="lbl">${lbl}</span><span class="shine"></span></button>`;
-  // card names in the judge's words in bold, like the Rules check: the play's cards, plus any card of this format the words name
-  const wn = String(r.words || ''), all = [...nms.map(n => n.replace(/\\(.)/g, '$1')), ...[...CARD[fmt0].values()].map(c => c.n).filter(n => n && n.length > 3 && wn.includes(n))];
-  const wre = all.length ? new RegExp(`(^|[^\\w-])(${[...new Set(all)].sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'g') : null;
-  const auto = st === 'auto', words = wre ? esc(wn).replace(wre, '$1<b>$2</b>') : esc(wn);
-  const rul = (h, src) => words ? `<div class="wrul"><div class="rh">${h}<span>${src}</span></div><ul><li>${words}</li></ul></div>` : '';
-  const rep = k => `<p class="wrep">${k === 'auto' ? '<b>This is an automated ruling.</b> If you think it’s a mistake,' : 'Think this ruling is wrong?'} <button class="mrlnk" type="button" data-j="report">Report this ruling</button></p>`;
-  let kick, title, after, mid = '', btns, note = '', foot = '';
-  if (st === 'wait') { kick = `Request ${esc(r.id)}`; title = 'Waiting on a judge'; after = 'Sent to a judge. The duel is paused until the answer comes back.';
-    btns = key('Cancel request', 'cancel') + key('Keep waiting', 'wait', 'pri');
-    note = '<span class="jwait"><span class="jdots" aria-hidden="true"><i></i><i></i><i></i></span>A judge usually answers within a few minutes.</span>Cancel to drop the request and play on from here.'; }
-  else if (st === 'back') { kick = 'Judge’s answer'; title = 'Go back and play it again'; after = 'The duel goes back to just before that play. Everything after it is undone.';
-    mid = rul('From the judge', esc(r.id)); btns = key('Go back', 'back', 'pri', REW_SVG); foot = rep(true); }
-  else { kick = 'Judge’s answer'; title = 'Correct as played'; after = 'The duel goes on from here.';
-    mid = auto ? rul('Saved ruling', `${esc(r.from || r.id)} · ruled before`) : rul('From the judge', esc(r.id));
-    btns = (own != null ? key(`Read ${esc(r.h.n)}`, 'read') : '') + key('Play on', 'ok', 'pri');
-    note = auto ? 'Matched a ruling a judge already made. A judge can still check it.' : ''; foot = rep(auto ? 'auto' : true); }
-  const p = document.createElement('div'); p.className = 'pn whypanel whap'; p.id = 'whyPanel';
-  p.innerHTML = `<div class="kick">${HELP_SVG}${kick}${auto ? `<span class="mlwhy">${BOT_SVG}Answered automatically</span>` : ''}</div><h3 class="disp">${title}</h3>
-    ${asked}<p class="wafter">${after}</p>${mid}<div class="btns">${btns}</div>${note ? `<p class="wonl">${note}</p>` : ''}${foot}`;
-  if (MOBILE) { const v = document.createElement('div'); v.className = 'veil'; v.id = 'whyVeil'; $('#layer').appendChild(v); }
-  $('#layer').appendChild(p); phoneSheet(p, whyClose); stage.classList.add('whyon', 'whapon'); S.play('click');
-  p.onclick = async e => { const k = e.target.closest('[data-j]'); if (!k) return; const w = k.dataset.j; S.play('click');
-    if (w === 'wait' || w === 'ok') whyClose();
-    if (w === 'cancel') { judgeStop(); whyClose(); toast('Request cancelled. Play on from here.'); }
-    if (w === 'read') { if (MOBILE) cardSheet(own); else { whyClose(); inspPin = null; pinInspect(own); } }
-    if (w === 'back') { whyClose(); if (r.h.at != null) W.postMessage({ type: 'rewindAt', at: r.h.at }); }
-    if (w === 'report') { k.disabled = true; try { await fetch(`${RULINGS_URL}/ruling/${encodeURIComponent(r.id)}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: rulPid() }) }); toast('Thanks. A judge and our team will take a second look.'); } catch (_) { toast("Couldn't send that. Try again in a moment."); k.disabled = false; } } };
-}
-const rulPid = () => { let p = localStorage.getItem('lrplay:rpid'); if (!p) { p = 'r' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('lrplay:rpid', p); } return p; };
-function judgeStop() { if (JR) clearTimeout(JR.poll); JR = null; }
-// h: the play from E.happened (with its move, at), note: the player's line. Every card in the play goes with it, with its text.
-async function judgeAsk(h, note) {
-  const d = D; if (!d || !RULINGS_URL || JR) return; const fmt = whyFmt();
-  const ids = [...new Set([h.cid != null ? h.cid : rulCid(h.u, h.n), ...(h.steps || []).flatMap(s => (s.cards || []).map((u, i) => s.ids && s.ids[i] != null ? s.ids[i] : rulCid(u)))].filter(x => x != null))].slice(0, 6);
-  const cards = ids.map(id => rec(fmt, id)).filter(Boolean).map(r => ({ n: r.n, text: cardText(fmt, r) }));
-  let res; try { res = await (await fetch(`${RULINGS_URL}/ruling`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-    pid: rulPid(), fmt, v: CACHE_V || 0, seed: d.seed, card: h.n, title: h.title, steps: (h.steps || []).map(s => ({ code: s.code, s: s.s })), cards, note: note || '', at: h.at }) })).json(); } catch (_) { res = null; }
-  if (D !== d) return;
-  if (!res || res.error) { toast(res && res.error === 'limit' ? `You can ask a judge ${res.limit} times a duel.` : "Couldn't reach a judge. Try again in a moment."); return; }
-  const r = { id: res.id, h, note, words: res.words, from: null };
-  if (res.status === 'auto') return judgePanel('auto', r);
-  JR = { id: res.id, until: Date.now() + 3 * 60 * 1000 }; judgePanel('wait', r);
-  const tick = async () => { if (!JR || D !== d) return judgeStop();
-    let a = null; try { a = await (await fetch(`${RULINGS_URL}/ruling/${encodeURIComponent(r.id)}?pid=${encodeURIComponent(rulPid())}`)).json(); } catch (_) {}
-    if (!JR || D !== d) return;
-    if (a && a.status === 'answered') { judgeStop(); r.words = a.words; return judgePanel(a.answer === 'back' ? 'back' : 'ok', r); }
-    if (Date.now() > JR.until) { judgeStop(); return; }   // past 3 minutes: the request stays open for learning, the duel plays on
-    JR.poll = setTimeout(tick, 5000); };   // only while a request waits, one row read each time
-  JR.poll = setTimeout(tick, 5000);
 }
 // the duel menu's second view (like its Settings view): the plays that resolved, newest first, and where to ask about a card you can't use
 async function rulingPick(dl) {
@@ -6421,8 +6360,9 @@ function reportForm(data, general, pre) {
     if (b.dataset.r === 'chg') { S.play('click'); return showDuels(); }
     if (b.dataset.r === 'cancel' || b.dataset.r === 'done') { S.play('click'); return reportClose(); }
     if (b.dataset.r === 'signin') { S.play('click'); reportClose(); return ACCTG.signIn(); }
-    const text = ta.value.trim(), err = dl.querySelector('.err');
+    let text = ta.value.trim(); const err = dl.querySelector('.err');
     if (!text && (general || !card)) { err.hidden = false; err.textContent = general ? 'Write a few words first.' : 'Write a few words or pick the card first.'; return; }
+    if (pre && !general) text = '[Rules check] ' + text;   // Report this ruling: the report checker hands these to game-engine (automated rulings, Zack 2026-12-10)
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
     const crash = crashRead();   // the last crash this browser saw goes with the report (both forms)
     // a duel that closed mid-way is still saved for Resume: send it with a home-screen report, as a duel report we can replay (R-1205, 2026-12-04:
@@ -8164,7 +8104,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]guestroom\b/.test(location.search)) ACCTG.signedIn = () => true;   // local two-player tests (tools/online-e2e.mjs)
   ACCTG.net = onlineWire(); initOnline(ACCTG); OG.hud = ACCTG.online.hud;
   const OA = ACCTG.online;
-  OA.me = () => ({ name: (ACCTG.userName && ACCTG.userName()) || 'Guest', level: (window.__lrLevel && window.__lrLevel()) || 1 });
+  OA.me = onlineMe;
   OA.defaultDeck = async f => { const s = SEL[f] || {}; const d = (s.you && deckByKey(f, s.you)) || allDecks(f).find(x => !deckProblems(f, x).length); return onlineDeck(f, d); };
   OA.pickDeck = (f, cur) => new Promise(res => {   // a plain list of your decks and the prebuilt ones that can be played
     const L = allDecks(f).filter(d => !deckProblems(f, d).length && [...d.main, ...(d.extra || [])].every(id => playable(f, id)));

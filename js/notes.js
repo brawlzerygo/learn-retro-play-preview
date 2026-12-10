@@ -3,6 +3,22 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.93, a draft for Zack's OK (duel-simulator, 2026-12-10): game.js puts it first only where 1.93 is on (V193_ON: localhost and the preview).
+   On the 1.93 push, move it into NOTES and delete the N193 line in game.js. */
+export const N193 = { v: 193, date: 'Dec 10, 2026',
+  popTitle: 'Duel your friends online!', pop: [
+    ['Online duel rooms.', 'Make a room, send your friend the code and duel. Best of one or three, with a rematch button.'],
+    ['Friends.', 'Add friends, see who is online and invite them straight into your room.'],
+    ['Ask about a ruling.', 'Tap any play in the duel to see the rulings for that exact play.'],
+    ['Plus more.', 'A new paper playmat, more badges and titles, and your own decks in the meta report.'],
+  ], items: [
+    { t: 'Online duel rooms: make a room, share its code and duel a friend. Pick the format, Life Points, best of one or three and a clock.', noshot: 'room screen' },
+    { t: 'Friends: add players, see who is online and invite them to your room.', noshot: 'friends list' },
+    { t: 'Ask about a ruling: tap any play in a duel to see the rulings for that exact play, with a way to report one that looks wrong.', noshot: 'rules check' },
+    { t: 'New table: Paper, an old fold-out playmat. Pick it in Settings > Table.', noshot: 'board picker' },
+    { t: 'More badges and titles for levels and leaderboard places.', noshot: 'badges' },
+    { t: 'Meta report: switch to Me to see the decks you play most and how they do.', noshot: 'meta report' },
+  ] };
 /* 1.92.1 (Zack, 2026-12-09: "784 will include titles and streaks, would kind of be 1.92.1, could repop the popup with a new line about title
    and streak"): a point version, so the pop-up shows once more. v 192.1 reads as v1.92.1 (verLabel). */
 export const N1921 = { v: 192.1, date: 'Dec 10, 2026',

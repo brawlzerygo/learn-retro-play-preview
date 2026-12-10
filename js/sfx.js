@@ -128,7 +128,8 @@ export function silence() {
   clearTimeout(mTimer); mWant = null;
   for (const x of [...LIVE]) { try { x.src.onended = null; x.src.stop(); } catch (e) {} LIVE.delete(x); } mCur = null;
   try { if (mOut) mOut.gain.value = 0; } catch (e) {}
-  try { if (ctx) { const c = ctx; c.suspend().catch(() => {}).then(() => c.close()).catch(() => {}); } } catch (e) {}
+  // let go of the context at once (a second call, pagehide after beforeunload, found it mid-close and Chrome logged "AudioContext is closed")
+  try { if (ctx) { const c = ctx; ctx = null; mOut = null; if (c.state !== 'closed') c.suspend().then(() => c.close(), () => {}).then(null, () => {}); } } catch (e) {}
 }
 for (const ev of ['pagehide', 'beforeunload']) addEventListener(ev, () => silence());
 // a page the phone brings back from memory gets a fresh audio setup (the old one was closed above); sound starts again on the next tap
