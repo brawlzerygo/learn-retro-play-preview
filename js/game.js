@@ -6,7 +6,7 @@ import * as S from './sfx.js?v=784&r=1';
 import * as FX from './fx.js?v=784&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=784';
 import { NOTES, N192, N1921, verLabel } from './notes.js?v=784&r=4';
-import { BUGFIXES } from './bugfixes.js?v=784';
+import { BUGFIXES } from './bugfixes.js?v=784&r=2';
 import { paintMenuBg } from './menubg.js?v=784';
 import { initAccount, account as ACCT } from './account.js?v=784&r=8';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=784&r=43';
