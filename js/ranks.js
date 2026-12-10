@@ -494,7 +494,7 @@ function draw0(host) {
     host.innerHTML = `${metaSwitch('lb')}
       <div style="position:absolute;left:40px;top:var(--rkTop,120px);width:620px;bottom:40px;display:flex;flex-direction:column;gap:20px">
         ${rankCard(110, lv, total, week, nb, pfp)}
-        <div class="xv-pn" style="flex:1"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px 6px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 50, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span></span>`)).join('')}</div></div></div>
+        <div class="xv-pn" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="xv-pb" style="flex:1;min-height:0;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span class="xv-cap">Badges · ${nb} of ${BIDS.length}</span>${signed ? '<button class="xv-lnk" data-xv="rewards">Badges and titles</button>' : ''}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px 6px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 50, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span></span>`)).join('')}</div></div></div>
         <div class="xv-pn"><div class="xv-pb">${tabPanel(owned, lv)}</div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
@@ -514,6 +514,7 @@ function draw0(host) {
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)
     if (x === 'home') return G.show('title');
+    if (x === 'rewards') return G.profileTab ? G.profileTab('rewards') : G.show('profile');   // the Ranks badges panel cut off on short windows with no way to see them all (Zack, 2026-12-09): opens Profile > Rewards, badges and titles together
     if (x === 'dark') { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} return draw(host); }
     if (b.dataset.tab) { RK.tab = b.dataset.tab; if (RK.tab === 'lb' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'howxp') return howXp();

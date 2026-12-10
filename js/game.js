@@ -8,8 +8,8 @@ import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=784';
 import { NOTES, N192, verLabel } from './notes.js?v=784&r=3';
 import { BUGFIXES } from './bugfixes.js?v=784';
 import { paintMenuBg } from './menubg.js?v=784';
-import { initAccount, account as ACCT } from './account.js?v=784&r=6';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=784&r=35';
+import { initAccount, account as ACCT } from './account.js?v=784&r=7';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=784&r=36';
 import { metaGroup } from './meta.js?v=784&r=1';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=784&r=2';
 
