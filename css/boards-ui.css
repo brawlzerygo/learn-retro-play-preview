@@ -195,3 +195,5 @@
 #stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
 #stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
 #stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
+/* "Don't ask again" on the bright boards (Zack, 2026-12-10: "'dont ask again' needs to be readable"): the dark boards' grey label vanished on parchment */
+#stage#stage:is([data-mat="paper"],[data-mat="light"]) #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}

@@ -1729,7 +1729,7 @@ function renderPool() {
   const cs = all.slice(B.pg * per, B.pg * per + per);
   const pager = pages > 1 ? `<div class="ppager"><button class="gb sm" data-pg="-1" ${B.pg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg><span class="shine"></span></button><span><b>${B.pg + 1}</b> / ${pages}<i>${all.length} cards</i></span><button class="gb sm" data-pg="1" ${B.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>` : '';
   const cfv = new Set(CFAVS()[B.fmt] || []);
-  $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + cs.map(c => { const k = inDeck(c.id), lim = cardCap(c), fv = cfv.has(String(c.id));
+  $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + (cs.length ? pager.replace('class="ppager"', 'class="ppager top"') : '') + cs.map(c => { const k = inDeck(c.id), lim = cardCap(c), fv = cfv.has(String(c.id));
     return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${artUrl(c.id)}">${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
@@ -4659,7 +4659,7 @@ const PHB_SV = {
   stop: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>',
   reel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 4.5v4M12 15.5v4M4.5 12h4M15.5 12h4" stroke="currentColor" stroke-width="2.6"/></svg>' };
 const PHB = [['draw', 'Draw Phase', 'eject'], ['standby', 'Standby Phase', 'pause'], ['main1', 'Main Phase 1', 'play'], ['battle', 'Battle Phase', 'rec'], ['main2', 'Main Phase 2', 'play2'], ['end', 'End Phase', 'stop']];
-const phPlateOn = () => $('#stage').classList.contains('m');
+const phPlateOn = () => true;   // every layout since 2026-12-10 (Zack: "we are changing those to the new one"); computers used the Rewind plate (banner) before
 async function phasePlate(ph, op, hold) {   // ph: a phase key, or 'turn'
   if (REDUCED) return;   // reduced motion: no overlay, the turn key and phase track show the phase
   const i = PHB.findIndex(x => x[0] === ph), turn = ph === 'turn', who = op ? (self.__lrOpp || 'Computer') : 'You';
@@ -6093,13 +6093,13 @@ function duelMenu(start) {
   const main = () => { if (D && D.practice) return prMenu(dl); dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       ${MOBILE && V192 && hintLimit() !== 0 ? `<button class="gb wide" data-a="hint"${hintsLeft() ? '' : ' disabled'}><svg><use href="#i-bulb"/></svg><span class="lbl">Hint${hintLimit() === Infinity ? '' : ` (${hintsLeft()} left)`}</span><span class="shine"></span></button>` : ''}
-      <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
       ${!MOBILE && (SET.minilog === false || SET.minilog === 'min') ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="fixscreen"><span class="lbl">Fix a frozen screen</span><span class="shine"></span></button>
       <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
+      <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${inMatch() ? `${MATCH.score[1] < 1 ? `<button class="gb wide" data-a="giveup"><span class="lbl">Concede game ${MATCH.games.length + 1}, go to game ${MATCH.games.length + 2}</span><span class="shine"></span></button>` : ''}<button class="gb wide" data-a="giveupm"><span class="lbl">Concede the match</span><span class="shine"></span></button>` : '<button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>'}
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
   const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${dkRow()}${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };

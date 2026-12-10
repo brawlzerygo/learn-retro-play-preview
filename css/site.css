@@ -4309,25 +4309,27 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
 #stage.m .dtbar .dtn{color:#cdbfa9}#stage.m .dtbar .dtn b{color:#f6eedd}
 /* Phase change on phones: the cassette label (Zack picked option B, 2026-12-09; mockups/phase-v2/ ?sheet=B), built to the mock-up's sizes */
 #stage.m #layer .phb{position:absolute;left:24px;right:24px;top:calc(var(--midy,380px) - 64px);height:128px;z-index:40;pointer-events:none;--acc:#ff5b1f;--phbd:860ms}
-#stage.m #layer .phb.op{--acc:#3d7bd9}
-#stage.m #layer .phb *{pointer-events:none}
-#stage.m .phbp{position:absolute;inset:0;background:#f3ead9;border-radius:12px;border:1px solid #d9c9ad;box-shadow:0 18px 44px rgba(0,0,0,.7);overflow:hidden;animation:phbPlate var(--phbd) linear both}
-#stage.m .phbs{position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(180deg,#ff5b1f 0 3px,#f59e0b 3px 6px,#f3ead9 6px 8px,transparent 8px 10px)}
-#stage.m .phbk{position:absolute;left:16px;top:30px;width:70px;height:70px;border-radius:12px;background:#17120f;display:grid;place-items:center;color:var(--acc);box-shadow:0 5px 0 #000;animation:phbKey var(--phbd) linear both}
-#stage.m .phbk svg{width:34px;height:34px;display:block}
-#stage.m .phbt{position:absolute;left:102px;right:14px;top:30px}
-#stage.m .phbq{font:700 10.5px 'Space Mono',monospace;letter-spacing:.16em;color:var(--acc);white-space:nowrap}
-#stage.m .phb.you .phbq{color:#d8480f}
-#stage.m .phbn{font:700 33px/1.05 'Space Grotesk',sans-serif;color:#1a130e;margin-top:6px;white-space:nowrap;animation:phbName var(--phbd) linear both}
-#stage.m .phbm{display:flex;gap:4px;margin-top:10px}
-#stage.m .phbm i{flex:1;height:6px;border-radius:2px;background:#d6c6aa}
-#stage.m .phbm i.on{background:var(--acc)}
-#stage.m .phbm i.cur{background:var(--acc);animation:phbBlink var(--phbd) steps(1) both}
+/* computers too (Zack, 2026-12-10: "we are changing those to the new one"): the same plate at 1.5x, centred on the board, on every table */
+#stage:not(.m) #layer .phb{position:absolute;left:50%;top:calc(var(--midy,50%));width:520px;height:128px;margin:-64px 0 0 -260px;transform:scale(1.5);z-index:40;pointer-events:none;--acc:#ff5b1f;--phbd:860ms}
+#stage #layer .phb.op{--acc:#3d7bd9}
+#stage #layer .phb *{pointer-events:none}
+#stage .phbp{position:absolute;inset:0;background:#f3ead9;border-radius:12px;border:1px solid #d9c9ad;box-shadow:0 18px 44px rgba(0,0,0,.7);overflow:hidden;animation:phbPlate var(--phbd) linear both}
+#stage .phbs{position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(180deg,#ff5b1f 0 3px,#f59e0b 3px 6px,#f3ead9 6px 8px,transparent 8px 10px)}
+#stage .phbk{position:absolute;left:16px;top:30px;width:70px;height:70px;border-radius:12px;background:#17120f;display:grid;place-items:center;color:var(--acc);box-shadow:0 5px 0 #000;animation:phbKey var(--phbd) linear both}
+#stage .phbk svg{width:34px;height:34px;display:block}
+#stage .phbt{position:absolute;left:102px;right:14px;top:30px}
+#stage .phbq{font:700 10.5px 'Space Mono',monospace;letter-spacing:.16em;color:var(--acc);white-space:nowrap}
+#stage .phb.you .phbq{color:#d8480f}
+#stage .phbn{font:700 33px/1.05 'Space Grotesk',sans-serif;color:#1a130e;margin-top:6px;white-space:nowrap;animation:phbName var(--phbd) linear both}
+#stage .phbm{display:flex;gap:4px;margin-top:10px}
+#stage .phbm i{flex:1;height:6px;border-radius:2px;background:#d6c6aa}
+#stage .phbm i.on{background:var(--acc)}
+#stage .phbm i.cur{background:var(--acc);animation:phbBlink var(--phbd) steps(1) both}
 @keyframes phbPlate{0%{opacity:0;transform:scale(1.16)}16%{opacity:1;transform:scale(.985)}22%{transform:scale(1)}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px) scale(.98)}}
 @keyframes phbKey{0%,18%{transform:none}24%{transform:translateY(4px)}32%,100%{transform:translateY(2px)}}
 @keyframes phbName{0%,12%{opacity:0;transform:translateY(10px)}26%,100%{opacity:1;transform:none}}
 @keyframes phbBlink{0%{opacity:1}30%{opacity:.25}40%{opacity:1}50%{opacity:.25}60%,100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){#stage.m #layer .phb,#stage.m #layer .phb *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#stage #layer .phb,#stage #layer .phb *{animation:none!important}}
 #stage:has(#layer .phb) #s-duel .prompt{visibility:hidden}
 /* Deck pictures with no art-only crop (most Spells and Traps): the skin's deck rows set background-size:cover, which showed the whole card and
    its Spell/Trap border (a player's idea I-1404, 2026-12-09). Draw the art box from --pba on a square as big as the frame's longer side. */
@@ -4558,3 +4560,6 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 #stage.m .nbdlg .nbimg{height:230px}
 #stage.m .nbdlg .nbstk{right:-8px;top:-10px;width:64px;height:64px}
 #stage.m .nbdlg .nbstk b{font-size:13px}
+/* Deck Builder: the page buttons above the card list too (Zack, 2026-12-10, in-game idea I-1486): same buttons, a line under them instead of over */
+#stage #bPool .ppager.top{border-top:0!important;border-bottom:1px solid #2e2620!important;margin:0 0 6px!important;padding:4px 0 12px!important}
+#stage.m #bPool .ppager.top{padding:2px 0 10px!important}
