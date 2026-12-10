@@ -9,7 +9,7 @@ import { NOTES, N192, N1921, verLabel } from './notes.js?v=784&r=4';
 import { BUGFIXES } from './bugfixes.js?v=784';
 import { paintMenuBg } from './menubg.js?v=784';
 import { initAccount, account as ACCT } from './account.js?v=784&r=8';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=784&r=42';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=784&r=43';
 import { metaGroup } from './meta.js?v=784&r=1';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=784&r=2';
 
@@ -5551,9 +5551,16 @@ function openMenu(u, os, el, at, why) {
       if (el) { const r = fin; cx = (r.left + r.width / 2 - sr.left) / scale; top = (r.top - sr.top) / scale; bot = (r.bottom - sr.top) / scale; }
       else { cx = at.x; top = at.y; const lo = table.cardScreen(u, 1); bot = lo ? lo.y : top + 90; }
       const W0 = m.offsetWidth, H0 = m.offsetHeight; let left = Math.max(8, Math.min((MOBILE ? SW : 1920) - W0 - 8, cx - W0 / 2));
-      const above = top - H0 - TIP >= (MOBILE ? 56 : 110); m.classList.toggle('below', !above);
-      if (!MOBILE) left = clearInspect(left, W0, above ? top - H0 - TIP : bot + TIP, H0);   // never over the card text panel
-      m.style.left = left + 'px'; m.style.top = (above ? top - H0 - TIP : bot + TIP) + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = ''; };
+      // the menu always stays on screen (two players' reports, 2026-12-10: a tall menu went below a hand card, behind the phone's browser
+      // bar, and a card with several effects showed only some of them): above when it fits, else below when that fits, else on the side
+      // with more room, pushed back inside the screen, and a menu taller than the screen scrolls
+      const minT = MOBILE ? 56 : 110, maxB = (MOBILE ? SH : 1080) - 8; m.style.maxHeight = ''; m.style.overflowY = '';
+      let above = top - H0 - TIP >= minT; if (!above && bot + TIP + H0 > maxB && top - minT > maxB - bot) above = true;
+      if (H0 > maxB - minT) { m.style.maxHeight = (maxB - minT) + 'px'; m.style.overflowY = 'auto'; }
+      const H1 = Math.min(H0, maxB - minT), y0 = Math.max(minT, Math.min(maxB - H1, above ? top - H1 - TIP : bot + TIP));
+      m.classList.toggle('below', !above);
+      if (!MOBILE) left = clearInspect(left, W0, y0, H1);   // never over the card text panel
+      m.style.left = left + 'px'; m.style.top = y0 + 'px'; m.style.setProperty('--px', Math.max(16, Math.min(W0 - 16, cx - left)) + 'px'); m.style.visibility = ''; };
     place(); D.menu.place = place;
     // a card with legal plays: its locked ones join the row when the engine says why (your own Main or Battle Phase only)
     if (!why && D.prompt && D.prompt.type === 'idle' && D.tp === 0 && !RP) { const pr0 = D.prompt; askWhy(u, false).then(res => { if (D && D.prompt === pr0 && whyAddTo(m, u, res, place)) place(); }); }

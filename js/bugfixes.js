@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 192, date: 'Dec 8, 2026', items: [
+      { cards: ['Duel'], group: 'Screens', bug: 'A card with a long list of actions could open its menu below the card, behind the phone\'s browser bar, so some actions were hidden.', fix: 'The menu now always stays on screen, and scrolls when it is very long.' },
+      { cards: ['Threatening Roar', 'Thousand-Eyes Restrict'], group: 'Rules', bug: 'The Why? button said nothing when Threatening Roar stopped your attacks, and called Mataza the Zapper the wrong kind of target for Thousand-Eyes Restrict.', fix: 'Why? now names Threatening Roar, and says Mataza\'s control can\'t switch.' },
       { cards: ['Deck'], group: 'Screens', bug: 'On older iPads and iPhones the game could not start its duel engine, so Deck and duels showed nothing.', fix: 'The engine now runs on older Safari versions too.' },
       { cards: ['Mystical Space Typhoon', 'Enemy Controller', 'Dust Tornado'], group: 'Spells', bug: 'Right after you summoned, tapping a Quick-Play Spell in your hand activated it at once instead of letting you Set it.', fix: 'Tapping a Spell in your hand now always opens its menu, with Set there whenever a Set is allowed.' },
       { cards: ['Duel'], group: 'Screens', bug: 'Flipping a card face-up could lag: the computer\'s Set cards showed their back for a moment before the face popped in, and a Flip Summon played the flip and the turn one after the other.', fix: 'The face now loads as the flip starts, and a Flip Summon flips and turns at the same time (about a third faster).' },

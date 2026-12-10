@@ -277,7 +277,7 @@ function rewardsHTML(M) {
        ${mbx(D.eq)}<div><div class="xv-cap">Showing under your name</div>${ttl(D.eq, 20)}</div><button class="xv-k" data-rw="title" style="height:40px;font-size:14px">Change title</button>
        <div style="margin-left:auto;text-align:right"><b style="font-size:20px">${D.n} of ${D.all} earned</b><div class="xv-mono" style="font-size:11px;color:#7a6250">Each badge unlocks its title</div>${rwCounts(D)}</div>
      </div>
-     <div style="columns:2;column-gap:22px">${RORD.map(r => `<div class="tier ${r}" style="break-inside:avoid"><h4><span class="rt ${r}">${RNAME[r]}</span> ${rwEarned(D, r)} of ${rwAll(r)}</h4><div class="rwgrid" style="grid-template-columns:1fr 1fr">${D.of(r).map(id => rwCell(D, id)).join('')}</div></div>`).join('')}</div>
+     <div>${RORD.map(r => `<div class="tier ${r}"><h4><span class="rt ${r}">${RNAME[r]}</span> ${rwEarned(D, r)} of ${rwAll(r)}</h4><div class="rwgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${D.of(r).map(id => rwCell(D, id)).join('')}</div></div>`).join('')}</div>
    </div></div></div>`;
 }
 // clicks inside Rewards: a badge opens its dialog, Change opens the title sheet, the phone filters redraw

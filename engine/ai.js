@@ -446,6 +446,15 @@ function counterBurn(g, c, myLp) {
   else if ((m = CBURN.exec(t))) dmg = +m[1] * (Object.values(c.ctr || {}).reduce((a, b) => a + (+b || 0), 0) + (/Standby Phase/i.test(t) ? 1 : 0));
   return dmg ? Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0) : 0;
 }
+/* A face-up Future Fusion still counting down brings its Fusion Monster at its controller's next Standby Phases: destroying it first stops
+ that summon, so it is worth about a Fusion Monster, not a flat face-up card (a Discord report, 2026-12-10, Edison: the computer's
+ Mystical Space Typhoon hit a Set card while the player's Future Fusion had 1 turn left). Once the monster is out, the lookahead already
+ sees it destroyed along with Future Fusion. Guard AI84. */
+const PENDING_SUMMON = { 'Future Fusion': 1800 };
+// the lookahead's copies don't carry the engine's turnsLeft badge count: then it is read from the turn it was activated (Future Fusion
+// summons in its controller's 2nd Standby Phase after that, 4 turns on)
+function pendingSummon(g, c) { const w = PENDING_SUMMON[E().name(c)]; if (!w) return 0;
+  return (c.turnsLeft != null ? c.turnsLeft > 0 : g.turnNo - (c.turnIn || 0) < 4) ? w : 0; }
 function evalCore(g, me) {
   let s = 0; const BRN = brainOf(brainKey());
   // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
@@ -462,7 +471,7 @@ function evalCore(g, me) {
     // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
     // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
     const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850, 'theirSet');
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0);
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0) + pendingSummon(g, c);
     v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand, 'theirHand'));
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
@@ -851,7 +860,7 @@ function defaultAnswer(g, pr) {
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
-    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) too
+    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
       order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     // sending my own cards from the Deck to the Graveyard (Dark Grepher, Foolish Burial...): the ones worth most there (brain gyValue)
     // go first and a card the Graveyard fuels (Dark Armed Dragon) last; highest card value first had milled the Dark Armed Dragon itself
