@@ -515,7 +515,7 @@ function draw0(host) {
     if (x === 'board' || x === 'badges') { RK.view = x; RK.menu = false; if (x === 'board' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'back') { RK.view = 'ranks'; RK.menu = false; return draw(host); }   // See all badges and Leaderboards on phones had no way back (Zack, 2026-12-08)
     if (x === 'home') return G.show('title');
-    if (x === 'rewards') return G.profileTab ? G.profileTab('rewards') : G.show('profile');   // the Ranks badges panel cut off on short windows with no way to see them all (Zack, 2026-12-09): opens Profile > Rewards, badges and titles together
+    if (x === 'rewards') return G.profileTab ? G.profileTab('rewards', 'ranks') : G.show('profile');   // the Ranks badges panel cut off on short windows with no way to see them all (Zack, 2026-12-09): opens Profile > Rewards, badges and titles together
     if (x === 'dark') { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} return draw(host); }
     if (b.dataset.tab) { RK.tab = b.dataset.tab; if (RK.tab === 'lb' && !RK.data) return reloadBoard(host); return draw(host); }
     if (x === 'howxp') return howXp();

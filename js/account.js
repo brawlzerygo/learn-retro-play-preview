@@ -735,7 +735,7 @@ let watching = false;
 function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
 export async function initAccount(g) {
   G = g;
-  G.profileTab = t => { pfTab = t; G.show('profile'); };   // open Profile on one tab (Ranks > Badges and titles)
+  G.profileTab = (t, from) => { pfTab = t; G.show('profile'); self.__pfFrom = from || null; };   // open Profile on one tab (Ranks > Badges and titles)
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
   G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
