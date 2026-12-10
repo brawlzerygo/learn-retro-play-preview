@@ -351,9 +351,9 @@ function keysPicker() {
     if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
-function boardPicker() {
+function boardPicker(start) {
   if ($('#bpick')) return;
-  const r = SETROWS.find(x => x.k === 'table'), ids = r.vals; let f = matChoice(SET.table);
+  const r = SETROWS.find(x => x.k === 'table'), ids = r.vals; let f = start && ids.includes(start) ? start : matChoice(SET.table);   // start: open on that board (the new-board pop-up)
   const d = document.createElement('div'); d.id = 'bpick'; d.className = 'bpick';
   const tick = '<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
   const draw = () => {
@@ -8102,6 +8102,35 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
       u.addEventListener('click', () => { close(); setTimeout(() => ACCTG.signUp(), 200); }); }
   };
   readyP.then(() => setTimeout(tryShow, 900));
+})();
+
+/* New board pop-up (Zack, 2026-12-10: "a popup for it after the new version popup that shows it to them as a new item unlocked, and to go
+   see/equip it which takes them to table select page"; picked option A, the big preview; mock-up play/mockups/board-unlock/). Once per board
+   per browser, on the home screen, only after the version pop-up has been seen and closed. See it and equip opens the board picker on that
+   board; a player already using it, or one who has never played, doesn't get it. A later board: set NEWBOARD to its id. */
+(() => {
+  const NEWBOARD = 'paper', K = 'lrplay:newboard';
+  try { const q = new URLSearchParams(location.search); if (q.has('annreset') || q.has('nbreset')) localStorage.removeItem(K);
+    if (localStorage.getItem(K) === NEWBOARD) return;
+    const played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann');
+    if ((!played && !q.has('nbreset')) || matChoice(SET.table) === NEWBOARD) { localStorage.setItem(K, NEWBOARD); return; } } catch (e) { return; }
+  const r = SETROWS.find(x => x.k === 'table'); if (!r || !r.vals.includes(NEWBOARD)) return;
+  const verSeen = () => { try { const N = NOTES[0], w = localStorage.getItem('lrplay:seenv') || ''; return !N || parseFloat(w) >= N.v; } catch (e) { return true; } };
+  let calm = 0;   // the home screen quiet for two checks in a row, so it never lands on top of the version pop-up as that one closes
+  const tryShow = () => {
+    if (cur !== 'title' || D || document.querySelector('.cfdlg, #bpick') || !verSeen()) { calm = 0; return setTimeout(tryShow, 1000); }
+    if (++calm < 2) return setTimeout(tryShow, 700);
+    try { localStorage.setItem(K, NEWBOARD); } catch (e) {}
+    const name = r.lab(NEWBOARD).replace(/\u00a0/g, ' ');
+    infoPanel(name, `<div class="nbpic"><div class="nbimg" style="background-image:url(${prevImg(NEWBOARD)})"></div><div class="nbstk"><b>NEW</b></div></div><p class="dcp nbds">${esc(BOARD_INFO[NEWBOARD] || '')}</p><p class="annfoot">You can change boards any time in Settings, Table.</p>`,
+      `<button class="gb pri" data-nbgo><svg><use href="#i-eye"/></svg>See it and equip<span class="shine"></span></button>`);
+    const d = [...document.querySelectorAll('.cfdlg')].pop(); if (!d) return;
+    d.classList.add('dcdlg', 'anndlg', 'nbdlg');
+    const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
+    const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="annkick">New board unlocked</div>');
+    const go = d.querySelector('[data-nbgo]'); if (go) go.addEventListener('click', () => { const y = d.querySelector('[data-y]'); if (y) y.click(); setTimeout(() => boardPicker(NEWBOARD), 200); });
+  };
+  readyP.then(() => setTimeout(tryShow, 1500));
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */

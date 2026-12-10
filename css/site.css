@@ -4547,3 +4547,14 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 #stage .xv .mr-pnote b{color:#f3ead9}
 #stage .xv .mr-plist .mr-msg{flex:none;padding:40px 10px}
 #stage.m #s-ranks .xv.xv-scr.mr-host{background:#17120f}
+/* New board pop-up (Zack, 2026-12-10: option A, the big preview; play/mockups/board-unlock/): the board's preview with a NEW starburst */
+#stage .nbdlg .nbpic{position:relative;margin:6px 0 18px}
+#stage .nbdlg .nbimg{height:300px;border-radius:10px;background:center/cover no-repeat;box-shadow:inset 0 0 0 2px rgba(42,28,18,.55),0 4px 0 rgba(0,0,0,.35)}
+#stage .nbdlg .nbstk{position:absolute;right:-14px;top:-16px;width:84px;height:84px;display:grid;place-items:center;transform:rotate(12deg);filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));z-index:2}
+#stage .nbdlg .nbstk::before{content:'';position:absolute;inset:0;background:#ffd21f;clip-path:polygon(50% 0%,57.6% 11.7%,69.1% 3.8%,71.7% 17.6%,85.4% 14.6%,82.4% 28.3%,96.2% 30.9%,88.3% 42.4%,100% 50%,88.3% 57.6%,96.2% 69.1%,82.4% 71.7%,85.4% 85.4%,71.7% 82.4%,69.1% 96.2%,57.6% 88.3%,50% 100%,42.4% 88.3%,30.9% 96.2%,28.3% 82.4%,14.6% 85.4%,17.6% 71.7%,3.8% 69.1%,11.7% 57.6%,0% 50%,11.7% 42.4%,3.8% 30.9%,17.6% 28.3%,14.6% 14.6%,28.3% 17.6%,30.9% 3.8%,42.4% 11.7%)}
+#stage .nbdlg .nbstk b{position:relative;font:italic 700 17px/1 'Space Grotesk',sans-serif;color:#2a1c12}
+#stage .nbdlg .nbds{margin:0}
+#stage.m .nbdlg .nbpic{margin:4px 0 14px}
+#stage.m .nbdlg .nbimg{height:230px}
+#stage.m .nbdlg .nbstk{right:-8px;top:-10px;width:64px;height:64px}
+#stage.m .nbdlg .nbstk b{font-size:13px}
