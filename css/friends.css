@@ -1,0 +1,155 @@
+/* Friends (1.93; Zack approved the mock-ups 2026-12-09, "approve, build dttp": play/mockups/friends/index.html). The rules below are the
+   mock-up's own, with every class given an f- prefix and kept inside .frx so nothing else in the game changes. js/friends.js draws the markup. */
+#stage .frx *{box-sizing:border-box;margin:0;padding:0}
+#stage .frx html{background:#111;overflow:hidden}
+#stage .frx .f-mono{font-family:'Space Mono',monospace}
+#stage .frx svg{display:block;flex:none}
+#stage .frx .f-cap{font:700 11px 'Space Mono';letter-spacing:.18em;text-transform:uppercase;color:#7a6250}
+#stage .frx .f-pn{position:relative;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 12px 22px rgba(0,0,0,.4);overflow:hidden}
+#stage .frx .f-pn:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .frx .f-pb{padding:14px 16px}
+#stage .frx .f-k{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:9px;font:700 15px 'Space Grotesk';color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;white-space:nowrap}
+#stage .frx .f-k.f-o{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #0d0805}
+#stage .frx .f-k.f-d{background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}
+#stage .frx .f-k.f-g{background:linear-gradient(#45b07a,#2f8a5a);color:#f4fff8;box-shadow:inset 0 2px 0 #7fd3a6,inset 0 -4px 0 #1f6a43,0 5px 0 #0d0805}
+#stage .frx .f-k.f-off{opacity:.45}
+#stage .frx .f-k svg,#stage .frx .f-ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-ttl{color:#fff7ec;font-size:28px;font-weight:700;text-align:center}
+#stage .frx .f-fr{--c:#c9b79c;--c2:#8f7a62;position:relative;width:var(--s,88px);height:var(--s,88px);flex:none}
+#stage .frx .f-fr .f-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,var(--c),var(--c2),var(--c));padding:calc(var(--s,88px)*.075);box-shadow:0 0 0 2px #1d130c,0 3px 0 #0d0805}
+#stage .frx .f-fr .f-ring i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019 url(../img/xp2/pfp.svg) center/62% no-repeat}
+#stage .frx .f-fr .f-chip{position:absolute;right:-6%;bottom:-6%;width:calc(var(--s,88px)*.4);height:calc(var(--s,88px)*.4);border-radius:30%;background:var(--c);border:2px solid #1d130c;display:grid;place-items:center}
+#stage .frx .f-fr .f-chip svg{width:68%;height:68%;fill:#1d130c}
+#stage .frx .f-fr.f-empty .f-ring i{background:#e9dfcc;border:none}
+#stage .frx .f-r1{--c:#d9cbb4;--c2:#a8957a}
+#stage .frx .f-r2{--c:#5fc4b8;--c2:#2f8a80}
+#stage .frx .f-r3{--c:#b28ae8;--c2:#7046b8}
+#stage .frx .f-r4{--c:#ffcf3f;--c2:#e0901a}
+#stage .frx .f-tn{font-weight:700;color:#1f8f84}
+#stage .frx .f-dkx .f-tn,#stage .frx .f-tn.f-lt{color:#5fd1c4}
+#stage .frx .f-tn.f-e{color:#7a3fd0}
+#stage .frx .f-dkx .f-tn.f-e,#stage .frx .f-tn.f-e.f-lt{color:#c49af5}
+#stage .frx .f-lbl{font:700 10px 'Space Mono';letter-spacing:.16em;color:#7a6250;text-transform:uppercase}
+#stage .frx .f-mute{font-size:14px;line-height:1.45;color:#5a4636}
+#stage .frx .f-tb{position:absolute;left:16px;right:16px;top:58px;height:56px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+#stage .frx .f-tb .f-ttl{font-size:26px}
+#stage .frx .f-hk{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805}
+#stage .frx .f-hk svg{width:22px;height:22px;stroke:#2a1c12;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-body{position:absolute;left:16px;right:16px;top:124px;bottom:58px;padding-bottom:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+#stage .frx .f-body>*{flex:none}
+#stage .frx .f-gi{width:44px;height:44px;flex:none;border-radius:10px;background:#2a1c12;display:grid;place-items:center}
+#stage .frx .f-gi svg{width:24px;height:24px;stroke:#f5c33b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-wz{position:absolute;left:0;top:0;width:1280px;height:720px;zoom:1.5}
+#stage .frx .f-wtop{position:absolute;left:28px;top:22px;display:flex;align-items:center;gap:22px}
+#stage .frx .f-wtop .f-ttl{font-size:32px;text-align:left}
+#stage .frx .f-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font:700 11px 'Space Mono';letter-spacing:.04em;border:2px solid #1d130c;white-space:nowrap}
+#stage .frx .f-pill svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-pill.f-rdy{background:#2f8a5a;color:#f4fff8}
+#stage .frx .f-pill.f-no{background:#e2d6c2;color:#5a4636;border-color:#cdbb98}
+#stage .frx .f-pill.f-host{background:#2a1c12;color:#f5c33b;height:20px;font-size:9.5px;letter-spacing:.12em;padding:0 7px}
+#stage .frx .f-seg{display:flex;border:2px solid #1d130c;border-radius:10px;overflow:hidden;background:#fffaf0}
+#stage .frx .f-seg span{flex:1;height:38px;display:grid;place-items:center;font:700 15px 'Space Grotesk';color:#5a4636;white-space:nowrap}
+#stage .frx .f-seg span+span{border-left:2px solid #1d130c}
+#stage .frx .f-seg span.f-on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec}
+#stage .frx .f-seg.f-ro{border-color:#cdbb98;background:#efe6d5}
+#stage .frx .f-seg.f-ro span+span{border-color:#cdbb98}
+#stage .frx .f-seg.f-ro span.f-on{background:#2a1c12;color:#f3ead9}
+#stage .frx .f-dim{position:absolute;inset:0;background:rgba(10,6,4,.72);z-index:5}
+#stage .frx .f-sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#f3ecdf;border:2px solid #1d130c;border-bottom:none;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);overflow:hidden}
+#stage .frx .f-sheet:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .frx .f-grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:8px auto 0}
+#stage .frx .f-ban{display:flex;align-items:center;gap:12px;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 14px 28px rgba(0,0,0,.55);overflow:hidden;position:relative}
+#stage .frx .f-ban:before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(90deg,#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .frx .f-k.f-r{background:linear-gradient(#d9431a,#a8300a);color:#fff3ea;box-shadow:inset 0 2px 0 #f07a52,inset 0 -4px 0 #7f2306,0 5px 0 #0d0805}
+#stage .frx .f-k.f-sm{height:44px;padding:0 11px;font-size:14px;gap:5px}
+#stage .frx .f-k.f-sm svg{width:17px;height:17px}
+#stage .frx .f-k.f-ik{width:44px;padding:0}
+#stage .frx .f-seg.f-tabs span{height:44px;gap:6px;display:flex;align-items:center;justify-content:center}
+#stage .frx .f-bd{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#f0500f;color:#fff7ec;font:700 11px 'Space Mono'}
+#stage .frx .f-seg span.f-on .f-bd{font-style:normal;background:#2a1c12;color:#f5c33b}
+#stage .frx .f-fl{display:flex;align-items:center;gap:8px;padding:7px 0;min-height:60px}
+#stage .frx .f-fl+.f-fl{border-top:1px solid #e2d6c2}
+#stage .frx .f-nm{font-weight:700;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .frx .f-fl .f-tn,#stage .frx .f-mh .f-tn{font-size:12.5px;white-space:nowrap;line-height:1.25}
+#stage .frx .f-stt{display:flex;align-items:center;gap:6px;overflow:hidden;font:700 11px 'Space Mono';color:#5a4636;white-space:nowrap;margin-top:1px}
+#stage .frx .f-dot{width:10px;height:10px;border-radius:50%;border:2px solid #1d130c;flex:none}
+#stage .frx .f-dot.f-on{background:#3fb37a}
+#stage .frx .f-dot.f-duel{background:#ff7a2a}
+#stage .frx .f-dot.f-off{background:#c9b79c;border-color:#8f7a62}
+#stage .frx .f-stt.f-on{color:#2f8a5a}
+#stage .frx .f-stt.f-duel{color:#b83a06}
+#stage .frx .f-stt.f-off{color:#8f7a62;font-weight:400}
+#stage .frx .f-fl.f-off .f-fr{filter:grayscale(.7) brightness(.92)}
+#stage .frx .f-sh{display:flex;justify-content:space-between;align-items:center;padding:2px 0 4px}
+#stage .frx .f-srch{display:flex;align-items:center;gap:10px;height:50px;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:0 12px;box-shadow:inset 0 3px 0 #e2d6c2;font-size:17px;font-weight:700;color:#2a1c12}
+#stage .frx .f-srch.f-f{border-color:#f0500f;box-shadow:0 0 0 3px #ffb27a}
+#stage .frx .f-srch svg{width:20px;height:20px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-caret{display:inline-block;width:2px;height:22px;background:#f0500f;border-radius:1px;margin-left:1px;vertical-align:middle}
+#stage .frx .f-pill.f-sent{background:#efe6d5;color:#5a4636;border-color:#cdbb98;height:30px;font-size:11.5px}
+#stage .frx .f-pill.f-fr2{background:#2a1c12;color:#f5c33b;height:30px;font-size:11.5px}
+#stage .frx .f-mrow{display:flex;align-items:center;gap:12px;height:54px;white-space:nowrap;padding:0 6px;font-size:16px;font-weight:700;color:#2a1c12}
+#stage .frx .f-mrow+.f-mrow{border-top:1px solid #e2d6c2}
+#stage .frx .f-mrow svg{width:21px;height:21px;stroke:#5a4636;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .frx .f-mrow .f-ch{margin-left:auto;width:18px;height:18px;stroke:#b9a688}
+#stage .frx .f-mrow.f-red,#stage .frx .f-mrow.f-red svg{color:#b8300a;stroke:#b8300a}
+#stage .frx .f-stack{display:flex}
+#stage .frx .f-stack>.f-fr+.f-fr{margin-left:-10px}
+#stage .frx .f-pop{position:absolute;z-index:7;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 16px 30px rgba(0,0,0,.55);overflow:hidden}
+#stage .frx .f-pop:before{content:'';display:block;height:7px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .frx .f-fl .f-pill{justify-content:center;height:44px;border-radius:9px;padding:0 13px}
+#stage .frx .f-rl{display:flex;flex-wrap:wrap;gap:6px}
+#stage .frx .f-rl span{height:28px;display:inline-flex;align-items:center;padding:0 10px;border-radius:8px;background:#fffaf0;border:2px solid #cdbb98;font:700 12px 'Space Mono';color:#2a1c12;white-space:nowrap}
+#stage .frx .f-wdim{position:absolute;inset:0;background:rgba(10,6,4,.6);z-index:6}
+
+/* ---- what the game adds around the mock-up's rules: the screen frame, real buttons and inputs, and the pieces the mock-up only draws ---- */
+#stage #s-friends.fron > :not(#frBody):not(.menubg){display:none}
+#stage #s-friends > #frBody{position:absolute;inset:0;z-index:2}
+#stage .frx{font-family:'Space Grotesk',sans-serif;color:#2a1c12;--ft:max(var(--sat,0px),20px)}
+#stage .frx.frpiece{position:relative;display:block}
+#stage .frx.frinv{position:absolute;inset:0;z-index:60}
+#stage .frx button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;text-align:inherit}
+#stage .frx button.f-k:active,#stage .frx button.f-hk:active{transform:translateY(2px)}
+#stage .frx .f-k.f-off{cursor:default}
+#stage .frx button.f-hk{padding:0;color:#2a1c12}
+#stage .frx button.f-mrow{width:100%;background:none;border:0;border-radius:0}
+#stage .frx button.f-mrow+button.f-mrow{border-top:1px solid #e2d6c2}
+#stage .frx .f-mrow.f-dimr{color:#8f7a62}
+#stage .frx .f-seg span{cursor:pointer;user-select:none}
+#stage .frx .f-wstripe{position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .frx .f-wcatch{position:absolute;inset:0;z-index:6}
+#stage .frx .f-wcol{max-height:604px;overflow-y:auto;left:18px!important;width:780px!important;padding:0 10px 12px}
+#stage .frx .f-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .frx .f-in{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:700 17px 'Space Grotesk';color:#2a1c12;caret-color:#f0500f}
+#stage .frx .f-in::placeholder{color:#b9a688;font-weight:500}
+#stage .frx .f-clr{width:28px;height:28px;border-radius:50%;background:#e2d6c2;border:0;display:grid;place-items:center;padding:0;flex:none}
+#stage .frx .f-clr[hidden]{display:none}
+#stage .frx .f-homek{display:block;width:100%;padding:0;color:inherit}
+#stage .frx .f-tn.f-tx .ttl{font-size:inherit}
+/* phones */
+#stage .frx.frm .f-tb{top:calc(var(--ft) - 1px)}
+#stage .frx.frm .f-body{top:calc(var(--ft) + 65px);bottom:var(--mtb,58px)}
+#stage .frx.frm .f-notew{position:absolute;left:16px;right:16px;bottom:calc(var(--mtb,58px) + 14px);z-index:6}
+#stage .frx.frm .f-sheet{max-height:86%;animation:frUp .22s ease-out}
+#stage .frx.frm.frinv .f-sheet{bottom:0}
+@keyframes frUp{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#stage .frx.frm .f-sheet{animation:none}}
+/* Settings > Blocked players: the game's own dialog and key styles */
+#stage .frblk{width:520px;max-width:calc(100% - 32px)}
+#stage .frblk .frblk-d{margin:6px 0 14px;font-size:15px;line-height:1.45;opacity:.85}
+#stage .frblk .frblk-list{max-height:340px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent;border-top:1px solid rgba(128,110,90,.35)}
+#stage .frblk .frblk-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 2px;border-bottom:1px solid rgba(128,110,90,.35)}
+#stage .frblk .frblk-n{flex:1;min-width:0;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .frblk .frblk-e{padding:16px 2px;opacity:.8}
+#stage .frblk .frblk-f{display:flex;justify-content:flex-end;margin-top:14px}
+#stage .frblk .gb{min-height:44px}
+/* the Friends screen draws its own Back key and header, as the mock-up does: the game's Back key and corner keys step aside there */
+#stage[data-scr=friends] #gBack,#stage[data-scr=friends] .gbackbar,#stage[data-scr=friends] #pfHr,#stage[data-scr=friends] .acctk.cnr{display:none!important}
+#stage.m[data-scr=friends] #mTabs{display:flex}
+/* room for the keys' and panels' drop shadows inside the scrolling column */
+#stage .frx.frm .f-body{left:6px;right:6px;padding:0 10px 14px}
+#stage .frx button.f-k{font-family:'Space Grotesk',sans-serif!important;font-weight:700;letter-spacing:0;text-transform:none}
+#stage .frx.frm .f-scroll{scrollbar-width:none}
+#stage .frx.frm .f-scroll::-webkit-scrollbar{display:none}
+/* phones: the menu sheet and Block box cover the tab bar, as drawn */
+#stage.m #s-friends.frover{z-index:46!important}
+#stage .frx .f-bd{white-space:nowrap}

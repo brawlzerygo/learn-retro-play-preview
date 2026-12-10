@@ -2348,6 +2348,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m.mline #phTrack .phs{padding:0 4px}
 #stage.m.mline #phTrack .phd{width:2px;height:2px}
 #stage.m #phTrack .pht .phs{font-size:var(--trk-fs,11px);line-height:var(--trk-fs,11px)}
+#stage:not(.m) #phTrack .pht .phs{font-size:var(--trk-fs,17px);padding:calc(var(--trk-fs,17px) * .41) calc(var(--trk-fs,17px) * .65)}   /* shrinks to fit on narrower wide screens (placeTrack) */
 #stage.m #ov .st.oppt{translate:-50% 0}   /* the computer's ATK/DEF inside its card's top edge, over the upside-down text box (Zack, Dec 5) */
 
 /* ---------- Profiles (js/account.js; Zack OK'd the mock-ups 2026-12-03, play/mockups/profiles/) ---------- */
@@ -4509,7 +4510,11 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 #stage .xv .mr-how{margin:12px 18px 16px;padding:12px 14px;border-radius:9px;background:#100c0a;border:1px solid #4a3c31}
 #stage .xv .mr-msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px 20px;text-align:center}
 #stage .xv .mr-msg b{font:700 22px 'Space Grotesk',sans-serif}
-#stage .xv .mr-msg span{font-size:14px;color:#a89c8d}
+#stage .xv .mr-msg span{font-size:14px;color:#a89c8d;max-width:420px;line-height:1.45}
+/* Me view (Zack approved 2026-12-10, play/mockups/meta-report-me/): the Sign in key in the signed-out message */
+#stage .xv .mr-k.mr-ko{height:44px;padding:0 16px;font-size:15px;margin-top:10px;background:#e8561c;border-color:#e8561c;color:#fff}
+#stage .xv .mr-k.mr-ko svg{display:block;flex:none}
+#stage .xv .mr-pb .mr-k.mr-ko{background:#ff5b1f;border-color:#ff5b1f;color:#140a04;box-shadow:0 5px 0 #7c2a08}
 /* phones */
 #stage .xv .mr-pwrap{position:absolute;left:0;right:0;top:70px;bottom:var(--mtb,76px);display:flex;flex-direction:column;padding:0 14px}
 #stage .xv .mr-sw.mr-swm{position:static}

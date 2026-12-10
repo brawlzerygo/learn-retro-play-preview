@@ -1,0 +1,1 @@
+{"ru":["\"Gamble\" will resolve properly as long as it is not negated and its activation condition was fulfilled.","Multiple \"Gambles\" may be activated in the same chain. If the coin flip for multiple \"Gambles\" is called wrong more than once, only one turn is skipped."]}

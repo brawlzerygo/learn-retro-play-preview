@@ -89,7 +89,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       ${N() ? caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', RNEW) : caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
       ${caseEl(202, 392, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
       ${caseEl(16, 528, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
-      ${caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
+      ${window.__lrOnline ? caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]') : caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
       <div class="shelf" style="top:650px;height:14px"></div>
       <div style="position:absolute;left:16px;right:16px;top:684px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
         ${state.endsWith('true') ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
@@ -103,7 +103,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
       ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', '<div class="rnew"><b>NEW</b></div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
       ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : '<div class="stk">NEW</div>', 'gx')}
-      ${caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
+      ${window.__lrOnline ? caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '', 'gx') : caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
       <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
       ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
            (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}

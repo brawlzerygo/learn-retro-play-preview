@@ -1,0 +1,463 @@
+/* Online duel rooms (1.93; Zack approved the mock-ups 2026-12-09, "build exactly as mocked down to the pixel"): play/mockups/online-rooms/index.html,
+   spec section 1 of notes/sessions/game-design/specs/online-rooms-and-friends.md. The markup mirrors the mock-up's own functions; pfx() gives every
+   class the o- prefix css/online.css uses (the friends screens do the same with f-). Room waiting seat = option A (.ws.a).
+   Screens: home (Online), join, room, result, drawn in #s-online (made here). In a duel: onlineHud draws the bars, clocks, quick phrases, the
+   dropped / reconnecting overlays and the rewind sheets over the normal duel board.
+   Network: only through G.net (create, join, setRules, ready, leave, phrase, askRewind, answerRewind, rematch, recent, invite, on). */
+import { GI } from './xpicons.js?v=783';
+import { xpRank } from './xp.js?v=783';
+
+let G = null, TESTNET = null, bound = null;
+const net = () => TESTNET || (G && G.net) || null;
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => (G && G.esc ? G.esc(String(s == null ? '' : s)) : escH(s));
+const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'o-' + x).join(' ') + '"');
+const MOB = () => !!(G && G.MOBILE);
+const play = k => { try { G.S && G.S.play && G.S.play(k); } catch (e) {} };
+const toast = t => { if (G && G.toast) G.toast(t); };
+
+/* ---------- the mock-up's icons: Lucide (ISC) path data and game-icons.net (CC BY 3.0, Lorc and Delapouite) ---------- */
+const LU = {
+  back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m9 18 6-6-6-6"/>', down: '<path d="m6 9 6 6 6-6"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  decks: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+  ranks: '<path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', msg: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  wifioff: '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  rewind: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  log: '<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>' };
+const lu = (k, cls = 'ic', sty = '') => `<svg viewBox="0 0 24 24" class="${cls}" ${sty ? `style="${sty}"` : ''}>${LU[k] || ''}</svg>`;
+const ico = (k, cls = '') => `<svg viewBox="0 0 512 512" class="${cls}"><path d="${GI[k] || ''}"/></svg>`;
+const IMG = id => `img/${id}.webp`, ART = id => `assets/art/${id}.webp`;
+const card = (id, w, h = Math.round(w * 1.458)) => `<span class="cd" style="width:${w}px;height:${h}px;background-image:url(${IMG(id)})"></span>`;
+
+/* ---------- players: { name, pfp, level, tname, tc ('e' for the purple titles), r, ic } -> the mock-up's frame and title ---------- */
+const RANKV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round': ['r3', 'bonus'], 'High Score': ['r4', 'high'], 'Boss Level': ['r4', 'boss'], 'Hall of Fame': ['r4', 'hof'] };
+const rv = p => p && p.r ? [p.r, p.ic] : (RANKV[xpRank((p && p.level) || 1)] || RANKV['Player 1']);
+function frame(p, s, noChip, cls = '') {
+  const v = rv(p), st = p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
+  return `<div class="fr ${v[0]} ${cls}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st};background-size:cover;background-position:center 25%"` : ''}></i></div>${noChip || !v[1] ? '' : `<div class="chip">${ico(v[1])}</div>`}</div>`;
+}
+const av = (p, s) => frame(p, s, 1);
+const tname = p => esc(p && (p.tname || p.title) || '');
+const tcls = p => (p && p.tc) || '';
+const nm = p => esc(p && p.name || '');
+function me() {
+  const m = API.me ? API.me() : null; if (m) return m;
+  return { name: (G.userName && G.userName()) || 'You', level: G.userLevel ? G.userLevel() : 1, pfp: G.userPfp ? G.userPfp() : null, tname: G.userTitle ? G.userTitle() : '' };
+}
+const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
+
+/* ---------- state ---------- */
+const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, editRules: false, invited: new Set() };
+const RULES = [['Format', 'fmt', [['goat', 'Goat'], ['edison', 'Edison']], v => v === 'edison' ? 'Edison' : 'Goat'],
+  ['Life Points', 'lp', [[8000, 'Standard 8000'], ['rapid', 'Rapid Retro']], v => v === 'rapid' ? 'Rapid' : '8000'],
+  ['Match', 'match', [['single', 'Single duel'], ['bo3', 'Best of three']], v => v === 'single' ? 'Single duel' : 'Best of three'],
+  ['Clock', 'clock', [[3, '3:00 + refills'], [5, '5:00 + refills'], [10, '10:00 + refills']], v => (v || 5) + ':00 + refills']];
+const DEF_RULES = { fmt: 'goat', lp: 8000, match: 'bo3', clock: 5 };
+const rulesOf = () => ({ ...DEF_RULES, ...((ON.room && ON.room.rules) || {}) });
+const ruleShort = r => [RULES[0][3](r.fmt), RULES[1][3](r.lp), RULES[2][3](r.match), (r.clock || 5) + ':00'].join(' · ');
+const R = () => ON.room || {};
+const isHost = () => R().you !== 1;
+const meSeat = () => R().you === 1 ? R().guest : R().host;
+const themSeat = () => R().you === 1 ? R().host : R().guest;
+const ready = i => !!(R().seats && R().seats[i]);
+const meReady = () => ready(R().you || 0);
+const themReady = () => ready(1 - (R().you || 0));
+const waiting = () => !themSeat();
+const roomTitle = () => isHost() ? 'Your room' : themSeat() ? `${themSeat().name}'s room` : "Your friend's room";
+const recentShown = () => isHost() && waiting() && ON.recent.length > 0;
+
+/* ---------- 1. Online home ---------- */
+const meCard = s => { const p = me(); return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:14px;padding:12px 16px">${frame(p, s)}<div style="flex:1;min-width:0"><div class="cap">Signed in</div><div style="font-size:${s > 70 ? 28 : 22}px;font-weight:700;line-height:1.15">${nm(p)}</div><div class="tn ${tcls(p)}" style="font-size:${s > 70 ? 17 : 14}px">${tname(p)}</div></div><div style="text-align:right"><div class="lbl">Level</div><b class="mono" style="font-size:20px">${esc(p.level || 1)}</b></div></div></div>`; };
+const friendBlock = big => `<div class="pn"><div class="pb" style="padding:${big ? '18px 22px' : '14px 16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:${big ? 14 : 10}px"><span class="gi">${lu('users', '')}</span><div><div class="cap">Duel a friend</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Play in a private room</div></div></div>
+  <div class="mute" style="margin-bottom:${big ? 18 : 14}px">Make a room and send your friend the code, or type in theirs.</div>
+  <div style="display:flex;${big ? 'gap:14px' : 'flex-direction:column;gap:12px'}"><button type="button" data-a="create" class="k o${ON.busy ? ' off' : ''}" style="height:52px;font-size:17px;${big ? 'flex:1' : ''}">${lu('plus')}Create room</button><button type="button" data-a="join" class="k d" style="height:52px;font-size:17px;${big ? 'flex:1' : ''}">${lu('login')}Join with code</button></div></div></div>`;
+const signIn = big => `<div class="pn"><div class="pb" style="padding:${big ? '24px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('users', '')}</span><div><div class="cap">Duel a friend</div><div style="font-size:${big ? 26 : 20}px;font-weight:700;line-height:1.15">Sign in to duel friends</div></div></div>
+  <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Online rooms need a free account, so your friend knows it's you. Your decks and XP come with you.</div>
+  <button type="button" data-a="signin" class="k o" style="height:${big ? 52 : 48}px;padding:0 26px;font-size:17px">${lu('login')}Sign in</button><div style="margin-top:14px;font-size:14px;color:#7a6250">New here? <button type="button" data-a="signup" class="lnk"><b style="color:#b83a06">Create an account</b></button></div></div></div>`;
+const later = (art, ic, t, d, h) => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(art)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu(ic)}<div style="min-width:0"><div style="font-weight:700;font-size:17px">${t}</div><div class="mono" style="font-size:11px;color:#7a6250">${d}</div></div></div></div>`;
+const LATER = h => `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">${later(71413901, 'swords', 'Casual', 'Quick match', h)}${later(72989439, 'ranks', 'Ranked', 'Climb the ladder', h)}</div>`;
+const topB = (t, r = 'moon') => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${esc(t)}</div><button type="button" class="hk" data-a="dark" aria-label="Dark mode">${lu(r === 'moon' && dark() ? 'sun' : r, '')}</button></div>`;
+const webTop = (crumb, t, back = 'Back') => `<div class="wtop"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}${back}</button><div><div class="cap" style="color:#ff8a3d">${esc(crumb)}</div><div class="ttl">${esc(t)}</div></div></div>`;
+const dark = () => document.documentElement.classList.contains('skdark');
+function homeH(M) {
+  const g = !signedIn();
+  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body">${g ? '' : meCard(64)}${g ? signIn() : friendBlock()}<div class="cap" style="color:#d9c8b0;margin-top:4px">Coming later</div>${LATER(150)}</div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}
+  <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64)}${g ? signIn(1) : friendBlock(1)}
+  <div class="pn"><div class="pb" style="padding:16px 26px"><div class="cap" style="margin-bottom:8px">How rooms work</div><div class="mute">1. Create a room and you get a 6-letter code. &nbsp;2. Your friend types it in, or opens your link. &nbsp;3. Both pick a deck, tap Ready, and the duel starts.</div></div></div></div>
+  <div style="position:absolute;left:704px;right:28px;top:104px"><div class="cap" style="color:#d9c8b0;margin-bottom:10px">Coming later</div>${LATER(300)}</div></div>`;
+}
+
+/* ---------- 2. Join (6 boxes; a hidden input takes the typing) ---------- */
+const boxes = (v, cur) => `<label class="boxes">${[...Array(6)].map((_, i) => `<span class="${i === cur ? 'cur' : ''}">${esc(v[i] || '')}</span>`).join('')}<input id="onCode" class="cin" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" value="${esc(v)}" aria-label="Room code"></label>`;
+const joinPanel = big => { const v = ON.code, cur = v.length < 6 ? v.length : -1; return `<div class="pn"><div class="pb" style="padding:${big ? '26px 30px' : '18px 16px'}"><div class="cap" style="margin-bottom:12px">Room code</div>${boxes(v, cur)}
+  <div class="mute" style="margin:14px 0 18px;text-align:center${ON.joinErr ? ';color:#b83a06;font-weight:700' : ''}">${ON.joinErr ? esc(ON.joinErr) : 'Ask your friend for their room code or link'}</div>
+  <button type="button" data-a="dojoin" class="k o ${v.length < 6 || ON.busy ? 'off' : ''}" style="width:100%;height:52px;font-size:17px">${lu('login')}Join</button></div></div>`; };
+function joinH(M) {
+  if (M) return `<div class="bg"></div>${topB('Join a room')}<div class="body" style="gap:14px">${joinPanel()}
+  <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="gi">${lu('link', '')}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">Got a link?</div><div class="mute" style="font-size:13px">Open it and you join the room right away.</div></div></div></div>
+  <div class="cap" style="color:#d9c8b0;text-align:center">Letters fill in as capitals</div></div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online · Join', 'Join a room')}<div style="position:absolute;left:380px;top:150px;width:520px;display:flex;flex-direction:column;gap:20px">${joinPanel(1)}
+  <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:14px;padding:14px 22px"><span class="gi">${lu('link', '')}</span><div><div style="font-weight:700;font-size:17px">Got a link?</div><div class="mute">Open it and you join the room right away.</div></div></div></div></div></div>`;
+}
+
+/* ---------- 3. Room (lobby): option 2 (Recent players), waiting seat option A ---------- */
+const READY = `<span class="pill rdy">${lu('check', '')}Ready</span>`, NOTR = '<span class="pill no">Not ready</span>';
+const seat = (p, badge, big, hostTag) => `<div class="seat" style="${big ? 'gap:6px;padding:10px 10px 12px' : 'gap:4px;padding:8px 6px 10px'}">${frame(p, big ? 64 : 46)}<div style="min-width:0;max-width:100%"><div style="font-size:${big ? 24 : 17}px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;justify-content:center">${nm(p)}${hostTag ? '<span class="pill host">HOST</span>' : ''}</div><div class="tn ${tcls(p)}" style="font-size:${big ? 16 : 13}px">${tname(p)}</div></div>${badge}</div>`;
+const emptySeat = big => { const a = big ? 64 : 46, f1 = big ? 19 : 15, f2 = big ? 13 : 11, g = big ? 6 : 4;
+  return `<div class="ws a" style="gap:${g}px;padding:0 0 ${big ? 12 : 10}px"><div style="height:${big ? 4 : 2}px"></div><div class="av" style="width:${a}px;height:${a}px"><i></i></div><div class="t1" style="font-size:${f1}px">Waiting for your friend</div><div class="mono t2" style="font-size:${f2}px">Send them the code</div></div>`; };
+const youSeat = big => seat(meSeat() || me(), meReady() ? READY : NOTR, big, isHost());
+const frSeat = big => waiting() ? emptySeat(big) : seat(themSeat(), isHost() && !themReady() ? `<span class="mono" style="font-size:${big ? 13 : 11}px;color:#7a6250">Picking a deck...</span>${NOTR}` : themReady() ? READY : NOTR, big, !isHost());
+const codeS = () => esc(R().code || '');
+const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
+  ${big ? `<div style="display:flex;gap:12px"><button type="button" data-a="copy" class="k" style="height:46px;flex:1">${lu('copy')}Copy code</button><button type="button" data-a="share" class="k" style="height:46px;flex:1">${lu('share')}Share link</button></div>` : `<button type="button" data-a="copy" aria-label="Copy code" class="k" style="width:52px;padding:0">${lu('copy')}</button><button type="button" data-a="share" aria-label="Share link" class="k" style="width:52px;padding:0">${lu('share')}</button>`}</div></div>`;
+const playedS = p => p.played || (p.at ? 'Played ' + dayS(p.at) : '');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayS = t => { const d = new Date(t); return isNaN(d) ? '' : MON[d.getMonth()] + ' ' + d.getDate(); };
+const invKey = (p, sty, isz) => `<button type="button" data-a="invite" data-id="${esc(p.uid)}" class="k${ON.invited.has(p.uid) ? ' off' : ''}" style="${sty}">${lu('userplus', 'ic', `width:${isz}px;height:${isz}px`)}${ON.invited.has(p.uid) ? 'Sent' : 'Invite'}</button>`;
+const recentRow = () => `<div class="pn"><div class="pb" style="padding:8px 12px 12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Recent players</span><span class="mono" style="font-size:10px;color:#7a6250">Invite sends this room</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${ON.recent.slice(0, 3).map(r => `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">${frame(r, 34)}<div style="font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r)}</div>${invKey(r, 'height:44px;width:100%;padding:0 6px;font-size:13px;gap:5px', 16)}</div>`).join('')}</div></div></div>`;
+const recentPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Recent players</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends them this room</span></div>
+  ${ON.recent.slice(0, 3).map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
+const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
+const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap">${d.problem ? esc(d.problem) : big ? `${d.size} cards · ${RULES[0][3](rulesOf().fmt)} legal` : `${d.size} cards`}</div>${big ? `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 16px;margin-top:10px">${lu('decks')}Change deck</button>` : ''}</div>${big ? '' : `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;font-size:14px">Change</button>`}</div></div>`; };
+const rulesLine = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:8px 12px"><div style="flex:1;min-width:0"><div class="cap">Room rules</div><div style="font-weight:700;font-size:14px;white-space:nowrap">${esc(ruleShort(rulesOf()))}</div></div><button type="button" data-a="rules" class="k" style="height:44px;padding:0 12px;font-size:14px">Edit</button></div></div>`;
+const hostName = () => esc((R().host || {}).name || 'the host');
+const rulesPhone = () => { const r = rulesOf(), h = isHost(); return `<div class="pn"><div class="pb" style="padding:10px 14px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${h ? 'Tap to change' : lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6') + 'Set by ' + hostName()}</span></div>
+  <div class="rt ${h ? '' : 'ro'}">${RULES.map(x => `<${h ? 'button type="button" data-a="rule" data-k="' + x[1] + '"' : 'div'}><div class="lbl">${x[0]}</div><b>${esc(x[1] === 'lp' ? (r.lp === 'rapid' ? 'Rapid Retro' : '8000') : x[1] === 'clock' ? RULES[3][3](r.clock) : x[3](r[x[1]]))}</b>${h ? lu('down', '') : ''}</${h ? 'button' : 'div'}>`).join('')}</div></div></div>`; };
+const segs = ro => { const r = rulesOf(); return RULES.map(x => `<div class="rrow"><span class="lbl">${x[0]}</span><div class="seg ${ro ? 'ro' : ''}" style="flex:1">${x[2].map(([v, t]) => `<span class="${v === r[x[1]] ? 'on' : ''}" ${ro ? '' : `data-a="set" data-k="${x[1]}" data-v="${v}" role="button" tabindex="0"`}>${t}</span>`).join('')}</div></div>`).join(''); };
+const rulesWeb = () => `<div class="pn"><div class="pb" style="padding:14px 24px 8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Room rules</span><span class="mono" style="font-size:12px;color:#7a6250;display:flex;align-items:center;gap:5px">${isHost() ? 'Set by you, the host' : lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Set by ' + hostName() + ', the host'}</span></div>${segs(!isHost())}</div></div>`;
+const readyKey = (h, fs) => meReady() ? `<button type="button" data-a="ready" class="k g" style="flex:2;height:${h}px;font-size:${fs}px">${lu('check')}Ready</button>` : `<button type="button" data-a="ready" class="k o ${waiting() || !ON.deck ? 'off' : ''}" style="flex:2;height:${h}px;font-size:${fs}px">Ready</button>`;
+const readyNote = M => meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready';
+// phones: the host's Edit (the compact rules line beside Recent players) opens the rules as a bottom sheet with the web's rows
+const rulesSheet = () => ON.editRules ? `<div class="dim" data-a="rulesx"></div><div class="sheet" id="onSheet"><div class="grab"></div><div style="padding:10px 16px 24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250">Set by you, the host</span></div>${segs(false)}<button type="button" data-a="rulesx" class="k o" style="width:100%;height:48px;margin-top:12px">Done</button></div></div>` : '';
+function roomH(M) {
+  const rec = recentShown();
+  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body" style="bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${rec ? 8 : 10}px">${codePanel()}
+  <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px 10px">${youSeat()}${frSeat()}</div></div>
+  ${rec ? recentRow() : ''}${deckPanel()}${rec ? rulesLine() : rulesPhone()}</div>
+  <div class="mono note" ${rec ? 'hidden' : ''} style="position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 88px);text-align:center;font-size:11px;color:#d9c8b0;z-index:6">${readyNote(1)}</div>
+  <div class="foot"><button type="button" data-a="leave" class="k d" style="flex:1;height:52px">${lu('logout')}Leave</button>${readyKey(52, 18)}</div>${rulesSheet()}`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop(isHost() ? 'Online · Your room' : `Online · ${roomTitle()}`, roomTitle(), 'Leave room')}
+  <div style="position:absolute;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${deckPanel(1)}${rec ? recentPanel(1) : ''}</div>
+  <div style="position:absolute;left:452px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">
+   <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;padding:8px 20px">${youSeat(1)}<div style="text-align:center;font:700 30px 'Space Grotesk';color:#b83a06">VS</div>${frSeat(1)}</div></div>
+   ${rulesWeb()}</div>
+  <div style="position:absolute;right:28px;bottom:22px;display:flex;align-items:center;gap:18px"><span class="mono" style="font-size:12px;color:#d9c8b0">${readyNote(0)}</span><div style="display:flex;width:240px">${readyKey(54, 20)}</div></div></div>`;
+}
+
+/* ---------- 7. Result ---------- */
+function resultH(M) {
+  const m = ON.match || { duels: [], fmt: 'goat', bo3: true }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
+  const head = m.final === 'draw' ? 'DRAW' : (m.final != null ? m.final : mine > theirs) ? 'YOU WIN' : 'YOU LOSE', big = !M;
+  const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
+  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div><div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${m.fmt === 'edison' ? 'EDISON' : 'GOAT'}</div></div>
+  <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
+  <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
+  <div style="display:flex;flex-direction:column;gap:12px"><button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : `Sends ${nm(b)} a rematch ask`}</div>
+  <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div></div>`;
+  if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px">${body}</div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px">${body}</div></div>`;
+}
+
+/* ---------- the screen ---------- */
+let SEC = null;
+function section() {
+  if (SEC && SEC.isConnected) return SEC;
+  SEC = document.getElementById('s-online');
+  if (!SEC) { SEC = document.createElement('section'); SEC.className = 'screen'; SEC.id = 's-online'; SEC.innerHTML = '<div id="onBody"></div>';
+    const ref = document.getElementById('s-friends') || document.querySelector('#stage .screen'); (ref ? ref.parentNode : (G.stage || document.getElementById('stage'))).appendChild(SEC); }
+  if (!SEC.querySelector('#onBody')) SEC.insertAdjacentHTML('beforeend', '<div id="onBody"></div>');
+  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } }); }
+  return SEC;
+}
+const onScreen = () => !!(G && G.cur && G.cur() === 'online') || (DEMO && DEMO.on);
+const NONAV = new Set(['room', 'result', 'duel', 'dropped', 'rewind']);
+function paint() {
+  const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
+  if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === 'title')); }   // Online lives under Home, as drawn
+  if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
+  h.className = 'onx' + (M ? ' onm' : '');
+  const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
+  h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M));
+  const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
+    q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
+    if (foc || ON.focusCode) { ON.focusCode = 0; q.focus({ preventScroll: true }); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
+  if (M) { const sh = h.querySelector('#onSheet'); if (sh && G.sheetSwipe) G.sheetSwipe(sh, () => { ON.editRules = false; paint(); }); }
+}
+export function onlineShow(screen) {
+  ON.scr = screen || 'home'; ON.joinErr = ''; ON.editRules = false;
+  if (screen === 'join') { ON.code = ON.code || ''; ON.focusCode = !MOB(); }
+  if (screen === 'room') loadRecent();
+  section(); if (G.cur && G.cur() !== 'online' && G.show) G.show('online'); paint();
+}
+function back() {
+  if (ON.editRules) { ON.editRules = false; return paint(); }
+  if (ON.scr === 'join') { ON.scr = 'home'; return paint(); }
+  if (ON.scr === 'room') return act('leave');
+  if (ON.scr === 'result') { ON.scr = 'room'; return paint(); }
+  if (G.show) G.show(API.backTo || 'title');
+}
+function onClick(e) {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.classList.contains('o-off') && !['ready'].includes(b.dataset.a)) return;
+  act(b.dataset.a, b);
+}
+async function act(a, el) {
+  const N = net(); play('click');
+  if (a === 'back') return back();
+  if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
+  if (a === 'signin') return G.signIn ? G.signIn() : toast('Sign in from your Profile.');
+  if (a === 'signup') return G.signUp ? G.signUp() : toast('Create an account from your Profile.');
+  if (a === 'join') return onlineShow('join');
+  if (a === 'create') { if (!N || ON.busy) return; ON.busy = true; paint();
+    try { const r = await N.create({ fmt: (ON.deck && ON.deck.fmt) || DEF_RULES.fmt, rules: { ...DEF_RULES } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...DEF_RULES }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; await defaultDeck(); return onlineShow('room'); }
+    catch (err) { ON.busy = false; paint(); return toast((err && err.message) || "Couldn't make a room. Try again in a moment."); } }
+  if (a === 'dojoin') { if (!N || ON.code.length < 6 || ON.busy) return; ON.busy = true; paint();
+    try { await defaultDeck(); await N.join(ON.code, ON.deck); ON.busy = false; ON.match = null; ON.room = ON.room && ON.room.live && ON.room.code === ON.code ? ON.room : { you: 1, seats: [false, false], host: null, guest: me(), rules: { ...DEF_RULES }, code: ON.code }; return onlineShow('room'); }
+    catch (err) { ON.busy = false; ON.joinErr = (err && err.message) || "Couldn't join that room."; return paint(); } }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(R().code || ''); toast('Room code copied.'); } catch (e) { toast('Room code: ' + (R().code || '')); } return; }
+  if (a === 'share') { const url = location.origin + location.pathname + '?room=' + encodeURIComponent(R().code || '');
+    try { if (navigator.share) await navigator.share({ title: 'Learn Retro Play', text: 'Duel me in my room: ' + R().code, url }); else { await navigator.clipboard.writeText(url); toast('Room link copied.'); } } catch (e) {} return; }
+  if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
+  if (a === 'rule') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
+  if (a === 'set') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }
+  if (a === 'rules') { ON.editRules = true; return paint(); }
+  if (a === 'rulesx') { ON.editRules = false; return paint(); }
+  if (a === 'invite') { const id = el.dataset.id; if (!N || ON.invited.has(id)) return; ON.invited.add(id); paint(); try { await N.invite(id); toast('Invite sent.'); } catch (e) { ON.invited.delete(id); paint(); toast((e && e.message) || "Couldn't send that invite."); } return; }
+  if (a === 'ready') { if (!N) return; if (meReady()) { N.ready(null); setSeat(false); return paint(); }
+    if (waiting()) return toast('You can ready up once your friend is in.'); if (!ON.deck) return toast('Pick a deck first.'); N.ready(ON.deck); setSeat(true); return paint(); }
+  if (a === 'leave') { const ok = !G.ask || waiting() || await G.ask('Leave this room?', 'Leave'); if (!ok) return; if (N) N.leave(); ON.room = null; ON.match = null; ON.invited.clear(); ON.scr = 'home'; return paint(); }
+  if (a === 'rematch') { if (!N || ON.rematchSent) return; N.rematch(); ON.rematchSent = true; return paint(); }
+  if (a === 'review') { if (API.review) return API.review(ON.last); return toast('Open the review from your Profile.'); }
+  if (a === 'toroom') { ON.scr = 'room'; return paint(); }
+}
+function setSeat(v) { const r = R(); if (!r.seats) r.seats = [false, false]; r.seats[r.you || 0] = v; }
+function setRule(k, v) { if (!isHost()) return; const r = { ...rulesOf(), [k]: v }; ON.room.rules = r; const N = net(); if (N) N.setRules(r);
+  if (k === 'fmt' && ON.deck && ON.deck.fmt && ON.deck.fmt !== v) { ON.deck = null; defaultDeck().then(paint); } paint(); }
+async function defaultDeck() { if (ON.deck) return; const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } }
+async function loadRecent() { const N = net(); if (!N || !N.recent) return; try { const L = await N.recent(); ON.recent = Array.isArray(L) ? L : []; if (ON.scr === 'room') paint(); } catch (e) {} }
+
+/* ---------- 4-6. In a duel: bars and clocks, quick phrases, dropped, rewind ---------- */
+const PHR = [['gl', 'Good luck'], ['nice', 'Nice'], ['oops', 'Oops'], ['think', 'Thinking...'], ['gg', 'GG']];
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const HUD = { el: null, me: null, them: null, lp: [8000, 8000], hand: [0, 0], c: null, winMax: 0, chips: false, bub: null, bubT: 0, drop: null, dropT: 0, rw: null, sendT: 0 };
+const you = () => (R().you || 0);
+function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
+function hudH(M) {
+  const [a, b] = hudPlayers(), c = HUD.c || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;
+  const myT = mmss(c.bank[y]), thT = mmss(c.bank[1 - y]), lpA = esc(HUD.lp[0]), lpB = esc(HUD.lp[1]);
+  const ring = c.win != null ? (M ? `<div class="ov winr" style="left:23px;top:188px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div></div>`
+    : `<div class="ov winr" style="left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div></div>`) : '';
+  const bub = HUD.bub ? (HUD.bub.mine ? (M ? `<div class="ov" style="left:13px;bottom:70px"><span class="bub">${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="left:40px;top:880px"><span class="bub" style="font-size:15px">${esc(HUD.bub.t)}</span></div>`)
+    : (M ? `<div class="ov" style="right:12px;top:94px"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
+  const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:300px;display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
+    : PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:15px;padding:0 14px">${t}</button>`).join('')) : '';
+  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:12px;width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><b style="margin-left:auto;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
+  <div class="ov" style="right:12px;top:62px"><span class="clk ${thOn ? 'on' : ''}">${lu('clock', '')}${thT}</span></div>
+  <div class="ov dkx" style="z-index:3;left:13px;bottom:14px;width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span class="clk ${myOn ? 'on' : ''}" style="margin-right:4px">${lu('clock', '')}${myT}</span></div>
+  ${ring}${HUD.drop || HUD.rw ? '' : `<button type="button" data-a="chat" aria-label="Quick phrases" class="ov msgk${HUD.chips ? ' on' : ''}" style="left:67px;bottom:246px;width:42px;height:44px;border-radius:9px;display:grid;place-items:center">${lu('msg')}</button>`}${chips}${bub}`;
+  return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
+    <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
+    <div style="flex:1;text-align:right;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px"><span class="clk ${thOn ? 'on' : ''}">${lu('clock', '')}${thT}</span><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
+  <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
+    <div style="flex:1;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b><span class="clk ${myOn ? 'on' : ''}">${lu('clock', '')}${myT}</span></div></div>
+    <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
+  ${ring}<div class="ov" style="left:254px;top:30px;display:flex;align-items:center;gap:12px"><button type="button" data-a="chat" aria-label="Quick phrases" class="k${HUD.chips ? ' o' : ''}" style="height:54px;width:54px;padding:0">${lu('msg')}</button>${chips}</div>${bub}`;
+}
+// dropped: theirs is a banner over the board (the duel is paused); yours is the Reconnecting panel
+const dropBan = (big, p, left) => `<div class="ban" style="padding:${big ? '18px 22px 18px 26px' : '12px 14px 12px 18px'}"><span class="gi" style="${big ? 'width:56px;height:56px' : ''}">${lu('wifioff', '')}</span><div style="flex:1;min-width:0"><div class="cap" style="color:#b83a06">Duel paused</div><div style="font-weight:700;font-size:${big ? 22 : 17}px;line-height:1.2">${nm(p)} lost connection</div><div class="mute" style="font-size:${big ? 15 : 13}px">They have ${HUD.drop.total} seconds to come back.</div></div><div style="text-align:center"><div class="cdr" style="--p:${(left / HUD.drop.total).toFixed(3)};--rs:${big ? 76 : 58}px"><b style="font-size:${big ? 20 : 15}px">${mmss(left)}</b></div></div></div>`;
+const selfPanel = (big, p, left) => `<div class="pn" style="width:${big ? '480px' : 'auto'}"><div class="pb" style="text-align:center;padding:${big ? '30px 30px 24px' : '22px 18px 18px'}"><div style="display:grid;place-items:center;margin-bottom:12px"><span class="gi" style="width:64px;height:64px">${lu('refresh', 'spin', 'width:32px;height:32px')}</span></div>
+  <div style="font-size:${big ? 30 : 26}px;font-weight:700">Reconnecting...</div><div class="mute" style="margin:8px 0 16px;${big ? 'font-size:16px' : ''}">Your duel is saved and waiting. ${nm(p)} sees a timer while you get back.</div>
+  <div class="mono" style="font-size:13px;color:#7a6250;margin-bottom:16px">Time left to come back <b style="color:#b83a06;font-size:16px">${mmss(left)}</b></div>
+  <div class="bar" style="height:12px;border-radius:7px;background:#e2d6c2;overflow:hidden;margin-bottom:18px"><i style="display:block;width:${Math.round(100 * left / HUD.drop.total)}%;height:100%;background:repeating-linear-gradient(135deg,#ff7a2a 0 10px,#f0500f 10px 20px)"></i></div>
+  <button type="button" data-a="forfeit" class="k d" style="width:100%;height:48px">${lu('logout')}Leave and lose the duel</button></div></div>`;
+function dropH(M) {
+  const d = HUD.drop; if (!d) return ''; const left = Math.max(0, d.total - (Date.now() - d.t0) / 1000), them = hudPlayers()[1];
+  if (d.self) return M ? `<div class="dim"></div><div style="position:absolute;left:16px;right:16px;top:250px;z-index:7">${selfPanel(0, them, left)}</div>`
+    : `<div class="dim"></div><div style="position:absolute;left:0;right:0;top:200px;display:flex;justify-content:center;z-index:7"><div style="zoom:1.3">${selfPanel(1, them, left)}</div></div>`;
+  return M ? `<div class="ov" style="left:0;right:0;top:0;bottom:0;background:rgba(10,6,4,.45)"></div><div class="ov" style="left:12px;right:12px;top:174px;z-index:6">${dropBan(0, them, left)}</div>`
+    : `<div class="ov" style="inset:0;background:rgba(10,6,4,.45)"></div><div class="ov" style="left:0;right:0;top:150px;display:flex;justify-content:center;z-index:6"><div style="zoom:1.3;width:560px">${dropBan(1, them, left)}</div></div>`;
+}
+// rewind: 'mine' (pick the play), 'blocked' (a card was drawn since the picked play), 'opp' (their ask)
+function rewindBody(big) {
+  const w = HUD.rw, them = hudPlayers()[1], plays = w.plays || [], blocked = w.kind === 'blocked' || !!(plays[w.sel] && plays[w.sel][2]);
+  return `<div style="padding:${big ? '20px 26px 24px' : '8px 16px 22px'}">${big ? '' : '<div class="grab" style="margin-bottom:10px"></div>'}
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span class="gi" style="width:38px;height:38px">${lu('rewind', '', 'width:20px;height:20px')}</span><div style="font-size:${big ? 24 : 20}px;font-weight:700">Rewind: incorrect ruling</div></div>
+  <div class="mute" style="margin-bottom:12px;font-size:13.5px">Pick the play where the game got it wrong. ${nm(them)} has to agree.</div>
+  ${plays.map((p, i) => `<div class="pl ${i === w.sel ? 'on' : ''}" data-a="rwpick" data-i="${i}" role="button" tabindex="0"><span class="rd"></span><span class="t">${esc(p[0])}</span><span style="flex:1;font-size:14px;font-weight:${i === w.sel ? 700 : 500}">${esc(p[1])}</span>${p[2] ? lu('lock', 'ic', 'width:16px;height:16px;stroke:#7a6250') : ''}</div>`).join('')}
+  ${blocked ? `<div class="warn" style="margin-top:12px">${lu('alert', '')}<div>Can't rewind: a card was drawn since.<div style="font-weight:500;font-size:13px;color:#5a4636;margin-top:2px">Pick a play after the last draw.</div></div></div>` :
+  `<div class="lbl" style="margin:12px 0 5px">What went wrong?</div><textarea class="ta" id="onWhy" maxlength="200" placeholder="Say what the game got wrong" aria-label="What went wrong?">${esc(w.reason || '')}</textarea>`}
+  <div style="display:flex;gap:12px;margin-top:14px"><button type="button" data-a="rwcancel" class="k" style="flex:1;height:48px">Cancel</button><button type="button" data-a="rwsend" class="k o ${blocked || w.sel == null ? 'off' : ''}" style="flex:2;height:48px">Send request</button></div></div>`;
+}
+function askPanel(big) {
+  const w = HUD.rw, them = hudPlayers()[1], a = w.ask || {};
+  return `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">${av(them, big ? 56 : 46)}<div><div class="cap">Rewind request</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">${nm(them)} asks to rewind</div></div></div>
+  <div class="lbl" style="margin-bottom:5px">The play</div><div class="pl on" style="margin-bottom:10px"><span class="t">${esc((a.play || [])[0] || '')}</span><span style="flex:1;font-size:14px;font-weight:700">${esc((a.play || [])[1] || '')}</span></div>
+  <div class="lbl" style="margin-bottom:5px">Their reason</div><div class="ta" style="min-height:0;background:#efe6d5;border-color:#cdbb98">"${esc(a.reason || '')}"</div>
+  <div class="mute" style="margin:12px 0 14px;font-size:13.5px">Goes back to just before this play. Nothing hidden was revealed since.</div>
+  <div style="display:flex;gap:12px"><button type="button" data-a="rwno" class="k d" style="flex:1;height:50px">Decline</button><button type="button" data-a="rwyes" class="k o" style="flex:1;height:50px">Accept</button></div></div></div>`;
+}
+function rewindH(M) {
+  const w = HUD.rw; if (!w) return '';
+  if (w.kind === 'opp') return M ? `<div class="dim"></div><div style="position:absolute;left:16px;right:16px;top:190px;z-index:7">${askPanel(0)}</div>`
+    : `<div class="dim"></div><div style="position:absolute;left:0;right:0;top:170px;display:flex;justify-content:center;z-index:7"><div style="zoom:1.35;width:520px">${askPanel(1)}</div></div>`;
+  return M ? `<div class="dim" data-a="rwcancel"></div><div class="sheet" id="onRw">${rewindBody(0)}</div>`
+    : `<div class="dim" data-a="rwcancel"></div><div style="position:absolute;left:0;right:0;top:90px;display:flex;justify-content:center;z-index:7;pointer-events:none"><div class="pn" style="zoom:1.3;width:560px;pointer-events:auto">${rewindBody(1)}</div></div>`;
+}
+function hudPaint() {
+  const el = HUD.el; if (!el || !el.isConnected) return; const M = MOB(), ta = el.querySelector('#onWhy'), foc = ta && document.activeElement === ta;
+  if (ta && HUD.rw) HUD.rw.reason = ta.value;
+  el.className = 'onx onhud' + (M ? ' onm' : '') + (HUD.drop || (HUD.rw) ? ' onblock' : '');
+  el.innerHTML = pfx(hudH(M) + dropH(M) + rewindH(M));
+  const t2 = el.querySelector('#onWhy'); if (t2) { t2.oninput = () => { HUD.rw.reason = t2.value; }; t2.onkeydown = e => e.stopPropagation(); if (foc) { t2.focus({ preventScroll: true }); t2.setSelectionRange(t2.value.length, t2.value.length); } }
+  const sh = el.querySelector('#onRw'); if (sh && M && G.sheetSwipe && !sh.dataset.sw) { sh.dataset.sw = 1; G.sheetSwipe(sh, () => hudAct('rwcancel')); }
+}
+function hudAct(a, b) {
+  const N = net(); play('click');
+  if (a === 'chat') { HUD.chips = !HUD.chips; return hudPaint(); }
+  if (a === 'rwpick') { const i = +b.dataset.i; HUD.rw.sel = i; return hudPaint(); }
+  if (a === 'rwcancel') { HUD.rw = null; return hudPaint(); }
+  if (a === 'rwsend') { const w = HUD.rw; if (!w || w.sel == null) return; const ta = HUD.el.querySelector('#onWhy'); const reason = ((ta && ta.value) || w.reason || '').trim();
+    if (!reason) { toast('Say what the game got wrong.'); if (ta) ta.focus(); return; } if (N) N.askRewind({ i: w.sel, play: w.plays[w.sel], reason }); HUD.rw = null; hudPaint(); return toast('Rewind request sent.'); }
+  if (a === 'rwyes' || a === 'rwno') { if (N) N.answerRewind(a === 'rwyes'); HUD.rw = null; return hudPaint(); }
+  if (a === 'forfeit') { const go = () => { if (N) N.leave(); HUD.drop = null; clearInterval(HUD.dropT); hudPaint(); if (API.onForfeit) API.onForfeit(); };
+    return G.ask ? G.ask('Leave and lose the duel?', 'Leave').then(ok => ok && go()) : go(); }
+}
+function phraseSend(k) {
+  const N = net(), now = Date.now(); if (now - HUD.sendT < 2000) return; HUD.sendT = now; play('click');   // one phrase every 2 seconds
+  if (N) N.phrase(k); HUD.chips = false; showBub(PHR.find(p => p[0] === k)[1], true);
+}
+function showBub(t, mine) { clearTimeout(HUD.bubT); HUD.bub = { t, mine }; hudPaint(); HUD.bubT = setTimeout(() => { HUD.bub = null; hudPaint(); }, 4000); }
+export const onlineHud = {
+  mount(stageEl) {
+    onlineHud.unmount(); const el = document.createElement('div'); el.id = 'onHud'; HUD.el = el;
+    el.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) return phraseSend(p.dataset.p); const b = e.target.closest('[data-a]'); if (!b) return; if (b.classList.contains('o-off')) return; hudAct(b.dataset.a, b); });
+    el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } });
+    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); return el;
+  },
+  unmount() { clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; HUD.c = null; HUD.winMax = 0; },
+  players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
+  lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
+  hand(a) { HUD.hand = a; hudPaint(); },            // [mine, theirs] (web bars)
+  clock(c) { if (!c) return; if (c.win == null) HUD.winMax = 0; else if (!HUD.winMax || c.win > HUD.winMax) HUD.winMax = c.win; HUD.c = c; hudPaint(); },
+  phraseIn(seat, id) { const p = PHR.find(x => x[0] === id); if (!p) return; showBub(p[1], seat === you()); },
+  dropped(o) { const self = !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
+    HUD.drop = { self, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT); hudPaint(); }, 1000); hudPaint(); },
+  back() { clearInterval(HUD.dropT); HUD.drop = null; hudPaint(); },
+  rewindSheet(kind, data) { if (!kind) { HUD.rw = null; return hudPaint(); } const d = data || {};
+    HUD.rw = { kind, plays: d.plays || (API.plays ? API.plays() : []), sel: d.sel != null ? d.sel : null, reason: d.reason || '', ask: d.ask || null }; hudPaint(); },
+  get el() { return HUD.el; }
+};
+
+/* ---------- the network's events ---------- */
+function bindNet(N) {
+  if (!N || bound === N) return; bound = N;
+  N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
+    if (was && was.code !== m.code) ON.invited.clear();
+    if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
+  N.on('start', () => { ON.rematchSent = false; if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); });
+  N.on('dropped', o => onlineHud.dropped(o));
+  N.on('back', () => onlineHud.back());
+  N.on('clock', c => onlineHud.clock(c));
+  N.on('phrase', p => onlineHud.phraseIn(p.seat, p.id));
+  N.on('rewindAsk', m => onlineHud.rewindSheet('opp', { ask: m.ask || m }));
+  N.on('rewindAnswer', m => toast(m.yes ? 'Rewind accepted. Going back to that play.' : 'Your rewind request was declined.'));
+  N.on('over', o => { ON.last = o; const m = ON.match || (ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() });
+    m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null });
+    if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
+    onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) onlineShow('result'); else onlineShow('room'); });
+  N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
+}
+
+/* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
+   plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
+   A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
+export const API = { show: onlineShow, hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
+  me: null, pickDeck: null, defaultDeck: null, plays: null, review: null, onStart: null, onOver: null, onForfeit: null };
+
+export function initOnline(g) {
+  G = g; G.online = API; section();
+  if (G.net) bindNet(G.net);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return;
+    if (HUD.rw && HUD.rw.kind !== 'opp') { e.stopImmediatePropagation(); e.preventDefault(); HUD.rw = null; return hudPaint(); }
+    if (onScreen() && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
+  addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
+  const code = new URLSearchParams(location.search).get('room'); if (code && /^[A-Za-z0-9]{6}$/.test(code)) { ON.code = code.toUpperCase(); setTimeout(() => onlineShow('join'), 1800); }   // a shared link opens Join with the code filled in
+  if (/[?&]test\b/.test(location.search) && self.__lr) self.__lr.online = { demo, api: API, hud: onlineHud };
+}
+
+/* ---------- testing: ?test exposes __lr.online.demo(screen, variant): any screen with sample data and a fake G.net ---------- */
+let DEMO = null;
+const S_ME = { name: 'brawlzer', tname: 'Comeback Kid', tc: '', r: 'r2', ic: 'comeback', level: 12 }, S_FR = { name: 'tboned', tname: 'Grinder', tc: 'e', r: 'r3', ic: 'hundred', level: 30 };
+const S_RECENT = [{ uid: 'u1', name: 'GoatQueen', r: 'r3', ic: 'bonus', played: 'Played Dec 7' }, { uid: 'u2', name: 'AirmanAndy', r: 'r2', ic: 'p2', played: 'Played Dec 5' }, { uid: 'u3', name: 'Pharaoh_99', r: 'r1', ic: 'first', played: 'Played Nov 30' }];
+const S_DECK = { name: 'Goat Control', fmt: 'goat', size: 40, cards: [72989439, 71413901, 26202165] };
+const S_PLAYS = [['T5', 'You attacked with Black Luster Soldier'], ['T5', 'You activated Mystical Space Typhoon'], ['T5', 'You Summoned Breaker the Magical Warrior'], ['T5', 'You drew a card'], ['T4', 'tboned Set 2 cards']];
+function fakeNet() {
+  const L = {}, fire = (t, m) => (L[t] || []).forEach(f => f(m)), wait = ms => new Promise(r => setTimeout(r, ms));
+  return { on: (t, f) => { (L[t] = L[t] || []).push(f); }, fire,
+    create: async () => { await wait(150); return { code: 'K7Q4PM' }; },
+    join: async code => { await wait(150); if (code !== 'K7Q4PM') throw new Error('No room has that code. Check it and try again.'); },
+    setRules() {}, ready() {}, leave() {}, phrase() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT };
+}
+function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }
+async function demo(screen = 'home', variant = '') {
+  await ensureCss(); TESTNET = fakeNet(); bound = null; bindNet(TESTNET); API.me = () => S_ME; API.defaultDeck = async () => S_DECK; API.plays = () => S_PLAYS;
+  ON.guest = variant === 'guest' && screen === 'home'; ON.deck = S_DECK; ON.recent = S_RECENT.slice(); ON.invited.clear(); ON.busy = false; ON.rematchSent = false; ON.editRules = false;
+  onlineHud.unmount(); DEMO = { on: true, duel: ['duel', 'dropped', 'rewind'].includes(screen) };
+  const stg = G.stage || document.getElementById('stage'); if (G.MOBILE) { stg.style.setProperty('--sat', '59px'); stg.style.setProperty('--sab', '0px'); }   // like an iPhone's status bar, as drawn
+  if (screen === 'room') {
+    const host = variant !== 'guest', wait = variant === 'wait' || variant === '2', mR = variant === '1' || variant === '';
+    ON.recent = variant === '2' ? S_RECENT.slice() : [];
+    ON.room = host ? { you: 0, code: 'K7Q4PM', host: S_ME, guest: wait ? null : S_FR, seats: [mR && !wait, false], rules: { ...DEF_RULES } }
+      : { you: 1, code: 'K7Q4PM', host: S_FR, guest: S_ME, seats: [true, false], rules: { ...DEF_RULES } };
+  } else ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: [true, true], rules: { ...DEF_RULES } };
+  if (screen === 'join') ON.code = 'K7Q4';
+  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
+  // the duel screens: the mock-up's still of the real game behind the HUD, plus the board pieces the game itself draws (demo only)
+  ON.scr = screen; section(); if (G.show) G.show('online'); paint();
+  const h = SEC.querySelector('#onBody'), M = G.MOBILE; h.className = 'onx' + (M ? ' onm' : '');
+  h.innerHTML = pfx(`<div style="position:absolute;inset:0;background:url(mockups/online-rooms/ref/duel-${M ? 'phone' : 'web'}.png) 0 0/${M ? '390px 844px' : '1920px 1080px'}"></div>${demoBoard(M, screen === 'duel')}`);
+  const el = onlineHud.mount(h); onlineHud.lp([8000, 8000]); onlineHud.hand([6, 5]); onlineHud.players(S_ME, S_FR);
+  onlineHud.clock({ bank: [291, 222], win: screen === 'duel' ? 12 : null, turnSeat: screen === 'duel' ? 0 : null }); if (screen === 'duel') { HUD.winMax = 15; hudPaint(); }
+  if (screen === 'duel') { HUD.chips = true; HUD.bub = { t: 'Nice', mine: false }; hudPaint(); }
+  if (screen === 'dropped') { onlineHud.dropped({ seat: variant === 'self' ? 0 : 1, back: 99 }); HUD.drop.t0 = Date.now() - 7000; clearInterval(HUD.dropT); hudPaint(); }
+  if (screen === 'rewind') { if (variant === 'opp') onlineHud.rewindSheet('opp', { ask: { play: ['T5', 'tboned Summoned Breaker the Magical Warrior'], reason: "Breaker should get a Spell Counter when it's Normal Summoned. It came out with none." } });
+    else if (variant === 'blocked') onlineHud.rewindSheet('mine', { plays: S_PLAYS.map((p, i) => i > 3 ? [...p, 1] : p), sel: 4 });
+    else onlineHud.rewindSheet('mine', { plays: S_PLAYS, sel: 2, reason: "Breaker should get a Spell Counter when it's Normal Summoned. It came out with none." }); }
+  return el;
+}
+const SAK = 56120475;
+function demoBoard(M, live) {   // the mock-up's own patches of the game's board (hand backs, phase plates, the prompt, Pass); the game draws these itself
+  if (M) return `${[-9, -4.5, 0, 4.5, 9].map((r, i) => `<span class="ov" style="left:${120 + i * 30}px;top:${36 + Math.abs(i - 2) * 2}px;width:44px;height:63px;border-radius:4px;background:url(img/back.webp) 0 0/100% 100%;transform:rotate(${r}deg);box-shadow:0 3px 6px rgba(0,0,0,.5)"></span>`).join('')}
+  ${live ? `<div class="ov" style="left:128px;top:367px;width:31px;height:20px;background:#221a14;display:grid;place-items:center;font:500 10.5px 'Space Grotesk';color:#8f8273">M1</div><div class="ov" style="left:234px;top:367px;width:28px;height:19px;border-radius:5px;background:linear-gradient(#ff7a3d,#f0500f);display:grid;place-items:center;font:700 10.5px 'Space Grotesk';color:#fff7ec">BP</div><div class="ov" style="left:268px;top:558px;width:102px;height:39px;background:#241b14;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 22px/1 'Space Grotesk';color:#ffb24a">Battle</b><span class="mono" style="font-size:9px;letter-spacing:.2em;color:#ffb24a;margin-top:3px">TURN 3</span></div>
+  <div class="ov" style="left:277px;top:232px">${card(SAK, 40)}</div>
+  <div class="ov" style="left:9px;top:182px;width:372px;height:48px;background:#1d1611;border-left:6px solid #ff5b1f;border-radius:4px;display:flex;align-items:center;gap:9px;padding:0 10px 0 8px"><div style="width:36px;flex:none"></div>${card(SAK, 22)}<div style="flex:1;min-width:0;color:#fff7ec;font-weight:700;font-size:13.5px;line-height:1.2">tboned activated Sakuretsu Armor. Respond?</div></div>
+  <div class="ov" style="left:17px;top:554px;width:42px;height:44px;border-radius:9px;background:#2b211a;border:1px solid #4a3c31;display:grid;place-items:center;color:#e9dccb">${lu('log')}</div>
+  <div class="ov" style="left:117px;top:554px;width:138px;height:44px;border-radius:9px;background:linear-gradient(#3a2a20,#261a12);border:1px solid #55402f;display:grid;place-items:center;color:#f3ead9;font:700 17px 'Space Grotesk'">Pass</div>` : ''}`;
+  return live ? `<div class="ov mono" style="left:1770px;top:336px;width:110px;height:18px;background:#1c140f;text-align:right;font-size:11px;letter-spacing:.22em;color:#bfae98">TBONED</div>
+  <div class="ov" style="left:1531px;top:418px;width:140px;height:84px;background:#261d16;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 34px/1 'Space Grotesk';color:#ffb24a">BATTLE</b><span class="mono" style="font-size:11px;letter-spacing:.2em;color:#ffb24a;margin-top:6px">TURN 3</span></div>
+  <div class="ov" style="left:270px;top:418px;width:96px;height:84px;background:#2b2118;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 44px/1 'Space Grotesk';color:#ffb24a">3</b><span class="mono" style="font-size:10px;letter-spacing:.2em;color:#ffb24a;margin-top:6px">TURN</span></div>
+  <div class="ov" style="left:798px;top:442px;width:86px;height:38px;background:#262019;display:grid;place-items:center;font:500 18px 'Space Grotesk';color:#8f8273">Main 1</div>
+  <div class="ov" style="left:1044px;top:443px;width:78px;height:36px;border-radius:7px;background:linear-gradient(#ff7a3d,#f0500f);display:grid;place-items:center;font:700 18px 'Space Grotesk';color:#fff7ec">Battle</div>
+  <div class="ov" style="left:1178px;top:98px">${card(SAK, 104, 146)}</div>
+  <div class="ov" style="left:604px;top:102px;width:712px;height:52px;background:#1d1611;border-left:6px solid #ff5b1f;display:flex;align-items:center;gap:12px;padding:0 8px 0 10px"><div style="width:40px;flex:none"></div><div style="flex:1;color:#fff7ec;font-weight:700;font-size:19px">tboned activated Sakuretsu Armor on Black Luster Soldier. Respond?</div></div>
+  <div class="ov" style="left:1497px;top:518px;width:208px;height:46px;border-radius:8px;background:linear-gradient(#3a2a20,#261a12);border:1px solid #55402f;display:flex;align-items:center;justify-content:center;gap:12px;color:#f3ead9;font:700 19px 'Space Grotesk'">Pass <span class="mono" style="font-size:11px;background:#120c08;border-radius:4px;padding:3px 6px">SPACE</span></div>` : '';
+}
+// a game page that hasn't wired initOnline yet (testing): __lr.online.boot() starts it with what the page exposes
+export function demoG() {
+  const stage = document.getElementById('stage');
+  return { stage, MOBILE: stage && stage.classList.contains('m'), show: k => self.__lr && self.__lr.show(k), cur: () => stage && stage.dataset.scr, toast: t => console.log('toast:', t), esc: escH, signedIn: () => true };
+}

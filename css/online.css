@@ -1,0 +1,186 @@
+/* Online duel rooms (1.93; Zack approved the mock-ups 2026-12-09, "build exactly as mocked down to the pixel": play/mockups/online-rooms/index.html).
+   The rules below are the mock-up's own, every class given an o- prefix and kept inside .onx so nothing else in the game changes (the friends
+   screens do the same with f-). js/online.js draws the markup. The game's own additions are at the end. */
+#stage .onx,#stage .onx *{box-sizing:border-box;margin:0;padding:0}
+#stage .onx .o-bg{position:absolute;inset:-40px;background:url(../assets/art/10000010.webp) center/cover;filter:blur(8px) brightness(.32)}
+#stage .onx .o-mono{font-family:'Space Mono',monospace}
+#stage .onx svg{display:block;flex:none}
+#stage .onx .o-cap{font:700 11px 'Space Mono';letter-spacing:.18em;text-transform:uppercase;color:#7a6250}
+#stage .onx .o-pn{position:relative;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 12px 22px rgba(0,0,0,.4);overflow:hidden}
+#stage .onx .o-pn:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .onx .o-pb{padding:14px 16px}
+#stage .onx .o-k{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:9px;font:700 15px 'Space Grotesk';color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;white-space:nowrap}
+#stage .onx .o-k.o-o{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 5px 0 #0d0805}
+#stage .onx .o-k.o-d{background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}
+#stage .onx .o-k.o-g{background:linear-gradient(#45b07a,#2f8a5a);color:#f4fff8;box-shadow:inset 0 2px 0 #7fd3a6,inset 0 -4px 0 #1f6a43,0 5px 0 #0d0805}
+#stage .onx .o-k.o-off{opacity:.45}
+#stage .onx .o-k svg,#stage .onx .o-ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-ttl{color:#fff7ec;font-size:28px;font-weight:700;text-align:center}
+#stage .onx .o-fr{--c:#c9b79c;--c2:#8f7a62;position:relative;width:var(--s,88px);height:var(--s,88px);flex:none}
+#stage .onx .o-fr .o-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,var(--c),var(--c2),var(--c));padding:calc(var(--s,88px)*.075);box-shadow:0 0 0 2px #1d130c,0 3px 0 #0d0805}
+#stage .onx .o-fr .o-ring i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019 url(../img/xp2/pfp.svg) center/62% no-repeat}
+#stage .onx .o-fr .o-chip{position:absolute;right:-6%;bottom:-6%;width:calc(var(--s,88px)*.4);height:calc(var(--s,88px)*.4);border-radius:30%;background:var(--c);border:2px solid #1d130c;display:grid;place-items:center}
+#stage .onx .o-fr .o-chip svg{width:68%;height:68%;fill:#1d130c}
+#stage .onx .o-fr.o-empty .o-ring{background:none;box-shadow:none;border:2px dashed #b9a688}
+#stage .onx .o-fr.o-empty .o-ring i{background:#e9dfcc;border:none}
+#stage .onx .o-r1{--c:#d9cbb4;--c2:#a8957a}
+#stage .onx .o-r2{--c:#5fc4b8;--c2:#2f8a80}
+#stage .onx .o-r3{--c:#b28ae8;--c2:#7046b8}
+#stage .onx .o-r4{--c:#ffcf3f;--c2:#e0901a}
+#stage .onx .o-tn{font-weight:700;color:#1f8f84}
+#stage .onx .o-dkx .o-tn,#stage .onx .o-tn.o-lt{color:#5fd1c4}
+#stage .onx .o-tn.o-e{color:#7a3fd0}
+#stage .onx .o-dkx .o-tn.o-e,#stage .onx .o-tn.o-e.o-lt{color:#c49af5}
+#stage .onx .o-lbl{font:700 10px 'Space Mono';letter-spacing:.16em;color:#7a6250;text-transform:uppercase}
+#stage .onx .o-mute{font-size:14px;line-height:1.45;color:#5a4636}
+#stage .onx .o-tb{position:absolute;left:16px;right:16px;top:58px;height:56px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+#stage .onx .o-tb .o-ttl{font-size:26px}
+#stage .onx .o-hk{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805}
+#stage .onx .o-hk svg{width:22px;height:22px;stroke:#2a1c12;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-body{position:absolute;left:16px;right:16px;top:124px;bottom:58px;padding-bottom:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+#stage .onx .o-body>*{flex:none}
+#stage .onx .o-foot{position:absolute;left:16px;right:16px;bottom:22px;display:flex;gap:12px;z-index:6}
+#stage .onx .o-gi{width:44px;height:44px;flex:none;border-radius:10px;background:#2a1c12;display:grid;place-items:center}
+#stage .onx .o-gi svg{width:24px;height:24px;stroke:#f5c33b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-wstripe{position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .onx .o-wz{position:absolute;left:0;top:0;width:1280px;height:720px;zoom:1.5}
+#stage .onx .o-wtop{position:absolute;left:28px;top:22px;display:flex;align-items:center;gap:22px}
+#stage .onx .o-wtop .o-ttl{font-size:32px;text-align:left}
+#stage .onx .o-code{font:700 40px/1 'Space Mono';letter-spacing:.08em;color:#f0500f}
+#stage .onx .o-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font:700 11px 'Space Mono';letter-spacing:.04em;border:2px solid #1d130c;white-space:nowrap}
+#stage .onx .o-pill svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-pill.o-rdy{background:#2f8a5a;color:#f4fff8}
+#stage .onx .o-pill.o-no{background:#e2d6c2;color:#5a4636;border-color:#cdbb98}
+#stage .onx .o-pill.o-host{background:#2a1c12;color:#f5c33b;height:20px;font-size:9.5px;letter-spacing:.12em;padding:0 7px}
+#stage .onx .o-seat{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 8px 14px}
+#stage .onx .o-seat.o-dash{border:2px dashed #b9a688;border-radius:10px;background:#efe6d5}
+#stage .onx .o-cd{display:inline-block;vertical-align:top;border:2px solid #1d130c;border-radius:5px;background:#1d130c center/cover;box-shadow:0 3px 0 #0d0805}
+#stage .onx .o-rt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stage .onx .o-rt>div{position:relative;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:6px 10px;min-height:48px;box-shadow:0 3px 0 #cdbb98}
+#stage .onx .o-rt b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
+#stage .onx .o-rt svg{position:absolute;right:8px;top:50%;margin-top:-9px;width:18px;height:18px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-rt.o-ro>div{background:#efe6d5;box-shadow:none;border-color:#cdbb98}
+#stage .onx .o-seg{display:flex;border:2px solid #1d130c;border-radius:10px;overflow:hidden;background:#fffaf0}
+#stage .onx .o-seg span{flex:1;height:38px;display:grid;place-items:center;font:700 15px 'Space Grotesk';color:#5a4636;white-space:nowrap}
+#stage .onx .o-seg span+span{border-left:2px solid #1d130c}
+#stage .onx .o-seg span.o-on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec}
+#stage .onx .o-seg.o-ro{border-color:#cdbb98;background:#efe6d5}
+#stage .onx .o-seg.o-ro span+span{border-color:#cdbb98}
+#stage .onx .o-seg.o-ro span.o-on{background:#2a1c12;color:#f3ead9}
+#stage .onx .o-rrow{display:flex;align-items:center;gap:14px;padding:6px 0}
+#stage .onx .o-rrow+.o-rrow{border-top:1px solid #e2d6c2}
+#stage .onx .o-rrow>.o-lbl{width:96px;flex:none}
+#stage .onx .o-rp{display:flex;align-items:center;gap:12px;padding:5px 0}
+#stage .onx .o-rp+.o-rp{border-top:1px solid #e2d6c2}
+#stage .onx .o-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#stage .onx .o-boxes span{height:64px;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;display:grid;place-items:center;font:700 32px 'Space Mono';color:#2a1c12;box-shadow:inset 0 3px 0 #e2d6c2}
+#stage .onx .o-boxes span.o-cur{border-color:#f0500f;box-shadow:0 0 0 3px #ffb27a}
+#stage .onx .o-boxes span.o-cur:after{content:'';width:3px;height:34px;background:#f0500f;border-radius:2px}
+#stage .onx .o-ov{position:absolute;z-index:4}
+#stage .onx .o-dbar{display:flex;align-items:center;gap:8px;background:#211a14;border-radius:10px}
+#stage .onx .o-clk{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:13px;background:#120c08;border:2px solid #4a3c31;color:#e9dccb;font:700 13px 'Space Mono'}
+#stage .onx .o-clk svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-clk.o-on{border-color:#ff7a2a;color:#ffb27a;background:#2a160b}
+#stage .onx .o-cdr{--p:.8;position:relative;width:var(--rs,40px);height:var(--rs,40px);border-radius:50%;background:conic-gradient(#ff7a2a calc(var(--p)*360deg),#3a2a20 0);flex:none;display:grid;place-items:center}
+#stage .onx .o-cdr:after{content:'';position:absolute;inset:5px;border-radius:50%;background:#1a120d}
+#stage .onx .o-cdr b{position:relative;z-index:1;font:700 15px 'Space Mono';color:#fff7ec}
+#stage .onx .o-chips{display:flex;gap:8px;flex-wrap:wrap}
+#stage .onx .o-chips span{height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:22px;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:0 3px 0 #0d0805;font:700 14px 'Space Grotesk';white-space:nowrap}
+#stage .onx .o-bub{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:12px;background:#f3ecdf;border:2px solid #1d130c;font:700 13px 'Space Grotesk';box-shadow:0 3px 0 #0d0805;white-space:nowrap}
+#stage .onx .o-dim{position:absolute;inset:0;background:rgba(10,6,4,.72);z-index:5}
+#stage .onx .o-sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#f3ecdf;border:2px solid #1d130c;border-bottom:none;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);overflow:hidden}
+#stage .onx .o-sheet:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .onx .o-grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:8px auto 0}
+#stage .onx .o-pl{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px;border:2px solid #e2d6c2;border-radius:10px;background:#fffaf0}
+#stage .onx .o-pl+.o-pl{margin-top:6px}
+#stage .onx .o-pl .o-rd{width:20px;height:20px;border-radius:50%;border:2px solid #8f7a62;flex:none}
+#stage .onx .o-pl.o-on{border-color:#f0500f;background:#ffe9da}
+#stage .onx .o-pl.o-on .o-rd{border:6px solid #f0500f}
+#stage .onx .o-pl.o-no{opacity:.5}
+#stage .onx .o-pl .o-t{font:700 11px 'Space Mono';color:#7a6250;width:22px;flex:none}
+#stage .onx .o-ta{border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:10px 12px;font-size:15px;line-height:1.4;min-height:64px;color:#2a1c12}
+#stage .onx .o-warn{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:#ffe3d6;border:2px solid #c43e08;color:#8a2a04;font-size:14px;font-weight:700;line-height:1.35}
+#stage .onx .o-warn svg{width:18px;height:18px;stroke:#c43e08;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+#stage .onx .o-ban{display:flex;align-items:center;gap:12px;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 14px 28px rgba(0,0,0,.55);overflow:hidden;position:relative}
+#stage .onx .o-ban:before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(90deg,#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .onx .o-tile{position:relative;border:2px solid #1d130c;border-radius:12px;overflow:hidden;background:#2a1c12 center/cover;box-shadow:0 5px 0 #0d0805}
+#stage .onx .o-tile .o-fade{position:absolute;inset:0;background:linear-gradient(rgba(20,12,8,.1),rgba(20,12,8,.85))}
+#stage .onx .o-tile.o-dimt{filter:grayscale(1) brightness(.75)}
+#stage .onx .o-tile .o-lab{position:absolute;left:10px;right:10px;bottom:10px;background:#f3ecdf;border:2px solid #1d130c;border-radius:9px;padding:7px 10px;display:flex;align-items:center;gap:8px}
+#stage .onx .o-tile .o-lab svg{width:22px;height:22px;stroke:#7a6250;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-soon{position:absolute;top:10px;right:10px;font:700 10px 'Space Mono';letter-spacing:.12em;color:#1d130c;background:#e9dfcc;border:2px solid #1d130c;border-radius:7px;padding:4px 7px}
+#stage .onx .o-ws{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:10px}
+#stage .onx .o-ws .o-av{position:relative;border-radius:50%;flex:none}
+#stage .onx .o-ws.o-a{background:#2a1c12;border:2px solid #1d130c;box-shadow:inset 0 3px 0 #3a2a20,0 3px 0 #0d0805;overflow:hidden}
+#stage .onx .o-ws.o-a:before{content:'';align-self:stretch;height:6px;margin-bottom:auto;background:linear-gradient(90deg,#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .onx .o-ws.o-a .o-av{background:conic-gradient(#ff7a2a 0 30%,#4a3c31 30%);box-shadow:0 0 0 2px #1d130c}
+#stage .onx .o-ws.o-a .o-av i{position:absolute;inset:16%;border-radius:50%;background:#1a110b url(../img/xp2/pfp.svg) center/62% no-repeat;opacity:.9}
+#stage .onx .o-ws.o-a .o-t1{color:#f3ead9}
+#stage .onx .o-ws.o-a .o-t2{color:#ffb27a}
+#stage .onx .o-ws.o-b{background:linear-gradient(#fbf4e4,#ece0c8);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #d8c7a6,0 4px 0 #0d0805}
+#stage .onx .o-ws.o-b .o-av{background:#2b2019;box-shadow:0 0 0 2px #1d130c,0 3px 0 #0d0805;border:4px solid #d9cbb4}
+#stage .onx .o-ws.o-b .o-av i{position:absolute;inset:0;border-radius:50%;background:url(../img/xp2/pfp.svg) center/62% no-repeat;opacity:.35}
+#stage .onx .o-ws.o-b .o-t1{color:#2a1c12}
+#stage .onx .o-ws.o-b .o-t2{color:#7a6250}
+#stage .onx .o-dots{display:inline-flex;gap:5px}
+#stage .onx .o-dots b{width:7px;height:7px;border-radius:50%;background:#ff7a2a}
+#stage .onx .o-dots b:nth-child(2){opacity:.6}
+#stage .onx .o-dots b:nth-child(3){opacity:.3}
+#stage .onx .o-ws.o-c{background:#efe6d5;border:2px solid #1d130c;box-shadow:inset 0 4px 0 #ddd0b8;position:relative}
+#stage .onx .o-ws.o-c .o-av{background:#fffaf0;border:3px solid #1d130c;box-shadow:0 3px 0 #0d0805;display:grid;place-items:center}
+#stage .onx .o-ws.o-c .o-av svg{width:46%;height:46%;stroke:#f0500f;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-ws.o-c .o-t1{color:#2a1c12}
+#stage .onx .o-ws.o-c .o-t2{color:#7a6250}
+#stage .onx .o-ws .o-t1{font-weight:700;line-height:1.2}
+#stage .onx .o-ws .o-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;background:#2a1c12;color:#f5c33b;font:700 9.5px 'Space Mono';letter-spacing:.14em}
+
+/* ---- what the game adds around the mock-up's rules: the screen frame, real buttons and inputs, motion ---- */
+#stage #s-online > #onBody{position:absolute;inset:0;z-index:2}
+#stage .onx{font-family:'Space Grotesk',sans-serif;color:#2a1c12;--ft:max(var(--sat,0px),20px)}
+#stage .onx button{font-family:'Space Grotesk',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;letter-spacing:0;text-transform:none}
+#stage .onx button.o-k,#stage .onx button.o-hk{font-weight:700}
+#stage .onx button.o-k:active,#stage .onx button.o-hk:active{transform:translateY(2px)}
+#stage .onx .o-k.o-off{cursor:default}
+#stage .onx button.o-hk{padding:0;color:#2a1c12}
+#stage .onx button.o-lnk{background:none;border:0;padding:0;font:inherit;color:inherit;display:inline}
+#stage .onx .o-wstripe{z-index:1}
+/* phones: the device's status bar sits where the mock-up draws one, and the game's own tab bar replaces the drawn one */
+#stage .onx.o-onm .o-tb,#stage .onx.onm .o-tb{top:calc(var(--ft) - 1px)}
+#stage .onx.onm .o-body{top:calc(var(--ft) + 65px);bottom:calc(var(--sab,0px) + 58px)}
+#stage .onx.onm .o-foot{bottom:calc(var(--sab,0px) + 22px)}
+/* the room's rule tiles are keys for the host */
+#stage .onx .o-rt>button{position:relative;display:block;text-align:left;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:6px 10px;min-height:48px;box-shadow:0 3px 0 #cdbb98;font:inherit;color:inherit}
+#stage .onx .o-rt>button:active{transform:translateY(2px);box-shadow:0 1px 0 #cdbb98}
+#stage .onx .o-seg span[data-a]{cursor:pointer;user-select:none}
+/* the code boxes take typing from one hidden input */
+#stage .onx .o-boxes{position:relative;cursor:text}
+#stage .onx .o-cin{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;color:transparent;background:none;caret-color:transparent}
+/* the waiting seat's orange arc turns slowly (spec: transform only, off under reduced motion) */
+#stage .onx .o-ws.o-a .o-av{background:none}
+#stage .onx .o-ws.o-a .o-av:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff7a2a 0 30%,#4a3c31 30%);animation:oSpin 6s linear infinite}
+#stage .onx .o-spin{animation:oSpin 1.4s linear infinite}
+@keyframes oSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#stage .onx .o-ws.o-a .o-av:before,#stage .onx .o-spin{animation:none}}
+/* rewind and the rules sheet */
+#stage .onx textarea.o-ta{display:block;width:100%;resize:none;font:inherit;font-size:15px;line-height:1.4;outline:0}
+#stage .onx textarea.o-ta:focus{border-color:#f0500f;box-shadow:0 0 0 3px #ffb27a}
+#stage .onx .o-pl[data-a]{cursor:pointer}
+#stage .onx .o-sheet{max-height:86%;overflow-y:auto;scrollbar-width:none}
+#stage .onx.onm .o-sheet{animation:oUp .22s ease-out}
+@keyframes oUp{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#stage .onx.onm .o-sheet{animation:none}}
+/* the duel HUD sits over the game's board: only its pieces take taps */
+#stage .onx.onhud{position:absolute;inset:0;pointer-events:none}
+#stage .onx.onhud .o-ov,#stage .onx.onhud .o-dim,#stage .onx.onhud .o-sheet,#stage .onx.onhud .o-pn{pointer-events:auto}
+#stage .onx.onhud .o-ov.o-winr{pointer-events:none}
+#stage .onx button.o-bub{cursor:pointer;color:#2a1c12}
+#stage .onx button.o-msgk{background:#2b211a;border:1px solid #4a3c31;color:#e9dccb}
+#stage .onx button.o-msgk.o-on{background:#ff7a2a;border:2px solid #1d130c;color:#1d130c}
+/* the screen frame: the game's Back key and corner keys step aside (the screens draw their own); phones keep the tab bar on Online and Join */
+#stage[data-scr=online] #gBack,#stage[data-scr=online] .gbackbar,#stage[data-scr=online] #pfHr,#stage[data-scr=online] .acctk.cnr{display:none!important}
+#stage.m[data-scr=online] #mTabs{display:flex}
+#stage.m[data-scr=online].o-nonav #mTabs{display:none}
+/* online duels (game.js adds .onl to the stage): no Hint or Undo against a person, and the room's own player bars (clocks, phrases) take the corners */
+#stage.onl #tHint,#stage.onl #tUndo,#stage.onl #thinkp{display:none!important}
+#stage.onl:not(.m) #lpOp,#stage.onl:not(.m) #lpMe{visibility:hidden}   /* phones keep their own bar: the room's bar sits over its left part */
+#stage.onl #s-duel>#onHud{z-index:40}

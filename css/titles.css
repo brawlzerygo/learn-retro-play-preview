@@ -86,7 +86,7 @@
 #stage .ttlsh .ti .pr u{display:block;height:5px;border-radius:3px;background:#d8cab2;margin-top:4px;overflow:hidden}
 #stage .ttlsh .ti .pr u i{display:block;height:100%;background:#ff7a2a}
 #stage .ttlsh .gh{font:700 10px 'Space Mono';letter-spacing:.16em;color:#a8957a;padding:10px 16px 6px}
-#stage .ttlsh{max-height:86%;overflow:auto;z-index:71}
+#stage .sh.ttlsh{max-height:86%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:71}   /* .sh.ttlsh: the sheet rule above set overflow:hidden with the stronger selector, so long title lists couldn't scroll (a player's report, 2026-12-10) */
 #stage:not(.m) .sh.ttlsh{left:50%;right:auto;bottom:auto;top:50%;width:460px;transform:translate(-50%,-50%);border-bottom:2px solid #1d130c;border-radius:14px}
 #stage:not(.m) .ttlsh .grab{display:none}
 #stage .ttlsh .ti{width:100%;font:inherit;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer}

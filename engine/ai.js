@@ -126,7 +126,7 @@ const BRAINS = {
      LOCKED 2026-12-02 on Zack's OK ("yes lock the edison advanced") with approved misses: 63.5% vs new Intermediate (rule 65 to 85),
      79% vs old Intermediate (players 89), 61.5% vs old Advanced (players 72), rubric 84 to 87 by the dice (band 85 to 90). Passes:
      46.5% vs old Tournament (players 50), speed within 15% of the old Advanced (slowest 1548 vs 1565 ms), guards. Goes live only with the set. */
-    advanced: { slip: 0.01, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.6, missResponse: 0.02, noise: 50,
+    advanced: { habits: 1, setAfter: 1, slip: 0.01, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.6, missResponse: 0.02, noise: 50,
       depth: 1, width: 10, width2: 10, beam: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, setRisk: 1, budget: 600, work: 40, quiesce: 1, expose: 1, sanity: 1 },
     /* Tournament: no slips, a full move of lookahead with 3 hidden-hand guesses, re-checks its best 3 plays a move deeper and against
      guesses at your Set cards, reads your Set cards from the Edison staples and your deck's own Traps (and rules out the ones you've
@@ -141,7 +141,7 @@ const BRAINS = {
      Knight's mill at 15 a card: it Normal Summoned Grepher on turn 1 and held Armageddon Knight with Necro Gardna, Plaguespreader
      Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
      Zack's go-ahead: Start building on the R-1339 card (2026-12-07). */
-    tournament: { slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
+    tournament: { habits: 1, setAfter: 1, slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
       trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 1 },
   },
 }),
@@ -225,7 +225,7 @@ const BRAINS = {
      LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
     /* Set-card reading on (Zack, 2026-12-02: "yes turn it on for goat advanced"): lean check vs live, rubric 100 checked / 84 all (same),
      82% vs new Intermediate (live 77%), speed the same. It counts their used Traps and reads their deck's own Traps. */
-    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
+    advanced: { habits: 1, strong: 1, cardPlus: 0, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
     /* new-tournament (goat-engine, Dec 2): the old Tournament's settings (no slips, one move of look-ahead, checks its best plays
      against guesses at Set cards), measured on game-engine's Dec 2 fix to the extra checks' allowance. Version B1: rubric 100 on the
      8 checked positions and 94 on all 19 on 3 runs alone, 96 on a recheck after locking (misses only drafts: G-CA-3, sometimes G-SEQ-2). 100 duels each: 52% vs new
@@ -236,7 +236,7 @@ const BRAINS = {
      Dec 2, shipping ahead of Edison: budget 1200 -> 10000, so the time limit (twice the budget, now 20 s) is only a safety net and
      a slow phone finishes its Set-card checks instead of cutting them. Thinking stays fixed by work: 120. Zack: "if its longer but
      that means better decision making thats totally fine - players are used to playing humans and waiting much longer than that". */
-    tournament: { slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    tournament: { habits: 1, strong: 1, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
@@ -322,8 +322,8 @@ const BRAINS = {
   newLevels: {
     beginner: { slip: 0.4, slipStyle: 'human', missResponse: 0.6, noise: 800, depth: 0, width: 14, careful: 0.4, samples: 1, beam: 0, know: 0.4, trapRisk: 0 },
     intermediate: { slip: 0.18, slipStyle: 'human', slipPass: 0.84, slipAttack: 0.96, slipSummon: 0.68, missResponse: 0.18, noise: 400, depth: 0, width: 12, careful: 0.55, samples: 1, beam: 0, know: 0.72, trapRisk: 0.55 },
-    advanced: { slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1, readSets: 1 },
-    tournament: { slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    advanced: { habits: 1, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1, readSets: 1 },
+    tournament: { habits: 1, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // both Chaos monsters are Forbidden in September 2007
   chaos: [],
@@ -455,6 +455,13 @@ const PENDING_SUMMON = { 'Future Fusion': 1800 };
 // summons in its controller's 2nd Standby Phase after that, 4 turns on)
 function pendingSummon(g, c) { const w = PENDING_SUMMON[E().name(c)]; if (!w) return 0;
   return (c.turnsLeft != null ? c.turnsLeft > 0 : g.turnNo - (c.turnIn || 0) < 4) ? w : 0; }
+/* A face-down monster of theirs that I know burns me when flipped (a player's report R-1507, 2026-12-10, Goat Tournament: at 600 LP the
+ computer banished D.D. Warrior Lady with Black Luster Soldier instead of the Stealth Bird it had watched turn face-down, and Stealth
+ Bird's next Flip Summon won the duel). Worth its damage as Life Points, plus a lethal margin when that reaches mine, like counterBurn.
+ Only for a card the computer saw (known): an unseen Set monster stays a flat face-down card. Guard AI86. */
+const FLIPBURN = /(?:When this card is (?:Flip Summoned|flipped face-up)|FLIP:)[^.]*?[Ii]nflict (\d+) damage to your opponent/;
+function flipBurn(g, c, myLp) { if (!known(c)) return 0; const m = FLIPBURN.exec(cardText(E().data(c)) || ''); if (!m) return 0;
+  const dmg = +m[1]; return Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0); }
 function evalCore(g, me) {
   let s = 0; const BRN = brainOf(brainKey());
   // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
@@ -464,7 +471,7 @@ function evalCore(g, me) {
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
     if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low, 'low'); // low LP is extra dangerous
     for (const c of P.m) if (c) {
-      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM, 'mySetM') + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM, 'theirSetM');
+      if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM, 'mySetM') + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM, 'theirSetM') + flipBurn(g, c, g.p[me].lp);
       else v += cardValue(g, c, true) * fw(1, FIT.mon, 'mon') * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
     let nSet = 0;
@@ -860,7 +867,7 @@ function defaultAnswer(g, pr) {
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
-    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
+    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0) + (c && !mine(c) && c.zone === 'm' && c.pos === 'set' ? flipBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
       order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     // sending my own cards from the Deck to the Graveyard (Dark Grepher, Foolish Burial...): the ones worth most there (brain gyValue)
     // go first and a card the Graveyard fuels (Dark Armed Dragon) last; highest card value first had milled the Dark Armed Dragon itself
@@ -1464,6 +1471,56 @@ function freeAttack(g, me, cands) {
 }
 // in Main Phase 1, a free attack waiting on the board takes the computer to the Battle Phase (the lookahead scored ending the turn 2 above it:
 // a Treeborn Frog that comes back is worth nothing to it)
+/* Habits (auditor's build plan Part C, Zack 2026-12-10: "yes"): five things no good player does, found in players' saved duels (notes/sessions/
+ auditor/FINDINGS.md, finding 4). Only for a level with habits: 1 (Advanced and Tournament). Guards AI87 to AI91.
+ 1. No Battle Phase without an attack: it enters only when, looking into the Battle Phase, an attack beats ending it (8 to 11% of its
+    entries had no attack; players 1 to 2%).
+ 2. No position change for a tie: a change needs a real gain (POS_MARGIN) (3 times as many as players).
+ 3. Set Spells and Traps after battle (its own setting, setAfter: Edison only until the auditor counts Goat): a card Set now can't be used
+    this turn anyway, so when it will really battle (battleWorth), battle first and Set in Main Phase 2 (Edison top players 66%, computer 21%).
+ 4. Summon before battle: a summon scored about as well as the Battle Phase goes first, so the new monster can attack too (Goat: 13% of
+    its summons after battle, players 4%).
+ 5. Exact ties go the way players order plays (habitRank): draws and searches, then summons, then attacks, then Sets (Traps before Spells). */
+const POS_MARGIN = 15, SUMMON_FIRST = 60;
+function habitRank(g, k) {
+  const [a, b] = String(k[0]).split(':'), c = b != null ? findCard(g, +b) : null, d = c && E().data(c);
+  if (a === 'a' && d && /draw \d* ?cards?|add (?:1|one|up to \w+)[^.]*from your Deck to your hand/i.test(cardText(d))) return 5;
+  if (['ns', 'sp', 'set', 'flip'].includes(a)) return 4;
+  if (a === 'atk') return 3;
+  if (a === 'setst') return d && d.k === 'trap' ? 2 : /Quick-Play/i.test(d && (d.sub || '') || '') ? 0.5 : 1;
+  return 0;
+}
+// a look into the Battle Phase (rule 1): does an attack score better than ending it?
+function battleWorth(g, me, L) {
+  let h; try {
+    h = E().clone(g); hide(h, me); E().act(h, ['bp']);
+    for (let i = 0; i < 12 && h.prompt && !(h.prompt.type === 'idle' && h.prompt.p === me); i++) E().act(h, [h.prompt.type === 'respond' ? 'pass' : defaultAnswer(h, h.prompt)[0]]);
+    if (!h.prompt || h.prompt.type !== 'idle' || h.phase !== 'battle') return true; // can't tell: leave it to the scores
+    // every Battle Phase play counts, not only attacks: a card that only works there is a reason to enter (auditor, 2026-12-10)
+    const cs = candidates(h, h.prompt).filter(k => !/^atk:/.test(k[0]) || !throwAway(h, me, k));
+    if (!cs.some(k => k[0] !== 'endbp')) return false;
+    const keep = SINFO; let sc; try { sc = scoreAll(h, me, { ...L, beam: 0, trapSamples: 0 }, cs); } finally { SINFO = keep; } // the reasons shown stay the real decision's
+    const end = sc.find(x => x.k[0] === 'endbp'), atk = Math.max(...sc.filter(x => x.k[0] !== 'endbp').map(x => x.v));
+    return !end || atk > end.v;
+  } catch (e) { return true; } finally { if (h) drop(h); }
+}
+function canStillAttack(g, me) { return canBattle(g) && g.p[me].m.some(c => c && c.pos === 'atk'); } // Main Phase 1: nothing has attacked yet
+function habits(g, me, L, best, scored) {
+  const pr = g.prompt; if (!L.habits || !best || pr.type !== 'idle' || pr.p !== me || g.tp !== me || g.phase !== 'main1') return best;
+  const V = k => { const s = scored.find(x => x.k[0] === k); return s ? s.v : -Infinity; }, has = k => scored.some(x => x.k[0] === k);
+  if (!has('bp') || !canBattle(g)) return best;
+  const order = scored.slice().sort((a, b) => b.v - a.v);
+  // 3: a Spell or Trap Set before battle waits until Main Phase 2 when there's an attack to make
+  if (L.setAfter && /^setst:/.test(best[0]) && canStillAttack(g, me) && V('bp') >= V('end') - 2 && battleWorth(g, me, L)) return ['bp'];
+  if (best[0] === 'bp') {
+    // 4: a summon about as good as battling goes first, so the new monster can attack too
+    const sum = order.find(x => /^(ns|sp):/.test(x.k[0]));
+    if (sum && sum.v >= V('bp') - SUMMON_FIRST) return sum.k;
+    // 1: no Battle Phase without an attack (a free attack on board is always worth it: AI67)
+    if (!freeOnBoard(g, me) && !battleWorth(g, me, L)) { const alt = order.find(x => x.k[0] !== 'bp'); if (alt) return alt.k; }
+  }
+  return best;
+}
 function freeOnBoard(g, me) {
   const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1642,6 +1699,7 @@ function scoreAll(g, me, L, cands) {
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
     if (steal) { const c = findCard(g, +String(k[0]).slice(1)); if (c) v += cardValue(g, c, true) * 0.001; } // a tie goes to the better monster
     v += lookPick(g, me, k); // a look at their hand takes their best card, not the blank stand-in the lookahead discards
+    if (L.habits && /^pos:/.test(k[0])) v -= POS_MARGIN; // habit 2: a position change needs a real gain
     if (pointlessAttackPos(g, me, k)) v -= 10; // a switch to Attack Position that does nothing (R-1044): just under the same line otherwise
     if (k[0] === 'end' || k[0] === 'endbp') v += 2;
     return { k, v };
@@ -2053,9 +2111,12 @@ AI.decide = function (g, me, level = 'intermediate') {
   let scored = scoreAll(g, me, L, pool.length ? pool : cands);
   if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
-  for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
+  // habit 5: equal scores share one wobble, so a tie goes by habitRank (the way players order plays), not by list order
+  const wob = new Map(), wobOf = v => { if (!wob.has(v)) wob.set(v, (Math.random() - 0.5) * L.noise); return wob.get(v); }; // exact ties only (auditor)
+  for (const s of scored) { const v = s.v + (s.v > 5e6 ? 0 : L.habits ? wobOf(s.v) + habitRank(g, s.k) * 1e-6 : (Math.random() - 0.5) * L.noise); if (v > bestV) { bestV = v; best = s.k; } } // no wobble between won lines (it chained Solemn to its own Brain Control on the way to a win)
   // AI67: a free attack waits on the board, so ending the turn without a Battle Phase is never the pick (Main Phase plays still go first)
   if (best && best[0] === 'end' && pr.type === 'idle' && g.phase === 'main1' && cands.some(k => k[0] === 'bp') && freeOnBoard(g, me)) best = ['bp'];
+  best = habits(g, me, L, best, scored);
   const fin = finish(g, me, L, best);
   why = { w: fin !== best && fin && best && fin[0] !== best[0] ? 'last' : 'think', f, wob: Math.round((L.noise || 0) / 2),
     top: scored.slice().sort((a, b) => b.v - a.v).slice(0, 3).map(s => [s.k.join(' '), Math.round(s.v)]), ...(SINFO || {}) };
@@ -2069,8 +2130,8 @@ AI.best = function (g, me, level = 'tournament') {
   const L = levelOf(level);
   const { cands, fixed, must } = prepare(g, me, L);
   if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
-  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v);
-  const keys = fixed ? weakFirst(g, me, fixed) : finish(g, me, L, sc[0] ? sc[0].k : null);
+  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v || (L.habits ? habitRank(g, b.k) - habitRank(g, a.k) : 0));
+  const keys = fixed ? weakFirst(g, me, fixed) : finish(g, me, L, sc[0] ? habits(g, me, L, sc[0].k, sc) : null);
   const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
   return { keys, scores: sc, must: !!must };
 };

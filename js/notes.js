@@ -13,6 +13,7 @@ export const N1921 = { v: 192.1, date: 'Dec 10, 2026',
   ], items: [
     { t: 'Titles: every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.', shot: '192/titles' },
     { t: 'Duel streak: finish a duel each day to keep your streak going and unlock streak badges. Your past duels count too. See it in Ranks.', shot: '192/duel-streak' },
+    { t: "Don't ask again now has On my turn: the game stops asking about those cards on your turn, but still asks when your opponent plays something and in your End Phase.", noshot: 'a third choice beside This phase and This turn' },
   ] };
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */

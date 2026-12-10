@@ -664,6 +664,15 @@ function handle(m) {
       // Why can't I do this? (option B, Hotfix v695): the engine's reasons for a card the player tapped (E.why, game-engine Dec 5). Never changes the duel
       let res = null; try { if (g && !rp) { const last0 = g.told && g.told[g.told.length - 1]; res = E.why(g, 0, m.u, { record: !!m.record }); if (m.record && g.told && g.told.length && g.told[g.told.length - 1] !== last0) { told.push(g.told[g.told.length - 1]); if (told.length > 50) told.shift(); } } } catch (e) { console.error(e); res = null; }
       postMessage({ type: 'why', id: m.id, res });
+    } else if (m.type === 'ruling') {
+      /* Request a ruling (1.93): "Why did that happen?" for a play that resolved. game-engine's E.plays lists the resolved plays (newest
+         first) and E.happened explains one in fixed sentences; both only read the duel. An engine without them answers [] and null. Each
+         play also carries line, the last duel log line of its resolution (and lines, its last few), so the game can put its Why? key there. */
+      let res = m.q === 'plays' ? [] : null;
+      try { if (g && !rp && typeof E.plays === 'function' && typeof E.happened === 'function') {
+        if (m.q === 'plays') res = E.plays(g, 0).map(x => { let h = null; try { h = E.happened(g, x.id, 0); } catch (e) { h = null; } const L = (h && h.lines) || []; return { ...x, line: L.length ? L[L.length - 1] : null, lines: L.slice(-6) }; });
+        else if (m.q === 'happened') res = E.happened(g, m.pid, 0) || null; } } catch (e) { console.error(e); res = m.q === 'plays' ? [] : null; }
+      postMessage({ type: 'ruling', id: m.id, q: m.q, res });
     } else if (m.type === 'costpeek') {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }

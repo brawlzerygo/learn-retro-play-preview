@@ -159,7 +159,7 @@ export async function summon(u, id, how, p) {
       const r = rec(fmt(), id) || {}, crop = (self.TILE_ART && self.TILE_ART.includes(+id)) || (self.CUT_ART && self.CUT_ART.includes(+id));
       const art = crop ? `background:url(assets/art/${id}.webp) 50% 30%/cover no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`;
       const stats = r.atk != null ? `ATK ${r.atk} · DEF ${r.def ?? '?'}${r.lv ? ` · Level ${r.lv}` : ''}` : '';
-      const d = el(`cutin2 ${p ? 'op' : ''}`, `<div class="c2"><div class="c2a" style="${art}"></div><i class="c2s"></i><div class="c2t"><span>${p ? 'Computer · ' : ''}${label}</span><b>${name}</b>${stats ? `<small>${stats}</small>` : ''}</div></div>`); kill(d, 1900); fitName(d.querySelector('.c2t b'));
+      const d = el(`cutin2 ${p ? 'op' : ''}`, `<div class="c2"><div class="c2a" style="${art}"></div><i class="c2s"></i><div class="c2t"><span>${p ? (self.__lrOpp || 'Computer') + ' · ' : ''}${label}</span><b>${name}</b>${stats ? `<small>${stats}</small>` : ''}</div></div>`); kill(d, 1900); fitName(d.querySelector('.c2t b'));
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
     push(pt, 1.06, 420); for (const o of L.querySelectorAll('.fx.namecard')) o.remove();   // one name card at a time (Zack's fit rule, 2026-12-03)
@@ -239,8 +239,8 @@ export async function shatter(u) {
 /* ---------- turn change ---------- */
 export async function turn(mine, n) {
   if (!on()) return false;
-  if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i>◀◀</i><b>${mine ? 'Your turn' : "Computer's turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
-  if (STYLE === 'b') { letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : "Computer's turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
+  if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i>◀◀</i><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
+  if (STYLE === 'b') { letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
   const d = el(`turnarc ${mine ? '' : 'op'}`, `<b>${mine ? 'Your turn!' : 'Their turn!'}</b><span>Turn ${n}</span>`); kill(d, 1300); await sleep(850); comboN = 0; return true;
 }
 

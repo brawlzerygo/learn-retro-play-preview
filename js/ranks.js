@@ -3,9 +3,18 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin } from './xp.js?v=784&r=3';
-import { GI } from './xpicons.js?v=784';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=784&r=1';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=785&r=5';
+// 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
+// server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
+const C193 = location.hostname !== 'play.learnretro.com' || /[?&]curve193\b/.test(location.search); if (!C193) xpCurve(192);
+// Your level = the curve's level of your XP total plus your offset (xpOffset in xp.js: saved once at the switch, so nobody goes back a
+// level while totals and leaderboards stay as they are). Signed in: the server's off (a server from before 1.93 sends none: then the
+// offset of the current total, which shows the level the old curve gives). Guest: the local offset set once in loadL. Every xpLevel
+// in this file is your own level; other players' levels come from the server.
+const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
+const xpLevel = t => xpLevelRaw((t || 0) + myOff());
+import { GI } from './xpicons.js?v=785';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=785&r=1';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -22,7 +31,8 @@ const chiDay = (t, week) => { const p = new Intl.DateTimeFormat('en-US', { timeZ
   if (!week) return day; const back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(g('weekday')); const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); };
 
 /* ---------- this browser's XP (guests; signed-in players also keep the last server total here, to draw the bar before the server answers) ---------- */
-const loadL = () => { try { const o = JSON.parse(localStorage.getItem(LK)); if (o && Array.isArray(o.list)) return o; } catch (e) {} return { total: 0, list: [], held: [] }; };
+// a guest's level offset for the 1.93 curve, set once (same level, same share into it; the total itself never changes; cv marks it done)
+const loadL = () => { try { const o = JSON.parse(localStorage.getItem(LK)); if (o && Array.isArray(o.list)) { if (C193 && o.cv !== 193) { o.off = xpOffset(o.total || 0); o.cv = 193; localStorage.setItem(LK, JSON.stringify(o)); } return o; } } catch (e) {} return { total: 0, list: [], held: [], off: 0, cv: C193 ? 193 : undefined }; };
 const saveL = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) {} };
 function localCtx(d) {
   const L = loadL(), today = chiDay(Date.now());
@@ -44,7 +54,7 @@ const signedIn = () => !!(G && G.signedIn && G.signedIn());
 // the signed-in player's server XP total, kept with whose it is, so the top-right level, Profile and Ranks all show the same number (Zack, 2026-12-08:
 // the top right still showed a test account's Lv 23 while Ranks showed Lv 1)
 const myUid = () => { try { return G && G.uid ? G.uid() || '' : ''; } catch (e) { return ''; } };
-function setSrv(total) { const L = loadL(); L.srv = total; L.srvUid = myUid(); saveL(L); }
+function setSrv(total, off) { const L = loadL(); L.srv = total; L.srvOff = off == null ? null : off; L.srvUid = myUid(); saveL(L); }
 const srvNow = () => { const L = loadL(); return L.srv != null && L.srvUid && L.srvUid === myUid() ? L.srv : null; };
 
 /* ---------- the accounts Worker ---------- */
@@ -68,10 +78,10 @@ async function joinGuest() {
   if (!signedIn() || !G.uid) return; const uid = G.uid(); if (!uid) return; const k = 'lrplay:xpg:' + uid;
   try { if (localStorage.getItem(k)) return; } catch (e) { return; }
   const L0 = loadL(), held = (L0.held || []).filter(h => Date.now() - h.at < 29 * 864e5).map(h => ({ duel: h.duel, xk: h.xk }));
-  const r = await call('/xp/claim-guest', { pid: pidOf(), held }); if (r && r.status === 409) { try { localStorage.setItem(k, '1'); } catch (e) {} return; }   // not a new profile: held XP stays a guest's
+  const r = await call('/xp/claim-guest', { pid: pidOf(), held, off: loadL().off || 0 }); if (r && r.status === 409) { try { localStorage.setItem(k, '1'); } catch (e) {} return; }   // not a new profile: held XP stays a guest's
   if (!r || r.status !== 200) return;
   try { localStorage.setItem(k, '1'); } catch (e) {}
-  const L = loadL(); L.srv = r.total; L.srvUid = myUid(); L.held = []; L.total = 0; L.list = []; saveL(L);   // the held XP is on the profile now
+  const L = loadL(); L.srv = r.total; L.srvOff = r.off == null ? null : r.off; L.srvUid = myUid(); L.held = []; L.total = 0; L.list = []; saveL(L);   // the held XP is on the profile now
   let pf = null; try { pf = JSON.parse(localStorage.getItem('lrplay:pfp')); } catch (e) {}
   if (pf) call('/me/pfp', { pfp: String(pf) });
 }
@@ -95,7 +105,7 @@ export function xpAfterDuel(d, host) {
       const r = await call('/xp/claim', { duel: duelId, pid: pidOf(), xk, nb: 1, day: dayStr() });
       if (!r || r.status !== 200) { paint(host, d, est, before, 'offline'); return; }
       const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges);
-      const c = (r.claimed || [])[0]; setSrv(r.total);
+      const c = (r.claimed || [])[0]; setSrv(r.total, r.off);
       if (c) paint(host, d, c, r.total - c.xp, ''); else paint(host, d, est, before, '');
     }
   };
@@ -108,7 +118,9 @@ const chev = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
 const RANKV = { 'Player 1': ['r1', 'p1', '#a8957a'], 'Player 2': ['r2', 'p2', '#2f8a80'], 'Bonus Round': ['r3', 'bonus', '#7046b8'], 'High Score': ['r4', 'high', '#e0901a'], 'Boss Level': ['r5', 'boss', '#b8241a'], 'Hall of Fame': ['r6', 'hof', '#e8501a'] };
 // each badge: icon, colour (by rarity) and how you earn it (1.93 titles: notes/sessions/game-design/specs/titles-and-login-streak.md; ids in js/xp.js BADGES)
 const RCOL = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' }, RNAME = { c: 'Common', r: 'Rare', e: 'Epic', l: 'Legendary', m: 'Mythic' };
-const BHOW = { lv500: ['hof', 'Reach level 500'], streak50: ['streak', 'Win 50 in a row against Tournament'], grand_champion: ['high', 'Finish #1 all time on Total'], perfect10: ['flawless', 'Win 10 in a row against Tournament without losing any LP'],
+const BHOW = { lv400: ['crown', 'Reach level 400'], lv300: ['winged', 'Reach level 300'], lv250: ['laurel', 'Reach level 250'], lv150: ['shark', 'Reach level 150'],
+  week_top5: ['starmedal', 'Finish a week in the top 5 on Total'], week_top10: ['medal', 'Finish a week in the top 10 on Total'],
+  all_top3: ['podium', 'Reach the top 3 all time on Total'], all_top5: ['trophy', 'Reach the top 5 all time on Total'], all_top10: ['ribbon', 'Reach the top 10 all time on Total'], streak50: ['streak', 'Win 50 in a row against Tournament'], grand_champion: ['high', 'Finish #1 all time on Total'], perfect10: ['flawless', 'Win 10 in a row against Tournament without losing any LP'],
   lv100: ['hof', 'Reach level 100'], lv200: ['boss', 'Reach level 200'], tour250: ['high', 'Win 250 duels against Tournament'], streak25: ['streak', 'Win 25 in a row against Advanced or Tournament'], number_one: ['first', 'Finish a week #1 on any leaderboard'], login365: ['hundred', '365-day duel streak'],
   lv50: ['high', 'Reach level 50'], giant_slayer: ['slayer', 'Win 25 duels against Tournament'], streak10: ['streak', 'Win 10 in a row'], iron_wall: ['flawless', 'Win against Tournament without losing any LP (no Undo, 3 Hints at most)'], every_format: ['formats', 'Win 25 duels in every format'], login100: ['spark', '100-day duel streak'],
   lv25: ['bonus', 'Reach level 25'], comeback: ['comeback', 'Win from 1000 LP or less (no Undo, 3 Hints at most)'], flawless: ['flawless', 'Win without losing any LP (no Undo, 3 Hints at most)'], duels100: ['hundred', 'Finish 100 duels'], special_win: ['special', 'Win with Exodia, Destiny Board...'], login30: ['crystal', '30-day duel streak'],
@@ -390,7 +402,7 @@ export async function renderRanks() {
   RK.me = me && me.status === 200 ? me : null; RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true };
   RK.top = RK.board === 'total' && RK.period === 'week' ? RK.data : top && top.status === 200 ? top : { rows: [], err: true };
   if (RK.me && myPfp() && RK.me.pfp !== myPfp()) { call('/me/pfp', { pfp: myPfp() }, 'POST'); RK.me.pfp = myPfp(); }   // a picture picked before the server kept a copy (Zack, Dec 7: not showing on the leaderboard)
-  if (RK.me) { setSrv(RK.me.total); acctPaint(); if (RK.me.title) titleKeep(RK.me.title); if (RK.me.login) { const l = loginLocal() || {}; loginSave({ ...RK.me.login, up: l.up, pend: l.pend }); } tutSync(); }
+  if (RK.me) { setSrv(RK.me.total, RK.me.off); acctPaint(); if (RK.me.title) titleKeep(RK.me.title); if (RK.me.login) { const l = loginLocal() || {}; loginSave({ ...RK.me.login, up: l.up, pend: l.pend }); } tutSync(); }
   if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
   draw(host);
 }
@@ -548,6 +560,8 @@ function bProg(id, lv) {
     case 'every_format': { const k = XP_FORMATS.filter(x => (fw[x] || 0) >= 25).length; return [`${k} / ${XP_FORMATS.length} formats`, XP_FORMATS.reduce((a, x) => a + Math.min(1, (fw[x] || 0) / 25), 0) / XP_FORMATS.length * 100]; }
     case 'number_one': return sp.best ? [`Best #${sp.best}`, 100 / sp.best] : ['Not ranked yet', 0];
     case 'grand_champion': return sp.bestAll ? [`Best #${sp.bestAll}`, 100 / sp.bestAll] : ['Not ranked yet', 0];
+    case 'week_top5': case 'week_top10': { const N = id === 'week_top5' ? 5 : 10; return sp.best ? [`Best #${sp.best}`, Math.min(100, N / sp.best * 100)] : ['Not ranked yet', 0]; }
+    case 'all_top3': case 'all_top5': case 'all_top10': { const N = +id.slice(7); return sp.bestAll ? [`Best #${sp.bestAll}`, Math.min(100, N / sp.bestAll * 100)] : ['Not ranked yet', 0]; }
   }
   return ['0 / 1', 0];
 }
@@ -621,7 +635,7 @@ let acctTry = 0;
 async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
   // the saved sign-in shows before the sign-in itself is ready: wait for it rather than ask without a token (then nothing would ask again)
   if (!(G.acct && G.acct.uid && G.acct.uid())) { if (acctTry++ < 15) setTimeout(acctLevel, 2000); return; }
-  acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total); acctPaint(); } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
+  acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total, me.off); acctPaint(); } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
 // Profile's level strip (Zack, 2026-12-08: "add the level ui on the account screen"): rank, level, the bar to the next level; tap opens Ranks
 // the web Profile's player card (play/mockups/profile-titles ?s=rewardsweb&o=4): rank frame 92, name, title, "Lv N · Rank"
 function pfWho(name, pk) {
@@ -692,7 +706,7 @@ export function initRanks(g) {
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
   // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
   G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;
-    if (me && me.status === 200) { RK.me = me; rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else rwFail = Date.now(); redraw(); };
+    if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else rwFail = Date.now(); redraw(); };
   setTimeout(owedPop, 3000);
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => { acctAsked = 0; acctTry = 0; acctLevel(); }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);

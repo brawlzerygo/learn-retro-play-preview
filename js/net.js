@@ -1,0 +1,159 @@
+/* Learn Retro Play: online rooms, the client side of the room server (play/server/room/room.js). 1.93.
+   makeNet(G) -> the object the room screens use (js/online.js, as G.net): create, join, the lobby, ready, phrases, rewind, rematch, leave.
+   RoomHost: a stand-in for the duel host (js/worker.js) during an online duel. game.js talks to it exactly as to the Worker
+   (postMessage / onmessage); it turns the room's state and update messages into the Worker's 'update' messages, seen from your seat.
+   The room sends views indexed by real seat (p[0] is seat 0); the game always draws itself as player 0, so seat 1 flips every player number.
+   Reconnects: a dropped socket comes back with its seat token, every 1, 2, 4... s, while the room holds the seat (99 s).
+   No keys or secrets here; the seat token lives in sessionStorage so a reload rejoins the same seat. */
+
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const ROOM_API = LOCAL ? 'http://127.0.0.1:8791' : 'https://learn-retro-room.brawlzerygo.workers.dev';
+const WS_API = ROOM_API.replace(/^http/, 'ws');
+const KEEP = 'lrplay:room';
+const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
+
+// seat 1 sees itself as player 0: swap 0 and 1 in every player number, and the order of view.p
+export function flipSeat(o, seat) {
+  if (seat !== 1 || o == null) return o;
+  const f = x => {
+    if (Array.isArray(x)) return x.map(f);
+    if (!x || typeof x !== 'object') return x;
+    const r = {};
+    for (const k in x) {
+      const v = x[k];
+      if (PNUM.has(k) && (v === 0 || v === 1)) r[k] = 1 - v;
+      else if (k === 'p' && Array.isArray(v) && v.length === 2 && v[0] && typeof v[0] === 'object' && 'lp' in v[0]) r[k] = [f(v[1]), f(v[0])];
+      else if ((k === 'bank' || k === 'drop' || k === 'score') && Array.isArray(v) && v.length === 2) r[k] = [v[1], v[0]];
+      else r[k] = f(v);
+    }
+    return r;
+  };
+  return f(o);
+}
+
+export function makeNet(G) {
+  const L = new Map();
+  const N = { ws: null, code: null, seat: null, token: null, fmt: null, want: false, tries: 0, last: null, lobby: null, host: null };
+  const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
+  const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
+  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
+  const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp || null, level: u.level || null }; };
+  let pingT = 0, backT = 0, dropAt = 0;
+
+  function open(qs) {
+    return new Promise((res, rej) => {
+      const ws = new WebSocket(`${WS_API}/ws?${qs}`); let joined = false;
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.t === 'joined') { joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
+          clearInterval(pingT); pingT = setInterval(() => send({ t: 'ping' }), 30000);
+          if (dropAt) { dropAt = 0; emit('back', { seat: 0 }); }
+          res(m); }
+        onMsg(m); };
+      ws.onclose = () => { if (!joined) return rej(new Error("Couldn't join that room.")); if (N.ws === ws) lost(); };
+      ws.onerror = () => {};
+    });
+  }
+  function lost() {
+    clearInterval(pingT); N.ws = null;
+    if (!N.want || !N.token) return;
+    if (!dropAt) { dropAt = Date.now(); emit('selfDropped', { back: 99 }); }
+    if (Date.now() - dropAt > 99000) { N.want = false; keep(); return emit('error', { message: 'Lost the connection to the room.' }); }
+    clearTimeout(backT); backT = setTimeout(() => open(new URLSearchParams({ room: N.code, token: N.token })).then(() => send({ t: 'sync' })).catch(lost), Math.min(8000, 1000 * 2 ** N.tries++));
+  }
+  function onMsg(m) {
+    const s = N.seat;
+    if (m.t === 'lobby') { const P = m.players || [null, null];
+      N.lobby = { seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game };
+      return emit('lobby', N.lobby); }
+    if (m.t === 'state' || m.t === 'update') {
+      const first = m.t === 'state' && !N.last; N.last = m;
+      if (first || (m.t === 'state' && !N.started)) { N.started = true; emit('start', { seat: s, view: flipSeat(m.view, s), game: N.lobby ? N.lobby.game : 1 }); }
+      if (N.host) N.host.feed(m);
+      if (m.clock) emit('clock', flipSeat({ bank: m.clock.bank, win: m.clock.window || null, on: m.clock.on }, s));
+      if (m.over) { N.started = false; emit('over', overOf(m.over)); }
+      return;
+    }
+    if (m.t === 'over') { N.started = false; return emit('over', overOf(m)); }
+    if (m.t === 'dropped') return emit('dropped', { seat: s === m.seat ? 0 : 1, back: Math.round((m.back || 99000) / 1000) });
+    if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
+    if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
+    if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
+    if (m.t === 'rematch') return emit('rematch', { seat: m.seat === s ? 0 : 1 });
+    if (m.t === 'deckBad') return emit('error', { message: "That deck can't be used here: " + m.why + '.' });
+    if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
+  }
+  const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
+    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1 }; };
+
+  const api = {
+    on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
+    get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
+    async create({ fmt, rules }) {
+      const r = await fetch(ROOM_API + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fmt, rules }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {}; if (!r || !r.ok || !j.code) throw new Error(j.error ? 'The room server said: ' + j.error : "Can't reach the room server right now.");
+      await api.join(j.code); return { code: j.code };
+    },
+    async join(code, deck) {
+      code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 6) throw new Error('Room codes are 6 letters and numbers.');
+      const i = await fetch(`${ROOM_API}/info?room=${code}`).then(r => r.ok ? r.json() : null).catch(() => undefined);
+      if (i === undefined) throw new Error("Can't reach the room server right now.");
+      if (!i) throw new Error('No room with that code. Check it and try again.');
+      if (i.seats[0] && i.seats[1]) throw new Error('That room is full.');
+      api.leave(true); N.want = true; N.last = null; N.started = false;
+      await open(new URLSearchParams({ room: code, lobby: '1' }));
+      send({ t: 'hello', ...me() }); if (deck) api.deck(deck);
+    },
+    async resume() {   // after a reload: the same seat if the room still holds it
+      let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}
+      if (!k) return false; N.want = true; N.code = k.code; N.token = k.token;
+      try { await open(new URLSearchParams({ room: k.code, token: k.token })); return true; } catch (e) { N.want = false; N.token = null; keep(); return false; }
+    },
+    setRules(rules) { send({ t: 'rules', rules }); },
+    deck(d) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [] } }); },
+    ready(deck, on = true) { if (deck) api.deck(deck); send({ t: 'ready', on }); },
+    leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
+      const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.last = null; N.started = false; keep(); },
+    phrase(id) { send({ t: 'phrase', id }); },
+    askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
+    answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
+    rematch() { send({ t: 'rematch' }); },
+    concede() { send({ t: 'concede' }); },
+    act(n, keys, pz) { return send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) }); },
+    sync() { send({ t: 'sync' }); },
+    async recent() { const F = G.friends; const d = F && F.recent ? await F.recent() : []; return d || []; },
+    invite(uid) { return G.friends && G.friends.sendInvite ? G.friends.sendInvite(uid, N.code) : false; },
+    host() { return (N.host = new RoomHost(api, () => N.seat)); },
+    dropHost() { N.host = null; },
+  };
+  return api;
+}
+
+/* The duel host stand-in. Messages from game.js: act, giveup, and the helpers (hint, why, moments, costpeek, ruling...) which online
+   duels answer with nothing; the game's own timeouts take care of those. */
+export class RoomHost {
+  constructor(net, seat) { this.net = net; this.seat = seat; this.onmessage = null; this.n = 0; this.listeners = []; this.plays = []; }
+  addEventListener(t, fn) { if (t === 'message') this.listeners.push(fn); }
+  removeEventListener() {}
+  terminate() {}
+  out(data) { const e = { data }; if (this.onmessage) this.onmessage(e); for (const fn of this.listeners) fn(e); }
+  feed(m) {
+    const s = this.seat();
+    // the rewind list: each answer's log lines, with the question number it answered (newest first, 12 kept)
+    if (m.t === 'update' && m.n > this.n && (m.log || []).length) { this.plays.unshift({ n: this.n, turn: m.view ? m.view.turn : null, text: String(m.log[0]).slice(0, 90) }); this.plays.length = Math.min(this.plays.length, 12); }
+    if (m.t === 'state') this.plays = this.plays.filter(p => p.n < m.n);
+    this.n = m.n;
+    const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);
+    const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why } : null;
+    const full = m.t === 'state';   // a full state (start, reconnect, sync, rewind) redraws the board from the view; replaying its events doubled the hand
+    this.out({ type: 'update', events: full ? [] : ev, reset: full, rewound: full, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: {}, online: true });
+  }
+  bad(m) { if (m.n != null && this.net.last) this.net.sync(); }   // a stale or refused answer: ask for the full state again so the duel never freezes
+  postMessage(m) {
+    if (!m) return;
+    if (m.type === 'act') { this.net.act(this.n, m.keys, m.pz); return; }
+    if (m.type === 'giveup') { this.net.concede(); return; }
+    if (m.type === 'hint') { this.out({ type: 'hint', none: true }); return; }
+    if (m.type === 'init' || m.type === 'start') return;
+  }
+}

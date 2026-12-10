@@ -1,0 +1,50 @@
+/* Request a ruling (v1.93; Zack approved the mock-ups 2026-12-09, built down to the pixel from play/mockups/ruling). Loaded last: its duel menu
+   rules tie with css/skin-misc.css on weight and win on order. The panel is the live Why? panel (.whypanel, css/site.css) with .whap added. */
+/* the "Why did that happen?" panel: the rulings block and the online line */
+#stage:not(.m) .whypanel.whap{top:100px}
+#stage:not(.m) .whypanel.whap{max-height:810px;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}   /* a long ruling scrolls inside the panel, clear of your Life Points */
+#stage.whapon #miniLog{visibility:hidden}
+#stage .whypanel .wrul{margin:0 0 14px;padding:10px 12px;background:#211a15;border-radius:10px}
+#stage .whypanel .wrul .rh{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 12px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#f5b544;margin-bottom:6px}
+#stage .whypanel .wrul .rh span{font:500 12px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#a89c8d}
+#stage .whypanel .wrul ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:5px}
+#stage .whypanel .wrul ul[hidden],#stage .whypanel .wrul li[hidden]{display:none}
+#stage .whypanel .wrul li{font-size:14.5px;line-height:1.4;color:#e6dccd}
+#stage .whypanel .wrul li::marker{color:#f5b544}
+#stage .whypanel .wrul .wmore{display:inline-block;margin-top:8px;font-size:13px}
+#stage .whypanel .wquote{display:block;margin-top:4px;padding-left:9px;border-left:2px solid #4a3c31;color:#cbbfae;font-style:italic}
+#stage .whypanel .btns .gb .lk,#stage .whypanel .gb svg.lk{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-right:6px}
+#stage .whypanel .wonl{margin:10px 0 0;text-align:center;font-size:13px;color:#a89c8d}
+#stage .whypanel.whap .btns{flex-wrap:wrap}
+#stage.m .whypanel.whap .wsteps li{padding:7px 9px}
+#stage.m .whypanel.whap .wsteps p{font-size:15px}
+#stage.m .whypanel.whap .wart{width:34px;height:50px}
+#stage.m .whypanel .wrul.fold{min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:0 12px}
+#stage.m .whypanel .wrul.fold .rh{flex:none;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#stage.m .whypanel .wrul.fold .rh span{display:flex;align-items:center;gap:6px}
+#stage.m .whypanel .wrul.fold svg{width:16px;height:16px;fill:none;stroke:#a89c8d;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+#stage.m .whypanel .wrul.fold.open svg{transform:rotate(90deg)}
+#stage.m .whypanel .wrul.fold.open ul{padding-bottom:12px}
+#stage.m .whypanel.whap .wsteps{gap:8px}
+#stage.m .whypanel.whap .wafter{margin:10px 0 12px;font-size:14.5px}
+/* the Why? key on a play that resolved: Recent plays (computers) and the Duel log */
+.mlwhy{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:6px;border:1px solid #f5b544;background:rgba(245,181,68,.12);color:#f5b544;font:700 13px 'Space Grotesk',sans-serif;cursor:pointer}
+.mlwhy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mlwhy:hover{background:rgba(245,181,68,.22)}
+#miniLog .mll.wrow{display:flex;align-items:center;gap:10px;white-space:normal;color:#f3ead9;background:rgba(245,181,68,.08);margin:0 -6px;padding:4px 6px;border-radius:6px;overflow:visible}
+#miniLog .mll.wrow span{flex:1;min-width:0}
+.logp .lines .wrow{display:flex;align-items:center;gap:10px;color:#f3ead9;background:rgba(245,181,68,.08);margin:2px 0;padding:6px 8px;border-radius:6px}
+.logp .lines .wrow span{flex:1;min-width:0}
+#stage.m .logp .lines .mlwhy{height:44px;padding:0 12px;font-size:14px}
+.logp .lhint{font-size:13px;color:#a89c8d;margin:-4px 0 8px}
+/* the duel menu's Request a ruling list */
+html.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu.rpk:has(> .opts) > h3{font-size:32px!important}
+html.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu.rpk:has(> .opts) > h3::after{content:none}
+#stage.m #pauseMenu.rpk > h3{font-size:26px!important}
+html.sk #stage#stage#stage #s-duel#s-duel #pauseMenu.pn.dlg.pmenu.rpk .gb.rpback{margin-top:6px!important;background:linear-gradient(#3a2a20,#261a12)!important;color:#f3ead9!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 6px 0 #0b0705,0 12px 18px rgba(0,0,0,.4)!important}
+/* Report a problem asks first */
+#stage .repdlg.rfirst .rfq{font:700 22px/1.3 'Space Grotesk',sans-serif;color:#f3ead9;margin:4px 0 10px}
+#stage .repdlg.rfirst .sub{margin:0 0 26px}
+#stage:not(.m) .repdlg.rfirst{max-width:640px}
+#stage.m .repdlg.rfirst .rfq{font-size:21px;margin:6px 0 10px}
+#stage.m .repdlg.rfirst .sub{margin:0 0 22px}

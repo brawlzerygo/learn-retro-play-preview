@@ -48,8 +48,22 @@ function xpFor(d, ctx = {}, seed = 0) {
   if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
   return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : '') : 'Undo or more than 3 Hints: base XP only.' };
 }
-// what going from level n to n+1 costs: 60 + 40(n-1) up to level 30, then 10 more per level up to 50, then 5 more per level. No cap.
-function xpNeed(n) { return n <= 30 ? 60 + 40 * (n - 1) : n <= 50 ? 1220 + 10 * (n - 30) : 1420 + 5 * (n - 50); }
+// what going from level n to n+1 costs (1.93, the squared curve; Zack, 2026-12-10): 60 + 40(n-1) up to level 30 (unchanged from 1.92),
+// then round(1220 * (n/30)^2), so every level from 31 costs more than the one before, faster and faster. No cap.
+// XP_CURVE: 193 (the default, and the Worker's from its 1.93 deploy); the game sets 192 with xpCurve() on the live game until 1.93 ships
+let XP_CURVE = 193; function xpCurve(v) { XP_CURVE = v; }
+function xpNeed(n) { return XP_CURVE === 192 ? xpNeed192(n) : n <= 30 ? 60 + 40 * (n - 1) : Math.round(1220 * (n / 30) ** 2); }
+// the 1.92 curve, kept only to work out each player's offset at the switch
+function xpNeed192(n) { return n <= 30 ? 60 + 40 * (n - 1) : n <= 50 ? 1220 + 10 * (n - 30) : 1420 + 5 * (n - 50); }
+// the level offset at the switch to the 1.93 curve (Zack, 2026-12-10: XP totals and leaderboards stay exactly as they are, and nobody
+// goes back a level): the new-curve XP to reach the player's 1.92 level plus the same share into it, minus their total. Saved once per
+// player (accounts: profiles.xp_off, filled by server/xp-off-193.sql; guests: lrplay:xp .off); their level is xpLevel(total + offset).
+// 0 under level 31 and for new players.
+function xpOffset(total) {
+  const t = Math.max(0, Math.floor(total || 0)); let lv = 1, left = t, start = 0;
+  while (left >= xpNeed192(lv)) { left -= xpNeed192(lv); start += xpNeed(lv); lv++; }
+  return start + Math.floor(left * xpNeed(lv) / xpNeed192(lv)) - t;
+}
 function xpLevel(total) {
   let lv = 1, left = Math.max(0, Math.floor(total || 0));
   while (left >= xpNeed(lv)) { left -= xpNeed(lv); lv++; }
@@ -60,11 +74,13 @@ function xpStars(level) { return level >= 60 ? Math.floor((level - 50) / 10) : 0
 // badges and the titles they unlock (1.93; Zack, 2026-12-08/09: 27 in all, by rarity; spec notes/sessions/game-design/specs/titles-and-login-streak.md).
 // id -> [title, rarity: c common, r rare, e epic, l legendary, m mythic]. Ids from 1.92 that keep their meaning keep their id (first_win is Victor,
 // flawless Untouchable...), so nothing earned moves. Giant Slayer and Globetrotter got harder; anyone who already had them keeps them.
-// rookie is everyone's from the start (no row). lv20, lv30, lv40 and streak5 are retired: their rows stay, nothing shows them.
-const BADGES = { lv500: ['Duel King', 'm'], streak50: ['Unbeatable', 'm'], grand_champion: ['Grand Champion', 'm'], perfect10: ['Perfect Game', 'm'],
-  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Lifer', 'l'],
-  lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'],
-  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Grinder', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'],
+// rookie is everyone's from the start (no row). lv20, lv30, lv40, streak5 and lv500 are retired: their rows stay, nothing shows them.
+// 1.93 level and leaderboard badges (Zack, 2026-12-10, picked reachable spacing; spec notes/sessions/game-design/specs/badges-193.md): lv150, lv250,
+// lv300, lv400 (Duel King moved here from lv500), week_top5 / week_top10 (Total board, a finished week), all_top3 / 5 / 10 (best all-time Total place).
+const BADGES = { lv400: ['Duel King', 'm'], lv300: ['Final Form', 'm'], lv250: ['Living Legend', 'm'], streak50: ['Unbeatable', 'm'], grand_champion: ['Grand Champion', 'm'], perfect10: ['Perfect Game', 'm'],
+  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Lifer', 'l'], lv150: ['Card Shark', 'l'], all_top3: ['Podium', 'l'],
+  lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'], week_top5: ['Top Seed', 'e'], all_top5: ['Champion', 'e'], all_top10: ['Elite', 'e'],
+  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Grinder', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'], week_top10: ['Contender', 'r'],
   rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
 // the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
 const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
@@ -86,14 +102,17 @@ function xpBsStep(bs, d) {
   return s;
 }
 // the badges this duel unlocks. ctx: { duels (counted duels including this one), bs (xpBsStep after this duel), allPlace (place on the all-time
-// Total board after this duel, or null), weekOne (finished last week #1 on a board) }; have: badge ids already earned
+// Total board after this duel, or null), weekOne (finished last week #1 on a board), weekPlace (last week's Total
+// board place if 10 or better, else null); bs.ba is the best all-time Total place ever reached }; have: badge ids already earned
 function xpBadges(d, ctx, levelAfter, have = []) {
   const win = d.result === 'win', fair = win && xpFair(d), bs = ctx.bs || {}, fw = bs.fw || {}, got = [];
-  const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv200: levelAfter >= 200, lv500: levelAfter >= 500,
+  const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv150: levelAfter >= 150, lv200: levelAfter >= 200, lv250: levelAfter >= 250, lv300: levelAfter >= 300, lv400: levelAfter >= 400,
     first_win: win, flawless: fair && d.lpLost === 0, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
     iron_wall: fair && d.level === 'tournament' && d.lpLost === 0, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
     streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_FORMATS.every(f => (fw[f] || 0) >= 25),
-    grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne };
+    grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne,
+    week_top5: ctx.weekPlace > 0 && ctx.weekPlace <= 5, week_top10: ctx.weekPlace > 0 && ctx.weekPlace <= 10,
+    all_top3: bs.ba > 0 && bs.ba <= 3, all_top5: bs.ba > 0 && bs.ba <= 5, all_top10: bs.ba > 0 && bs.ba <= 10 };
   for (const id of Object.keys(ok)) if (ok[id] && !have.includes(id)) got.push(id);
   return got;
 }
@@ -146,4 +165,4 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
-export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
+export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
