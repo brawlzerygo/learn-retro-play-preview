@@ -5,7 +5,7 @@ import { Table } from './table.js?v=785';
 import * as S from './sfx.js?v=785&r=2';
 import * as FX from './fx.js?v=785&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
-import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=6';
+import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=7';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=8';
@@ -462,7 +462,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=785&r=2' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=785&r=3' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
@@ -3925,21 +3925,31 @@ async function pump() {
    (a player's video, Dec 4: muting Super Rejuvenation left it in the box beside Brionac and Red-Eyes; Zack: "lets fix") */
 // a mute lasts the current phase only and asks again at the next one (a player's ask, Discord Dec 7; Zack pressed Start building)
 const muteAt = () => D ? D.turn + ':' + (D.phase === 'start' ? 'draw' : D.phase || '') : '';
-function muteOne(id, turn) { muteTidy(); if (turn === 'mine') { if (!D.muteM) D.muteM = new Set(); D.muteM.add(+id); return; } if (turn) { if (!D.muteT) D.muteT = { turn: D.turn, ids: new Set() }; D.muteT.ids.add(+id); return; } if (!D.mute) D.mute = { at: muteAt(), ids: new Set() }; D.mute.ids.add(+id); }
+function muteOne(id, turn) { muteTidy(); if (turn === 'mine') { if (!D.muteM) D.muteM = new Set(); D.muteM.add(+id); return; } if (turn) { if (!D.muteT) D.muteT = { turn: D.turn, ids: new Set(), early: new Set() }; D.muteT.ids.add(+id); if (myEnd()) D.muteT.early.delete(+id); else D.muteT.early.add(+id); return; } if (!D.mute) D.mute = { at: muteAt(), ids: new Set() }; D.mute.ids.add(+id); }
 /* Don't ask again this turn (Zack, 2026-12-09: "need to add a 'dont ask again this turn' option"): beside the phase mute, a turn mute that
    holds until the turn number changes. A card muted either way stays out of the respond box. */
 function muteTidy() { if (!D) return; if (D.mute && D.mute.at !== muteAt()) D.mute = null; if (D.muteT && D.muteT.turn !== D.turn) D.muteT = null; }
 /* Don't ask again on my turn (a player's ask, Discord 2026-12-10; Zack pressed Start building): a third mute that holds on every turn of yours until
    Ask again. It stays quiet at your own prompts only: it still asks when the opponent has activated something, and in your End Phase, so Super
    Rejuvenation or a Set Mystical Space Typhoon can still be used at the end of the turn. It never applies on the opponent's turn. */
+/* Smart response and the End Phase (a player's feedback, Instagram 2026-12-10; Zack approved the card): "On my turn" is now called Smart response,
+   and it also asks when your own play on the chain is about to destroy or target one of the muted cards (a muted Set Reckless Greed gets to chain
+   when you play Heavy Storm). A "this turn" mute made before your End Phase no longer holds in your own End Phase (a Super Rejuvenation drawn
+   there gets its prompt); muting "this turn" again inside the End Phase holds for the rest of it. */
+const myEnd = () => !!D && D.tp === 0 && D.phase === 'end';
+const turnMuted = id => !!(D.muteT && D.muteT.ids.has(+id) && !(myEnd() && D.muteT.early && D.muteT.early.has(+id)));
+// your own unresolved link that targets this card, or that destroys without targeting (Heavy Storm, Torrential Tribute) while the card is on the field
+// (a destroy sentence counts when it names this card's kind or "cards on the field" and isn't only about what the opponent controls: Smashing Ground and Mirror Force don't ask)
+const sweeps = (L, o) => { const st = /^(spell|trap)$/.test((rec(D.fmt, o.id) || {}).k || ''); return String((rec(D.fmt, L.id) || {}).tx || '').split(/[.;]\s+/).some(t => /destroy/i.test(t) && (!/opponent controls/i.test(t) || /you control/i.test(t)) && (st ? /spell|trap|cards? on the field/i : /monster|cards? on the field/i).test(t)); };
+const ownHit = o => !!(o && o.u != null && (D.chain || []).some(L => L.p === 0 && !L.res && L.u !== o.u && ((L.targets || []).length ? L.targets.includes(o.u) : table.has(o.u) && sweeps(L, o))));
+const mutedOpt = o => !!(D && o && o.id != null && ((D.mute && D.mute.ids.has(+o.id)) || turnMuted(o.id) || (muteMOn() && D.muteM.has(+o.id) && !ownHit(o))));
 const muteMOn = () => !!(D && D.muteM && D.muteM.size && D.tp === 0 && D.phase !== 'end' && !(D.chain || []).some(x => x.p !== 0));
-const mutedId = id => !!(D && id != null && ((D.mute && D.mute.ids.has(+id)) || (D.muteT && D.muteT.ids.has(+id)) || (muteMOn() && D.muteM.has(+id))));
 // which kind of response window this is, from the engine's own question (Respond to the summon? / X is attacking. Respond? / X was activated. Respond?)
 const ASKK = { sum: 'Summons', atk: 'Attacks', eff: 'Effects' };
 function askKind(pr) { const t = pr.text || ''; return /Respond to the summon\?$/.test(t) ? 'sum' : /is attacking\. Respond\?$/.test(t) ? 'atk' : /was activated.*Respond\?$/.test(t) ? 'eff' : null; }
 const kindsOff = () => Object.keys(ASKK).filter(k => SET['ask_' + k] === false);
 function muteChip() {
-  muteTidy(); let b = $('#muteChip'); const mP = D && D.mute && D.mute.ids.size ? [...D.mute.ids].filter(id => !(D.muteT && D.muteT.ids.has(id))) : [], mT = D && D.muteT ? [...D.muteT.ids] : [], mM = D && D.muteM ? [...D.muteM] : [], cards = !!(mP.length || mT.length || mM.length), ko = D ? kindsOff() : [], on = D && !D.over && !RP && (cards || ko.length);
+  muteTidy(); let b = $('#muteChip'); const mP = D && D.mute && D.mute.ids.size ? [...D.mute.ids].filter(id => !(D.muteT && D.muteT.ids.has(id))) : [], mT = D && D.muteT ? [...D.muteT.ids].filter(id => !(myEnd() && D.muteT.early && D.muteT.early.has(id))) : [], mM = D && D.muteM ? [...D.muteM] : [], cards = !!(mP.length || mT.length || mM.length), ko = D ? kindsOff() : [], on = D && !D.over && !RP && (cards || ko.length);
   if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'muteChip'; b.className = 'pn'; $('#s-duel').appendChild(b);
     b.onclick = e => { const uk = e.target.closest('[data-unkind]'); if (uk) { SET['ask_' + uk.dataset.unkind] = true; saveSet(); S.play('click'); toast(`You will be asked about ${ASKK[uk.dataset.unkind].toLowerCase()} again.`); return muteChip(); }
@@ -3947,7 +3957,7 @@ function muteChip() {
   const nm = L => L.map(id => (rec(D.fmt, id) || {}).n).filter(Boolean), k = nm(mM).join('|') + '^' + nm(mT).join('|') + '~' + nm(mP).join('|') + '/' + ko.join('|') + (MOBILE ? 'm' : '');
   const mrow = (L, lab, w = '') => { const names = nm(L); return L.length ? `<div class="mrw"><svg class="mci"><use href="#i-mute"/></svg><span class="mct"><small>${lab}</small><b title="${esc(names.join(', '))}">${esc(names[0] || 'Cards')}${names.length > 1 ? ` +${names.length - 1}` : ''}</b></span><button class="gb sm" data-unmute="${w}">Ask again<span class="shine"></span></button></div>` : ''; };
   if (b.dataset.k !== k) { b.dataset.k = k;
-    b.innerHTML = mrow(mM, 'Muted on your turn', 'mine') + mrow(mT, 'Muted this turn') + mrow(mP, 'Muted this phase')
+    b.innerHTML = mrow(mM, 'Smart response', 'mine') + mrow(mT, 'Muted this turn') + mrow(mP, 'Muted this phase')
       + ko.map(x => `<div class="mrw"><svg class="mci"><use href="#i-mute"/></svg><span class="mct"><small>Not asking</small><b>${ASKK[x]}</b></span><button class="gb sm" data-unkind="${x}">Ask again<span class="shine"></span></button></div>`).join(''); }
   if (!MOBILE) { const ml = $('#miniLog'); b.style.bottom = (ml ? 208 + ml.offsetHeight + 12 : 208) + 'px'; }
 }
@@ -5110,14 +5120,14 @@ function promptRespond(pr) {
   const freshCard = D.tp === 0 && D.phase === 'end' && D.idleHand && pr.opts.some(o => o.u != null && !D.idleHand.has(o.u) && (D.view.p[0].hand || []).some(c => c && c.u === o.u));
   /* your own End Phase with a card muted "on my turn": that mute promises the End Phase still asks, so this window is never passed for you
      (a player's ask, Discord 2026-12-10: Super Rejuvenation and Mystical Space Typhoon wait for the end of the turn) */
-  const mineEnd = D.tp === 0 && D.phase === 'end' && !!D.muteM && pr.opts.some(o => o.id != null && D.muteM.has(+o.id));
+  const mineEnd = myEnd() && pr.opts.some(o => o.id != null && ((D.muteM && D.muteM.has(+o.id)) || (D.muteT && D.muteT.turn === D.turn && D.muteT.early && D.muteT.early.has(+o.id))));   // a "this turn" mute made earlier in the turn makes the same promise
   if (!AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && ((CH === 'auto' && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   if (pr.minor && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
   muteTidy();
   muteChip();
-  const muted = o => mutedId(o.id);
+  const muted = o => mutedOpt(o);
   const offer = pr.opts.filter(o => o.key !== 'pass');
   { const k = askKind(pr); if (k && SET['ask_' + k] === false && !AUTO && !pr.trig && !pr.tstep && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; } }   // Settings > Respond to summons, attacks, effects
   if ((D.mute || D.muteT || D.muteM) && offer.length && offer.every(muted) && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, 0); return; }
@@ -5138,7 +5148,7 @@ function promptRespond(pr) {
   if (about && !fresh) box.classList.add('about'); if (shown.length > 1) box.classList.add('multi');
   // phones: the respond bar covers the row with the Undo button, so the bar carries its own (a player's report, 2026-12-03: couldn't undo past a response prompt)
   const rUndo = MOBILE && SET.undo && D.canUndo && !RP ? `<button class="gb sm rundo" data-undo aria-label="Undo"><svg><use href="#i-undo"/></svg><span class="lbl">Undo</span></button>` : '';
-  const muteAll = shown.some(o => o.id != null) ? `<span class="rmuteg"><span class="rml"><svg><use href="#i-mute"/></svg>Don't ask again</span><button class="rmute" data-muteall="phase" title="Stop asking about these cards until the next phase">This phase</button><button class="rmute" data-muteall="turn" title="Stop asking about these cards until the turn ends">This turn</button><button class="rmute" data-muteall="mine" title="Stop asking about these cards on your turn. You are still asked when your opponent activates something, and in your End Phase.">On my turn</button></span>` : '';
+  const muteAll = shown.some(o => o.id != null) ? `<span class="rmuteg"><span class="rml"><svg><use href="#i-mute"/></svg>Don't ask again</span><button class="rmute" data-muteall="phase" title="Stop asking about these cards until the next phase">This phase</button><button class="rmute" data-muteall="turn" title="Stop asking about these cards for the rest of the turn. Your own End Phase still asks.">This turn</button><button class="rmute" data-muteall="mine" title="Stop asking about these cards on your turn. You are still asked when your opponent activates something, when your own play would destroy or target one of them, and in your End Phase.">Smart response</button></span>` : '';
   // phones: one mute key beside Pass for every card in the box (Zack, 2026-12-08: two per-card keys wrapped onto one row and read as a pair);
   // it sits apart from the card buttons, so a tap near Activate never mutes (a player's report, 2026-12-07)
   const muteN = shown.filter(o => o.id != null).length;   // two cards: "Mute both", three or more: "Mute all" (Zack, 2026-12-08)
@@ -5153,11 +5163,11 @@ function promptRespond(pr) {
      "you can't minimize the pop up menus to view the board" while asked to respond) */
   box.onclick = e => { const mm = e.target.closest('[data-mutemenu]'), old = box.querySelector('.rmpop'); if (old) old.remove();
     /* phones: the mute key opens a two-row menu just above itself, This phase / This turn; a tap anywhere else closes it */
-    if (mm && !old) { e.stopPropagation(); S.play('click'); const p = document.createElement('div'); p.className = 'rmpop'; p.innerHTML = '<button type="button" data-muteall="phase">This phase</button><button type="button" data-muteall="turn">This turn</button><button type="button" data-muteall="mine">On my turn</button>';
+    if (mm && !old) { e.stopPropagation(); S.play('click'); const p = document.createElement('div'); p.className = 'rmpop'; p.innerHTML = '<button type="button" data-muteall="phase">This phase</button><button type="button" data-muteall="turn">This turn</button><button type="button" data-muteall="mine">Smart response</button>';
       box.appendChild(p); const br = box.getBoundingClientRect(), kr = mm.getBoundingClientRect(), sc = br.width / box.offsetWidth || 1; p.style.left = Math.max(4, Math.min(box.offsetWidth - p.offsetWidth - 4, (kr.left - br.left) / sc + mm.offsetWidth / 2 - p.offsetWidth / 2)) + 'px'; p.style.bottom = (br.bottom - kr.top) / sc + 6 + 'px';
       const off = ev => { if (!ev.target.closest('.rmpop, [data-mutemenu]')) { p.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); return; }
     if (mm) { e.stopPropagation(); return; }
-    const ma = e.target.closest('[data-muteall]'); if (ma) { e.stopPropagation(); const w = ma.dataset.muteall, turn = w === 'mine' ? 'mine' : w === 'turn'; for (const o of shown) if (o.id != null) muteOne(o.id, turn); S.play('click'); toast(w === 'mine' ? 'Not asking on your turn. Your opponent\'s plays and your End Phase still ask.' : `Not asking about these cards again this ${turn ? 'turn' : 'phase'}.`); muteChip(); send(['pass']); return; }
+    const ma = e.target.closest('[data-muteall]'); if (ma) { e.stopPropagation(); const w = ma.dataset.muteall, turn = w === 'mine' ? 'mine' : w === 'turn'; for (const o of shown) if (o.id != null) muteOne(o.id, turn); S.play('click'); toast(w === 'mine' ? 'Smart response on. You are still asked when your opponent plays, when your own play hits these cards, and in your End Phase.' : turn && !myEnd() ? 'Not asking about these cards again this turn. Your End Phase still asks.' : `Not asking about these cards again this ${turn ? 'turn' : 'phase'}.`); muteChip(); send(['pass']); return; }
     const mu = e.target.closest('[data-muteid]'); if (mu) { e.stopPropagation(); const id = mu.dataset.muteid; muteOne(id); S.play('click'); toast(`Not asking about ${(rec(D.fmt, id) || {}).n || 'this card'} again this phase.`); muteChip();
       if (offer.every(muted)) { send(['pass']); return; } for (const o of offer) if (+o.id === +id) { const b = box.querySelector(`[data-k="${CSS.escape(o.key)}"]`); if (b) b.remove(); } box.classList.toggle('multi', box.querySelectorAll('[data-k]:not([data-k="pass"])').length > 1); return; } if (e.target.closest('[data-hide]')) { respPeek(true); return; } if (e.target.closest('[data-undo]')) { askUndo(); return; } const b = e.target.closest('[data-k]'); if (b) { if (b.dataset.k === 'pass') { D.userPass = true; passTip(shown); } else { const o = shown.find(x => x.key === b.dataset.k); if (o && o.id != null && D.passN) delete D.passN[o.id]; } send([b.dataset.k]); } };
   if (V192) setTimeout(() => chainTour('mute'), 450);
