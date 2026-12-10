@@ -1,11 +1,11 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=784&r=1';
+import { Table } from './table.js?v=785';
 import * as S from './sfx.js?v=784&r=1';
 import * as FX from './fx.js?v=784&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=784';
-import { NOTES, N192, verLabel } from './notes.js?v=784&r=3';
+import { NOTES, N192, N1921, verLabel } from './notes.js?v=784&r=4';
 import { BUGFIXES } from './bugfixes.js?v=784';
 import { paintMenuBg } from './menubg.js?v=784';
 import { initAccount, account as ACCT } from './account.js?v=784&r=8';
@@ -513,7 +513,8 @@ const RANKS_ON = !/[?&]ranksoff\b/.test(location.search);
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 const V192 = !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
-if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
+if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);
+if (V192 && NOTES[0].v < 192.1) NOTES.unshift(N1921);   // 1.92.1: titles and duel streaks (notes.js)   // the 1.92 notes and pop-up, a draft on the preview only (notes.js N192)
 const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add('h192');
 // Settings > Tutorial duel (1.92): play the scripted Pharaoh vs Big Brother duel again, under Screen tours
 if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Pharaoh vs Big Brother, that teaches the basics one play at a time.' }); }
@@ -3925,8 +3926,10 @@ async function anim(ev) {
   }
   if (t === 'flip') { S.play('flip'); return table.flip(ev.u, ev.id, true); }
   if (t === 'pos') {
-    if (ev.pos === 'set') { S.play('set'); await table.flip(ev.u, null, false); return table.turnTo(ev.u, !ev.fdAtk); }
-    S.play('flip'); const c = table.cards.get(ev.u); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return table.turnTo(ev.u, ev.pos === 'def');
+    /* the turn runs alongside the flip, not after it (Zack, 2026-12-09: "flipping cards in game has a lag/delay"; a Flip Summon took
+       about 1 s on Relaxed). The turn starts first so the flip's lift wins while both move */
+    if (ev.pos === 'set') { S.play('set'); const tn = table.turnTo(ev.u, !ev.fdAtk); await table.flip(ev.u, null, false); return tn; }
+    S.play('flip'); const c = table.cards.get(ev.u), tn = table.turnTo(ev.u, ev.pos === 'def'); if (c && !c.up && ev.id != null) await table.flip(ev.u, ev.id, true); return tn;
   }
   if (t === 'attack') {
     if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); }   // an earlier attack that was stopped before the Damage Step

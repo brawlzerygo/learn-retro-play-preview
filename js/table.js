@@ -111,15 +111,18 @@ export class Table {
     if (this.tex.has(id)) return this.tex.get(id);
     const ph = id !== 'back' && this.backMat && this.backMat.map;
     const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
+    m.userData.ready = new Promise(res => { m.userData.done = res; });   // settles when the picture arrives or gives up (flip waits on it)
     const url = this.url(id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
     const go = n => this.loader.load(alt(url, n), t => {
       if (m.userData.gone) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
       if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
+      try { this.renderer.initTexture(t); } catch (e) {}   // sent to the GPU now, so the frame that first shows it doesn't stall mid-flip
+      m.userData.done();
     }, undefined, () => {
-      if (m.userData.gone) return;
+      if (m.userData.gone) { m.userData.done(); return; }
       if (n < 3 && !/^(data|blob):/.test(url)) setTimeout(() => go(n + 1), [900, 2500, 6000][n]);
-      else if (this.tex.get(id) === m) this.tex.delete(id);   // shows its back for now; the next time the card is drawn it loads again
+      else { m.userData.done(); if (this.tex.get(id) === m) this.tex.delete(id); }   // shows its back for now; the next time the card is drawn it loads again
     });
     go(0); return m;
   }
@@ -217,8 +220,16 @@ export class Table {
     await this.glide(card, to, o.rotY || 0, o.toUp != null ? o.toUp : card.up, o.dur || 400, o.lift != null ? o.lift : 0.4, { settle: false, peak: 0.45 });
     this.scene.remove(c.g);
   }
+  /* flipping face-up (Zack, 2026-12-09: "flipping cards in game has a lag/delay"): a Set card of the computer's never had its picture
+     loaded (its name was hidden), so the face only started loading when the flip swapped it in, halfway through; the card landed showing
+     its back and the face popped in late (about 200 ms on a 150 ms connection). Now the picture is fetched first, waiting at most 250 ms
+     (it keeps loading through the first half of the turn too), so the face is there when the card turns over. The height is read before
+     the wait, so a position change running alongside (game.js) can't leave the card raised. */
   async flip(u, id, up = true) {
-    const c = this.cards.get(u); if (!c) return; const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI, y0 = c.g.position.y;
+    const c = this.cards.get(u); if (!c) return; const y0 = c.g.position.y;
+    if (up && id != null && c.id !== id && !document.hidden && !this.dead && 380 * this.speed >= 8) { const fm = this.faceMat(id); if (!fm.userData.ok && fm.userData.ready) await Promise.race([fm.userData.ready, new Promise(r => setTimeout(r, 250))]); }
+    if (this.cards.get(u) !== c) return;
+    const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI;
     let swapped = false;
     await this.tween(380, k => {
       if (!swapped && k > 0.5) { swapped = true; if (id != null) this.setFace(c, id); }

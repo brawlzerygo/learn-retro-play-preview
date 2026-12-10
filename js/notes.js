@@ -3,6 +3,17 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.92.1 (Zack, 2026-12-09: "784 will include titles and streaks, would kind of be 1.92.1, could repop the popup with a new line about title
+   and streak"): a point version, so the pop-up shows once more. v 192.1 reads as v1.92.1 (verLabel). */
+export const N1921 = { v: 192.1, date: 'Dec 10, 2026',
+  popTitle: 'Titles and duel streaks are here!', pop: [
+    ['Titles.', 'Every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.'],
+    ['Duel streaks.', 'Finish a duel each day to grow your streak and unlock streak badges. Your past duels count too.'],
+    ['Plus fixes since 1.92.', 'Card and rules fixes, a cleaner Ranks and Profile, and smoother phone menus.'],
+  ], items: [
+    { t: 'Titles: every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.', shot: '192/titles' },
+    { t: 'Duel streak: finish a duel each day to keep your streak going and unlock streak badges. Your past duels count too. See it in Ranks.', shot: '192/duel-streak' },
+  ] };
 /* 1.92, a draft for Zack's OK (game-design, 2026-12-08): game.js puts it first only where 1.92 is switched on (V192: localhost and the preview),
    so a live hotfix that carries this file never shows it. On the 1.92 push, move it into NOTES and delete the V192 line in game.js. */
 const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to everyone (Zack, 2026-12-08: "reshow it to everyone"; a sign-in restart could hide it)
@@ -11,8 +22,6 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     ['Ranks and leaderboards.', 'See who earned the most XP this week or of all time, in every format and mode.'],
     ['New mode: No banlist.', 'Every card in the format at 3 copies, Forbidden cards included.'],
   ], items: [
-    { t: 'Titles: every badge unlocks a title. Pick one in Profile > Rewards and it shows under your name.', shot: '192/titles' },
-    { t: 'Duel streak: finish a duel each day to keep your streak going and unlock streak badges. See it in Ranks.', shot: '192/duel-streak' },
     { t: 'Ranks > Decks: see which decks players use against the computer and how often each one wins, by format and difficulty.', noshot: 'new tab, built to the approved mock-up' },
     { t: 'A new deck list: a big deck picture with its keys, the cards in a grid, and on the web the card you are reading beside them.', noshot: 'built to the approved mock-up' },
     { t: 'In a match, Their deck on the side decking screen shows the list the computer started the match with.', noshot: 'a new key on the siding screen' },
@@ -308,5 +317,5 @@ export const NOTES = [
     'The Edison deck list no longer comes up empty after you pick a filter in Goat.',
   ] },
 ];
-export const verLabel = v => 'v' + (v / 100).toFixed(2);
+export const verLabel = v => Number.isInteger(v) ? 'v' + (v / 100).toFixed(2) : 'v' + (Math.floor(v) / 100).toFixed(2) + '.' + Math.round((v % 1) * 10);   // 192.1 shows as v1.92.1
 export { N192 };

@@ -1901,7 +1901,19 @@ function pointlessAttackPos(g, me, k) {
  monster c.negated (YGOPro's disabled status), so the activation is struck off at every level, slips included. */
 function negatedAct(g, me, k) {
   const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]);
-  return !!(c && c.zone === 'm' && c.ctrl === me && c.pos !== 'set' && c.negated);
+  if (c && c.zone === 'm' && c.ctrl === me && c.pos !== 'set' && c.negated) return true;
+  /* my Trap while a face-up Royal Decree negates every other Trap on the field (Zack, 2026-12-09: the computer activated Sakuretsu Armor
+   under his Royal Decree): the card is spent and its effect is negated. Guard AI78. */
+  return !!(c && c.ctrl === me && c.zone === 'st' && (E().data(c) || {}).k === 'trap' && E().name(c) !== 'Royal Decree'
+    && g.p.some(P => P.st.some(x => x && x !== c && x.pos !== 'set' && !x.negated && E().name(x) === 'Royal Decree')));
+}
+/* A Flip Summon whose mandatory flip effect turns a face-up monster face-down, when the only face-up monster would be itself (Zack,
+ 2026-12-09: the computer kept Flip Summoning Tsukuyomi, which then turned itself face-down, turn after turn, with no attack). It ends
+ where it started and gives up the turn's attack, so the Flip Summon is struck off at every level. Guard AI79. */
+function selfFlipBack(g, me, k) {
+  const m = k && /^flip:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (!c) return false;
+  if (!/flipped face-up[^.]*?: Target 1 face-up monster on the field; change that target to face-down/i.test(cardText(E().data(c) || {}))) return false;
+  return !g.p.some(P => P.m.some(x => x && x !== c && x.pos !== 'set'));
 }
 /* A second copy of a Continuous card that already works for the whole field (a player's report R-1419, 2026-12-09, Edison Advanced: the
  computer flipped its Set Skill Drain for 1000 LP while the player's face-up Skill Drain already negated every monster). The copy adds
@@ -1960,7 +1972,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   try {
   MUSTWHY = null; SINFO = null;
   const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = prep.fixed); }
-  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupFieldCard(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !dupFieldCard(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
@@ -1976,7 +1988,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
   /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
-  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupFieldCard(g, me, k)) : cands;
+  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !dupFieldCard(g, me, k)) : cands;
   let scored = scoreAll(g, me, L, pool.length ? pool : cands);
   if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
