@@ -13,6 +13,7 @@ const CACHE = new Map();   // name (lower case) -> { at, d }: one read a minute 
 const esc = s => G.esc(String(s == null ? '' : s));
 const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'f-' + x).join(' ') + '"');
 const LU = {
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m9 18 6-6-6-6"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
   home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   decks: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
@@ -105,7 +106,7 @@ const menuRows = () => `<button type="button" class="mrow" data-p="copy">${lu('c
 
 /* ---------- the player card (option C): the player as their own trading card ---------- */
 function pcard(w, d, o = {}) {
-  const S = st(d), b = o.badges || showB(d), stars = Math.max(1, Math.min(5, (d.stars || 0) + 1)), art = pfpSt(d.pfp), t = o.title || d.title || 'rookie';
+  const S = st(d), b = o.badges || showB(d), stars = Math.max(1, Math.min(5, (d.stars || 0) + 1)), art = pfpSt(('art' in o ? o.art : (d.card && d.card.art)) || d.pfp), t = o.title || d.title || 'rookie';   // the card's own art, else the profile picture
   const pm = S.playsMost, fav = (d.decks || [])[0];
   const eff = S.duels ? `Plays <b>${esc(fmtN(pm && pm.fmt))}</b> most (${pm ? pm.winRate : 0}% wins).${fav ? ` Favorite deck: <b>${esc(fav.name)}</b>.` : ''}${S.bestStreak ? ` Best run: ${S.bestStreak} win${S.bestStreak === 1 ? '' : 's'} in a row.` : ''}` : 'No duels yet. Their stats fill in as they play.';
   return `<div class="pcd ${rv(d)[0]}" style="--w:${w}px"><div class="nb"><b>${esc(d.username)}</b><span class="att" style="font-size:calc(var(--u)*12)">${d.level}</span></div>
@@ -128,7 +129,7 @@ function quickBody(d, big) {
     ${(d.decks || [])[0] ? `<div style="border-top:2px solid #e2d6c2;margin-top:14px;padding-top:12px">${deckRow(d.decks[0], 'padding:0')}</div>` : ''}
     ${self ? `<div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="k o" data-p="mine" style="flex:1;height:50px;font-size:16px">${lu('idcard')}Your player card</button></div>`
       : `<div style="display:flex;gap:10px;margin-top:14px">${addKey(d, 50)}${invKey(d, 50)}</div>`}
-    <div style="text-align:center;margin-top:12px"><button type="button" class="lnk mono" data-p="full">SEE FULL PROFILE ›</button></div>`;
+    <div style="display:flex;justify-content:center;gap:22px;margin-top:12px">${self ? '' : `<button type="button" class="lnk mono" data-p="mine">PLAYER CARD ›</button>`}<button type="button" class="lnk mono" data-p="full">SEE FULL PROFILE ›</button></div>`;
 }
 
 /* ---------- A: the Player page ---------- */
@@ -150,6 +151,10 @@ const onlinePanel = (d, big) => { const O = st(d).online || { w: 0, l: 0 }, R = 
 const decksPanel = d => (d.decks || []).length ? `<div class="pn"><div class="pb" style="padding:12px 14px 8px">${sec('Most played decks')}${d.decks.map(x => deckRow(x)).join('')}</div></div>` : '';
 
 /* ---------- the editor (EDIT): your title and up to 4 badges ---------- */
+const edOf = d => ({ title: d.title || 'rookie', badges: showB(d).slice(), art: (d.card && d.card.art) || null });
+// the card's art (Zack, 2026-12-10): its own monster, or the profile picture
+const artRow = (d, E) => { const id = E.art || d.pfp, stl = pfpSt(id);
+  return `${sec('Card art', `<span class="mono" style="font-size:11px;color:#7a6250">${E.art ? 'Its own art' : 'Same as your profile picture'}</span>`)}<div class="artrow"><i class="artth"${stl ? ` style="${stl};background-size:cover;background-position:center 28%"` : ''}></i><div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0"><button type="button" class="k o sm" data-p="art">${lu('image')}Change art</button>${E.art ? `<button type="button" class="k sm" data-p="artclear">Use profile picture</button>` : ''}</div></div>`; };
 function edBody(d, cols, bcols) {
   const E = PP.ed, got = new Set(['rookie', ...(d.earned || [])]), all = Object.keys(BADGES), rk = { m: 0, l: 1, e: 2, r: 3, c: 4 };
   const ord = all.slice().sort((a, b) => (got.has(b) ? 1 : 0) - (got.has(a) ? 1 : 0) || rk[BR(a)] - rk[BR(b)]);
@@ -159,7 +164,7 @@ function edBody(d, cols, bcols) {
     : `<button type="button" class="tch ${E.title === id ? 'on' : ''}" data-et="${id}"><span class="rd"></span><div class="nm2 rc-${BR(id)}">${esc(BN(id))}</div></button>`;
   const bp = id => { const i = E.badges.indexOf(id), lk = !got.has(id); return `<button type="button" class="bp ${i >= 0 ? 'on' : ''} ${lk ? 'lk' : ''}" data-eb="${id}"${lk ? ' aria-disabled="true"' : ''}>${i >= 0 ? `<span class="ck">${i + 1}</span>` : ''}${lk ? `<span class="lkb">${lu('lock', '')}</span>` : ''}${badge(id)}</button>`; };
   const bl = ord.filter(id => id !== 'rookie');
-  return `${sec('Title', `<span class="mono" style="font-size:11px;color:#7a6250">${titles.length} of ${all.length} earned</span>`)}<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:8px;margin-top:4px">${titles.map(id => tch(id)).join('')}${locked.map(id => tch(id, 1)).join('')}</div>
+  return `${artRow(d, E)}<div style="height:12px"></div>${sec('Title', `<span class="mono" style="font-size:11px;color:#7a6250">${titles.length} of ${all.length} earned</span>`)}<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:8px;margin-top:4px">${titles.map(id => tch(id)).join('')}${locked.map(id => tch(id, 1)).join('')}</div>
     <div class="sh" style="margin-top:14px"><span class="cap">Showcase badges</span><span class="cnt">${E.badges.length} of 4</span></div><div class="mono" style="font-size:11px;color:#7a6250;margin:-2px 0 4px">Tap to add or take off. Up to 4.</div><div style="display:grid;grid-template-columns:repeat(${bcols},minmax(0,1fr));gap:4px">${bl.map(bp).join('')}</div>`;
 }
 const autoLine = `<div class="auto">${lu('sparkles', '')}<span>Level, stats and decks fill in by themselves.</span></div>`;
@@ -172,7 +177,7 @@ function phoneHTML(d) {
   const V = PP.view;
   if (!d) return `${topB('Player', hk('back', 'back', 'Back'), sp)}<div class="body">${PP.err ? `<div class="pn"><div class="pb"><div style="font-weight:700;font-size:18px;margin-bottom:4px">Couldn't open this player</div><div class="mute">${esc(PP.err)}</div></div></div>` : '<div class="pn"><div class="pb"><div class="mute">Loading…</div></div></div>'}</div>`;
   if (V === 'edit') return `${topB('Edit card', `<button type="button" class="k sm" data-p="cancel">Cancel</button>`, `<button type="button" class="k o sm" data-p="save">${lu('check')}Save</button>`, 22)}
-    <div class="edtop">${pcard(112, d, { badges: PP.ed.badges, title: PP.ed.title, slots: 1 })}<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:4px"><span class="cap" style="color:#ffb27a">Live preview</span><div style="color:#f3ead9;font-size:14px;line-height:1.4">Your card changes as you pick. Pick a title and up to 4 badges.</div>${autoLine}</div></div>
+    <div class="edtop">${pcard(112, d, { badges: PP.ed.badges, title: PP.ed.title, art: PP.ed.art, slots: 1 })}<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:4px"><span class="cap" style="color:#ffb27a">Live preview</span><div style="color:#f3ead9;font-size:14px;line-height:1.4">Your card changes as you pick. Pick its art, a title and up to 4 badges.</div>${autoLine}</div></div>
     <div class="sheet ed edsh"><div class="grab"></div><div class="scroll edin" style="padding:4px 14px 14px">${edBody(d, 2, 5)}</div></div>`;
   if (V === 'card') { const self = d.rel === 'self', w = Math.max(220, Math.min(318, (G.stage.clientWidth || 390) - 72, Math.floor(((G.stage.clientHeight || 844) - 250) / 1.47)));   // short phones: the card and its keys fit above the tab bar
     return `${topB(self ? 'Your card' : 'Player card', self ? hk('back', 'back', 'Back') : sp, self ? sp : hk('back', 'x', 'Close'))}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self })}
@@ -187,7 +192,7 @@ function webHTML(d) {
   const top = (t, right = '') => `<div class="wtop" style="right:28px"><button type="button" class="k" data-p="back" style="height:44px">${lu('back')}Back</button><div style="flex:1;min-width:0"><div class="cap" style="color:#ff8a3d">${crumb}</div><div class="ttl">${t}</div></div>${right}</div>`;
   if (!d) return `<div class="wstripe"></div><div class="wz">${top('Player')}<div style="position:absolute;left:28px;top:104px;width:520px"><div class="pn"><div class="pb"><div style="font-weight:700;font-size:20px;margin-bottom:4px">${PP.err ? "Couldn't open this player" : 'Loading…'}</div><div class="mute">${esc(PP.err || '')}</div></div></div></div></div>`;
   if (V === 'edit') return `<div class="wstripe"></div><div class="wz"><div class="wtop" style="right:28px"><div style="flex:1"><div class="cap" style="color:#ff8a3d">Profile · Your card</div><div class="ttl">Edit player card</div></div><button type="button" class="k" data-p="cancel">Cancel</button><button type="button" class="k o" data-p="save">${lu('check')}Save</button></div>
-    <div style="position:absolute;left:28px;top:104px;width:380px;display:flex;flex-direction:column;align-items:center;gap:12px"><span class="cap" style="color:#ffb27a;align-self:flex-start">Live preview</span>${pcard(330, d, { badges: PP.ed.badges, title: PP.ed.title, slots: 1 })}<div style="align-self:stretch">${autoLine}</div></div>
+    <div style="position:absolute;left:28px;top:104px;width:380px;display:flex;flex-direction:column;align-items:center;gap:12px"><span class="cap" style="color:#ffb27a;align-self:flex-start">Live preview</span>${pcard(330, d, { badges: PP.ed.badges, title: PP.ed.title, art: PP.ed.art, slots: 1 })}<div style="align-self:stretch">${autoLine}</div></div>
     <div class="pn scroll wed" style="position:absolute;left:436px;right:28px;top:104px"><div class="pb" style="padding:14px 20px 16px">${edBody(d, 4, 9)}</div></div></div>`;
   if (V === 'card') { const self = d.rel === 'self';
     return `<div class="wstripe"></div><div class="wz">${top('Player')}<div class="wdim" style="background:rgba(10,6,4,.7)"></div>
@@ -287,9 +292,12 @@ async function act(a, el, quick) {
   if (a === 'full') { const n = Q.name, dd = Q.d; quickClose(); return open(n, { data: dd }); }
   if (a === 'mine') { const dd = Q.d; quickClose(); return open(dd.username, { data: dd, view: 'card' }); }
   if (a === 'card') { PP.view = 'card'; PP.menu = false; PP.fresh = 1; return paint(); }
-  if (a === 'edit') { PP.ed = { title: PP.d.title || 'rookie', badges: showB(PP.d).slice() }; PP.view = 'edit'; PP.fresh = 1; return paint(); }
+  if (a === 'edit') { PP.ed = edOf(PP.d); PP.view = 'edit'; PP.fresh = 1; return paint(); }
   if (a === 'cancel') { PP.view = PP.edFrom || 'card'; PP.ed = null; return paint(); }
   if (a === 'save') return save();
+  if (a === 'art' && PP.ed && G.pickArt) return G.pickArt({ title: 'Card art', sub: "Any monster's art for your player card. Your profile picture stays the same.", cur: PP.ed.art || null, use: 'Use this art',
+    clearLabel: 'Use my profile picture', onUse: id => { if (PP.ed) { PP.ed.art = String(id); paint(); } }, onClear: () => { if (PP.ed) { PP.ed.art = null; paint(); } } });
+  if (a === 'artclear' && PP.ed) { PP.ed.art = null; return paint(); }
   if (a === 'more') { ctx.menu = !ctx.menu; return quick ? quickPaint() : paint(); }
   if (a === 'signin') { if (quick) quickClose(); return G.signIn && G.signIn(); }
   if (!d) return;
@@ -326,9 +334,9 @@ async function act(a, el, quick) {
 async function save() {
   const d = PP.d, E = PP.ed; if (!d || !E || PP.busy) return; PP.busy = 1;
   try {
-    const j = TEST ? { status: 200, title: E.title, badges: E.badges } : await call('/me/card', { title: E.title, badges: E.badges });
+    const j = TEST ? { status: 200, title: E.title, badges: E.badges, art: E.art || null } : await call('/me/card', { title: E.title, badges: E.badges, art: E.art || null });
     if (!j || j.status !== 200) return G.toast((j && j.error) || "Couldn't save your card. Try again.");
-    d.title = E.title; d.card = { badges: E.badges.slice() }; CACHE.delete(d.username.toLowerCase()); if (G.titleSet) G.titleSet(E.title);
+    d.title = E.title; d.card = { badges: E.badges.slice(), art: E.art || null }; CACHE.delete(d.username.toLowerCase()); if (G.titleSet) G.titleSet(E.title);
     G.S && G.S.play && G.S.play('place'); G.toast('Your card is saved.'); PP.view = PP.edFrom || 'card'; PP.ed = null; paint();
   } finally { PP.busy = 0; }
 }
@@ -342,11 +350,11 @@ function back(force) {
 async function open(name, o = {}) {
   const cur = G.cur && G.cur(); if (cur !== 'player') PP.back = cur || 'title';
   PP.name = name; PP.d = o.data || null; PP.err = ''; PP.view = o.view || 'page'; PP.from = PP.view; PP.edFrom = o.view === 'edit' ? 'card' : PP.view === 'page' ? 'page' : 'card';
-  if (PP.view === 'edit' && PP.d) PP.ed = { title: PP.d.title || 'rookie', badges: showB(PP.d).slice() };
+  if (PP.view === 'edit' && PP.d) PP.ed = edOf(PP.d);
   PP.tab = 'overview'; PP.menu = false; PP.fresh = 1; PP.crumb = o.crumb || ({ ranks: 'Ranks', friends: 'Friends', profile: 'Profile', online: 'Online', title: 'Home' }[PP.back] || 'Home') + (PP.d || name ? ' · ' + (PP.d ? PP.d.username : name) : '');
   G.show('player');
   const j = await fetchP(name, !!o.data); if (PP.name !== name) return;
-  if (j && j.status === 200) { PP.d = j; if (PP.view === 'edit' && !PP.ed) PP.ed = { title: j.title || 'rookie', badges: showB(j).slice() }; } else if (!PP.d) PP.err = (j && j.error) || "Can't reach the server right now.";
+  if (j && j.status === 200) { PP.d = j; if (PP.view === 'edit' && !PP.ed) PP.ed = edOf(j); } else if (!PP.d) PP.err = (j && j.error) || "Can't reach the server right now.";
   paint();
 }
 const openMine = view => { const n = myName(); if (!n) return G.signIn && G.signIn(); return open(n, { view: view || 'card', crumb: 'Profile · Your card' }); };

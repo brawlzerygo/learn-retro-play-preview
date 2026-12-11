@@ -194,3 +194,6 @@
 #stage.m #pfBody .pfpc .pfpck svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #stage.m #pfBody .pfpc .pfpck .pfpch{margin-left:auto;width:18px;height:18px;stroke:#7a6250}
 #stage.m #pfBody .pfpc .pfpck:active{transform:translateY(2px)}
+/* the card's own art (2026-12-10) */
+#stage .ppx .f-artrow{display:flex;align-items:center;gap:12px;margin-top:6px}
+#stage .ppx .f-artth{flex:none;width:56px;height:56px;border-radius:8px;background:#2a211b;border:2px solid #4a3c31}

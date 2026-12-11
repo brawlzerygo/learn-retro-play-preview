@@ -14,6 +14,7 @@ export const N193 = { v: 193, date: 'Dec 10, 2026',
   ], items: [
     { t: 'Online duel rooms: make a room, share its code and duel a friend. Pick the format, Life Points, best of one or three and a clock.', noshot: 'room screen' },
     { t: 'Friends: add players, see who is online and invite them to your room.', noshot: 'friends list' },
+    { t: 'Player profiles: tap any player for their card, record, badges and favorite decks. Make your own card in Profile > Your player card: pick its art, title and up to 4 badges.', noshot: 'player profile' },
     { t: 'Ask about a ruling: tap any play in a duel to see the rulings for that exact play, with a way to report one that looks wrong.', noshot: 'rules check' },
     { t: 'New table: Paper, an old fold-out playmat. Pick it in Settings > Table.', noshot: 'board picker' },
     { t: 'More badges and titles for levels and leaderboard places.', noshot: 'badges' },

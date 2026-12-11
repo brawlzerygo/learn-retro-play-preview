@@ -1256,7 +1256,9 @@ E.why = function (g, p, u, opts = {}) {
       if (!freeM) { add('zones_full', null, { zone: 'monster' }); return R; }
       if (a === 'syn') { const tun = mine.filter(x => /tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set'), non = mine.filter(x => !/tuner/i.test((D(x) || {}).ty || '') && x.pos !== 'set');
         add('synchro_materials', null, { level: lv, tuners: tun.length, nonTuners: non.length, levels: [...tun, ...non].map(x => E.lv(x)) }); return R; }
-      if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
+      // Goat-era text puts words between: "by removing 1 LIGHT and 1 DARK monster in your Graveyard from play" (Chaos Emperor Dragon), so
+      // Kycoo's lock was missed and the count was blamed (a player's report R-1528, 2026-12-10)
+      if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
       if (R.length) return R;
       const L = gyMon.filter(x => x.a === 'LIGHT').length, Dk = gyMon.filter(x => x.a === 'DARK').length;
       if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
@@ -1308,7 +1310,7 @@ E.why = function (g, p, u, opts = {}) {
     if (R.length) return R;
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
-    if (/banish|remov(?:e|ing) from play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
+    if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
     // a card that Special Summons from the Extra Deck when nothing there can come out that way (a player's report, R-1281, 2026-12-06:
     // Cyber-Stein with only Dark Paladin, which must be Fusion Summoned, gave no reason at all)
     { const xm = txt.match(/Special Summon[^.;]*?\b(Fusion|Synchro)? ?Monster[^.;]*from your Extra Deck/i);

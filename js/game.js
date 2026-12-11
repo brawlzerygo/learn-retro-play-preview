@@ -5,13 +5,13 @@ import { Table } from './table.js?v=785';
 import * as S from './sfx.js?v=785&r=2';
 import * as FX from './fx.js?v=785&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
-import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=8';
+import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=9';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
-import { initAccount, account as ACCT } from './account.js?v=785&r=11';
+import { initAccount, account as ACCT } from './account.js?v=785&r=12';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=50';
-import { initFriends } from './friends.js?v=785&r=3';
-import { initPlayer } from './player.js?v=785&r=2';
+import { initFriends } from './friends.js?v=785&r=4';
+import { initPlayer } from './player.js?v=785&r=3';
 import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=11';
 import { initOnline } from './online.js?v=785&r=16';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
@@ -5503,7 +5503,7 @@ function whyWords(w, res) {
       if (R === 'opp_only') return { t: `${me} needs only your opponent to control a monster. You control ${plural(n.mine || 0, 'monster')}.` };
       if (R === 'no_monsters') return { t: `${me} needs you to control no monsters.` };
       if (R === 'exactly_3_dark') return { t: `${me} needs exactly 3 DARK monsters in your Graveyard. You have ${n.dark || 0}.` };
-      if (R === 'light_dark') return { t: `${me} needs 1 LIGHT and 1 DARK monster in your Graveyard to banish. You have ${n.light || 0} LIGHT and ${n.dark || 0} DARK.` };
+      if (R === 'light_dark') return { t: `${me} needs at least 1 LIGHT and 1 DARK monster in your Graveyard to banish. You have ${n.light || 0} LIGHT and ${n.dark || 0} DARK.` };   // "at least": 4 LIGHT and 1 DARK read like too many (Zack, R-1528)
       if (R === 'lightsworn_4') return { t: `${me} needs 4 or more Lightsworn monsters with different names in your Graveyard. You have ${n.have || 0}.` };
       if (R === 'hand_monster') return { t: `${me} needs you to send 1 other monster from your hand to the Graveyard. You have no other monster in your hand.` };
       return { t: `${me}'s own summon condition isn't met. Read the card for what it needs.` }; }
