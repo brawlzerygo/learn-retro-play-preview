@@ -87,9 +87,10 @@ const FBERR = { 'auth/email-already-in-use': 'That email already has an account.
 const errText = e => FBERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
 
 /* ---------- the accounts Worker ---------- */
-async function api(path, method = 'GET', body) {
+async function api(path, method = 'GET', body, keepalive) {
   const tok = path.startsWith('/username') ? null : await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
-  const r = await fetch(API + path, { method, headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const json = body ? JSON.stringify(body) : undefined;   // keepalive (sending as the page closes) only fits under the browser's 64 KB cap; a bigger save goes the normal way
+  const r = await fetch(API + path, { method, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
   const j = await r.json().catch(() => ({})); j.status = r.status; return j;
 }
 
@@ -133,15 +134,20 @@ const restore = o => { for (const k of SYNC) put(k, o ? o[k] : null); };
 const setItem = Storage.prototype.setItem, removeItem = Storage.prototype.removeItem;
 Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
 Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
-function dirty() { const s = st(); if (!s.uid || !profile) return; if (!s.dirty) setSt({ ...s, dirty: 1 }); clearTimeout(pushT); pushT = setTimeout(push, 2500); }
-async function push(tries = 0) {
+/* marked even before the profile has loaded: a deck saved then was left unmarked, and the account's copy overwrote it when it loaded (R-1526, Dec 11) */
+function dirty() { const s = st(); if (!s.uid) return; if (!s.dirty) setSt({ ...s, dirty: 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+async function push(tries = 0, leaving) {
   const s = st(); if (!s.uid || !profile || !auth || !auth.currentUser) return;
-  const r = await api('/save', 'PUT', { data: collect(), rev }).catch(() => null);
+  clearTimeout(pushT);
+  const r = await api('/save', 'PUT', { data: collect(), rev }, leaving).catch(() => null);
   if (!r) return;   // offline: still marked dirty, written next time
   if (r.status === 200) { rev = r.rev; setSt({ ...st(), rev, dirty: 0 }); return; }
   if (r.status === 409 && tries < 3) { const g = await api('/save'); rev = g.rev || 0; apply(merge(g.data, collect(), true)); return push(tries + 1); }
 }
-addEventListener('pagehide', () => { if (st().dirty) push(); });
+/* a save made just before the tab closed was sent with a plain request the browser cancels on close, so other devices never got it (R-1526,
+   Dec 11): send it with keepalive, and when the page is hidden too (phones and tab switches often never fire pagehide) */
+addEventListener('pagehide', () => { if (st().dirty) push(0, true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && st().dirty) push(0, true); });
 
 /* ---------- signing in, start to finish ---------- */
 // after Firebase says who it is: the profile, the username step, the one-time import, then this browser shows the account's data

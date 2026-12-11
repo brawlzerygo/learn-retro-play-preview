@@ -38,14 +38,23 @@ export function makeNet(G) {
   const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
   const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
   const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
-  let pingT = 0, backT = 0, dropAt = 0;
+  let pingT = 0, backT = 0, dropAt = 0, seenAt = 0, wakeT = 0;
+  // a phone that switches apps can come back to a dead socket that still says open: no close event, every answer silently lost, and
+  // no way to move or give up (a player's Discord test, Dec 11). Any message counts as a sign of life; a quiet socket is checked with a
+  // ping when the game is shown again and every 15 s, and dropped and reopened when nothing comes back
+  const kick = () => { const w = N.ws; if (!w) return; N.ws = null; try { w.close(4001, 'no answer'); } catch (e) {} lost(); };
+  const check = wait => { if (!N.ws || !N.want) return; const t0 = Date.now(); send({ t: 'ping' }); clearTimeout(wakeT); wakeT = setTimeout(() => { if (seenAt < t0) kick(); }, wait); };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden || !N.want || !N.token) return;
+    if (N.ws) return check(4000);
+    if (dropAt && Date.now() - dropAt <= 99000) { clearTimeout(backT); N.tries = 0; lost(); } });   // closed while away: try again now, not after the backoff
+  if (typeof addEventListener === 'function') addEventListener('online', () => { if (N.want && N.token && !N.ws) { clearTimeout(backT); N.tries = 0; lost(); } });
 
   function open(qs) {
     return new Promise((res, rej) => {
       const ws = new WebSocket(`${WS_API}/ws?${qs}`); let joined = false;
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      ws.onmessage = ev => { seenAt = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (m.t === 'joined') { joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
-          clearInterval(pingT); pingT = setInterval(() => send({ t: 'ping' }), 30000);
+          clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - seenAt > 25000) check(10000); }, 15000);   // only a quiet socket is pinged (lean on the Worker)
           if (dropAt) { dropAt = 0; emit('back', { seat: 0 }); }
           res(m); }
         onMsg(m); };
@@ -113,7 +122,7 @@ export function makeNet(G) {
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [] } }); },
+    deck(d) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) } }); },
     ready(deck, on = true) { if (deck) api.deck(deck); send({ t: 'ready', on }); },
     leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
       const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.last = null; N.started = false; keep(); },
@@ -121,7 +130,8 @@ export function makeNet(G) {
     askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
     answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
     rematch() { send({ t: 'rematch' }); },
-    concede() { send({ t: 'concede' }); },
+    concede() { return send({ t: 'concede' }); },
+    back() { send({ t: 'back' }); },
     act(n, keys, pz) { return send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) }); },
     sync() { send({ t: 'sync' }); },
     async recent() { const F = G.friends; const d = F && F.recent ? await F.recent() : []; return d || []; },
@@ -165,7 +175,9 @@ export class RoomHost {
   postMessage(m) {
     if (!m) return;
     if (m.type === 'act') { this.net.act(this.n, m.keys, m.pz); return; }
-    if (m.type === 'giveup') { this.net.concede(); return; }
+    // no connection: the room can't hear a give-up, so the duel ends here and the room scores the drop (it was a dead button, Dec 11)
+    if (m.type === 'giveup') { if (!this.net.concede()) this.out({ type: 'update', events: [], view: null, prompt: null, over: { winner: 1, why: 'You left the duel' }, log: [], undo: false, online: true }); return; }
+    if (m.type === 'undo' && m.back) { this.net.back(); return; }   // Cancel on a pick that can back out (the room takes the play back)
     if (m.type === 'hint') { this.out({ type: 'hint', none: true }); return; }
     if (m.type === 'init' || m.type === 'start') return;
   }

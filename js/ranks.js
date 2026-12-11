@@ -3,7 +3,7 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=785&r=5';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=787';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -13,8 +13,8 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=785';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=785&r=2';
+import { GI } from './xpicons.js?v=787';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=787';
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -440,6 +440,7 @@ async function reloadBoard(host) {
   if (RK.board === 'total' && RK.period === 'week') RK.top = RK.data; draw(host);
 }
 // a board's rows: the top N, then a gap and your own row when you're further down
+// the whole top 50 the server sends, web and phones (a player's ask on Discord, 2026-12-11: the ranking only showed the top 10)
 function rowsH(D, n, nogap) {
   if (!D) return '<div class="xv-mute">Loading…</div>';
   if (D.err) return '<div class="xv-mute">Couldn\'t load the leaderboard. Check your connection.</div>';
@@ -498,7 +499,7 @@ function draw0(host) {
     const rows = D && !D.err && D.rows.length ? D.rows : null, top3 = rows ? rows.slice(0, 3) : [], mine = D && D.me && D.me.place ? D.me : null;
     const pc = (r, i) => !r ? '<div class="xv-pc"></div>' : `<div class="xv-pc">${frame(xpRank(r.level), i === 0 ? 62 : 50, r.pfp || (r.me ? myPfp() : null), 0)}<span class="xv-pn2">${esc(r.me ? 'You' : r.username)}</span><span class="xv-mono" style="font-size:12px">${num(r.xp)}</span><div class="xv-st xv-st${i + 1}">${i + 1}</div></div>`;
     const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
-    const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 25).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 25)}</div>`;
+    const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 50).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 50)}</div>`;
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
       <div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
       <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' || cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${[cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday.'].filter(Boolean).join(' · ')}</div>` : ''}</div>
@@ -524,7 +525,7 @@ function draw0(host) {
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
         <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}${cnt(RK.data) ? `<div class="xv-mono" style="font-size:12px;color:#7a6250;padding-bottom:12px;white-space:nowrap">${cnt(RK.data)} ranked</div>` : ''}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
-        <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 10)}${guestLine}</div>${signed ? spotH() : ''}${menu}
+        <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 50)}${guestLine}</div>${signed ? spotH() : ''}${menu}
       </div></div>`;
   }
   host.onclick = async e => {

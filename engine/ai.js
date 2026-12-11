@@ -1137,6 +1137,9 @@ function weakFlip(g, u) {
   const A = parseInt(d.atk, 10) || 0, Df = parseInt(d.def, 10) || 0;
   if (isFlipMon(d) && A < FLIP_SET_ATK) return true;
   if (learnedSet(d.n) >= LEARN_HARD) return true; // players Set it almost every time (LEARNED)
+  // a low-ATK monster that can't be destroyed by battle (Spirit Reaper) is Set unless it can attack directly this turn (a player's report
+  // R-1544, Goat, 2026-12-11: face-up it took damage it didn't need to; players Set it 77% of the time). Guard AI93.
+  if (A < FLIP_SET_ATK && /cannot be destroyed by battle/i.test(cardText(d)) && !(g.tp === c.owner && g.phase === 'main1' && canBattle(g) && !g.p[1 - c.owner].m.some(Boolean))) return true;
   return A < FLIP_SET_ATK && Df > A && rolesOf(d.n).has('wall') && !rolesOf(d.n).has('beatstick');
 }
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
@@ -1253,6 +1256,16 @@ function wastedSummon(g, me, u) {
  computer activated it with no Dragon discarded). The engine counts them (E.dragonsOut); with none, it isn't activated, and with some,
  each coming draw is worth a card, since the lookahead stops before the End Phase. */
 const dragonDraws = (g, me) => E().dragonsOut ? E().dragonsOut(g, me) : null;
+/* Royal Oppression against a Graveyard effect that can come back (a Discord report, 2026-12-11, Edison: "Sim activates Royal Oppression
+ effect against Vayu effect until it no longer can"). A Summon made by a resolving effect can't be negated, so Oppression can only negate
+ the effect, and Blackwing - Vayu stays in the Graveyard to try again next turn: each 800 LP buys one turn, not the card. So it counts the
+ next payment too, and stops paying once that would leave it under OPP_FLOOR. Stay alive (mustDo) still negates a Summon that would
+ lose the duel. Every level: a card rule. */
+const OPP_FLOOR = 3000;
+function oppressionLoop(g, me) {
+  const L = g.chain && g.chain[g.chain.length - 1]; if (!L || L.p === me || !L.c || L.c.zone !== 'gy') return 0;
+  const after = g.p[me].lp - 800; return after < OPP_FLOOR ? -20000 : -440;
+}
 function principleBias(g, me, k) {
   const pr = g.prompt, [a, b] = k[0].split(':');
   // with a Set open it costs more: a face-up 1000 ATK monster with nothing to do is only a target, a Set one is a wall
@@ -1264,6 +1277,7 @@ function principleBias(g, me, k) {
   // a draw Spell on my own turn is played, summon or not (2026-12-01: with only Trade-In and a Blue-Eyes it can't summon, Intermediate ended
   // its turn): the drawn cards are imagined in the lookahead and score low and unsteady, so the draw gets its card's worth here
   if (pr.type === 'idle' && g.tp === me && (g.phase === 'main1' || g.phase === 'main2') && d.k === 'spell' && R.has('draw')) return 600;
+  if (pr.type === 'respond' && d.n === 'Royal Oppression') { const v = oppressionLoop(g, me); if (v) return v; }
   if (pr.type === 'respond' && g.tp !== me && d.k === 'trap') {
     const w = windowKind(pr.text);
     if (R.has('hand_disruption')) return 400;
@@ -1962,11 +1976,25 @@ function prepare(g, me, L) {
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
 }
-function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); best = weakFirst(g, me, best); return best || defaultAnswer(g, g.prompt); }
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
 /* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
  first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,
  it would have won). A hand trap (Gorz, Battle Fader, Swift Scarecrow) then meets the smallest hit and the strong attackers are still to
  come. One attack that wins on its own goes first, the smallest such. Every level; only the order of the direct attacks changes. Guard AI81. */
+/* A monster whose attack on a Defense Position monster destroys all of them (Red Dragon Archfiend) attacks first (a Discord report,
+ 2026-12-11, Edison: "Sim chooses to attack with another monster against a board of defense position monsters even though, attacking
+ first with RDA would mean destroying all the opponent's board"). The lookahead plays one attack at a time, so it never saw that the
+ others then attack directly. With 2+ Defense Position monsters on their side and the computer about to attack, the sweeper goes first,
+ into a Defense Position monster it beats if there is one. Every level; only the order changes. */
+const SWEEP_ATK = /if this card attacks an? (opponent's )?Defense Position monster[\s\S]{0,80}destroy all/i;
+function sweepFirst(g, me, pick) {
+  const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
+  const isDef = c => c && (c.pos === 'def' || c.pos === 'set'); if (g.p[1 - me].m.filter(isDef).length < 2) return pick;
+  const sw = pr.opts.filter(o => o.kind === 'atk' && o.t != null && isDef(findCard(g, o.t)) && SWEEP_ATK.test(cardText(E().data(findCard(g, o.u)) || {})));
+  if (!sw.length || sw.some(o => o.key === pick[0])) return pick;
+  const beats = o => { const a = findCard(g, o.u), t = findCard(g, o.t); return t.pos === 'set' && !known(t) ? 0 : (E().atk(g, a) || 0) > (E().def ? E().def(g, t) : +E().data(t).def || 0) ? 2 : 0; };
+  return [sw.slice().sort((x, y) => beats(y) - beats(x))[0].key];
+}
 function weakFirst(g, me, pick) {
   const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
   const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || o0.t != null) return pick;
@@ -2090,7 +2118,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt; let why = null;
   try {
   MUSTWHY = null; SINFO = null;
-  const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = weakFirst(g, me, prep.fixed)); }
+  const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = weakFirst(g, me, sweepFirst(g, me, prep.fixed))); }
   const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
@@ -2131,7 +2159,7 @@ AI.best = function (g, me, level = 'tournament') {
   const { cands, fixed, must } = prepare(g, me, L);
   if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
   const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v || (L.habits ? habitRank(g, b.k) - habitRank(g, a.k) : 0));
-  const keys = fixed ? weakFirst(g, me, fixed) : finish(g, me, L, sc[0] ? habits(g, me, L, sc[0].k, sc) : null);
+  const keys = fixed ? weakFirst(g, me, sweepFirst(g, me, fixed)) : finish(g, me, L, sc[0] ? habits(g, me, L, sc[0].k, sc) : null);
   const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
   return { keys, scores: sc, must: !!must };
 };

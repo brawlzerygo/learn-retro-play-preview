@@ -1319,3 +1319,7 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .amenu.respond .rkeys .gb.pri{order:0;font-size:15px!important}
 #stage.m .amenu.respond .rkeys .gb.rmuteb{flex:1.3 1 0!important}
 #stage.m .amenu.respond .rkeys .gb.pri{flex:.85 1 0!important}
+/* iPhone Safari zooms the whole page in when a text box with text under 16 px is tapped, and stays zoomed after the keyboard closes, so
+   the page can then be dragged sideways and down past the game's edges on every screen (a player's Discord report and R-1548, Dec 11; the
+   My reports reply box was 15 px). Every phone text box is 16 px; index.html's maximum-scale=1 stops the auto-zoom too (pinch still works on iOS) */
+#stage.m :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select){font-size:16px!important}

@@ -2,8 +2,8 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=783';
-import { xpRank } from './xp.js?v=783';
+import { GI } from './xpicons.js?v=787';
+import { xpRank } from './xp.js?v=787';
 
 let G = null;
 const FR = { tab: 'friends', view: 'list', data: null, st: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
