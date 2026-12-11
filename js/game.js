@@ -5,14 +5,14 @@ import { Table } from './table.js?v=785';
 import * as S from './sfx.js?v=785&r=2';
 import * as FX from './fx.js?v=785&r=2';
 import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
-import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=7';
+import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=8';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
-import { initAccount, account as ACCT } from './account.js?v=785&r=8';
+import { initAccount, account as ACCT } from './account.js?v=785&r=9';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
-import { initFriends } from './friends.js?v=785';
+import { initFriends } from './friends.js?v=785&r=1';
 import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=1';
-import { initOnline } from './online.js?v=785&r=1';
+import { initOnline } from './online.js?v=785&r=4';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -8002,7 +8002,11 @@ $('#verNum').textContent = verLabel(NOTES[0].v); $('#verNotes').onclick = releas
    anything but tracking tags or the update reload's ?r= (a replay, a report, a test option like ?mute) or the page is reloading into a turn; ?welcome forces it. */
 { const q = location.search.replace(/^\?/, '').split('&').filter(x => x && !/^(utm_|fbclid|gclid|r=|r$)/.test(x)).map(x => x.split('=')[0]);
   let turn = null; try { turn = sessionStorage.getItem('lrplay:turn'); } catch (e) {}
-  if (q.includes('welcome') || (!q.length && !turn && !navigator.webdriver && SET.intro !== false)) welcome({ quick: (() => { try { const k = sessionStorage.getItem('lrplay:wquick'); sessionStorage.removeItem('lrplay:wquick'); return !!k; } catch (e) { return false; } })(), mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
+  // once per session (Zack, 2026-12-10: "creating an account just booted me back to the loading screen like 3 times - the loading/welcome
+  // screen should only happen when people are opening the game for the first time that day/session"): a reload in the same tab or app run
+  // (signing in, the update reload, a turned tablet) skips it; closing the tab or the home-screen app starts a new session
+  let wseen = false; try { wseen = !!sessionStorage.getItem('lrplay:wseen'); sessionStorage.setItem('lrplay:wseen', '1'); } catch (e) {}
+  if (q.includes('welcome') || (!q.length && !turn && !wseen && !navigator.webdriver && SET.intro !== false)) welcome({ quick: (() => { try { const k = sessionStorage.getItem('lrplay:wquick'); sessionStorage.removeItem('lrplay:wquick'); return !!k; } catch (e) { return false; } })(), mobile: MOBILE, touch: TOUCH, reduced: REDUCED, ver: verLabel(NOTES[0].v).toUpperCase(), S, room: new URLSearchParams(location.search).get('welcome') }); }
 // the footer's panels (option B, Zack, 2026-11-30): the full legal text, and how to report a problem. The report form sends a duel,
 // so from the home screen this explains where it is and offers Instagram for anything else.
 function infoPanel(title, html, btns) {

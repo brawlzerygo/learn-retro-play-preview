@@ -303,7 +303,58 @@ export function homeCard() {
   return `<div class="frx frpiece" data-frhome="card">${pfx(`<div class="pn"><div class="pb" style="padding:12px 20px 8px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:4px"><span class="gi">${lu('users', '')}</span><div style="flex:1"><div class="cap">Friends</div><div style="font-size:22px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:8px">${n} online ${nReq() ? `<span class="bd" style="font-size:10.5px">${nReq()} request${nReq() === 1 ? '' : 's'}</span>` : ''}</div></div><button type="button" class="k sm" data-a="open">See all${lu('chev')}</button></div>
   ${show.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${inviteKey(f)}</div>`).join('') || `<div class="mute" style="padding:6px 0 8px">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</div>`}</div></div>`)}</div>`;
 }
-function homePaint() { for (const el of document.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? homeRow() : homeCard(); el.replaceWith(t.firstElementChild); } }
+
+/* ---------- the header's Friends key and its quick panel (Zack, 2026-12-10: "needs to be an easy way to add friends and see online status
+   on them - also needs to be a button on the header where they can see how many friends they have active"; "online mockups approved, lets get
+   friends tab right next to profile tab on web"; option B of play/mockups/friends-header). The key shows friends online (green) and requests
+   (orange); it opens a panel: who's online with Invite, add a friend by username, See all friends, Create room. An Invite with no room open
+   makes the room first. ---------- */
+export function keyHtml() {
+  if (!signedIn()) return ''; const n = onlineN(), r = nReq();
+  return `<div class="k frk" data-frk title="Friends">${lu('users', '')}<span class="frkl">Friends</span><span class="frcnt"><i></i><b>${n}</b></span><span class="frrq"${r ? '' : ' hidden'}>${r}</span></div>`;
+}
+function frKeys() { if (signedIn() && !document.querySelector('[data-frk]')) { const c = document.createComment('frk'); document.body.appendChild(c); c.remove(); }   // a DOM change redraws the skin header, which then draws the key
+  const n = onlineN(), r = nReq(); for (const k of document.querySelectorAll('[data-frk]')) { const b = k.querySelector('.frcnt b'), q = k.querySelector('.frrq'); if (b) b.textContent = n; if (q) { q.textContent = r || ''; q.hidden = !r; } } }
+let QK = null;
+function quickH() {
+  const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off').sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1)).slice(0, 5) : [], n = onlineN(), r = nReq();
+  return `<div class="frx frq${G.MOBILE ? ' m' : ''}" id="frQuick">${G.MOBILE ? '<div class="frqbg" data-q="x"></div>' : ''}${pfx(`<div class="pn"><div class="pb" style="padding:14px 16px 14px">
+    ${G.MOBILE ? '<div class="grab" style="width:44px;height:5px;border-radius:3px;background:#c9b99c;margin:-4px auto 10px"></div>' : ''}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px"><div><div class="cap">Friends</div><div style="font:700 22px 'Space Grotesk';color:#1d130c">${D ? n + ' online' : 'Loading…'}</div></div>${r ? `<button type="button" class="k sm" data-q="req">${r} request${r > 1 ? 's' : ''}</button>` : ''}</div>
+    ${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button></div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}
+    <div style="border-top:1px solid #e2d6c1;margin-top:8px;padding-top:12px"><div class="cap">Add a friend</div><div style="display:flex;gap:8px;margin-top:8px"><input class="qin" id="frqIn" placeholder="Their username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1;min-width:0;height:42px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;padding:0 12px;font:500 16px 'Space Grotesk';color:#1d130c"><button type="button" class="k sm o" data-q="add">${lu('userplus')}Add</button></div><div class="qerr" id="frqErr" style="font:600 13px 'Space Grotesk';color:#b83a06;margin-top:6px" hidden></div></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="k sm" data-q="all" style="flex:1">See all friends</button><button type="button" class="k sm o" data-q="room" style="flex:1">${lu('send')}Create room</button></div></div></div>`)}</div>`;
+}
+function quickPlace(el) { if (G.MOBILE || !QK || !QK.anchor) return; const p = el.querySelector('.f-pn'), r = QK.anchor.getBoundingClientRect(), st = document.querySelector('#stage'), sr = st.getBoundingClientRect(), k = sr.width / st.offsetWidth || 1;
+  const w = 420, x = Math.min((r.right - sr.left) / k - w, st.offsetWidth - w - 16); p.style.cssText = `position:absolute;width:${w}px;left:${Math.max(16, x)}px;top:${(r.bottom - sr.top) / k + 14}px`; }
+function quickPaint() { const old = document.querySelector('#frQuick'); if (!old || !QK) return; const t = document.createElement('div'); t.innerHTML = quickH(); const v = old.querySelector('#frqIn'), val = v ? v.value : '', foc = v && document.activeElement === v;
+  old.replaceWith(t.firstElementChild); const el = document.querySelector('#frQuick'); quickPlace(el); const i = el.querySelector('#frqIn'); if (i) { i.value = val; if (foc) i.focus(); } }
+export function quickClose() { const e = document.querySelector('#frQuick'); QK = null; if (e) e.remove(); }
+export function quickOpen(anchor) {
+  if (QK) return quickClose(); if (!signedIn()) return G.signIn && G.signIn(); G.S && G.S.play && G.S.play('click');
+  QK = { anchor }; const t = document.createElement('div'); t.innerHTML = quickH(); const el = t.firstElementChild, st = document.querySelector('#stage') || document.body; st.appendChild(el); quickPlace(el);
+  if (G.MOBILE && G.sheetSwipe) G.sheetSwipe(el.querySelector('.f-pn'), quickClose);
+  load();
+}
+async function quickAct(a, b) {
+  const S = G.S; S && S.play && S.play('click');
+  if (a === 'x') return quickClose();
+  if (a === 'all' || a === 'req') { quickClose(); return API.open(a === 'req' ? 'requests' : 'friends'); }
+  if (a === 'room') { quickClose(); if (G.online && G.online.createRoom) return G.online.createRoom(); return G.online && G.online.show && G.online.show('home'); }
+  if (a === 'inv') { const p = friendOf(b.dataset.id); if (!p) return; if (stOf(p) !== 'on') return G.toast(stOf(p) === 'duel' ? `${p.name} is in a duel. Invite them after it.` : `${p.name} is offline.`);
+    quickClose(); let code = API.roomCode ? await API.roomCode(p) : null;
+    if (!code && G.online && G.online.createRoom) code = await G.online.createRoom();   // no room open: make one, then invite
+    if (!code) return; if (!sendInvite(p.id, code)) return G.toast("Can't reach the server right now. Try again in a moment."); return G.toast(`Invite sent to ${p.name}.`); }
+  if (a === 'add') { const i = document.querySelector('#frqIn'), e = document.querySelector('#frqErr'), name = i ? i.value.trim() : '';
+    const err = t => { if (e) { e.textContent = t; e.hidden = !t; } };
+    if (!name) return err('Type their username.'); if (FR.busy.has('qadd')) return; FR.busy.add('qadd'); b.disabled = true;
+    try { if (TEST) { G.toast(`Request sent to ${name}.`); i.value = ''; return err(''); }
+      const j = await call('/friends/request', { name }); if (!j) return err("Can't reach the server right now.");
+      if (j.status !== 200) return err(j.error || "Couldn't send that request.");
+      i.value = ''; err(''); G.toast(j.accepted ? `You and ${name} are friends now.` : `Request sent to ${name}.`); load();
+    } finally { FR.busy.delete('qadd'); b.disabled = false; } }
+}
+function homePaint() { frKeys(); quickPaint();  for (const el of document.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? homeRow() : homeCard(); el.replaceWith(t.firstElementChild); } }
 // requests waiting: a number on anything marked data-frbadge (the Online home's Friends entry draws its own)
 function badge() { const n = nReq(); for (const el of document.querySelectorAll('[data-frbadge]')) { el.textContent = n || ''; el.hidden = !n; } homePaint(); }
 
@@ -325,18 +376,24 @@ export async function blockedOpen() {
 
 /* What the room code and the Online home use. roomCode(player) -> the code to invite them with (or null), joinRoom(code, invite),
    viewProfile(player) and backTo ('online' once that screen exists) are set by whoever owns them. */
-export const API = { open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, status: id => stOf({ id }), requests: nReq,
+export const API = { open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title',
   test: t => { TEST = t; FR.data = null; FR.st = {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {
-  G = g; G.friends = API;
+  G = g; G.friends = API; self.lrFriends = API;   // the skin's header draws the Friends key from it (keyHtml)
   const h = host();
   if (h) { h.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { FR.tab = t.dataset.tab; FR.menu = null; G.S && G.S.play && G.S.play('click'); return paint(); }
       const b = e.target.closest('[data-a]'); if (b) { if (b.getAttribute('aria-disabled') === 'true' && b.dataset.a !== 'invite') return; act(b.dataset.a, b.dataset.id, b); } });
     h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-tab]')) { e.preventDefault(); e.target.click(); } }); }
+  // the header's Friends key and its quick panel (an outside press closes the panel)
+  document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('[data-frk]'); if (k) { e.stopPropagation(); return quickOpen(k); }
+    if (!QK) return; const b = e.target.closest('#frQuick [data-q]'); if (b) { if (b.getAttribute('aria-disabled') === 'true' && b.dataset.q !== 'inv') return; return quickAct(b.dataset.q, b); }
+    if (!e.target.closest('#frQuick .f-pn')) quickClose(); }, true);
+  document.addEventListener('keydown', e => { if (QK && e.key === 'Enter' && e.target.id === 'frqIn') { e.preventDefault(); const b = document.querySelector('#frQuick [data-q="add"]'); if (b) quickAct('add', b); } });
+  addEventListener('lr:show', () => quickClose());
   document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open') return API.open(); if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
-  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (INV) { e.stopImmediatePropagation(); e.preventDefault(); return inviteClose(); }
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (QK) { e.stopImmediatePropagation(); e.preventDefault(); return quickClose(); } if (INV) { e.stopImmediatePropagation(); e.preventDefault(); return inviteClose(); }
     if (onScreen() && (FR.block || FR.menu || FR.view === 'add') && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => {
     if (e.detail === 'friends') { FR.menu = FR.block = null; FR.view = 'list'; FR.note = null; paint(); load(); }

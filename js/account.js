@@ -254,7 +254,7 @@ function signInDlg(mode = 'in') {
     if (a === 'in' || a === 'up') return signInDlg(a);
     const email = d.querySelector('#aEmail').value.trim(), pw = d.querySelector('#aPw').value;
     if (a === 'forgot') { if (!email) return errLine(d, 'Type your email above first.'); try { await loadAuth(); await A.reset(email); errLine(d, ''); G.toast('If that email has an account, a reset link is on its way.'); } catch (x) { errLine(d, errText(x)); } return; }
-    if (a === 'google' && up && !d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
+    // Continue with Google skips the box here: the username step asks for it (Zack, 2026-12-10: "it already does that when creating a username")
     if (a === 'go') {
       if (!email) return errLine(d, 'Type your email.'); if (pw.length < (up ? 8 : 1)) return errLine(d, up ? 'Use at least 8 characters.' : 'Type your password.');
       if (up && !d.querySelector('#aAge').checked) return errLine(d, AGREE_ERR);
@@ -265,7 +265,7 @@ function signInDlg(mode = 'in') {
       if (a === 'google') await A.google();
       else if (up) { await A.signUp(email, pw); await A.verifyMail(); }
       else await A.signIn(email, pw);
-      if (up) sessionStorage.setItem('acct:age13', '1');
+      if (up && a !== 'google') sessionStorage.setItem('acct:age13', '1');   // email sign-up ticked it on this form; Google players tick it on the username step
       await afterSignIn(auth.currentUser);
     } catch (x) { if (dlg === d) { busy(b, false); errLine(d, errText(x)); } }
   };

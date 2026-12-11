@@ -153,3 +153,29 @@
 /* phones: the menu sheet and Block box cover the tab bar, as drawn */
 #stage.m #s-friends.frover{z-index:46!important}
 #stage .frx .f-bd{white-space:nowrap}
+
+/* the header's Friends key and quick panel (Zack, 2026-12-10, option B of play/mockups/friends-header): the key sits beside the profile key */
+#stage .frk{position:relative;gap:9px}
+#stage .frk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .frk .frcnt{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:13px;background:#1e4d38;color:#bff0d2;font:700 13px 'Space Mono',monospace}
+#stage .frk .frcnt i{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #1e4d38,0 0 8px #3ddc84}
+#stage .frk .frrq{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;border-radius:12px;background:#f0500f;color:#fff;border:2px solid #1d130c;font:700 13px 'Space Mono',monospace;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#stage .frk .frrq[hidden]{display:none}
+#stage .frx.frq{position:absolute;inset:0;z-index:120;pointer-events:none}
+#stage .frx.frq .f-pn{pointer-events:auto;box-shadow:0 5px 0 #0d0805,0 18px 40px rgba(0,0,0,.6);animation:frqIn .16s ease-out}
+#stage .frx.frq .f-fl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #e2d6c1}
+#stage .frx.frq .f-k.f-sm{height:40px;font-size:14px;padding:0 13px}
+#stage .frx.frq .f-k.f-off{opacity:.45}
+#stage .frx.frq .f-k svg{width:17px;height:17px}
+#stage .frx.frq.m .frqbg{position:absolute;inset:0;background:rgba(8,5,3,.55);pointer-events:auto}
+#stage .frx.frq.m .f-pn{position:absolute;left:8px;right:8px;bottom:0;border-radius:16px 16px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));max-height:86%;overflow:auto}
+@keyframes frqIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#stage .frx.frq.m .f-pn{animation-name:frqUp}
+@keyframes frqUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage .frx.frq .f-pn{animation:none}}
+#stage .frx.frq .f-nm{font-size:17px}
+/* phones: the key shows the icon and the online count only (no word), the same height as Dark and Settings */
+#stage .frk.fm{padding:0 10px;gap:6px}
+#stage .frk.fm .frkl{display:none}
+#stage .frk.fm .frcnt{height:22px;font-size:12px;padding:0 7px}
+#stage .frk.fm .frrq{min-width:20px;height:20px;font-size:11px;top:-8px;right:-8px}

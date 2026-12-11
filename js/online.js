@@ -92,13 +92,17 @@ const LATER = h => `<div style="display:grid;grid-template-columns:minmax(0,1fr)
 const topB = (t, r = 'moon') => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${esc(t)}</div><button type="button" class="hk" data-a="dark" aria-label="Dark mode">${lu(r === 'moon' && dark() ? 'sun' : r, '')}</button></div>`;
 const webTop = (crumb, t, back = 'Back') => `<div class="wtop"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}${back}</button><div><div class="cap" style="color:#ff8a3d">${esc(crumb)}</div><div class="ttl">${esc(t)}</div></div></div>`;
 const dark = () => document.documentElement.classList.contains('skdark');
+// the Friends piece from the approved mock-up (play/mockups/friends ?s=home-friends): a row on phones, a card with online friends on the web.
+// friends.js draws it and keeps it current (homePaint); Zack, 2026-12-10: "where is the friends piece?"
+const frPiece = k => G.friends ? `<div data-frhome="${k}"></div>` : '';   // a bare spot: pfx() would prefix friends.js's own classes
+const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? F.homeRow() : F.homeCard(); el.replaceWith(t.firstElementChild); } };
 function homeH(M) {
   const g = !signedIn();
-  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body">${g ? '' : meCard(64)}${g ? signIn() : friendBlock()}<div class="cap" style="color:#d9c8b0;margin-top:4px">Coming later</div>${LATER(150)}</div>`;
+  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body">${g ? '' : meCard(64)}${g ? '' : frPiece('row')}${g ? signIn() : friendBlock()}<div class="cap" style="color:#d9c8b0;margin-top:4px">Coming later</div>${LATER(150)}</div>`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}
   <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64)}${g ? signIn(1) : friendBlock(1)}
   <div class="pn"><div class="pb" style="padding:16px 26px"><div class="cap" style="margin-bottom:8px">How rooms work</div><div class="mute">1. Create a room and you get a 6-letter code. &nbsp;2. Your friend types it in, or opens your link. &nbsp;3. Both pick a deck, tap Ready, and the duel starts.</div></div></div></div>
-  <div style="position:absolute;left:704px;right:28px;top:104px"><div class="cap" style="color:#d9c8b0;margin-bottom:10px">Coming later</div>${LATER(300)}</div></div>`;
+  <div style="position:absolute;left:704px;right:28px;top:104px">${g ? '' : `<div style="margin-bottom:18px">${frPiece('card')}</div>`}<div class="cap" style="color:#d9c8b0;margin-bottom:10px">Coming later</div>${LATER(300)}</div></div>`;
 }
 
 /* ---------- 2. Join (6 boxes; a hidden input takes the typing) ---------- */
@@ -191,7 +195,7 @@ function paint() {
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
-  h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M));
+  h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)); frFill(h);
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
     if (foc || ON.focusCode) { ON.focusCode = 0; q.focus({ preventScroll: true }); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
@@ -386,6 +390,8 @@ function bindNet(N) {
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
 export const API = { show: onlineShow, hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
+  // the header Friends panel's Create room and Invite (Zack, 2026-12-10): opens Online and makes a room, or returns the open room's code
+  createRoom: async () => { if (ON.room && ON.room.code) { onlineShow('room'); return ON.room.code; } if (!signedIn()) { onlineShow('home'); return null; } await act('create'); return ON.room && ON.room.code || null; },
   me: null, pickDeck: null, defaultDeck: null, plays: null, review: null, onStart: null, onOver: null, onForfeit: null };
 
 export function initOnline(g) {

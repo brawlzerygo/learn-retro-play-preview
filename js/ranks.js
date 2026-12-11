@@ -6,7 +6,7 @@
 import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=785&r=5';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
-const C193 = location.hostname !== 'play.learnretro.com' || /[?&]curve193\b/.test(location.search); if (!C193) xpCurve(192);
+const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
 // Your level = the curve's level of your XP total plus your offset (xpOffset in xp.js: saved once at the switch, so nobody goes back a
 // level while totals and leaderboards stay as they are). Signed in: the server's off (a server from before 1.93 sends none: then the
 // offset of the current total, which shows the level the old curve gives). Guest: the local offset set once in loadL. Every xpLevel

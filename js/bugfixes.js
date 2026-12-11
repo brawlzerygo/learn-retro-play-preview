@@ -5,6 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 192.1, date: 'Dec 10, 2026', items: [
+      { cards: ['Match results'], group: 'Screens', bug: 'In a match, pressing Space on the XP card only closed it, so the next key skipped the Game won screen and went straight to siding, while clicking Continue showed it.', fix: 'Space and Enter now do the same as clicking Continue.', dc: 'Space and Continue go to the same screen after a game' },
+      { cards: ['Welcome screen'], group: 'Screens', bug: 'The welcome screen played again on every reload, so creating an account or signing in sent players back to it several times.', fix: 'It plays once per session now.', dc: 'Welcome screen shows once per session' },
+      { cards: ['Accounts'], group: 'Screens', bug: 'Creating an account with Google asked for the terms box on the first screen and again on the username step.', fix: 'Google sign-up asks once, on the username step.', dc: 'Google sign-up asks for the terms once' },
+      { cards: ['Future Fusion', 'Royal Oppression'], bug: 'Royal Oppression could negate the Fusion Summon Future Fusion makes in the Standby Phase, and could not be chained to Future Fusion itself.', fix: 'It now follows the Edison ruling: Royal Oppression can answer Future Fusion when it is activated, not the later Fusion Summon.' },
+      { cards: ['Duel'], group: 'Screens', bug: 'On tablets in a best-of-three match, the phase names covered the match score beside the center dial.', fix: 'The phase names shrink to fit.' },
+      { cards: ['Profile'], group: 'Screens', bug: 'The Your title picker could not scroll, so titles below the bottom of the screen were out of reach.', fix: 'The picker scrolls now.' },
+  ] },
   { v: 192, date: 'Dec 8, 2026', items: [
       { cards: ['Il Blud'], group: 'Summons', bug: 'The button to summon a Gemini monster again on the field said Tribute Summon, though it needs no Tribute.', fix: 'It now reads Gemini Summon (no Tribute).' },
       { cards: ['Duel'], group: 'Screens', bug: 'A card with a long list of actions could open its menu below the card, behind the phone\'s browser bar, so some actions were hidden.', fix: 'The menu now always stays on screen, and scrolls when it is very long.' },
