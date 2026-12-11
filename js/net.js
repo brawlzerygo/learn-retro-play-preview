@@ -70,9 +70,9 @@ export function makeNet(G) {
     if (m.t === 'state' || m.t === 'update') {
       const first = m.t === 'state' && !N.last; N.last = m;
       if (first || (m.t === 'state' && !N.started)) { N.started = true; emit('start', { seat: s, view: flipSeat(m.view, s), game: N.lobby ? N.lobby.game : 1 }); }
+      if (m.over) { N.started = false; emit('over', overOf(m.over)); }   // before the board gets it: the duel's end reads this result (how it ended, the score)
       if (N.host) N.host.feed(m);
       if (m.clock) emit('clock', flipSeat({ bank: m.clock.bank, win: m.clock.window || null, on: m.clock.on }, s));
-      if (m.over) { N.started = false; emit('over', overOf(m.over)); }
       return;
     }
     if (m.t === 'over') { N.started = false; return emit('over', overOf(m)); }

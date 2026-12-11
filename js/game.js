@@ -12,8 +12,8 @@ import { initAccount, account as ACCT } from './account.js?v=785&r=11';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=50';
 import { initFriends } from './friends.js?v=785&r=3';
 import { initPlayer } from './player.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=10';
-import { initOnline } from './online.js?v=785&r=15';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=11';
+import { initOnline } from './online.js?v=785&r=16';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -518,7 +518,7 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
-window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
+window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); if (!(D && D.online)) endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
 // XP and Ranks wait for 1.91 (Zack, 2026-12-05: "we also need to take ranks off 1.90, that is not coming out this update"): false hides the Ranks key and tab and skips XP
@@ -3999,6 +3999,7 @@ function miniLog() {
     b.onclick = e => { if (e.target.closest('.mlh')) { const f = SET.minilog === false || SET.minilog === 'min'; SET.minilog = f ? true : 'min'; saveSet(); S.play('click'); b.dataset.k = ''; miniLog(); muteChip(); } else if (e.target.closest('.mlwhy')) happenedOpen(+e.target.closest('.mlwhy').dataset.why); else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
   const k = (folded ? 'min|' : '') + rows.map(x => x.l + (at.has(x.i) ? '\t' + at.get(x.i).id : '')).join('\n'); if (b.dataset.k === k) return; b.dataset.k = k; b.classList.toggle('min', folded);
   b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" title="${folded ? 'Show' : 'Minimize'} recent plays" aria-expanded="${!folded}"><svg><use href="#i-${folded ? 'tr' : 'tl'}"/></svg></button></div>${folded ? '' : rows.map(({ l, i: li }, i) => at.has(li) ? `<div class="mll wrow${i === lines.length - 1 ? ' new' : ''}"><span>${esc(l.replace(/\.$/, ''))}</span>${whyKey(at.get(li).id)}</div>` : `<div class="mll${i === lines.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
+  { const ip = $('#inspect'); if (ip && !ip.classList.contains('hidden')) fitInspect(ip); }   // a log that opened or grew keeps the card panel above it
 }
 const side = p => p === 0 ? 1 : -1;
 const handPoint = (p, u) => {
@@ -4938,6 +4939,16 @@ function inspect(id) {
   el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
+  fitInspect(el);
+}
+/* the card panel stops above the duel log (Zack, 2026-12-10: "monster overlaps here", a long card on a touch screen ran over the log):
+   its text box shortens and scrolls instead */
+function fitInspect(el) {
+  const p = el && el.querySelector('p'), lg = $('#miniLog'); if (!p) return; p.style.maxHeight = '';
+  if (!lg || lg.classList.contains('min') || !lg.offsetWidth || getComputedStyle(lg).display === 'none') return;
+  const a = el.getBoundingClientRect(), b = lg.getBoundingClientRect(); if (a.right <= b.left || a.left >= b.right) return;
+  const over = a.bottom - (b.top - 12 * (a.width / el.offsetWidth || 1)); if (over <= 0) return;
+  const k = a.width / el.offsetWidth || 1; p.style.maxHeight = Math.max(70, p.offsetHeight - over / k) + 'px'; p.style.overflowY = 'auto';
 }
 /* the card panel (Zack, 2026-12-01: "the last card you hovered over stays pinned... if hovered it should close automatically, if clicked it can
    stick but should be an option to x out of the card... or if the card is clicked again it closes the pane"): hovering shows a card and moving
@@ -6149,7 +6160,11 @@ function duelMenu(start) {
     const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };   // above every branch that asks (Give up in an online duel used it before this line: an error, so the button did nothing)
     if (a === 'resume') return closeDuelMenu();
     if (a === 'orewind') { closeDuelMenu(); if (OG.hud && OG.hud.rewindSheet) { const n = (OG.plays() || []).length; if (!n) return toast('Nothing to rewind yet.'); OG.hud.rewindSheet('mine', {}); } return; }
-    if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); return; }
+    if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });
+      /* online: the room's answer ends the duel (Zack, 2026-12-10: "i gave up the duel and it just closed the duel and didnt say victory/defeat"):
+         ending it here first sent the result screens a guess with no score, and the room's real result came after and was lost */
+      if (D && D.online) { const d0 = D; toast('Giving up...'); setTimeout(() => { if (D === d0 && !D.over) endDuel({ winner: 1, why: 'You gave up.' }); }, 6000); return; }
+      endDuel({ winner: 1, why: 'You gave up.' }); return; }
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
     if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
     if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
