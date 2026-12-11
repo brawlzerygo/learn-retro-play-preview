@@ -11,8 +11,8 @@ import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=9';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=4';
-import { initOnline } from './online.js?v=785&r=7';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=6';
+import { initOnline } from './online.js?v=785&r=8';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -6031,7 +6031,7 @@ $('#tChain').onclick = e => { e.stopPropagation(); const cur = SET.chain || 'aut
   if (MOBILE) return phoneMenu('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', x[1], x[2]]), set);
   mdPop('When to ask you to respond', CHAINS.map(x => [x[0], x[0] === cur ? 'check' : 'link2', `<b>${x[1]}</b><small class="chdesc">${x[2]}</small>`]), $('#tChain'), set, 300); };
 chainButton();
-function undoButton() { const b = $('#tUndo'); if (!b) return; const uk = b.querySelector('.key'); if (uk) uk.textContent = keyTag('undo'); b.title = `Undo your last play (${keyTag('undo')})`; b.hidden = !(SET.undo || (D && D.practice)) || !!RP; b.disabled = !(D && D.canUndo && D.prompt && !D.busy && !D.over); }
+function undoButton() { const b = $('#tUndo'); if (!b) return; const uk = b.querySelector('.key'); if (uk) uk.textContent = keyTag('undo'); b.title = `Undo your last play (${keyTag('undo')})`; b.hidden = !(SET.undo || (D && D.practice)) || !!RP || !!(D && D.online); b.disabled = !(D && D.canUndo && D.prompt && !D.busy && !D.over); }
 async function askUndo() {
   if (!(SET.undo || (D && D.practice)) || !D || D.over || RP) return; if (!D.canUndo || !D.prompt || D.busy) { S.play('error'); return; }
   if (SET.undo === 'ask') { const myD = D; if (!(await ask('Take back your last play? Everything after it is undone too.', 'Undo'))) return; if (D !== myD || !D.canUndo || !D.prompt || D.busy) return; }   // Zack, 2026-11-29: an "are you sure?" option
@@ -6100,7 +6100,7 @@ function duelMenu(start) {
   // the same Dark mode switch as the home screen's key, as the first Settings row (it recolors the menus, this menu and the duel's pop-ups)
   const dkRow = () => { const on = document.documentElement.classList.contains('skdark');
     return `<div class="vrow hasub" data-dkrow><span>Dark mode<small class="vsub">Dark menus and pop-ups. The same switch as the home screen's key.</small></span><span class="dots"></span><span class="val"><span class="arr"><svg><use href="#i-tl"/></svg></span><span class="vt">${on ? 'On' : 'Off'}</span><span class="arr"><svg><use href="#i-tr"/></svg></span></span></div>`; };
-  const main = () => { if (D && D.practice) return prMenu(dl); dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
+  const main = () => { if (D && D.practice) return prMenu(dl); if (D && D.online) return onMenu(); dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       ${MOBILE && V192 && hintLimit() !== 0 ? `<button class="gb wide" data-a="hint"${hintsLeft() ? '' : ' disabled'}><svg><use href="#i-bulb"/></svg><span class="lbl">Hint${hintLimit() === Infinity ? '' : ` (${hintsLeft()} left)`}</span><span class="shine"></span></button>` : ''}
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
@@ -6113,6 +6113,18 @@ function duelMenu(start) {
       ${inMatch() ? `${MATCH.score[1] < 1 ? `<button class="gb wide" data-a="giveup"><span class="lbl">Concede game ${MATCH.games.length + 1}, go to game ${MATCH.games.length + 2}</span><span class="shine"></span></button>` : ''}<button class="gb wide" data-a="giveupm"><span class="lbl">Concede the match</span><span class="shine"></span></button>` : '<button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>'}
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
   const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${dkRow()}${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };
+  /* an online duel's menu "+Z+": no Hint, Undo, Restart or Quit (those are for the computer: the room has no hints, can't undo, and Quit left the
+     room open); Ask to rewind opens the room's rewind request (it had no way in), and Give up concedes to your opponent */
+  const onMenu = () => { dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
+      <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
+      <button class="gb wide" data-a="orewind"><svg><use href="#i-redo"/></svg><span class="lbl">Ask to rewind</span><span class="shine"></span></button>
+      ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
+      ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
+      <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
+      ${!MOBILE && (SET.minilog === false || SET.minilog === 'min') ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
+      <button class="gb wide" data-a="fixscreen"><span class="lbl">Fix a frozen screen</span><span class="shine"></span></button>
+      <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
+      <button class="gb wide" data-a="ogiveup"><span class="lbl">Give up this duel</span><span class="shine"></span></button></div>`; };
   main(); $('#layer').append(v, dl); v.onclick = closeDuelMenu;
   if (start === 'ruling' && rulingOk()) rulingPick(dl);
   dl.onclick = async e => {
@@ -6122,6 +6134,8 @@ function duelMenu(start) {
     if (ar && row) { changeSetting(+row.dataset.i, +ar.dataset.d); return settings(); }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'resume') return closeDuelMenu();
+    if (a === 'orewind') { closeDuelMenu(); if (OG.hud && OG.hud.rewindSheet) { const n = (OG.plays() || []).length; if (!n) return toast('Nothing to rewind yet.'); OG.hud.rewindSheet('mine', {}); } return; }
+    if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); return; }
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
     if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
     if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
@@ -6558,9 +6572,10 @@ function toast(t, ms = 2600) {
 /* ---------- hints (Zack, 2026-11-24): the strongest play and why, with a per-duel limit set in Settings ---------- */
 const hintLimit = () => D && D.hintsOn && SET.hintLimit === 'off' ? 3 : SET.hintLimit === 'unlimited' ? Infinity : SET.hintLimit === 'off' ? 0 : +SET.hintLimit;
 function hintsLeft() { return D ? Math.max(0, hintLimit() - (D.hintsUsed || 0)) : 0; }
-function hintButton() { const b = $('#tHint'); if (!b) return; b.classList.toggle('inmenu', MOBILE && V192 && !(D && D.practice)); if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
+function hintButton() { const b = $('#tHint'); if (!b) return; b.hidden = !!(D && D.online); if (b.hidden) return;   /* no hints against a person (Zack, 2026-12-10: audit of online rooms and the online duel) */ b.classList.toggle('inmenu', MOBILE && V192 && !(D && D.practice)); if (D && D.practice) { b.innerHTML = `<svg><use href="#i-redo"/></svg><span class="lbl">Restart</span><span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = false; b.title = 'Restart this practice duel'; return; } const n = hintsLeft(); b.innerHTML = `<svg><use href="#i-bulb"/></svg><span class="lbl">Hint</span>${hintLimit() === Infinity ? '' : ` <span class="left"><b>${n}</b> left</span>`}<span class="key">${keyTag('hint')}</span><span class="shine"></span>`; b.disabled = hintLimit() === 0 || n === 0; }
 function askHint() {
   if (D && D.practice) return prRestart();   // practice: Restart sits in the Hint spot (option B)
+  if (D && D.online) return;   // no hints against a person
   if (!D || !D.prompt) return; if (!AUTO) { if (hintLimit() === 0) { toast('Hints are off. Turn them on in Settings.'); return; } if (!hintsLeft()) { toast('No hints left this duel.'); S.play('error'); return; } }
   S.play('click'); D.hintAsk = promptSig(D.prompt); W.postMessage({ type: 'hint' }); $('#prompt').innerHTML = 'Thinking about your best play…';
 }
@@ -6974,11 +6989,17 @@ function matchChip() {
   c.hidden = false; c.innerHTML = `<span>Game ${D.match}</span><b>You ${MATCH.score[0]} – ${MATCH.score[1]}</b>`;
 }
 // between games: the computer sides (AI.side in the duel host), then you side and the loser picks who goes first
+let sideTok = 0;
 async function sideScreen() {
-  const M = MATCH; if (!M) return; M.game = M.games.length + 1;
+  /* one siding screen at a time, and never over a duel that's already going (a player's report R-1525, 2026-12-10: game 2 started, then the
+     siding screen came back over it, and starting again gave a 10-card hand). The computer's siding reply can take up to 4 seconds, so a
+     second call, or a late reply, used to draw the screen after Start game had been pressed. */
+  const live = M => M.started === M.games.length + 1 && D && !D.over;   // that game's duel is on screen now (a resumed match after a reload has none)
+  const M = MATCH; if (!M || live(M)) return; const tok = ++sideTok; M.game = M.games.length + 1;   // started: the game whose Start was pressed
   document.querySelectorAll('#xvRes').forEach(x => { x.hidden = true; x.dataset.done = '1'; });   // siding for the next game closes the XP card (a Discord report, 2026-12-09)
   if (!M.cpu0) M.cpu0 = { main: [...M.cpu.main], extra: [...(M.cpu.extra || [])] };   // the list the computer started the match with, for Their deck (its sided cards stay hidden)
   const cs = await new Promise(res => { sideWait = res; W.postMessage({ type: 'side', main: M.cpu.main, side: M.cpu.side || [], extra: M.cpu.extra, fmt: M.fmt, game: M.game, won: M.lastW === 1 }); setTimeout(() => { if (sideWait === res) { sideWait = null; res(null); } }, 4000); });
+  if (tok !== sideTok || MATCH !== M || live(M)) return;   // another siding screen took over, or the next game already started
   if (cs && cs.main && cs.main.length === M.cpu.main.length) { M.cpu.main = cs.main; M.cpu.side = cs.side; }
   try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: M.fmt, you: M.you, cpu: M.cpu, match: M })); } catch (e) {}
   const f = M.fmt, main = M.you.main.map(String), side = (M.you.side || []).map(String);
@@ -7026,7 +7047,8 @@ async function sideScreen() {
           : `Done siding? ${n ? `${n} card${n === 1 ? '' : 's'} swapped` : 'No cards swapped'}. Press Space to start game ${M.game}.`;
         ask(q, `Start game ${M.game}`, 'Keep siding').then(ok => { if (ok && p.isConnected) { goOk = true; p.querySelector('[data-go]').click(); } }); return; }
       const nm = [...main], ns = [...side]; for (const [mi, si] of pairs) { nm[mi] = side[si]; ns[si] = main[mi]; }
-      M.you = { ...M.you, main: nm, side: ns }; p.remove(); S.play('click');
+      if (live(M)) { p.remove(); return; }   // this game already started: never start a second one on top of it
+      M.you = { ...M.you, main: nm, side: ns }; p.remove(); S.play('click'); sideTok++; M.started = M.game;
       return startDuel(null, { fmt: f, you: M.you, cpu: M.cpu, first: youPick ? firstPick : 1, match: true, ...(M.pr ? { practice: { mg: true } } : {}) }); }
     const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
     const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
@@ -8161,10 +8183,15 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   OA.me = onlineMe;
   OA.defaultDeck = async f => { const s = SEL[f] || {}; const d = (s.you && deckByKey(f, s.you)) || allDecks(f).find(x => !deckProblems(f, x).length); return onlineDeck(f, d); };
   OA.pickDeck = (f, cur) => new Promise(res => {   // a plain list of your decks and the prebuilt ones that can be played
+    // built like ask(): a veil and a .pn.dlg above every screen; the old bare .dlg had no styles and showed nothing, so Change deck did nothing (Zack, 2026-12-10)
     const L = allDecks(f).filter(d => !deckProblems(f, d).length && [...d.main, ...(d.extra || [])].every(id => playable(f, id)));
-    const el = document.createElement('div'); el.className = 'dlg onpick'; el.innerHTML = `<div class="dlgbox"><h3>Pick your deck</h3><div class="onpl">${L.map((d, i) => `<button type="button" data-i="${i}" class="k${cur && cur.name === d.name ? ' o' : ''}">${esc(d.name)}<small>${d.custom ? 'My deck' : 'Prebuilt'} · ${d.main.length}</small></button>`).join('')}</div><button type="button" data-i="-1" class="k">Cancel</button></div>`;
-    stage.appendChild(el); if (PHONE) phoneSheet(el.querySelector('.dlgbox'), () => { el.remove(); res(null); });
-    el.onclick = e => { const b = e.target.closest('[data-i]'); if (!b && e.target !== el) return; el.remove(); const i = b ? +b.dataset.i : -1; res(i >= 0 ? onlineDeck(f, L[i]) : null); }; });
+    S.play('open'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69;
+    const el = document.createElement('div'); el.className = 'pn dlg onpick'; el.style.zIndex = 70;
+    el.innerHTML = `<h3 class="askq">Pick your deck</h3><div class="onpl">${L.map((d, i) => `<button type="button" data-i="${i}" class="gb wide${cur && cur.name === d.name ? ' pri' : ''}"><span class="lbl">${esc(d.name)}</span><small>${d.custom ? 'My deck' : 'Prebuilt'} · ${d.main.length}</small><span class="shine"></span></button>`).join('') || '<p class="askm">No playable decks in this format yet.</p>'}</div><div class="btns"><button class="gb" data-i="-1">Cancel<span class="shine"></span></button></div>`;
+    const done = d => { v.remove(); el.remove(); res(d); };
+    stage.append(v, el); if (PHONE) phoneSheet(el, () => done(null));
+    v.onclick = () => { S.play('back'); done(null); };
+    el.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; S.play(i >= 0 ? 'confirm' : 'back'); done(i >= 0 ? onlineDeck(f, L[i]) : null); }; });
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);
   OA.onStart = room => { const d = OA.state.deck, v = NET.last && flipSeat(NET.last.view, NET.seat); if (!d || !v) return;
     const opp = NET.seat === 1 ? room.host : room.guest; startOnline({ fmt: NET.fmt, you: d.src, opp: opp || {}, view: v }); };

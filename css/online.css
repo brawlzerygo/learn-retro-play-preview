@@ -193,3 +193,11 @@
 #stage.onl #tHint,#stage.onl #tUndo,#stage.onl #thinkp{display:none!important}
 #stage.onl:not(.m) #lpOp,#stage.onl:not(.m) #lpMe{visibility:hidden}   /* phones keep their own bar: the room's bar sits over its left part */
 #stage.onl #s-duel>#onHud{z-index:40}
+/* the room's deck picker (Change deck): a scrolling list of decks inside the usual pop-up (Zack, 2026-12-10) */
+#stage .onpick{display:flex;flex-direction:column;gap:12px;max-height:80%;min-width:420px}
+#stage .onpick .onpl{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .onpick .onpl .gb{flex:none;min-height:52px;height:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%}
+#stage .onpick .onpl .gb .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stage .onpick > .btns{flex:none}
+#stage .onpick .onpl small{opacity:.7;font-family:'Space Mono',monospace;font-size:12px;margin-left:12px;white-space:nowrap}
+#stage.m .onpick{min-width:0}

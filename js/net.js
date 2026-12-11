@@ -85,7 +85,7 @@ export function makeNet(G) {
     if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
   }
   const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
-    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1 }; };
+    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null }; };   // turn: the result rows show "Turn N" (mock-up)
 
   const api = {
     on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
@@ -142,7 +142,9 @@ export class RoomHost {
   feed(m) {
     const s = this.seat();
     // the rewind list: each answer's log lines, with the question number it answered (newest first, 12 kept)
-    if (m.t === 'update' && m.n > this.n && (m.log || []).length) { this.plays.unshift({ n: this.n, turn: m.view ? m.view.turn : null, text: String(m.log[0]).slice(0, 90) }); this.plays.length = Math.min(this.plays.length, 12); }
+    const dk = v => v && v.p ? v.p.map(P => P.deck).join(',') : null;   // both Deck sizes: a play before the last draw can't be rewound (the room refuses it), so the list leaves it out (Zack, 2026-12-10)
+    if (m.t === 'update' && m.n > this.n && (m.log || []).length) { this.plays.unshift({ n: this.n, turn: m.view ? m.view.turn : null, text: String(m.log[0]).slice(0, 90), dk: this.dk }); this.plays.length = Math.min(this.plays.length, 12); }
+    if (m.view) { this.dk = dk(m.view); this.plays = this.plays.filter(p => p.dk == null || p.dk === this.dk); }
     if (m.t === 'state') this.plays = this.plays.filter(p => p.n < m.n);
     this.n = m.n;
     const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);

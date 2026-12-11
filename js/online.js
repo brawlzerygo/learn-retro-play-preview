@@ -328,6 +328,8 @@ function rewindH(M) {
     : `<div class="dim" data-a="rwcancel"></div><div style="position:absolute;left:0;right:0;top:90px;display:flex;justify-content:center;z-index:7;pointer-events:none"><div class="pn" style="zoom:1.3;width:560px;pointer-events:auto">${rewindBody(1)}</div></div>`;
 }
 function hudPaint() {
+  // a text box about to be redrawn away (the rewind reason) loses focus first: Safari sends no focusout for a removed box, so the game never scrolled the page back after the keyboard and it stayed shifted (Zack, 2026-12-10)
+  { const ae = document.activeElement; if (ae && HUD.el && HUD.el.contains(ae) && /^(TEXTAREA|INPUT)$/.test(ae.tagName) && !HUD.rw) ae.blur(); }
   const el = HUD.el; if (!el || !el.isConnected) return; const M = MOB(), ta = el.querySelector('#onWhy'), foc = ta && document.activeElement === ta;
   if (ta && HUD.rw) HUD.rw.reason = ta.value;
   el.className = 'onx onhud' + (M ? ' onm' : '') + (HUD.drop || (HUD.rw) ? ' onblock' : '');
@@ -376,6 +378,10 @@ export const onlineHud = {
 function bindNet(N) {
   if (!N || bound === N) return; bound = N;
   N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
+    // your friend left after the duel: back to the waiting room with a note, the result screen had nothing left to do (Zack, 2026-12-10)
+    if (ON.scr === 'result' && was && was.live && (m.players || [])[ON.room.you === 1 ? 0 : 1] == null && (m.players || []).length) { ON.scr = 'room'; ON.match = null; toast('Your friend left the room.'); }
+    // the host changed the format: this seat's deck was for the old one, so pick a deck of the new format (the guest's Goat deck kept the room from starting)
+    if (ON.deck && ON.deck.fmt && ON.deck.fmt !== ON.room.rules.fmt) { ON.deck = null; defaultDeck().then(() => { if (onScreen()) paint(); }); }
     if (was && was.code !== m.code) ON.invited.clear();
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
   N.on('start', () => { ON.rematchSent = false; if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); });
@@ -412,7 +418,14 @@ export function initOnline(g) {
     if (HUD.rw && HUD.rw.kind !== 'opp') { e.stopImmediatePropagation(); e.preventDefault(); HUD.rw = null; return hudPaint(); }
     if (onScreen() && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
-  const code = new URLSearchParams(location.search).get('room'); if (code && /^[A-Za-z0-9]{6}$/.test(code)) { ON.code = code.toUpperCase(); setTimeout(() => onlineShow('join'), 1800); }   // a shared link opens Join with the code filled in
+  /* a reload (or a tap on the room's link) while you hold a seat puts you back in it: net.js kept the seat token in this tab, but nothing used it,
+     so a reload lost the seat and the link then said "That room is full" (Zack, 2026-12-10). Otherwise a shared link joins right away, as the Join screen
+     promises; signed out it opens Join with the code filled in. */
+  const code = new URLSearchParams(location.search).get('room'), linkOk = code && /^[A-Za-z0-9]{6}$/.test(code);
+  setTimeout(async () => { const n = G.net ? net() : null;
+    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); ON.code = n.code; ON.busy = false; ON.match = null; await defaultDeck();
+      ON.room = ON.room && ON.room.live ? ON.room : { you: n.seat, seats: [false, false], host: null, guest: null, rules: { ...DEF_RULES }, code: n.code }; return onlineShow('room'); }
+    if (linkOk) { ON.code = code.toUpperCase(); if (signedIn()) API.joinNow(code); else onlineShow('join'); } }, 1800);
   if (/[?&]test\b/.test(location.search) && self.__lr) self.__lr.online = { demo, api: API, hud: onlineHud };
 }
 
