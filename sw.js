@@ -38,6 +38,6 @@ async function fresh(r) {
 }
 async function page(r) {
   const c = await caches.open(C);
-  try { const res = await fetch(r); if (res.ok) await c.put('page', res.clone()); return res; }
+  try { const res = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (res.ok) await c.put('page', res.clone()); return res; }   // always ask the server, never the browser's 10-minute copy (Restart loop on the preview, 2026-12-10)
   catch (e) { return (await c.match('page')) || Response.error(); }
 }
