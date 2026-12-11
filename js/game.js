@@ -11,8 +11,8 @@ import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=9';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=2';
-import { initOnline } from './online.js?v=785&r=5';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=3';
+import { initOnline } from './online.js?v=785&r=6';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -3566,7 +3566,7 @@ function onlineWire() {
   const overL = []; let lastOver = null;
   const ONA = {
     on(t, fn) {
-      if (t === 'lobby') return NET.on('lobby', m => fn({ you: m.you, code: m.code, host: pl(m.players[0]), guest: pl(m.players[1]), seats: m.ready || [false, false], rules: ui(m.rules, NET.fmt), score: m.score, game: m.game }));
+      if (t === 'lobby') return NET.on('lobby', m => fn({ you: m.you, code: m.code, host: pl(m.players[0]), guest: pl(m.players[1]), seats: m.ready || [false, false], rules: ui(m.rules, m.fmt || NET.fmt), score: m.score, game: m.game }));
       if (t === 'clock') return NET.on('clock', c => { const b = c.bank.map(x => x / 1000); fn({ bank: y() === 1 ? [b[1], b[0]] : b, win: c.win != null ? c.win / 1000 : null, turnSeat: c.on === 0 || c.on === 1 ? real(c.on) : null }); });
       if (t === 'phrase') return NET.on('phrase', p => fn({ seat: real(p.seat), id: p.id }));
       if (t === 'dropped') return NET.on('dropped', o => fn({ seat: real(o.seat), back: o.back }));

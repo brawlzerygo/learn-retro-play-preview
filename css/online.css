@@ -150,6 +150,8 @@
 #stage .onx.onm .o-foot{bottom:calc(var(--sab,0px) + 22px)}
 /* the room's rule tiles are keys for the host */
 #stage .onx .o-rt>button{position:relative;display:block;text-align:left;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:6px 10px;min-height:48px;box-shadow:0 3px 0 #cdbb98;font:inherit;color:inherit}
+#stage .onx .o-rt>label{position:relative;display:block;text-align:left;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:6px 10px;min-height:48px;box-shadow:0 3px 0 #cdbb98;cursor:pointer}
+#stage .onx .o-rt>label select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 #stage .onx .o-rt>button:active{transform:translateY(2px);box-shadow:0 1px 0 #cdbb98}
 #stage .onx .o-seg span[data-a]{cursor:pointer;user-select:none}
 /* the code boxes take typing from one hidden input */
