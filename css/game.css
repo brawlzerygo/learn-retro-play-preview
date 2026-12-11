@@ -1818,3 +1818,4 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 /* a one-at-a-time pick window replaced after each pick shows up in place, no pop-in (Future Fusion, a player's report, 2026-12-06) */
 #layer .noanim{animation:none!important}
 #stage .screen.on.noin{animation:none!important}
+.addp:has([data-see]) .who{margin-top:46px;text-align:center;line-height:1.3}   /* the title sat under See board once it named a friend (2026-12-10 online pass) */

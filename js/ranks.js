@@ -709,6 +709,9 @@ export function initRanks(g) {
   metaInit(g);
   addEventListener('lr:show', e => { if (e.detail === 'ranks') { RK.menu = false; RK.view = 'ranks'; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkBody')); }); renderRanks(); } });
   setTimeout(() => joinGuest(), 4000);
+  // the phone home's top bar (game-design, 2026-12-10; play/mockups/topnav option C): name, level, XP into the level, picture
+  self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
+    return { s: sg, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
   // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
   G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;

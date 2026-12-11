@@ -206,3 +206,14 @@ html[data-dkon] #mdTabs .op,html[data-dkon] #mdTabs .vs,html[data-dkon] #mdFoot{
 html[data-dkon] #mdTabs button:not(.op){flex:1 1 100%;max-width:none}
 html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button.op{display:none!important}
 html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button:not(.op){flex:1 1 auto!important;width:auto!important}
+/* the duel clocks, bigger and live (Zack, 2026-12-10: "timer is too small, should be somewhere more prominent and sensible, also needs to be a live timer"):
+   each clock sits in its player's bar beside the Life Points; the one running is solid orange, red and pulsing under 30 seconds */
+#stage .onx.onhud .o-clk{height:32px;padding:0 11px 0 9px;border-radius:16px;font:700 17px 'Space Mono',monospace;gap:6px}
+#stage .onx.onhud .o-clk svg{width:16px;height:16px}
+#stage .onx.onhud .o-clk.o-on{background:linear-gradient(#ff7a3d,#f0500f);border-color:#1d130c;color:#fff7ec}
+#stage .onx.onhud .o-clk.o-low{background:linear-gradient(#e2362a,#b3200f);animation:oclkp 1s ease-in-out infinite}
+#stage:not(.m) .onx.onhud .o-clk{height:38px;font-size:22px;padding:0 14px 0 11px;border-radius:19px}
+#stage:not(.m) .onx.onhud .o-clk svg{width:19px;height:19px}
+@keyframes oclkp{50%{opacity:.72}}
+@media (prefers-reduced-motion:reduce){#stage .onx.onhud .o-clk.o-low{animation:none}}
+#stage .onx .o-k.o-pulse{animation:orpl 1.2s ease-in-out infinite}@keyframes orpl{50%{box-shadow:0 0 0 6px rgba(255,122,42,.35)}}@media (prefers-reduced-motion:reduce){#stage .onx .o-k.o-pulse{animation:none}}

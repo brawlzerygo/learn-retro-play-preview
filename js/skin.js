@@ -50,6 +50,24 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const DK = () => document.documentElement.classList.contains('skdark');
   const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
+  // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
+  const TN = { open: false };
+  const tnMe = () => { try { return self.lrMe ? self.lrMe() : null; } catch (e) { return null; } };
+  const tnFr = () => { const h = skFr(1); if (!h) return null; const n = +((h.match(/<b>(\d+)<\/b>/) || [])[1] || 0), r = +((h.match(/class="frrq"[^>]*>(\d*)</) || [])[1] || 0); return { n, r }; };
+  const tnRep = () => { try { return self.lrRep ? self.lrRep.n() : 0; } catch (e) { return 0; } };
+  const tnState = () => JSON.stringify([TN.open, tnMe(), tnFr(), tnRep(), DK()]);
+  function tnBar() {
+    const me = tnMe() || { s: false, level: 1, into: 0, need: 1, name: '', pic: '' }, fr = tnFr(), rep = tnRep(), pct = Math.max(0, Math.min(100, Math.round(100 * me.into / (me.need || 1))));
+    const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), num = n => Number(n).toLocaleString('en-US');
+    const ring = `<span class="lvb" style="--p:${pct}%"><b>${me.level}</b></span>`;
+    const pic = `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
+    const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? e(me.name || 'You') : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
+      <a data-tnm="profile">${ic('user')}<span>${me.s ? 'Profile' : 'Sign in'}</span>${ic('chev')}</a><a data-tnm="settings">${ic('cog')}<span>Settings</span>${ic('chev')}</a><a data-mode>${ic('moon')}<span>Dark mode</span><span class="tnsw${DK() ? ' on' : ''}"><i></i></span></a></div>`;
+    return `<div class="mhd tnc"><div class="tnrow"><span class="tnlogo" data-c="#s-title .ttl-logo"><img src="assets/logo-t4.png"></span><div class="tnhi"><div class="s">${me.s ? 'Welcome back' : 'Welcome'}</div><div class="n">${me.s ? e(me.name || 'Duelist') : 'Guest'}</div></div>
+      <span class="tnchip${TN.open ? ' on' : ''}" data-lvm role="button" aria-label="Your level and menu">${ring}Lv</span>${fr ? `<span class="tnchip ic2" data-frk role="button" aria-label="Friends">${ic('users')}${fr.r ? `<span class="tndot">${fr.r}</span>` : fr.n ? `<span class="tndot gr">${fr.n}</span>` : ''}</span>` : ''}
+      <span class="tnchip ic2" data-bell role="button" aria-label="My reports">${ic('bell')}${rep ? `<span class="tndot">${rep}</span>` : ''}</span></div><div class="tnxp"><i style="width:${pct}%"></i></div>${menu}</div>`;
+  }
   // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
   const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
   // a saved duel (a player's report R-1319, 2026-12-07): the game's hidden home hero turns into Duel in progress with Resume, New duel and
@@ -79,22 +97,23 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf(), !!skFr(1)].join('|');
+    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
+    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
+      if (e.target.closest('[data-lvm]')) { TN.open = !TN.open; draw(); return; } if (e.target.closest('[data-tnx]')) { TN.open = false; draw(); return; }
+      const tm = e.target.closest('[data-tnm]'); if (tm) { TN.open = false; draw(); const k = tm.dataset.tnm; if (k === 'settings') document.querySelector('#s-title .mgear')?.click(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; }
+      if (e.target.closest('[data-bell]')) { if (self.lrRep) self.lrRep.open(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
     const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
     const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u>`;
-    const frM = M() ? skFr(1) : '';   // phones: the Friends key beside Dark and Settings; the logo plate gets smaller to make room (play/mockups/friends-header, phone)
-    if (M()) d.innerHTML = `<div class="mhd"><div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:16px;top:16px;padding:${frM ? '5px 10px 9px' : '6px 14px 11px'}${frM ? ';gap:7px;border-width:4px' : ''}"><img src="assets/logo-t4.png" style="width:${frM ? 19 : 30}px;height:${frM ? 19 : 30}px"><b style="font-size:${frM ? 16.5 : 25}px">LEARN<i>RETRO</i></b></div>
-      ${frM ? frM.replace('class="k frk"', 'class="k frk fm" style="position:absolute;right:128px;top:20px"') : ''}<div class="k ic" data-mode title="${DK() ? 'Light mode' : 'Dark mode'}" style="position:absolute;right:72px;top:20px">${ic(DK() ? 'sun' : 'moon')}</div><div class="k ic" data-c="#s-title .mgear" title="Settings" style="position:absolute;right:16px;top:20px">${ic('cog')}</div></div>
-      ${tvHero(14, 84, 362, 286, .5)}
-      ${N() ? caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', RNEW) : caseEl(16, 392, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
-      ${caseEl(202, 392, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
-      ${caseEl(16, 528, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
-      ${window.__lrOnline ? caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 528, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
-      <div class="shelf" style="top:650px;height:14px"></div>
-      <div style="position:absolute;left:16px;right:16px;top:684px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
+    if (M()) d.innerHTML = `${tnBar()}
+      ${tvHero(14, 71, 362, 286, .5)}
+      ${N() ? caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', RNEW) : caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
+      ${caseEl(202, 379, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
+      ${caseEl(16, 515, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
+      ${window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
+      <div class="shelf" style="top:637px;height:14px"></div>
+      <div style="position:absolute;left:16px;right:16px;top:671px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
         ${shown(q('#a2hs')) ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>

@@ -360,3 +360,45 @@ html.sk .skh .case .rnew.live::before{background:#FF5B1F}
 html.sk .skh .case .rnew.live b{color:#fff;font-size:15px;line-height:.95;text-align:center}
 html.sk .skh .case .rnew.sm.live{width:56px;height:56px}
 html.sk .skh .case .rnew.sm.live b{font-size:10px}
+/* phone home top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav shots c2-*) */
+html.m.sk .skh .tnc .tnrow{position:absolute;left:14px;right:14px;top:10px;height:44px;display:flex;align-items:center;gap:8px;z-index:2}
+html.m.sk .skh .tnlogo img{width:40px;height:40px;display:block}
+html.m.sk .skh .tnhi{flex:1;min-width:0}
+html.m.sk .skh .tnhi .s{font:700 10px 'Space Mono',monospace;letter-spacing:.18em;color:#ff8a3d;text-transform:uppercase}
+html.m.sk .skh .tnhi .n{font:700 22px 'Space Grotesk',sans-serif;color:#fff7ec;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.m.sk .skh .tnchip{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 5px;border-radius:18px;background:#211710;border:2px solid #4a3c31;color:#f3ead9;font:700 13px 'Space Mono',monospace;white-space:nowrap;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.m.sk .skh .tnchip.on{border-color:#ff7a2a;box-shadow:0 0 0 3px rgba(255,122,42,.25)}
+html.m.sk .skh .tnchip .lvb{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff7a2a 0 var(--p),#4a3c31 var(--p));position:relative;font:700 11px 'Space Mono',monospace;color:#fff7ec}
+html.m.sk .skh .tnchip .lvb:after{content:'';position:absolute;inset:3px;border-radius:50%;background:#2a1c12}
+html.m.sk .skh .tnchip .lvb b{position:relative;z-index:1}
+html.m.sk .skh .tnchip.ic2{width:36px;padding:0;justify-content:center}
+html.m.sk .skh .tnchip.ic2 svg{width:18px;height:18px;stroke:#f3ead9;fill:none;stroke-width:2.2}
+html.m.sk .skh .tndot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff5b1f;border:2px solid #1d130c;color:#fff7ec;font:700 10px/14px 'Space Mono',monospace;text-align:center}
+html.m.sk .skh .tndot.gr{background:#2fa36b}
+html.m.sk .skh .tnxp{position:absolute;left:14px;right:14px;top:60px;height:4px;border-radius:2px;background:#3a2a20;overflow:hidden;z-index:2}
+html.m.sk .skh .tnxp i{display:block;height:100%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)}
+html.m.sk .skh .tnscrim{position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgba(6,4,3,.55);z-index:1;animation:tnfade .17s ease-out}
+html.m.sk .skh .tnmn{position:absolute;right:14px;top:60px;width:262px;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 18px 30px rgba(0,0,0,.55);overflow:hidden;z-index:3;animation:tnin .17s ease-out;transform-origin:85% 0}
+html.m.sk .skh .tnmn:before{content:'';display:block;height:8px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+html.m.sk .skh .tnmh{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:2px solid #e2d6c2}
+html.m.sk .skh .tnme{width:46px;height:46px;flex:none;border-radius:50%;background:conic-gradient(#ff7a2a 0 var(--p),#d9cbb4 var(--p));padding:4px;box-shadow:0 0 0 2px #1d130c}
+html.m.sk .skh .tnme i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019;color:#f3ead9}
+html.m.sk .skh .tnme i svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+html.m.sk .skh .tnmh b{display:block;font:700 17px 'Space Grotesk',sans-serif;color:#2a1c12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.m.sk .skh .tnmh small{display:block;font:700 10.5px 'Space Mono',monospace;color:#7a6250;margin-top:2px}
+html.m.sk .skh .tnmx{display:block;height:5px;width:150px;border-radius:3px;background:#e2d6c2;margin-top:6px;overflow:hidden}
+html.m.sk .skh .tnmx i{display:block;height:100%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)}
+html.m.sk .skh .tnmn a{display:flex;align-items:center;gap:12px;height:50px;padding:0 14px;font:700 16px 'Space Grotesk',sans-serif;color:#2a1c12;border-bottom:1px solid #e2d6c2;cursor:pointer;text-decoration:none}
+html.m.sk .skh .tnmn a:last-child{border-bottom:0}
+html.m.sk .skh .tnmn a svg{width:20px;height:20px;stroke:#2a1c12;fill:none;stroke-width:2.2;flex:none}
+html.m.sk .skh .tnmn a span:first-of-type{flex:1}
+html.m.sk .skh .tnmn a svg:last-child{width:16px;height:16px;stroke:#9c8466}
+html.m.sk .skh .tnsw{width:42px;height:24px;border-radius:12px;background:#d9cbb4;border:2px solid #1d130c;position:relative;flex:none!important}
+html.m.sk .skh .tnsw i{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff7ec;transition:left .15s}
+html.m.sk .skh .tnsw.on{background:#2a1c12}
+html.m.sk .skh .tnsw.on i{left:20px;background:#ff7a2a}
+@keyframes tnin{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+@keyframes tnfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){html.m.sk .skh .tnmn,html.m.sk .skh .tnscrim{animation:none}}
+html.m.sk .skh .tnmn a svg:last-child{transform:rotate(-90deg)}
+html.m.sk .skh .mhd.tnc::before{height:74px;background:linear-gradient(rgba(9,7,5,.96) 70%,rgba(9,7,5,0))}

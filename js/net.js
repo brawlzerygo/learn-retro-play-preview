@@ -36,7 +36,7 @@ export function makeNet(G) {
   const N = { ws: null, code: null, seat: null, token: null, fmt: null, want: false, tries: 0, last: null, lobby: null, host: null };
   const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
   const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
-  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
+  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
   const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
   let pingT = 0, backT = 0, dropAt = 0;
 
@@ -65,7 +65,7 @@ export function makeNet(G) {
     if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
-      N.lobby = { fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game };
+      N.lobby = { fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
       return emit('lobby', N.lobby); }
     if (m.t === 'state' || m.t === 'update') {
       const first = m.t === 'state' && !N.last; N.last = m;
@@ -108,9 +108,10 @@ export function makeNet(G) {
     },
     async resume() {   // after a reload: the same seat if the room still holds it
       let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}
-      if (!k) return false; N.want = true; N.code = k.code; N.token = k.token;
+      if (!k) return false; N.want = true; N.code = k.code; N.token = k.token; if (k.lobby && !N.lobby) N.lobby = k.lobby;   // the room sends only the board to a seat back mid-duel: who's in it comes from this tab's copy
       try { await open(new URLSearchParams({ room: k.code, token: k.token })); return true; } catch (e) { N.want = false; N.token = null; keep(); return false; }
     },
+    relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
     deck(d) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [] } }); },
     ready(deck, on = true) { if (deck) api.deck(deck); send({ t: 'ready', on }); },
@@ -150,7 +151,15 @@ export class RoomHost {
     const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);
     const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why } : null;
     const full = m.t === 'state';   // a full state (start, reconnect, sync, rewind) redraws the board from the view; replaying its events doubled the hand
-    this.out({ type: 'update', events: full ? [] : ev, reset: full, rewound: full, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: {}, online: true });
+    // the duel's first board: deal both opening hands from the Decks like a duel against the computer (startOnline sets dealNext on a fresh table;
+    // Zack, 2026-12-10: "we both spawned in with cards, no draw animations"). Only on turn 1 with nothing played yet, so a reload mid-duel still redraws at once.
+    let deal = null;
+    if (full && this.dealNext && v && v.turn <= 1 && v.p.every(P => !P.m.some(Boolean) && !P.st.some(Boolean) && !P.fz && !P.gy.length)) {
+      deal = []; const order = [v.tp === 1 ? 1 : 0, v.tp === 1 ? 0 : 1], most = Math.max(...v.p.map(P => P.hand.length));
+      for (let i = 0; i < most; i++) for (const p of order) { const c = v.p[p].hand[i]; if (c) deal.push({ type: 'move', u: c.u, id: c.id != null ? c.id : null, owner: p, ctrl: p, from: 'deck', to: 'hand', reason: 'deal' }); }
+    }
+    if (full) this.dealNext = false;
+    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: {}, online: true });
   }
   bad(m) { if (m.n != null && this.net.last) this.net.sync(); }   // a stale or refused answer: ask for the full state again so the duel never freezes
   postMessage(m) {

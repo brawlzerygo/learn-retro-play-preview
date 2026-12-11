@@ -8,11 +8,11 @@ import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
 import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=8';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
-import { initAccount, account as ACCT } from './account.js?v=785&r=9';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
+import { initAccount, account as ACCT } from './account.js?v=785&r=10';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=48';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=6';
-import { initOnline } from './online.js?v=785&r=8';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=9';
+import { initOnline } from './online.js?v=785&r=14';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -3542,6 +3542,7 @@ async function startOnline(o) {   // o: { fmt, you: your deck {name, main, extra
   show('duel'); D.canUndo = false; undoButton(); D.match = 0; matchChip();
   try { artPreload([...(youDeck.main || []), ...(youDeck.extra || [])]); } catch (e) {}
   if (OG.hud) { OG.hud.mount($('#s-duel')); }
+  W.dealNext = true;   // the first full state deals the opening hands (net.js)
   if (NET.last) W.feed(NET.last);   // the room's first full state arrived while the table was loading
   duelLive(true); gaEvent('online_duel_start', { format: f });
 }
@@ -3570,6 +3571,7 @@ function onlineWire() {
       if (t === 'lobby') return NET.on('lobby', m => fn({ you: m.you, code: m.code, host: pl(m.players[0]), guest: pl(m.players[1]), seats: m.ready || [false, false], rules: ui(m.rules, m.fmt || NET.fmt), score: m.score, game: m.game }));
       if (t === 'clock') return NET.on('clock', c => { const b = c.bank.map(x => x / 1000); fn({ bank: y() === 1 ? [b[1], b[0]] : b, win: c.win != null ? c.win / 1000 : null, turnSeat: c.on === 0 || c.on === 1 ? real(c.on) : null }); });
       if (t === 'phrase') return NET.on('phrase', p => fn({ seat: real(p.seat), id: p.id }));
+      if (t === 'rematch') return NET.on('rematch', r => fn({ seat: r.seat }));   // 1 = your opponent (net.js turns the seats)
       if (t === 'dropped') return NET.on('dropped', o => fn({ seat: real(o.seat), back: o.back }));
       if (t === 'back') { NET.on('back', fn); return; }
       if (t === 'rewindAsk') return NET.on('rewindAsk', m => { const p = (OG.plays() || []).find(x => x.n === m.n); fn({ play: p ? ['T' + (p.turn || '?'), p.text] : ['', 'An earlier play'], reason: m.why || '' }); });
@@ -3580,6 +3582,7 @@ function onlineWire() {
     },
     create: async ({ fmt, rules }) => NET.create({ fmt: fmt || rules.fmt, rules: srv(rules) }),
     join: code => NET.join(code),
+    resume: () => NET.resume(), relobby: () => NET.relobby(), get seat() { return NET.seat; }, get code() { return NET.code; }, get last() { return NET.last; },   // a reload rejoins its seat (online.js): the wrapper never passed these through
     setRules: r => NET.setRules(srv(r)),
     ready: d => { if (!d) return NET.ready(null, false); NET.ready(d.src); },
     leave: () => NET.leave(),
@@ -3876,7 +3879,10 @@ function trackUse(ev) {
   else if (ev.type === 'chain' && ev.p === 0) add(U.p, ev.u, ev.id != null && /^\d+$/.test(ev.id) ? +ev.id : U.ids.get(ev.u));
 }
 function useOf(d) { if (!d || !d.use) return null; const o = {}; for (const [id, us] of d.use.d) o[id] = [us.size, 0]; for (const [id, us] of d.use.p) (o[id] || (o[id] = [0, 0]))[1] = us.size; return o; }
-function duelUpdate(m) { if (!D) return; thinking(!m.prompt && !m.over && !RP); for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } for (const ev of m.events) trackUse(ev); D.q.push(m); if (!D.busy) pump(); }
+// online: a friend's move can take a while, and players switch tabs; when it's your move in a hidden tab, the tab's title says so (2026-12-10 online pass)
+let TITLE0 = null; document.addEventListener('visibilitychange', () => { if (!document.hidden && TITLE0 != null) { document.title = TITLE0; TITLE0 = null; } });
+function yourMoveTitle(m) { if (!D || !D.online || !document.hidden || !m.prompt || m.over) return; if (TITLE0 == null) TITLE0 = document.title; document.title = 'Your move · ' + TITLE0; }
+function duelUpdate(m) { if (!D) return; yourMoveTitle(m); thinking(!m.prompt && !m.over && !RP); for (const ev of m.events) if (typeof ev.id === 'number' || /^\d+$/.test(ev.id)) { D.seen.delete(+ev.id); D.seen.add(+ev.id); } for (const ev of m.events) trackUse(ev); D.q.push(m); if (!D.busy) pump(); }
 async function pump() {
   D.busy = true;
   while (D.q.length) {
@@ -4027,7 +4033,7 @@ async function anim(ev) {
   // a new turn or phase gets its banner first
   if (ev.turn != null && ev.turn !== D.turn && ev.turn > 0) { if (SET.startWait && (ev.turn % 2 === 1 ? D.first : 1 - D.first) === 0 && ev.turn > 1 && !AUTO && !RP) { const myD = D; await startTurnWait(); if (D !== myD || D.abortBatch) return; }   /* waits on the computer's finished board, before the turn changes */
     D.turn = ev.turn; if (D.muteT) muteChip(); duelLive(true); D.tp = ev.turn % 2 === 1 ? D.first : 1 - D.first; if (D.skip && D.skip[D.tp] > 0) { D.skip[D.tp]--; pileCounts(); } if (D.xpt) D.xpt.tStart = D.lp[1]; $('#turnNo').textContent = ev.turn; if (table.board) table.board.turn(side(D.tp)); await turnBanner(); }
-  if (ev.phase && ev.phase !== D.phase) { const fromBP = D.phase === 'battle'; if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } stepShow(null); arrowsOff('attack'); D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (phPlateOn() && ['battle', 'main2', 'end'].includes(ev.phase)) await phasePlate(ev.phase, D.tp !== 0, ev.phase !== 'end'); else if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0); else if (ev.phase === 'main2' && fromBP) await banner('Main Phase 2', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0);   /* leaving the Battle Phase showed nothing on phones (Zack, 2026-12-09: "battle to main 2 there's no phase change indicator") */ /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
+  if (ev.phase && ev.phase !== D.phase) { const fromBP = D.phase === 'battle'; if (D.pendAtk) { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } stepShow(null); arrowsOff('attack'); D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (phPlateOn() && ['battle', 'main2', 'end'].includes(ev.phase)) await phasePlate(ev.phase, D.tp !== 0, ev.phase !== 'end'); else if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : (self.__lrOpp || 'Computer')}`, D.tp !== 0); else if (ev.phase === 'main2' && fromBP) await banner('Main Phase 2', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0);   /* leaving the Battle Phase showed nothing on phones (Zack, 2026-12-09: "battle to main 2 there's no phase change indicator") */ /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
   if (t === 'move') { if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); if (D.pendAtk && (ev.u === D.pendAtk.a || ev.u === D.pendAtk.t) && ev.from === 'm') { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } return animMove(ev); }
   if (t === 'nofind') { if (ev.p === 1 && !AUTO) cpuNoFind(ev); return; }
@@ -4172,7 +4178,7 @@ async function startTurnWait() {
     $('#stWait') && $('#stWait').remove();
     const b = document.createElement('div'); b.className = 'cpuok stwait'; b.id = 'stWait';
     const canU = SET.undo && D.canUndo && !RP;
-    b.innerHTML = `<p><b>Your turn.</b> ${TOUCH ? 'Tap Start turn to draw.' : keyTag('start') ? `Press ${keyTag('start')} to draw.` : 'Click Start turn to draw.'} ${D.endWin ? `${TOUCH ? 'Tap' : 'Click'} a Set card to use it in the computer's End Phase.` : `${TOUCH ? 'Tap' : 'Click'} a Set card to use it in your Draw Phase.`}</p>${canU ? `<button class="gb" data-undo><svg><use href="#i-undo"/></svg>Undo<span class="shine"></span></button>` : ''}<button class="gb pri" data-ok>Start turn${TOUCH ? '' : `<span class="key">${keyTag('start')}</span>`}<span class="shine"></span></button>`;
+    b.innerHTML = `<p><b>Your turn.</b> ${TOUCH ? 'Tap Start turn to draw.' : keyTag('start') ? `Press ${keyTag('start')} to draw.` : 'Click Start turn to draw.'} ${D.endWin ? `${TOUCH ? 'Tap' : 'Click'} a Set card to use it in ${D.online ? esc(self.__lrOpp || 'your opponent') + "'s" : "the computer's"} End Phase.` : `${TOUCH ? 'Tap' : 'Click'} a Set card to use it in your Draw Phase.`}</p>${canU ? `<button class="gb" data-undo><svg><use href="#i-undo"/></svg>Undo<span class="shine"></span></button>` : ''}<button class="gb pri" data-ok>Start turn${TOUCH ? '' : `<span class="key">${keyTag('start')}</span>`}<span class="shine"></span></button>`;
     const close = () => { document.removeEventListener('keydown', key, true); b.remove(); stGo = null; };
     const go = () => { close(); S.play('click'); done(); };
     const key = e => { if ($('#layer .dlg')) return; if (keyIs(e, 'start')) { e.preventDefault(); e.stopImmediatePropagation(); go(); } };
@@ -4214,8 +4220,9 @@ function oppAdded(id, where, who) {
     const v = document.createElement('div'); v.className = 'addv'; v.id = 'addVeil';   // not .veil: clearInteract clears those
     const p = document.createElement('div'); p.className = 'addp'; p.id = 'addp';
     p.innerHTML = `<div class="who">${esc(who || (self.__lrOpp ? self.__lrOpp + ' added to their hand' : 'Computer added to its hand'))}</div><div class="card" style="background-image:url(${artUrl(id)})"></div><h3>${esc(r.n)}</h3><div class="from">${esc([where.replace(/^from its /, 'From its '), how].filter(Boolean).join(' · '))}</div><p class="ctext" hidden>${esc(cardText(D.fmt, r))}</p><div class="keys"><button class="gb" data-read>Read card<span class="shine"></span></button><button class="gb pri" data-ok>OK<span class="shine"></span></button></div>`;
-    const close = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); if (p._peek) p._peek.remove(); S.play('click'); done(); };
+    let close = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); if (p._peek) p._peek.remove(); S.play('click'); done(); };
     const key = e => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+    if (D && D.online) { let shut = false; const c0 = close; close = () => { if (shut) return; shut = true; c0(); }; setTimeout(() => { if (!shut && !(p._peek && p._peek.isConnected)) close(); }, 3000); }   // online: it closes itself, so your board and clock never wait on an OK while your friend plays on (2026-12-10 online pass)
     p.querySelector('[data-ok]').onclick = close;
     p.querySelector('[data-read]').onclick = () => { S.play('click'); if (MOBILE) cardSheet(id); else { const t = p.querySelector('.ctext'); t.hidden = !t.hidden; } };
     document.addEventListener('keydown', key, true); $('#layer').append(v, p); S.play('flip');
@@ -4688,7 +4695,7 @@ async function turnBanner() { S.play('turn'); $('#dial').classList.toggle('op', 
 function renderChain() {
   const el = $('#chainp'); $('#s-duel').classList.toggle('chaining', !!D.chain.length); if (!D.chain.length) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  el.innerHTML = `<div class="ph">Chain · resolves top down</div>` + [...D.chain].reverse().map(L => `<div class="link ${L.p === 0 ? '' : 'op'} ${L.res ? 'res' : ''}" data-id="${L.id}"><div class="no disp">${L.link}</div><div class="card" style="background-image:url(${artUrl(L.id)})"></div><div><div class="t">${esc(L.name)}</div><div class="s">${L.p === 0 ? 'You' : 'Computer'}${L.res ? ' · resolving' : ''}</div><div class="s2">Activated${(L.targets || []).length ? ' · targets ' + esc(L.targets.map(tName).join(', ')) : ''}</div></div></div>`).join('');
+  el.innerHTML = `<div class="ph">Chain · resolves top down</div>` + [...D.chain].reverse().map(L => `<div class="link ${L.p === 0 ? '' : 'op'} ${L.res ? 'res' : ''}" data-id="${L.id}"><div class="no disp">${L.link}</div><div class="card" style="background-image:url(${artUrl(L.id)})"></div><div><div class="t">${esc(L.name)}</div><div class="s">${L.p === 0 ? 'You' : esc(self.__lrOpp || 'Computer')}${L.res ? ' · resolving' : ''}</div><div class="s2">Activated${(L.targets || []).length ? ' · targets ' + esc(L.targets.map(tName).join(', ')) : ''}</div></div></div>`).join('');
 }
 /* ---------- what the computer did, and arrows (a player's asks, Zack approved 2026-12-02; game-design's build spec,
    the build spec in mockups/) ---------- */
@@ -4983,7 +4990,7 @@ function setPrompt(pr) {
   if (phGoOn(pr)) return;
   if (pr && pr.type === 'respond') phaseTrack();   // the phase bar follows a response window too: it kept Battle while the window said Main Phase 1 was still being left (a player's videos, Dec 5)
   const rib = $('#prompt');
-  if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.tp === 1 ? (D.online ? esc(self.__lrOpp || 'Your opponent') + ' is playing…' : 'The computer is playing…') : 'Resolving…'; rib.classList.toggle('hidden', !D.view); return; }
+  if (!pr) { rib.className = 'prompt wait'; rib.innerHTML = D.online && !D.over ? esc(self.__lrOpp || 'Your opponent') + (D.tp === 1 ? ' is playing…' : ' can respond…') : D.tp === 1 ? 'The computer is playing…' : 'Resolving…'; /* online, on your turn: your friend is deciding whether to chain, not 'Resolving' (2026-12-10 online pass) */ rib.classList.toggle('hidden', !D.view); return; }
   rib.className = 'prompt'; rib.style.top = '';
   if (AUTO) setTimeout(() => { if (D && D.prompt === pr) W.postMessage({ type: 'hint' }); }, 250);
   if (pr.type !== 'idle') { const tp = $('.pn.toast.tip'); if (tp) tp.remove(); }   // the first-moves tip never sits over a pick or a question
@@ -6061,7 +6068,10 @@ function pauseGate() { return PAUSED ? new Promise(r => { pauseWake = r; }) : nu
 function screenState() { if (!D) return null; const el = document.elementFromPoint(innerWidth / 2, innerHeight * 0.6);
   return { busy: !!D.busy, stuck: D.busy && D.beat ? Math.round((Date.now() - D.beat) / 1000) : 0, q: D.q ? D.q.length : 0, ev: D.lastEv || '', prompt: D.prompt ? D.prompt.type : '', paused: !!PAUSED,
     veils: document.querySelectorAll('.veil').length, top: el ? (el.id || el.className || el.tagName).toString().slice(0, 40) : '', table: !!table, fixed: D.fixes || 0, hidden: document.hidden }; }
-async function fixScreen(auto) { const r = readResume(); if (!D || D.over || RP || D.practice || !r) { if (!auto) toast("Couldn't redraw this duel. Reload the game to pick it back up."); return false; }
+async function fixScreen(auto) {
+  // an online duel has no saved copy here: ask the room for the whole board again (it redraws from that); it used to say it couldn't redraw (Zack, 2026-12-10: "ALL BUTTONS NEED TO BE CLICKABLE AND WORK")
+  if (D && D.online && !D.over) { closeDuelMenu(); D.fixes = (D.fixes || 0) + 1; try { NET.sync(); } catch (e) {} toast(auto ? 'The screen got stuck, so the board was redrawn from the room.' : 'Board redrawn from the room.'); return true; }
+  const r = readResume(); if (!D || D.over || RP || D.practice || !r) { if (!auto) toast("Couldn't redraw this duel. Reload the game to pick it back up."); return false; }
   const n = (D.fixes || 0) + 1; closeDuelMenu(); if (PAUSED) togglePause(false);
   await resumeDuel(r); if (D) D.fixes = n; toast(auto ? 'The screen got stuck, so the board was redrawn. Your duel picks up where it was.' : 'Board redrawn. Your duel picks up where it was.'); return true; }
 // waiting on the player (Start turn bar, Confirm computer plays OK, any open window) is never a frozen screen: the clock restarts then
@@ -6134,6 +6144,8 @@ function duelMenu(start) {
     const ar = e.target.closest('[data-d]'), row = e.target.closest('[data-i]');
     if (ar && row) { changeSetting(+row.dataset.i, +ar.dataset.d); return settings(); }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    const live = D && !D.over;
+    const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };   // above every branch that asks (Give up in an online duel used it before this line: an error, so the button did nothing)
     if (a === 'resume') return closeDuelMenu();
     if (a === 'orewind') { closeDuelMenu(); if (OG.hud && OG.hud.rewindSheet) { const n = (OG.plays() || []).length; if (!n) return toast('Nothing to rewind yet.'); OG.hud.rewindSheet('mine', {}); } return; }
     if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' }); endDuel({ winner: 1, why: 'You gave up.' }); return; }
@@ -6147,8 +6159,6 @@ function duelMenu(start) {
     if (a === 'back') { S.play('click'); dl.classList.remove('rpk'); return main(); }
     if (a === 'keys') { closeDuelMenu(); return keysPicker(); }   // change keys mid-duel against the computer (a player's idea, Dec 5)
     if (a.startsWith('pr')) { closeDuelMenu(); return prMenuAct(a); }
-    const live = D && !D.over;
-    const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };
     // Restart duel (a player's request, 2026-12-01: "concede and restart the game against the same deck without having to quit"): asks
     // first, counts as a loss like Give up, then a new duel with the same decks and level, no results screen
     if (a === 'restart') { if (!(await confirm('Restart with the same decks? This duel counts as a loss.', 'Restart'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });

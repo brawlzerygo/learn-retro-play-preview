@@ -148,7 +148,10 @@ const ruleSel = (x, r) => `<select data-rk="${x[1]}" aria-label="${x[0]}">${x[2]
 const segs = ro => { const r = rulesOf(); return RULES.map(x => `<div class="rrow"><span class="lbl">${x[0]}</span><label class="dd ${ro ? 'ro' : ''}" style="flex:1"><b>${esc(ruleTxt(x, r))}</b>${ro ? lu('lock', '') : lu('down', '') + ruleSel(x, r)}</label></div>`).join(''); };
 const rulesWeb = () => `<div class="pn"><div class="pb" style="padding:14px 24px 8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Room rules</span><span class="mono" style="font-size:12px;color:#7a6250;display:flex;align-items:center;gap:5px">${isHost() ? 'Set by you, the host' : lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Set by ' + hostName() + ', the host'}</span></div>${segs(!isHost())}</div></div>`;
 const readyKey = (h, fs) => meReady() ? `<button type="button" data-a="ready" class="k g" style="flex:2;height:${h}px;font-size:${fs}px">${lu('check')}Ready</button>` : `<button type="button" data-a="ready" class="k o ${waiting() || !ON.deck ? 'off' : ''}" style="flex:2;height:${h}px;font-size:${fs}px">Ready</button>`;
-const readyNote = M => meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready';
+// between games of a best of three: which game is next and the score, so a give-up or a loss doesn't look like the match vanished (2026-12-10 online pass)
+const matchLine = () => { const m = ON.match; if (!m || !m.bo3 || !m.duels.length) return ''; const w = m.duels.filter(d => d.won).length, l = m.duels.filter(d => d.won === false).length; if (w >= 2 || l >= 2) return '';
+  return `<b style="color:#fff7ec;font-size:13px;letter-spacing:.06em">Game ${m.duels.length + 1} of 3 · You ${w} - ${l} ${nm(themSeat()) || 'them'}</b><br>`; };
+const readyNote = M => matchLine() + (meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready');
 // phones: the host's Edit (the compact rules line beside Recent players) opens the rules as a bottom sheet with the web's rows
 const rulesSheet = () => ON.editRules ? `<div class="dim" data-a="rulesx"></div><div class="sheet" id="onSheet"><div class="grab"></div><div style="padding:10px 16px 24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250">Set by you, the host</span></div>${segs(false)}<button type="button" data-a="rulesx" class="k o" style="width:100%;height:48px;margin-top:12px">Done</button></div></div>` : '';
 function roomH(M) {
@@ -167,14 +170,17 @@ function roomH(M) {
 }
 
 /* ---------- 7. Result ---------- */
+// how the last duel ended, in a line under the score: a loss by the clock or a dropped connection read as a bug when nothing said so (2026-12-10 online pass)
+function endWhy(m, b) { const d = m.duels[m.duels.length - 1]; if (!d || !d.how) return ''; const w = d.won, them = nm(b) || 'Your opponent';
+  return { concede: w ? `${them} gave up.` : 'You gave up.', timeout: w ? `${them} ran out of time.` : 'You ran out of time.', disconnect: w ? `${them} left and didn't come back.` : 'You were away too long and lost the duel.', draw: 'Both players hit 0 at once.', stuck: 'The duel stopped and was called off.' }[d.how] || ''; }
 function resultH(M) {
   const m = ON.match || { duels: [], fmt: 'goat', bo3: true }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
   const head = m.final === 'draw' ? 'DRAW' : (m.final != null ? m.final : mine > theirs) ? 'YOU WIN' : 'YOU LOSE', big = !M;
   const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
-  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div><div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${m.fmt === 'edison' ? 'EDISON' : 'GOAT'}</div></div>
+  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${m.fmt === 'edison' ? 'EDISON' : 'GOAT'}</div></div>
   <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
   <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
-  <div style="display:flex;flex-direction:column;gap:12px"><button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : `Sends ${nm(b)} a rematch ask`}</div>
+  <div style="display:flex;flex-direction:column;gap:12px"><button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div></div>`;
   if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px">${body}</div>`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px">${body}</div></div>`;
@@ -265,25 +271,32 @@ const PHR = [['gl', 'Good luck'], ['nice', 'Nice'], ['oops', 'Oops'], ['think', 
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const HUD = { el: null, me: null, them: null, lp: [8000, 8000], hand: [0, 0], c: null, winMax: 0, chips: false, bub: null, bubT: 0, drop: null, dropT: 0, rw: null, sendT: 0 };
 const you = () => (R().you || 0);
+// the clock as it stands now: the room charges the response window's own seconds first, then the bank (room.js tick)
+function clockNow() { const c = HUD.c; if (!c) return null; const el = HUD.cAt ? Math.max(0, (Date.now() - HUD.cAt) / 1000) : 0, ts = c.turnSeat, bank = c.bank.slice(); let win = c.win;
+  if (ts === 0 || ts === 1) { let left = el; if (win != null) { const u = Math.min(win, left); win -= u; left -= u; } bank[ts] = Math.max(0, bank[ts] - left); }
+  return { bank, win, turnSeat: ts }; }
+function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConnected || !c) return;
+  for (const k of el.querySelectorAll('[data-clk]')) { const i = +k.dataset.clk, t = k.querySelector('.o-ct'); if (t) t.textContent = mmss(c.bank[i]); k.classList.toggle('o-low', c.turnSeat === i && c.bank[i] <= 30); }
+  const r = el.querySelector('.o-winr .o-cdr'); if (r && c.win != null) { r.style.setProperty('--p', (c.win / (HUD.winMax || c.win || 1)).toFixed(3)); const b = r.querySelector('b'); if (b) b.textContent = Math.ceil(c.win); } }
 function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
 function hudH(M) {
-  const [a, b] = hudPlayers(), c = HUD.c || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;
-  const myT = mmss(c.bank[y]), thT = mmss(c.bank[1 - y]), lpA = esc(HUD.lp[0]), lpB = esc(HUD.lp[1]);
-  const ring = c.win != null ? (M ? `<div class="ov winr" style="left:23px;top:188px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div></div>`
+  const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them
+  const ck = (i, on) => `<span class="clk ${on ? 'on' : ''}${on && c.bank[i] <= 30 ? ' low' : ''}" data-clk="${i}">${lu('clock', '')}<span class="ct">${mmss(c.bank[i])}</span></span>`;
+  const myT = ck(y, myOn), thT = ck(1 - y, thOn), lpA = esc(HUD.lp[0]), lpB = esc(HUD.lp[1]);
+  const ring = c.win != null ? (M ? `<div class="ov winr" style="left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div></div>`
     : `<div class="ov winr" style="left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div></div>`) : '';
-  const bub = HUD.bub ? (HUD.bub.mine ? (M ? `<div class="ov" style="left:13px;bottom:70px"><span class="bub">${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="left:40px;top:880px"><span class="bub" style="font-size:15px">${esc(HUD.bub.t)}</span></div>`)
-    : (M ? `<div class="ov" style="right:12px;top:94px"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
-  const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:300px;display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
+  const bub = HUD.bub ? (HUD.bub.mine ? (M ? `<div class="ov" style="left:13px;bottom:calc(var(--sab,10px) + 60px)"><span class="bub">${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="left:40px;top:880px"><span class="bub" style="font-size:15px">${esc(HUD.bub.t)}</span></div>`)
+    : (M ? `<div class="ov" style="right:12px;top:calc(var(--sat,10px) + 84px)"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
+  const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:calc(var(--sab,10px) + 290px);display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
     : PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:15px;padding:0 14px">${t}</button>`).join('')) : '';
-  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:12px;width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><b style="margin-left:auto;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
-  <div class="ov" style="right:12px;top:62px"><span class="clk ${thOn ? 'on' : ''}">${lu('clock', '')}${thT}</span></div>
-  <div class="ov dkx" style="z-index:3;left:13px;bottom:14px;width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span class="clk ${myOn ? 'on' : ''}" style="margin-right:4px">${lu('clock', '')}${myT}</span></div>
-  ${ring}${HUD.drop || HUD.rw ? '' : `<button type="button" data-a="chat" aria-label="Quick phrases" class="ov msgk${HUD.chips ? ' on' : ''}" style="left:67px;bottom:246px;width:42px;height:44px;border-radius:9px;display:grid;place-items:center">${lu('msg')}</button>`}${chips}${bub}`;
+  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
+  <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
+  ${ring}${HUD.drop || HUD.rw ? '' : `<button type="button" data-a="chat" aria-label="Quick phrases" class="ov msgk${HUD.chips ? ' on' : ''}" style="left:67px;bottom:calc(var(--sab,10px) + 236px);width:42px;height:44px;border-radius:9px;display:grid;place-items:center">${lu('msg')}</button>`}${chips}${bub}`;
   return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
-    <div style="flex:1;text-align:right;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px"><span class="clk ${thOn ? 'on' : ''}">${lu('clock', '')}${thT}</span><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
+    <div style="flex:1;text-align:right;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
   <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
-    <div style="flex:1;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b><span class="clk ${myOn ? 'on' : ''}">${lu('clock', '')}${myT}</span></div></div>
+    <div style="flex:1;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
   ${ring}<div class="ov" style="left:254px;top:30px;display:flex;align-items:center;gap:12px"><button type="button" data-a="chat" aria-label="Quick phrases" class="k${HUD.chips ? ' o' : ''}" style="height:54px;width:54px;padding:0">${lu('msg')}</button>${chips}</div>${bub}`;
 }
@@ -358,13 +371,15 @@ export const onlineHud = {
     onlineHud.unmount(); const el = document.createElement('div'); el.id = 'onHud'; HUD.el = el;
     el.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) return phraseSend(p.dataset.p); const b = e.target.closest('[data-a]'); if (!b) return; if (b.classList.contains('o-off')) return; hudAct(b.dataset.a, b); });
     el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } });
-    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); return el;
+    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); return el;
   },
-  unmount() { clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; HUD.c = null; HUD.winMax = 0; },
+  unmount() { clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
   players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
   lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
   hand(a) { HUD.hand = a; hudPaint(); },            // [mine, theirs] (web bars)
-  clock(c) { if (!c) return; if (c.win == null) HUD.winMax = 0; else if (!HUD.winMax || c.win > HUD.winMax) HUD.winMax = c.win; HUD.c = c; hudPaint(); },
+  // seconds and room seats (onlineWire converts the room's message); the bars tick it down live between messages (Zack, 2026-12-10: "needs to be a live timer")
+  clock(c) { if (!c) return;
+    if (c.win == null) HUD.winMax = 0; else if (!HUD.winMax || c.win > HUD.winMax) HUD.winMax = c.win; HUD.c = c; HUD.cAt = Date.now(); hudPaint(); },
   phraseIn(seat, id) { const p = PHR.find(x => x[0] === id); if (!p) return; showBub(p[1], seat === you()); },
   dropped(o) { const self = !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
     HUD.drop = { self, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT); hudPaint(); }, 1000); hudPaint(); },
@@ -384,7 +399,9 @@ function bindNet(N) {
     if (ON.deck && ON.deck.fmt && ON.deck.fmt !== ON.room.rules.fmt) { ON.deck = null; defaultDeck().then(() => { if (onScreen()) paint(); }); }
     if (was && was.code !== m.code) ON.invited.clear();
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
-  N.on('start', () => { ON.rematchSent = false; if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); });
+  // your friend tapped Rematch: say so on the result screen; it never showed, so each side waited on the other (2026-12-10 online pass)
+  N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
+  N.on('start', () => { ON.rematchSent = false; ON.rematchIn = false; if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
   N.on('clock', c => onlineHud.clock(c));
@@ -392,7 +409,7 @@ function bindNet(N) {
   N.on('rewindAsk', m => onlineHud.rewindSheet('opp', { ask: m.ask || m }));
   N.on('rewindAnswer', m => toast(m.yes ? 'Rewind accepted. Going back to that play.' : 'Your rewind request was declined.'));
   N.on('over', o => { ON.last = o; const m = ON.match || (ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() });
-    m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null });
+    m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) onlineShow('result'); else onlineShow('room'); });
   N.on('closed', () => { ON.room = null; ON.match = null; ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast('The host closed the room.'); if (onScreen()) paint(); });
@@ -423,8 +440,12 @@ export function initOnline(g) {
      promises; signed out it opens Join with the code filled in. */
   const code = new URLSearchParams(location.search).get('room'), linkOk = code && /^[A-Za-z0-9]{6}$/.test(code);
   setTimeout(async () => { const n = G.net ? net() : null;
-    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); ON.code = n.code; ON.busy = false; ON.match = null; await defaultDeck();
-      ON.room = ON.room && ON.room.live ? ON.room : { you: n.seat, seats: [false, false], host: null, guest: null, rules: { ...DEF_RULES }, code: n.code }; return onlineShow('room'); }
+    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); if (n.relobby) n.relobby(); ON.code = n.code; ON.busy = false; ON.match = null; await defaultDeck();
+      ON.room = ON.room && ON.room.live ? ON.room : { you: n.seat, seats: [false, false], host: null, guest: null, rules: { ...DEF_RULES }, code: n.code };
+      // a duel in progress: back onto the board. Its first full state arrives before the deck above is loaded, so the duel's start was
+      // skipped and the reload landed in the room (Zack, 2026-12-10: "refreshing browser quit out of room... need to be able to rejoin")
+      const L = n.last; if (L && L.view && !L.over && API.onStart) { if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; return API.onStart(ON.room); }
+      return onlineShow('room'); }
     if (linkOk) { ON.code = code.toUpperCase(); if (signedIn()) API.joinNow(code); else onlineShow('join'); } }, 1800);
   if (/[?&]test\b/.test(location.search) && self.__lr) self.__lr.online = { demo, api: API, hud: onlineHud };
 }
