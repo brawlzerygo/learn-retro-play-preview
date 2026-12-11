@@ -88,6 +88,8 @@ async function joinGuest() {
 
 /* ---------- after a duel ---------- */
 // d: the duel's facts (js/game.js xpFacts). Returns a handle the game gives the saved duel's id to (claim) once the save answers.
+// online games (1.93): the room server counts the XP and each seat gets its share with the result; the top bar and Profile catch up
+self.lrXpGot = r => { if (!r || r.total == null) return; setSrv(r.total, r.off); const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges); };
 export function xpAfterDuel(d, host) {
   if (!host) return { claim() {} };
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();

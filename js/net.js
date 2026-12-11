@@ -85,7 +85,7 @@ export function makeNet(G) {
     if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
   }
   const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
-    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null }; };   // turn: the result rows show "Turn N" (mock-up)
+    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, xp: o.xp ? o.xp[s] || null : null }; };   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
 
   const api = {
     on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
@@ -104,7 +104,7 @@ export function makeNet(G) {
       if (i.seats[0] && i.seats[1]) throw new Error('That room is full.');
       api.leave(true); N.want = true; N.last = null; N.started = false;
       await open(new URLSearchParams({ room: code, lobby: '1' }));
-      send({ t: 'hello', ...me() }); if (deck) api.deck(deck);
+      send({ t: 'hello', ...me() }); Promise.resolve(G.token ? G.token() : null).catch(() => null).then(tok => { if (tok) send({ t: 'hello', ...me(), tok }); });   // signed in: the account, so the game counts XP if (deck) api.deck(deck);
     },
     async resume() {   // after a reload: the same seat if the room still holds it
       let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}

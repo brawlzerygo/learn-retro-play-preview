@@ -9,10 +9,10 @@ import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=8';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=10';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=48';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=49';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=9';
-import { initOnline } from './online.js?v=785&r=14';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=10';
+import { initOnline } from './online.js?v=785&r=15';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -3514,7 +3514,7 @@ async function resumeDuel(r) {
 /* ---------- online duels (1.93): the same duel screen, with the room server as the duel host (js/net.js RoomHost). The room decides
    who goes first, the decks and every rule; nothing here is counted in your stats, XP or saved duels against the computer. ---------- */
 const onlineMe = () => { const lv = ACCTG.userLv && ACCTG.userLv(); return { name: (ACCTG.userName && ACCTG.userName()) || 'Guest', pfp: (ACCTG.userPfp && ACCTG.userPfp()) || pfpMine() || null, level: lv ? lv.level : 1, rank: lv ? lv.rank : null, tname: ACCTG.userTitle ? ACCTG.userTitle() : '', tc: ACCTG.userTc ? ACCTG.userTc() : '' }; };   // the same profile as Ranks (level, rank frame, picture, title)
-const NET = makeNet({ me: onlineMe,
+const NET = makeNet({ me: onlineMe, token: () => (ACCTG.acct && ACCTG.acct.token ? ACCTG.acct.token() : null),   // the room checks the sign-in with accounts, for XP
   get friends() { return ACCTG.friends; } });
 let W0 = null;
 const OPNM = () => self.__lrOpp || 'Computer', THEC = () => self.__lrOpp || 'The computer';   // the opponent's name in online duels
