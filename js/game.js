@@ -577,7 +577,7 @@ addEventListener('popstate', async () => {
   else if (cur !== 'title') await goBack();
   setTimeout(armBack, 0);
 });
-$('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show(b.dataset.tab); };
+$('#mTabs').onclick = async e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === cur) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (b.dataset.tab === 'profile') ACCT.pfOpen('overview'); show(b.dataset.tab); };   /* Profile always opens on Overview; My reports left it on Reports (Zack, 2026-12-10) */
 /* Home (a player's ask, 2026-12-03: "maybe a home button, so once you're all the way through everything, being able to click back home"):
    every step trail on computers starts with Home, a link back to the home screen */
 function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crumbs')) { if (c.querySelector('[data-home]')) continue;

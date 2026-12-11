@@ -402,3 +402,11 @@ html.m.sk .skh .tnsw.on i{left:20px;background:#ff7a2a}
 @media (prefers-reduced-motion:reduce){html.m.sk .skh .tnmn,html.m.sk .skh .tnscrim{animation:none}}
 html.m.sk .skh .tnmn a svg:last-child{transform:rotate(-90deg)}
 html.m.sk .skh .mhd.tnc::before{height:74px;background:linear-gradient(rgba(9,7,5,.96) 70%,rgba(9,7,5,0))}
+
+/* the profile chip at the far right of the phone top bar: picture inside the level ring, then the level (Zack, 2026-12-10: "move the lvl icon there, put prof pic and level on there") */
+html.m.sk .skh .tnchip.pf{padding:0 11px 0 3px;gap:7px}
+html.m.sk .skh .tnchip.pf b{font:700 13px 'Space Mono',monospace;color:#fff7ec}
+html.m.sk .skh .tnpf{width:30px;height:30px;flex:none;border-radius:50%;background:conic-gradient(#ff7a2a 0 var(--p),#4a3c31 var(--p));padding:2.5px}
+html.m.sk .skh .tnpf i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#2b2019 center/cover;color:#f3ead9;border:1.5px solid #1d130c;box-sizing:border-box}
+html.m.sk .skh .tnpf i svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4}
+html.m.sk .skh .tnmn a .tnmd{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e8501a;color:#fff;font:700 11px 'Space Mono',monospace;display:grid;place-items:center;margin-right:4px}
