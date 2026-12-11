@@ -11,8 +11,8 @@ import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=9';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=1';
-import { initOnline } from './online.js?v=785&r=4';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=2';
+import { initOnline } from './online.js?v=785&r=5';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -562,8 +562,8 @@ function subBack() {
 }
 // leaving a draft or sealed run in progress asks first and then drops it, so no run gets pinned to a menu (Zack, 2026-11-26)
 function liveRun() { return cur === 'draft' && !dMenu && DR() ? 'draft' : cur === 'sealed' && !sMenu && SD() ? 'sealed' : null; }
-async function leaveRun() { const k = liveRun(); if (!k) return true; if (!(await ask('Leave? Your progress will be lost.', 'Leave'))) return false; const pool = (k === 'draft' ? DR() : SD()).pool; if (k === 'draft') { saveDR(null); dSel = null; } else { saveSD(null); B.sealed = null; B.deck = null; } return pool; }
-async function goBack() { const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : BACK[cur]); }
+async function leaveRun() { if (cur === 'online' && ACCTG.online && ACCTG.online.leaveRoom && !(await ACCTG.online.leaveRoom())) return false; const k = liveRun(); if (!k) return true; if (!(await ask('Leave? Your progress will be lost.', 'Leave'))) return false; const pool = (k === 'draft' ? DR() : SD()).pool; if (k === 'draft') { saveDR(null); dSel = null; } else { saveSD(null); B.sealed = null; B.deck = null; } return pool; }
+async function goBack() { const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'online' && ACCTG.online && ACCTG.online.back) { S.play('nav'); return ACCTG.online.back(); }   /* Online's own Back: Join to Online, a room asks before it closes (Zack, 2026-12-10: swiping back left the room open) */ if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : BACK[cur]); }
 $('#gBack').onclick = () => { S.unlock(); S.play('back'); navQuiet = Date.now(); goBack(); };
 /* the phone's own Back (Android's Back button or swipe in the home-screen app) closed the app or did nothing, since every screen is one
    page (a player's report R-1069, 2026-12-01: "the Back button doesn't work at times on a menu"). Away from the title, one history entry

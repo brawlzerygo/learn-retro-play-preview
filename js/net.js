@@ -62,6 +62,7 @@ export function makeNet(G) {
   }
   function onMsg(m) {
     const s = N.seat;
+    if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       N.lobby = { seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game };
       return emit('lobby', N.lobby); }

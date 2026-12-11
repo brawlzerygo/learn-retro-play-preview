@@ -243,7 +243,8 @@ async function act(a, el) {
   if (a === 'invite') { const id = el.dataset.id; if (!N || ON.invited.has(id)) return; ON.invited.add(id); paint(); try { await N.invite(id); toast('Invite sent.'); } catch (e) { ON.invited.delete(id); paint(); toast((e && e.message) || "Couldn't send that invite."); } return; }
   if (a === 'ready') { if (!N) return; if (meReady()) { N.ready(null); setSeat(false); return paint(); }
     if (waiting()) return toast('You can ready up once your friend is in.'); if (!ON.deck) return toast('Pick a deck first.'); N.ready(ON.deck); setSeat(true); return paint(); }
-  if (a === 'leave') { const ok = !G.ask || waiting() || await G.ask('Leave this room?', 'Leave'); if (!ok) return; if (N) N.leave(); ON.room = null; ON.match = null; ON.invited.clear(); ON.scr = 'home'; return paint(); }
+  // leaving always asks; the host's leave closes the room for both players (Zack, 2026-12-10: "if you go to create a room and then you go to back out of that room or leave, it should ask you, are you sure? And then if they say yes, then it closes down the room")
+  if (a === 'leave') { const ok = !G.ask || await (isHost() ? G.ask('Close this room? ' + (waiting() ? 'The room code will stop working.' : 'Your friend will be sent back too.'), 'Close room') : G.ask('Leave this room?', 'Leave')); if (!ok) return false; if (N) N.leave(); ON.room = null; ON.match = null; ON.invited.clear(); ON.scr = 'home'; paint(); return true; }
   if (a === 'rematch') { if (!N || ON.rematchSent) return; N.rematch(); ON.rematchSent = true; return paint(); }
   if (a === 'review') { if (API.review) return API.review(ON.last); return toast('Open the review from your Profile.'); }
   if (a === 'toroom') { ON.scr = 'room'; return paint(); }
@@ -383,13 +384,16 @@ function bindNet(N) {
     m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) onlineShow('result'); else onlineShow('room'); });
+  N.on('closed', () => { ON.room = null; ON.match = null; ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast('The host closed the room.'); if (onScreen()) paint(); });
   N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
 }
 
 /* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
-export const API = { show: onlineShow, hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
+export const API = { show: onlineShow, back: () => back(), leaveRoom: async () => (ON.room && ON.room.code && ON.scr === 'room' ? act('leave') : true),   // tabs and Home: leaving the screen with a room open asks first
+   // the game's Back and the phone's swipe back go through the room's own Back (so leaving a room asks first)
+  hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
   // the header Friends panel's Create room and Invite (Zack, 2026-12-10): opens Online and makes a room, or returns the open room's code
   createRoom: async () => { if (ON.room && ON.room.code) { onlineShow('room'); return ON.room.code; } if (!signedIn()) { onlineShow('home'); return null; } await act('create'); return ON.room && ON.room.code || null; },
   me: null, pickDeck: null, defaultDeck: null, plays: null, review: null, onStart: null, onOver: null, onForfeit: null };
