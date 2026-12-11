@@ -92,7 +92,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on, #deckList .rprow.sel');
-    const lvl = txt(q('#mdFoot .lvls button.on'));
+    const lvl = document.documentElement.hasAttribute('data-dkon') ? '' : txt(q('#mdFoot .lvls button.on'));   // online room: no computer, so no level key
     let html, state;
     if (m) {
       const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
@@ -126,7 +126,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
         const art = sel ? sel.querySelector('.strip').getAttribute('style') : rpo ? '' : mys ? mys.querySelector('.strip').getAttribute('style') + ';background-size:cover;background-position:center' : '', canList = !!(lb && !lb.hidden && lb.querySelector('[data-list]'));
         const seat = x => x === live ? `<div class="k sm o seat">${esc(x.lab)}</div>` : x.st === 'locked' ? `<div class="k sm seat" data-c="#dkCols .dcol[data-side=${x.sd}] [data-chg]" title="Change this deck"><i style="${x.art}"></i><span>${esc(x.lab)}: <b>${esc(x.name)}</b></span><u>Change</u></div>` : `<div class="k sm d seat off">${esc(x.lab)}</div>`;
         state = JSON.stringify(['w', mTx, title, acct, fs, you, cpu, lab, dkey, name, tier, line, art, key, canList, ids.length]);
-        html = () => head.replace('<!--seats-->', `<div class="seats" style="position:static;margin-left:8px">${seat(you)}${seat(cpu)}</div>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
+        html = () => head.replace('<!--seats-->', `<div class="seats" style="position:static;margin-left:8px">${seat(you)}${document.documentElement.hasAttribute('data-dkon') ? '' : seat(cpu)}</div>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
           <div class="osd" style="left:22px;top:16px;font-size:17px">${lab}</div><div class="osd" style="right:22px;top:16px;font-size:17px;color:#ffb21f">${esc(tier)}</div>
           <div class="nm" style="position:absolute;left:24px;right:24px;top:52px;z-index:2;font-size:${name.length > 24 ? 28 : 38}px;font-weight:700">${esc(name)}</div>
           ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(img/${+id}.webp)"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic(rpo ? 'layers' : 'cards')}</div>`}

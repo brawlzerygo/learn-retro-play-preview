@@ -201,3 +201,8 @@
 #stage .onpick > .btns{flex:none}
 #stage .onpick .onpl small{opacity:.7;font-family:'Space Mono',monospace;font-size:12px;margin-left:12px;white-space:nowrap}
 #stage.m .onpick{min-width:0}
+/* Change deck in a room uses the duel's deck screen with only your seat (Zack, 2026-12-10) */
+html[data-dkon] #mdTabs .op,html[data-dkon] #mdTabs .vs,html[data-dkon] #mdFoot{display:none!important}
+html[data-dkon] #mdTabs button:not(.op){flex:1 1 100%;max-width:none}
+html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button.op{display:none!important}
+html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button:not(.op){flex:1 1 auto!important;width:auto!important}
