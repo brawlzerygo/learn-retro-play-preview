@@ -176,6 +176,15 @@ if (window.visualViewport) visualViewport.addEventListener('scroll', unscroll);
 const unscrollStage = () => { if ((stage.scrollTop || stage.scrollLeft) && !typing()) { stage.scrollTop = 0; stage.scrollLeft = 0; } };
 stage.addEventListener('scroll', unscrollStage, { passive: true });
 document.addEventListener('focusout', () => setTimeout(unscrollStage, 120));
+// iOS also scrolls the boxes inside the stage (overflow hidden, so nothing can scroll them back) to keep a text box above the keyboard,
+// and leaves them there: the Online Join screen stayed pushed up with its header gone (Zack, 2026-12-10, iPhone). When the typing ends,
+// or the keyboard closes with the box still focused, put every box between that text box and the stage back
+let lastIn = null;
+document.addEventListener('focusin', e => { if (typing()) lastIn = e.target; });
+const unscrollIn = () => { if (!PHONE || !lastIn) return; for (let el = lastIn.parentElement; el && el !== stage.parentElement; el = el.parentElement) if (el.scrollTop && getComputedStyle(el).overflowY === 'hidden') el.scrollTop = 0; };
+document.addEventListener('focusout', () => setTimeout(unscrollIn, 120));
+// the keyboard closed (the window grew back): even with the box still focused, put the window and the stage back
+if (window.visualViewport) { let vh0 = visualViewport.height; visualViewport.addEventListener('resize', () => { const h = visualViewport.height; if (h > vh0 + 80) setTimeout(() => { unscrollIn(); if (PHONE) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; stage.scrollTop = 0; fit(); } }, 120); vh0 = h; }); }
 const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale + stage.scrollLeft, y: (e.clientY - r.top) / scale + stage.scrollTop }; };
 
 /* ---------- settings ---------- */
@@ -3550,8 +3559,9 @@ window.__lrOnline = V193_ON;
    NET (js/net.js) talks the room server's. ONA is the adapter between them. */
 function onlineWire() {
   const y = () => NET.seat || 0, real = s => s === 0 ? y() : 1 - y();
-  const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', lp: (r && r.lp) || 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
-  const srv = r => ({ fmt: r.fmt, lp: +r.lp || 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
+  const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', lp: r && r.lp === 4000 ? 'rapid' : 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
+  // Rapid Retro is 4000 LP on the room server; the room screens call it 'rapid' (Zack, 2026-12-10: "cant select rapid retro as game mode in room setup": +'rapid' was NaN, so 8000 went out and the server's echo flipped it back)
+  const srv = r => ({ fmt: r.fmt, lp: r.lp === 'rapid' || +r.lp === 4000 ? 4000 : 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
   const pl = p => p ? { name: p.name, level: p.level || 1, rank: p.rank || null, tname: p.tname || '', tc: p.tc || '', pfp: p.pfp || null, deck: p.deck } : null;
   const overL = []; let lastOver = null;
   const ONA = {

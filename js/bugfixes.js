@@ -18,6 +18,7 @@ export const BUGFIXES = [
       { cards: ['Duel'], group: 'Screens', bug: 'A card with a long list of actions could open its menu below the card, behind the phone\'s browser bar, so some actions were hidden.', fix: 'The menu now always stays on screen, and scrolls when it is very long.' },
       { group: 'Screens', bug: 'In a match, pressing Space on the XP card skipped the Game won screen and went straight to siding, while clicking Continue opened it.', fix: 'Space and Enter now do the same as Continue.' },
       { group: 'Screens', bug: 'On tablets in a best-of-three match, the phase names covered the match score beside the center dial.', fix: 'The phase names shrink to fit.' },
+      { cards: ['D.D. Crow'], bug: 'D.D. Crow\'s prompt said "Baanish".', fix: 'It says Banish now.' },
       { group: 'Screens', bug: 'The Your title picker could not scroll, so titles below the bottom of the screen were out of reach.', fix: 'The picker scrolls now.' },
       { cards: ['Dark Necrofear', 'Kycoo the Ghost Destroyer'], group: 'Rules', bug: 'Why? only said Dark Necrofear can\'t be Normal Summoned, and never said Kycoo the Ghost Destroyer was stopping it from banishing the Fiends it needs.', fix: 'Why? now names Kycoo.' },
       { cards: ['Threatening Roar', 'Thousand-Eyes Restrict'], group: 'Rules', bug: 'The Why? button said nothing when Threatening Roar stopped your attacks, and called Mataza the Zapper the wrong kind of target for Thousand-Eyes Restrict.', fix: 'Why? now names Threatening Roar, and says Mataza\'s control can\'t switch.' },
