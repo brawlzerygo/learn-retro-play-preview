@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lr-build" content="1796957537">
 <script src="preview-gate.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -57,6 +56,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
 <link rel="stylesheet" href="css/boards-ui.css?v=785&amp;r=1">
 <link rel="stylesheet" href="css/xp2.css?v=785&amp;r=25">
 <link rel="stylesheet" href="css/friends.css?v=785&r=2">
+<link rel="stylesheet" href="css/player.css?v=785&r=1">
 <link rel="stylesheet" href="css/online.css?v=785&r=8">
 <link rel="stylesheet" href="css/titles.css?v=785&amp;r=4">
 <link rel="stylesheet" href="css/pfframe.css?v=785&amp;r=2">
@@ -378,6 +378,12 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <div id="frBody"></div>
   </section>
 
+  <!-- PLAYER (viewable player profiles; Zack approved the mock-ups 2026-12-10, play/mockups/player-profile/; js/player.js draws it) -->
+  <section class="screen" id="s-player">
+    <div class="menubg"></div><div class="lamp"></div>
+    <div id="ppBody"></div>
+  </section>
+
   <!-- RANKS (1.90, XP and leaderboards; Zack OK'd the mock-ups 2026-12-04, play/mockups/xp/; js/ranks.js) -->
   <section class="screen" id="s-ranks">
     <div class="menubg"></div><div class="lamp"></div>
@@ -423,7 +429,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
 <script src="data/tokens.js?v=785"></script>
-<script type="module" src="js/game.js?v=785&amp;r=28"></script>
+<script type="module" src="js/game.js?v=785&amp;r=29"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

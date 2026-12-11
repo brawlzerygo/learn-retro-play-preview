@@ -474,7 +474,7 @@ function renderProfile() {
     const nav = `<div class="xv pfxl"><div class="xv-pn"><div class="xv-pb" style="padding:20px">
       ${G.pfWho ? G.pfWho(name, guest ? 'Saved in this browser only' : sinceS) : esc(name)}
       <div class="pfxnav">${navItems.map(([k, i, l]) => `<button class="pfxr${pfTab === k ? ' on' : ''}" data-t="${k}" type="button">${l}${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
-      ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button></div>`}</div></div></div>`;
+      ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button><button class="xv-k" data-a="pcard" type="button">Your player card</button></div>`}</div></div></div>`;
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(false)
       : pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
@@ -504,6 +504,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     if (b.dataset.a === 'pfp') return pfpPicker();
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
+    if (b.dataset.a === 'pcard') { G.S && G.S.play && G.S.play('click'); return G.player && G.player.mine(); }   // your player card (js/player.js)
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'ranks') return G.show('ranks'); if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
     if (b.dataset.a === 'mrnew' || b.dataset.a === 'rpidea') { G.show('title'); return setTimeout(() => b.dataset.a === 'rpidea' ? G.ideaForm() : G.reportForm(), 350); }

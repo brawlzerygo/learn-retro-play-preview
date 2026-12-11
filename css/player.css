@@ -1,0 +1,196 @@
+/* Viewable player profiles (Zack approved the flow 2026-12-10, "approved build it dttp": play/mockups/player-profile ?o=a2|b|c2|mine|edit).
+   The mock-up's own rules, every class given an f- prefix and kept inside .ppx; the shared pieces (panels, keys, frames) come from css/friends.css (.frx). js/player.js draws the markup. */
+/* ---------- player profile pieces ---------- */
+#stage .ppx .f-r5{--c:#ff5a4a;--c2:#b8241a}
+#stage .ppx .f-r6{--c:#ff7a2a;--c2:#f5c33b}
+#stage .ppx .f-fr .f-ring i.f-art{background:#2b2019 var(--img) center 30%/cover no-repeat}
+#stage .ppx .f-dkp{position:relative;background:linear-gradient(#2e221a,#211811);border:2px solid #1d130c;border-radius:12px;box-shadow:inset 0 2px 0 #3a2a20,0 5px 0 #0d0805,0 12px 22px rgba(0,0,0,.4);overflow:hidden;color:#f3ead9}
+#stage .ppx .f-dkp:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .ppx .f-pname{font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .ppx .f-lvl{font:400 13px 'Space Mono';letter-spacing:.06em;color:#cdbfae;white-space:nowrap}
+#stage .ppx .f-lvl b{color:#fff7ec;font-weight:700}
+#stage .ppx .f-dot.f-sm{width:9px;height:9px}
+#stage .ppx .f-onl{display:inline-flex;align-items:center;gap:6px;font:700 11px 'Space Mono';color:#5fd1a0;white-space:nowrap}
+#stage .ppx .f-st3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage .ppx .f-st2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stage .ppx .f-st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#stage .ppx .f-sbx{border:2px solid #1d130c;border-radius:10px;background:#fffaf0;padding:7px 9px 8px;box-shadow:0 3px 0 #cdbb98;min-width:0}
+#stage .ppx .f-sbx small{display:block;font:700 9.5px 'Space Mono';letter-spacing:.14em;color:#7a6250;text-transform:uppercase;white-space:nowrap}
+#stage .ppx .f-sbx b{display:block;font:700 22px/1.15 'Space Mono';color:#2a1c12;white-space:nowrap}
+#stage .ppx .f-sbx i{display:block;font-style:normal;font-size:11.5px;color:#7a6250;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .ppx .f-sbx.f-dk{background:#2a1c12;border-color:#1d130c;box-shadow:inset 0 2px 0 #3a2a20}
+#stage .ppx .f-sbx.f-dk small,#stage .ppx .f-sbx.f-dk i{color:#b9a688}
+#stage .ppx .f-sbx.f-dk b{color:#fff7ec}
+#stage .ppx .f-bdg{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}
+#stage .ppx .f-bdg .f-bi{width:48px;height:48px;border-radius:11px;background:linear-gradient(#3a2a20,#1f150f);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #55402f,0 3px 0 #0d0805;display:grid;place-items:center;position:relative}
+#stage .ppx .f-bdg .f-bi svg{width:30px;height:30px}
+#stage .ppx .f-bdg .f-bi:after{content:'';position:absolute;left:4px;right:4px;bottom:-2px;height:4px;border-radius:2px;background:var(--rc)}
+#stage .ppx .f-bdg .f-bn{font:700 11.5px/1.15 'Space Grotesk';white-space:nowrap}
+#stage .ppx .f-bdg.f-c{--rc:#a8957a}
+#stage .ppx .f-bdg.f-c svg{fill:#d9cbb4}
+#stage .ppx .f-bdg.f-c .f-bn{color:#8f7a62}
+#stage .ppx .f-bdg.f-r{--rc:#2f8a80}
+#stage .ppx .f-bdg.f-r svg{fill:#5fd1c4}
+#stage .ppx .f-bdg.f-r .f-bn{color:#1f8f84}
+#stage .ppx .f-bdg.f-e{--rc:#7046b8}
+#stage .ppx .f-bdg.f-e svg{fill:#c49af5}
+#stage .ppx .f-bdg.f-e .f-bn{color:#7a3fd0}
+#stage .ppx .f-bdg.f-l{--rc:#e0901a}
+#stage .ppx .f-bdg.f-l svg{fill:#ffcf3f}
+#stage .ppx .f-bdg.f-l .f-bn{color:#b0700a}
+#stage .ppx .f-dkx .f-bdg.f-c .f-bn{color:#cdbfae}
+#stage .ppx .f-dkx .f-bdg.f-r .f-bn{color:#5fd1c4}
+#stage .ppx .f-dkx .f-bdg.f-e .f-bn{color:#c49af5}
+#stage .ppx .f-dkx .f-bdg.f-l .f-bn{color:#ffcf3f}
+#stage .ppx .f-rarp{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font:700 9px 'Space Mono';letter-spacing:.12em;border:1.5px solid}
+#stage .ppx .f-vs{display:flex;align-items:center;gap:10px}
+#stage .ppx .f-vs .f-sc{font:700 26px 'Space Mono';color:#2a1c12;white-space:nowrap}
+#stage .ppx .f-res{display:flex;gap:5px}
+#stage .ppx .f-res span{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font:700 12px 'Space Mono';border:2px solid #1d130c}
+#stage .ppx .f-res .f-w{background:#2f8a5a;color:#f4fff8}
+#stage .ppx .f-res .f-l{background:#e2d6c2;color:#7a6250;border-color:#cdbb98}
+#stage .ppx .f-rline{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;min-height:40px}
+#stage .ppx .f-rline+.f-rline{border-top:1px solid #e2d6c2}
+#stage .ppx .f-rline em{font-style:normal;font:700 11px 'Space Mono';width:58px;flex:none;padding:3px 0;text-align:center;border-radius:6px;border:2px solid #1d130c}
+#stage .ppx .f-rline em.f-w{background:#2f8a5a;color:#f4fff8}
+#stage .ppx .f-rline em.f-l{background:#e2d6c2;color:#7a6250;border-color:#cdbb98}
+#stage .ppx .f-rline .f-rm{font:400 11px 'Space Mono';color:#7a6250;white-space:nowrap}
+#stage .ppx .f-priv{display:inline-flex;align-items:center;gap:5px;font:700 10px 'Space Mono';letter-spacing:.06em;color:#7a6250;white-space:nowrap}
+#stage .ppx .f-priv svg{width:12px;height:12px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .ppx .f-dck .f-mono{white-space:nowrap}
+#stage .ppx .f-dck{display:flex;align-items:center;gap:10px;padding:6px 0}
+#stage .ppx .f-dck+.f-dck{border-top:1px solid #e2d6c2}
+#stage .ppx .f-ptabs5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stage .ppx .f-tk{height:44px;border-radius:9px;display:grid;place-items:center;font:700 15px 'Space Grotesk';color:#f3ead9;background:linear-gradient(#3a2a20,#261a12);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705}
+#stage .ppx .f-tk.f-on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #0d0805}
+#stage .ppx .f-lbrow{display:flex;align-items:center;gap:10px;padding:6px 8px;min-height:54px;border-radius:9px}
+#stage .ppx .f-lbrow+.f-lbrow{border-top:1px solid #e2d6c2}
+#stage .ppx .f-lbrow .f-pl0{width:30px;font:700 14px 'Space Mono';color:#7a6250;text-align:center;flex:none}
+#stage .ppx .f-lbrow.f-sel{background:#ffe9da;box-shadow:inset 4px 0 0 #f0500f;border-top-color:transparent}
+#stage .ppx .f-lbrow.f-sel+.f-lbrow{border-top-color:transparent}
+#stage .ppx .f-lbrow .f-xp{font:700 14px 'Space Mono';color:#2a1c12;white-space:nowrap}
+#stage .ppx .f-dd{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:9px;border:2px solid #f0500f;background:#fffaf0;font:700 15px 'Space Grotesk'}
+/* option C: the player card */
+#stage .ppx .f-pcd{position:relative;width:var(--w,300px);aspect-ratio:421/614;border-radius:calc(var(--w,300px)*.035);padding:calc(var(--w,300px)*.045);background:linear-gradient(160deg,#5fc4b8,#2f8a80 45%,#1f5f58);border:2px solid #0d0805;box-shadow:0 8px 0 #0d0805,0 24px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:calc(var(--w,300px)*.022);--u:calc(var(--w,300px)/300)}
+#stage .ppx .f-pcd .f-nb{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;border-radius:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*8);box-shadow:inset 0 -3px 0 #cdbb98}
+#stage .ppx .f-pcd .f-nb b{font:700 calc(var(--u)*19) 'Space Grotesk';color:#2a1c12;white-space:nowrap}
+#stage .ppx .f-pcd .f-att{width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a3d,#e8501a);border:2px solid #1d130c;display:grid;place-items:center;font:700 calc(var(--u)*10) 'Space Mono';color:#fff7ec;flex:none}
+#stage .ppx .f-pcd .f-lvs{display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--u)*6);font:700 calc(var(--u)*11) 'Space Mono';color:#fff7ec;letter-spacing:.08em;padding-right:calc(var(--u)*2);height:calc(var(--u)*14)}
+#stage .ppx .f-pcd .f-lvs i{display:inline-flex;gap:calc(var(--u)*2)}
+#stage .ppx .f-pcd .f-lvs i u{width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1b0,#f5c33b 55%,#c98a10);border:1px solid #1d130c}
+#stage .ppx .f-pcd .f-artb{position:relative;flex:none;height:calc(var(--u)*172);border:2px solid #1d130c;border-radius:calc(var(--u)*3);background:#2b2019 var(--img) center 28%/cover;box-shadow:inset 0 0 0 calc(var(--u)*3) rgba(255,247,236,.25)}
+#stage .ppx .f-pcd .f-artb .f-st{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*7);background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
+#stage .ppx .f-pcd .f-artb .f-onp{position:absolute;right:calc(var(--u)*6);top:calc(var(--u)*6);display:inline-flex;align-items:center;gap:5px;height:calc(var(--u)*20);padding:0 calc(var(--u)*7);border-radius:calc(var(--u)*10);background:rgba(20,12,8,.82);border:1.5px solid #3fb37a;font:700 calc(var(--u)*9.5) 'Space Mono';color:#7fe3b2;letter-spacing:.08em}
+#stage .ppx .f-pcd .f-code{display:flex;justify-content:space-between;font:700 calc(var(--u)*9) 'Space Mono';color:#e6fff9;letter-spacing:.1em;padding:0 calc(var(--u)*2)}
+#stage .ppx .f-pcd .f-tx{flex:1;background:#f3ecdf;border:2px solid #1d130c;border-radius:calc(var(--u)*3);padding:calc(var(--u)*6) calc(var(--u)*9);display:flex;flex-direction:column;gap:calc(var(--u)*5);min-height:0}
+#stage .ppx .f-pcd .f-tl{font:700 calc(var(--u)*12) 'Space Grotesk';color:#2a1c12}
+#stage .ppx .f-pcd .f-tl .f-tn{font-size:calc(var(--u)*12)}
+#stage .ppx .f-pcd .f-eff{font-size:calc(var(--u)*11);line-height:1.35;color:#3b2a1d}
+#stage .ppx .f-pcd .f-bdr{display:flex;gap:calc(var(--u)*6)}
+#stage .ppx .f-pcd .f-bdr .f-bi{width:calc(var(--u)*28);height:calc(var(--u)*28);border-radius:calc(var(--u)*7);background:linear-gradient(#3a2a20,#1f150f);border:1.5px solid #1d130c;display:grid;place-items:center;position:relative}
+#stage .ppx .f-pcd .f-bdr .f-bi svg{width:70%;height:70%}
+#stage .ppx .f-pcd .f-bdr .f-bi:after{content:'';position:absolute;left:3px;right:3px;bottom:-2px;height:3px;border-radius:2px;background:var(--rc)}
+#stage .ppx .f-pcd .f-ad{margin-top:auto;border-top:2px solid #1d130c;padding-top:calc(var(--u)*4);display:flex;justify-content:flex-end;gap:calc(var(--u)*12);font:700 calc(var(--u)*12) 'Space Mono';color:#2a1c12;white-space:nowrap}
+#stage .ppx .f-cardstage{position:absolute;display:flex;flex-direction:column;align-items:center}
+#stage .ppx .f-dbar2{display:flex;align-items:center;gap:10px;background:rgba(26,17,11,.92);border:2px solid #3a2a20;border-radius:12px;padding:8px 10px}
+#stage .ppx .f-lp{font:700 22px 'Space Mono';color:#fff7ec}
+#stage .ppx .f-tag2{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:700 10px 'Space Mono';letter-spacing:.12em}
+/* round 2 (2026-12-10): View player card, own card, card editor */
+#stage .ppx .f-tch{display:flex;align-items:center;gap:9px;min-height:48px;padding:5px 10px;border:2px solid #cdbb98;border-radius:10px;background:#fffaf0;min-width:0}
+#stage .ppx .f-tch .f-rd{width:20px;height:20px;border-radius:50%;border:2px solid #8f7a62;flex:none}
+#stage .ppx .f-tch.f-on{border-color:#f0500f;background:#ffe9da;box-shadow:0 0 0 2px #ffb27a}
+#stage .ppx .f-tch.f-on .f-rd{border:6px solid #f0500f}
+#stage .ppx .f-tch .f-nm2{font:700 15px/1.15 'Space Grotesk';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .ppx .f-tch small{display:block;font:400 10.5px/1.25 'Space Mono';color:#8f7a62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .ppx .f-tch.f-lk{background:#efe6d5;border-color:#ddd0b8}
+#stage .ppx .f-tch.f-lk .f-nm2{color:#9c8a72 !important}
+#stage .ppx .f-tch .f-lki{width:18px;height:18px;stroke:#9c8a72;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;margin:0 1px}
+#stage .ppx .f-rc-c{color:#8f7a62}
+#stage .ppx .f-rc-r{color:#1f8f84}
+#stage .ppx .f-rc-e{color:#7a3fd0}
+#stage .ppx .f-rc-l{color:#b0700a}
+#stage .ppx .f-bp{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px 7px;border-radius:10px;border:2px solid transparent;min-width:0}
+#stage .ppx .f-bp .f-bdg .f-bn{white-space:normal;font-size:11px;line-height:1.1;min-height:24px}
+#stage .ppx .f-bp.f-on{border-color:#f0500f;background:#ffe9da}
+#stage .ppx .f-bp .f-ck{position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#f0500f;border:2px solid #1d130c;display:grid;place-items:center;font:700 11px 'Space Mono';color:#fff7ec;z-index:2}
+#stage .ppx .f-bp.f-lk .f-bdg{opacity:.38;filter:grayscale(1)}
+#stage .ppx .f-bp .f-lkb{position:absolute;top:30px;left:50%;margin-left:-12px;width:24px;height:24px;border-radius:50%;background:#2a1c12;display:grid;place-items:center;z-index:2}
+#stage .ppx .f-bp .f-lkb svg{width:13px;height:13px;stroke:#f3ead9;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#stage .ppx .f-auto{display:flex;gap:7px;align-items:flex-start;font-size:13px;line-height:1.35;color:#d9c8b0}
+#stage .ppx .f-auto svg{width:16px;height:16px;stroke:#f5c33b;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px;flex:none}
+#stage .ppx .f-cnt{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;background:#2a1c12;color:#f5c33b;font:700 11.5px 'Space Mono';letter-spacing:.04em}
+#stage .ppx .f-sheet.f-ed .f-tch{min-height:42px}
+#stage .ppx .f-sheet.f-ed .f-bdg .f-bi{width:42px;height:42px}
+#stage .ppx .f-sheet.f-ed .f-bdg .f-bi svg{width:26px;height:26px}
+#stage .ppx .f-sheet.f-ed .f-bp{padding:6px 1px 5px}
+#stage .ppx .f-sheet.f-ed .f-bp .f-lkb{top:24px}
+#stage .ppx .f-sheet.f-ed .f-sh{padding:0 0 2px}
+#stage .ppx .f-pcd .f-bdr .f-bi.f-emp{background:#e2d6c2;border-color:#cdbb98}
+
+/* ---- what the game adds around the mock-up's rules: the screen frame, real buttons, the quick card overlay ---- */
+#stage #s-player.fron > :not(#ppBody):not(.menubg){display:none}
+#stage #s-player > #ppBody{position:absolute;inset:0;z-index:2}
+#stage[data-scr=player] #gBack,#stage[data-scr=player] .gbackbar,#stage[data-scr=player] #pfHr,#stage[data-scr=player] .acctk.cnr{display:none!important}
+#stage.m[data-scr=player] #mTabs{display:flex}
+#stage.m #s-player.frover{z-index:46!important}
+#stage .ppx .f-cd{display:inline-block;vertical-align:top;flex:none;border:2px solid #1d130c;border-radius:5px;background:#1d130c center/cover;box-shadow:0 3px 0 #0d0805}
+#stage .ppx .f-gi{flex:none}
+#stage .ppx .f-gi svg{stroke:#f5c33b}
+/* titles by rarity: on the cream panels (rc-) and on the dark header (tdk) */
+#stage .ppx .f-tlt,#stage .ppx .f-tdk{font-weight:700}
+#stage .ppx .f-rc-m{color:#c0243f}
+#stage .ppx .f-tdk.f-rc-c{color:#d9cbb4}#stage .ppx .f-tdk.f-rc-r{color:#5fd1c4}#stage .ppx .f-tdk.f-rc-e{color:#c49af5}#stage .ppx .f-tdk.f-rc-l{color:#ffcf3f}#stage .ppx .f-tdk.f-rc-m{color:#ff7a90}
+/* Mythic badges (the mock-up drew four rarities; the game has five) */
+#stage .ppx .f-bdg.f-m{--rc:#b8243a}#stage .ppx .f-bdg.f-m svg{fill:#ff7a90}#stage .ppx .f-bdg.f-m .f-bn{color:#c0243f}
+#stage .ppx .f-dkx .f-bdg.f-m .f-bn{color:#ff7a90}
+/* the player card takes its rank's colour (the mock-up's teal is Player 2) */
+#stage .ppx .f-pcd.f-r1{background:linear-gradient(160deg,#d9cbb4,#a8957a 45%,#6f5f4a)}
+#stage .ppx .f-pcd.f-r3{background:linear-gradient(160deg,#b28ae8,#7046b8 45%,#4a2a86)}
+#stage .ppx .f-pcd.f-r4{background:linear-gradient(160deg,#ffcf3f,#e0901a 45%,#a8620a)}
+#stage .ppx .f-pcd.f-r5{background:linear-gradient(160deg,#ff5a4a,#b8241a 45%,#7a140e)}
+#stage .ppx .f-pcd.f-r6{background:linear-gradient(160deg,#f5c33b,#ff7a2a 45%,#c43e08)}
+#stage .ppx .f-pcd .f-nb b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stage .ppx .f-pcd .f-artb{background-color:#2b2019}
+#stage .ppx .f-pcd .f-noart{position:absolute;inset:0;display:grid;place-items:center}
+#stage .ppx .f-pcd .f-noart svg{width:40%;height:40%;stroke:#8f7a62;fill:none;stroke-width:1.6}
+#stage .ppx .f-pcd .f-eff{overflow:hidden}
+/* real buttons keep the mock-up's look */
+#stage .ppx button{font-family:'Space Grotesk',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;text-align:inherit}
+#stage .ppx button.f-tk,#stage .ppx button.f-tch,#stage .ppx button.f-bp{width:100%;font-family:inherit}
+#stage .ppx button.f-tch{text-align:left;color:#2a1c12}
+#stage .ppx button.f-bp{background:none;color:inherit}
+#stage .ppx button.f-bp.f-on{background:#ffe9da}
+#stage .ppx button.f-tk:active,#stage .ppx button.f-tch:active,#stage .ppx button.f-bp:active{transform:translateY(2px)}
+#stage .ppx .f-lnk{background:none;border:0;padding:8px 12px;font-size:12px;font-weight:700;color:#b83a06;letter-spacing:.06em;min-height:44px}
+#stage .ppx .f-wtab{display:flex;align-items:center;width:100%;height:44px;padding:0 14px;font-weight:700;font-size:16px;border-radius:8px;color:#5a4636;background:none;border:0}
+#stage .ppx .f-wtab.f-on{background:#ffe3d0;box-shadow:inset 4px 0 0 #f0500f;color:#2a1c12}
+#stage .ppx .f-wright{bottom:14px;overflow-y:auto;padding-bottom:12px}
+#stage .ppx .f-wed{bottom:16px;overflow-y:auto}
+#stage .ppx .f-cs{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:6px 0 14px}
+#stage .ppx .f-k.f-off{opacity:.55}
+#stage .ppx .f-k.f-d.f-off{opacity:1}
+/* phones: the editor's preview row and its sheet fill the screen under the top bar */
+#stage .frx.frm.ppx .f-edtop{position:absolute;left:16px;right:16px;top:calc(var(--ft) + 65px);display:flex;gap:16px;align-items:flex-start}
+#stage .frx.frm.ppx .f-edsh{top:calc(var(--ft) + 240px);display:flex;flex-direction:column;max-height:none;animation:none}
+#stage .frx.frm.ppx .f-edsh .f-edin{flex:1;min-height:0}
+#stage .frx.frm.ppx .f-edsh .f-edin{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+/* the quick card overlay */
+#stage .ppx.ppq{position:absolute;inset:0;z-index:60}
+#stage .ppx.ppq .f-dim{position:absolute;inset:0;background:rgba(10,6,4,.72)}
+#stage .frx.frm.ppx.ppq .f-qsh{max-height:92%;display:flex;flex-direction:column}
+#stage .frx.frm.ppx.ppq .f-qsh .f-scroll{flex:1;min-height:0}
+#stage .ppx.ppq .f-qpn{animation:ppIn .16s ease-out}
+@keyframes ppIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#stage .ppx.ppq .f-qpn{animation:none}}
+#stage .ppx .f-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .frx.frm.ppx .f-scroll{scrollbar-width:none}
+#stage .frx.frm.ppx .f-scroll::-webkit-scrollbar{display:none}
+/* a player you can tap (Ranks rows, Friends and Recent rows, room seats) */
+#stage [data-pn]{cursor:pointer}
+#stage .xv .xv-row[data-pn]:hover{background:#fff3e6}
+#stage .xv .xv-row[data-pn]:focus-visible{outline:3px solid #ffb27a;outline-offset:-3px}
+/* phones: Profile's player card gets a Your player card key under the name (the Player page's View player card key) */
+#stage.m #pfBody .pfpc .pfpck{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 14px;height:46px;padding:0 14px;border-radius:9px;font:700 16px 'Space Grotesk';color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;cursor:pointer}
+#stage.m #pfBody .pfpc .pfpck svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage.m #pfBody .pfpc .pfpck .pfpch{margin-left:auto;width:18px;height:18px;stroke:#7a6250}
+#stage.m #pfBody .pfpc .pfpck:active{transform:translateY(2px)}

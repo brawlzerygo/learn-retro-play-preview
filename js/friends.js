@@ -102,7 +102,7 @@ const whoW = p => `<div style="flex:1;min-width:0"><div class="nm" style="font-s
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
 const inviteKey = p => key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');
 const moreKey = p => key('ik' + (FR.menu === p.id ? ' o' : ''), 'more', p.id, lu('more'));
-const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
+const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" data-pn="${esc(p.name)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
 const nReq = () => (FR.data ? FR.data.incoming.length : 0);
 const tabs = () => `<div class="seg tabs">${[['friends', 'Friends', ''], ['requests', 'Requests', nReq() ? `<i class="bd">${nReq()}</i>` : ''], ['recent', 'Recent', '']].map(([k, n, b]) => `<span class="${k === FR.tab ? 'on' : ''}" data-tab="${k}" role="button" tabindex="0">${n}${b}</span>`).join('')}</div>`;
 const addKey = big => `<button type="button" class="k o" data-a="add" style="height:48px;${big ? 'padding:0 20px' : 'width:100%'}">${lu('userplus')}Add friend</button>`;
@@ -119,9 +119,9 @@ function reqPanels(big) {
   const D = FR.data; if (!D) return ''; if (!D.incoming.length && !D.outgoing.length) return emptyP(big, 'No requests', "Requests you get and send show up here.");
   const pad = `padding:${big ? '10px 20px 10px' : '8px 14px 8px'}`;
   return (D.incoming.length ? `<div class="pn"><div class="pb" style="${pad}">${sec('Asking to be your friend', D.incoming.length)}
-  ${D.incoming.map(p => `<div class="fl">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)}</div>`, big)}${key('d ik', 'decline', p.id, lu('x'))}${key('o sm', 'accept', p.id, lu('check') + 'Accept')}</div>`).join('')}</div></div>` : '')
+  ${D.incoming.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)}</div>`, big)}${key('d ik', 'decline', p.id, lu('x'))}${key('o sm', 'accept', p.id, lu('check') + 'Accept')}</div>`).join('')}</div></div>` : '')
   + (D.outgoing.length ? `<div class="pn"><div class="pb" style="${pad}">${sec('You sent', D.outgoing.length)}
-  ${D.outgoing.map(p => `<div class="fl">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)} · waiting</div>`, big)}${key('sm', 'cancel', p.id, 'Cancel')}</div>`).join('')}</div></div>` : '');
+  ${D.outgoing.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)} · waiting</div>`, big)}${key('sm', 'cancel', p.id, 'Cancel')}</div>`).join('')}</div></div>` : '');
 }
 const asked = p => !!(FR.data && FR.data.incoming.some(x => x.id === p.id));
 const relKey = (p, big) => p.friend ? `<span class="pill fr2">${lu('usercheck', '')}Friends</span>`
@@ -133,8 +133,8 @@ function recentPanel(big) {
   const resS = p => p.res ? ' · ' + esc(big ? p.res : p.res.replace('You w', 'W').replace('You l', 'L')) : '', whenS = p => { const s = p.when || dayS(p.at); return s.charAt(0).toUpperCase() + s.slice(1); };
   return `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 8px' : '8px 14px 8px'}">${sec('Played in rooms', '', `<span class="mono" style="font-size:11px;color:#7a6250">Last 30 days</span>`)}
   ${D.recent.map(p => big
-    ? `<div class="fl">${frame(p, 50)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`, 1)}<div style="display:grid;grid-template-columns:128px 190px;gap:12px;align-items:center;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p, 1)}</div></div>`
-    : `<div class="fl">${frame(p, 44)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`)}<div style="display:grid;grid-template-columns:118px;gap:8px;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p)}</div></div>`).join('')}</div></div>`;
+    ? `<div class="fl" data-pn="${esc(p.name)}">${frame(p, 50)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`, 1)}<div style="display:grid;grid-template-columns:128px 190px;gap:12px;align-items:center;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p, 1)}</div></div>`
+    : `<div class="fl" data-pn="${esc(p.name)}">${frame(p, 44)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`)}<div style="display:grid;grid-template-columns:118px;gap:8px;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p)}</div></div>`).join('')}</div></div>`;
 }
 const searchBox = () => `<label class="srch f">${lu('search', '')}<input class="in" id="frQ" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Type a username" value="${esc(FR.q)}" aria-label="Username"><button type="button" class="clr" data-a="clear" aria-label="Clear"${FR.q ? '' : ' hidden'}>${lu('x', '', 'width:15px;height:15px;stroke:#5a4636')}</button></label>`;
 // a result's key: what you can do with that player now
@@ -146,7 +146,7 @@ function resultsH(big) {
   if (R && R.err) return `<div class="mute" style="margin-top:10px;font-weight:700;color:#8a2a04">${esc(R.err)}</div>`;
   const rows = R && R.rows ? R.rows : [{ name: FR.q.trim(), bare: 1 }];   // no search on the server yet: the typed name itself, ready to send
   if (R && R.rows && !rows.length) return `<div class="mute" style="margin-top:10px">No player has that username.</div>`;
-  return `<div class="sh" style="margin-top:10px"><span class="cap">${R && R.rows ? `Results · ${rows.length}` : 'Send a request to'}</span></div>${rows.map(p => `<div class="fl">${frame(p, big ? 50 : 44, p.bare)}${who(p, '', big)}${resKey(p)}</div>`).join('')}`;
+  return `<div class="sh" style="margin-top:10px"><span class="cap">${R && R.rows ? `Results · ${rows.length}` : 'Send a request to'}</span></div>${rows.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44, p.bare)}${who(p, '', big)}${resKey(p)}</div>`).join('')}`;
 }
 const addPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '14px 20px 10px' : '12px 14px 8px'}"><div class="cap" style="margin-bottom:8px">Find by username</div>${searchBox()}<div id="frRes">${resultsH(big)}</div></div></div>`;
 const myNameP = big => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:${big ? '12px 20px' : '10px 14px'}"><span class="gi">${lu('prof', '')}</span><div style="flex:1;min-width:0"><div class="cap">Your username</div><div class="mono" style="font-size:20px;font-weight:700;color:#f0500f;overflow:hidden;text-overflow:ellipsis">${esc(myName())}</div></div><button type="button" class="k sm" data-a="copy">${lu('copy')}Copy</button></div></div>`;
@@ -235,7 +235,7 @@ async function act(a, id, el) {
   if (a === 'menux') { FR.menu = null; return paint(); }
   if (a === 'blockask') { FR.block = id; FR.menu = null; return paint(); }
   if (a === 'blockno') { FR.block = null; return paint(); }
-  if (a === 'profile') { FR.menu = null; paint(); if (API.viewProfile) return API.viewProfile(P); return G.toast("Other players' profiles are coming soon."); }
+  if (a === 'profile') { FR.menu = null; paint(); if (G.player && P) return G.player.quick(P.name); return G.toast("Other players' profiles are coming soon."); }
   if (a === 'invite') { if (!P) return; const s = stOf(P), rec = D.recent.some(r => r.id === id) && !D.friends.some(f => f.id === id);
     if (!rec && s !== 'on') return G.toast(s === 'duel' ? `${P.name} is in a duel. Invite them after it.` : `${P.name} is offline.`);
     FR.menu = null; paint(); return inviteTap(P); }
@@ -381,7 +381,7 @@ export async function blockedOpen() {
 /* What the room code and the Online home use. roomCode(player) -> the code to invite them with (or null), joinRoom(code, invite),
    viewProfile(player) and backTo ('online' once that screen exists) are set by whoever owns them. */
 export const API = { open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
-  roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title',
+  roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
   test: t => { TEST = t; FR.data = null; FR.st = {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {

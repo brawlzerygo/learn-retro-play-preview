@@ -8,9 +8,10 @@ import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=785&r=1';
 import { NOTES, N192, N1921, N193, verLabel } from './notes.js?v=785&r=8';
 import { BUGFIXES } from './bugfixes.js?v=785&r=2';
 import { paintMenuBg } from './menubg.js?v=785';
-import { initAccount, account as ACCT } from './account.js?v=785&r=10';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=49';
-import { initFriends } from './friends.js?v=785&r=2';
+import { initAccount, account as ACCT } from './account.js?v=785&r=11';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=50';
+import { initFriends } from './friends.js?v=785&r=3';
+import { initPlayer } from './player.js?v=785&r=1';
 import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=10';
 import { initOnline } from './online.js?v=785&r=15';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
@@ -8187,6 +8188,10 @@ const ACCTG = { H192, statsInto, statsPark, stFmt: (k) => { if (k) { stFmt = k; 
 ACCTG.meta = { url: REPORT_URL, posterBg, posterId, TIERS, TIERNAME };   // the meta report (js/meta.js): deck pictures and tier names
 initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('noranks');
 ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   // Friends (1.93, js/friends.js)
+// viewable player profiles (js/player.js; Zack approved the flow 2026-12-10): a deck's picture is its signature card; Report player opens the home report form
+ACCTG.deckFace = (f, name) => { try { const F = String(f || '').toLowerCase(), d = FM[F] && allDecks(F).find(x => x.name === name); return d ? keyCards(F, d)[0] : null; } catch (e) { return null; } };
+ACCTG.reportPlayer = name => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: 'player profile: ' + name }, true);
+initPlayer(ACCTG);
 if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and localhost only for now
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]guestroom\b/.test(location.search)) ACCTG.signedIn = () => true;   // local two-player tests (tools/online-e2e.mjs)
   ACCTG.net = onlineWire(); initOnline(ACCTG); OG.hud = ACCTG.online.hud;
