@@ -11,7 +11,7 @@ import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=11';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=50';
 import { initFriends } from './friends.js?v=785&r=3';
-import { initPlayer } from './player.js?v=785&r=1';
+import { initPlayer } from './player.js?v=785&r=2';
 import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=10';
 import { initOnline } from './online.js?v=785&r=15';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
