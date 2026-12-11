@@ -11,8 +11,8 @@ import { paintMenuBg } from './menubg.js?v=785';
 import { initAccount, account as ACCT } from './account.js?v=785&r=9';
 import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=785&r=47';
 import { initFriends } from './friends.js?v=785&r=2';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=3';
-import { initOnline } from './online.js?v=785&r=6';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=785&r=4';
+import { initOnline } from './online.js?v=785&r=7';
 import { metaGroup } from './meta.js?v=785&r=2';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
 import { welcome } from './welcome.js?v=785&r=2';
 
@@ -8169,7 +8169,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   OA.onStart = room => { const d = OA.state.deck, v = NET.last && flipSeat(NET.last.view, NET.seat); if (!d || !v) return;
     const opp = NET.seat === 1 ? room.host : room.guest; startOnline({ fmt: NET.fmt, you: d.src, opp: opp || {}, view: v }); };
   OA.onForfeit = () => { if (cur === 'duel') show('online'); };
-  ACCTG.friends && (ACCTG.friends.joinRoom = code => { OA.state.code = code; OA.show('join'); });
+  ACCTG.friends && (ACCTG.friends.joinRoom = code => { if (OA.joinNow) return OA.joinNow(code); OA.state.code = code; OA.show('join'); });
   ACCTG.friends && (ACCTG.friends.roomCode = async () => NET.code || null); ACCTG.friends && (ACCTG.friends.backTo = 'online');
   // the home screen's Online tile opens the rooms (the live game still shows Coming soon)
   const wt = $('#s-title .wtile.off .soon'); if (wt) { const t = wt.closest('.wtile'); t.classList.remove('off'); t.dataset.go = 'online'; wt.remove(); }

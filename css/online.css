@@ -67,6 +67,13 @@
 #stage .onx .o-seg.o-ro{border-color:#cdbb98;background:#efe6d5}
 #stage .onx .o-seg.o-ro span+span{border-color:#cdbb98}
 #stage .onx .o-seg.o-ro span.o-on{background:#2a1c12;color:#f3ead9}
+#stage .onx .o-dd{position:relative;display:flex;align-items:center;height:42px;padding:0 40px 0 14px;border:2px solid #1d130c;border-radius:10px;background:#fffaf0;box-shadow:0 3px 0 #cdbb98;cursor:pointer}
+#stage .onx .o-dd b{font:700 15px 'Space Grotesk';color:#1d130c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .onx .o-dd svg{position:absolute;right:12px;top:50%;margin-top:-9px;width:18px;height:18px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .onx .o-dd:hover{background:#fff3e0}
+#stage .onx .o-dd select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
+#stage .onx .o-dd.o-ro{border-color:#cdbb98;background:#efe6d5;box-shadow:none;cursor:default}
+#stage .onx .o-dd.o-ro b{color:#5a4636}
 #stage .onx .o-rrow{display:flex;align-items:center;gap:14px;padding:6px 0}
 #stage .onx .o-rrow+.o-rrow{border-top:1px solid #e2d6c2}
 #stage .onx .o-rrow>.o-lbl{width:96px;flex:none}
