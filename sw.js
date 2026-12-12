@@ -27,7 +27,7 @@ async function versioned(r, u) {
   const res = await fetch(r);
   if (res.ok && res.type === 'basic') {
     await c.put(r, res.clone());
-    for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.searchParams.get('v') !== u.searchParams.get('v')) await c.delete(k); }
+    for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.search !== u.search) await c.delete(k);   // a new cache number or push stamp (&b=) replaces the old copy }
   }
   return res;
 }
