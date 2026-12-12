@@ -131,6 +131,7 @@ function fieldCard(c) {
   // (c.ctrNames: counter code -> name) when it sends them, else "Counter"
   if (up && c.ctr) { const l = Object.entries(c.ctr).filter(([, k]) => k > 0).map(([t, k]) => ({ n: (c.ctrNames && c.ctrNames[t]) || 'Counter', k })); if (l.length) o.ctrs = l; }
   if (up && c.turnsLeft != null) o.turns = c.turnsLeft;
+  if (up && c.dmgNow != null) o.dmgNow = c.dmgNow;   // Wave-Motion Cannon: the damage if it is sent now (I-1602)
   if (up && c.nameAs) o.nameAs = c.nameAs;   // plays under another name right now (Elemental HERO Prisma as a Gladiator Beast; game-engine, 2026-12-01)
   if (up && c.negated) { o.negated = true; if (c.negBy) o.negBy = c.negBy; }   // effects negated right now, and by what when known (game-engine, 2026-12-04)
   if (c.fdAtk) o.fdAtk = true;   // face-down in Attack Position (Darkness Approaches): drawn face-down but upright (game-engine, 2026-12-01)

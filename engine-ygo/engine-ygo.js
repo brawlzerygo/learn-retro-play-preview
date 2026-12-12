@@ -400,8 +400,15 @@ const TIMED = { 'Swords of Revealing Light': [3, 'oppEnd'], "Nightmare's Steelca
   'Final Countdown': [20, 'turn'], 'Swords of Concealing Light': [2, 'ownStandby'], 'Future Fusion': [2, 'ownStandby'], 'Different Dimension Capsule': [2, 'ownStandby'],
   'Deck Lockdown': [2, 'ownStandby'], 'Dust Barrier': [2, 'ownStandby'], 'Sanguine Swamp': [2, 'ownStandby'], 'Seismic Shockwave': [3, 'ownStandby'],
   'Soul Devouring Bamboo Sword': [2, 'ownStandby'], 'Morphtronic Engine': [2, 'ownStandby'], 'Break! Draw!': [3, 'ownEnd'], 'Discord': [3, 'ownEnd'], 'Overdoom Line': [2, 'ownEnd'] };
+/* Damage now (a player's idea I-1602, 2026-12-12): Wave-Motion Cannon deals 1000 for each of its controller's Standby Phases since it was
+ activated. Its script keeps that count in the core's turn counter, which no query shows, so the same count is kept here.
+ c.dmgNow is what it would deal if sent now (0 the turn it is activated). Only for the card badge; no rule reads it. */
+const CHARGE = { 'Wave-Motion Cannon': 1000 };
 function timers(g, tick) {
   for (const P of g.p) for (const c of [...P.m, ...P.st, P.fz]) { if (!c) continue; const T = TIMED[E.name(c)];
+    const CH = CHARGE[E.name(c)];
+    if (!CH || c.pos === 'set' || c.zone !== 'st') { delete c.chg; delete c.dmgNow; }
+    else { if (!c.chg || c.chg.at !== c.turnIn) c.chg = { n: 0, at: c.turnIn }; if (tick === 'standby' && g.tp === c.ctrl) c.chg.n++; c.dmgNow = c.chg.n * CH; }
     if (!T || c.pos === 'set') { delete c.tl; delete c.turnsLeft; continue; }
     if (!c.tl || c.tl.at !== c.turnIn) c.tl = { left: T[0], at: c.turnIn };
     if (tick && (T[1] === 'turn' ? tick === 'turn' : tick === T[1].replace(/^(opp|own)/, '').toLowerCase() && (T[1].startsWith('opp') ? g.tp !== c.ctrl : g.tp === c.ctrl))) c.tl.left = Math.max(0, c.tl.left - 1);
