@@ -401,7 +401,15 @@ function xvPlay(o, n) {
 let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks', pane: 'lb' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
 const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ['pc', 'Perfect Circle'], ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist']];
 const msoon = m => !!m[2] && !(m[0] === 'online' && self.__lrOnline);   // Online opens with online play (Zack, 2026-12-11)
-const bname = k => (MENU.find(m => m && m[0] === k) || [, 'Total'])[1];
+/* Total | Online switch (Zack, 2026-12-12, option A, play/mockups/lb-online/): Total keeps every board, Online has its own per format
+   (Quick match only). Perfect Circle's Online board opens with 1.94. */
+const ONLINE_PC = false;
+const OMENU = [['online', 'All formats'], ['online_goat', 'Goat'], ...(ONLINE_PC ? [['online_pc', 'Perfect Circle']] : []), ['online_edison', 'Edison']];
+const isOnB = k => /^online/.test(k || ''), swOn = () => !!self.__lrOnline;
+const smenu = () => !swOn() ? MENU : isOnB(RK.board) ? OMENU : MENU.filter(m => !(m && m[0] === 'online'));
+const ICON_T = '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>', ICON_O = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+const swH = () => `<div class="xv-sw" role="tablist"><button class="${isOnB(RK.board) ? '' : 'on'}" data-side="total" role="tab">${ICON_T}Total</button><button class="${isOnB(RK.board) ? 'on' : ''}" data-side="online" role="tab">${ICON_O}Online</button></div>`;
+const bname = k => ([...(swOn() ? OMENU : []), ...MENU].find(m => m && m[0] === k) || [, 'Total'])[1];
 export async function renderRanks() {
   const host = document.querySelector('#rkBody'); if (!host) return;
   const signed = signedIn();
@@ -417,12 +425,12 @@ export async function renderRanks() {
 }
 /* phones: the board picker is a dropdown beside This week / All time that opens a sheet of every board (Zack, 2026-12-08: "B + duel 3",
    play/mockups/lbdrop/patch.js ?opt=B). Total first, then Formats and Modes, Online greyed until it opens. */
-const BDESC = { total: 'Computer and online XP together', online: 'XP earned in Quick match', nobanlist: 'XP earned with no banlist' };
+const BDESC = { total: 'Computer and online XP together', online: 'Quick match XP · Goat and Edison', online_goat: 'Quick match XP in Goat', online_edison: 'Quick match XP in Edison', online_pc: 'Quick match XP in Perfect Circle', nobanlist: 'XP earned with no banlist' };
 function boardSheet(host) {
   const st = G.stage || document.getElementById('stage'), v = document.createElement('div'), p = document.createElement('div');
   v.className = 'veil dk3v'; v.style.zIndex = 79; p.className = 'xv dk3s xv-bsh'; p.style.zIndex = 80;
   let sec = '';
-  p.innerHTML = `<div class="d3grab grab" aria-hidden="true"></div><div class="d3sh"><h3>Leaderboard</h3></div>` + MENU.map(m => {
+  p.innerHTML = `<div class="d3grab grab" aria-hidden="true"></div><div class="d3sh"><h3>${swOn() && isOnB(RK.board) ? 'Online formats' : 'Leaderboard'}</h3></div>` + smenu().map(m => {
     if (!m) return ''; if (typeof m === 'string') { sec = m; return `<div class="d3sec">${m}</div>`; }
     const [k, n] = m, soon = msoon(m);   // the Online board opens with online play (Zack, 2026-12-11: "we will need online leaderboards too")
     return `<button class="lbi${k === RK.board ? ' on' : ''}${soon ? ' soon' : ''}"${soon ? ' disabled' : ` data-board="${k}"`}><span><b>${n}</b><i>${BDESC[k] || 'XP earned in ' + n}</i></span>${soon ? '<span class="sn">SOON</span>' : '<span class="ck"></span>'}</button>`; }).join('');
@@ -468,7 +476,7 @@ function draw0(host) {
   const week = RK.me ? RK.me.week : L.list.filter(x => chiDay(x.at, true) === chiDay(Date.now(), true)).reduce((a, x) => a + x.xp, 0);
   const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []); owned.add('rookie'); if (tutGot()) owned.add('tutorial'); const pfp = myPfp() || (RK.me && RK.me.pfp);
   const nb = owned.size;
-  const menu = RK.menu ? `<div class="xv-menu" style="${M ? 'left:16px;right:16px;top:100px' : 'left:24px;width:320px;top:104px'}">${MENU.map(m => !m ? '<hr>' : typeof m === 'string' ? `<div class="xv-gh">${m}</div>`
+  const menu = RK.menu ? `<div class="xv-menu" style="${M ? 'left:16px;right:16px;top:100px' : (swOn() ? 'left:300px;width:280px;top:112px' : 'left:24px;width:320px;top:104px')}">${smenu().map(m => !m ? '<hr>' : typeof m === 'string' ? `<div class="xv-gh">${m}</div>`
     : msoon(m) ? `<div class="xv-mi xv-soon">${m[1]}<small>Soon</small></div>`
     : `<button class="xv-mi${m[0] === RK.board ? ' xv-on' : ''}" style="display:flex;width:100%" data-board="${m[0]}">${m[1]}<small>${signed && RK.places[m[0] + RK.period] ? 'You #' + plc(RK.places[m[0] + RK.period]) : signed && (m[0] + RK.period) in RK.places ? 'Not ranked' : ''}</small></button>`).join('')}</div>` : '';
   const tabs = `<div class="xv-tabs"${M ? ' style="margin-top:12px"' : ' style="width:300px"'}><button class="xv-k ${RK.period === 'week' ? 'xv-o' : 'xv-d'}" data-period="week">This week</button><button class="xv-k ${RK.period === 'all' ? 'xv-o' : 'xv-d'}" data-period="all">All time</button></div>`;
@@ -502,7 +510,7 @@ function draw0(host) {
     const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
     const list = rows ? (rows.length > 3 ? `<div class="xv-lbl2">${rows.slice(3, 50).map(r => rowH(r, r.me)).join('')}</div>` : '') : `<div style="padding:8px 4px">${rowsH(D, 50)}</div>`;
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
-      <div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
+      ${swOn() ? `<div style="margin-bottom:10px">${swH()}</div>` : ''}<div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
       <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' || cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${[cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday.'].filter(Boolean).join(' · ')}</div>` : ''}</div>
       ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div>${cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:0 16px 8px">#${plc(mine.place)} of ${cnt(D)} players</div>` : ''}</div>` : ''}</div>`;
   } else if (M) {
@@ -525,7 +533,7 @@ function draw0(host) {
         <div class="xv-pn" style="flex:1;min-height:0;display:flex;flex-direction:column"><div class="xv-pb" style="flex:1;min-height:0;overflow:auto">${tabPanel(owned, lv)}</div></div>
       </div>
       <div style="position:absolute;left:690px;right:40px;top:var(--rkTop,120px);bottom:40px" class="xv-pn"><div class="xv-pb" style="padding:18px 24px;position:relative;height:calc(100% - 9px);display:flex;flex-direction:column">
-        <div style="display:flex;gap:16px;align-items:flex-end"><div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}${cnt(RK.data) ? `<div class="xv-mono" style="font-size:12px;color:#7a6250;padding-bottom:12px;white-space:nowrap">${cnt(RK.data)} ranked</div>` : ''}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-end">${swOn() ? `<div style="width:260px"><div class="xv-lbl">LEADERBOARD</div>${swH()}</div><div style="width:280px"><div class="xv-lbl">${isOnB(RK.board) ? 'FORMAT' : 'BOARD'}</div><button class="xv-lbd" style="flex:1.15" data-xv="menu"><span>${bname(RK.board)}</span>${chev}</button></div>${tabs}` : `<div style="width:320px"><div class="xv-lbl">BOARD</div><button class="xv-sel" style="display:flex;width:100%" data-xv="menu">${bname(RK.board)} ${chev}</button></div>${tabs}${cnt(RK.data) ? `<div class="xv-mono" style="font-size:12px;color:#7a6250;padding-bottom:12px;white-space:nowrap">${cnt(RK.data)} ranked</div>` : ''}`}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-left:auto;padding-bottom:12px">${blurb.replace('XP together', 'XP together')} · resets Monday</div></div>
         <div style="margin-top:16px;flex:1;overflow:auto">${rowsH(RK.data, 50)}${guestLine}</div>${signed ? spotH() : ''}${menu}
       </div></div>`;
   }
@@ -550,6 +558,7 @@ function draw0(host) {
     if (x === 'settings') return G.show('settings');
     if (x === 'signup') return G.signUp && G.signUp();
     if (b.dataset.board) { RK.menu = false; if (b.dataset.board !== RK.board) { RK.board = b.dataset.board; return reloadBoard(host); } return draw(host); }
+    if (b.dataset.side) { const on = b.dataset.side === 'online'; if (on !== isOnB(RK.board)) { G.S && G.S.play && G.S.play('click'); if (on) { RK.tboard = RK.board; RK.board = RK.oboard || 'online'; } else { RK.oboard = RK.board; RK.board = RK.tboard || 'total'; } RK.menu = false; return reloadBoard(host); } return; }
     if (b.dataset.period && b.dataset.period !== RK.period) { RK.period = b.dataset.period; return reloadBoard(host); }
   };
 }

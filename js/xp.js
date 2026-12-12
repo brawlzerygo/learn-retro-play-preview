@@ -11,7 +11,7 @@ const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duel
 const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
 const XP_FORMATS = ['goat', 'pc', 'edison'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
 const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid'];   // a board each; Jank is 'random'; add each new mode as it ships
-const XP_BOARDS = ['total', 'online', ...XP_FORMATS, ...XP_MODES];   // 'online' stays hidden in the game until online play launches
+const XP_BOARDS = ['total', 'online', ...XP_FORMATS.map(f => 'online_' + f), ...XP_FORMATS, ...XP_MODES];   // online_<format>: Quick match per format (Zack, 2026-12-12, option A)   // 'online' stays hidden in the game until online play launches
 // a rank every 10 levels; from 50 on, a star every 10 levels (names are placeholders until Zack picks them on the mock-up)
 const RANKS = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]];
 // a whole number in [lo, hi] from the duel's id and what it's for (FNV-1a), the same on the server and in the game
