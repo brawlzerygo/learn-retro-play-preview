@@ -880,7 +880,7 @@ function defaultAnswer(g, pr) {
      harmful effect of mine goes on their cards first, a helpful one on mine (a player's report R-1416, 2026-12-09, Edison Advanced: the
      lookahead pictured Book of Moon on the computer's own Thunder King Rai-Oh, its highest-valued card, so using Book on the attacking
      Giant Orc scored below passing and Rai-Oh was destroyed in battle) */
-    else if (/target/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
+    else if (/target|to equip/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
       order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || val(b) - val(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
     const n = pr.hint === 'cost' ? pr.min : pr.max;
@@ -893,6 +893,7 @@ const HARM = /face-down|\bSet (it|that|them)\b|destroy|banish|remove .{0,30}from
   HELP = /gains? \d+ ATK|cannot be destroyed|can't be destroyed|increase .{0,20}ATK|equip only to a monster you control/i;
 function targetIntent(g, pr) {
   const L = g.chain && g.chain[g.chain.length - 1], c = L && L.c; if (!c || L.p !== pr.p) return null;
+  if (battleEquip(c)) return 'good'; // Big Bang Shot's "banish the equipped monster" is its drawback, not its aim (R-1569, guard AI95)
   const t = cardText(E().data(c)); return HARM.test(t) ? 'bad' : HELP.test(t) ? 'good' : null;
 }
 // a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
@@ -965,6 +966,10 @@ function candidates(g, pr) {
   // banished Traps that did nothing there)
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u))));
+  /* the same in a chain-building pick (a player's report R-1565, 2026-12-11, Goat Tournament: in the player's Standby Phase Snatch Steal's
+     trigger asked which effect goes on the chain first, and Book of Moon, offered beside it, turned Blowback Dragon face-down; the player
+     just Flip Summoned it back). Only when another activation is left to pick. Guard AI96. */
+  if (pr.type === 'choose' && opts.every(o => /^a:/.test(o.key))) { const keep = opts.filter(o => !(o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u)))); if (keep.length) opts = keep; }
   // Heavy Storm first, then Set (a Discord report, 2026-12-07, Edison: the computer Set Compulsory Evacuation Device, then activated Heavy
   // Storm and destroyed its own backrow). Mass Spell/Trap removal is played only when it takes more of theirs than of mine (never into an
   // empty backrow), and when it is a clear gain (2+ of theirs, more than mine) my own Spells and Traps wait until it has resolved. With
@@ -1058,6 +1063,17 @@ function candidates(g, pr) {
      (Scapegoat as Tribute fodder) or to chain to a card that would destroy them, never earlier, so they've committed first. Guard AI64. */
   if (pr.type === 'respond' && g.tp !== pr.p && !(g.chain || []).length && g.phase !== 'end' && !(g.phase === 'battle' && g.aw && g.aw.a))
     opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && holdForAttack(findCard(g, o.u))));
+  /* No Scapegoat in my own Main Phase, and no battle Equip Spell when no battle is left this turn (a player's report R-1570, 2026-12-11,
+     Goat Ben Kei OTK: going first, the computer activated Scapegoat on turn 1, then put Big Bang Shot and Mask of Brutality on Sheep
+     Tokens). Scapegoat stops my other summons that turn and its tokens can't be Tributed, so it waits for their turn (AI64 above), or a
+     chain. An Equip Spell that only helps a monster fight (gains ATK, piercing) does nothing on a turn I can't attack (turn 1, Main Phase
+     2) and gives their removal a 2-for-1, so it's held. Every level. Guard AI94. */
+  if (pr.type === 'idle') opts = opts.filter(o => { if (!/^a:/.test(o.key) || o.u == null) return true; const c = findCard(g, o.u);
+    if (holdForAttack(c) && c.zone === 'hand') return false;
+    return !(c && c.zone === 'hand' && battleEquip(c) && !(canBattle(g) && g.phase === 'main1' && !attackLocked(g, pr.p) && g.p[pr.p].m.some(m => m && m.pos === 'atk'))); });
+  /* R-1569 (2026-12-11, Goat Ben Kei OTK: under the player's Swords of Revealing Light, with only a Set monster, the computer put both
+     Big Bang Shots on the player's monster): a battle Equip Spell also needs a face-up Attack Position monster of mine and no lock on my
+     attacks, and it goes on my monster (targetIntent). Guard AI95. */
   /* Threatening Roar at the start of the opponent's Battle Phase (a Discord report, 2026-12-07, Edison: "the sim activated it during my
      second attack... it should activate it at the beginning of the BP"; at Advanced and up it was never used at all, since the lookahead
      never saw the attacks it stops). A Trap that stops attack declarations for the turn is activated in the opponent's Battle Phase as
@@ -1095,6 +1111,11 @@ function candidates(g, pr) {
 const NOATK = /opponent can(?:'t|not) declare an attack this turn/i;
 function holdForAttack(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); if (!d) return false;
   const t = d.tx || ''; return (d.k === 'trap' && /no battle damage|cannot be destroyed by battle/i.test(t)) || (d.k === 'spell' && /Sheep Token/i.test(t)); }
+// an Equip Spell that only helps the equipped monster fight (gains ATK, piercing), not one that takes control, revives or destroys
+function battleEquip(c) { const d = c && E().data(c); if (!d || d.k !== 'spell' || d.sub !== 'Equip') return false; const t = d.tx || '';
+  return /gains? \d+ ATK|piercing/i.test(t) && !/take control|Special Summon|destroy (1|one|all|that)|opponent controls/i.test(t); }
+// the opponent has a face-up card that stops my monsters from attacking (Swords of Revealing Light, Gravity Bind-style locks)
+function attackLocked(g, me) { return g.p[1 - me].st.some(c => c && c.pos !== 'set' && /opponent's monsters cannot (declare an )?attack|monsters cannot (declare an )?attack|Neither player can (declare an )?attack/i.test(cardText(E().data(c)))); }
 function noAttackTrap(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); return !!d && d.k === 'trap' && NOATK.test(cardText(d) + ' ' + (d.tx || '')) && !/destroy|special summon/i.test(d.tx || ''); }
 function attackersLeft(g, p) { const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], cur = g.aw && g.aw.a ? g.aw.a.u : null;
   return g.p[p].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u) && c.u !== cur).length; }

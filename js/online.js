@@ -3,9 +3,13 @@
    class the o- prefix css/online.css uses (the friends screens do the same with f-). Room waiting seat = option A (.ws.a).
    Screens: home (Online), join, room, result, drawn in #s-online (made here). In a duel: onlineHud draws the bars, clocks, quick phrases, the
    dropped / reconnecting overlays and the rewind sheets over the normal duel board.
-   Network: only through G.net (create, join, setRules, ready, leave, phrase, askRewind, answerRewind, rematch, recent, invite, on). */
-import { GI } from './xpicons.js?v=787';
-import { xpRank } from './xp.js?v=787';
+   Network: only through G.net (create, join, setRules, ready, leave, phrase, askRewind, answerRewind, rematch, recent, invite, on).
+   Quick match (1.94, casual matchmaking; Zack picked option B 2026-12-11, "built exactly down to the pixel"): play/mockups/matchmaking/index.html,
+   spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
+   #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
+   events mm, mmfound, mmback, mmgone, mmstart. */
+import { GI } from './xpicons.js?v=788';
+import { xpRank } from './xp.js?v=788';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -87,8 +91,30 @@ const friendBlock = big => `<div class="pn"><div class="pb" style="padding:${big
 const signIn = big => `<div class="pn"><div class="pb" style="padding:${big ? '24px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('users', '')}</span><div><div class="cap">Duel a friend</div><div style="font-size:${big ? 26 : 20}px;font-weight:700;line-height:1.15">Sign in to duel friends</div></div></div>
   <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Online rooms need a free account, so your friend knows it's you. Your decks and XP come with you.</div>
   <button type="button" data-a="signin" class="k o" style="height:${big ? 52 : 48}px;padding:0 26px;font-size:17px">${lu('login')}Sign in</button><div style="margin-top:14px;font-size:14px;color:#7a6250">New here? <button type="button" data-a="signup" class="lnk"><b style="color:#b83a06">Create an account</b></button></div></div></div>`;
-const later = (art, ic, t, d, h) => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(art)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu(ic)}<div style="min-width:0"><div style="font-weight:700;font-size:17px">${t}</div><div class="mono" style="font-size:11px;color:#7a6250">${d}</div></div></div></div>`;
-const LATER = h => `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">${later(71413901, 'swords', 'Casual', 'Quick match', h)}${later(72989439, 'ranks', 'Ranked', 'Climb the ladder', h)}</div>`;
+/* Quick match (1.94): the mock-up's own pieces (play/mockups/matchmaking) */
+Object.assign(LU, { swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' });
+const MM = { fmt: null, decks: {}, deckBusy: {}, cnt: {}, cntAt: {}, poll: null, tick: null, ovKind: null, longOpen: false, frozen: null };
+const FMTN = f => f === 'goat' ? 'Goat' : 'Edison';
+const mmFmt = () => { if (!MM.fmt) { let v = null; try { v = localStorage.getItem('lrplay:mmfmt'); } catch (e) {} MM.fmt = v === 'goat' ? 'goat' : 'edison'; } return MM.fmt; };
+const mmBo = () => { if (!MM.bo) { let v = null; try { v = localStorage.getItem('lrplay:mmbo'); } catch (e) {} MM.bo = v === '3' ? 3 : 1; } return MM.bo; };   // Single duel or Best of three (Zack OK'd the switch 2026-12-11; mock-up &bo=3)
+const BOL = b => (+b === 3 ? 'Best of 3' : 'Best of 1');
+const num = n => Number(n || 0).toLocaleString('en-US');
+const mmElapsed = () => MM.frozen != null ? MM.frozen : Math.max(0, Math.floor((Date.now() - ((ON.mm && ON.mm.t0) || Date.now())) / 1000));
+const mmLeft = () => MM.frozen != null ? 8 : Math.max(0, Math.ceil((((ON.mm && ON.mm.until) || 0) - Date.now()) / 1000));
+const FMT = f => `<div class="seg">${[['edison', 'Edison'], ['goat', 'Goat']].map(([k, n]) => `<span data-a="mmfmt" data-v="${k}" role="button" tabindex="0" class="${f === k ? 'on' : ''}">${n}</span>`).join('')}</div>`;
+const BOSEG = b => `<div class="seg">${[[1, 'Single duel'], [3, 'Best of three']].map(([k, n]) => `<span data-a="mmbo" data-v="${k}" role="button" tabindex="0" class="${b === k ? 'on' : ''}">${n}</span>`).join('')}</div>`;
+const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards[0] ? card(d.cards[0], big ? 34 : 30) : `<span class="cd" style="width:${big ? 34 : 30}px;height:${big ? 50 : 44}px"></span>`}<div style="flex:1;min-width:0"><div class="lbl">Your deck</div><div style="font-weight:700;font-size:${big ? 17 : 15}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d ? d.name : 'Pick a deck')}</div></div>${lock ? `<span class="lbl" style="display:flex;align-items:center;gap:5px">${lu('lock', '', 'width:14px;height:14px;stroke:#7a6250;fill:none;stroke-width:2.4')}Locked in</span>` : `<button type="button" data-a="mmdeck" class="k${ON.mm ? ' off' : ''}" style="height:34px;padding:0 10px;font-size:13px">Change</button>`}</div>`;
+const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(c.searching)} SEARCHING ${FMTN(f).toUpperCase()}` : '0'}</span>`; };
+// the Quick match block that replaces the "Coming later" Casual tile
+const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm; return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Quick match</div></div></div>
+  <div class="mute" style="color:#e9dccb;margin-bottom:12px;${big ? 'font-size:16px' : ''}">Duel a random player in your format. No rank on the line. You still earn XP.</div>
+  <div style="display:flex;flex-direction:column;gap:10px">${FMT(f)}${BOSEG(mmBo())}${deckChip(big, 0, MM.decks[f])}
+  <button type="button" data-a="mmfind" class="k o${busy ? ' off' : ''}" style="height:${big ? 58 : 54}px;font-size:19px">${lu('search')}${busy ? 'Searching…' : 'Find a match'}</button></div>
+  <div style="margin-top:12px">${countsH(f)}</div></div></div>`; };
+const rankedSoon = h => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(72989439)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu('ranks')}<div><div style="font-weight:700;font-size:17px">Ranked</div><div class="mono" style="font-size:11px;color:#7a6250">Climb the ladder</div></div></div></div>`;
+const friendSmall = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><div style="flex:1;min-width:0"><div class="cap" style="white-space:nowrap">Private room</div><div style="font-weight:700;font-size:17px;white-space:nowrap">Duel a friend</div></div><button type="button" data-a="create" class="k d${ON.busy ? ' off' : ''}" style="height:42px;font-size:14px;padding:0 12px">${lu('plus')}Create</button><button type="button" data-a="join" class="k" style="height:42px;font-size:14px;padding:0 12px">Join</button></div></div>`;
 const topB = (t, r = 'moon') => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${esc(t)}</div><button type="button" class="hk" data-a="dark" aria-label="Dark mode">${lu(r === 'moon' && dark() ? 'sun' : r, '')}</button></div>`;
 const webTop = (crumb, t, back = 'Back') => `<div class="wtop"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}${back}</button><div><div class="cap" style="color:#ff8a3d">${esc(crumb)}</div><div class="ttl">${esc(t)}</div></div></div>`;
 const dark = () => document.documentElement.classList.contains('skdark');
@@ -96,13 +122,116 @@ const dark = () => document.documentElement.classList.contains('skdark');
 // friends.js draws it and keeps it current (homePaint); Zack, 2026-12-10: "where is the friends piece?"
 const frPiece = k => G.friends ? `<div data-frhome="${k}"></div>` : '';   // a bare spot: pfx() would prefix friends.js's own classes
 const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? F.homeRow() : F.homeCard(); el.replaceWith(t.firstElementChild); } };
+// Signed in: the approved Quick match layout (mock-up ?s=home). The Friends piece Zack asked for on this screen (2026-12-10) stays, under the mock-up's own pieces.
+// Signed out: the sign-in panel, as before (Quick match needs an account, like rooms).
 function homeH(M) {
-  const g = !signedIn();
-  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body">${g ? '' : meCard(64)}${g ? '' : frPiece('row')}${g ? signIn() : friendBlock()}<div class="cap" style="color:#d9c8b0;margin-top:4px">Coming later</div>${LATER(150)}</div>`;
+  const g = !signedIn(), fr = k => DEMO && DEMO.nofr ? '' : frPiece(k);
+  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body mscr">${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}
-  <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64)}${g ? signIn(1) : friendBlock(1)}
-  <div class="pn"><div class="pb" style="padding:16px 26px"><div class="cap" style="margin-bottom:8px">How rooms work</div><div class="mute">1. Create a room and you get a 6-letter code. &nbsp;2. Your friend types it in, or opens your link. &nbsp;3. Both pick a deck, tap Ready, and the duel starts.</div></div></div></div>
-  <div style="position:absolute;left:704px;right:28px;top:104px">${g ? '' : `<div style="margin-bottom:18px">${frPiece('card')}</div>`}<div class="cap" style="color:#d9c8b0;margin-bottom:10px">Coming later</div>${LATER(300)}</div></div>`;
+  <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? signIn(1) : qmBlock(1)}</div>
+  <div style="position:absolute;left:704px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64) + friendBlock(1)}${rankedSoon(150)}${g ? '' : fr('card')}</div></div>`;
+}
+
+/* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
+const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'goat' ? 'a' : 'an'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
+const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div></div>`; };
+const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
+const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
+  <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Duel the computer while you wait. You stay in line, and we'll ask you to join as soon as a player is found.</div>
+  <div style="display:flex;flex-direction:column;gap:10px"><button type="button" data-a="mmcpu" class="k o" style="height:52px;font-size:17px">${lu('bot')}Duel the computer while I wait</button><button type="button" data-a="mmkeep" class="k" style="height:48px;font-size:16px">Keep waiting</button><button type="button" data-a="mmcancel" class="k d" style="height:48px;font-size:16px">${lu('x')}Cancel search</button></div></div></div>`;
+// the long wait's top-left key: on computers it reads Cancel and cancels the search; on phones it is an X, which closes this screen and keeps you in line
+const longH = M => M ? `<div class="bg"></div><div class="tb"><button type="button" class="hk" data-a="mmkeep" aria-label="Keep waiting">${lu('x', '')}</button><div class="ttl">Quick match</div><button type="button" class="hk" data-a="mmdark" aria-label="Dark mode">${lu(dark() ? 'sun' : 'moon', '')}</button></div><div class="body mscr"><div style="display:flex;align-items:flex-start;justify-content:space-around;margin:18px 0 10px">${youCard(72)}<span class="vs">VS</span>${searchingSlot(72, ON.mm.fmt)}</div>${longBody()}</div>`
+  : `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div class="wtop"><button type="button" class="k" data-a="mmcancel" style="height:44px">${lu('back')}Cancel</button><div><div class="cap" style="color:#ff8a3d">Online · Quick match</div><div class="ttl">Finding an opponent</div></div></div><div style="position:absolute;left:330px;right:330px;top:130px">${longBody(1)}</div></div>`;
+const oppCard = (p, s) => `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div><div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level || 1)} · ${num(p.wins)} win${+p.wins === 1 ? '' : 's'}</div></div>`;
+const foundTop = (big, m) => `<div style="text-align:center"><div class="cap" style="color:#7fe0a8;${big ? 'font-size:13px' : ''}">Match found</div><div style="font-size:${big ? 46 : 32}px;font-weight:700;color:#fff7ec;margin-top:6px">Get ready to duel</div><div class="mono" style="font-size:${big ? 14 : 12}px;color:#d9c8b0;margin-top:6px">${FMTN(m.fmt)} · Casual · ${BOL(m.bo)}</div></div>`;
+const acceptK = (m, sty) => `<button type="button" data-a="mmaccept" class="k g${m.accepted ? ' off' : ''}" style="${sty}">${lu('check')}<span>${m.accepted ? 'Accepted' : 'Accept'} · <span data-mmn>${mmLeft()}</span></span></button>`;
+const declineK = (m, sty) => `<button type="button" data-a="mmdecline" class="k d${m.accepted ? ' off' : ''}" style="${sty}">Decline</button>`;
+function foundH(M) {
+  const m = ON.mm, opp = m.opp || {};
+  if (M) return `<div class="bg"></div><div class="body" style="top:calc(var(--ft) + 25px);bottom:calc(var(--sab,0px) + 22px)">${foundTop(0, m)}
+  <div style="display:flex;align-items:flex-start;justify-content:space-around;margin:auto 0">${youCard(96)}<span class="vs">VS</span>${oppCard(opp, 96)}</div>
+  <div style="display:flex;flex-direction:column;gap:10px">${deckChip(0, 1, m.deck)}${acceptK(m, 'height:56px;font-size:19px')}${declineK(m, 'height:46px;font-size:15px')}</div></div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:0;right:0;top:70px">${foundTop(1, m)}</div>
+  <div style="position:absolute;left:260px;right:260px;top:250px;display:flex;align-items:center;justify-content:space-between">${youCard(140)}<span class="vs" style="font-size:44px">VS</span>${oppCard(opp, 140)}</div>
+  <div style="position:absolute;left:300px;right:300px;bottom:36px;display:flex;gap:16px;align-items:center"><div style="flex:1">${deckChip(1, 1, m.deck)}</div>${declineK(m, 'height:56px;font-size:16px;padding:0 22px')}${acceptK(m, 'height:56px;font-size:19px;padding:0 30px')}</div></div>`;
+}
+const curScr = () => (G && G.cur && G.cur()) || '';
+const inDuel = () => ['duel', 'load'].includes(curScr());
+function mmHost(id) {
+  const stg = G.stage || document.getElementById('stage'); let el = document.getElementById(id);
+  if (!el) { el = document.createElement('div'); el.id = id; stg.appendChild(el); el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.classList.contains('o-off')) return; act(b.dataset.a, b); }); }
+  el.className = 'onx' + (MOB() ? ' onm' : ''); return el;
+}
+// draws (or takes away) the bar and the two screens for the state in ON.mm and the screen you are on: nothing shows over a live duel, and the
+// bar stays out of the Deck Builder. Called on every state change and every screen change.
+function mmPaint() {
+  const m = ON.mm, M = MOB(), duel = inDuel(), build = curScr() === 'build';
+  const want = !m ? null : m.st === 'found' && !duel ? 'found' : m.st === 'search' && MM.longOpen && !duel && !build ? 'long' : null;
+  let ov = document.getElementById('mmOv');
+  if (!want) { if (ov) ov.remove(); } else { ov = mmHost('mmOv'); ov.innerHTML = pfx(want === 'found' ? foundH(M) : longH(M)); if (MM.ovKind !== 'found' && want === 'found') play('open'); }
+  MM.ovKind = want;
+  const bar = !!m && m.st === 'search' && !want && !duel && !build; let b = document.getElementById('mmBar');
+  if (!bar) { if (b) b.remove(); } else { b = mmHost('mmBar'); const k = [m.fmt, m.searching, M].join('|'); if (b.dataset.k !== k || !b.firstChild) { b.dataset.k = k; b.innerHTML = pfx(sbarH(M)); } }   // redrawn only when its words change, so it doesn't slide in again on every screen
+  const need = !!m && m.st !== 'starting' && MM.frozen == null;
+  if (need && !MM.tick) MM.tick = setInterval(mmTick, 500); if (!need && MM.tick) { clearInterval(MM.tick); MM.tick = null; }
+}
+const mmSync = () => { mmPaint(); if (onScreen() && ON.scr === 'home' && !(DEMO && DEMO.duel)) paint(); };
+function mmTick() {
+  const m = ON.mm; if (!m) return mmPaint();
+  if (m.st === 'search' && !m.long && mmElapsed() >= 60) { m.long = true; MM.longOpen = !['duel', 'load', 'results'].includes(curScr()); if (MM.longOpen) return mmPaint(); }   // once, at a minute; never offered in the middle of a duel
+  for (const e of document.querySelectorAll('#mmBar [data-mmt], #mmOv [data-mmt]')) e.textContent = mmss(mmElapsed());
+  for (const e of document.querySelectorAll('#mmOv [data-mmn]')) e.textContent = mmLeft();
+}
+async function mmDeckLoad() {
+  const f = mmFmt(); if (MM.decks[f] || MM.deckBusy[f] || !API.defaultDeck) return; MM.deckBusy[f] = true;
+  try { const d = await API.defaultDeck(f); if (d && !MM.decks[f]) { MM.decks[f] = d; if (onScreen() && ON.scr === 'home') paint(); } } catch (e) {} MM.deckBusy[f] = false;
+}
+// the count line: asked when the Online home opens and every 20 s while it shows, not more (no polling anywhere else)
+async function mmCounts() {
+  const N = net(), f = mmFmt(); if (!N || !N.mmCounts || !signedIn() || document.hidden || Date.now() - (MM.cntAt[f] || 0) < 19000) return; MM.cntAt[f] = Date.now();
+  try { const r = await N.mmCounts(f); if (r && r.online != null) { MM.cnt[f] = { online: r.online, searching: r.searching || 0 }; mmCountDraw(); } } catch (e) {}
+}
+const mmCountDraw = () => { const el = SEC && SEC.querySelector('[data-mmc]'); if (el && ON.scr === 'home') el.outerHTML = pfx(countsH(mmFmt())); };
+function mmHome() {   // the Online home is up
+  if (!signedIn()) return; mmDeckLoad(); mmCounts();
+  if (!MM.poll) MM.poll = setInterval(() => { if (!(onScreen() && ON.scr === 'home')) { clearInterval(MM.poll); MM.poll = null; return; } mmCounts(); }, 20000);
+}
+async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
+  const N = net(), f = f0 || mmFmt(), d = d0 || MM.decks[f]; if (ON.mm) return;
+  if (!N || !N.mmFind) return toast("Quick match isn't open yet.");
+  if (ON.room && ON.room.code) return toast('Leave your room first.');
+  if (!d) return toast('Pick a deck first.'); if (d.problem) return toast(d.problem);
+  const bo = +(b0 || mmBo()) === 3 ? 3 : 1, c = MM.cnt[f] || {}; ON.mm = { st: 'search', fmt: f, bo, deck: d, t0: Date.now(), searching: c.searching || 0, online: c.online || 0, long: false }; MM.longOpen = false; mmSync();
+  let r; try { r = await N.mmFind({ fmt: f, bo, deck: d }); } catch (e) { r = { error: e && e.message }; }
+  if (r !== true && ON.mm && ON.mm.st === 'search') { ON.mm = null; toast((r && r.error) || "Couldn't start the search. Try again in a moment."); mmSync(); }
+}
+/* Quick match best of three, between games (spec: "Best of three works like it does against the computer"): straight to siding with the
+   deck locked in at Find a match, the loser picks who goes first, then the next game starts once both have sided. No room screen, no deck or
+   format change. The siding screen stays up, waiting, until the next game starts or the other player leaves. */
+async function mmSide(d, k) {
+  const N = net(), m = ON.match; if (!N || !API.sideDeck || !ON.deck || !ON.deck.src) return;
+  const w = m.duels.filter(x => x.won).length, l = m.duels.filter(x => x.won === false).length, them = nm(themSeat() || { name: 'Your opponent' });
+  onlineShow('home');
+  const lost = d.won === false, who = d.won == null ? `Game ${k} was a draw, so the order stays the same.` : lost ? `You lost game ${k}, so you pick` : `You won game ${k}. ${them} lost, so they pick who goes first.`;
+  const r = await API.sideDeck(m.fmt || rulesOf().fmt, ON.deck.src, { game: k + 1, score: [w, l], them, mm: true, pick: lost, who });
+  if (r && r.leave) { N.leave(); ON.room = null; ON.match = null; ON.scr = 'home'; toast('You left the match.'); return paint(); }
+  if (!r || !ON.room || !ON.room.mm) return;   // the match ended while siding (the other player left)
+  ON.deck = { ...ON.deck, src: { name: r.name, main: r.main, extra: r.extra, side: r.side } };
+  if (lost && N.first) N.first(r.first); N.ready(ON.deck);
+}
+// the other player left a Quick match best of three between games: the match is over, it shows its result
+function mmOppGone() {
+  const m = ON.match; if (!m || !m.bo3 || m.final != null) return;
+  if (API.sideClose) API.sideClose(); m.final = true; m.left = true; toast(nm(themSeat() || { name: 'Your opponent' }) + ' left the match.'); onlineShow('result');
+}
+const mmStop = () => { ON.mm = null; MM.longOpen = false; mmSync(); };
+// the deck you are searching with is locked in: opening it in the Deck Builder or quick edit asks to cancel the search first
+const mmLocks = (f, name) => !!(ON.mm && ON.mm.st !== 'starting' && ON.mm.deck && ON.mm.deck.fmt === f && ON.mm.deck.name === name);
+async function mmGate(f, name) {
+  if (!mmLocks(f, name)) return true;
+  if (ON.mm.st !== 'search' || !G.ask) { toast("This deck is locked in for your match."); return false; }
+  if (!(await G.ask("You're searching for a match with this deck. Cancel the search to change it?", 'Cancel search', 'Keep searching'))) return false;
+  if (ON.mm && ON.mm.st === 'search') { const N = net(); if (N && N.mmCancel) N.mmCancel(); mmStop(); } return !mmLocks(f, name);
 }
 
 /* ---------- 2. Join (6 boxes; a hidden input takes the typing) ---------- */
@@ -191,8 +320,9 @@ function resultH(M) {
   const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${m.fmt === 'edison' ? 'EDISON' : 'GOAT'}</div></div>
   <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
   <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
-  <div style="display:flex;flex-direction:column;gap:12px"><button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
-  <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div></div>`;
+  <div style="display:flex;flex-direction:column;gap:12px">${ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
+  <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div></div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
+  <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>`}</div>`;
   if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px">${body}</div>`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px">${body}</div></div>`;
 }
@@ -218,6 +348,7 @@ function paint() {
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
   h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)); frFill(h);
+  if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
     if (foc || ON.focusCode) { ON.focusCode = 0; q.focus({ preventScroll: true }); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
@@ -233,6 +364,7 @@ function back() {
   if (ON.editRules) { ON.editRules = false; return paint(); }
   if (ON.scr === 'join') { ON.scr = 'home'; return paint(); }
   if (ON.scr === 'room') return act('leave');
+  if (ON.scr === 'result' && ON.room && ON.room.mm) return act('mmhome');   // a Quick match has no room to go back to
   if (ON.scr === 'result') { ON.scr = 'room'; return paint(); }
   if (G.show) G.show(API.backTo || 'title');
 }
@@ -247,6 +379,19 @@ async function act(a, el) {
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
   if (a === 'signin') return G.signIn ? G.signIn() : toast('Sign in from your Profile.');
   if (a === 'signup') return G.signUp ? G.signUp() : toast('Create an account from your Profile.');
+  if (a === 'mmfmt') { if (ON.mm) return toast('Cancel your search to change the format.'); const v = el.dataset.v === 'goat' ? 'goat' : 'edison'; if (v === mmFmt()) return; MM.fmt = v; try { localStorage.setItem('lrplay:mmfmt', v); } catch (e) {} return paint(); }
+  if (a === 'mmbo') { if (ON.mm) return toast('Cancel your search to change the match length.'); const v = el.dataset.v === '3' ? 3 : 1; if (v === mmBo()) return; MM.bo = v; try { localStorage.setItem('lrplay:mmbo', String(v)); } catch (e) {} return paint(); }
+  if (a === 'mmdeck') { if (ON.mm) return toast('Cancel your search to change your deck.'); if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const f = mmFmt(), d = await API.pickDeck(f, MM.decks[f]); if (d) MM.decks[f] = d; return paint(); }
+  if (a === 'mmfind') return mmFind();
+  // after a Quick match: leave its room (never shown) and search again, or go to the Online home
+  if (a === 'mmagain' || a === 'mmhome') { const L = MM.last; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home'; paint(); if (a === 'mmagain' && L) return mmFind(L.fmt, L.deck, L.bo); return; }
+  if (a === 'mmcancel') { if (ON.mm && N && N.mmCancel) N.mmCancel(); return mmStop(); }
+  if (a === 'mmkeep') { MM.longOpen = false; return mmSync(); }
+  if (a === 'mmcpu') { MM.longOpen = false; mmPaint(); return G.show && G.show('mode'); }
+  if (a === 'mmdark') { if (G.dkToggle) G.dkToggle(); return mmPaint(); }
+  if (a === 'mmaccept') { if (!ON.mm || ON.mm.st !== 'found' || ON.mm.accepted) return; ON.mm.accepted = true; if (N && N.mmAccept) N.mmAccept(); return mmPaint(); }
+  if (a === 'mmdecline') { if (!ON.mm || ON.mm.st !== 'found' || ON.mm.accepted) return; if (N && N.mmDecline) N.mmDecline(); return mmStop(); }
+  if ((a === 'join' || a === 'create') && ON.mm) return toast('Cancel your match search first.');
   if (a === 'join') return onlineShow('join');
   if (a === 'create') { if (!N || ON.busy) return; ON.busy = true; paint();
     try { const r = await N.create({ fmt: (ON.deck && ON.deck.fmt) || DEF_RULES.fmt, rules: { ...DEF_RULES } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...DEF_RULES }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; await defaultDeck(); return onlineShow('room'); }
@@ -408,6 +553,7 @@ export const onlineHud = {
 function bindNet(N) {
   if (!N || bound === N) return; bound = N;
   N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
+    if (m.mm) { const oi = ON.room.you === 1 ? 0 : 1; if ((m.players || [])[oi] == null && was && (was.players || [])[oi] != null) mmOppGone(); return; }   // a Quick match room: no room screen, ever (game.js sends the deck and Ready, the duel starts by itself)
     // your friend left after the duel: back to the waiting room with a note, the result screen had nothing left to do (Zack, 2026-12-10)
     // on the room screen too: the match score ("Game 2 of 3 · You 0 - 1") stayed after your friend left, with no one left to play it (a player's video, Dec 11)
     // mid-duel (they left the duel) the result still shows first; the old score is dropped at the next start (ON.stale)
@@ -419,7 +565,7 @@ function bindNet(N) {
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
   // your friend tapped Rematch: say so on the result screen; it never showed, so each side waited on the other (2026-12-10 online pass)
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
-  N.on('start', () => { ON.rematchSent = false; ON.rematchIn = false; if (ON.stale) { ON.match = null; unside(); ON.stale = false; } if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); });
+  N.on('start', () => { ON.rematchSent = false; ON.rematchIn = false; if (ON.stale) { ON.match = null; unside(); ON.stale = false; } if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
   N.on('clock', c => onlineHud.clock(c));
@@ -431,8 +577,19 @@ function bindNet(N) {
     m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null, xp: xc ? xc.xp : null, xpr: o.xp || null });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
+      if (ON.room && ON.room.mm) return mmSide(d, k);   // a Quick match: the computer's match flow, never the room screen
       onlineShow('room'); toast(d.won == null ? `Game ${k} was a draw.` : d.won ? `Victory! You won game ${k}.` : `Defeat. You lost game ${k}.`); } });
-  N.on('closed', () => { ON.room = null; ON.match = null; unside(); ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast('The host closed the room.'); if (onScreen()) paint(); });
+  // Quick match (1.94)
+  N.on('mm', m => { if (!m) return; const f = (ON.mm && ON.mm.fmt) || m.fmt; if (f && m.online != null) MM.cnt[f] = { online: m.online, searching: m.searching || 0 };
+    if (ON.mm && ON.mm.st === 'search') { if (m.searching != null) ON.mm.searching = m.searching; if (m.online != null) ON.mm.online = m.online; } mmSync(); });
+  N.on('mmfound', m => { const was = ON.mm || {}; ON.mm = { ...was, st: 'found', fmt: (m && m.fmt) || was.fmt || mmFmt(), bo: (m && m.bo) || was.bo || 1, deck: was.deck || MM.decks[(m && m.fmt) || mmFmt()] || null, t0: was.t0 || Date.now(), opp: (m && m.opp) || {}, until: (m && m.until) || Date.now() + 8000, accepted: false }; MM.longOpen = false; mmSync(); });
+  N.on('mmback', m => { if (!ON.mm) return; ON.mm = { ...ON.mm, st: 'search', opp: null, until: null, accepted: false }; if (!(m && m.why === 'busy')) toast("They didn't accept. Back in line."); mmSync(); });   // busy: a match came as your computer duel started, you keep your place
+  N.on('mmgone', m => { const had = !!ON.mm, why = m && m.why; mmStop(); if (had && why === 'timeout') toast("You didn't accept in time. The search was cancelled."); else if (had && why === 'error') toast((m && m.msg) || 'The match search stopped. Try again in a moment.'); });
+  N.on('mmstart', () => { if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1 }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
+  // a Quick match room that never started (the other player didn't come, or left first): back in line with the same format and deck
+  N.on('mmclosed', m => { ON.room = null; ON.match = null; ON.mm = null; MM.longOpen = false; toast(((m && m.why) || 'The match fell through.') + ' Back in line.'); const L = MM.last; if (L) mmFind(L.fmt, L.deck, L.bo); else mmSync(); });
+  N.on('closed', () => { if (ON.room && ON.room.mm) { ON.room = { ...ON.room, live: false }; mmOppGone(); if (onScreen()) paint(); return; }   // after a Quick match: the other player went on; the result screen stays with Find another match
+    ON.room = null; ON.match = null; unside(); ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast('The host closed the room.'); if (onScreen()) paint(); });
   N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
 }
 
@@ -446,6 +603,9 @@ export const API = { show: onlineShow, back: () => back(), leaveRoom: async () =
   joinNow: async code => { ON.code = String(code || '').toUpperCase(); ON.busy = false; onlineShow('join'); ON.focusCode = false; return act('dojoin'); },
   // the header Friends panel's Create room and Invite (Zack, 2026-12-10): opens Online and makes a room, or returns the open room's code
   createRoom: async () => { if (ON.room && ON.room.code) { onlineShow('room'); return ON.room.code; } if (!signedIn()) { onlineShow('home'); return null; } await act('create'); return ON.room && ON.room.code || null; },
+  // Quick match (1.94): mmLocks(fmt, name) -> is this the deck you are searching with; mmGate(fmt, name) -> Promise<ok to edit it> (asks to cancel the search);
+  // mmClear() drops the Quick match state (when the matched duel ends); buildDeck() -> the Deck Builder's open deck (wired by game.js)
+  mmFind: (f, d, bo) => mmFind(f, d, bo), mmLocks: (f, name) => mmLocks(f, name), mmGate: (f, name) => mmGate(f, name), mmClear: () => mmStop(), mmPaint: () => mmPaint(), buildDeck: null,
   me: null, pickDeck: null, defaultDeck: null, plays: null, review: null, onStart: null, onOver: null, onForfeit: null };
 
 export function initOnline(g) {
@@ -453,7 +613,11 @@ export function initOnline(g) {
   if (G.net) bindNet(G.net);
   addEventListener('keydown', e => { if (e.key !== 'Escape') return;
     if (HUD.rw && HUD.rw.kind !== 'opp') { e.stopImmediatePropagation(); e.preventDefault(); HUD.rw = null; return hudPaint(); }
+    if (MM.ovKind === 'long' && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); return act('mmkeep'); }
+    if (MM.ovKind === 'found') { e.stopImmediatePropagation(); e.preventDefault(); return; }
     if (onScreen() && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
+  addEventListener('lr:show', e => { if (!ON.mm && !document.getElementById('mmBar') && !document.getElementById('mmOv')) return; setTimeout(mmPaint, 0);
+    if (e.detail === 'build' && ON.mm) setTimeout(async () => { const d = API.buildDeck && API.buildDeck(); if (d && curScr() === 'build' && mmLocks(d.fmt, d.name) && !(await mmGate(d.fmt, d.name)) && curScr() === 'build' && G.show) G.show('title'); }, 0); });
   addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
   /* a reload (or a tap on the room's link) while you hold a seat puts you back in it: net.js kept the seat token in this tab, but nothing used it,
      so a reload lost the seat and the link then said "That room is full" (Zack, 2026-12-10). Otherwise a shared link joins right away, as the Join screen
@@ -467,7 +631,7 @@ export function initOnline(g) {
       const L = n.last; if (L && L.view && !L.over && API.onStart) { if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; return API.onStart(ON.room); }
       return onlineShow('room'); }
     if (linkOk) { ON.code = code.toUpperCase(); if (signedIn()) API.joinNow(code); else onlineShow('join'); } }, 1800);
-  if (/[?&]test\b/.test(location.search) && self.__lr) self.__lr.online = { demo, api: API, hud: onlineHud };
+  if (/[?&]test\b/.test(location.search) && self.__lr) self.__lr.online = { demo, mmDemo, fire: (t, m) => net() && net().fire && net().fire(t, m), api: API, hud: onlineHud };
 }
 
 /* ---------- testing: ?test exposes __lr.online.demo(screen, variant): any screen with sample data and a fake G.net ---------- */
@@ -481,7 +645,8 @@ function fakeNet() {
   return { on: (t, f) => { (L[t] = L[t] || []).push(f); }, fire,
     create: async () => { await wait(150); return { code: 'K7Q4PM' }; },
     join: async code => { await wait(150); if (code !== 'K7Q4PM') throw new Error('No room has that code. Check it and try again.'); },
-    setRules() {}, ready() {}, leave() {}, phrase() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT };
+    setRules() {}, ready() {}, leave() {}, phrase() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT,
+    mmCounts: async f => { await wait(60); return f === 'goat' ? { online: 1284, searching: 41 } : { online: 1284, searching: 63 }; }, mmFind: async () => { await wait(120); return true; }, mmCancel() {}, mmAccept() {}, mmDecline() {} };
 }
 function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }
 async function demo(screen = 'home', variant = '') {
@@ -510,6 +675,20 @@ async function demo(screen = 'home', variant = '') {
     else if (variant === 'blocked') onlineHud.rewindSheet('mine', { plays: S_PLAYS.map((p, i) => i > 3 ? [...p, 1] : p), sel: 4 });
     else onlineHud.rewindSheet('mine', { plays: S_PLAYS, sel: 2, reason: "Breaker should get a Spell Counter when it's Normal Summoned. It came out with none." }); }
   return el;
+}
+/* Quick match: __lr.online.mmDemo(st) draws home | search | long | found from sample data over a fake net, timers held at the mock-up's values
+   (0:24, 1:12, Accept · 8). mmDemo(st, { live: true }) lets the timers run; net().fire('mmfound' | 'mmback' | 'mmgone' | 'mm', {...}) plays the server. */
+const S_QDECK = { name: 'Chaos Return', fmt: 'edison', size: 40, cards: [72989439, 71413901, 26202165] }, S_OPP = { name: 'KaibaCorpIntern', title: 'Deck Doctor', tc: 'e', r: 'r4', ic: 'hundred', level: 18, wins: 54 };
+async function mmDemo(st = 'home', o = {}) {
+  await ensureCss(); TESTNET = fakeNet(); bound = null; bindNet(TESTNET); API.me = () => S_ME; API.defaultDeck = async f => (f === 'goat' ? S_DECK : S_QDECK);
+  ON.guest = false; ON.room = null; ON.busy = false; ON.match = null; onlineHud.unmount(); DEMO = { on: st === 'home', nofr: !o.friends };
+  const stg = G.stage || document.getElementById('stage'); if (G.MOBILE) { stg.style.setProperty('--sat', '59px'); stg.style.setProperty('--sab', '0px'); }
+  MM.fmt = o.fmt || 'edison'; MM.bo = +o.bo === 3 ? 3 : 1; MM.decks = { edison: S_QDECK, goat: S_DECK }; MM.cnt = { edison: { online: 1284, searching: 63 }, goat: { online: 1284, searching: 41 } }; MM.cntAt = { edison: Date.now(), goat: Date.now() };
+  MM.frozen = o.live ? null : st === 'long' ? 72 : 24; MM.longOpen = st === 'long';
+  const base = { fmt: MM.fmt, bo: MM.bo, deck: MM.decks[MM.fmt], t0: Date.now() - (st === 'long' ? 72000 : 24000), searching: MM.cnt[MM.fmt].searching, online: 1284, long: st === 'long' };
+  ON.mm = st === 'home' ? null : st === 'found' ? { ...base, st: 'found', opp: S_OPP, until: Date.now() + 8000, accepted: false } : { ...base, st: 'search' };
+  if (st === 'home') { ON.scr = 'home'; section(); if (G.show) G.show('online'); paint(); }
+  mmPaint(); return ON.mm;
 }
 const SAK = 56120475;
 function demoBoard(M, live) {   // the mock-up's own patches of the game's board (hand backs, phase plates, the prompt, Pass); the game draws these itself

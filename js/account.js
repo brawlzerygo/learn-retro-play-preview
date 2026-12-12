@@ -84,7 +84,11 @@ const FBERR = { 'auth/email-already-in-use': 'That email already has an account.
   'auth/user-not-found': 'No account uses that email. Create one instead.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
   'auth/popup-closed-by-user': 'The Google window was closed before signing in.', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
   'auth/network-request-failed': 'No connection. Check your internet and try again.', 'auth/requires-recent-login': 'For safety, sign out and sign in again, then try once more.' };
-const errText = e => FBERR[e && e.code] || (e && e.message) || 'Something went wrong. Try again.';
+/* "Failed to fetch" (Chrome) / "Load failed" (Safari): the phone reached nothing at all. Two players' phones on mobile data couldn't reach
+   our servers (*.workers.dev) while Wi-Fi worked (R-1487, R-1496, Dec 10), so say that plainly instead of the browser's words */
+const NETFAIL = /failed to fetch|load failed|networkerror|network request failed/i;
+const NETMSG = 'Can\u2019t reach the game\u2019s server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker, VPN or Private DNS for play.learnretro.com.';
+const errText = e => FBERR[e && e.code] || (e && NETFAIL.test(e.message || '') ? NETMSG : e && e.message) || 'Something went wrong. Try again.';
 
 /* ---------- the accounts Worker ---------- */
 async function api(path, method = 'GET', body, keepalive) {
@@ -315,7 +319,7 @@ function nameStep(rename) {
     profile = r.profile; setSt({ ...st(), name: profile.username });
     if (rename) { closeDlg(); paint(); renderProfile(); return G.toast('Username changed'); }
     try { localStorage.setItem('lrplay:welcome', '1'); } catch (x) {}   // the welcome note from Zack shows once on the home screen (game.js)
-    try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, x.message); }
+    try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, errText(x)); }
   };
 }
 function importStep(local, again) {

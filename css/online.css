@@ -217,3 +217,39 @@ html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button:not(.op){flex:1
 @keyframes oclkp{50%{opacity:.72}}
 @media (prefers-reduced-motion:reduce){#stage .onx.onhud .o-clk.o-low{animation:none}}
 #stage .onx .o-k.o-pulse{animation:orpl 1.2s ease-in-out infinite}@keyframes orpl{50%{box-shadow:0 0 0 6px rgba(255,122,42,.35)}}@media (prefers-reduced-motion:reduce){#stage .onx .o-k.o-pulse{animation:none}}
+/* ---- Quick match (1.94, casual matchmaking; Zack picked option B 2026-12-11, "built exactly down to the pixel"): play/mockups/matchmaking/index.html.
+   The mock-up's own rules with the o- prefix. js/online.js draws the tile on the Online home, the search bar (#mmBar) and the long-wait and
+   Match found screens (#mmOv); both sit on #stage so they stay up across screen changes. ---- */
+#stage .onx .o-qm{position:relative;border:2px solid #1d130c;border-radius:12px;overflow:hidden;background:#2a1c12 center/cover;box-shadow:0 5px 0 #0d0805}
+#stage .onx .o-qm .o-fade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,12,8,.92),rgba(20,12,8,.55) 60%,rgba(20,12,8,.25))}
+#stage .onx .o-qm .o-in{position:relative;padding:16px}
+#stage .onx .o-live{display:inline-flex;align-items:center;gap:6px;font:700 11px 'Space Mono';letter-spacing:.1em;color:#7fe0a8}
+#stage .onx .o-live i{width:8px;height:8px;border-radius:50%;background:#45d483;box-shadow:0 0 0 3px rgba(69,212,131,.25)}
+#stage .onx .o-dchip{display:flex;align-items:center;gap:10px;background:#f3ecdf;border:2px solid #1d130c;border-radius:10px;padding:6px 10px 6px 6px}
+#stage .onx .o-dchip .o-cd{border-radius:4px}
+#stage .onx .o-radar{position:relative;border-radius:50%;display:grid;place-items:center}
+#stage .onx .o-radar:before,#stage .onx .o-radar:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,122,42,.55)}
+#stage .onx .o-radar:after{inset:-12%;border-color:rgba(255,122,42,.25)}
+#stage .onx .o-radar .o-ring2{position:absolute;inset:-24%;border-radius:50%;border:2px solid rgba(255,122,42,.12)}
+#stage .onx .o-radar .o-sweep{position:absolute;inset:-24%;border-radius:50%;background:conic-gradient(from 20deg,rgba(255,122,42,.28),rgba(255,122,42,0) 70deg)}
+#stage .onx .o-qmark{border-radius:50%;background:#1a110b;border:3px solid #ff7a2a;display:grid;place-items:center;font:700 40px 'Space Grotesk';color:#ff8a3d;box-shadow:0 0 0 2px #1d130c}
+#stage .onx .o-sbar{position:absolute;z-index:9;display:flex;align-items:center;gap:12px;background:#211a14;border:2px solid #ff7a2a;border-radius:12px;box-shadow:0 6px 0 #0d0805,0 14px 30px rgba(0,0,0,.55);padding:8px 8px 8px 14px;color:#f3ead9}
+#stage .onx .o-mspin{width:22px;height:22px;border-radius:50%;border:3px solid #4a3c31;border-top-color:#ff7a2a;flex:none}
+#stage .onx .o-vs{font:700 30px 'Space Mono';color:#ff7a2a;align-self:center;margin-top:-40px}
+#stage .onx .o-pcd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;width:46%;min-width:0}
+#stage .onx .o-pcd>div:not(.o-fr):not(.o-radar){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* what the game adds: the two hosts on #stage, motion, the Cancel key's touch area */
+#stage > #mmBar{position:absolute;inset:0;z-index:38;pointer-events:none}
+#stage > #mmBar .o-sbar{pointer-events:auto}
+#stage > #mmBar .o-sbar .o-k{position:relative}
+#stage > #mmBar .o-sbar .o-k:after{content:'';position:absolute;inset:-6px -8px}
+#stage > #mmOv{position:absolute;inset:0;z-index:44;overflow:hidden;background:#1a110b}
+#stage.m > #mmOv{z-index:46}   /* phones: over the tab bar (45), as drawn */
+#stage .onx .o-mspin{animation:oSpin .9s linear infinite}
+#stage .onx .o-radar .o-sweep{animation:oSpin 2.4s linear infinite}
+#stage > #mmBar .o-sbar{animation:oBarIn .22s ease-out}
+@keyframes oBarIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#stage .onx .o-mspin,#stage .onx .o-radar .o-sweep,#stage > #mmBar .o-sbar{animation:none}}
+/* short phones: the Online home and the long wait scroll, so Duel a friend and every key stay in reach (nothing changes where it all fits) */
+#stage .onx.onm .o-body.o-mscr{overflow-y:auto;scrollbar-width:none}
+#stage .onx.onm .o-body.o-mscr::-webkit-scrollbar{display:none}
