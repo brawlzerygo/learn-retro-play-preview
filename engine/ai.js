@@ -2053,8 +2053,13 @@ function negatedAct(g, me, k) {
   if (c && c.zone === 'm' && c.ctrl === me && c.pos !== 'set' && c.negated) return true;
   /* my Trap while a face-up Royal Decree negates every other Trap on the field (Zack, 2026-12-09: the computer activated Sakuretsu Armor
    under his Royal Decree): the card is spent and its effect is negated. Guard AI78. */
-  return !!(c && c.ctrl === me && c.zone === 'st' && (E().data(c) || {}).k === 'trap' && E().name(c) !== 'Royal Decree'
-    && g.p.some(P => P.st.some(x => x && x !== c && x.pos !== 'set' && !x.negated && E().name(x) === 'Royal Decree')));
+  if (c && c.ctrl === me && c.zone === 'st' && (E().data(c) || {}).k === 'trap' && E().name(c) !== 'Royal Decree'
+    && g.p.some(P => P.st.some(x => x && x !== c && x.pos !== 'set' && !x.negated && E().name(x) === 'Royal Decree'))) return true;
+  /* activating my Spell Card (from the hand, or a Set one) while their face-up Horus the Black Flame Dragon LV8 can negate it and destroy
+   it, any number of times (a player's report R-1584, 2026-12-12, Goat Tournament: the computer played 3 Spells into LV8). A face-up
+   Spell's own effect isn't an activation, so it stays. Guard AI97. */
+  return !!(c && c.ctrl === me && (E().data(c) || {}).k === 'spell' && (c.zone === 'hand' || c.zone === 'st' && c.pos === 'set')
+    && g.p[1 - me].m.some(x => x && x.pos !== 'set' && !x.negated && E().name(x) === 'Horus the Black Flame Dragon LV8'));
 }
 /* A card that discards my whole hand (Card Destruction) while another card in that hand can still be played for a plus (a draw or a
  hand-disruption Spell: Pot of Greed, Delinquent Duo, Graceful Charity...). Those go first, then the hand is wiped (a player's idea I-1474,

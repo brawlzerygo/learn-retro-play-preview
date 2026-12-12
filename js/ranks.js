@@ -417,7 +417,7 @@ export async function renderRanks() {
 }
 /* phones: the board picker is a dropdown beside This week / All time that opens a sheet of every board (Zack, 2026-12-08: "B + duel 3",
    play/mockups/lbdrop/patch.js ?opt=B). Total first, then Formats and Modes, Online greyed until it opens. */
-const BDESC = { total: 'Computer and online XP together', online: 'XP earned in online duels', nobanlist: 'XP earned with no banlist' };
+const BDESC = { total: 'Computer and online XP together', online: 'XP earned in Quick match', nobanlist: 'XP earned with no banlist' };
 function boardSheet(host) {
   const st = G.stage || document.getElementById('stage'), v = document.createElement('div'), p = document.createElement('div');
   v.className = 'veil dk3v'; v.style.zIndex = 79; p.className = 'xv dk3s xv-bsh'; p.style.zIndex = 80;
