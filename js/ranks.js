@@ -235,7 +235,7 @@ function badgeInfo(id) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
   stage.append(v, p);
 }
-const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"${(r.username || (me && G.userName && G.userName())) ? ` data-pn="${esc(r.username || G.userName())}" role="button" tabindex="0"` : ''}><span class="xv-pl">${r.place ? plc(r.place) : '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
+const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"${(r.username || (me && G.userName && G.userName())) ? ` data-pn="${esc(r.username || G.userName())}" role="button" tabindex="0"` : ''}><span class="xv-pl${String(r.place || '').length > 3 ? ' xv-pl4' : ''}">${r.place ? plc(r.place) : '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
 // the rank card: frame, rank, level, bar, then This week / Total / Badges
 function rankCard(s, lv, total, week, nb, pfp) {
   const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`;

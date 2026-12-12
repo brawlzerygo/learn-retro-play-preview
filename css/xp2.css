@@ -50,6 +50,9 @@
 #stage .xv .xv-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
 #stage .xv .xv-row+.xv-row{border-top:1px solid #e2d6c2}
 #stage .xv .xv-row .xv-pl{width:28px;font:700 14px 'Space Mono';color:#7a6250;text-align:right}
+/* exact places run to 5+ characters (#1,204; Zack, 2026-12-12): the column grows and the type steps down instead of cutting off */
+#stage .xv .xv-row .xv-pl{min-width:28px;width:auto;flex:none;white-space:nowrap}
+#stage .xv .xv-row .xv-pl.xv-pl4{font-size:12px;letter-spacing:-.5px}
 #stage .xv .xv-row .xv-nm{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage .xv .xv-row .xv-nm small{display:block;font:400 11px 'Space Mono';color:#7a6250}
 #stage .xv .xv-row .xv-xp{font:700 14px 'Space Mono'}
