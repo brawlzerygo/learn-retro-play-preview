@@ -4,6 +4,7 @@
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
+import { PC_ON } from './formats.js?v=789';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set() };   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
@@ -11,7 +12,7 @@ const ME_MIN = 5;   // under Me a win rate needs 5 duels, and the list needs 5 d
 const LVN = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['tournament', 'Tournament']];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = n => n.toFixed(1) + '%', num = n => Number(n || 0).toLocaleString('en-US');
-const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = ['goat', 'pc', 'edison'];   // the game's order (js/formats.js)
+const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = PC_ON ? ['goat', 'pc', 'edison'] : ['goat', 'edison'];   /* Perfect Circle with 1.94 (formats.js PC_ON) */   // the game's order (js/formats.js)
 
 /* ---------- the deck group a saved duel is counted under (game.js saveDuel sends it as dg, dgc) ---------- */
 export function metaGroup(f, d) {

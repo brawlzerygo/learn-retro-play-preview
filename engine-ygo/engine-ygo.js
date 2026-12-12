@@ -498,7 +498,8 @@ function playCtx(g, c, size, wasSet) {
   const mv = c && g.mv && g.mv[c.u], k = (D(c) || {}).k || '', recent = mv && mv.turn === g.turnNo && (g.mvN || 0) - mv.n <= 8;
   // a trigger of the card's own (destroyed, flipped, summoned) comes first: two triggers at once share a chain without responding to each other
   if (recent && k !== 'spell' && k !== 'trap') {
-    if (mv.flip) return { kind: 'flip' };
+    // a FLIP: effect whose monster was flipped and then left the field (flipped by an attack, then destroyed by battle) still came from the flip (R-1593, Des Koala)
+    if (mv.flip || (mv.flipN != null && (g.mvN || 0) - mv.flipN <= 8 && /^FLIP:/i.test(TXT(c) || ''))) return { kind: 'flip' };
     if (mv.to && mv.to !== 'm' && mv.to !== 'st' && mv.to !== 'fz') return { kind: 'self', from: mv.from, to: mv.to, destroyed: mv.destroyed, battle: mv.battle }; }
   if (g.lastSum && c && g.lastSum.u === c.u && (g.lastEv || g.winEv) === 'summon') return { kind: 'summon', c: pref(g.lastSum), how: g.lastSumHow || 'normal', self: true };
   // a Spell or Trap already face-up on the field using its effect (Snatch Steal's Standby gain), not a new activation
@@ -621,7 +622,7 @@ function apply(g, m) {
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
       ev(g, { type: 'move', c, from: fz, to: tz, reason, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
-      g.mvN = (g.mvN || 0) + 1; if (g.mv) g.mv[c.u] = { n: g.mvN, turn: g.turnNo, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE) };
+      g.mvN = (g.mvN || 0) + 1; if (g.mv) { const pv = g.mv[c.u]; g.mv[c.u] = { n: g.mvN, turn: g.turnNo, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), flipN: pv && pv.turn === g.turnNo ? (pv.flip ? pv.n : pv.flipN) : undefined }; }
       if (!(m.reason & R.DRAW)) fx(g, { k: 'move', c: pref(c, prevCtrl, snap ? snap.faceUp : true), toP: tz ? seatOf(g, to.controller) : null, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), cost: !!(m.reason & R.COST) });
       /* Dragons discarded or Tributed from the hand or field this turn, per player, counted the way Super Rejuvenation's script
        counts them (2026-12-01): its draws come in the End Phase, past where the computer looks ahead, so it reads them here */

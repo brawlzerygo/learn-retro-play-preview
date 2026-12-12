@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=788';
-import { xpRank } from './xp.js?v=788';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=788';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=789';
+import { xpRank } from './xp.js?v=789';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=789';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -109,7 +109,7 @@ const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards
 const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(c.searching)} SEARCHING` : '0'}</span>`; };
 // the Quick match block that replaces the "Coming later" Casual tile
 const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm; return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Quick match</div></div></div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Online matchmaking</div></div></div>
   <div class="mute" style="color:#e9dccb;margin-bottom:12px;${big ? 'font-size:16px' : ''}">Duel a random player in your format. No rank on the line. You still earn XP.</div>
   <div style="display:flex;flex-direction:column;gap:10px">${FMT(f, big)}${BOSEG(mmBo())}${deckChip(big, 0, MM.decks[f])}
   <button type="button" data-a="mmfind" class="k o${busy ? ' off' : ''}" style="height:${big ? 58 : 54}px;font-size:19px">${lu('search')}${busy ? 'Searching…' : 'Find a match'}</button></div>
@@ -141,8 +141,8 @@ const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? 
   <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Duel the computer while you wait. You stay in line, and we'll ask you to join as soon as a player is found.</div>
   <div style="display:flex;flex-direction:column;gap:10px"><button type="button" data-a="mmcpu" class="k o" style="height:52px;font-size:17px">${lu('bot')}Duel the computer while I wait</button><button type="button" data-a="mmkeep" class="k" style="height:48px;font-size:16px">Keep waiting</button><button type="button" data-a="mmcancel" class="k d" style="height:48px;font-size:16px">${lu('x')}Cancel search</button></div></div></div>`;
 // the long wait's top-left key: on computers it reads Cancel and cancels the search; on phones it is an X, which closes this screen and keeps you in line
-const longH = M => M ? `<div class="bg"></div><div class="tb"><button type="button" class="hk" data-a="mmkeep" aria-label="Keep waiting">${lu('x', '')}</button><div class="ttl">Quick match</div><button type="button" class="hk" data-a="mmdark" aria-label="Dark mode">${lu(dark() ? 'sun' : 'moon', '')}</button></div><div class="body mscr"><div style="display:flex;align-items:flex-start;justify-content:space-around;margin:18px 0 10px">${youCard(72)}<span class="vs">VS</span>${searchingSlot(72, ON.mm.fmt)}</div>${longBody()}</div>`
-  : `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div class="wtop"><button type="button" class="k" data-a="mmcancel" style="height:44px">${lu('back')}Cancel</button><div><div class="cap" style="color:#ff8a3d">Online · Quick match</div><div class="ttl">Finding an opponent</div></div></div><div style="position:absolute;left:330px;right:330px;top:130px">${longBody(1)}</div></div>`;
+const longH = M => M ? `<div class="bg"></div><div class="tb"><button type="button" class="hk" data-a="mmkeep" aria-label="Keep waiting">${lu('x', '')}</button><div class="ttl">Online matchmaking</div><button type="button" class="hk" data-a="mmdark" aria-label="Dark mode">${lu(dark() ? 'sun' : 'moon', '')}</button></div><div class="body mscr"><div style="display:flex;align-items:flex-start;justify-content:space-around;margin:18px 0 10px">${youCard(72)}<span class="vs">VS</span>${searchingSlot(72, ON.mm.fmt)}</div>${longBody()}</div>`
+  : `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div class="wtop"><button type="button" class="k" data-a="mmcancel" style="height:44px">${lu('back')}Cancel</button><div><div class="cap" style="color:#ff8a3d">Online matchmaking</div><div class="ttl">Finding an opponent</div></div></div><div style="position:absolute;left:330px;right:330px;top:130px">${longBody(1)}</div></div>`;
 const oppCard = (p, s) => `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div><div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level || 1)} · ${num(p.wins)} win${+p.wins === 1 ? '' : 's'}</div></div>`;
 const foundTop = (big, m) => `<div style="text-align:center"><div class="cap" style="color:#7fe0a8;${big ? 'font-size:13px' : ''}">Match found</div><div style="font-size:${big ? 46 : 32}px;font-weight:700;color:#fff7ec;margin-top:6px">Get ready to duel</div><div class="mono" style="font-size:${big ? 14 : 12}px;color:#d9c8b0;margin-top:6px">${FMTN(m.fmt)} · Casual · ${BOL(m.bo)}</div></div>`;
 const acceptK = (m, sty) => `<button type="button" data-a="mmaccept" class="k g${m.accepted ? ' off' : ''}" style="${sty}">${lu('check')}<span>${m.accepted ? 'Accepted' : 'Accept'} · <span data-mmn>${mmLeft()}</span></span></button>`;
@@ -199,7 +199,7 @@ function mmHome() {   // the Online home is up
 }
 async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
   const N = net(), f = f0 || mmFmt(), d = d0 || MM.decks[f]; if (ON.mm) return;
-  if (!N || !N.mmFind) return toast("Quick match isn't open yet.");
+  if (!N || !N.mmFind) return toast("Online matchmaking isn't open yet.");
   if (ON.room && ON.room.code) return toast('Leave your room first.');
   if (!d) return toast('Pick a deck first.'); if (d.problem) return toast(d.problem);
   const bo = +(b0 || mmBo()) === 3 ? 3 : 1, c = MM.cnt[f] || {}; ON.mm = { st: 'search', fmt: f, bo, deck: d, t0: Date.now(), searching: c.searching || 0, online: c.online || 0, long: false }; MM.longOpen = false; mmSync();

@@ -360,6 +360,11 @@ html.sk .skh :is(.case,.tv) .rnew.live::before{background:#FF5B1F}
 html.sk .skh :is(.case,.tv) .rnew.live b{color:#fff;font-size:15px;line-height:.95;text-align:center}
 html.sk .skh :is(.case,.tv) .rnew.sm.live{width:56px;height:56px}
 html.sk .skh :is(.case,.tv) .rnew.sm.live b{font-size:10px}
+/* the Duel hero's sticker, bigger and naming Online (Zack, 2026-12-12: "make the live now sticker on duel bigger and say 'online live now'") */
+html.sk .skh .tv .rnew.live.big{width:136px;height:136px}
+html.sk .skh .tv .rnew.live.big b{font-size:21px;line-height:1}
+html.sk .skh .tv .rnew.sm.live.big{width:86px;height:86px}
+html.sk .skh .tv .rnew.sm.live.big b{font-size:13px}
 /* phone home top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav shots c2-*) */
 html.m.sk .skh .tnc .tnrow{position:absolute;left:14px;right:14px;top:10px;height:44px;display:flex;align-items:center;gap:8px;z-index:2}
 html.m.sk .skh .tnlogo img{width:40px;height:40px;display:block}

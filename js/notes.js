@@ -3,6 +3,20 @@
 // higher (a small change added to the current version's notes still needs new cache numbers). Written for players: what changed in the game, plain words, no code.
 // A line can carry an annotated picture: { t: '...', shot: '<version>/<name>', has: 'web'|'phone' } (has: only one exists; left out = both),
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
+/* 1.93.1, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "the 1.93.1 card will have all online new features on so duel rooms and
+   matchmaking", "repop the popup"). A point version, so the pop-up shows once more to everyone. Perfect Circle is not in it (1.94). */
+export const N1931 = { v: 193.1, date: 'Dec 12, 2026',
+  popTitle: 'Online matchmaking is here!', pop: [
+    ['Online matchmaking.', 'Tap Duel, then Online, pick Goat or Edison and get matched with another player.'],
+    ['Online leaderboards.', 'Matchmaking wins climb their own boards, one for each format. Find them in Ranks under Online.'],
+    ['Duel rooms and friends.', 'Make a room, share the code or invite a friend, and duel best of one or three.'],
+    ['Plus fixes since 1.93.', 'Exact leaderboard places, side plans for best of three, and card and computer fixes.'],
+  ], items: [
+    { t: 'Online matchmaking: tap Duel, then Online, pick Goat or Edison and get matched with another player.', shot: '1931/quick-match' },
+    { t: 'Online leaderboards: matchmaking wins count on their own boards, one for all formats and one for each format. In Ranks, switch between Total and Online.', shot: '1931/online-boards' },
+    { t: 'Duel asks Computer or Online first. Online rooms, matchmaking and your friends start there.', shot: '1931/duel-step' },
+    { t: 'Build & buy on Home: retro decks in one tap, on learnretro.com. Friends moved to the button beside your profile.' },
+  ] };
 /* 1.93, a draft for Zack's OK (duel-simulator, 2026-12-10): game.js puts it first only where 1.93 is on (V193_ON: localhost and the preview).
    On the 1.93 push, move it into NOTES and delete the N193 line in game.js. */
 export const N193 = { v: 193, date: 'Dec 11, 2026',
@@ -23,6 +37,10 @@ export const N193 = { v: 193, date: 'Dec 11, 2026',
     { t: 'More badges and titles for levels and leaderboard places.' },
     { t: 'Meta report: switch to Me to see the decks you play most and how they do.', shot: '193/meta-me' },
     { t: 'The computer plays cleaner at Advanced and Tournament: no empty Battle Phases, and it Sets after battle.' },
+    { t: 'Show password: tap the eye on the sign-in screen to see what you typed.', shot: '788/show-password' },
+    { t: 'The Deck Builder has page buttons at the top of the card list too.', shot: '788/page-top' },
+    { t: 'Side plans: save how you side for each matchup and apply it in one tap between games of a best of three.', noshot: 'shows only between games of an online best of three' },
+    { t: 'When a card in a Graveyard, the banished cards or the Extra Deck activates, that exact copy is outlined and tagged Activating.', noshot: 'shows only while a chain is open in a duel' },
   ] };
 /* 1.92.1 (Zack, 2026-12-09: "784 will include titles and streaks, would kind of be 1.92.1, could repop the popup with a new line about title
    and streak"): a point version, so the pop-up shows once more. v 192.1 reads as v1.92.1 (verLabel). */
