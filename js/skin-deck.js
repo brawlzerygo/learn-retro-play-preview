@@ -98,7 +98,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
       const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
-      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [SL.fmt === 'goat' ? 'Goat' : SL.fmt === 'edison' ? 'Edison' : '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
+      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
       state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
       html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>

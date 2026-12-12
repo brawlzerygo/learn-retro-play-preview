@@ -308,7 +308,7 @@ function paperSheet(b, k) {
   const x0 = Math.min(xs0, xb - pw / 2 - mg * 0.6), xb1 = Math.max(x1, xb + pw / 2 + mg * 0.6);   // the Banished panel's own little sheet
   const W = Math.ceil((xb1 - x0) * k), H = Math.ceil((y1 - y0) * k);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const X = x => (x - x0) * k, Y = y => (y1 - y) * k, U = u => u * k, R = rnd(31), fusion = (b._pf = paperFmt(b)) === 'goat';
+  const X = x => (x - x0) * k, Y = y => (y1 - y) * k, U = u => u * k, R = rnd(31), fusion = ['goat', 'pc'].includes(b._pf = paperFmt(b));   // Goat and Perfect Circle have a Fusion Deck
   const piece = (ax0, ay0, ax1, ay1) => { g.beginPath(); g.rect(X(ax0), Y(ay1), U(ax1 - ax0), U(ay1 - ay0)); };
   // the paper itself: the main sheet and the Banished piece, a gold-tan parchment
   const sheets = [[xs0, y0, x1, y1], [xb - pw / 2 - mg * 0.6 + (xb < 0 ? 0 : mg * 0.6), yM - ph / 2 - mg * 0.6, xb + pw / 2 + mg * 0.6 - (xb < 0 ? mg * 0.6 : 0), yM + ph / 2 + mg * 0.6]];

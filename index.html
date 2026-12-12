@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lr-build" content="1797044362">
 <script src="preview-gate.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -265,6 +264,8 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <div class="fmt-row">
       <div class="fmt" data-fmt="goat"><div class="art" style="background-image:url(assets/art/73915051.webp)"></div><span class="tg hot" id="gtReady">Ready</span>
         <div class="txt"><h3 class="disp">Goat</h3><p>Yu-Gi-Oh! as of summer 2005. Scapegoat, Chaos and the classic control decks.</p></div></div>
+      <div class="fmt" data-fmt="pc"><div class="art" style="background-image:url(assets/art/47297616.webp)"></div><span class="tg hot" id="pcReady">Ready</span>
+        <div class="txt"><h3 class="disp">Perfect Circle</h3><p>Yu-Gi-Oh! as of September 2007, the peak of the GX era. Monarchs, Gadgets, Six Samurai and Gladiator Beasts.</p></div></div>
       <div class="fmt" data-fmt="edison"><div class="art" style="background-image:url(assets/art/44508094.webp)"></div><span class="tg hot" id="edReady">Ready</span>
         <div class="txt"><h3 class="disp">Edison</h3><p>Yu-Gi-Oh! as of April 2010. Synchro Summons, Blackwings, Frogs and Plants.</p></div></div>
     </div>
@@ -425,8 +426,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
 </div>
 <script src="data/edison.js?v=788"></script>
 <script src="data/goat.js?v=788"></script>
-<!-- Perfect Circle (v1.94): its cards load off the live site only until its screen ships (?pcoff turns it off); the worker follows window.FORMATS.pc -->
-<script>if (location.hostname !== 'play.learnretro.com' && !/[?&]pcoff\b/.test(location.search)) document.write('<script src="data/pc.js?v=788"><\/script>');</script>
+<script src="data/pc.js?v=788"></script>   <!-- Perfect Circle, the third format (v1.95) -->
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
 <script src="data/tokens.js?v=788"></script>

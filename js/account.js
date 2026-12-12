@@ -4,6 +4,7 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=788';
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -231,7 +232,12 @@ function openDlg(html, cls = '', locked) {
   return dlg;
 }
 function closeDlg(now) { if (!dlg) return; const d = dlg, v = veil; dlg = veil = null; if (now) { d.remove(); v.remove(); } else { d.classList.add('out'); v.remove(); setTimeout(() => d.remove(), 170); } }
-const fld = (id, lab, o = {}) => `<label class="fld"><span>${lab}</span><div class="in">${ic(o.ic)}<input id="${id}" type="${o.type || 'text'}" ${o.ac ? `autocomplete="${o.ac}"` : ''} placeholder="${o.ph || ''}" ${o.max ? `maxlength="${o.max}"` : ''} autocapitalize="off" spellcheck="false"><i class="st"></i></div><small>${o.help || ''}</small></label>`;
+/* show or hide what you typed in any password box (Discord #suggestions, 2026-12-11: "would help people signing back in"); one listener for every dialog */
+const PEEK = '<button class="apeek" type="button" aria-label="Show password" aria-pressed="false"><svg><use href="#i-eye"/></svg></button>';
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.apeek'); if (!b) return; e.preventDefault(); const inp = b.parentNode.querySelector('input'); if (!inp) return;
+  const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  b.querySelector('use').setAttribute('href', show ? '#i-eyeoff' : '#i-eye'); inp.focus({ preventScroll: true }); try { const n = inp.value.length; inp.setSelectionRange(n, n); } catch (_) {} });
+const fld = (id, lab, o = {}) => `<label class="fld"><span>${lab}</span><div class="in">${ic(o.ic)}<input id="${id}" type="${o.type || 'text'}" ${o.ac ? `autocomplete="${o.ac}"` : ''} placeholder="${o.ph || ''}" ${o.max ? `maxlength="${o.max}"` : ''} autocapitalize="off" spellcheck="false">${o.type === 'password' ? PEEK : ''}<i class="st"></i></div><small>${o.help || ''}</small></label>`;
 const key = (lab, o = {}) => `<button class="akey${o.pri ? ' pri' : ''}${o.cls ? ' ' + o.cls : ''}" ${o.d ? `data-a="${o.d}"` : ''} type="button">${o.ic ? ic(o.ic) : ''}<span>${lab}</span></button>`;
 const head = (t, x = true) => `<div class="ahd"><b>${t}</b>${x && !G.MOBILE ? `<button class="ax" data-a="close" aria-label="Close" type="button">${ic('x')}</button>` : ''}</div>`;
 const fieldState = (inp, state, msg) => { const w = inp.closest('.fld'); w.classList.toggle('err', state === 'err'); w.classList.toggle('ok', state === 'ok');
@@ -396,7 +402,7 @@ function pfStats(ms) {
   return { n: ms.length, rec: UD.length, wins, losses, best, last: ms.slice(0, 10).map(W), last20: ms.slice(0, 20), W,
     decks: grp(m => m.you).sort((a, b) => b.n - a.n || b.w / b.n - a.w / a.n),
     levels: grp(m => G.levelName(m.level)).sort((a, b) => LVN.indexOf(a.key) - LVN.indexOf(b.key)),
-    fmts: ['goat', 'edison'].map(f => { const x = ms.filter(m => m.fmt === f); return { f, n: x.length, w: x.filter(W).length, l: x.filter(m => m.result === 'loss').length }; }) };
+    fmts: FMTS.map(f => { const x = ms.filter(m => m.fmt === f); return { f, n: x.length, w: x.filter(W).length, l: x.filter(m => m.result === 'loss').length }; }) };
 }
 function renderProfile() {
   const host = $('#pfBody'); if (!host) return;
@@ -410,23 +416,23 @@ function renderProfile() {
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
   const all = G.MATCHES(), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
   const A0 = pfStats(all), F = pfStats(M ? all : ms);
-  const fmts = [...new Set(all.map(m => m.fmt))].map(f => f === 'goat' ? 'Goat' : 'Edison').sort().join(' and ');
+  const fmts = [...new Set(all.map(m => m.fmt))].map(f => fmtName(f)).join(' and ');
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0, pctS = (a, b) => b ? pct(a, b) + '%' : '—';
   const sinceS = since ? 'Since ' + since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
   const ring = (p, n) => `<div class="pring" style="--p:${n ? p : 0}%"><div><b>${n ? p + '%' : '—'}</b><small>win rate</small></div></div>`;
   const seg = (list, on, attr) => `<div class="pseg">${list.map(([k, l]) => `<button ${attr}="${k}" class="${on === k ? 'on' : ''}" type="button">${l}</button>`).join('')}</div>`;
-  const fseg = seg([['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']], pfFmt, 'data-f');
+  const fseg = seg([['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])], pfFmt, 'data-f').replace(/type="button"/g, 'type="button"' + (G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''));   // phones: four options don't fit as equal quarters at 375 px, so each is sized to its label
   const box = (t, inner, right = '', cls = '') => `<div class="pbox ${cls}"><div class="phd"><span>${t}</span>${right}</div>${inner}</div>`;
   const tile = (k, n, sub) => `<div class="ptile"><small>${k}</small><b>${esc(n)}</b><i>${esc(sub)}</i></div>`;
   const bar = v => { const p = pct(v.w, v.n); return `<div class="pbar"><span>${esc(v.key)}</span><i><u style="width:${p}%" class="${p < 50 ? 'lo' : ''}"></u></i><em>${v.w}-${v.l}${M ? '' : ' · ' + p + '%'}</em></div>`; };
   const levels = F.levels.length ? F.levels.map(bar).join('') : '<p class="amute">Duel the computer and your record at each level shows here.</p>';
-  const fmtTiles = `<div class="pfmts">${F.fmts.map(x => `<div class="pfmt"><div><b>${x.f === 'goat' ? 'Goat' : 'Edison'}</b><em>${x.w}-${x.l}</em></div><strong>${pctS(x.w, x.n)}</strong></div>`).join('')}</div>`;
-  const deckRows = (list, n) => list.length ? `<div class="plist">${list.slice(0, n).map(d => `<div class="pdeck"><div><b>${esc(d.key)}</b><small>${d.fmt === 'goat' ? 'Goat' : 'Edison'} · ${d.w}-${d.l}</small></div><strong>${pctS(d.w, d.n)}</strong></div>`).join('')}</div>` : '<p class="amute">Your decks show here once you play.</p>';
+  const fmtTiles = `<div class="pfmts" style="grid-template-columns:repeat(${F.fmts.length},minmax(0,1fr))">${F.fmts.map(x => `<div class="pfmt"><div><b>${(M && F.fmts.length > 2 ? fmtShort : fmtName)(x.f)}</b><em>${x.w}-${x.l}</em></div><strong>${pctS(x.w, x.n)}</strong></div>`).join('')}</div>`;
+  const deckRows = (list, n) => list.length ? `<div class="plist">${list.slice(0, n).map(d => `<div class="pdeck"><div><b>${esc(d.key)}</b><small>${fmtName(d.fmt)} · ${d.w}-${d.l}</small></div><strong>${pctS(d.w, d.n)}</strong></div>`).join('')}</div>` : '<p class="amute">Your decks show here once you play.</p>';
   const rows = []; for (const m of ms) { const l = rows[rows.length - 1]; if (m.mid && l && l.mid === m.mid) { l.games.push(m); continue; } rows.push(m.mid ? { mid: m.mid, games: [m] } : m); }
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? 'today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   const line = r => { const m = r.games ? r.games[0] : r, sc = r.games ? (m.mscore || [0, 0]) : null, res = r.games ? (sc[0] > sc[1] ? 'won' : sc[0] < sc[1] ? 'lost' : 'draw') : (m.result === 'win' ? 'won' : m.result === 'loss' ? 'lost' : 'draw');
     const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
-    return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${m.fmt === 'goat' ? 'Goat' : 'Edison'} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
+    return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
   const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : '<p class="amute">No duels yet. Play one and it shows up here.</p>';
   const duelNote = `<p class="amute sm">${guest ? 'Make an account and your duels follow you to every device.' : 'Signed in, your last 30 duels follow you to every device.'}</p>`
     + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
@@ -463,7 +469,7 @@ function renderProfile() {
     let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
-    const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ['goat', 'Goat'], ['edison', 'Edison']].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button">${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
+    const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button"${G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''}>${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(true)
       : pfTab === 'reports' ? rpBody(true)
       : pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
@@ -621,7 +627,7 @@ function rpThread(r) {
   return th;
 }
 function rpDetail(r, M) {
-  const meta = [r.format ? (r.format === 'goat' ? 'Goat' : 'Edison') : '', rpDate(r.created), r.v ? 'v' + r.v : ''].filter(Boolean).join(' · ');
+  const meta = [r.format ? fmtName(r.format) : '', rpDate(r.created), r.v ? 'v' + r.v : ''].filter(Boolean).join(' · ');
   const th = rpThread(r);
   const msgs = th.map(m => m.who === 'team'
     ? `<div class="mrb team"><div class="mrbh"><b>Learn Retro</b>${rpDate(m.at)}</div><p>${esc(m.text)}</p></div>`
@@ -714,11 +720,11 @@ function pfpPicker(O = {}) {   // O (the player card's art, 2026-12-10): { title
   const tile = c => `<button class="pfo${String(c.id) === pick ? ' on' : ''}" data-pf="${c.id}" type="button"><i style="${G.pfp.style(c.id)}"></i><span>${esc(c.n)}</span></button>`;
   const grid = () => { const L = list(), cap = 48 + more * 48; const empty = tab === 'mine' && !q ? 'No monsters in your saved decks yet.' : 'No monsters match that.';
     return L.length ? L.slice(0, cap).map(tile).join('') + (L.length > cap ? `<button class="pfmore" data-a="pfmore" type="button">Show more (${L.length - cap})</button>` : '') : `<p class="amute pfnone">${empty}</p>`; };
-  const side = () => { const c = pick && byId.get(pick); const kind = c ? [c.k === 'normal' ? 'Normal' : c.k[0].toUpperCase() + c.k.slice(1), c.f.length > 1 ? 'Goat and Edison' : c.f[0] === 'goat' ? 'Goat' : 'Edison'].join(' · ') : '';
+  const side = () => { const c = pick && byId.get(pick); const kind = c ? [c.k === 'normal' ? 'Normal' : c.k[0].toUpperCase() + c.k.slice(1), c.f.map(fmtName).join(' and ')].join(' · ') : '';
     return M ? (c ? `<div class="pfbar"><i style="${G.pfp.style(c.id)}"></i><b>${esc(c.n)}</b>${key('Use this', { pri: 1, d: 'pfuse' })}</div>` : `<div class="pfbar"><span class="amute">Tap a monster to pick it.</span></div>`)
       : `<div class="pfside">${c ? `<i class="pfbig" style="${G.pfp.style(c.id)}"></i><h3>${esc(c.n)}</h3><p class="pfk">${esc(kind)}</p>${O.onUse ? '' : `<div class="pfhow">${`<span class="abadge pfimg" style="${G.pfp.style(c.id)}"></span>`}<b>${esc(name)}</b></div><p class="pfk">How others see you</p>`}` : `${O.onUse ? '' : `<i class="pfbig none">${esc(initials(name))}</i>`}<p class="pfk">Pick a monster on the left.</p>`}
         <div class="pfkeys">${key(O.use || 'Use this picture', { pri: 1, d: 'pfuse', cls: 'wide' + (c ? '' : ' dis') })}${(O.onUse ? O.cur : pfpGet()) ? key(O.clearLabel || 'Remove picture', { d: 'pfclear', cls: 'wide' }) : ''}${key('Cancel', { d: 'pfx', cls: 'wide' })}</div></div>`; };
-  const chips = () => [['pop', 'Popular'], ['goat', 'Goat'], ['edison', 'Edison'], ['mine', 'My decks']].map(([k, l]) => `<button class="${tab === k && !q ? 'on' : ''}" data-pt="${k}" type="button">${l}</button>`).join('');
+  const chips = () => [['pop', 'Popular'], ...FMTS.map(f => [f, fmtName(f)]), ['mine', 'My decks']].map(([k, l]) => `<button class="${tab === k && !q ? 'on' : ''}" data-pt="${k}" type="button">${l}</button>`).join('');
   d.innerHTML = `${M ? '' : `<button class="wx" type="button" data-a="pfx" aria-label="Close">${ic('x')}</button>`}<div class="pfmain"><h3 class="disp">${esc(O.title || 'Profile picture')}</h3><p class="pfsub">${esc(O.sub || "Any monster's art. Search or pick one below.")}</p>
     <div class="pfsrch"><label class="pfq">${ic('search')}<input type="search" placeholder="Search monsters" aria-label="Search monsters" autocomplete="off"></label><div class="pseg pfchips">${chips()}</div></div>
     <div class="pfgrid">${grid()}</div></div>${M ? `<div class="pfside-m">${side()}</div>` : side()}`;

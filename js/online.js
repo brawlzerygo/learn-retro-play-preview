@@ -10,6 +10,7 @@
    events mm, mmfound, mmback, mmgone, mmstart. */
 import { GI } from './xpicons.js?v=788';
 import { xpRank } from './xp.js?v=788';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=788';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -65,7 +66,7 @@ const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 
 /* ---------- state ---------- */
 const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, editRules: false, invited: new Set() };
-const RULES = [['Format', 'fmt', [['goat', 'Goat'], ['edison', 'Edison']], v => v === 'edison' ? 'Edison' : 'Goat'],
+const RULES = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName(isFmt(v) ? v : 'goat')],
   ['Life Points', 'lp', [[8000, 'Standard 8000'], ['rapid', 'Rapid Retro']], v => v === 'rapid' ? 'Rapid' : '8000'],
   ['Match', 'match', [['single', 'Single duel'], ['bo3', 'Best of three']], v => v === 'single' ? 'Single duel' : 'Best of three'],
   ['Clock', 'clock', [[3, '3:00 + refills'], [5, '5:00 + refills'], [10, '10:00 + refills']], v => (v || 5) + ':00 + refills']];
@@ -95,22 +96,22 @@ const signIn = big => `<div class="pn"><div class="pb" style="padding:${big ? '2
 Object.assign(LU, { swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' });
 const MM = { fmt: null, decks: {}, deckBusy: {}, cnt: {}, cntAt: {}, poll: null, tick: null, ovKind: null, longOpen: false, frozen: null };
-const FMTN = f => f === 'goat' ? 'Goat' : 'Edison';
-const mmFmt = () => { if (!MM.fmt) { let v = null; try { v = localStorage.getItem('lrplay:mmfmt'); } catch (e) {} MM.fmt = v === 'goat' ? 'goat' : 'edison'; } return MM.fmt; };
+const FMTN = f => fmtName(isFmt(f) ? f : 'edison');
+const mmFmt = () => { if (!MM.fmt) { let v = null; try { v = localStorage.getItem('lrplay:mmfmt'); } catch (e) {} MM.fmt = isFmt(v) ? v : 'edison'; } return MM.fmt; };
 const mmBo = () => { if (!MM.bo) { let v = null; try { v = localStorage.getItem('lrplay:mmbo'); } catch (e) {} MM.bo = v === '3' ? 3 : 1; } return MM.bo; };   // Single duel or Best of three (Zack OK'd the switch 2026-12-11; mock-up &bo=3)
 const BOL = b => (+b === 3 ? 'Best of 3' : 'Best of 1');
 const num = n => Number(n || 0).toLocaleString('en-US');
 const mmElapsed = () => MM.frozen != null ? MM.frozen : Math.max(0, Math.floor((Date.now() - ((ON.mm && ON.mm.t0) || Date.now())) / 1000));
 const mmLeft = () => MM.frozen != null ? 8 : Math.max(0, Math.ceil((((ON.mm && ON.mm.until) || 0) - Date.now()) / 1000));
-const FMT = f => `<div class="seg">${[['edison', 'Edison'], ['goat', 'Goat']].map(([k, n]) => `<span data-a="mmfmt" data-v="${k}" role="button" tabindex="0" class="${f === k ? 'on' : ''}">${n}</span>`).join('')}</div>`;
+const FMT = (f, big) => `<div class="seg">${FORMATS.map(k => `<span data-a="mmfmt" data-v="${k}" role="button" tabindex="0" class="${f === k ? 'on' : ''}"${big ? '' : ' style="flex:1 1 auto;padding:0 6px"'}>${fmtName(k)}</span>`).join('')}</div>`;   // web: three equal options; phones: each sized to its label so all three fit at 375 px
 const BOSEG = b => `<div class="seg">${[[1, 'Single duel'], [3, 'Best of three']].map(([k, n]) => `<span data-a="mmbo" data-v="${k}" role="button" tabindex="0" class="${b === k ? 'on' : ''}">${n}</span>`).join('')}</div>`;
 const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards[0] ? card(d.cards[0], big ? 34 : 30) : `<span class="cd" style="width:${big ? 34 : 30}px;height:${big ? 50 : 44}px"></span>`}<div style="flex:1;min-width:0"><div class="lbl">Your deck</div><div style="font-weight:700;font-size:${big ? 17 : 15}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d ? d.name : 'Pick a deck')}</div></div>${lock ? `<span class="lbl" style="display:flex;align-items:center;gap:5px">${lu('lock', '', 'width:14px;height:14px;stroke:#7a6250;fill:none;stroke-width:2.4')}Locked in</span>` : `<button type="button" data-a="mmdeck" class="k${ON.mm ? ' off' : ''}" style="height:34px;padding:0 10px;font-size:13px">Change</button>`}</div>`;
-const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(c.searching)} SEARCHING ${FMTN(f).toUpperCase()}` : '0'}</span>`; };
+const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(c.searching)} SEARCHING` : '0'}</span>`; };
 // the Quick match block that replaces the "Coming later" Casual tile
 const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm; return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Quick match</div></div></div>
   <div class="mute" style="color:#e9dccb;margin-bottom:12px;${big ? 'font-size:16px' : ''}">Duel a random player in your format. No rank on the line. You still earn XP.</div>
-  <div style="display:flex;flex-direction:column;gap:10px">${FMT(f)}${BOSEG(mmBo())}${deckChip(big, 0, MM.decks[f])}
+  <div style="display:flex;flex-direction:column;gap:10px">${FMT(f, big)}${BOSEG(mmBo())}${deckChip(big, 0, MM.decks[f])}
   <button type="button" data-a="mmfind" class="k o${busy ? ' off' : ''}" style="height:${big ? 58 : 54}px;font-size:19px">${lu('search')}${busy ? 'Searching…' : 'Find a match'}</button></div>
   <div style="margin-top:12px">${countsH(f)}</div></div></div>`; };
 const rankedSoon = h => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(72989439)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu('ranks')}<div><div style="font-weight:700;font-size:17px">Ranked</div><div class="mono" style="font-size:11px;color:#7a6250">Climb the ladder</div></div></div></div>`;
@@ -133,7 +134,7 @@ function homeH(M) {
 }
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
-const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'goat' ? 'a' : 'an'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
+const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
 const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div></div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
@@ -317,7 +318,7 @@ function resultH(M) {
   const m = ON.match || { duels: [], fmt: 'goat', bo3: true }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
   const head = m.final === 'draw' ? 'DRAW' : (m.final != null ? m.final : mine > theirs) ? 'YOU WIN' : 'YOU LOSE', big = !M;
   const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
-  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${m.fmt === 'edison' ? 'EDISON' : 'GOAT'}</div></div>
+  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${fmtUp(isFmt(m.fmt) ? m.fmt : 'goat')}</div></div>
   <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
   <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
   <div style="display:flex;flex-direction:column;gap:12px">${ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
@@ -379,7 +380,7 @@ async function act(a, el) {
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
   if (a === 'signin') return G.signIn ? G.signIn() : toast('Sign in from your Profile.');
   if (a === 'signup') return G.signUp ? G.signUp() : toast('Create an account from your Profile.');
-  if (a === 'mmfmt') { if (ON.mm) return toast('Cancel your search to change the format.'); const v = el.dataset.v === 'goat' ? 'goat' : 'edison'; if (v === mmFmt()) return; MM.fmt = v; try { localStorage.setItem('lrplay:mmfmt', v); } catch (e) {} return paint(); }
+  if (a === 'mmfmt') { if (ON.mm) return toast('Cancel your search to change the format.'); const v = isFmt(el.dataset.v) ? el.dataset.v : 'edison'; if (v === mmFmt()) return; MM.fmt = v; try { localStorage.setItem('lrplay:mmfmt', v); } catch (e) {} return paint(); }
   if (a === 'mmbo') { if (ON.mm) return toast('Cancel your search to change the match length.'); const v = el.dataset.v === '3' ? 3 : 1; if (v === mmBo()) return; MM.bo = v; try { localStorage.setItem('lrplay:mmbo', String(v)); } catch (e) {} return paint(); }
   if (a === 'mmdeck') { if (ON.mm) return toast('Cancel your search to change your deck.'); if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const f = mmFmt(), d = await API.pickDeck(f, MM.decks[f]); if (d) MM.decks[f] = d; return paint(); }
   if (a === 'mmfind') return mmFind();
@@ -646,7 +647,7 @@ function fakeNet() {
     create: async () => { await wait(150); return { code: 'K7Q4PM' }; },
     join: async code => { await wait(150); if (code !== 'K7Q4PM') throw new Error('No room has that code. Check it and try again.'); },
     setRules() {}, ready() {}, leave() {}, phrase() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT,
-    mmCounts: async f => { await wait(60); return f === 'goat' ? { online: 1284, searching: 41 } : { online: 1284, searching: 63 }; }, mmFind: async () => { await wait(120); return true; }, mmCancel() {}, mmAccept() {}, mmDecline() {} };
+    mmCounts: async f => { await wait(60); return f === 'goat' ? { online: 1284, searching: 41 } : f === 'pc' ? { online: 1284, searching: 63 } : { online: 1284, searching: 63 }; }, mmFind: async () => { await wait(120); return true; }, mmCancel() {}, mmAccept() {}, mmDecline() {} };
 }
 function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }
 async function demo(screen = 'home', variant = '') {
@@ -661,7 +662,7 @@ async function demo(screen = 'home', variant = '') {
       : { you: 1, code: 'K7Q4PM', host: S_FR, guest: S_ME, seats: [true, false], rules: { ...DEF_RULES } };
   } else ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: [true, true], rules: { ...DEF_RULES } };
   if (screen === 'join') ON.code = 'K7Q4';
-  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
   if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
   // the duel screens: the mock-up's still of the real game behind the HUD, plus the board pieces the game itself draws (demo only)
   ON.scr = screen; section(); if (G.show) G.show('online'); paint();
@@ -678,12 +679,13 @@ async function demo(screen = 'home', variant = '') {
 }
 /* Quick match: __lr.online.mmDemo(st) draws home | search | long | found from sample data over a fake net, timers held at the mock-up's values
    (0:24, 1:12, Accept · 8). mmDemo(st, { live: true }) lets the timers run; net().fire('mmfound' | 'mmback' | 'mmgone' | 'mm', {...}) plays the server. */
+const S_PDECK = { name: 'Perfect Circle Monarch', fmt: 'pc', size: 40, cards: [47297616, 73125233, 26205777] };
 const S_QDECK = { name: 'Chaos Return', fmt: 'edison', size: 40, cards: [72989439, 71413901, 26202165] }, S_OPP = { name: 'KaibaCorpIntern', title: 'Deck Doctor', tc: 'e', r: 'r4', ic: 'hundred', level: 18, wins: 54 };
 async function mmDemo(st = 'home', o = {}) {
-  await ensureCss(); TESTNET = fakeNet(); bound = null; bindNet(TESTNET); API.me = () => S_ME; API.defaultDeck = async f => (f === 'goat' ? S_DECK : S_QDECK);
+  await ensureCss(); TESTNET = fakeNet(); bound = null; bindNet(TESTNET); API.me = () => S_ME; API.defaultDeck = async f => (f === 'goat' ? S_DECK : f === 'pc' ? S_PDECK : S_QDECK);
   ON.guest = false; ON.room = null; ON.busy = false; ON.match = null; onlineHud.unmount(); DEMO = { on: st === 'home', nofr: !o.friends };
   const stg = G.stage || document.getElementById('stage'); if (G.MOBILE) { stg.style.setProperty('--sat', '59px'); stg.style.setProperty('--sab', '0px'); }
-  MM.fmt = o.fmt || 'edison'; MM.bo = +o.bo === 3 ? 3 : 1; MM.decks = { edison: S_QDECK, goat: S_DECK }; MM.cnt = { edison: { online: 1284, searching: 63 }, goat: { online: 1284, searching: 41 } }; MM.cntAt = { edison: Date.now(), goat: Date.now() };
+  MM.fmt = o.fmt || 'edison'; MM.bo = +o.bo === 3 ? 3 : 1; MM.decks = { edison: S_QDECK, goat: S_DECK, pc: S_PDECK }; MM.cnt = { edison: { online: 1284, searching: 63 }, goat: { online: 1284, searching: 41 }, pc: { online: 1284, searching: 63 } }; MM.cntAt = { edison: Date.now(), goat: Date.now(), pc: Date.now() };
   MM.frozen = o.live ? null : st === 'long' ? 72 : 24; MM.longOpen = st === 'long';
   const base = { fmt: MM.fmt, bo: MM.bo, deck: MM.decks[MM.fmt], t0: Date.now() - (st === 'long' ? 72000 : 24000), searching: MM.cnt[MM.fmt].searching, online: 1284, long: st === 'long' };
   ON.mm = st === 'home' ? null : st === 'found' ? { ...base, st: 'found', opp: S_OPP, until: Date.now() + 8000, accepted: false } : { ...base, st: 'search' };

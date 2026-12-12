@@ -21,7 +21,7 @@ const LK = 'lrplay:xp';
 // the rank frames keep their 1.90 styles (css/site.css .r-*) until the mock-up gives each new rank its own
 const rkKey = r => ({ 'Player 1': 'common', 'Player 2': 'rare', 'Bonus Round': 'super', 'High Score': 'ultra', 'Boss Level': 'secret', 'Hall of Fame': 'legend' }[r] || 'common');
 // the boards: Total (computer and online together), each format, each mode. Online, Perfect Circle and No banlist join when they ship.
-const BOARDS = [['total', 'Total'], null, ['goat', 'Goat'], ['edison', 'Edison'], null, ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['rapid', 'Rapid Retro']];
+const BOARDS = [['total', 'Total'], null, ['goat', 'Goat'], ['pc', 'Perfect Circle'], ['edison', 'Edison'], null, ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['rapid', 'Rapid Retro']];
 const MODE_NAME = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle', sealed: 'Sealed', draft: 'Draft', random: 'Jank', nobanlist: 'No banlist', rapid: 'Rapid' };
 const duelName = x => [MODE_NAME[x.fmt] || MODE_NAME[x.mode] || '', ...(x.modes || []).map(k => MODE_NAME[k])].filter(Boolean).join(' · ');
 const num = n => Number(n || 0).toLocaleString('en-US');
@@ -399,7 +399,7 @@ function xvPlay(o, n) {
 
 /* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */
 let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks', pane: 'lb' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
-const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist']];
+const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ['pc', 'Perfect Circle'], ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist']];
 const bname = k => (MENU.find(m => m && m[0] === k) || [, 'Total'])[1];
 export async function renderRanks() {
   const host = document.querySelector('#rkBody'); if (!host) return;
@@ -605,7 +605,7 @@ function tabPanel(owned, lv, lb) {
 const cnt = D => D && !D.err && D.count ? (typeof D.count === 'number' ? num(D.count) : esc(D.count)) : '';
 function spotH() {
   const D = RK.data, me = D && D.me; if (!D || D.err) return '';
-  const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['EDISON', S.edison && '#' + S.edison]].filter(x => x[1]);
+  const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['PERFECT CIRCLE', S.pc && '#' + S.pc], ['EDISON', S.edison && '#' + S.edison]].filter(x => x[1]);
   let line, p = 0;
   if (!me || !me.place) line = 'Win a duel to get on this board.';
   else if (me.place === 1) { line = `You're <b>#1</b> on this board.`; p = 100; }

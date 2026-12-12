@@ -1642,7 +1642,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(3) .art{background-image:var(--t3)}
 #stage:not(.m) #s-title .wtiles > .wtile:nth-child(4) .art{background-image:var(--t4)}
 /* Goat/Edison switch at the right of the card list's title (Zack, 2026-12-02) */
-#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:364px;top:160px;width:132px;height:38px;z-index:4;margin:0}
+#stage:not(.m) #s-build #bFmtD.pfmt{position:absolute;left:314px;top:160px;width:182px;height:38px;z-index:4;margin:0}
 #stage:not(.m) #s-build.listview #bFmtD.pfmt{display:none}
 /* card list filters (Zack, 2026-12-02): a Filters key beside the search, a panel over the list */
 #stage:not(.m) #s-build #bBar .fltk{flex:none;height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;background:#100c0a;border:1px solid #4a3c31;color:#f3ead9;font:700 15px 'Space Grotesk';cursor:pointer}
@@ -3746,7 +3746,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .hm-with .lpi{width:16px;height:16px;color:#a89c8d}
 .hm-with i{width:1px;height:16px;background:#4a3c31;margin:0 8px}
 /* G: a tile per format, two keys inside */
-.gg{display:grid;height:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.gg{display:grid;height:100%;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:36px}   /* one column per format (3 since Perfect Circle, v1.95) */
 .gg-t{position:relative;isolation:isolate;overflow:hidden;border-radius:10px;background:#0b0c0e;border-top:7px solid var(--fc)}
 .gg-t .art{opacity:.78;-webkit-mask:linear-gradient(180deg,#000 25%,transparent 80%);mask:linear-gradient(180deg,#000 25%,transparent 80%)}
 .gg-t::after{content:"";position:absolute;inset:0;border-radius:0 0 10px 10px;box-shadow:inset 0 0 0 2px #4a3c31;pointer-events:none}
@@ -3940,6 +3940,10 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #stage .nbmode .nbl{font:700 11px 'Space Mono',monospace;letter-spacing:.14em;color:#b9a68c;text-transform:uppercase;flex:none}
 #stage .nbmode.w{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px}
 #stage .nbmode.w .sl{flex:none}
+/* four options since Perfect Circle (v1.95): the label on its own line above them, the options across the full width */
+#stage .nbmode.w.stk{flex-direction:column;align-items:stretch;gap:8px}
+#stage .nbmode.w.stk .sl{display:flex}
+#stage .nbmode.w.stk .sl button{flex:1;justify-content:center}
 #stage .nbmode.w .sl button{display:inline-flex;align-items:center;gap:6px}
 #stage.m .nbmode.m{display:flex;align-items:center;gap:10px;background:#211a15;border:1px solid #4a3c31;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 #stage.m .nbmode.m .nbk{flex:1;display:flex;gap:6px}
@@ -4118,7 +4122,7 @@ body.mdgrabbing,body.mdgrabbing *{-webkit-user-select:none!important;user-select
 .mdtx{min-width:0;flex:1;padding-right:34px}
 .mdtags{display:flex;gap:6px;flex-wrap:wrap}
 .mdtag{font:700 10px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;background:#2e241d;color:#bfae98}
-.mdtag.g{background:#15803d33;color:#7fd39a}.mdtag.e{background:#c2410c33;color:#ff9a6b}.mdtag.n{background:#ffb21f33;color:#ffcf6b}
+.mdtag.g{background:#15803d33;color:#7fd39a}.mdtag.e{background:#c2410c33;color:#ff9a6b}.mdtag.n{background:#ffb21f33;color:#ffcf6b}.mdtag.p{background:#1d4ed833;color:#9db8ff}
 .mdk h3{font:700 19px 'Space Grotesk',sans-serif;text-transform:uppercase;margin:6px 0 2px;color:#f3ead9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdk p{font:13px 'Space Grotesk',sans-serif;color:#a8987f;margin:0}
 .mdk p.mddesc{margin-top:3px;color:#8c7b66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4354,6 +4358,7 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
 #dlist.dl2 .drow b{color:#ffb27a}
 #dlist.dl2 .dfmt{display:inline-flex;align-items:center;flex:none;height:19px;padding:0 7px;border-radius:10px;background:#7fd39a;color:#10200f;font:700 10px 'Space Mono',monospace;letter-spacing:.08em}
 #dlist.dl2 .dfmt.edison{background:#ffb27a;color:#2a1405}
+#dlist.dl2 .dfmt.pc{background:#1d4ed8;color:#fff}
 #dlist.dl2 .dtier{display:inline-flex;align-items:center;flex:none;height:19px;padding:0 7px;border-radius:5px;border:1.5px solid #cdbb98;background:rgba(22,17,14,.55);color:#e9d9bf;font:700 10px 'Space Mono',monospace;letter-spacing:.1em}
 #dlist.dl2 .dtier.hot{border-color:#ff5b1f;color:#fff7ec}
 #dlist.dl2 .dseg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#1b1410;border:2px solid #4a3c31;box-shadow:inset 0 2px 0 #0d0805}
@@ -4589,3 +4594,9 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 #stage .dlg.spmenu .spdel{flex:0 0 auto;width:48px;min-height:56px;height:auto;justify-content:center;padding:0}
 #stage.m .dlg.spmenu{width:calc(100% - 24px);padding:18px 16px}
 #stage.m .dlg.spmenu .spl{max-height:46vh}
+
+/* show password button in password boxes (account.js PEEK) */
+#stage .fld .in .apeek{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-right:-6px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer;opacity:.75}
+#stage .fld .in .apeek:hover,#stage .fld .in .apeek[aria-pressed="true"]{opacity:1}
+#stage .fld .in .apeek svg{width:18px;height:18px}
+#stage.m .fld .in .apeek{width:44px;height:44px;margin-right:-10px}

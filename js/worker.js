@@ -22,8 +22,10 @@ load('../data/edison.js?v=' + V, '../data/goat.js?v=' + V, '../data/tokens.js?v=
 load('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '../engine-ygo/scripts-goat.js?v=' + V, '../engine-ygo/engine-ygo.js?v=' + V);
 // Perfect Circle (v1.94, game-engine, 2026-12-07): its cards and scripts load only when the game asks (pc=1, set off the live site until the
 // screen ships), so live players never download its 4.8 MB. Same lazy script handling as the other formats below.
-const PC = /[?&]pc=1\b/.test(self.location.search);
-if (PC) load('../data/pc.js?v=' + V, '../engine-ygo/scripts-pc.js?v=' + V);
+// v1.95 (Perfect Circle ships): its cards always load (0.8 MB, the deck lists need them); its 4.8 MB of scripts load the first time a PC duel
+// or the Deck Builder asks for them (the getter below), so a player who never picks Perfect Circle never downloads them.
+load('../data/pc.js?v=' + V, '../engine-ygo/keys-pc.js?v=' + V);
+self.YGO_SCRIPTS = self.YGO_SCRIPTS || {}; if (!self.YGO_SCRIPTS.pc) self.YGO_SCRIPTS.pc = null;
 self.EdisonEngine = self.EdisonEngineYGO;
 load('../engine/ai.js?v=' + V);
 /* Leaner duels (Zack, 2026-12-05: "make the game run leaner and lighter so crashes are limited"): each format's card scripts are several MB
@@ -523,8 +525,11 @@ function handle(m) {
       self.postMessage({ type: 'rv', id: m.id, r: reviewed[0] || null }); return;
     }
     if (m.type === 'init') {
-      const fmtInfo = f => { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; };
-      self.postMessage({ type: 'ready', formats: { edison: fmtInfo('edison'), goat: fmtInfo('goat'), ...(PC && self.FORMATS.pc ? { pc: fmtInfo('pc') } : {}) }, tokens: self.TOKEN_ART });
+      // a format whose scripts aren't loaded yet (Perfect Circle) is checked against its script names only (keys-<fmt>.js), then let go again
+      const fmtInfo = f => { const K = self.YGO_KEYS && self.YGO_KEYS[f];
+        if (K && dropScripts[f]) self.YGO_SCRIPTS[f] = K;
+        try { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; } finally { if (K && dropScripts[f]) dropScripts[f](); } };
+      self.postMessage({ type: 'ready', formats: { goat: fmtInfo('goat'), pc: fmtInfo('pc'), edison: fmtInfo('edison') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
       fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });
