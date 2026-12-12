@@ -83,10 +83,12 @@ export function makeNet(G) {
       if (m.over) { N.started = false; emit('over', overOf(m.over)); }   // before the board gets it: the duel's end reads this result (how it ended, the score)
       if (N.host) N.host.feed(m);
       if (m.clock) emit('clock', flipSeat({ bank: m.clock.bank, win: m.clock.window || null, on: m.clock.on }, s));
+      if (N.oppDrop && m.clock && m.clock.drop && m.clock.drop[1 - s] === false) { N.oppDrop = false; emit('back', { seat: 1 }); }   // the room says they're back
       return;
     }
     if (m.t === 'over') { N.started = false; return emit('over', overOf(m)); }
-    if (m.t === 'dropped') return emit('dropped', { seat: s === m.seat ? 0 : 1, back: Math.round((m.back || 99000) / 1000) });
+    if (m.t === 'dropped') { if (m.seat !== s) N.oppDrop = true; return emit('dropped', { seat: s === m.seat ? 0 : 1, back: Math.round((m.back || 99000) / 1000) }); }
+    if (m.t === 'back') { if (m.seat !== s && N.oppDrop) { N.oppDrop = false; emit('back', { seat: 1 }); } return; }   // your opponent reconnected: the Duel paused banner ends (2026-12-12)
     if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
     if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
     if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);

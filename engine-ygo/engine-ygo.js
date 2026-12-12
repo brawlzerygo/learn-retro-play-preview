@@ -121,6 +121,14 @@ end
 `;
 /* Goat rules written in Lua, loaded into every Goat duel from revision 3 (goatformat.com Basic Mechanics, read 2026-12-01; record in
    GOAT_RULES.md). Like EDISON_LUA it runs after utility.lua and before any card is created. */
+/* revision 9, both formats: a negated equip Spell doesn't equip (R-1624, goat-engine's fix, 2026-12-12). Equip activations carry
+ EFFECT_FLAG_CONTINUOUS_TARGET and the core runs their operation even when the effect was negated (Silent Swordsman LV3 vs Snatch Steal or
+ Axe of Despair); now the equip is skipped and the core sends the unequipped Spell to the GY. Equips with their own operation (Premature
+ Burial) aren't covered. Guard equip-negated.mjs. */
+const SHARED_LUA9 = `
+local eqop=Auxiliary.EquipOperation
+Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
+`;
 const GOAT_LUA = `
 -- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
 -- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
@@ -193,7 +201,8 @@ E.newDuel = function (cfg) {
    questions in the same order. 1 = 1.84 as released. 2 (2026-12-01): the Damage Step window for the attacker too (Honest), trigger
    windows always offered (a second waiting trigger), and the extra Normal Summon used first (Swap Frog, Brain Research Lab).
    3 (2026-12-01): Edison ignition priority after your own summon (see the mode below).
-   8 (2026-12-11): Edison ignition priority also after your own summon made by the resolving Chain Link 1 (a Ritual Summon of Demise, R-1543). */
+   8 (2026-12-11): Edison ignition priority also after your own summon made by the resolving Chain Link 1 (a Ritual Summon of Demise, R-1543).
+   9 (2026-12-12): with Zone selection on, the player picks the Spell & Trap Zone for a card an effect places there (Relinquished's equip, I-1604), and a negated equip Spell no longer equips (R-1624). */
   const g = { cfg, yv: cfg.yv || E.defaultYv || 1, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
     turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null, plays: [], playN: 0, mvN: 0, mv: {} };
   const board = cfg.board || null;
@@ -240,6 +249,7 @@ E.newDuel = function (cfg) {
   if (!GOATLIKE() && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
+  if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
   const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return GOATLIKE() && Y().goatVer[n] ? Y().goatVer[n] : n; };
@@ -888,6 +898,12 @@ function surface(g, m) {
           free.push({ place: { player: q, location: LOC.MZONE, sequence: off }, label: `${q === m.player ? 'Your' : "Your opponent's"} Monster Zone ${off + 1}`, zone: { side: seatOf(g, q), z: 'm', i: off } }); }
         const n = m.count || 1, allM = free.length && [...Array(32).keys()].every(b => (m.field_mask & (1 << b)) || b % 16 < 5);
         if (allM && free.length > n) return steps(g, p, n, free.map(f => ({ label: f.label, have: 1, spot: f.zone })), n > 1 ? 'Choose zones for the monsters' : 'Choose a zone for the monster', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => free[i].place) }));
+        /* yv 9: the same for a card an effect puts in your Spell & Trap Zone as it resolves, like the monster Relinquished or Thousand-Eyes
+         Restrict equips (a player's idea I-1604, 2026-12-12: "right behind Relinquished"). For looks only; only while a chain link resolves,
+         so a Spell or Trap activated or Set from the hand keeps the zone tapped for it. Guard st-zone.mjs. */
+        const st = []; for (let b = 0; b < 32; b++) if (!(m.field_mask & (1 << b))) { const q = b >= 16 ? 1 - m.player : m.player, off = b % 16; if (off >= 8 && off < 13) st.push({ place: { player: q, location: LOC.SZONE, sequence: off - 8 }, label: `${q === m.player ? 'Your' : "Your opponent's"} Spell & Trap Zone ${off - 7}`, zone: { side: seatOf(g, q), z: 'st', i: off - 8 } }); }
+        const allS = st.length && [...Array(32).keys()].every(b => (m.field_mask & (1 << b)) || (b % 16 >= 8 && b % 16 < 13));
+        if (g.yv >= 9 && g.solving && allS && st.length > n) return steps(g, p, n, st.map(f => ({ label: f.label, have: 1, spot: f.zone })), n > 1 ? 'Choose zones for the cards' : 'Choose a zone for the card', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => st[i].place) }));
       }
       if (g.pz && g.pz.zi != null) g.pzUsed = true;
       return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };

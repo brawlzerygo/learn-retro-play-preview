@@ -3,7 +3,7 @@
 // its Extra Deck's name or its color itself: it asks here, so a format that isn't Goat is never treated as Edison again.
 /* Perfect Circle ships in 1.94 (Zack, 2026-12-12: "perfect circle is not going out in this next push"). Off everywhere for 1.93.1; on locally
    with ?pc (or localStorage lrplay:pc = 1) so its agents can keep testing. Turn PC_ON to true on the 1.94 push. */
-export const PC_ON = (() => { try { return /[?&]pc\b/.test(location.search) || localStorage.getItem('lrplay:pc') === '1'; } catch (e) { return false; } })();
+export const PC_ON = true;   // on with 1.94 (Zack, 2026-12-12: "lets get prepped for 1.94, perfect circle and all its features on preview")
 export const FORMATS = PC_ON ? ['goat', 'pc', 'edison'] : ['goat', 'edison'];
 const F = {
   goat:   { name: 'Goat',           short: 'Goat',   up: 'GOAT',           xl: 'Fusion', color: '#15803d', when: 'Summer 2005' },
