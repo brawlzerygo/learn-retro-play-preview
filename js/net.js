@@ -7,7 +7,7 @@
    No keys or secrets here; the seat token lives in sessionStorage so a reload rejoins the same seat. */
 
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-export const ROOM_API = LOCAL ? 'http://127.0.0.1:8791' : 'https://learn-retro-room.brawlzerygo.workers.dev';
+export const ROOM_API = LOCAL ? 'http://127.0.0.1:8791' : 'https://rooms.learnretro.com';
 const WS_API = ROOM_API.replace(/^http/, 'ws');
 const KEEP = 'lrplay:room';
 const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);

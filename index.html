@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lr-build" content="1797048688">
 <script src="preview-gate.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -53,7 +52,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
 <link rel="stylesheet" href="css/mobile.css?v=788">
 <link rel="stylesheet" href="css/site.css?v=788">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
-<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='75';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0){try{sessionStorage.setItem('lrplay:wquick','1')}catch(e){}location.replace(location.pathname+'?r='+t)}})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
+<script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='76';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0){try{sessionStorage.setItem('lrplay:wquick','1')}catch(e){}location.replace(location.pathname+'?r='+t)}})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
 <link rel="stylesheet" href="css/boards-ui.css?v=788">
 <link rel="stylesheet" href="css/xp2.css?v=788">
 <link rel="stylesheet" href="css/friends.css?v=788">
@@ -161,17 +160,17 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <div class="wbar"></div>
     <div class="whead"><button class="hk inst" id="instTop" hidden><svg><use href="#i-mdown"/></svg>Download</button><button class="hk" id="fsTop" hidden><svg><use href="#i-full"/></svg>Full screen<kbd>F</kbd></button><button class="hk" data-go="ranks"><svg><use href="#i-star"/></svg>Ranks</button><button class="hk" data-go="stats"><svg><use href="#i-chart"/></svg>Stats</button><button class="hk" data-go="settings"><svg><use href="#i-cog"/></svg>Settings</button><button class="hk acctk" type="button"></button></div>
     <button class="mgear" type="button" aria-label="Settings"><svg><use href="#i-cog"/></svg></button>
-    <div class="wtiles">
+    <button hidden id="goFriends" data-go="friends"></button><div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
       <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>learnretro.com<svg class="ext"><use href="#i-ext"/></svg></b><small>Lessons and deck guides</small></span></span></button>
       <button class="wtile" data-go="practice"><i class="art"></i><span class="soon new">New</span><span class="lb"><svg><use href="#i-target"/></svg><span><b>Practice</b><small>Set up any board</small></span></span></button>
       <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-globe"/></svg><span><b>Online</b><small>Duel other players</small></span></span></div>
     </div>
-    <div class="mhero" id="mHero"><div class="art"></div><div class="in"><div class="t">Duel</div><div class="s">Goat or Edison, against the computer</div><button class="mplay" data-go="mode">Play now</button></div></div>
+    <div class="mhero" id="mHero"><div class="art"></div><div class="in"><div class="t">Duel</div><div class="s">Online or against the computer</div><button class="mplay" data-go="pick">Play now</button></div></div>
     <div class="rscard" id="rsCard" hidden><span class="th"></span><span class="tx"><small>Duel in progress</small><b></b><i></i></span><button class="rsgo">Resume</button><button class="rsx" aria-label="Discard this duel"><svg><use href="#i-x"/></svg></button></div>
     <button class="mcont" id="mCont" hidden><span class="th"></span><span class="tx"><b></b><i></i></span><span class="rm">Rematch</span></button>
     <div class="mm bmenu" id="mainMenu">
-      <div class="mi on" data-go="mode">Duel</div>
+      <div class="mi on" data-go="pick">Duel</div>
       <div class="mi" data-practice data-go="practice"><svg class="mic"><use href="#i-target"/></svg>Practice <span class="soon new">New</span></div>
       <div class="mi" data-go="build"><svg class="mic"><use href="#i-cards"/></svg>Decks</div>
       <div class="mi" data-go="stats">Stats</div>
@@ -221,6 +220,14 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
 
   <!-- FORMAT -->
   <!-- DUEL MODES (Zack, 2026-11-25) -->
+  <!-- THE DUEL STEP (Zack, 2026-12-11, option A of mockups/duel-split/): Computer or Online, drawn by js/skin.js (drawPick) -->
+  <section class="screen" id="s-pick">
+    <div class="menubg"></div><div class="lamp"></div>
+    <div class="crumbs"><span>Home</span><i></i><span class="on">Duel</span></div>
+    <h2 class="htitle disp">Duel</h2>
+    <div hidden><button id="pkCpu" data-pk="cpu"></button><button id="pkOn" data-pk="online"></button></div>
+  </section>
+
   <section class="screen" id="s-mode">
     <div class="menubg"></div><div class="lamp"></div>
     <div class="crumbs"><span>Home</span><i></i><span class="on">Duel</span></div>
@@ -413,7 +420,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
   </section>
 
   <!-- phones: the tab bar on the menu screens (css/mobile.css) -->
-  <nav id="mTabs"><button data-tab="title" class="on"><svg><use href="#i-home"/></svg>Home</button><button data-tab="build"><svg><use href="#i-cards"/></svg>Decks</button><button data-tab="mode" class="mduel" aria-label="Duel"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg></span>Duel</button><button data-tab="ranks"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Ranks</button><button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button></nav>
+  <nav id="mTabs"><button data-tab="title" class="on"><svg><use href="#i-home"/></svg>Home</button><button data-tab="build"><svg><use href="#i-cards"/></svg>Decks</button><button data-tab="pick" class="mduel" aria-label="Duel"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg></span>Duel</button><button data-tab="ranks"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Ranks</button><button data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button></nav>
   <div class="gbackbar" aria-hidden="true"></div>
   <button class="gb gback" id="gBack" aria-label="Back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>
 

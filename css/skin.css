@@ -92,11 +92,11 @@ html.sk .skh .case .lab{position:absolute;left:40px;right:14px;bottom:14px;backg
 html.sk .skh .case .lab:before{content:'';position:absolute;left:0;right:0;top:0;height:5px;border-radius:5px 5px 0 0}
 html.sk .skh .case .lab b{display:block;font-size:23px;line-height:1.05}
 html.sk .skh .case .lab small{display:block;font:400 12px 'Space Mono';opacity:.75;margin-top:3px}
-html.sk .skh .case .rnew{position:absolute;right:10px;top:10px;width:70px;height:70px;display:grid;place-items:center;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));transform:rotate(-14deg);z-index:2}
-html.sk .skh .case .rnew::before{content:'';position:absolute;inset:0;background:#ffd21f;clip-path:polygon(50.0% 0.0%,57.6% 11.7%,69.1% 3.8%,71.7% 17.6%,85.4% 14.6%,82.4% 28.3%,96.2% 30.9%,88.3% 42.4%,100.0% 50.0%,88.3% 57.6%,96.2% 69.1%,82.4% 71.7%,85.4% 85.4%,71.7% 82.4%,69.1% 96.2%,57.6% 88.3%,50.0% 100.0%,42.4% 88.3%,30.9% 96.2%,28.3% 82.4%,14.6% 85.4%,17.6% 71.7%,3.8% 69.1%,11.7% 57.6%,0.0% 50.0%,11.7% 42.4%,3.8% 30.9%,17.6% 28.3%,14.6% 14.6%,28.3% 17.6%,30.9% 3.8%,42.4% 11.7%)}
-html.sk .skh .case .rnew b{position:relative;font:700 17px/1 'Space Grotesk',sans-serif;color:#2a1c12;letter-spacing:.02em;font-style:italic}
-html.sk .skh .case .rnew.sm{right:6px;top:6px;width:50px;height:50px}
-html.sk .skh .case .rnew.sm b{font-size:12px}
+html.sk .skh :is(.case,.tv) .rnew{position:absolute;right:10px;top:10px;width:70px;height:70px;display:grid;place-items:center;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));transform:rotate(-14deg);z-index:2}
+html.sk .skh :is(.case,.tv) .rnew::before{content:'';position:absolute;inset:0;background:#ffd21f;clip-path:polygon(50.0% 0.0%,57.6% 11.7%,69.1% 3.8%,71.7% 17.6%,85.4% 14.6%,82.4% 28.3%,96.2% 30.9%,88.3% 42.4%,100.0% 50.0%,88.3% 57.6%,96.2% 69.1%,82.4% 71.7%,85.4% 85.4%,71.7% 82.4%,69.1% 96.2%,57.6% 88.3%,50.0% 100.0%,42.4% 88.3%,30.9% 96.2%,28.3% 82.4%,14.6% 85.4%,17.6% 71.7%,3.8% 69.1%,11.7% 57.6%,0.0% 50.0%,11.7% 42.4%,3.8% 30.9%,17.6% 28.3%,14.6% 14.6%,28.3% 17.6%,30.9% 3.8%,42.4% 11.7%)}
+html.sk .skh :is(.case,.tv) .rnew b{position:relative;font:700 17px/1 'Space Grotesk',sans-serif;color:#2a1c12;letter-spacing:.02em;font-style:italic}
+html.sk .skh :is(.case,.tv) .rnew.sm{right:6px;top:6px;width:50px;height:50px}
+html.sk .skh :is(.case,.tv) .rnew.sm b{font-size:12px}
 html.sk .skh .case .stk{position:absolute;right:12px;top:12px;width:62px;height:62px;border-radius:50%;background:#ffd21f;color:#2a1c12;font:700 15px 'Space Mono';display:grid;place-items:center;transform:rotate(12deg);box-shadow:0 3px 0 rgba(0,0,0,.4);border:2px dashed rgba(42,28,18,.5)}
 html.sk .skh .case.soon .art{filter:grayscale(.85) brightness(.55)}
 html.sk .skh .case .tape{position:absolute;right:-48px;top:26px;width:220px;text-align:center;transform:rotate(32deg);background:#f3ead9;color:#2a1c12;font:700 12px 'Space Mono';letter-spacing:.14em;padding:6px 0;box-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -324,7 +324,7 @@ html.m.sk .skh .k.ak .abadge{width:26px;height:26px;font-size:10px}
 html.sk #skFoot{display:none;inset:auto 0 0 0!important;height:96px;z-index:7;pointer-events:none}
 html.sk #skFoot .fd{position:absolute;inset:0;background:linear-gradient(rgba(16,12,10,0),rgba(16,12,10,.92) 55%);pointer-events:none}
 html.sk #skFoot .foot{pointer-events:auto}
-html.sk #stage:not(.m):has(:is(#s-mode.on,#s-format.on,#s-match.on,#s-random.on:not([data-step=done]),#s-draft.on[data-step=pools],#s-sealed.on[data-step=pools])) #skFoot{display:block}
+html.sk #stage:not(.m):has(:is(#s-pick.on,#s-mode.on,#s-format.on,#s-match.on,#s-random.on:not([data-step=done]),#s-draft.on[data-step=pools],#s-sealed.on[data-step=pools])) #skFoot{display:block}
 html.sk body:has(#stage .pn.dlg,#stage .veil) #skFoot{z-index:2}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) > .draft{padding-bottom:90px!important;box-sizing:border-box!important}
 /* leftover buttons (Zack, 2026-12-07): every plain game button outside the duel that no screen rule has restyled yet wears the tape-key look. Look only: no size, padding, font size or position changes. */
@@ -355,11 +355,11 @@ html.sk .skfade{animation:skFade .36s ease both!important}
 .skh .skhome{cursor:pointer;pointer-events:auto}
 .skh .skhome:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
 /* Online "LIVE NOW!" sticker (Zack, 2026-12-10): the Ranks NEW starburst, in the accent orange with white text */
-html.sk .skh .case .rnew.live{width:84px;height:84px;transform:rotate(12deg)}
-html.sk .skh .case .rnew.live::before{background:#FF5B1F}
-html.sk .skh .case .rnew.live b{color:#fff;font-size:15px;line-height:.95;text-align:center}
-html.sk .skh .case .rnew.sm.live{width:56px;height:56px}
-html.sk .skh .case .rnew.sm.live b{font-size:10px}
+html.sk .skh :is(.case,.tv) .rnew.live{width:84px;height:84px;transform:rotate(12deg)}
+html.sk .skh :is(.case,.tv) .rnew.live::before{background:#FF5B1F}
+html.sk .skh :is(.case,.tv) .rnew.live b{color:#fff;font-size:15px;line-height:.95;text-align:center}
+html.sk .skh :is(.case,.tv) .rnew.sm.live{width:56px;height:56px}
+html.sk .skh :is(.case,.tv) .rnew.sm.live b{font-size:10px}
 /* phone home top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav shots c2-*) */
 html.m.sk .skh .tnc .tnrow{position:absolute;left:14px;right:14px;top:10px;height:44px;display:flex;align-items:center;gap:8px;z-index:2}
 html.m.sk .skh .tnlogo img{width:40px;height:40px;display:block}
@@ -410,3 +410,13 @@ html.m.sk .skh .tnpf{width:30px;height:30px;flex:none;border-radius:50%;backgrou
 html.m.sk .skh .tnpf i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#2b2019 center/cover;color:#f3ead9;border:1.5px solid #1d130c;box-sizing:border-box}
 html.m.sk .skh .tnpf i svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4}
 html.m.sk .skh .tnmn a .tnmd{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e8501a;color:#fff;font:700 11px 'Space Mono',monospace;display:grid;place-items:center;margin-right:4px}
+/* The Duel step (Zack, 2026-12-11, option A of mockups/duel-split/): the mode chips and the live online count on the Computer and Online tiles */
+#stage .pkChips{display:flex;flex-wrap:wrap;gap:6px}
+#stage .pkChips i{font:700 9.5px 'Space Mono';letter-spacing:.08em;font-style:normal;text-transform:uppercase;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:6px;padding:3px 7px;text-shadow:none;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+#stage .pkChips i.off{background:#cfc6b6;color:#5a5048;border-color:#5a5048}
+#stage:not(.m) .pkChips{gap:10px}#stage:not(.m) .pkChips i{font-size:14px;padding:6px 12px;border-radius:8px}
+#stage .pkLive{font:700 11px 'Space Mono';letter-spacing:.1em;color:#6ee08f;display:inline-flex;align-items:center;gap:6px;text-shadow:0 1px 2px #000}
+#stage .pkLive::before{content:'';width:8px;height:8px;border-radius:50%;background:#3ad16b;box-shadow:0 0 0 3px rgba(58,209,107,.25)}
+#stage:not(.m) .pkLive{font-size:15px}
+/* the home Friends tile's line stays on one line (Zack, 2026-12-11: "needs to be one line") */
+html.sk #stage .case[data-c='#goFriends'] .lab small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -527,7 +527,7 @@ let cur = 'title';
 if (new URLSearchParams(location.search).has('mute')) S.setMuted(true);   // testing: ?mute keeps the game silent whatever Settings say (tests run muted)
 const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
-{ const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|pc|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; startDuel();
+{ const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|pc|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; if (/[?&]rapid\b/.test(location.search)) SEL.lp = 4000;   /* testing: Rapid Retro duels for the bugs pass (Zack, 2026-12-11) */ startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
 window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); if (!(D && D.online)) endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), pickUI: pr => promptPick(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
@@ -557,7 +557,7 @@ if (V192) { const by = new Map(SETROWS.map(r => [r.k, r])), out = [];
   for (const [g, ks] of SETGROUPS) for (const k of ks) { const r = by.get(k); if (r) { r.grp = g; out.push(r); by.delete(k); } }
   for (const r of by.values()) { r.grp = 'Other'; out.push(r); }
   SETROWS.splice(0, SETROWS.length, ...out); }
-const BACK = { friends: 'title', practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
+const BACK = { pick: 'title', friends: 'title', practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
   if (cur === 'practice' && prView === 'edit') { PRLIVE = null; prDraftSave(); renderPractice(); return true; }   // the setup editor -> the Practice home (the setup is kept)
@@ -598,7 +598,7 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
 homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s)); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if (s === 'pick' && !window.__lrOnline) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s === 'sealed') { sMenu = !(prevScr === 'build' && B.sealed); if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -644,7 +644,7 @@ addEventListener('keydown', e => {
   else if (cur === 'sealed') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } const b = $$('#sealBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
   else if (cur === 'random') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $('#rndBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
   else if (cur === 'match') { if (e.key === 'Escape') show(BACK.match); if (V191) { const k = $$('#matchAlt .gg-k')[+e.key - 1]; if (k) k.click(); } else if (e.key === '1' || e.key === '2') pickMatch(e.key === '2' ? 'bo3' : 'single'); }
-  else if (cur === 'mode') { if (e.key === 'Escape') show('title'); const t = V191 ? $$('#modeAlt .hm')[+e.key - 1] : $('#modeRow .fmt:not(.lock)')[+e.key - 1]; if (t) t.click(); }
+  else if (cur === 'mode') { if (e.key === 'Escape') show(BACK.mode); const t = V191 ? $$('#modeAlt .hm')[+e.key - 1] : $('#modeRow .fmt:not(.lock)')[+e.key - 1]; if (t) t.click(); }
   else if (cur === 'deck') { if (e.key === 'Escape') { if (!closeDeckList()) show('match'); return; } if ($('#dlist')) return; if (e.key === 'Enter') $('#duelGo').click();
     if (e.key === ' ' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) {   // Space locks in the picked deck, then starts the duel (a player's suggestion, 2026-12-06)
       e.preventDefault(); const ready = $('#s-deck').classList.contains(MOBILE ? 'mready-on' : 'ready'), lb = $('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
@@ -2926,7 +2926,7 @@ const STT = (q, re) => STQ(q).filter(e => re.test(e.textContent));
 const STtile = re => STT('.screen.on .case, .screen.on .tile, .screen.on [data-c]', re).sort((a, b) => { const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect(); return B2.width * B2.height - A.width * A.height; }).slice(0, 1);
 const ST_STEPS = {
   title: () => [
-    [STQ('.screen.on .scr').slice(0, 1).concat(STT('.screen.on .k', /^\s*PLAY NOW\s*$/i)), 'Duel the computer', `${MOBILE ? 'Tap' : 'Press'} <b>Play now</b> to pick Goat or Edison, your deck and how good the computer is.`],
+    [STQ('.screen.on .scr').slice(0, 1).concat(STT('.screen.on .k', /^\s*PLAY NOW\s*$/i)), window.__lrOnline ? 'Duel' : 'Duel the computer', window.__lrOnline ? `${MOBILE ? 'Tap' : 'Press'} <b>Play now</b>, then pick <b>Computer</b> or <b>Online</b>. Quick matches and rooms with friends start here too.` : `${MOBILE ? 'Tap' : 'Press'} <b>Play now</b> to pick Goat or Edison, your deck and how good the computer is.`],
     [STtile(/^\s*Decks/), 'Decks', 'Build your own decks, browse 100+ tournament lists and save your favorites.'],
     [STtile(/Ranks/), 'Ranks', 'Every duel earns XP. Unlock badges and climb the weekly leaderboard.'],
     [STtile(/^\s*Practice/), 'Practice', 'Set up any hand and board, then play it out against the computer.'],
@@ -2995,7 +2995,7 @@ function screenTour(s, i, list) {
   const hole = document.createElement('div'); hole.id = 'stHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
   const tip = document.createElement('div'); tip.id = 'stTip'; tip.className = 'tourtip';
   const [si, sn] = list.step || [i + 1, n];   // list.step: a tour shown one tip at a time (the 1.92 Chain tips) keeps its own count
-  tip.innerHTML = `<div class="ttk">Step ${si} of ${sn}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${Array.from({ length: sn }, (_, j) => `<i class="${j === si - 1 ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
+  tip.innerHTML = `<div class="ttk">${list.kicker || `Step ${si} of ${sn}`}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${Array.from({ length: list.kicker ? 0 : sn }, (_, j) => `<i class="${j === si - 1 ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
   stage.append(hole, tip);
   // below the spotlight when there's room; else above (phones) or beside it; always on screen
   const W = stage.offsetWidth, H = stage.offsetHeight, tw = Math.min(420, W - 24); tip.style.width = tw + 'px'; const th = tip.offsetHeight || 200;
@@ -3015,20 +3015,34 @@ function screenTour(s, i, list) {
 }
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
+  if (s === 'title' && window.__lrOnline && stSeen().title && !stSeen().onlinemoved && V192 && cur === 'title' && !$('#stTip') && !navigator.webdriver) {   // the one-time "Online moved" tip
+    if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
+    return onlineMovedTip(); }
   if (!V192 || cur !== s || !(ST_STEPS[s] || (s === 'build' && DK3())) || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
   if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
   if (s === 'build') return dk3Tour(0);
   screenTour(s, s === 'title' ? -1 : 0);
 }
 addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); screenTour(cur, null); } }, true);
+setTimeout(() => stMaybe(cur), 2500);   // the first screen of a visit (Home) never fires lr:show, so its tour and the "Online moved" tip only showed after leaving and coming back (2026-12-11)
+/* "Online moved" (Zack, 2026-12-11: "prob do a quick tour/guide saying online moved"): one spotlight on the DUEL TV, once, only for players who
+   had played before the Duel step. A brand-new player gets the Home tour, whose first step names Online, and never sees this one. */
+setTimeout(() => { try { if (window.__lrOnline) { const t = stSeen(), played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann') || t.title; if (!played && !t.onlinemoved) stDone('onlinemoved'); } } catch (e) {} }, 0);   // after the module has set __lrOnline (further down), before the player can do anything
+function onlineMovedTip() {
+  if (cur !== 'title') return; const tv = STQ('.screen.on .skh .tv'); if (!tv.length) return;
+  const list = [[tv, 'Online moved', `Online moved here. ${MOBILE ? 'Tap' : 'Click'} <b>Duel</b>, then pick <b>Online</b>.`]]; list.step = [1, 1]; list.kicker = 'New'; list.next = () => { stDone('onlinemoved'); stClear(); };
+  screenTour('title', 0, list); const tip = $('#stTip'); if (tip) tip.dataset.om = '1';
+  // seen once it has stayed up a moment: a pop-up that opens over it right away (the version pop-up) sends it back to wait, and it shows again after
+  setTimeout(() => { const t = $('#stTip'); if (t && t === tip) stDone('onlinemoved'); }, 1500); }
+window.__lr && (window.__lr.onlineMovedTip = onlineMovedTip);   // testing: shows the tip in headless shots (tours skip webdriver)
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); if ($('#stTip').dataset.om) stDone('onlinemoved'); screenTour(cur, null); } }, true);
 /* Tutorial chip on Pick a mode (Zack, 2026-12-07: "option A top middle on web but need ability to x it out. i like tutorial icon in top right
    on mobile"; mock-ups play/mockups/tutorial-chip/): web, a chip in the header row's middle with an X that hides it for good (lrplay:tuchip);
    phones, a graduation-cap key in the header's empty top-right corner, which the Pick a mode tour points at first. 1.92 only (V192).
    Until the tutorial duel is built, it says it's coming soon. */
 const TUT_READY = () => typeof startTutorial === 'function';
 function tutChip() {
-  const s = $('#s-mode'); if (!s) return; let c = $('#tuChip');
+  const s = $(MOBILE && cur === 'pick' ? '#s-pick' : '#s-mode'); if (!s) return;   /* phones: the cap key sits on the Duel step too (option A mock-up) */ let c = $('#tuChip');
   const off = !V192 || (!MOBILE && localStorage.getItem('lrplay:tuchip') === 'x');
   if (off) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'tuChip'; c.className = 'tuchip' + (MOBILE ? ' m' : ''); c.setAttribute('role', 'button'); c.tabIndex = 0;
@@ -3038,8 +3052,9 @@ function tutChip() {
       if (e.target.closest('.tux')) { localStorage.setItem('lrplay:tuchip', 'x'); c.remove(); return; }
       if (TUT_READY()) startTutorial(); else toast('The tutorial duel is coming soon.'); });
     s.append(c); }
+  if (c.parentElement !== s) s.append(c);
 }
-addEventListener('lr:show', e => { if (e.detail === 'mode') tutChip(); });
+addEventListener('lr:show', e => { if (e.detail === 'mode' || (MOBILE && e.detail === 'pick')) tutChip(); });
 /* ---------- The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted to effectively teach and leave no room for error"; coach bubble,
    option B, mock-ups play/mockups/tutorial/B-*.jpg; Rapid Retro, 4000 LP; turn list verified by game-engine, notes/sessions/game-design/specs/
    tutorial-duel-final.md, and engine-ygo/tests/tutorial-duel.mjs). Starter Deck Pharaoh (you) vs Starter Deck Big Brother from a preset board. The host
@@ -3610,7 +3625,9 @@ const OG = { net: NET, startOnline, esc, toast, ask, confirm: (a, b) => confirm(
 window.__lr && (window.__lr.online0 = OG);
 /* Online play is on the preview and localhost only until 1.93 ships (V193_ON); the live game keeps "Coming soon". */
 const V193_ON = true;   // 1.93 live (Zack, 2026-12-11: "Yes, push 1.93")
-window.__lrOnline = V193_ON;
+window.__lrOnline = V193_ON; if (V193_ON) BACK.mode = 'pick';   /* Back from Pick a mode returns to the Duel step (Zack, 2026-12-11, option A) */
+self.__lrFmts = FMTS.map(fmtName); self.__lrFmtsShort = FMTS.map(fmtShort);   /* the Duel step's Computer line: Goat, Perfect Circle or Edison */
+$('#s-pick').addEventListener('click', e => { const k = e.target.closest('[data-pk]'); if (!k) return; S.unlock(); S.play('click'); try { localStorage.setItem('lrplay:lastduel', k.dataset.pk); } catch (x) {} if (k.dataset.pk === 'cpu') return show('mode'); const O = ACCTG.online; if (O && O.show) O.show('home'); else show('online'); });
 /* The room screens (js/online.js) talk in their own words (rules { fmt, lp, match 'bo3'|'single', clock minutes }, seats by real seat);
    NET (js/net.js) talks the room server's. ONA is the adapter between them. */
 function onlineWire() {
@@ -3693,7 +3710,7 @@ function heroResume(r) {
   const h = $('#mHero'); if (!h) return; const t = h.querySelector('.t'), sub = h.querySelector('.s'), b = h.querySelector('.mplay');
   if (!h.dataset.t0) { h.dataset.t0 = t.textContent; h.dataset.s0 = sub.textContent; h.dataset.b0 = b.textContent; }
   let row = h.querySelector('.hrrow');
-  if (!r) { h.classList.remove('resume'); t.textContent = h.dataset.t0; sub.textContent = h.dataset.s0; b.textContent = h.dataset.b0; b.dataset.go = 'mode'; b.onclick = null; if (row) row.remove(); return; }
+  if (!r) { h.classList.remove('resume'); t.textContent = h.dataset.t0; sub.textContent = h.dataset.s0; b.textContent = h.dataset.b0; b.dataset.go = 'pick'; b.onclick = null; if (row) row.remove(); return; }
   h.classList.add('resume'); t.textContent = 'Duel in progress'; sub.textContent = `${r.you.name} vs ${r.cpu.name} · ${resumeLine(r)}`; b.textContent = 'Resume duel';
   delete b.dataset.go; b.onclick = e => { e.stopPropagation(); goResume(); };
   if (!row) { row = document.createElement('div'); row.className = 'hrrow'; row.innerHTML = '<button class="hrnew" data-go="mode">New duel</button><button class="hrx">Discard</button>'; b.after(row); }
@@ -6288,7 +6305,7 @@ for (const bg of $$('.menubg')) BG_NOW.forEach((src, i) => { const m = document.
 /* ---------- report a problem (Zack, 2026-11-29) ----------
    Sends the duel itself (decks, seed, every move) so it can be replayed exactly, plus a note and an optional card. The receiver
    is play/server/report-worker.js on Cloudflare; with no address set, the buttons stay hidden. */
-const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://learn-retro-report.brawlzerygo.workers.dev';
+const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://reports.learnretro.com';
 { const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
 // the results screen's replay keys (1.89): the replay is saved a moment after the duel ends, so each key waits for it
 { const go = async (k, tries = 0) => { const id = D && D.recId; if (!id) return; const r = await rpGet(id); if (!r) { if (tries < 6) return setTimeout(() => go(k, tries + 1), 300); return toast('This duel has no replay.'); }
@@ -7310,7 +7327,7 @@ const TICKS = '#s-title .wtile:not(.off), #s-title .hk, #stage:not(.m) #s-title 
 document.addEventListener('mouseover', e => { if (TOUCH) return; const t = e.target.closest && e.target.closest(TICKS); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; S.play('hover'); });
 // web: the whole Duel hero is one button (Zack, 2026-12-02: "hovering over duel tile highlight in orange, and clicking anywhere bring them to
 // duel menu"); its own keys (Resume, New duel, Discard) still do their own thing
-$('#mHero').addEventListener('click', e => { if (MOBILE || e.target.closest('button')) return; S.unlock(); S.play('click'); show('mode'); });
+$('#mHero').addEventListener('click', e => { if (MOBILE || e.target.closest('button')) return; S.unlock(); S.play('click'); show('pick'); });
 function webHome() {
   if (MOBILE) return; const ids = [...TILE_ART].map(Number).sort((a, b) => a - b); if (ids.length < 5) return;
   const pick = self.LR_TILES || [];   // this visit's pick from the page head (LR_CYC: random, cycled per browser)

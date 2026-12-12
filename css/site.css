@@ -331,14 +331,14 @@
 /* phones: the Back key sits with equal space above (under the stripes) and below it (Zack, 2026-11-29) */
 #stage.m:not(.ml) .gback{top:calc(var(--sat) + 16px)!important}
 #stage.m:not(.ml) #s-deck .htitle{padding-top:calc(var(--sat) + 17px)!important;min-height:calc(var(--sat) + 68px)}
-#stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
+#stage.m:not(.ml) #s-mode .htitle,#stage.m:not(.ml) #s-pick .htitle,#stage.m:not(.ml) #s-format .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 56px)!important;padding-bottom:0!important}#stage.m:not(.ml) #s-deck .mbtabs,#stage.m:not(.ml) #s-deck #mdTabs{margin-top:0!important}
 #stage.m:not(.ml) #s-deck .htitle{min-height:calc(var(--sat) + 69px)!important}
 #stage .pickpop.cleared .ck{background:#4a3c31}#stage .pickpop.cleared i{color:#a89c8d}#stage .pickpop.cleared b{color:#a89c8d;text-decoration:line-through;text-decoration-thickness:2px}
 /* phones: the desktop key-hint bar draws no shade (on scrolling screens it rode up into the mode tiles and darkened half of one:
    Zack, 2026-11-29, "the mokey mokey image is half dark half light") */
 #stage.m .keybar{background:none!important;box-shadow:none!important}
-#stage.m #s-mode .keybar,#stage.m #s-format .keybar{display:none!important}
+#stage.m #s-mode .keybar,#stage.m #s-pick .keybar,#stage.m #s-format .keybar{display:none!important}
 /* phones: headings on the screens below Back start clear of it, with the same gap as the deck screen (Draft, Sealed, Random, ...) */
 #stage.m:not(.ml):has(#gBack.on) .screen.on:not(#s-deck) > .htitle{padding-top:calc(var(--sat) + 68px)!important}
 #stage,#stage.m .screen{background-color:#100c0a!important}   /* the page below the first screen matches the menus background, so no line where it ends */

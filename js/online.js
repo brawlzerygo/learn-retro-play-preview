@@ -190,7 +190,7 @@ async function mmDeckLoad() {
 // the count line: asked when the Online home opens and every 20 s while it shows, not more (no polling anywhere else)
 async function mmCounts() {
   const N = net(), f = mmFmt(); if (!N || !N.mmCounts || !signedIn() || document.hidden || Date.now() - (MM.cntAt[f] || 0) < 19000) return; MM.cntAt[f] = Date.now();
-  try { const r = await N.mmCounts(f); if (r && r.online != null) { MM.cnt[f] = { online: r.online, searching: r.searching || 0 }; mmCountDraw(); } } catch (e) {}
+  try { const r = await N.mmCounts(f); if (r && r.online != null) { MM.cnt[f] = { online: r.online, searching: r.searching || 0 }; self.__lrOnCount = r.online; mmCountDraw(); dispatchEvent(new Event('lr:oncount')); } } catch (e) {}
 }
 const mmCountDraw = () => { const el = SEC && SEC.querySelector('[data-mmc]'); if (el && ON.scr === 'home') el.outerHTML = pfx(countsH(mmFmt())); };
 function mmHome() {   // the Online home is up
@@ -344,7 +344,7 @@ const onScreen = () => !!(G && G.cur && G.cur() === 'online') || (DEMO && DEMO.o
 const NONAV = new Set(['room', 'result', 'duel', 'dropped', 'rewind']);
 function paint() {
   const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
-  if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === 'title')); }   // Online lives under Home, as drawn
+  if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (document.getElementById('s-pick') ? 'pick' : 'title'))); }   /* since the Duel step (option A, 2026-12-11) Online sits under Duel */   // Online lives under Home, as drawn
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
@@ -597,7 +597,8 @@ function bindNet(N) {
 /* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
-export const API = { show: onlineShow, back: () => back(), leaveRoom: async () => (ON.room && ON.room.code && ON.scr === 'room' ? act('leave') : true),   // tabs and Home: leaving the screen with a room open asks first
+export const API = { show: onlineShow, back: () => back(), askCount: () => mmCounts(),   // the Duel step's live count (Zack, 2026-12-11, option A)
+   leaveRoom: async () => (ON.room && ON.room.code && ON.scr === 'room' ? act('leave') : true),   // tabs and Home: leaving the screen with a room open asks first
    // the game's Back and the phone's swipe back go through the room's own Back (so leaving a room asks first)
   hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
   // an accepted invite goes straight into the room's lobby, no Join tap (Zack, 2026-12-10: "if player accepts invite and joins, they shouldnt need to click join with the code prefilled"); a failed join stays on Join with the reason

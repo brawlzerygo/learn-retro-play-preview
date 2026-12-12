@@ -12,7 +12,7 @@ const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our ow
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
 // My reports is on everywhere since the 1.89 hotfix (Zack, 2026-12-04: "turn it on and push it live")
 const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
-const API = TEST ? 'http://localhost:8802' : 'https://learn-retro-accounts.brawlzerygo.workers.dev';
+const API = TEST ? 'http://localhost:8802' : 'https://accounts.learnretro.com';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
 const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
@@ -86,7 +86,7 @@ const FBERR = { 'auth/email-already-in-use': 'That email already has an account.
   'auth/popup-closed-by-user': 'The Google window was closed before signing in.', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
   'auth/network-request-failed': 'No connection. Check your internet and try again.', 'auth/requires-recent-login': 'For safety, sign out and sign in again, then try once more.' };
 /* "Failed to fetch" (Chrome) / "Load failed" (Safari): the phone reached nothing at all. Two players' phones on mobile data couldn't reach
-   our servers (*.workers.dev) while Wi-Fi worked (R-1487, R-1496, Dec 10), so say that plainly instead of the browser's words */
+   our servers (then on *.workers.dev; moved to *.learnretro.com Dec 11) while Wi-Fi worked (R-1487, R-1496, Dec 10), so say that plainly instead of the browser's words */
 const NETFAIL = /failed to fetch|load failed|networkerror|network request failed/i;
 const NETMSG = 'Can\u2019t reach the game\u2019s server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker, VPN or Private DNS for play.learnretro.com.';
 const errText = e => FBERR[e && e.code] || (e && NETFAIL.test(e.message || '') ? NETMSG : e && e.message) || 'Something went wrong. Try again.';
@@ -669,7 +669,7 @@ async function rpSend(root, id, redraw) {
   if (res.replyId && !TEST) fetch(RPT_URL + '/reply-notice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ replyId: res.replyId }) }).catch(() => {});   // posts it to #game-reports once
   redraw();
 }
-const RPT_URL = 'https://learn-retro-report.brawlzerygo.workers.dev';
+const RPT_URL = 'https://reports.learnretro.com';
 function rpBody(M) {
   const L = RP.list;
   if (!L) { rpLoad(); return '<p class="amute">Loading your reports…</p>'; }

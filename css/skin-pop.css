@@ -124,9 +124,9 @@ html.sk body:has(.screen.on.skd:not(.pedit):not(#s-title)) #gBack{opacity:0!impo
 /* 9. nothing scrolls under the status bar: a solid strip covers the top safe area on every phone screen but the duel */
 html.m.sk #stage.m:not([data-scr=duel])::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#120c09;z-index:44;pointer-events:none}   /* phone-check: ok, the status bar band */
 /* 4, 5. Pick a mode and Pick your match fit one screen: the overlay is sized to the space above the tab bar and the screen doesn't scroll */
-html.m.sk #stage.m :is(#s-mode,#s-match).skd{overflow:hidden!important}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m{bottom:calc(var(--mtb) + 6px)!important}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{bottom:8px}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick).skd{overflow:hidden!important}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m{bottom:calc(var(--mtb) + 6px)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col{bottom:8px}
 /* 6. the deck pick shows what was picked under its title */
 html.sk .skp.m .mh.pk{left:0!important;right:0!important;width:auto!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;line-height:1}
 html.sk .skp.m .mh.pk .pkc{font:700 10.5px/1 'Space Mono',monospace;letter-spacing:.06em;color:#ffb21f;text-shadow:none;white-space:nowrap}
@@ -346,14 +346,14 @@ html.sk #stage .pn.dlg.mrsheet .mrtl{color:#2a1c12!important}
 /* round 8: web home right column slides into spare width (gapFix in skin.js sets --gx); the stage shows it past its 1920 edge on home only */
 /* round 8: Pick a mode and Pick your match scroll again (with the bounce) and the bottom tiles keep their rounded corners and shadow;
    the tiles are sized to fit at rest from 375x667 up, smaller phones scroll */
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;scrollbar-width:none;padding-bottom:12px}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::-webkit-scrollbar{display:none}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col > *{flex:none}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;scrollbar-width:none;padding-bottom:12px}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col::-webkit-scrollbar{display:none}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col > *{flex:none}
 /* round 8 contrast pass: tab bar labels and the builder's saved note readable (AA) */
 
 html.sk #s-build .bsaved{opacity:.92!important}
 /* Pick a mode / Pick your match always scroll on phones, even when every tile fits: 2px of extra room gives the page its drag and bounce (Zack, 2026-12-06) */
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col::after{content:"";position:absolute;left:0;top:0;width:1px;height:calc(100% + 2px);pointer-events:none}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col::after{content:"";position:absolute;left:0;top:0;width:1px;height:calc(100% + 2px);pointer-events:none}
 
 /* Your deck on phones, C (Zack, 2026-12-07): the 1.90 grid stays; tapping a card outlines it and opens this short sheet above the tab bar */
 html.m.sk #stage.m #bDeck .skrl{display:none!important}
@@ -381,8 +381,8 @@ html.sk body:not(:has(#s-duel.on)) #stage .kpick .klbl{color:#6b5545}
 /* no dark strip above the bottom bar (Zack, 2026-12-08: "persistent black bar above bottom nav bar on many screens"): scrolling
    panels run all the way down to the bar, with the old 6-8 px gap kept as padding inside so the last item still clears it */
 html.m.sk #stage.m .skh{bottom:var(--mtb)!important}
-html.m.sk #stage.m :is(#s-mode,#s-match,#s-random) > .skp.m{bottom:var(--mtb)!important}
-html.m.sk #stage.m :is(#s-mode,#s-match) > .skp.m .col{bottom:0}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-random,#s-pick) > .skp.m{bottom:var(--mtb)!important}
+html.m.sk #stage.m :is(#s-mode,#s-match,#s-pick) > .skp.m .col{bottom:0}
 html.m.sk #stage.m #s-random > .skp.m:has(.skintro){bottom:var(--mtb)!important}
 html.m.sk #stage.m #s-random > .skp.m .col:has(.skintro){bottom:0}
 html.m.sk #stage.m #s-build #bPool{bottom:var(--mtb)!important}

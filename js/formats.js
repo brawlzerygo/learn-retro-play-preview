@@ -3,7 +3,7 @@
 // its Extra Deck's name or its color itself: it asks here, so a format that isn't Goat is never treated as Edison again.
 export const FORMATS = ['goat', 'pc', 'edison'];
 const F = {
-  goat:   { name: 'Goat',           short: 'Goat',   up: 'GOAT',           xl: 'Fusion', color: '#15803d', when: 'April 2005' },
+  goat:   { name: 'Goat',           short: 'Goat',   up: 'GOAT',           xl: 'Fusion', color: '#15803d', when: 'Summer 2005' },
   pc:     { name: 'Perfect Circle', short: 'PC',     up: 'PERFECT CIRCLE', xl: 'Fusion', color: '#1d4ed8', when: 'September 2007' },
   edison: { name: 'Edison',         short: 'Edison', up: 'EDISON',         xl: 'Extra',  color: '#c2410c', when: 'April 2010' },
 };
