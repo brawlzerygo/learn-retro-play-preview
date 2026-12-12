@@ -235,7 +235,7 @@ function badgeInfo(id) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
   stage.append(v, p);
 }
-const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"${(r.username || (me && G.userName && G.userName())) ? ` data-pn="${esc(r.username || G.userName())}" role="button" tabindex="0"` : ''}><span class="xv-pl">${r.place || '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
+const rowH = (r, me) => `<div class="xv-row${me ? ' xv-me' : ''}"${(r.username || (me && G.userName && G.userName())) ? ` data-pn="${esc(r.username || G.userName())}" role="button" tabindex="0"` : ''}><span class="xv-pl">${r.place ? plc(r.place) : '—'}</span>${frame(xpRank(r.level), 36, r.pfp || (me ? myPfp() : null), 0)}<span class="xv-nm">${esc(me ? 'You' : r.username)}<small>Lv ${r.level} · ${xpRank(r.level)}</small></span><span class="xv-xp">${num(r.xp)}</span></div>`;
 // the rank card: frame, rank, level, bar, then This week / Total / Badges
 function rankCard(s, lv, total, week, nb, pfp) {
   const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`;
@@ -400,6 +400,7 @@ function xvPlay(o, n) {
 /* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */
 let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks', pane: 'lb' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
 const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ['pc', 'Perfect Circle'], ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist']];
+const msoon = m => !!m[2] && !(m[0] === 'online' && self.__lrOnline);   // Online opens with online play (Zack, 2026-12-11)
 const bname = k => (MENU.find(m => m && m[0] === k) || [, 'Total'])[1];
 export async function renderRanks() {
   const host = document.querySelector('#rkBody'); if (!host) return;
@@ -416,14 +417,14 @@ export async function renderRanks() {
 }
 /* phones: the board picker is a dropdown beside This week / All time that opens a sheet of every board (Zack, 2026-12-08: "B + duel 3",
    play/mockups/lbdrop/patch.js ?opt=B). Total first, then Formats and Modes, Online greyed until it opens. */
-const BDESC = { total: 'Computer and online XP together', online: 'Ranked online duels', nobanlist: 'XP earned with no banlist' };
+const BDESC = { total: 'Computer and online XP together', online: 'XP earned in online duels', nobanlist: 'XP earned with no banlist' };
 function boardSheet(host) {
   const st = G.stage || document.getElementById('stage'), v = document.createElement('div'), p = document.createElement('div');
   v.className = 'veil dk3v'; v.style.zIndex = 79; p.className = 'xv dk3s xv-bsh'; p.style.zIndex = 80;
   let sec = '';
   p.innerHTML = `<div class="d3grab grab" aria-hidden="true"></div><div class="d3sh"><h3>Leaderboard</h3></div>` + MENU.map(m => {
     if (!m) return ''; if (typeof m === 'string') { sec = m; return `<div class="d3sec">${m}</div>`; }
-    const [k, n, soon] = m;
+    const [k, n] = m, soon = msoon(m);   // the Online board opens with online play (Zack, 2026-12-11: "we will need online leaderboards too")
     return `<button class="lbi${k === RK.board ? ' on' : ''}${soon ? ' soon' : ''}"${soon ? ' disabled' : ` data-board="${k}"`}><span><b>${n}</b><i>${BDESC[k] || 'XP earned in ' + n}</i></span>${soon ? '<span class="sn">SOON</span>' : '<span class="ck"></span>'}</button>`; }).join('');
   /* Online sits last, after Modes, as in the mock-up */
   const on = p.querySelector('.lbi.soon'); if (on) p.appendChild(on);
@@ -468,10 +469,10 @@ function draw0(host) {
   const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []); owned.add('rookie'); if (tutGot()) owned.add('tutorial'); const pfp = myPfp() || (RK.me && RK.me.pfp);
   const nb = owned.size;
   const menu = RK.menu ? `<div class="xv-menu" style="${M ? 'left:16px;right:16px;top:100px' : 'left:24px;width:320px;top:104px'}">${MENU.map(m => !m ? '<hr>' : typeof m === 'string' ? `<div class="xv-gh">${m}</div>`
-    : m[2] === 'soon' ? `<div class="xv-mi xv-soon">${m[1]}<small>Soon</small></div>`
-    : `<button class="xv-mi${m[0] === RK.board ? ' xv-on' : ''}" style="display:flex;width:100%" data-board="${m[0]}">${m[1]}<small>${signed && RK.places[m[0] + RK.period] ? 'You #' + RK.places[m[0] + RK.period] : signed && (m[0] + RK.period) in RK.places ? 'Not ranked' : ''}</small></button>`).join('')}</div>` : '';
+    : msoon(m) ? `<div class="xv-mi xv-soon">${m[1]}<small>Soon</small></div>`
+    : `<button class="xv-mi${m[0] === RK.board ? ' xv-on' : ''}" style="display:flex;width:100%" data-board="${m[0]}">${m[1]}<small>${signed && RK.places[m[0] + RK.period] ? 'You #' + plc(RK.places[m[0] + RK.period]) : signed && (m[0] + RK.period) in RK.places ? 'Not ranked' : ''}</small></button>`).join('')}</div>` : '';
   const tabs = `<div class="xv-tabs"${M ? ' style="margin-top:12px"' : ' style="width:300px"'}><button class="xv-k ${RK.period === 'week' ? 'xv-o' : 'xv-d'}" data-period="week">This week</button><button class="xv-k ${RK.period === 'all' ? 'xv-o' : 'xv-d'}" data-period="all">All time</button></div>`;
-  const blurb = RK.board === 'total' ? 'Computer and online XP together' : `XP earned in ${bname(RK.board)}`;
+  const blurb = BDESC[RK.board] || `XP earned in ${bname(RK.board)}`;
   const guestLine = !signed ? `<div class="xv-mute" style="padding:8px 10px">Only signed-in players earn XP. <button class="xv-lnk" data-xv="signup">Create a profile</button></div>` : '';
   sec && sec.classList.add('xvon');
   host.className = 'xv xv-scr' + (M ? ' xv-m' : '');
@@ -495,7 +496,7 @@ function draw0(host) {
     host.innerHTML = `${phd('Badges', 'back')}<div class="xv-body">${streakSection()}
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;
   } else if (M && RK.view === 'board') {
-    const D = RK.data, chips = MENU.filter(m => m && typeof m !== 'string' && m[2] !== 'soon');
+    const D = RK.data, chips = MENU.filter(m => m && typeof m !== 'string' && !msoon(m));
     const rows = D && !D.err && D.rows.length ? D.rows : null, top3 = rows ? rows.slice(0, 3) : [], mine = D && D.me && D.me.place ? D.me : null;
     const pc = (r, i) => !r ? '<div class="xv-pc"></div>' : `<div class="xv-pc">${frame(xpRank(r.level), i === 0 ? 62 : 50, r.pfp || (r.me ? myPfp() : null), 0)}<span class="xv-pn2">${esc(r.me ? 'You' : r.username)}</span><span class="xv-mono" style="font-size:12px">${num(r.xp)}</span><div class="xv-st xv-st${i + 1}">${i + 1}</div></div>`;
     const pod = rows ? `<div class="xv-pod">${pc(top3[1], 1)}${pc(top3[0], 0)}${pc(top3[2], 2)}</div>` : '';
@@ -503,7 +504,7 @@ function draw0(host) {
     host.innerHTML = `${phd('Leaderboard', 'back')}<div class="xv-body xv-lbpage">
       <div class="xv-lbrow"><button class="xv-lbd" data-xv="bpick" aria-label="Pick a leaderboard"><span>${bname(RK.board)}</span>${chev}</button>${tabs.replace(' style="margin-top:12px"', '')}</div>
       <div class="xv-pn"><div class="xv-pb" style="padding:6px 10px 0">${pod}</div>${list}${guestLine}${RK.period === 'week' || cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:8px 14px 12px">${[cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday.'].filter(Boolean).join(' · ')}</div>` : ''}</div>
-      ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div>${cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:0 16px 8px">#${mine.place} of ${cnt(D)} players</div>` : ''}</div>` : ''}</div>`;
+      ${mine ? `<div class="xv-pin xv-pn"><div style="padding:4px 8px">${rowH(mine, 1)}</div>${cnt(D) ? `<div class="xv-mono" style="font-size:11px;color:#7a6250;padding:0 16px 8px">#${plc(mine.place)} of ${cnt(D)} players</div>` : ''}</div>` : ''}</div>`;
   } else if (M) {
     const T3 = RK.top && !RK.top.err ? RK.top.rows.slice(0, 3) : [], wme = RK.top && RK.top.me && RK.top.me.place ? RK.top.me : null;
     const lbRow = `<div class="xv-pn"><button class="xv-go" data-xv="board"><span class="xv-gi xv-gtro"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span><span style="flex:1;min-width:0"><b style="display:block;font-size:18px">Leaderboard</b><span class="xv-mono" style="font-size:12px;color:#7a6250">${wme ? `<span style="white-space:nowrap">You're #${wme.place}${cnt(RK.top) ? ' of ' + cnt(RK.top) : ''}</span> <span style="white-space:nowrap">this week ·</span> <span style="white-space:nowrap">${num(wme.xp)} XP</span>` : signed ? 'This week · not ranked yet' : 'See who\'s on top this week'}</span></span><span style="display:flex">${T3.map((r, i) => `<span style="margin-left:${i ? -12 : 0}px">${frame(xpRank(r.level), 30, r.pfp || (r.me ? myPfp() : null), 0)}</span>`).join('')}</span><svg class="xv-cv" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
@@ -602,6 +603,7 @@ function tabPanel(owned, lv, lb) {
   return tabs + `<div style="display:grid">${T.map(([k]) => `<div style="grid-area:1/1;${k === RK.tab ? '' : 'visibility:hidden'}">${P[k]}</div>`).join('')}</div>`;
 }
 // "of 340 players": how many are ranked on a board (a player's ask, 2026-12-09); the server sends count, a number or "1,000+"; older answers have none
+const plc = v => typeof v === 'number' ? num(v) : esc(v);   // exact places with commas (#1,234), older answers may say "500+"
 const cnt = D => D && !D.err && D.count ? (typeof D.count === 'number' ? num(D.count) : esc(D.count)) : '';
 function spotH() {
   const D = RK.data, me = D && D.me; if (!D || D.err) return '';
@@ -610,7 +612,7 @@ function spotH() {
   if (!me || !me.place) line = 'Win a duel to get on this board.';
   else if (me.place === 1) { line = `You're <b>#1</b> on this board.`; p = 100; }
   else { const above = D.rows.filter(r => r.place < me.place).pop(); if (above) { line = `<b>${num(above.xp - me.xp + 1)} XP</b> to pass <b>${esc(above.username)}</b> for #${above.place}`; p = me.xp / above.xp * 100; } }
-  return `<div style="border-top:2px solid #e2d6c2;padding-top:14px;margin-top:10px;display:flex;align-items:center;gap:22px"><div class="xv-mono" style="font-size:40px;font-weight:700;line-height:1;color:#b83a06">${me && me.place ? '#' + me.place : '—'}${me && me.place && cnt(D) ? `<div style="font-size:12px;font-weight:400;line-height:1.2;color:#7a6250;margin-top:6px;white-space:nowrap">of ${cnt(D)} players</div>` : ''}</div><div style="flex:1"><div style="font-size:15px">${line || ''}</div>${me && me.place ? pbar(p) : ''}</div>${st.map(([a, b]) => `<div><div class="xv-lbl">${a}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div>`;
+  return `<div style="border-top:2px solid #e2d6c2;padding-top:14px;margin-top:10px;display:flex;align-items:center;gap:22px"><div class="xv-mono" style="font-size:40px;font-weight:700;line-height:1;color:#b83a06">${me && me.place ? '#' + plc(me.place) : '—'}${me && me.place && cnt(D) ? `<div style="font-size:12px;font-weight:400;line-height:1.2;color:#7a6250;margin-top:6px;white-space:nowrap">of ${cnt(D)} players</div>` : ''}</div><div style="flex:1"><div style="font-size:15px">${line || ''}</div>${me && me.place ? pbar(p) : ''}</div>${st.map(([a, b]) => `<div><div class="xv-lbl">${a}</div><b class="xv-mono" style="font-size:15px">${b}</b></div>`).join('')}</div>`;
 }
 function howXp() {
   const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.width = '480px';

@@ -936,7 +936,7 @@ function surface(g, m) {
         t === 'SORT_CHAIN' ? 'These go on the chain at the same time: which first? (the first one resolves last)' : 'Put these cards in order: which first?',
         picks => { const order = m.cards.map(() => -1); picks.forEach((i, r) => { order[i] = r; }); let r = picks.length; order.forEach((v, i) => { if (v < 0) order[i] = r++; }); return { type: RT.SORT_CARD, order }; });
       return { type: RT.SORT_CARD, order: null };
-    case 'ANNOUNCE_NUMBER': { const out = m.options.map((n, i) => { add('c' + i, { type: RT.ANNOUNCE_NUMBER, value: i }); return { key: 'c' + i, label: String(n) }; }); return ask(g, p, 'choose', 'Declare a number', out); }
+    case 'ANNOUNCE_NUMBER': { const out = m.options.map((n, i) => { add('c' + i, { type: RT.ANNOUNCE_NUMBER, value: i }); return { key: 'c' + i, label: String(n) }; }); return ask(g, p, 'choose', g.selHint === 567 ? 'Declare a Level' : 'Declare a number', out); }
     case 'ANNOUNCE_RACE': { const out = []; for (let b = 0; b < 25; b++) if (Number(m.available) & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_RACE, races: [BigInt(1 << b)] }); out.push({ key: k, label: RACE[b] || 'Type ' + b }); }
       return ask(g, p, 'choose', 'Declare a Type', out); }
     case 'ANNOUNCE_ATTRIB': { const out = []; for (let b = 0; b < 7; b++) if (m.available & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_ATTRIB, attributes: [1 << b] }); out.push({ key: k, label: ATTR[1 << b] }); }
@@ -1053,6 +1053,10 @@ E.act = function (g, keys, pz) {
   else resp = sel && sel.map.get(keys[0]);
   // name what was on offer, so a crash report shows whether the game sent a key from an older choice (a Discord report, 2026-12-05)
   if (!resp) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text} [offered ${(pr.opts || []).slice(0, 40).map(o => o.key).join(' ')}]`);
+  /* a declaration goes in the log for both players: the other player has to know what was named (a player's report R-1585, 2026-12-12:
+     the computer's Level for Reasoning showed nowhere) */
+  if (/^Declare /.test(pr.text || '')) { const o = (pr.opts || []).find(o => o.key === keys[0]);
+    if (o) log(g, `${PN(g, pr.p)} declared ${/Level/.test(pr.text) ? 'Level ' : ''}${o.label}.`); }
   if (resp.then) g.pending = [() => resp.then];
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
