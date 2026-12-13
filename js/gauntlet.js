@@ -3,10 +3,10 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796';
-import * as RW from './gauntlet-rewards.js?v=796';
-import { xpLevel } from './xp.js?v=796';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
+import * as RUN from './gauntlet-run.js?v=796&b=1797192755';
+import * as RW from './gauntlet-rewards.js?v=796&b=1797192755';
+import { xpLevel } from './xp.js?v=796&b=1797192755';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797192755';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -445,7 +445,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=796').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=796&b=1797192755').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 const EVN = { pack: ['gift', 'Free pack', 'Open 1 pack'], shop: ['store', 'Pack Shop', 'Spend Tickets'], arcade: ['pad', 'Arcade', 'Graceful Dice'], cut: ['cut', 'Cut a card', 'Trim your deck'] };
 const MVENUE = { web: ['The Locals · your block', 'Riverside Convention Center', 'Retro City Arena · downtown'], phone: ['The Locals', 'Convention Center', 'Retro City Arena'] };
@@ -510,12 +510,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796&b=1797192755" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796&b=1797192755" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
