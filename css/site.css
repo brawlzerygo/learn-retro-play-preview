@@ -4650,3 +4650,5 @@ html.lrin .savecta{display:none!important}
 #stage.m #s-load .tossk span{font-size:13px}
 #stage.m #s-load .tossclk{font-size:12px;margin-top:10px;text-shadow:0 1px 2px #000}
 #stage.m #s-load .tosswait{font-size:12.5px;padding:13px 10px;white-space:nowrap}
+/* the sealed pulls screen's Start over sits on a cream key in the light skin: dark text so it reads (2026-12-13: it showed blank) */
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dtoss{color:#2a1c12!important}
