@@ -37,7 +37,12 @@ export function makeNet(G) {
   const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
   const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
   const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
-  const me = () => { const u = G.me ? G.me() : {}; return { name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
+  /* this browser's random id (the one its computer duels carry) and the game's version, so the room can save the duel for the computer to
+     learn from (2026-12-13). Settings > Link my duels off sends no id, the same as computer duels. */
+  const pidOf = () => { try { const st = JSON.parse(localStorage.getItem('lrplay:set') || '{}'); if (st.share === false) return null;
+    let id = localStorage.getItem('lrplay:pid'); if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('lrplay:pid', id); } return id; } catch (e) { return null; } };
+  const VER = (() => { try { return +new URL(import.meta.url).searchParams.get('v') || null; } catch (e) { return null; } })();
+  const me = () => { const u = G.me ? G.me() : {}; return { pid: pidOf(), v: VER, name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
   let pingT = 0, backT = 0, dropAt = 0, seenAt = 0, wakeT = 0;
   // a phone that switches apps can come back to a dead socket that still says open: no close event, every answer silently lost, and
   // no way to move or give up (a player's Discord test, Dec 11). Any message counts as a sign of life; a quiet socket is checked with a

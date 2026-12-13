@@ -2,7 +2,8 @@
    notes/sessions/game-design/specs/collection.md, Scope change). One store per player for every reward kind:
    sleeve, board, title, badge, binder, print, reward. Each item: kind, id, src (stock, xp, achievement, gauntlet, challenge),
    at (when earned, ms) and eq (equipped, for kinds you wear: sleeve, board, title). Later rewards only call own().
-   Kept in this browser (lrplay:owned). Syncing to the account (one row per player) waits on the accounts Worker. */
+   Kept in this browser (lrplay:owned). Signed in, it also follows the account (one row per player, GET/PUT /owned on the accounts
+   Worker; js/account.js): on sign-in the two copies are merged with mergeOwned below, and every save is sent a moment later. */
 const KEY = 'lrplay:owned';
 export const KINDS = ['sleeve', 'board', 'title', 'badge', 'binder', 'print', 'reward'];
 // the baseline sleeves everyone owns (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes, just as the baseline"); the normal card back stays the default
@@ -10,13 +11,49 @@ export const SLEEVES = { 'blue-eyes': 'Blue-Eyes', 'dark-magician': 'Dark Magici
 export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : 'img/back.webp';
 const k = (kind, id) => kind + ':' + id;
 let S = null;
+const stock = s => { for (const id of Object.keys(SLEEVES)) if (!s.items[k('sleeve', id)]) s.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 }; return s; };
 function load() {
   if (S) return S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || S.v !== 1 || typeof S.items !== 'object') S = { v: 1, items: {} };
-  for (const id of Object.keys(SLEEVES)) if (!S.items[k('sleeve', id)]) S.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 };
-  return S;
+  return stock(S);
 }
+/* the shape both copies are kept in: unknown kinds and broken items dropped, the key rebuilt from kind and id (the Worker checks the same) */
+export function cleanOwned(d) {
+  const out = { v: 1, items: {} };
+  if (d && Number.isFinite(d.eqAt) && d.eqAt > 0) out.eqAt = d.eqAt;
+  const items = d && typeof d.items === 'object' && !Array.isArray(d.items) ? d.items : {};
+  for (const x of Object.values(items)) {
+    if (!x || typeof x !== 'object' || !KINDS.includes(x.kind) || x.id == null || String(x.id).length > 80) continue;
+    const id = String(x.id), it = { kind: x.kind, id, src: typeof x.src === 'string' ? x.src.slice(0, 24) : 'stock', at: Number.isFinite(x.at) && x.at > 0 ? x.at : 0 };
+    if (x.eq) it.eq = 1;
+    out.items[k(x.kind, id)] = it;
+  }
+  return out;
+}
+/* merge two copies (this browser's and the account's): every item from either side; an item on both keeps the earlier date (and that
+   side's source); what is worn comes from the side that changed it last (eqAt, set by equip). On a tie (copies from before eqAt) each
+   kind keeps a's pick (this browser), else b's, so a sleeve picked on one device isn't taken off by a device that never picked one */
+export function mergeOwned(a, b) {
+  a = cleanOwned(a); b = cleanOwned(b);
+  const out = { v: 1, items: {} }, worn = (d, kind) => Object.values(d.items).some(x => x.kind === kind && x.eq);
+  for (const side of [a, b]) for (const [key, x] of Object.entries(side.items)) {
+    const o = out.items[key];
+    if (!o || (x.at || 0) < (o.at || 0)) out.items[key] = { kind: x.kind, id: x.id, src: x.src, at: x.at };
+  }
+  const ea = a.eqAt || 0, eb = b.eqAt || 0;
+  for (const kind of KINDS) {
+    const wear = eb > ea ? b : ea > eb ? a : worn(a, kind) ? a : b;
+    for (const [key, x] of Object.entries(wear.items)) if (x.kind === kind && x.eq && out.items[key]) { out.items[key].eq = 1; break; }
+  }
+  const eqAt = Math.max(a.eqAt || 0, b.eqAt || 0); if (eqAt) out.eqAt = eqAt;
+  return out;
+}
+/* the same items, worn flags and eqAt (key order ignored), so a sync writes only when something changed */
+export const sameOwned = (a, b) => { const f = d => JSON.stringify([d.eqAt || 0, Object.keys(d.items).sort().map(key => { const x = d.items[key]; return [key, x.src, x.at, x.eq ? 1 : 0]; })]); return f(cleanOwned(a)) === f(cleanOwned(b)); };
+/* a copy of the store, and replacing it (the account sync) */
+export const ownedCopy = () => JSON.parse(JSON.stringify(load()));
+export function replaceOwned(d) { S = stock(cleanOwned(d)); save(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} dispatchEvent(new CustomEvent('lr:owned')); };
 /* add an item (returns true when it is new); an item already owned keeps its first source and date */
 export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)); if (S.items[key]) return false; S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
@@ -24,7 +61,10 @@ export const has = (kind, id) => !!load().items[k(kind, String(id))];
 export const list = kind => Object.values(load().items).filter(x => !kind || x.kind === kind).sort((a, b) => (b.at || 0) - (a.at || 0));
 export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq); return x ? x.id : null; };
 /* wear one item of a kind (null takes it off: for sleeves that is the normal card back) */
-export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; for (const i of Object.values(S.items)) if (i.kind === kind) { if (i.id === String(id)) i.eq = 1; else delete i.eq; } save(); return true; }
+export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; let ch = false;
+  for (const i of Object.values(S.items)) if (i.kind === kind) { const on = id != null && i.id === String(id); if (!!i.eq !== on) { ch = true; if (on) i.eq = 1; else delete i.eq; } }
+  if (ch) S.eqAt = Date.now();   // the account sync keeps what was worn last (mergeOwned)
+  save(); return true; }
 /* mirror what other parts of the game already track (boards from the table list, badges and titles from Ranks) without changing their sources */
 export function mirror(kind, ids, src) { load(); let n = 0; for (const [id, at] of ids) { const key = k(kind, String(id)); if (!S.items[key]) { S.items[key] = { kind, id: String(id), src, at: at || 0 }; n++; } } if (n) save(); return n; }
-self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, sleeveUrl, KINDS };
+self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, sleeveUrl, KINDS, mergeOwned };

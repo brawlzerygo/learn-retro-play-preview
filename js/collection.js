@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, equipped, equip, mirror, SLEEVES, sleeveUrl } from './owned.js?v=791&b=1797137970';
+import { list as ownList, equipped, equip, mirror, SLEEVES, sleeveUrl } from './owned.js?v=793';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -50,7 +50,7 @@ const BCSS = m => `
   .bdr.gold:after{background:linear-gradient(135deg,#fff1a8,#d4a017,#fff6c8,#a87708,#ffe68a)}
   .bdr .gc{position:absolute;width:${m ? 16 : 30}px;height:${m ? 16 : 30}px;z-index:6;background:linear-gradient(135deg,#fff1a8,#d4a017 50%,#8a5f06);box-shadow:0 1px 2px rgba(0,0,0,.5)}
   .bdr .gc.tr{right:0;top:0;clip-path:polygon(0 0,100% 0,100% 100%);border-top-right-radius:${m ? 9 : 14}px}
-  .bdr .gc.br{right:0;bottom:0;clip-path:polygon(100% 0,100% 100%,0 100%);border-bottom-right-radius:${m ? 9 : 14}px}
+  .bdr .gc.br{right:0;bottom:0;left:auto;top:auto;clip-path:polygon(100% 0,100% 100%,0 100%);border-bottom-right-radius:${m ? 9 : 14}px}
   .st-leather .cv{background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--c) 80%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000));}
   .st-leather .cv:after{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 17% 23%,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 61%,rgba(255,255,255,.04) 0 1px,transparent 1px 4px)}
   .stitch{position:absolute;left:16%;right:${m ? 4 : 7}px;top:${m ? 4 : 7}px;bottom:${m ? 4 : 7}px;border-radius:${m ? 6 : 10}px;z-index:2;background:repeating-linear-gradient(90deg,rgba(255,236,205,.55) 0 ${m ? 3 : 6}px,transparent 0 ${m ? 6 : 11}px) top/100% ${m ? 1 : 2}px no-repeat,repeating-linear-gradient(90deg,rgba(255,236,205,.55) 0 ${m ? 3 : 6}px,transparent 0 ${m ? 6 : 11}px) bottom/100% ${m ? 1 : 2}px no-repeat,repeating-linear-gradient(0deg,rgba(255,236,205,.55) 0 ${m ? 3 : 6}px,transparent 0 ${m ? 6 : 11}px) right/${m ? 1 : 2}px 100% no-repeat,repeating-linear-gradient(0deg,rgba(255,236,205,.55) 0 ${m ? 3 : 6}px,transparent 0 ${m ? 6 : 11}px) left/${m ? 1 : 2}px 100% no-repeat}
@@ -87,13 +87,11 @@ const HCSS = () => `
   .tagx.m .tn b{font-size:13.5px}.tagx.m .tn span{font-size:9.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .soon{position:absolute;z-index:7;font:700 11px 'Space Mono';letter-spacing:.12em;background:#ffd21f;color:#2a1c12;border:2px solid #2a1c12;border-radius:4px;padding:4px 8px;box-shadow:0 3px 0 rgba(0,0,0,.5);transform:rotate(4deg);pointer-events:none}
   .soon.m{font-size:8px;padding:2px 5px;border-width:1.5px}
-  .sbox{position:absolute;left:110px;bottom:0;width:300px;height:150px;border-radius:6px;background:linear-gradient(180deg,#2f7fd6,#1d4f8f);border:3px solid #10223d;box-shadow:inset 0 3px 0 rgba(255,255,255,.25),0 8px 14px rgba(0,0,0,.5);z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff7ec}
-  .sbox:before{content:'';position:absolute;left:0;right:0;top:0;height:18px;background:rgba(0,0,0,.25)}
-  .sbox b{font:700 30px 'Space Grotesk';letter-spacing:.08em}.sbox span{font:700 13px 'Space Mono';letter-spacing:.2em;opacity:.85;margin-top:4px}
-  .slv{position:absolute;width:116px;height:170px;left:202px;bottom:70px;transform-origin:50% 100%;border-radius:6px;background:center/cover;border:2px solid rgba(0,0,0,.6);box-shadow:0 4px 10px rgba(0,0,0,.5);z-index:2}
-  .slv:after{content:'';position:absolute;inset:0;border-radius:4px;background:linear-gradient(120deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.35) 48%,rgba(255,255,255,0) 60%)}
-  .lid{position:absolute;left:400px;bottom:0;width:126px;height:200px;border-radius:6px;background:linear-gradient(180deg,#3a8ee8,#1d4f8f);border:3px solid #10223d;transform:rotate(9deg);transform-origin:0 100%;box-shadow:0 6px 12px rgba(0,0,0,.5);z-index:1;display:grid;place-items:center}
-  .lid img{width:60px;opacity:.9}
+  /* Sleeves on their stands (Zack's pick A, 2026-12-12; mock-up mockups/collection/sleeves-graphic): three sleeves, the middle one larger, each in a clear stand */
+  .slv{position:absolute;bottom:42px;border-radius:6px;background:center/cover;box-shadow:0 0 0 2px #1a120d,0 8px 14px rgba(0,0,0,.7);z-index:2}
+  .sstd{position:absolute;bottom:0;height:20px;border-radius:3px 3px 0 0;background:linear-gradient(rgba(233,238,244,.13),rgba(170,180,192,.27));border:1px solid rgba(255,255,255,.23);border-bottom:0;z-index:3}
+  .sstd:before{content:'';position:absolute;left:10%;right:10%;top:-8px;height:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.23);border-bottom:0;border-radius:2px 2px 0 0}
+  .sglow{position:absolute;left:170px;bottom:10px;width:200px;height:280px;background:radial-gradient(closest-side,rgba(255,197,74,.25),transparent);z-index:1}
   .mat{position:absolute;left:30px;bottom:0;width:400px;height:250px;transform:perspective(700px) rotateX(38deg);transform-origin:50% 100%;border-radius:14px;background:center/cover;border:6px solid #111;box-shadow:0 20px 30px rgba(0,0,0,.6)}
   .roll{position:absolute;left:22px;width:416px;height:46px;top:86px;border-radius:23px;background:linear-gradient(#5a6068,#1b1d20 40%,#0b0c0d 60%,#3a3e44);box-shadow:0 8px 12px rgba(0,0,0,.6);z-index:2}
   .roll:before{content:'';position:absolute;left:-4px;top:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#0b0c0d 0 6px,#2a2d31 7px 12px,#111 13px 16px,#2a2d31 17px);box-shadow:0 0 0 2px #000}
@@ -171,9 +169,9 @@ function data() {
 /* ---------- the shelf objects (the mock-up's OBJ, filled from data) ---------- */
 const OBJ = {
   binders: () => BCOV.map((B, k) => binderEl(B, 252, 338, `zoom:.7;position:absolute;left:${(12 + k * 182) / .7}px;top:${100 / .7}px`)).join(''),
-  // the three baseline sleeves (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes"), fanned in the box
-  sleeves: () => { const S = ['dark-magician', 'red-eyes', 'blue-eyes', 'dark-magician', 'red-eyes'];
-    return `<div class="lid"><img src="assets/logo-t4.png" alt=""></div>${S.map((s, k) => `<div class="slv" style="background-image:url(${sleeveUrl(s)});transform:rotate(${(k - 2) * 13}deg) translateY(${Math.abs(k - 2) * 8}px)"></div>`).join('')}<div class="sbox"><b>SLEEVES</b><span>60 COUNT · LEARN RETRO</span></div>`; },
+  // the three baseline sleeves (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes"), each standing in its stand
+  sleeves: () => { const S = [['blue-eyes', 34, 124, 181, 16, 160], ['dark-magician', 189, 162, 237, 168, 204], ['red-eyes', 382, 124, 181, 364, 160]];
+    return `<div class="sglow"></div>${S.map(([s, l, w, h, sl, sw]) => `<div class="slv" style="left:${l}px;width:${w}px;height:${h}px;background-image:url(${sleeveUrl(s)})"></div><div class="sstd" style="left:${sl}px;width:${sw}px"></div>`).join('')}`; },
   boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
   // three plates on the rail: the newest title big in the middle, the two before it at the sides (titles not earned yet hang greyed)
   titles: D => { const g = D.I.got.map(x => x[0]), pool = [...g, ...D.I.left], [c, l, r] = [pool[0], pool[1], pool[2]];

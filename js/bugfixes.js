@@ -7,6 +7,7 @@
 export const BUGFIXES = [
   { v: 193.2, date: 'Dec 13, 2026', items: [
       { cards: ['The Shallow Grave', 'Rules check'], bug: 'When The Shallow Grave couldn\'t be activated, the rules check named monsters on the field instead of the reason.', fix: 'It now says what\'s missing: a monster in both Graveyards and a free Monster Zone on each side.' },
+      { cards: ['Red-Eyes Wyvern', 'Online'], group: 'Online', bug: 'In online duels the game passed the End Phase chance to use an optional effect like Red-Eyes Wyvern\'s, so it was never offered.', fix: 'Online duels now stop and ask, like duels against the computer.', dc: 'Red-Eyes Wyvern and other End Phase effects are offered online again' },
       { cards: ['Tutorial', 'Coach'], bug: 'On phones the tutorial coach covered the Tribute picker and a field card\'s Attack button, so new players got stuck.', fix: 'The coach now moves out of the way of what it asks you to tap, and names the phase keys as they show on phones (BP, M2, EP).' },
       { cards: ['Practice', 'Card search'], bug: 'On iPhones, the card search in a practice setup kept only the first letter you typed.', fix: 'You can now type a full card name.' },
       { cards: ['Stats', 'Back key'], bug: 'On computers, opening Stats from Ranks or the account menu showed no Back key, so the only way out was a reload.', fix: 'Stats now always opens inside your Profile, with its Back key.' },

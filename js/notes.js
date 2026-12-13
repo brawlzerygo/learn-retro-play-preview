@@ -38,6 +38,7 @@ export const N1931 = { v: 193.1, date: 'Dec 12, 2026',
     { t: 'Online matchmaking: a No banlist switch under Single duel / Best of three. No banlist players only meet each other.' },
     { t: 'Online best of three: a 3-minute siding clock between games, a clock on the waiting screen and a sign when your opponent is done. Idle for 90 seconds, running out of time or leaving between games loses the match.' },
     { t: 'Online duels: Ask to rewind in the duel menu now takes back a misclick too, not only a wrong ruling. Your opponent has to agree.' },
+    { t: 'Online duels: Report player on the results screen or in the duel menu, for going AFK, stalling or leaving. Your opponent isn\'t told, and nothing happens unless several players report the same thing.', shot: '1931/report-player' },
     { t: 'Online duels: Review opens the full match review, and your deck is checked against the banlist before you search.' },
     { t: 'Profile: your online record and recent online duels are private, and a best of three counts once in your record.' },
   ] };

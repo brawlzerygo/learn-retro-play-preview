@@ -4,7 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=791&b=1797137970';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=793';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=793';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -17,6 +18,7 @@ const API = TEST ? 'http://localhost:8802' : 'https://accounts.learnretro.com';
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
 const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
 const REDIR = 'lrplay:acct-redirect', ST = 'lrplay:acct', BACKUP = 'lrplay:acct-local', ASKED = 'lrplay:acct-asked';
+const OWNED = 'lrplay:owned', OWN_BACKUP = 'lrplay:acct-owned';   // owned items (1.95): their own row on the account, and this browser's copy from before sign-in
 
 let G = null, auth = null, FB = null, redirectUser = null, redirectErr = null, user = null, profile = null, rev = 0, pushT = 0, applying = false;
 const $ = s => document.querySelector(s);
@@ -155,6 +157,31 @@ async function push(tries = 0, leaving) {
 addEventListener('pagehide', () => { if (st().dirty) push(0, true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && st().dirty) push(0, true); });
 
+/* ---------- owned items (Collection, 1.95; js/owned.js) ----------
+   Their own row on the account (GET/PUT /owned), apart from the save above. Signed in: on sign-in and on load the account's copy is merged
+   with this browser's (mergeOwned: every item from both, the earlier date, the latest worn picks), kept here, and written back if the
+   account's copy was missing something; then every change is written 3 s later. Nothing waits on it and a failure is silent: the next
+   change tries again (a full load and merge if the first load never landed, so a write never drops items only the account has). */
+let ownT = 0, ownReady = false, ownApplying = false;
+async function ownedSync() {
+  if (!st().uid || !profile || !auth || !auth.currentUser) return;
+  try {
+    const g = await api('/owned'); if (g.status !== 200) return;
+    const local = ownedCopy(), merged = mergeOwned(local, g.data);
+    if (!sameOwned(merged, local)) { ownApplying = true; try { replaceOwned(merged); } finally { ownApplying = false; } }
+    ownReady = true;
+    if (!g.data || !sameOwned(merged, g.data)) await ownedPush();
+  } catch (e) { /* offline or the server is down: tried again on the next change */ }
+}
+async function ownedPush() {
+  if (!st().uid || !profile || !auth || !auth.currentUser) return;
+  clearTimeout(ownT);
+  try { await api('/owned', 'PUT', { data: cleanOwned(ownedCopy()) }); } catch (e) { /* next change tries again */ }
+}
+addEventListener('lr:owned', () => { if (ownApplying || !st().uid || !profile) return; clearTimeout(ownT); ownT = setTimeout(() => (ownReady ? ownedPush() : ownedSync()), 3000); });
+// on sign-out and account delete this browser goes back to the items it had before the first sign-in here, like the decks (no copy kept: leave them)
+const ownedRestore = () => { const b = raw(OWN_BACKUP); if (b != null) put(OWNED, b === 'none' ? null : b); put(OWN_BACKUP, null); ownReady = false; };
+
 /* ---------- signing in, start to finish ---------- */
 // after Firebase says who it is: the profile, the username step, the one-time import, then this browser shows the account's data
 async function afterSignIn(u) {
@@ -164,7 +191,7 @@ async function afterSignIn(u) {
     return nameStep();
   }
   if (me.status !== 200) throw new Error(me.error || 'Couldn\'t reach your account.');
-  profile = me.profile; rpLoad(true); return loadSave(true);
+  profile = me.profile; rpLoad(true); const r = await loadSave(true); ownedSync(); return r;
 }
 async function loadSave(first) {
   const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
@@ -172,6 +199,7 @@ async function loadSave(first) {
   const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid, ak = uid + ':' + (profile.created || '');
   const newHere = s.uid !== uid;
   if (newHere && !raw(BACKUP)) put(BACKUP, JSON.stringify(snapshot()));   // what this browser had before any account, put back on sign out
+  if (newHere && raw(OWN_BACKUP) == null) put(OWN_BACKUP, raw(OWNED) ?? 'none');   // the owned items too (1.95)
   rev = g.rev || 0; let data = g.data, changed = false;
   if (newHere && !asked[ak] && !isEmpty(local)) {
     asked[ak] = 1; put(ASKED, JSON.stringify(asked));
@@ -198,8 +226,9 @@ function reloadSoon(msg) {
 async function signOut() {
   if (!(await G.ask('Sign out? Your decks and stats stay on your account. This browser goes back to what it had saved before.', 'Sign out'))) return;
   clearTimeout(pushT); if (st().dirty) await push();
+  if (ownT) { clearTimeout(ownT); await (ownReady ? ownedPush() : ownedSync()); }   // an owned item from the last few seconds reaches the account first
   try { await A.signOut(); } catch (e) {}
-  restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+  restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
   sessionStorage.setItem('acct:toast', 'Signed out'); location.reload();
 }
 async function deleteAccount() {
@@ -209,7 +238,7 @@ async function deleteAccount() {
   // and the email stayed taken with no profile (a player's report, 2026-12-03). A refusal now leaves everything in place.
   const tok = await auth.currentUser.getIdToken().catch(() => null);
   if (!tok) return G.toast('Couldn\'t delete it. Try again.');
-  const local = msg => { restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null; sessionStorage.setItem('acct:toast', msg); location.reload(); };
+  const local = msg => { restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null; sessionStorage.setItem('acct:toast', msg); location.reload(); };
   try { await A.remove(); } catch (x) {
     if (x && x.code === 'auth/requires-recent-login') { try { await A.signOut(); } catch (e) {} return local('For safety, sign in again, then delete your account from Account'); }
     return G.toast(errText(x));
@@ -791,11 +820,11 @@ export async function initAccount(g) {
     user = u;
     // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
     // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
-    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); setSt(null); user = profile = null;
+    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
       sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
     try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
     const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; paint(); rpLoad(true); await loadSave(false);
+    profile = me.profile; paint(); rpLoad(true); await loadSave(false); ownedSync();
   } catch (e) { console.warn('account', e); }
 }
 export const account = { st, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };
