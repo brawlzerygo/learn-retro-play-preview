@@ -193,6 +193,9 @@
 #stage.onl #tHint,#stage.onl #tUndo,#stage.onl #thinkp{display:none!important}
 #stage.onl:not(.m) #lpOp,#stage.onl:not(.m) #lpMe{visibility:hidden}   /* phones keep their own bar: the room's bar sits over its left part */
 #stage.onl #s-duel>#onHud{z-index:40}
+/* a pick window or a field pick bar sits above the room's bars: on phones your bar (name and clock) covered the left of their Confirm row
+   (a player's report R-1669, 2026-12-13: "the 5 minute timer... is covering the window where a player have to tap confirm") */
+#stage.onl #layer>.dlg:not(.acct):not(.instdlg),#stage.onl #layer .amenu.respond{z-index:41}
 /* the room's deck picker (Change deck): a scrolling list of decks inside the usual pop-up (Zack, 2026-12-10) */
 #stage .onpick{display:flex;flex-direction:column;gap:12px;max-height:80%;min-width:420px}
 #stage .onpick .onpl{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
