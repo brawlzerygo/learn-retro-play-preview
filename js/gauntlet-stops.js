@@ -106,7 +106,9 @@ const silh = (cls = '', face = '') => face ? `<div class="sb-silh face ${cls}" s
 const FACE = n => `assets/gauntlet-faces/${String(n).toLowerCase().replace(/[^a-z]+/g, '-')}.png`, SFACE = n => `assets/gauntlet-art/stops/face-${n}.png`;
 /* the stop's picture: web tops the right column, phones open the scroll with it; the Trader and the Scout wear their faces on it */
 const STOPS = { shop: ['pack-shop', 'Card Shop'], scout: ['scout', 'Scout', 'scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader', 'trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
-const banner = k => { const b = STOPS[k]; if (!b) return ''; return `<div class="sb-banner" style="background-image:url(assets/gauntlet-art/stops/stop-${b[0]}.png)">${b[2] ? `<div class="sb-bface" style="background-image:url(${SFACE(b[2])})"></div>` : ''}<span class="sb-bn">${b[1]}</span></div>`; };
+/* the inside of each stop (visual-design, Zack picked option 2 on 2026-12-13: "yeah i like 2"): the room as a dark backdrop and in the picture slot */
+const INSIDE = { shop: 'card-shop', pack: 'card-shop', scout: 'card-shop', trader: 'trader', arcade: 'arcade' };
+const banner = k => { const b = STOPS[k]; if (!b) return ''; const inn = k !== 'scout' && INSIDE[k]; return `<div class="sb-banner${inn ? ' inside' : ''}" style="background-image:url(${inn ? `assets/gauntlet-art/interiors/in-${inn}-banner.webp` : `assets/gauntlet-art/stops/stop-${b[0]}.png`})">${b[2] ? `<div class="sb-bface" style="background-image:url(${SFACE(b[2])})"></div>` : ''}<span class="sb-bn">${b[1]}</span></div>`; };
 const tk = (n, cls = '') => `<span class="sb-tk ${cls}">${I('coins')}<b>${n}</b></span>`;
 const runSub = () => { const i = nextIdx(); if (i < 0) return 'The last stop'; return KIND === 'shop' ? `Before duel ${duelAt(i)}` : `Duel ${duelAt(i)} of ${DUELS()} next`; };
 const stageName = () => STG[(R().ROAD[Math.min(RUN.stop, R().ROAD.length - 1)] || {}).stage || 0];
@@ -319,7 +321,7 @@ function css() { if (CSS) return; CSS = true; const v = (import.meta.url.match(/
 function draw() { const v = view(), stage = document.getElementById('stage'); let sec = document.getElementById('s-gstop');
   if (!sec) { sec = document.createElement('section'); sec.id = 's-gstop'; sec.className = 'screen on'; const under = document.getElementById('s-gauntlet'); if (under && under.parentNode === stage) under.after(sec); else stage.appendChild(sec); }
   const keepY = sec.dataset.sbk === KIND + ':' + (V.step || '') ? (sec.querySelector('.pm-scroll,.sb-main') || {}).scrollTop : 0;
-  sec.classList.add('skrun', 'gmap'); sec.dataset.step = PH() ? 'pools' : 'map'; sec.dataset.sbk = KIND + ':' + (V.step || '');
+  sec.classList.add('skrun', 'gmap'); sec.dataset.step = PH() ? 'pools' : 'map'; sec.dataset.sbk = KIND + ':' + (V.step || ''); sec.dataset.inside = INSIDE[KIND] || '';
   const face = KIND === 'shop' && V.step === 'scout' ? 'scout' : KIND;   // the Scout's page inside the Card Shop wears the Scout's picture
   const cls = `sbx sbxB sbk-${face} ${v.cls || ''}`, bgs = bg(BGS[face] || BGS.shop), pic = banner(face);
   sec.innerHTML = PH()

@@ -553,3 +553,13 @@ html.m #stage .sbx .sb-tnote{margin:0 0 12px}
 @keyframes poPop{0%{scale:1}40%{scale:1.14}100%{scale:1}}
 @keyframes poFlash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 #stage .sbx .sb-of,#stage .sbx .sb-of [data-z]{cursor:pointer}   /* a Trader or Arcade offer picks the card on click, so the hand, not the magnifier (2026-12-13) */
+/* stop interiors (visual-design option 2): the room behind the panel under a 66% wash, pixel-sharp; beats skin.css's dark .menubg */
+html.sk #stage #s-gstop.screen[data-inside] .menubg.bc{image-rendering:pixelated}
+html.sk #stage #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside="trader"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-trader-web.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-arcade-web.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-card-shop-phone.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="trader"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-trader-phone.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-arcade-phone.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside] .menubg .xbg,html.sk #stage #s-gstop.screen[data-inside] .lamp{display:none!important}
+#stage .sbx .sb-banner.inside{background-size:cover;background-position:center;image-rendering:pixelated}
