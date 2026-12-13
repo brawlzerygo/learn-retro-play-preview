@@ -3,10 +3,10 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797189396';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797189396';
-import { xpLevel } from './xp.js?v=796&b=1797189396';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797189396';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -65,6 +65,11 @@ const PHONE = () => !!G.MOBILE;
 const rec = (f, id) => G.rec(f, id);
 const NM = (f, id) => (rec(f, id) || {}).n || String(id);
 const mon = r => r && !['spell', 'trap'].includes(r.k);
+/* no Rituals in the Gauntlet (Zack, 2026-12-13: "there should not be any rituals in the deck builds"), with one exception, Relinquished,
+   in the decks it belongs in ("relinquished is the one exception in the right decks"): a Spellcaster run, and a prize from a deck that runs it.
+   A Spellcaster draft offers Relinquished and its Ritual Spell, Black Illusion Ritual, as picks; the quick build and the stops never hand out either. */
+const RELQ = ['64631466', '41426869'];
+const isRit = r => !!r && (r.k === 'ritual' || r.sub === 'Ritual');
 function rarityOf(f, id) { const t = G.draftTiers(f).tier.get(String(id)); return t ? RK[t] : 'c'; }   // cards no deck list runs are Commons
 const TYPEW = ['Zombie', 'Warrior', 'Spellcaster', 'Dragon', 'Machine', 'Fiend', 'Beast', 'Insect', 'Plant', 'Fairy', 'Aqua', 'Pyro', 'Rock', 'Thunder', 'Winged Beast', 'Beast-Warrior', 'Reptile', 'Sea Serpent', 'Fish', 'Dinosaur', 'Psychic', 'DARK', 'LIGHT', 'EARTH', 'WATER', 'FIRE', 'WIND', 'Synchro', 'Fusion', 'Ritual', 'Tuner'];
 /* "fits any deck" (spec, round 2 notes): its text names no archetype, Type or Attribute and needs no specific card */
@@ -81,7 +86,7 @@ const THEMES = [
   ['Rock', 47986555, 'Hard walls that hit back.', r => r.r === 'Rock', 'Rock'], ['Thunder', 46037213, 'Fast strikes, shocking power.', r => r.r === 'Thunder', 'Thunder']];
 /* the start pool: playable Main Deck cards at 3 copies (nothing on the banlist), Commons and Rares only (spec section 1) */
 function startPool(f) {
-  return G.FM[f].cards.filter(r => r && !r.cl && G.playable(f, r.id) && G.LIMIT(r) === 3 && !G.isExtraK(r) && !['token'].includes(r.k) && RORD[rarityOf(f, r.id)] <= 1);
+  return G.FM[f].cards.filter(r => r && !r.cl && G.playable(f, r.id) && G.LIMIT(r) === 3 && !G.isExtraK(r) && !['token'].includes(r.k) && !isRit(r) && RORD[rarityOf(f, r.id)] <= 1);
 }
 function themeParts(f, t) {
   const pool = startPool(f), [, , , test, word] = t, mons = pool.filter(r => mon(r) && test(r)), wre = word ? new RegExp(`\\b${word}s?\\b`) : null;
@@ -97,7 +102,8 @@ function buildCore(f, t) {
   return [...ms, ...st].map(r => String(r.id));
 }
 /* draft and quick-build offers: the theme's monsters, its support and any-deck cards, Commons and Rares, 3 copies at most in the deck */
-function draftPool(f, t) { const { mons, sup, gen } = themeParts(f, t); return [...new Set([...mons, ...sup, ...gen])].map(r => String(r.id)); }
+function draftPool(f, t) { const { mons, sup, gen } = themeParts(f, t), relq = t[0] === 'Spellcasters' && RELQ.every(id => rec(f, id) && G.playable(f, id)) ? RELQ : [];
+  return [...new Set([...mons, ...sup, ...gen].map(r => String(r.id)).concat(relq))]; }
 function offer3(f, run) {
   const have = new Map(); for (const id of run.deck.main) have.set(id, (have.get(id) || 0) + 1);
   const t = THEMES.find(x => x[0] === run.theme), ok = draftPool(f, t).filter(id => (have.get(id) || 0) < 3), out = [];
@@ -120,10 +126,10 @@ function cpuDeck(run, stop) { const c = castOf(run, stop), d = G.FM[run.fmt].dec
 function prizeOffer(run, stop) {
   const f = run.fmt, st = RUN.ROAD[stop], c = castOf(run, stop), d = cpuDeck(run, stop), cap = st.boss || st.stage === 2 ? 3 : st.stage === 1 ? 2 : 1;
   const cnt = new Map(); for (const id of run.deck.main) cnt.set(id, (cnt.get(id) || 0) + 1);
-  const ids = [...new Set(d.main)].filter(id => { const r = rec(f, id); return r && !G.isExtraK(r) && G.LIMIT(r) > (cnt.get(id) || 0) && RORD[rarityOf(f, id)] <= cap; });
+  const ids = [...new Set(d.main)].filter(id => { const r = rec(f, id); return r && (!isRit(r) || RELQ.includes(String(id))) && !G.isExtraK(r) && G.LIMIT(r) > (cnt.get(id) || 0) && RORD[rarityOf(f, id)] <= cap; });
   /* every run rolls fresh (Zack, 2026-12-12): any eligible card of the deck within the stage's cap, crypto random, saved by rollOnce;
      a deck with fewer than 8 eligible cards is topped up with fit-any-deck Spells and Traps of the format within the cap */
-  if (ids.length < 8) for (const id of RUN.shuffle(G.FM[f].cards.filter(r => r && !r.cl && G.playable(f, r.id) && !G.isExtraK(r) && anyDeck(r) && RORD[rarityOf(f, r.id)] <= cap && G.LIMIT(r) > (cnt.get(String(r.id)) || 0)).map(r => String(r.id)))) { if (ids.length >= 8) break; if (!ids.includes(id)) ids.push(id); }
+  if (ids.length < 8) for (const id of RUN.shuffle(G.FM[f].cards.filter(r => r && !r.cl && !isRit(r) && G.playable(f, r.id) && !G.isExtraK(r) && anyDeck(r) && RORD[rarityOf(f, r.id)] <= cap && G.LIMIT(r) > (cnt.get(String(r.id)) || 0)).map(r => String(r.id)))) { if (ids.length >= 8) break; if (!ids.includes(id)) ids.push(id); }
   const ms = ids.filter(id => mon(rec(f, id))), any = ids.filter(id => anyDeck(rec(f, id))), out = [], has = id => out.some(o => o[0] === id);
   const ace = st.boss && c.ace && d.main.map(String).includes(String(c.ace)) && ids.includes(String(c.ace)) ? String(c.ace) : null;
   if (ace) out.push([ace, 'ace']);
@@ -381,7 +387,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=796&b=1797189396').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=796').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 const EVN = { pack: ['gift', 'Free pack', 'Open 1 pack'], shop: ['store', 'Pack Shop', 'Spend Tickets'], arcade: ['pad', 'Arcade', 'Graceful Dice'], cut: ['cut', 'Cut a card', 'Trim your deck'] };
 const MVENUE = { web: ['The Locals · your block', 'Riverside Convention Center', 'Retro City Arena · downtown'], phone: ['The Locals', 'Convention Center', 'Retro City Arena'] };
@@ -446,12 +452,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796&b=1797189396" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796&b=1797189396" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -509,7 +515,7 @@ function resume(fmt) {
 function startRun() {
   const s = V.set, t = THEMES.find(x => x[0] === V.th), run = RUN.newRun({ fmt: s.fmt, mode: s.mode, bo: s.bo, level: s.level, theme: t[0], start: s.start, heat: V.heat || 0 });
   run.deck.main = [...V.core.ids]; run.won = []; run.earned = 0;
-  if (s.start === 'quick') { for (let n = run.deck.main.length; n < RUN.MAIN; n++) { const o = offer3(s.fmt, run); run.deck.main.push(o[0]); } }
+  if (s.start === 'quick') { for (let n = run.deck.main.length; n < RUN.MAIN; n++) { const o = offer3(s.fmt, run); run.deck.main.push(o.find(id => !RELQ.includes(id)) || o[0]); } }   // the quick build never takes half of the Relinquished pair
   RUN.save(run); V.fmt = s.fmt; V.core = null; V.heat = 0;
   G.S.play('click'); if (run.deck.main.length < RUN.MAIN) go('draft', { dsel: null }); else go('stage', { stg: 0 });
 }
@@ -603,6 +609,7 @@ export function initGauntlet(ctx) {
     open(fmt) { V = { scr: 'setup', set: V.set || null }; const live = fmt || ['goat', 'pc', 'edison'].find(f => RUN.load(f)); if (live && RUN.load(live)) resume(live); else draw(); },
     redraw: draw, act, view: () => V,
     testAfter: (win, x) => after(V.fmt, win, x || { turns: 6, hints: 0 }),
+    testPools: f => ({ start: startPool(f).map(r => String(r.id)), draft: Object.fromEntries(themesFor(f).map(t => [t[0], draftPool(f, t)])), core: Object.fromEntries(themesFor(f).map(t => [t[0], buildCore(f, t)])) }),   // tests only: the Ritual check
     testJump: (stop, o = {}) => { const r = RUN.load(V.fmt); Object.assign(r, { stop }, o); RUN.save(r); go('map'); },   // shots only: move the run to a stop   // tools/gauntlet-shots.mjs only: end the current duel without playing it
   };
 }
