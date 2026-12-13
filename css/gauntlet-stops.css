@@ -555,11 +555,25 @@ html.m #stage .sbx .sb-tnote{margin:0 0 12px}
 #stage .sbx .sb-of,#stage .sbx .sb-of [data-z]{cursor:pointer}   /* a Trader or Arcade offer picks the card on click, so the hand, not the magnifier (2026-12-13) */
 /* stop interiors (visual-design option 2): the room behind the panel under a 66% wash, pixel-sharp; beats skin.css's dark .menubg */
 html.sk #stage #s-gstop.screen[data-inside] .menubg.bc{image-rendering:pixelated}
-html.sk #stage #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover no-repeat!important}
-html.sk #stage #s-gstop.screen[data-inside="trader"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-trader-web.webp) center/cover no-repeat!important}
-html.sk #stage #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-arcade-web.webp) center/cover no-repeat!important}
-html.sk #stage.m #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-card-shop-phone.webp) center/cover no-repeat!important}
-html.sk #stage.m #s-gstop.screen[data-inside="trader"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-trader-phone.webp) center/cover no-repeat!important}
-html.sk #stage.m #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:linear-gradient(rgba(22,17,14,.66),rgba(22,17,14,.66)),#16110e url(../assets/gauntlet-art/interiors/in-arcade-phone.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside="trader"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-trader-web.webp) center/cover no-repeat!important}
+html.sk #stage #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-arcade-web.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="card-shop"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-card-shop-phone.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="trader"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-trader-phone.webp) center/cover no-repeat!important}
+html.sk #stage.m #s-gstop.screen[data-inside="arcade"] .menubg.bc{background:#16110e url(../assets/gauntlet-art/interiors/in-arcade-phone.webp) center/cover no-repeat!important}
 html.sk #stage #s-gstop.screen[data-inside] .menubg .xbg,html.sk #stage #s-gstop.screen[data-inside] .lamp{display:none!important}
 #stage .sbx .sb-banner.inside{background-size:cover;background-position:center;image-rendering:pixelated}
+/* the wash as its own layer, so the walk-in can show the room bright first */
+html.sk #stage #s-gstop.screen[data-inside] .menubg.bc::after{content:'';position:absolute;inset:0;background:rgba(22,17,14,.66);transition:opacity .45s ease}
+html.sk #stage #s-gstop.screen.walkin .menubg.bc::after{opacity:0}
+#stage #s-gstop .skh.sbx{transition:transform .5s cubic-bezier(.2,1,.3,1),opacity .4s ease}
+#stage #s-gstop.walkin .skh.sbx{transform:translateY(105vh);opacity:0}
+#stage #s-gstop.walkin .sbhd{transform:translateY(-30px);opacity:0}
+#stage #s-gstop .sbhd{transition:transform .45s ease .05s,opacity .4s ease .05s}
+#stage #s-gstop .sbplate{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:20;background:#16110e;border:2px solid #fbf4e4;border-radius:12px;box-shadow:0 8px 0 #0b0706,0 20px 30px rgba(0,0,0,.45);padding:20px 36px;text-align:center;white-space:nowrap;animation:sbPlate .35s ease both;transition:opacity .3s,transform .3s}
+#stage #s-gstop .sbplate small{display:block;font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;text-transform:uppercase}
+#stage #s-gstop .sbplate b{display:block;font:700 52px 'Space Grotesk',sans-serif;color:#fff7ec;margin-top:4px}
+#stage #s-gstop .sbplate.out{opacity:0;transform:translate(-50%,20px)}
+#stage.m #s-gstop .sbplate{bottom:120px;padding:14px 22px}
+#stage.m #s-gstop .sbplate small{font-size:11px}#stage.m #s-gstop .sbplate b{font-size:30px}
+@keyframes sbPlate{from{opacity:0;transform:translate(-50%,16px)}}
