@@ -4,7 +4,7 @@
 
    Run = {
      v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced',
-     theme: '<theme key>', start: 'draft'|'quick'|'pure'|'starter', heat: 0,
+     theme: '<theme key>', start: 'draft'|'quick'|'pure'|'starter'|'sealed', heat: 0,
      deck: { main: [id...], extra: [id...] },      // always 40 Main once the start is built
      side: [id...],                                // the swap pile, up to 10
      stop: <index into ROAD>, lives: 3 (casual) | 1 (hardcore), tickets: 0,
@@ -54,7 +54,7 @@ export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e
 
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
-    theme: o.theme, start: ['quick', 'pure', 'starter'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
     stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists(), flip: rollFlip() });
 }
 
