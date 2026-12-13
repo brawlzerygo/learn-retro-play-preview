@@ -3,7 +3,7 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=793&b=1797141266';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=793';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -13,9 +13,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=793&b=1797141266';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=793&b=1797141266';
-import { PC_ON } from './formats.js?v=793&b=1797141266';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=793';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=793';
+import { PC_ON } from './formats.js?v=793';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -664,7 +664,7 @@ async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
 // the web Profile's player card (play/mockups/profile-titles ?s=rewardsweb&o=4): rank frame 92, name, title, "Lv N · Rank"
 function pfWho(name, pk) {
   const t = signedIn() ? srvNow() : null, lv = t == null ? null : xpLevel(t), pfp = myPfp() || (RK.me && RK.me.pfp);
-  return `<div style="display:flex;gap:16px;align-items:center"><button class="pfwfr" data-a="pfp" type="button" aria-label="Change profile picture">${frame(lv ? lv.rank : 'Player 1', 92, pfp)}</button><div style="min-width:0"><div class="pfwnm" style="font-size:26px;font-weight:700;color:#2a1c12;line-height:1.1">${esc(name)}</div>${signedIn() ? ttl(myTitle(), 18) : ''}<div class="xv-mono" style="font-size:12px;color:#7a6250;margin-top:4px">${lv ? `Lv ${lv.level} · ${esc(lv.rank)}` : esc(pk || '')}</div></div></div>`;
+  return `<div style="display:flex;gap:16px;align-items:center"><button class="pfwfr" data-a="pfp" type="button" aria-label="Change profile picture">${frame(lv ? lv.rank : 'Player 1', 92, pfp)}</button><div style="min-width:0"><div class="pfwnm" style="font-size:26px;font-weight:700;color:#2a1c12;line-height:1.1">${esc(name)}</div>${signedIn() ? ttl(myTitle(), 18) : ''}<div class="xv-mono${!lv && !signedIn() && pk ? ' savecta pfcta' : ''}"${!lv && !signedIn() && pk ? ' role="button" tabindex="0"' : ''} style="font-size:12px;color:#7a6250;margin-top:4px">${lv ? `Lv ${lv.level} · ${esc(lv.rank)}` : esc(pk || '')}</div></div></div>`;
 }
 // the phone Profile's player card (play/mockups/profile-titles ?s=rewards&o=4, .pc): rank frame 72, name, title, "Lv N · Rank", the edit key
 function pfCard(name) {

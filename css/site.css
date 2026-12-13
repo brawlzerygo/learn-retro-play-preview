@@ -4622,3 +4622,9 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage .pn.dlg.tdlg:not(.relnote
 .savecta{cursor:pointer}
 .savecta:hover{text-decoration:underline;text-underline-offset:3px}
 html.lrin .savecta{display:none!important}
+
+/* web Profile: the guest's "Create a profile..." line under the name opens sign-up like the others (2026-12-13) */
+.pfcta{cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(194,65,12,.55)}.pfcta:hover{color:#c2410c!important}
+/* phones: Test hand's three keys keep their labels inside (Duel with this hand spilled out, 2026-12-13) */
+#stage.m .tdlg .tbtn{min-width:0;padding:0 8px;gap:6px;font-size:14px;line-height:1.1;white-space:normal;text-align:center}
+#stage.m .tdlg .tbtn svg{flex:none;width:16px;height:16px}

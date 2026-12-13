@@ -9,12 +9,12 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
   popTitle: 'Perfect Circle is here!', pop: [
     ['Perfect Circle.', 'A third format: September 2007 cards and banlist. Duel the computer, build decks, draft and climb its own boards.'],
     ['Card text in your language.', 'Settings, Language: Spanish, French, German, Italian or Portuguese. Tap EN on any card to see the English.'],
-    ['Your Collection.', 'A new home tile for everything you earn: boards, titles, badges, and card sleeves to duel with.'],
+    ['Your Collection.', 'Everything you earn on its own shelves: sleeves, titles, badges and rewards. Equip them right there.'],
     ['Invite a friend.', 'Share the game from Home or after a win. Friends moved to Online and your Profile.'],
   ], items: [
     { t: 'Perfect Circle, a third format: September 2007 cards and banlist, with Fusions in the Fusion Deck. Duel the computer, build and buy decks, draft and sealed, and its own leaderboards and deck reports.' },
     { t: 'Card text in your language: Settings, Language picks Spanish, French, German, Italian or Portuguese. Card pictures stay in English, and EN on a card shows the English. Deck Builder search finds cards by either name.' },
-    { t: 'Collection: a new home tile with everything you have earned on one shelf: boards, titles, badges and ranks. Binders and Challenges are coming soon.' },
+    { t: 'Collection: a new home tile with everything you have earned. Sleeves, Titles, Badges and Rewards each have their own shelf, where you see what you own, how to earn the rest, and equip it. Binders and Challenges are coming soon.' },
     { t: 'Card sleeves: pick Blue-Eyes, Dark Magician or Red-Eyes in Collection, Sleeves, and your face-down cards and Deck wear it in duels.' },
     { t: 'Friends moved: open it from the Online screen or your Profile.' },
     { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.' },
