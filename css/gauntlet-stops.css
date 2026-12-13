@@ -481,3 +481,14 @@ html.m #stage .sbx .sb-servs.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (prefers-reduced-motion:reduce){#stage .sbx .sb-die.roll{animation:none}}
 /* phones: clear the iPhone status bar and home bar like every other screen does (Zack, 2026-12-13: the Map key sat under the clock in the home-screen app) */
 #stage#stage.m #s-gstop{top:var(--sat);bottom:var(--sab);height:auto}
+/* Card Shop merge (2026-12-13): the free pack and the scouted row's keys, five services when Second chance shows, the Trader's note */
+#stage .sbx .sb-pk.free,#stage .sbx .sb-pk.see{background:#45b07a;color:#fff7ec;box-shadow:0 4px 0 #150d08}
+#stage .sbx .sb-pk.see{background:#fbf6ea;color:#2a1c12;box-shadow:0 4px 0 #cdbb98}#stage .sbx .sb-pk.see b{color:#2a1c12}
+#stage .sbx .sb-servs.n5{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#stage .sbx .sb-servs.n5 .sb-serv{padding:10px 8px;gap:8px;flex-wrap:wrap}
+#stage .sbx .sb-servs.n5 .sb-svt b{font-size:15px}
+#stage .sbx .sb-servs.n5 .sb-sic{display:none}
+html.m #stage .sbx .sb-servs.n5{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.m #stage .sbx .sb-servs.n5 .sb-sic{display:flex}
+#stage .sbx .sb-tnote{margin:16px 0 18px}
+html.m #stage .sbx .sb-tnote{margin:0 0 12px}

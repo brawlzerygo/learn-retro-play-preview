@@ -1,12 +1,20 @@
-/* Gauntlet stops (v1.96): every stop on the road between duels. Pack Shop, Scout, Arcade, Trader, Free pack and Cut a card,
+/* Gauntlet stops (v1.96): every stop on the road between duels. Card Shop, Arcade and Trader,
    built from game-design's approved mock-ups (mockups/gauntlet/screens-b) and notes/sessions/game-design/specs/gauntlet-gameplay.md.
+
+   Card Shop merge (game-design's spec section 5, 2026-12-13; Zack: "card shop should be one option where you can buy cards/packs at once",
+   "we shouldnt limit players, they can trade/buy/swap etc however much they want if they have the currency"):
+     'shop' is the Card Shop: shelf singles, a pack, remove a card, restock and Scout, all on one screen. The first Card Shop visit of a
+       run gives one pack free. 'pack', 'cut' (old saves) and 'scout' open the same Card Shop.
+     Cut a card is no longer a stop (Zack, 2026-12-13: "that should be able to be done at the card shop"): the shop's Remove a card does it.
+     'trader' is its own stop: the first swap of a visit is free, every later one costs TRADE Tickets, and his 3 offers change after each swap.
+     'arcade' no longer ends with the Trader, and the player can roll again as often as Tickets allow.
+     Nothing is capped: the only limits are Tickets and a legal deck (40 or more cards, copies within the banlist).
 
    Entry: initStops(env) once (js/game.js), then openStop(kind, run, done).
      kind  'shop' | 'pack' | 'arcade' | 'cut' | 'trader' | 'scout'.
      The stop draws over the stage (its own layer, #s-gstop, above the Gauntlet screen) and calls done(run, finished) when the player leaves.
-     When kind is the road's current stop (ROAD[run.stop].s), the Pack Shop runs on into Scout and the Arcade into the Trader, and leaving
-     the last of them calls next(run) before done (finished = true). The Map key leaves without finishing (finished = false), and the stop
-     comes back as it was. Any other kind (Scout from a duel intro, say) is a visit on its own and never moves the road.
+     When kind is the road's current stop (here(run).s), leaving it calls next(run) before done (finished = true). The Map key leaves
+     without finishing (finished = false), and the stop comes back as it was. Any other kind is a visit on its own and never moves the road.
    env: { R (js/gauntlet-run.js), FM, rec(f, id), name(f, id), art(id), tiers(f), limit(f, rec), zoom(f, id), seeDeck(run),
           deckName(run), fmtName(f), sfx(k), mobile() }.
 
@@ -97,7 +105,7 @@ const silh = (cls = '', face = '') => face ? `<div class="sb-silh face ${cls}" s
 /* faces (visual-design, OK'd by Zack): the duelists' from assets/gauntlet-faces, the Trader's and the Scout's with their stop pictures */
 const FACE = n => `assets/gauntlet-faces/${String(n).toLowerCase().replace(/[^a-z]+/g, '-')}.png`, SFACE = n => `assets/gauntlet-art/stops/face-${n}.png`;
 /* the stop's picture: web tops the right column, phones open the scroll with it; the Trader and the Scout wear their faces on it */
-const STOPS = { shop: ['pack-shop', 'Pack Shop'], scout: ['scout', 'Scout', 'scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader', 'trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
+const STOPS = { shop: ['pack-shop', 'Card Shop'], scout: ['scout', 'Scout', 'scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader', 'trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
 const banner = k => { const b = STOPS[k]; if (!b) return ''; return `<div class="sb-banner" style="background-image:url(assets/gauntlet-art/stops/stop-${b[0]}.png)">${b[2] ? `<div class="sb-bface" style="background-image:url(${SFACE(b[2])})"></div>` : ''}<span class="sb-bn">${b[1]}</span></div>`; };
 const tk = (n, cls = '') => `<span class="sb-tk ${cls}">${I('coins')}<b>${n}</b></span>`;
 const runSub = () => { const i = nextIdx(); if (i < 0) return 'The last stop'; return KIND === 'shop' ? `Before duel ${duelAt(i)}` : `Duel ${duelAt(i)} of ${DUELS()} next`; };
@@ -118,8 +126,11 @@ const BGS = { shop: [88240808, 71413901, 9596126], arcade: [74137509, 74137509, 
 /* ================= screens: each returns { title, crumb, main, side, go } ================= */
 const SCR = {};
 
-/* ---- Pack Shop ---- */
+/* ---- Card Shop ---- */
 const shopSt = () => st(`shop:${SI()}`, { n: 0, bought: [], last: null });
+/* the run's free pack: at the first Card Shop the player visits (the old Free pack stop), once */
+const freeSt = () => st('freepack', { at: null, used: false }), freeNow = () => { const f = freeSt(); return f.at === SI() && !f.used; };
+const scoutSeen = o => !!o && st(`scout:${o.i}`, { seen: false }).seen;
 function shelf() { const s = shopSt();
   return R().rollOnce(RUN, `shop:${SI()}:shelf:${s.n}`, () => { const used = new Set(), boss = oppAt(nextIdx(r => r.boss)), c = counterFor(boss), out = [], rs = R().shuffle(RORD);
     if (c) { used.add(c.id); const r = rarOf(c.id); out.push({ id: c.id, r, counter: boss.name, tip: c.tip }); const at = rs.indexOf(r); if (at >= 0) rs.splice(at, 1); else rs.pop(); }
@@ -134,14 +145,16 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
       ${x.counter ? `<div class="sb-ctr">${I('target')}Counters ${esc(x.counter)}</div>` : ''}
       ${cd(x.id, '', bought ? `<div class="sb-stamp">${I('check')}Bought</div>` : '')}
       <div class="sb-si"><b>${esc(nm(x.id))}</b>${rar(x.r)}</div>${price(PR[x.r], 'buy:' + i, bought)}</div>`; };
-  const SERV = [{ ic: 'pack', n: 'Buy a pack', d: `5 cards from ${E.fmtName(F())} Core`, p: PR.pack, a: 'buypack' },
+  const free = freeNow(), opp = oppAt(nextIdx()), seen = scoutSeen(opp);
+  const SERV = [free ? { ic: 'gift', n: 'Free pack', d: 'Your first Card Shop this run', p: 0, a: 'buypack', free: 1 } : { ic: 'pack', n: 'Buy a pack', d: `5 cards from ${E.fmtName(F())} Core`, p: PR.pack, a: 'buypack' },
     { ic: 'trash', n: 'Remove a card', d: RUN.deck.main.length > R().MAIN ? 'Cut one, no swap' : `Your deck is at ${R().MAIN}`, p: PR.remove, a: 'remove', off: RUN.deck.main.length <= R().MAIN },
     { ic: 'refresh', n: 'Restock the shelf', d: '4 new cards', p: PR.restock, a: 'restock' }];
+  if (opp) SERV.push(seen ? { ic: 'eye', n: 'Scout', d: `${opp.first}'s deck, scouted`, p: 0, a: 'scoutsee', see: 1 } : { ic: 'eye', n: 'Scout', d: `See ${opp.first}'s full deck`, p: PR.scout, a: 'scout' });
   if (RUN.mode === 'casual' && RUN.lives < 3) SERV.push({ ic: 'heart', n: 'Second chance', d: 'One life back', p: PR.secondChance, a: 'life' });   // Casual only (spec section 5); shown once a life is lost
-  const serv = v => `<div class="sb-serv${v.p > RUN.tickets || v.off ? ' dim' : ''}"><span class="sb-sic">${I(v.ic)}</span><div class="sb-svt"><b>${v.n}</b><small>${v.d}</small></div>${v.off ? `<div class="sb-pkw"><div class="sb-pk off">${I('lock')}<b>${v.p}</b></div></div>` : price(v.p, v.a)}</div>`;
+  const serv = v => `<div class="sb-serv${!v.free && !v.see && (v.p > RUN.tickets || v.off) ? ' dim' : ''}"><span class="sb-sic">${I(v.ic)}</span><div class="sb-svt"><b>${v.n}</b><small>${v.d}</small></div>${v.free ? `<div class="sb-pkw"><button class="sb-pk free" data-a="${v.a}">${I('gift')}<b>Free</b></button></div>` : v.see ? `<div class="sb-pkw"><button class="sb-pk see" data-a="${v.a}">${I('eye')}<b>See</b></button></div>` : v.off ? `<div class="sb-pkw"><div class="sb-pk off">${I('lock')}<b>${v.p}</b></div></div>` : price(v.p, v.a)}</div>`;
   const toast = toastOn ? `<div class="sb-toast">${I('check')}<div><b>Added ${esc(nm(s.last))}.</b><span>Choose a card to cut next.</span></div>${PH() ? '' : key('Choose a card to cut', 'cut', 'o', 'cutnext')}</div>` : '';
-  const top = `<div class="sb-ph"><span class="sb-pic">${I('store')}</span><div><b>Pack Shop</b><span>${esc(R().STAGES[(R().ROAD[RUN.stop] || {}).stage || 0])} · one good buy, or two small ones</span></div></div>`;
-  return { title: 'Pack Shop', crumb: 'PACK SHOP', cls: toastOn ? 'sbs-shop2' : '',
+  const top = `<div class="sb-ph"><span class="sb-pic">${I('store')}</span><div><b>Card Shop</b><span>${esc(R().STAGES[(R().ROAD[RUN.stop] || {}).stage || 0])} · buy as much as your Tickets allow</span></div></div>`;
+  return { title: 'Card Shop', crumb: 'CARD SHOP', cls: toastOn ? 'sbs-shop2' : '',
     main: `${top}${toast}<div class="gs-cap sb-cap">On the shelf</div><div class="sb-shelf">${sh.map(slot).join('')}</div>
       <div class="gs-cap sb-cap">Services</div><div class="sb-servs n${SERV.length}">${SERV.map(serv).join('')}</div>
       ${PH() ? '' : `<div class="sb-foot"><span>Tickets you don't spend carry to the next shop.</span>${key('Leave the shop', 'leave', '', 'leave')}</div>`}`,
@@ -150,35 +163,37 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
     go: toastOn ? `<div class="sb-two">${key('Skip', '', '', 'cutskip')}${key('Choose a card to cut', 'cut', 'o', 'cutnext')}</div>` : key('Leave the shop', 'leave', '', 'leave') };
 };
 
-/* ---- Scout ---- */
+/* ---- Scout (a Card Shop item: the shop's Scout row pays and opens this; Back returns to the shelf) ---- */
 SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`, { seen: false }), PR = R().PRICES;
-  if (!o) return { title: 'Scout', crumb: 'SCOUT', main: `<div class="sb-ph"><span class="sb-pic">${I('eye')}</span><div><b>Scout</b><span>No duel is left to scout.</span></div></div>`, side: runPanel(), go: key('Back to the map', 'leave', '', 'leave') };
+  if (!o) return { title: 'Scout', crumb: 'CARD SHOP', main: `<div class="sb-ph"><span class="sb-pic">${I('eye')}</span><div><b>Scout</b><span>No duel is left to scout.</span></div></div>`, side: runPanel(), go: key('Back to the shop', 'store', '', 'cutback') };
   if (seen.seen) { const grp = (k, t) => { const ids = sortDeck(o.main.filter(i => kind(i) === k)); return ids.length ? `<div class="sb-grp"><div class="sb-gh"><b>${t}</b><span>${ids.length}</span></div><div class="sb-grid g${k}">${ids.map(i => cd(i)).join('')}</div></div>` : ''; };
     const cnt = {}; o.main.forEach(i => cnt[i] = (cnt[i] || 0) + 1); const mx = Math.max(...Object.values(cnt)), most = Object.keys(cnt).filter(i => cnt[i] === mx).slice(0, 4);
-    return { title: `${o.first}'s deck`, crumb: 'SCOUT',
-      main: `<div class="sb-dh">${silh('sm', FACE(o.name))}<div><b>${esc(o.name)}'s deck</b><span>${esc(o.deck)} · ${o.main.length} cards · scouted for ${PR.scout} Tickets</span></div>${PH() ? '' : key(`Meet ${esc(o.name)}`, 'swords', 'o', 'leave')}</div>
+    return { title: `${o.first}'s deck`, crumb: 'CARD SHOP',
+      main: `<div class="sb-dh">${silh('sm', FACE(o.name))}<div><b>${esc(o.name)}'s deck</b><span>${esc(o.deck)} · ${o.main.length} cards · scouted for ${PR.scout} Tickets</span></div>${PH() ? '' : key('Back to the shop', 'store', 'o', 'cutback')}</div>
         ${grp(0, 'Monsters')}${grp(1, 'Spells')}${grp(2, 'Traps')}
         ${mx > 1 ? `<div class="sb-grp sb-watch"><div class="sb-gh"><b>Most copies</b><span>${mx} each</span></div><div class="sb-wl">${most.map(i => `<div class="sb-w">${cd(i)}<b>${esc(nm(i))}</b><span>x${mx}</span></div>`).join('')}</div></div>` : ''}`,
-      side: runPanel(), go: key(`Meet ${esc(o.name)}`, 'swords', 'o', 'leave') }; }
+      side: runPanel(), go: key('Back to the shop', 'store', 'o', 'cutback') }; }
   const poor = RUN.tickets < PR.scout, buy = key(`Scout for ${PR.scout}`, 'eye', 'o', 'scout', poor);
-  return { title: 'Scout', crumb: 'SCOUT',
+  return { title: 'Scout', crumb: 'CARD SHOP',
     main: `<div class="sb-scout"><div class="sb-opp big">${silh('', FACE(o.name))}<div class="sb-oppt"><div class="gs-cap">Next duel · ${o.n} of ${DUELS()}</div><b>${esc(o.name)}</b><small>${esc(o.title)}</small>
         <div class="sb-chips"><span>${esc(o.deck)}</span><span>${o.level}</span></div><q>${esc(o.quote)}</q></div>
         <div class="sb-ace"><span class="gs-cap">Ace</span>${cd(o.ace)}<b class="sb-acen">${esc(nm(o.ace))}</b></div></div>
       <div class="sb-offer"><span class="sb-oic">${I('eye')}</span><b>See ${esc(o.name)}'s deck</b><p>All ${o.main.length} cards, before the duel. Plan your side pile swaps around it.</p>
         <div class="sb-price">${tk(PR.scout, 'big')}<span>Tickets</span></div>${poor ? `<p class="sb-need">You need ${PR.scout - RUN.tickets} more Tickets.</p>` : ''}
-        ${PH() ? '' : `<div class="sb-acts">${buy}${key('Skip', '', '', 'leave')}</div>`}</div></div>
+        ${PH() ? '' : `<div class="sb-acts">${buy}${key('Back', '', '', 'cutback')}</div>`}</div></div>
       ${PH() ? '' : `<div class="sb-hid"><div class="gs-cap">${esc(o.first)}'s deck · ${o.main.length} cards, hidden until you scout</div><div class="sb-backs">${Array.from({ length: o.main.length }, () => '<i></i>').join('')}</div></div>`}`,
-    side: runPanel(), go: `<div class="sb-two">${key('Skip', '', '', 'leave')}${buy}</div>` };
+    side: runPanel(), go: `<div class="sb-two">${key('Back', '', '', 'cutback')}${buy}</div>` };
 };
 
-/* ---- Arcade (Graceful Dice): bet 25, 50 or 100. 1-2 lose the bet, 3-4 double it, 5 a Super Rare pick (the bet comes back), 6 triple ---- */
+/* ---- Arcade (Graceful Dice): bet 25, 50 or 100. 1-2 lose the bet, 3-4 double it, 5 a Super Rare pick (the bet comes back), 6 triple.
+   As many rolls as Tickets allow: each roll is its own round (a.n), with its own saved die and pick ---- */
 const BETS = [25, 50, 100], pips = n => ({ 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n]);
 const dieH = (n, cls = '') => `<div class="sb-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${pips(n).includes(i + 1) ? 'on' : ''}"></i>`).join('')}</div>`;
-const arcSt = () => st(`arcade:${SI()}`, { bet: null, paid: false, took: false });
+const arcSt = () => st(`arcade:${SI()}`, { n: 0, bet: null, paid: false, took: false });
+const arcKey = w => { const n = arcSt().n || 0; return `arcade:${SI()}:${w}` + (n ? ':' + n : ''); };   // round 0 keeps the first build's keys
 const net = (d, b) => d <= 2 ? -b : d <= 4 ? b : d === 5 ? 0 : 2 * b;
-function arcSettle() { const a = arcSt(), k = `arcade:${SI()}:die`; if (a.bet == null || !(k in RUN.pend) || a.paid) return; RUN.tickets = Math.max(0, RUN.tickets + net(RUN.pend[k], a.bet)); a.paid = true; keep(); }
-SCR.arcade = () => { arcSettle(); const a = arcSt(), d = RUN.pend[`arcade:${SI()}:die`] || 0, res = !!d && !V.rolling;
+function arcSettle() { const a = arcSt(), k = arcKey('die'); if (a.bet == null || !(k in RUN.pend) || a.paid) return; RUN.tickets = Math.max(0, RUN.tickets + net(RUN.pend[k], a.bet)); a.paid = true; keep(); }
+SCR.arcade = () => { arcSettle(); const a = arcSt(), d = RUN.pend[arcKey('die')] || 0, res = !!d && !V.rolling;
   if (!res && (V.bet == null || V.bet > RUN.tickets)) V.bet = [50, 25].find(b => b <= RUN.tickets) || null;
   const bet = res ? a.bet : V.bet, shown = bet || 50, row = d <= 2 ? 0 : d <= 4 ? 1 : d === 5 ? 2 : 3;
   const ROLLS = [[[1, 2], 'Lose the bet', 'lose', `−${shown}`], [[3, 4], 'Double it', 'win', `+${shown}`], [[5], 'A Super Rare pick', 'pick', 'Pick'], [[6], 'Triple it', 'win', `+${shown * 2}`]];
@@ -187,18 +202,18 @@ SCR.arcade = () => { arcSettle(); const a = arcSt(), d = RUN.pend[`arcade:${SI()
   const say = V.rolling ? 'Here it goes...' : !res ? (bet ? 'Feeling lucky? Pick a bet, then roll.' : `You need ${BETS[0]} Tickets to play. Come back richer.`)
     : d <= 2 ? `A ${d}. The house keeps your bet. Better luck next stop.` : d <= 4 ? `A ${d}! Double your bet. Luck likes you today.` : d === 5 ? 'A 5! Pick a Super Rare, on the house.' : 'A 6! Triple. Spend it well.';
   const host = `<div class="sb-host"><div class="sb-hart" style="background-image:url(${ART(74137509)})"></div><div class="sb-hn"><b>Graceful Dice</b><span>runs the Arcade</span></div><div class="sb-bub">${say}</div></div>`;
-  const n = net(d, a.bet || 0), pickLeft = res && d === 5 && !a.took;
+  const n = net(d, a.bet || 0), pickLeft = res && d === 5 && !a.took, poor = RUN.tickets < BETS[0], again = cls => key('Roll again', 'dice', cls, 'again', poor);
   const resT = d <= 2 ? 'Bet lost.' : d <= 4 ? 'Doubled!' : d === 5 ? 'Super Rare pick!' : 'Tripled!';
   const center = res
-    ? `<div class="sb-dstage">${dieH(d, 'big landed')}<div class="sb-res">${I('sparkles')}<div><b>Rolled ${d}. ${resT}</b><span>${d === 5 ? `Your ${a.bet} Tickets come back · ${a.took ? 'card taken' : 'pick 1 of 3'}` : `${tk((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? 'plus' : 'minus')} Tickets · now ${RUN.tickets}`}</span></div></div>${pickLeft && !PH() ? key('Pick your card', 'sparkles', 'o sb-rollk', 'arcpick') : ''}</div>`
+    ? `<div class="sb-dstage">${dieH(d, 'big landed')}<div class="sb-res">${I('sparkles')}<div><b>Rolled ${d}. ${resT}</b><span>${d === 5 ? `Your ${a.bet} Tickets come back · ${a.took ? 'card taken' : 'pick 1 of 3'}` : `${tk((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? 'plus' : 'minus')} Tickets · now ${RUN.tickets}`}</span></div></div>${PH() ? '' : pickLeft ? key('Pick your card', 'sparkles', 'o sb-rollk', 'arcpick') : again('o sb-rollk')}</div>`
     : `<div class="sb-dstage">${dieH(V.face || 6, 'big tilt' + (V.rolling ? ' roll' : ''))}<span class="sb-dh2">${V.rolling ? 'Rolling...' : bet ? `Bet ${bet} Tickets, then roll` : 'Not enough Tickets to bet'}</span>${PH() ? '' : key('Roll', 'dice', 'o sb-rollk', 'roll', !bet || V.rolling)}</div>`;
-  const out = res ? (pickLeft ? key('Pick your card', 'sparkles', 'o', 'arcpick') : key('Leave the arcade', 'leave', 'o', 'leave')) : null;
+  const out = res ? (pickLeft ? `<div class="sb-two">${again('')}${key('Pick your card', 'sparkles', 'o', 'arcpick')}</div>` : poor ? key('Leave the arcade', 'leave', 'o', 'leave') : `<div class="sb-two">${key('Leave', 'leave', '', 'leave')}${again('o')}</div>`) : null;
   return { title: 'Arcade', crumb: 'ARCADE',
-    main: PH() ? `${host}${center}${bets}${table}` : `<div class="sb-arc">${host}<div class="sb-amid">${center}${bets}</div>${table}</div>${res ? `<div class="sb-foot"><span>One roll per visit.</span>${key('Leave the arcade', 'leave', pickLeft ? '' : 'o', 'leave')}</div>` : `<div class="sb-foot"><span>Optional. Skip and keep your Tickets.</span>${key('Leave the arcade', 'leave', '', 'leave', V.rolling)}</div>`}`,
+    main: PH() ? `${host}${center}${bets}${table}` : `<div class="sb-arc">${host}<div class="sb-amid">${center}${bets}</div>${table}</div>${res ? `<div class="sb-foot"><span>${poor ? `You need ${BETS[0]} Tickets to roll again.` : 'Roll as many times as your Tickets allow.'}</span><div class="sb-acts">${pickLeft ? again('') : ''}${key('Leave the arcade', 'leave', poor && !pickLeft ? 'o' : '', 'leave')}</div></div>` : `<div class="sb-foot"><span>Optional. Skip and keep your Tickets.</span>${key('Leave the arcade', 'leave', '', 'leave', V.rolling)}</div>`}`,
     side: runPanel(), go: out || `<div class="sb-two">${key('Skip', '', '', 'leave', V.rolling)}${key('Roll', 'dice', 'o', 'roll', !bet || V.rolling)}</div>` };
 };
 function roll() { const a = arcSt(); if (V.rolling || a.bet != null || !V.bet || V.bet > RUN.tickets) return;
-  a.bet = V.bet; keep(); const d = R().rollOnce(RUN, `arcade:${SI()}:die`, R().die);   // the bet, then the roll, are saved before anything is shown
+  a.bet = V.bet; keep(); const d = R().rollOnce(RUN, arcKey('die'), R().die);   // the bet, then the roll, are saved before anything is shown
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; E.sfx('dice');
   if (still) return draw();
   V.rolling = true; V.face = 1 + Math.floor(Math.random() * 6); draw(); let n = 0;   // the faces shown while it tumbles are only a picture; the result is already saved
@@ -207,16 +222,18 @@ function roll() { const a = arcSt(); if (V.rolling || a.bet != null || !V.bet ||
     clearInterval(t); V.rolling = false; E.sfx(d <= 2 ? 'lose' : 'win'); draw(); }, 110); }
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Super Rare pick), then choose the card that leaves ---- */
-const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer`, () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
-const arcadeOffer = () => R().rollOnce(RUN, `arcade:${SI()}:pick`, () => { const used = new Set(); return [0, 1, 2].map(() => pull('SR', used)).filter(Boolean); });
-const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>The Trader</b><span>${PH() ? 'Free, once per run. Take 1 of his 3 cards, give 1 back.' : 'He offers 3 cards. You give 1 back.'}</span></div><span class="sb-free">Free · once per run</span></div>`;
+const TRADE = 25;   // Tickets per Trader swap after a visit's free first one (spec section 5)
+const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = () => trSt().n ? TRADE : 0;
+const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer` + (trSt().n ? ':' + trSt().n : ''), () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
+const arcadeOffer = () => R().rollOnce(RUN, arcKey('pick'), () => { const used = new Set(); return [0, 1, 2].map(() => pull('SR', used)).filter(Boolean); });
+const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>The Trader</b><span>${PH() ? `Take 1 of his 3 cards, give 1 back. ${trCost() ? `Each swap costs ${TRADE} Tickets.` : 'The first swap is free.'}` : 'He offers 3 cards. You give 1 back.'}</span></div><span class="sb-free">${trCost() ? `${TRADE} Tickets a swap` : 'First swap free'}</span></div>`;
 const arcHead = () => `<div class="sb-ph"><span class="sb-pic">${I('sparkles')}</span><div><b>Super Rare pick</b><span>${PH() ? 'Graceful Dice lets you take 1 of 3. It swaps in for one of your cards.' : 'Graceful Dice lets you take 1 of 3.'}</span></div><span class="sb-free">${I('check')}Rolled a 5</span></div>`;
 function offerScr(o) { const sel = V.pick;
   return { title: o.title, crumb: o.crumb,
-    main: `${o.head()}<div class="sb-step"><span>1</span>Pick the card you want</div>
+    main: `${o.head()}${o.note ? `<div class="sb-note sb-tnote">${I(o.noteIc || 'check')}<span>${o.note}</span></div>` : ''}<div class="sb-step"><span>1</span>Pick the card you want</div>
       <div class="sb-offers">${o.cards.map((c, i) => `<div class="sb-of${i === sel ? ' on' : ''}" data-a="offer:${i}">${i === sel ? `<div class="sb-pickd">${I('check')}Picked</div>` : ''}${cd(c.id, '', '', 'data-zz="' + c.id + '"')}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}</div></div>`).join('')}</div>
-      ${PH() ? '' : `<div class="sb-foot"><span>${o.next}</span><div class="sb-acts">${key('Skip', '', '', o.skip)}${key('Next: pick your card', 'chev', 'o', 'offernext', sel == null)}</div></div>`}`,
-    side: runPanel(), go: `<div class="sb-two">${key('Skip', '', '', o.skip)}${key('Next: your card', 'chev', 'o', 'offernext', sel == null)}</div>` }; }
+      ${PH() ? '' : `<div class="sb-foot"><span>${o.next}</span><div class="sb-acts">${key(o.skipLab || 'Skip', '', '', o.skip)}${key('Next: pick your card', 'chev', 'o', 'offernext', sel == null || !!o.block)}</div></div>`}`,
+    side: runPanel(), go: `<div class="sb-two">${key(o.skipLab || 'Skip', '', '', o.skip)}${key('Next: your card', 'chev', 'o', 'offernext', sel == null || !!o.block)}</div>` }; }
 const deckGrid = (ids, sel, mark) => `<div class="sb-dgrid">${ids.map((id, i) => cd(id, i === sel ? 'sel' : '', i === sel ? `<div class="sb-mk">${I(mark)}</div>` : '', `data-a="dsel:${i}"`)).join('')}</div>`;
 /* the swap step (trader2): the card you get, the card that leaves, your deck to choose from */
 function swapScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, out = sel != null ? ids[sel] : null, n = ids.length;
@@ -226,31 +243,29 @@ function swapScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, out = s
         ${PH() ? '' : `<div class="sb-acts col">${key(o.ok, 'swap', 'o', 'swapok', out == null)}${key('Back', '', '', 'swapback')}</div>`}</div>
       <div class="sb-step"><span>2</span>Pick one of your ${n} cards to ${o.verb}</div>${deckGrid(ids, sel, 'swap')}`,
     side: runPanel(), go: `<div class="sb-two">${key('Back', '', '', 'swapback')}${key(o.ok, 'swap', 'o', 'swapok', out == null)}</div>` }; }
-SCR.trader = () => { const t = st('trader', { done: false });
-  if (t.done) return { title: 'Trader', crumb: 'TRADER', main: `${traderHead()}<div class="sb-note">${I('check')}<span>You already traded with him this run.</span></div>${PH() ? '' : `<div class="sb-foot"><span>One trade per run.</span>${key('Leave', 'leave', 'o', 'leave')}</div>`}`, side: runPanel(), go: key('Leave', 'leave', 'o', 'leave') };
-  const cards = traderOffer();
-  if (V.step === 'swap') return swapScr({ title: 'Trader', crumb: 'TRADER', head: traderHead, get: cards[V.pick].id, giveCap: 'You give', ok: 'Confirm trade', verb: 'give' });
-  return offerScr({ title: 'Trader', crumb: 'TRADER', head: traderHead, cards, next: 'Next you choose one of your cards to give him.', skip: 'leave' }); };
+SCR.trader = () => { const t = trSt(), cost = trCost(), poor = cost > RUN.tickets, cards = traderOffer();
+  if (V.step === 'swap' && !poor && cards[V.pick]) return swapScr({ title: 'Trader', crumb: 'TRADER', head: traderHead, get: cards[V.pick].id, giveCap: 'You give', ok: cost ? `Confirm trade · ${cost}` : 'Confirm trade', verb: 'give' });
+  const note = poor ? `Another swap costs ${TRADE} Tickets. You need <b>${cost - RUN.tickets} more</b>.` : V.traded ? `Traded. He put out 3 new cards. Each swap now costs <b>${TRADE} Tickets</b>.` : t.n ? `Each swap now costs <b>${TRADE} Tickets</b>. He has 3 new cards.` : '';
+  return offerScr({ title: 'Trader', crumb: 'TRADER', head: traderHead, cards, note, noteIc: poor ? 'lock' : 'check', block: poor, skipLab: t.n ? 'Leave' : 'Skip',
+    next: cost ? `Next you choose one of your cards to give him. This swap costs ${cost} Tickets.` : 'Next you choose one of your cards to give him. This swap is free.', skip: 'leave' }); };
 
-/* ---- Free pack (and a pack bought at the shop): 5 cards, swap any in, the rest go to the side pile ---- */
-const packKey = () => KIND === 'shop' ? `pack:${SI()}:${shopSt().packs || 0}` : `pack:${SI()}`;
+/* ---- a pack from the Card Shop (the run's free one, or bought): 5 cards, swap any in, the rest go to the side pile ---- */
+const packKey = () => `pack:${SI()}:${shopSt().packs || 0}`;
 const packSt = () => st(packKey(), { in: [] });
 const packCards = () => R().rollOnce(RUN, packKey() + ':cards', () => { const used = new Set(), foil = R().rint(6) === 0 ? 'UR' : 'SR';
   return ['C', 'C', 'C', 'R', foil].map(r => pull(r, used)).filter(Boolean); });
-function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, sideRoom()), paid = KIND === 'shop', core = `${E.fmtName(F())} Core`;
+function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, sideRoom()), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
   const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your side pile: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
     : `Your side pile has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). Swap in the ones you want most: the rest are left behind.`;
   const done = key(left ? 'Keep all in side pile' : 'Done', 'check', 'o', 'packdone');
-  return { title: paid ? 'Your pack' : 'Free pack', crumb: paid ? 'PACK SHOP' : 'FREE PACK',
+  return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
       <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
         <div class="sb-pulls">${cards.map((c, i) => `<div class="sb-pull ${RAR[c.r][1]}">${cd(c.id)}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}</div>${p.in.includes(i) ? `<button class="k sm dis" disabled>${I('check')}In your deck</button>` : `<button class="k sm" data-a="swapin:${i}">${I('swap')}Swap in</button>`}</div>`).join('')}</div></div>
       <div class="sb-note">${I('deck')}<span>${note}</span></div>
       ${PH() ? '' : `<div class="sb-foot"><span>Swap in takes you to the cut step for that card.</span>${done}</div>`}`,
     side: runPanel(), go: done }; }
-SCR.pack = () => V.step === 'swap' ? swapScr({ title: 'Free pack', crumb: 'FREE PACK', head: () => `<div class="sb-ph"><span class="sb-pic">${I('gift')}</span><div><b>Swap it in</b><span>${PH() ? 'The card you take out goes to your side pile.' : 'The card you take out goes to your side pile.'}</span></div></div>`, get: packCards()[V.pick].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' }) : packScr();
-
-/* ---- Cut a card (the free stop; also the shop's Remove a card and the cut after a shelf buy) ---- */
+/* ---- Cut a card (the Card Shop's Remove a card, and the cut after a shelf buy) ---- */
 function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel != null ? ids[sel] : null, n = ids.length, can = n > R().MAIN, room = sideRoom() > 0;
   const copies = id != null ? ids.filter(x => String(x) === String(id)).length : 0;
   const selRow = id != null ? `<div class="sb-selrow">${cd(id)}<div><span class="gs-cap">Cutting</span><b>${esc(nm(id))}</b><small>${copies} ${copies === 1 ? 'copy' : 'copies'} in your deck. ${room ? 'This one goes to your side pile.' : 'Your side pile is full, so this one leaves the run.'}</small></div></div>` : '';
@@ -263,13 +278,13 @@ function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel
     side: runPanel() + `<div class="gnext sb-cutside"><div class="gs-cap">After the cut</div>${sideMini(id != null && room ? [...RUN.side, id] : RUN.side, true, id != null && room ? RUN.side.length : -1)}
       <p>${room ? 'The card you cut waits in your side pile. Swap it back in at any shop.' : 'Your side pile is full, so a card you cut now leaves the run.'}</p></div>`,
     go: `<div class="sb-two">${skip}${ok('Cut this card')}</div>` }; }
-SCR.cut = () => cutScr({ cost: 'Free', skip: 'leave' });
 
 /* which screen is up: a stop's own, or one of its sub-steps */
 function view() {
   if (KIND === 'shop') { if (V.step === 'pack') return packScr();
     if (V.step === 'swap') return swapScr(V.swap);
     if (V.step === 'cut') return cutScr(V.cut);
+    if (V.step === 'scout') return SCR.scout();
     return SCR.shop(); }
   if (KIND === 'arcade') { if (V.step === 'offer') return offerScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, cards: arcadeOffer(), next: 'Next you choose the card it replaces. That card goes to your side pile.', skip: 'offerback' });
     if (V.step === 'swap') return swapScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, get: arcadeOffer()[V.pick].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' });
@@ -283,7 +298,8 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
   if (!sec) { sec = document.createElement('section'); sec.id = 's-gstop'; sec.className = 'screen on'; const under = document.getElementById('s-gauntlet'); if (under && under.parentNode === stage) under.after(sec); else stage.appendChild(sec); }
   const keepY = sec.dataset.sbk === KIND + ':' + (V.step || '') ? (sec.querySelector('.pm-scroll,.sb-main') || {}).scrollTop : 0;
   sec.classList.add('skrun', 'gmap'); sec.dataset.step = PH() ? 'pools' : 'map'; sec.dataset.sbk = KIND + ':' + (V.step || '');
-  const cls = `sbx sbxB sbk-${KIND} ${v.cls || ''}`, bgs = bg(BGS[KIND] || BGS.shop), pic = banner(KIND);
+  const face = KIND === 'shop' && V.step === 'scout' ? 'scout' : KIND;   // the Scout's page inside the Card Shop wears the Scout's picture
+  const cls = `sbx sbxB sbk-${face} ${v.cls || ''}`, bgs = bg(BGS[face] || BGS.shop), pic = banner(face);
   sec.innerHTML = PH()
     ? `${bgs}<div class="skh ${cls} pm"><div class="pm-top">${strip()}</div><div class="pm-scroll sb-ps" id="pmScroll">${pic}${v.main}</div><div class="pm-go">${v.go}</div></div>${head(v.title, v.crumb)}`
     : `${bgs}${head(v.title, v.crumb)}<div class="skh ${cls}"><div class="sb-main">${v.main}</div><div class="sbx-side">${pic}${v.side}</div></div>`;
@@ -294,14 +310,11 @@ function close(finished) { const run = RUN, d = DONE, sec = document.getElementB
 const go = (step, more) => { V = Object.assign({ bet: V.bet }, more || {}, { step }); draw(); };
 
 /* ---------- actions ---------- */
-/* A shop visit ends with Scout and the Arcade with the Trader (the road in gauntlet-run.js): leaving the first opens the second, and leaving
-   that one finishes the road's stop. A stop opened by name that isn't the road's current stop leaves the road alone. */
-const CHAIN = { shop: 'scout', arcade: 'trader' };
-const roadKind = () => (R().here(RUN) || {}).s;   // at a fork, the side the player took
-function leave() { const run = RUN, rk = roadKind(); V = {};
-  if (ROADED && rk === KIND && CHAIN[KIND]) { st(`chain:${SI()}`, { on: false }).on = true; keep(); KIND = CHAIN[KIND]; if (KIND !== 'trader' || !st('trader', { done: false }).done) return draw(); }
-  const fin = ROADED && !!rk && (rk === KIND || CHAIN[rk] === KIND); if (fin) R().next(run);
-  close(fin); }
+/* Leaving the road's current stop moves the road on. A stop opened by name that isn't the road's current stop leaves the road alone.
+   (The first build ran the shop on into Scout and the Arcade into the Trader; Scout now lives in the Card Shop and the Trader is its own stop.) */
+const norm = k => k === 'pack' || k === 'scout' || k === 'cut' ? 'shop' : k;
+const roadKind = () => norm((R().here(RUN) || {}).s);   // at a fork, the side the player took
+function leave() { const run = RUN, fin = ROADED && roadKind() === KIND; V = {}; if (fin) R().next(run); close(fin); }
 function cutCard(id) { if (RUN.deck.main.length <= R().MAIN) return false; const side = sideRoom() > 0; if (!R().removeCard(RUN, id)) return false; if (side) R().toSide(RUN, id); return true; }
 /* a new card goes into the Main Deck and the chosen card comes out: to the side pile (take and swap), or away for good (the Trader keeps it) */
 function swapIn(inId, outId, gone) { R().addCard(RUN, inId, outId); if (!gone && sideRoom() > 0) R().toSide(RUN, outId); }
@@ -311,47 +324,50 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (t.disabled) return; const [a, arg] = t.dataset.a.split(':'), n = +arg, PR = R().PRICES;
   if (a === 'map') return close(false);
   if (a === 'deck') return E.seeDeck(RUN);
-  if (a === 'leave') { if (KIND === 'shop' || KIND === 'pack') finishPack(); return leave(); }
+  if (a === 'leave') { if (KIND === 'shop') finishPack(); return leave(); }
   E.sfx('click');
-  /* Pack Shop */
+  /* Card Shop */
   if (a === 'buy') { const s = shopSt(), x = shelf()[n]; if (!x || s.bought.includes(n) || !canOwn(x.id) || !R().spend(RUN, PR[x.r])) return draw(); s.bought.push(n); s.last = x.id; R().addCard(RUN, x.id); return draw(); }
-  if (a === 'cutnext') return go('cut', { cut: { title: 'Cut a card', crumb: 'PACK SHOP', cost: 'After your buy', skip: 'cutback', skipLab: 'Back' } });
+  if (a === 'cutnext') return go('cut', { cut: { title: 'Cut a card', crumb: 'CARD SHOP', cost: 'After your buy', skip: 'cutback', skipLab: 'Back' } });
   if (a === 'cutskip') { shopSt().last = null; keep(); return draw(); }
   if (a === 'cutback') return go('main');
-  if (a === 'remove') { if (RUN.tickets < PR.remove || RUN.deck.main.length <= R().MAIN) return; return go('cut', { cut: { title: 'Remove a card', crumb: 'PACK SHOP', cost: `${PR.remove} Tickets`, skip: 'cutback', skipLab: 'Back', pay: PR.remove } }); }
+  if (a === 'remove') { if (RUN.tickets < PR.remove || RUN.deck.main.length <= R().MAIN) return; return go('cut', { cut: { title: 'Remove a card', crumb: 'CARD SHOP', cost: `${PR.remove} Tickets`, skip: 'cutback', skipLab: 'Back', pay: PR.remove } }); }
   if (a === 'restock') { if (!R().spend(RUN, PR.restock)) return draw(); const s = shopSt(); s.n++; s.bought = []; s.last = null; keep(); return draw(); }
   if (a === 'life') { if (RUN.mode !== 'casual' || RUN.lives >= 3 || !R().spend(RUN, PR.secondChance)) return draw(); RUN.lives++; keep(); return draw(); }
-  if (a === 'buypack') { if (!R().spend(RUN, PR.pack)) return draw(); const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; keep(); return go('pack'); }
+  if (a === 'buypack') { const free = freeNow(); if (!free && !R().spend(RUN, PR.pack)) return draw(); if (free) freeSt().used = true;
+    const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; s.freeOpen = free; keep(); return go('pack'); }
   /* packs */
-  if (a === 'swapin') { if (KIND === 'shop') return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'PACK SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your side pile.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); return go('swap', { pick: n }); }
-  if (a === 'packdone') { finishPack(); if (KIND === 'shop') return go('main'); return leave(); }
+  if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your side pile.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
+  if (a === 'packdone') { finishPack(); return go('main'); }
   /* Scout */
-  if (a === 'scout') { const o = oppAt(nextIdx()); if (!o || !R().spend(RUN, PR.scout)) return draw(); st(`scout:${o.i}`, { seen: false }).seen = true; keep(); return draw(); }
+  if (a === 'scout') { const o = oppAt(nextIdx()); if (!o) return draw(); if (!scoutSeen(o)) { if (!R().spend(RUN, PR.scout)) return draw(); st(`scout:${o.i}`, { seen: false }).seen = true; keep(); } return go('scout'); }
+  if (a === 'scoutsee') return go('scout');
   /* Arcade */
   if (a === 'bet') { V.bet = n; return draw(); }
   if (a === 'roll') return roll();
+  if (a === 'again') { const x = arcSt(); if (V.rolling || !x.paid || RUN.tickets < BETS[0]) return draw(); x.n = (x.n || 0) + 1; x.bet = null; x.paid = false; x.took = false; keep(); V = {}; return draw(); }
   if (a === 'arcpick') return go('offer');
   if (a === 'offerback') return go('main');
   /* offers and the deck grid */
   if (a === 'offer') { if (e.target.closest('[data-zz]') && V.pick === n) return E.zoom(F(), e.target.closest('[data-zz]').dataset.zz); V.pick = n; return draw(); }
   if (a === 'offernext') { if (V.pick == null) return; return go('swap', { pick: V.pick }); }
   if (a === 'dsel') { V.dsel = V.dsel === n ? null : n; return draw(); }
-  if (a === 'swapback') { if (KIND === 'shop') return go('pack'); if (KIND === 'pack') return go('main'); return go(KIND === 'arcade' ? 'offer' : 'main', { pick: V.pick }); }
+  if (a === 'swapback') { if (KIND === 'shop') return go('pack'); return go(KIND === 'arcade' ? 'offer' : 'main', { pick: V.pick }); }
   if (a === 'swapok') { const ids = sortDeck(RUN.deck.main), out = V.dsel != null ? ids[V.dsel] : null; if (out == null) return;
-    if (KIND === 'trader') { const c = traderOffer()[V.pick]; swapIn(c.id, out, true); st('trader', { done: false }).done = true; keep(); return leave(); }
+    if (KIND === 'trader') { const c = traderOffer()[V.pick], cost = trCost(); if (!c || (cost && !R().spend(RUN, cost))) return go('main'); swapIn(c.id, out, true); trSt().n++; keep(); return go('main', { traded: true }); }
     if (KIND === 'arcade') { const c = arcadeOffer()[V.pick]; swapIn(c.id, out); arcSt().took = true; keep(); return go('main'); }
-    const c = packCards()[V.pick]; swapIn(c.id, out); packSt().in.push(V.pick); keep(); return go(KIND === 'shop' ? 'pack' : 'main'); }
+    const c = packCards()[V.pick]; swapIn(c.id, out); packSt().in.push(V.pick); keep(); return go('pack'); }
   if (a === 'cutok') { const ids = sortDeck(RUN.deck.main), id = V.dsel != null ? ids[V.dsel] : null; if (id == null) return;
-    if (KIND === 'shop') { const c = V.cut || {}; if (c.pay && !R().spend(RUN, c.pay)) return go('main'); cutCard(id); shopSt().last = null; keep(); return go('main'); }
-    cutCard(id); return leave(); }
+    const c = V.cut || {}; if (c.pay && !R().spend(RUN, c.pay)) return go('main'); cutCard(id); shopSt().last = null; keep(); return go('main'); }
 }
 /* a pack's cards that were not swapped in go to the side pile while it has room; this runs once per pack */
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
-  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; if (KIND === 'shop') shopSt().open = false; keep(); }
+  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }
 
-export function openStop(kind, run, done) { if (!E || !run) return null; css(); const rk = (R().here(run) || {}).s; RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
-  KIND = STOP_KINDS.includes(kind) ? kind : rk || 'shop'; ROADED = KIND === rk;
-  if (KIND === 'shop' && shopSt().open) V.step = 'pack';   // a reload with a bought pack still open comes back to it
-  if (ROADED && CHAIN[KIND] && st(`chain:${SI()}`, { on: false }).on) { KIND = CHAIN[KIND]; V = {}; }   // a reload after the shop comes back to Scout, after the Arcade to the Trader
+export function openStop(kind, run, done) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
+  const rk = roadKind(); KIND = STOP_KINDS.includes(kind) ? norm(kind) : rk || 'shop'; ROADED = KIND === rk;
+  if (KIND === 'shop') { const f = freeSt(); if (f.at == null) { f.at = SI(); keep(); }   // the run's first Card Shop carries the free pack
+    if (shopSt().open) V.step = 'pack';   // a reload with a pack still open comes back to it
+    else if (kind === 'scout') V.step = 'scout'; }
   draw(); return document.getElementById('s-gstop'); }
 export const STOP_KINDS = ['shop', 'pack', 'arcade', 'cut', 'trader', 'scout'];
