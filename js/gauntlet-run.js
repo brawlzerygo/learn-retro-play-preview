@@ -24,9 +24,9 @@ export const SIDE_MAX = 10, MAIN = 40;
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
 // the player takes one (run.pick[stop]) and here() reports that one. A shop visit ends with Scout, the Arcade with the Trader (screens-b).
 export const ROAD = [
-  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'pack', alt: 'shop' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
-  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'pack' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'arcade', alt: 'cut' }, { stage: 1, d: 7, n: 7, boss: true },
-  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'cut', alt: 'shop' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
+  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
 export const TWISTS = { oppLp: { lpp: [8000, 10000], who: 1, t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' },
   oppHand6: { hand0: [5, 6], who: 1, t: 'starts with 6 cards', s: 'You draw a normal 5.' }, lowLp: { lpp: [4000, 4000], t: 'Both players start at 4000 Life Points', s: 'A short duel. Every hit counts.' } };
@@ -43,6 +43,9 @@ export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
 export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+/* forks (Zack, 2026-12-13): every fork offers the same three stops, Card Shop, Trader and Arcade; the player takes one, the others are skipped.
+   Cut a card is gone: removing a card is done in the Card Shop. */
+export const forkOpts = x => x ? [x.s, x.alt, x.alt2].filter(Boolean) : [];
 export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
 export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
 
@@ -64,8 +67,8 @@ export function rollOnce(run, key, fn) { if (!(key in run.pend)) { run.pend[key]
 export function earn(run, n) { run.tickets += Math.round(n * (run.mode === 'hardcore' ? TICKETS.hardcore : 1)); save(run); return run.tickets; }
 export function spend(run, n) { if (run.tickets < n) return false; run.tickets -= n; save(run); return true; }
 export function next(run) { run.stop++; save(run); return ROAD[run.stop] || null; }   // a stop's screen calls this when the player leaves it
-export const here = run => { const x = ROAD[run.stop]; if (!x) return null; const p = run.pick && run.pick[run.stop]; return p && x.alt ? { ...x, s: p, other: p === x.s ? x.alt : x.s } : x; };
-export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || (kind !== x.s && kind !== x.alt)) return false; (run.pick = run.pick || {})[run.stop] = kind; save(run); return true; }   // the player takes one side of a fork
+export const here = run => { const x = ROAD[run.stop]; if (!x) return null; const p = run.pick && run.pick[run.stop]; return p && x.alt ? { ...x, s: p } : x; };
+export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || !forkOpts(x).includes(kind)) return false; (run.pick = run.pick || {})[run.stop] = kind; save(run); return true; }   // the player takes one side of a fork
 
 // deck edits every stop uses: add a card (cut one or send it to the side pile), remove, swap from the side pile
 export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.indexOf(String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
