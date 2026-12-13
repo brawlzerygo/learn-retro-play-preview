@@ -9,7 +9,7 @@
      "Duel N · <opponent's name>". It never looks at the guide setting, so it shows with the guide Off too.
    initTravel({ sfx })   optional: sfx(name) is the game's own sound player, so the card's sound follows the game's settings. Silent without it.
    ?test: window.__lr.gtravel(stopIndex, { fmt, kind, run }) shows the card on the saved run (or a blank test run) and resolves when it is done. */
-import * as RUN from './gauntlet-run.js?v=796';
+import * as RUN from './gauntlet-run.js?v=796&b=1797196434';
 
 const STOPS = { shop: ['pack-shop', 'Pack Shop'], scout: ['scout', 'Scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
 const SCENES = ['locals', 'regionals', 'nationals'];   // a duel's picture: its stage's venue (assets/gauntlet-art/pkg/scene-<stage>.png)
