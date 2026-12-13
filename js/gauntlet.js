@@ -3,7 +3,7 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=793';
+import * as RUN from './gauntlet-run.js?v=793&b=1797142974';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
