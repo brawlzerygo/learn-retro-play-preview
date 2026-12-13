@@ -731,3 +731,9 @@
 #stage#stage.m #s-gauntlet .gx .g-stile b{font-size:16px}
 #stage#stage.m #s-gauntlet .gx .g-stile .g-tt span{font-size:12.5px}
 #stage#stage.m #s-gauntlet .gx .g-stile .g-sgo{padding:6px 10px 10px;font-size:11px}
+/* preview tools (localhost and the preview only) */
+.g-gdev{display:flex;align-items:center;gap:8px;margin:10px 0;padding:8px 10px;border:2px dashed #ffd21f;border-radius:8px;background:rgba(20,12,6,.85)}
+.g-gdev>span{font:700 11px/1 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffd21f;margin-right:4px}
+.g-gdev .g-k{flex:1;justify-content:center}
+.g-gdevmap{position:absolute;z-index:30;left:50%;top:84px;transform:translateX(-50%);padding:6px 12px;border:2px dashed #ffd21f;border-radius:8px;background:rgba(20,12,6,.88);color:#ffd21f;font:700 12px/1.2 'Space Mono',monospace;pointer-events:none;white-space:nowrap}
+#stage.m .g-gdevmap{top:58px;font-size:10px}
