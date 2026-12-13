@@ -5,6 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Profile pictures'], group: 'Profiles', bug: 'On player profiles and player cards, some profile pictures showed the whole card, frame and all.', fix: 'They now show only the card\'s art.', dc: 'Profile pictures show the card art only' },
+      { cards: ['Deck Builder', 'Stats'], group: 'Deck Builder', bug: 'In light mode, the Deck Builder\'s Stats window had dark text on dark chips and a dark table header, so it couldn\'t be read.', fix: 'The chips and the table header are light in light mode.', dc: 'Deck stats are readable in light mode' },
+      { cards: ['Deck Builder', 'Card pool'], group: 'Deck Builder', bug: 'On computers, the page arrows over the card pool were too big.', fix: 'The arrows and page number are smaller and sit on one line.', dc: 'Smaller page arrows on the card pool' },
+    ] },
   { v: 193.2, date: 'Dec 13, 2026', items: [
       { cards: ['The Shallow Grave', 'Rules check'], bug: 'When The Shallow Grave couldn\'t be activated, the rules check named monsters on the field instead of the reason.', fix: 'It now says what\'s missing: a monster in both Graveyards and a free Monster Zone on each side.' },
       { cards: ['Red-Eyes Wyvern', 'Online'], group: 'Online', bug: 'In online duels the game passed the End Phase chance to use an optional effect like Red-Eyes Wyvern\'s, so it was never offered.', fix: 'Online duels now stop and ask, like duels against the computer.', dc: 'Red-Eyes Wyvern and other End Phase effects are offered online again' },

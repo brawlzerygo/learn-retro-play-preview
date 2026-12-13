@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=793&b=1797141095';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=793&b=1797141095';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=793';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=793';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -410,9 +410,10 @@ function paint() {
   const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
   const html = on ? `${avatar('abadge', name)}<span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
   for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
+  document.documentElement.classList.toggle('lrin', !!s.uid);   // signed in: the "Create a profile to save your decks" lines (.savecta) hide
   dispatchEvent(new Event('lr:acct'));   // ranks.js puts the rank frame and level on the key
   if (G && G.cur && G.cur() === 'profile') renderProfile();
-  const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small>${on ? 'Signed in · saved to your account' : 'Decks and stats are saved in this browser only'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
+  const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small${on ? '' : ' class="savecta" role="button" tabindex="0"'}>${on ? 'Signed in · saved to your account' : 'Create a profile to save your decks on every device.'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
 }
 let pfFmt = 'all', pfTab = 'overview';
 /* the profile page (Zack, 2026-12-03, picked from three each; play/mockups/profiles/profile-v3.html ?v=final and ?v=wc).
@@ -490,7 +491,7 @@ function renderProfile() {
   const last10 = F.last.length ? `<div class="plast">${F.last.map(w => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</div>` : '';
   let html;
   if (M) {
-    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta">Saved in this browser only</p></div></div>
+    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta savecta" role="button" tabindex="0">Create a profile to save your decks on every device.</p></div></div>
       <p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p>
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : G.H192 && G.pfCard ? G.pfCard(name) : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
@@ -518,7 +519,7 @@ function renderProfile() {
     // Ranks, Settings keys on top, the player card with its tabs on the left (400 px), the tab's page in the panel beside it
     const head = `<div class="xv pfxh"><div class="xv-ttl">Profile</div><div class="pfxk"><button class="xv-k" data-go="title" type="button">Home</button>${guest ? '' : '<button class="xv-k" data-go="ranks" type="button">Ranks</button>'}<button class="xv-k" data-t="settings" type="button">Settings</button></div></div>`;
     const nav = `<div class="xv pfxl"><div class="xv-pn"><div class="xv-pb" style="padding:20px">
-      ${G.pfWho ? G.pfWho(name, guest ? 'Saved in this browser only' : sinceS) : esc(name)}
+      ${G.pfWho ? G.pfWho(name, guest ? 'Create a profile to save your decks on every device.' : sinceS) : esc(name)}
       <div class="pfxnav">${navItems.map(([k, i, l]) => `<button class="pfxr${pfTab === k ? ' on' : ''}" data-t="${k}" type="button">${l}${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
       ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button><button class="xv-k" data-a="pcard" type="button">Your player card</button></div>`}</div></div></div>`;
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
@@ -787,6 +788,9 @@ export async function initAccount(g) {
   G.pickArt = o => pfpPicker(o || {});   // the player card's own art (js/player.js)
   G.profileTab = (t, from) => { pfTab = t; G.show('profile'); self.__pfFrom = from || null; };   // open Profile on one tab (Ranks > Badges and titles)
   // replays of past duels (1.89, duel-simulator): the game reads the player's own saved duels from this Worker, signed in or not
+  // the "Create a profile to save your decks on every device." lines open sign-up (Zack, 2026-12-12)
+  const saveCta = e => { const t = e.target && e.target.closest && e.target.closest('.savecta'); if (!t || st().uid) return; if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } signInDlg('up'); };
+  document.addEventListener('click', saveCta); document.addEventListener('keydown', saveCta);
   G.signIn = () => signInDlg('in'); G.signUp = () => signInDlg('up'); G.signedIn = () => !!st().uid; G.userIc = ic('user');
   G.uid = () => st().uid || null; G.userName = () => (profile && profile.username) || st().name || '';   // the Ranks tab (js/ranks.js)   // the 1.89 pop-up's Create a profile key (js/game.js)
   if (MYREP) self.lrRep = { n: () => RP.unread, open: rpOpen };   // the phone home's bell (game-design, 2026-12-10)

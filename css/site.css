@@ -492,7 +492,9 @@
 #stage.m #bPool .ppager{padding:10px 0 4px!important;gap:10px!important}
 #stage.m #bPool .ppager span{font-size:13px!important}#stage.m #bPool .ppager span i{font-size:10px!important}
 #stage.m #bPool .ppager .gb{width:44px!important;height:36px!important}
-#stage:not(.m) #bPool .ppager span{font-size:22px!important}#stage:not(.m) #bPool .ppager span i{font-size:15px!important}#stage:not(.m) #bPool .ppager .gb{width:60px!important;height:50px!important}#stage:not(.m) #bPool .ppager{gap:20px!important;padding:16px 0 8px!important}
+/* computers: a compact pager (Zack, 2026-12-12: "this page changer is way too big on computer"); phones keep theirs */
+#stage:not(.m) #bPool .ppager span{font-size:15px!important;white-space:nowrap}#stage:not(.m) #bPool .ppager span i{font-size:12px!important}#stage:not(.m) #bPool .ppager .gb{width:40px!important;height:36px!important}#stage:not(.m) #bPool .ppager .gb svg{width:16px!important;height:16px!important}#stage:not(.m) #bPool .ppager{gap:12px!important;padding:10px 0 6px!important}
+#stage:not(.m) #bPool .ppager.top{padding:2px 0 10px!important}
 #stage.m .bbar #bType button{justify-content:center!important;text-align:center!important}
 /* phones: the Deck Builder's card view is a rounded sheet with a grab bar (slide down to close), its buttons smaller and clear of the tab bar (Zack, 2026-11-29) */
 #stage.m #s-build .czoom:not(.read):not(.boxzoom){top:calc(var(--bt,150px) + 54px);bottom:calc(var(--sab) + 58px);border-radius:16px 16px 0 0!important;border:1px solid #4a3c31!important;border-bottom:0!important;padding:8px 16px 18px!important;overscroll-behavior:contain}
@@ -4605,3 +4607,18 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 .mdk.swapt,.mdpr.swapt{box-shadow:0 0 0 3px #ff5b1f,0 0 18px rgba(255,91,31,.35)!important}
 .mdk.drag,.mdpr.drag{opacity:.55}
 .mdpr.drag{position:relative;z-index:2}
+/* Deck Builder > Stats on light mode (Zack, 2026-12-12: "deck stats text broken on light mode"): the chips and the table header kept their dark
+   backgrounds under the dark text light mode gives them. Dark mode stays as it is. */
+html:not(.skdark) .tdlg .schips span{background:#efe5d3;border-color:#c9b79c;color:#2a1f17}
+html:not(.skdark) .tdlg .schips b{color:#c2410c}
+html:not(.skdark) .tdlg th{background:#e9dcc6;color:#5c4936}
+html:not(.skdark) .tdlg td{border-top-color:#d8c9b0}
+html:not(.skdark) .tdlg .stbl{border-color:#d8c9b0}
+/* the skin colors every dialog's text one ink (css/skin-pop.css), so these three name it the same way to win */
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage .pn.dlg.tdlg:not(.relnotes):not(.pmenu:not(.repdlg)) .schips span{color:#2a1f17!important}
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage .pn.dlg.tdlg:not(.relnotes):not(.pmenu:not(.repdlg)) .schips span b{color:#c2410c!important}
+html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage .pn.dlg.tdlg:not(.relnotes):not(.pmenu:not(.repdlg)) th{color:#5c4936!important}
+/* "Create a profile to save your decks on every device." (Zack, 2026-12-12): signed out it opens sign-up; signed in the line is hidden */
+.savecta{cursor:pointer}
+.savecta:hover{text-decoration:underline;text-underline-offset:3px}
+html.lrin .savecta{display:none!important}

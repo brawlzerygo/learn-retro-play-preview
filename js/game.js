@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=793&b=1797141095';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793&b=1797141095';
-import * as S from './sfx.js?v=793&b=1797141095';
-import * as FX from './fx.js?v=793&b=1797141095';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793&b=1797141095';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793&b=1797141095';
+import { Table } from './table.js?v=793';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793';
+import * as S from './sfx.js?v=793';
+import * as FX from './fx.js?v=793';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,19 +14,19 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=793&b=1797141095';
-import { paintMenuBg } from './menubg.js?v=793&b=1797141095';
-import { initAccount, account as ACCT } from './account.js?v=793&b=1797141095';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793&b=1797141095';
-import { initFriends } from './friends.js?v=793&b=1797141095';
-import { initCollection } from './collection.js?v=793&b=1797141095';
-import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793&b=1797141095';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=793&b=1797141095';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=793&b=1797141095';
-import { initOnline } from './online.js?v=793&b=1797141095';
-import { metaGroup } from './meta.js?v=793&b=1797141095';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=793&b=1797141095';
-import { initGauntlet } from './gauntlet.js?v=793&b=1797141095';
+import { BUGFIXES } from './bugfixes.js?v=793';
+import { paintMenuBg } from './menubg.js?v=793';
+import { initAccount, account as ACCT } from './account.js?v=793';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793';
+import { initFriends } from './friends.js?v=793';
+import { initCollection } from './collection.js?v=793';
+import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=793';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=793';
+import { initOnline } from './online.js?v=793';
+import { metaGroup } from './meta.js?v=793';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=793';
+import { initGauntlet } from './gauntlet.js?v=793';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +267,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793&b=1797141095`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -528,7 +528,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=793&b=1797141095' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=793' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -2838,9 +2838,10 @@ function saveNotice() {
   if (localStorage.getItem('lrplay:savenote') === 'off') return;
   if (ACCT.st().uid) return;   // signed in: decks save to the account, so the toast's "Saved" is all they need (Zack, 2026-12-07: "this should only show if someone is not signed in")
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg snote'; p.style.zIndex = 70;
-  p.innerHTML = `<h3 class="disp">Saved in this browser</h3><p>Your decks, stats and settings are saved in this browser on this device. Clearing cookies and site data deletes them, and they don't carry over to another browser or device.</p>
+  p.innerHTML = `<h3 class="disp">Deck saved</h3><p class="savecta" role="button" tabindex="0">Create a profile to save your decks on every device.</p>
     <label class="chk"><input type="checkbox" id="snOff"><span></span>Don't show this again</label><div class="btns"><button class="gb pri" data-ok>OK<span class="shine"></span></button></div>`;
   stage.append(v, p);
+  p.querySelector('.savecta').addEventListener('click', () => { v.remove(); p.remove(); });   // the sign-up window opens (js/account.js), so this one steps aside
   p.querySelector('[data-ok]').onclick = () => { if (p.querySelector('#snOff').checked) localStorage.setItem('lrplay:savenote', 'off'); v.remove(); p.remove(); S.play('click'); };
 }
 
@@ -8363,7 +8364,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797141095 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8416,7 +8417,7 @@ function infoPanel(title, html, btns) {
   const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); };
   document.addEventListener('keydown', key, true); v.onclick = done; phoneSheet(p, done); p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
 }
-$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p><p>Your decks, stats and settings are saved in this browser; clearing site data deletes them.</p><p>Card rules run on YGOPro: the rules core by edo9300 and the card scripts by Project Ignis (EDOPro), both AGPL-3.0, in the browser through ocgcore-wasm by n1xx1 (MIT). Learn Retro Play is open source under the same AGPL-3.0 license; the full source code is on GitHub.</p><p>Board, rank and badge icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Button icons from Lucide, ISC license.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://github.com/brawlzerygo/learn-retro-play-code" target="_blank" rel="noopener">Source code</a></p>');
+$('#cfLegal').onclick = () => infoPanel('Legal', '<p>Yu-Gi-Oh! is a trademark of Shueisha and Konami. Card names, text and art are the property of Konami Digital Entertainment, used here for a free, non-commercial fan learning project. Learn Retro is not affiliated with Konami or 4K Media.</p>' + (ACCT.st().uid ? '' : '<p class="savecta" role="button" tabindex="0">Create a profile to save your decks on every device.</p>') + '<p>Card rules run on YGOPro: the rules core by edo9300 and the card scripts by Project Ignis (EDOPro), both AGPL-3.0, in the browser through ocgcore-wasm by n1xx1 (MIT). Learn Retro Play is open source under the same AGPL-3.0 license; the full source code is on GitHub.</p><p>Board, rank and badge icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Button icons from Lucide, ISC license.</p><p><a href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://github.com/brawlzerygo/learn-retro-play-code" target="_blank" rel="noopener">Source code</a></p>');
 $('#cfIdea').onclick = () => { S.play('click'); ideaForm(); };
 /* Invite a friend (v1.95, idea I-1623; spec notes/sessions/game-design/specs/share-the-game.md): the device's own share sheet with the game's address,
    or the link copied where there's no share sheet (most computers). Nothing is sent to our servers; a cancelled share does nothing. */
@@ -8736,7 +8737,7 @@ function renderPractice() {
         <button class="gb pri wide" data-a="new"><svg><use href="#i-plus"/></svg>New setup<span class="shine"></span></button>${hasDraft ? `<button class="gb wide" data-a="draft">Continue your last setup<span class="shine"></span></button>` : ''}</div></div>
     </div>
     <div class="prcol wide">
-      <div class="prhd"><span class="cap">My setups</span><small>${list.length ? `${list.length} saved in this browser` : 'none yet'}</small><span class="prnc">Practice never counts toward stats${RANKS_ON ? ' or XP' : ''}</span></div>
+      <div class="prhd"><span class="cap">My setups</span><small>${list.length ? `${list.length} saved` : 'none yet'}</small><span class="prnc">Practice never counts toward stats${RANKS_ON ? ' or XP' : ''}</span></div>
       <div class="prsvl">${list.length ? list.map(tile).join('') : '<p class="mute prnone">Save a setup from the editor and it shows here, ready to play again.</p>'}</div>
       <div class="prhd"><span class="cap">Ready-made boards</span><span class="prsoon">Coming soon</span></div>
       <div class="prrm">${[['Opening hands', 44095762], ['Mid-game', 40737112], ['Endgames', 44508094], ['Comebacks', 19613556]].map(([t, id]) => `<div class="prrmt">${tileBg(id)}<span>${t}</span></div>`).join('')}</div>

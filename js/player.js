@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=793&b=1797141095';
-import { BADGES, RANKS, xpRank } from './xp.js?v=793&b=1797141095';
+import { GI } from './xpicons.js?v=793';
+import { BADGES, RANKS, xpRank } from './xp.js?v=793';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -59,7 +59,7 @@ let TEST = null;   // testing only (__lr.player.test): fixed players, no server
 const RV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round': ['r3', 'bonus'], 'High Score': ['r4', 'high'], 'Boss Level': ['r5', 'boss'], 'Hall of Fame': ['r6', 'hof'] };
 const rv = d => RV[d.rank] || RV[xpRank(d.level || 1)] || RV['Player 1'];
 const pfpSt = id => id && G.pfp ? G.pfp.style(id) : '';
-const frame = (d, s, chip = 1) => { const v = rv(d), st = pfpSt(d.pfp); return `<div class="fr ${v[0]}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st};background-size:cover;background-position:center 25%"` : ''}></i></div>${chip ? `<div class="chip">${ico(v[1])}</div>` : ''}</div>`; };
+const frame = (d, s, chip = 1) => { const v = rv(d), st = pfpSt(d.pfp); return `<div class="fr ${v[0]}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st}"` : ''}></i></div>${chip ? `<div class="chip">${ico(v[1])}</div>` : ''}</div>`; };
 const BR = id => (BADGES[id] || ['', 'c'])[1], BN = id => (BADGES[id] || ['Rookie'])[0];
 const bIcon = id => (G.badgeIcon ? G.badgeIcon(id) : '') || 'p1';
 const ttlH = (id, dark, fs) => `<span class="${dark ? 'tdk' : 'tlt'} rc-${BR(id)}"${fs ? ` style="font-size:${fs}px"` : ''}>${esc(BN(id))}</span>`;
@@ -115,7 +115,7 @@ function pcard(w, d, o = {}) {
   const eff = S.duels ? `Plays <b>${esc(fmtN(pm && pm.fmt))}</b> most (${pm ? pm.winRate : 0}% wins).${fav ? ` Favorite deck: <b>${esc(fav.name)}</b>.` : ''}${S.bestStreak ? ` Best run: ${S.bestStreak} win${S.bestStreak === 1 ? '' : 's'} in a row.` : ''}` : 'No duels yet. Their stats fill in as they play.';
   return `<div class="pcd ${rv(d)[0]}" style="--w:${w}px"><div class="nb"><b>${esc(d.username)}</b><span class="att" style="font-size:calc(var(--u)*12)">${d.level}</span></div>
   <div class="lvs"><span>${esc(String(d.rank).toUpperCase())}</span><i>${'<u></u>'.repeat(stars)}</i></div>
-  <div class="artb"${art ? ` style="${art};background-size:cover;background-position:center 28%"` : ''}>${!art ? `<span class="noart">${lu('prof', '')}</span>` : ''}${o.online ? `<span class="onp"><span class="dot on" style="width:9px;height:9px;border-width:1.5px"></span>ONLINE</span>` : ''}<div class="st"></div></div>
+  <div class="artb"${art ? ` style="${art}"` : ''}>${!art ? `<span class="noart">${lu('prof', '')}</span>` : ''}${o.online ? `<span class="onp"><span class="dot on" style="width:9px;height:9px;border-width:1.5px"></span>ONLINE</span>` : ''}<div class="st"></div></div>
   <div class="code"><span>LR-PLYR-${String(d.level).padStart(3, '0')}</span><span>SINCE ${since(d.since, 1)}</span></div>
   <div class="tx"><div class="tl">[ ${esc(d.rank)} / <span class="rc-${BR(t)}">${esc(BN(t))}</span> ]</div>
     <div class="eff">${eff}</div>
@@ -158,7 +158,7 @@ const decksPanel = d => (d.decks || []).length ? `<div class="pn"><div class="pb
 const edOf = d => ({ title: d.title || 'rookie', badges: showB(d).slice(), art: (d.card && d.card.art) || null });
 // the card's art (Zack, 2026-12-10): its own monster, or the profile picture
 const artRow = (d, E) => { const id = E.art || d.pfp, stl = pfpSt(id);
-  return `${sec('Card art', `<span class="mono" style="font-size:11px;color:#7a6250">${E.art ? 'Its own art' : 'Same as your profile picture'}</span>`)}<div class="artrow"><i class="artth"${stl ? ` style="${stl};background-size:cover;background-position:center 28%"` : ''}></i><div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0"><button type="button" class="k o sm" data-p="art">${lu('image')}Change art</button>${E.art ? `<button type="button" class="k sm" data-p="artclear">Use profile picture</button>` : ''}</div></div>`; };
+  return `${sec('Card art', `<span class="mono" style="font-size:11px;color:#7a6250">${E.art ? 'Its own art' : 'Same as your profile picture'}</span>`)}<div class="artrow"><i class="artth"${stl ? ` style="${stl}"` : ''}></i><div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0"><button type="button" class="k o sm" data-p="art">${lu('image')}Change art</button>${E.art ? `<button type="button" class="k sm" data-p="artclear">Use profile picture</button>` : ''}</div></div>`; };
 function edBody(d, cols, bcols) {
   const E = PP.ed, got = new Set(['rookie', ...(d.earned || [])]), all = Object.keys(BADGES), rk = { m: 0, l: 1, e: 2, r: 3, c: 4 };
   const ord = all.slice().sort((a, b) => (got.has(b) ? 1 : 0) - (got.has(a) ? 1 : 0) || rk[BR(a)] - rk[BR(b)]);
