@@ -412,8 +412,11 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   }
   function openIt() { const d = document.querySelector('#s-title .skh'); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
   self.supRe = d => { if (open) put(d); };
-  const b = document.createElement('button'); b.id = 'supOpen'; b.hidden = true; b.onclick = openIt; document.body.appendChild(b);
+  /* this file can run before <body> exists (iPhones load it early), so the hidden button waits for the page (Zack, 2026-12-13: "the support lr link doesnt work on mobile") */
+  const mk = () => { if (document.getElementById('supOpen')) return; const b = document.createElement('button'); b.id = 'supOpen'; b.hidden = true; b.onclick = openIt; document.body.appendChild(b); };
+  if (document.body) mk(); else addEventListener('DOMContentLoaded', mk);
   addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
   // leaving the home screen closes it
-  new MutationObserver(() => { if (open && !document.querySelector('#s-title.on')) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
+  const watch = () => new MutationObserver(() => { if (open && !document.querySelector('#s-title.on')) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
+  if (document.body) watch(); else addEventListener('DOMContentLoaded', watch);
 })();
