@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['iPhone Duo', 'Foldable phones'], group: 'Phone layouts', bug: 'On a foldable phone opened flat, the game asked you to turn your phone upright or squeezed into the narrow phone layout.', fix: 'Opened flat it now uses the wide layout, and folding or unfolding switches layouts by itself.', dc: 'Foldable phones opened flat get the wide layout' },
+      { cards: ['Online', 'Turn clock'], group: 'Online', bug: 'In online duels on phones, your name bar and clock covered part of the Confirm key when picking a card from the Extra Deck, Deck or GY.', fix: 'Pick windows now sit above the clock bars.', dc: 'The turn clock no longer covers Confirm when picking cards' },
       { cards: ['Profile pictures'], group: 'Profiles', bug: 'On player profiles and player cards, some profile pictures showed the whole card, frame and all.', fix: 'They now show only the card\'s art.', dc: 'Profile pictures show the card art only' },
       { cards: ['Deck Builder', 'Stats'], group: 'Deck Builder', bug: 'In light mode, the Deck Builder\'s Stats window had dark text on dark chips and a dark table header, so it couldn\'t be read.', fix: 'The chips and the table header are light in light mode.', dc: 'Deck stats are readable in light mode' },
       { cards: ['Deck Builder', 'Card pool'], group: 'Deck Builder', bug: 'On computers, the page arrows over the card pool were too big.', fix: 'The arrows and page number are smaller and sit on one line.', dc: 'Smaller page arrows on the card pool' },

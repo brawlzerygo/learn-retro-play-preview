@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=793&b=1797142229';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793&b=1797142229';
-import * as S from './sfx.js?v=793&b=1797142229';
-import * as FX from './fx.js?v=793&b=1797142229';
-import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793&b=1797142229';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793&b=1797142229';
+import { Table } from './table.js?v=793';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=793';
+import * as S from './sfx.js?v=793';
+import * as FX from './fx.js?v=793';
+import { Board, layoutOf, matChoice, wideZones } from './boards.js?v=793';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=793';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,19 +14,19 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=793&b=1797142229';
-import { paintMenuBg } from './menubg.js?v=793&b=1797142229';
-import { initAccount, account as ACCT } from './account.js?v=793&b=1797142229';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793&b=1797142229';
-import { initFriends } from './friends.js?v=793&b=1797142229';
-import { initCollection } from './collection.js?v=793&b=1797142229';
-import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793&b=1797142229';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=793&b=1797142229';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=793&b=1797142229';
-import { initOnline } from './online.js?v=793&b=1797142229';
-import { metaGroup } from './meta.js?v=793&b=1797142229';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=793&b=1797142229';
-import { initGauntlet } from './gauntlet.js?v=793&b=1797142229';
+import { BUGFIXES } from './bugfixes.js?v=793';
+import { paintMenuBg } from './menubg.js?v=793';
+import { initAccount, account as ACCT } from './account.js?v=793';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=793';
+import { initFriends } from './friends.js?v=793';
+import { initCollection } from './collection.js?v=793';
+import { own, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=793';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=793';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=793';
+import { initOnline } from './online.js?v=793';
+import { metaGroup } from './meta.js?v=793';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=793';
+import { initGauntlet } from './gauntlet.js?v=793';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,9 +52,13 @@ const FORCE_M = /[?&]mobile\b/.test(location.search);
    upright gets the phone layout, a little wider than a phone's (TAB_W) so it isn't stretched tall; held sideways it keeps the computer
    layout with touch-sized buttons. Turning it switches layouts with a quick reload (tabletTurn): a duel in progress picks up where it was
    and an unsaved deck in the Deck Builder comes back. ?desktop keeps the computer layout. */
-const TABLET = TOUCH && !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && Math.min(screen.width, screen.height) >= 520;
+/* a foldable opened flat (iPhone Duo, a player's report R-1670, 2026-12-13: "scrunched and I can only see my hand"): its browser still reports the
+   folded screen's size (466x678) while the window is 951x537, so the window's own shortest side counts too. It only ever raises the number,
+   so phones and iPads read as before */
+const SMIN = () => Math.max(Math.min(screen.width, screen.height), Math.min(innerWidth, innerHeight));
+const TABLET = TOUCH && !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && SMIN() >= 520;
 const TAB_UP = TABLET && innerHeight > innerWidth;
-const PHONE = FORCE_M || /[?&]phone\b/.test(location.search) || (TOUCH && Math.min(screen.width, screen.height) < 520) || TAB_UP;
+const PHONE = FORCE_M || /[?&]phone\b/.test(location.search) || (TOUCH && SMIN() < 520) || TAB_UP;
 // phones always get the phone UI: upright (#stage.m) or, held sideways, its landscape version (#stage.m.ml; Zack, 2026-11-25: "the landscape
 // version on mobile is literally just the web ui. it needs to match the mobile ui but be formatted for landscape")
 /* the on-screen keyboard shrinks the window, so typing in a text box (an account name) read as "held sideways" and covered the screen with
@@ -154,12 +158,14 @@ function fit() {
 const TAB_W = 600;   // the widest the phone layout gets on a tablet (phones are 390; the screens are built for up to about 430-480)
 // a tablet turned the other way: reload into the other layout once the turn settles, carrying the duel (resume) or an unsaved deck
 let turnT = 0;
+// a phone-layout page whose window opens out to tablet size (a foldable unfolded after it loaded, R-1670) reloads into the wide layout too
+const unfolded = () => PHONE && !TABLET && !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && TOUCH && Math.min(innerWidth, innerHeight) >= 520;
 function tabletTurn() {
-  if (!TABLET || (innerHeight > innerWidth) === TAB_UP) return;
+  if (!unfolded() && (!TABLET || (innerHeight > innerWidth) === TAB_UP)) return;
   // a draft, sealed or random run lives in this page: no reload there; a phone-layout iPad turned sideways shows the turn-upright note instead
   if (['draft', 'sealed', 'random'].includes(cur)) return;
   clearTimeout(turnT); turnT = setTimeout(() => {
-    if ((innerHeight > innerWidth) === TAB_UP) return;
+    if (!unfolded() && (!TABLET || (innerHeight > innerWidth) === TAB_UP)) return;
     try {
       if (cur === 'duel' && D && !D.over && localStorage.getItem('lrplay:resume')) sessionStorage.setItem('lrplay:turn', 'duel');
       else if (cur === 'build' && B.deck) sessionStorage.setItem('lrplay:turn', JSON.stringify({ build: B.deck, fmt: B.fmt, dirty: B.dirty }));
@@ -267,7 +273,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793&b=1797142229`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=793`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -528,7 +534,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=793&b=1797142229' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=793' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -8364,7 +8370,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797142229 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
