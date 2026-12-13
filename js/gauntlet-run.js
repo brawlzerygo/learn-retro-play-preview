@@ -25,7 +25,7 @@ export const SIDE_MAX = 10, MAIN = 40;
 // the player takes one (run.pick[stop]) and here() reports that one. A shop visit ends with Scout, the Arcade with the Trader (screens-b).
 export const ROAD = [
   { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'pack', alt: 'shop' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
-  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'pack' }, { stage: 1, d: 5, n: 5 }, { stage: 1, s: 'arcade', alt: 'cut' }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'pack' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'arcade', alt: 'cut' }, { stage: 1, d: 7, n: 7, boss: true },
   { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'cut', alt: 'shop' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
 export const TWISTS = { oppLp: { lpp: [8000, 10000], t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' } };
