@@ -28,7 +28,17 @@ export const ROAD = [
   { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'pack' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'arcade', alt: 'cut' }, { stage: 1, d: 7, n: 7, boss: true },
   { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'cut', alt: 'shop' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
-export const TWISTS = { oppLp: { lpp: [8000, 10000], t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' } };
+export const TWISTS = { oppLp: { lpp: [8000, 10000], who: 1, t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' },
+  oppHand6: { hand0: [5, 6], who: 1, t: 'starts with 6 cards', s: 'You draw a normal 5.' }, lowLp: { lpp: [4000, 4000], t: 'Both players start at 4000 Life Points', s: 'A short duel. Every hit counts.' } };
+/* twist duels change every run (Zack, 2026-12-13: "an element of the twist duels being randomized each run"): one non-boss duel in Regionals and one in Nationals,
+   each with a different twist. Runs started before this keep the road's fixed twists. */
+export const twistOf = (run, i) => run && run.tw ? run.tw[i] || null : (ROAD[i] || {}).twist || null;
+function rollTwists() {
+  const keys = Object.keys(TWISTS), tw = {};
+  for (const stg of [1, 2]) { const ds = ROAD.map((x, i) => x.stage === stg && x.d != null && !x.boss ? i : -1).filter(i => i >= 0), left = keys.filter(k => !Object.values(tw).includes(k));
+    tw[ds[rint(ds.length)]] = left[rint(left.length)]; }
+  return tw;
+}
 export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
@@ -39,7 +49,7 @@ export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
     theme: o.theme, start: ['quick', 'pure'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
-    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [] });
+    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists() });
 }
 
 // true randomness (Zack, 2026-12-12: "anything that has RNG needs to be true RNG"): crypto at the moment of the roll, never a seed
