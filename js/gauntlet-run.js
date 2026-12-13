@@ -24,9 +24,9 @@ export const SIDE_MAX = 10, MAIN = 40;
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
 // the player takes one (run.pick[stop]) and here() reports that one. A shop visit ends with Scout, the Arcade with the Trader (screens-b).
 export const ROAD = [
-  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
-  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },
-  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'shop', alt: 'trader', alt2: 'arcade' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
+  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'trader' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'trader' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'shop', alt: 'arcade' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
 export const TWISTS = { oppLp: { lpp: [8000, 10000], who: 1, t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' },
   oppHand6: { hand0: [5, 6], who: 1, t: 'starts with 6 cards', s: 'You draw a normal 5.' }, lowLp: { lpp: [4000, 4000], t: 'Both players start at 4000 Life Points', s: 'A short duel. Every hit counts.' } };
@@ -43,8 +43,11 @@ export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
 export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
-/* forks (Zack, 2026-12-13): every fork offers the same three stops, Card Shop, Trader and Arcade; the player takes one, the others are skipped.
+/* forks (Zack, 2026-12-13): every fork is Card Shop on one road and, on the other, Trader, Arcade, Trader, Arcade in road order, the same every run.
    Cut a card is gone: removing a card is done in the Card Shop. */
+/* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
+function rollFlip() { const f = {}; ROAD.forEach((x, i) => { if (x.alt) f[i] = rint(2); }); return f; }
+export const flipped = (run, i) => !!(run && run.flip && run.flip[i]);
 export const forkOpts = x => x ? [x.s, x.alt, x.alt2].filter(Boolean) : [];
 export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
 export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
@@ -52,7 +55,7 @@ export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
     theme: o.theme, start: ['quick', 'pure'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
-    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists() });
+    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists(), flip: rollFlip() });
 }
 
 // true randomness (Zack, 2026-12-12: "anything that has RNG needs to be true RNG"): crypto at the moment of the roll, never a seed
