@@ -7,7 +7,7 @@ const KEY = 'lrplay:owned';
 export const KINDS = ['sleeve', 'board', 'title', 'badge', 'binder', 'print', 'reward'];
 // the baseline sleeves everyone owns (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes, just as the baseline"); the normal card back stays the default
 export const SLEEVES = { 'blue-eyes': 'Blue-Eyes', 'dark-magician': 'Dark Magician', 'red-eyes': 'Red-Eyes' };
-export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.webp` : 'img/back.webp';
+export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : 'img/back.webp';
 const k = (kind, id) => kind + ':' + id;
 let S = null;
 function load() {
