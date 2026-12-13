@@ -191,7 +191,7 @@ function mlog(x) { if (self.__sfxLog) self.__sfxLog.push(['music:' + x.file, Dat
 // line up the next track in the audio clock, so the 3 s crossfade lands on time even when a background tab slows timers down
 function mchain(x) {
   mload(mnext(x.name)).then(b => {
-    if (mCur !== x || !b || !ctx) return;
+    if (mCur !== x || !b || !ctx || ctx.state === 'closed') return;   // the context was dropped after a sound error: starting a track on it threw 'AudioContext is closed' (R-1730, R-1731)
     const at = Math.max(ctx.currentTime + .1, x.end - XF), nf = mnext(x.name);
     x.g.gain.setValueAtTime(1, at); x.g.gain.linearRampToValueAtTime(0, at + XF);
     const y = mplay(x.name, nf, b, at, XF); x.next = y;
@@ -208,7 +208,7 @@ export function music(name, fade = 1) {
   if (mCur) { if (PL[mCur.name]) mpos[mCur.name]++; clearTimeout(mTimer); mstop(mCur, fade); mCur = null; }
   if (!name) return;
   const file = mfile(name), b = mbuf[file];
-  if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx.state === 'running') music(name, fade); }); return; }
+  if (!b) { mload(file).then(() => { if (mWant === name && !mCur && ctx && ctx.state === 'running') music(name, fade); }); return; }
   for (const o of [...LIVE]) { mstop(o, fade); LIVE.delete(o); }   // nothing left over keeps playing under the new song
   const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune(); mclaim();
   if (PL[name]) mchain(x);

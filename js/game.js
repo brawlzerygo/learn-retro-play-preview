@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797203232';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797203232';
-import * as S from './sfx.js?v=796&b=1797203232';
-import * as FX from './fx.js?v=796&b=1797203232';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797203232';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797203232';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797203232';
-import { paintMenuBg } from './menubg.js?v=796&b=1797203232';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797203232';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797203232';
-import { initFriends } from './friends.js?v=796&b=1797203232';
-import { initCollection } from './collection.js?v=796&b=1797203232';
-import { initKari } from './kari.js?v=796&b=1797203232';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797203232';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797203232';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797203232';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797203232';
-import { initOnline } from './online.js?v=796&b=1797203232';
-import { metaGroup } from './meta.js?v=796&b=1797203232';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797203232';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797203232';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797203232';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797203232';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797203232`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -546,7 +546,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797203232' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -7932,7 +7932,7 @@ function renderRandom(anim) {
 /* ---------- SEALED (Zack, 2026-11-25; MODES_PLAN.md phase 4): open 10 Learn Retro packs, build a 40-card deck from what you pull ---------- */
 // Our own packs, cut from a draft pool's ratings. 9 cards a pack: 6 Common, 2 Rare and 1 foil, a Super Rare 5 times in 6 or an Ultra Rare 1 in 6.
 // The deck is built in the Deck Builder, limited to the cards and copies you pulled. Progress is saved (lrplay:sealed).
-const SEALED_PACKS = 10, PACK_SLOTS = ['C', 'C', 'C', 'C', 'C', 'C', 'R', 'R', 'F'];
+const GXPK = () => gxSealPick ? 8 : 10, PACK_SLOTS = ['C', 'C', 'C', 'C', 'C', 'C', 'R', 'R', 'F'];
 const SD = () => JSON.parse(localStorage.getItem('lrplay:sealed') || 'null');
 const saveSD = x => x ? localStorage.setItem('lrplay:sealed', JSON.stringify(x)) : localStorage.removeItem('lrplay:sealed');
 function sealedOwn(x) { const m = new Map(); for (const p of x.packs) for (const id of p) m.set(String(id), (m.get(String(id)) || 0) + 1); return m; }
@@ -7989,16 +7989,16 @@ function makePack(pk, type) {
 // boxes (Zack, 2026-11-25): Booster box (10 random kinds), a Theme box per theme, Starter, Champion and Mystery (random kinds, hidden until opened)
 function boxTypes(pk) {
   const types = packTypes(pk), has = k => types.some(t => t.k === k), pick = (...ks) => ks.filter(has);
-  const fill = (list) => { const out = list.filter(has); while (out.length < SEALED_PACKS) out.push('core'); return out.slice(0, SEALED_PACKS); };
+  const fill = (list) => { const out = list.filter(has); while (out.length < GXPK()) out.push('core'); return out.slice(0, GXPK()); };
   const themed = types.filter(t => !['core', 'st', 'beat', 'staple', 'boss', 'removal', 'holo'].includes(t.k));
   // a random box draws packs one at a time and never past a pack's cap, so a box keeps the same limits as your own mix
-  const capped = pool => { const n = {}, out = []; while (out.length < SEALED_PACKS) { const ok = pool.filter(t => (n[t.k] || 0) < PACK_CAP[t.str || 0]); const t = ok[Math.floor(crnd() * ok.length)]; n[t.k] = (n[t.k] || 0) + 1; out.push(t.k); } return out; };
+  const capped = pool => { const n = {}, out = []; while (out.length < GXPK()) { const ok = pool.filter(t => (n[t.k] || 0) < PACK_CAP[t.str || 0]); const t = ok[Math.floor(crnd() * ok.length)]; n[t.k] = (n[t.k] || 0) + 1; out.push(t.k); } return out; };
   const rand = () => capped(types.filter(t => !t.str));
   // a tuned recipe (data/box-mix.js): its packs, its Core packs, the rest random standard packs
-  const everyday = types.filter(t => !t.str).map(t => t.k), tuned = r => r ? () => { const out = []; for (const [k, n] of Object.entries(r[0])) if (has(k)) for (let i = 0; i < n; i++) out.push(k); for (let i = 0; i < r[1]; i++) out.push('core'); while (out.length < SEALED_PACKS) out.push(everyday[Math.floor(crnd() * everyday.length)]); return out.slice(0, SEALED_PACKS); } : null;
+  const everyday = types.filter(t => !t.str).map(t => t.k), tuned = r => r ? () => { const out = []; for (const [k, n] of Object.entries(r[0])) if (has(k)) for (let i = 0; i < n; i++) out.push(k); for (let i = 0; i < r[1]; i++) out.push('core'); while (out.length < GXPK()) out.push(everyday[Math.floor(crnd() * everyday.length)]); return out.slice(0, GXPK()); } : null;
   const MIX = (self.BOX_MIX || {})[baseOf(pk)] || {};
   return [
-    { k: 'box', name: 'Booster box', blurb: `Specialty: variety. ${SEALED_PACKS} random standard packs.`, art: (types[1] || types[0]).art, col: '#ff6a1f', packs: rand },
+    { k: 'box', name: 'Booster box', blurb: `Specialty: variety. ${GXPK()} random standard packs.`, art: (types[1] || types[0]).art, col: '#ff6a1f', packs: rand },
     { k: 'starter', name: 'Starter box', blurb: 'Specialty: a working deck every time. Spell/Trap, Removal and Boss packs, so every key role is covered.', art: (types.find(t => t.k === 'beat') || types[0]).art, col: '#47c47a', packs: tuned(MIX.starter) || (() => fill([...pick('core', 'core', 'core', 'core', 'beat', 'beat', 'st', 'st', 'removal', 'boss')])) },
     { k: 'champ', name: 'Champion box', blurb: 'Specialty: top-end power. Staples and a Holo pack, fewer cards in all.', art: (types.find(t => t.k === 'boss') || types[0]).art, col: '#f2c94c', packs: tuned(MIX.champ) || (() => fill([...pick('staple', 'staple', 'holo', 'removal', 'removal', 'boss', 'boss', 'core', 'core', 'core')])) },
     { k: 'mystery', name: 'Mystery box', blurb: `Specialty: the gamble. Any packs, strong ones included, unseen until opened. Same power on average, bigger swings.`, art: 38723936, col: '#7a7f88', packs: () => capped(types), mystery: true },
@@ -8011,9 +8011,12 @@ function boxTypes(pk) {
 let gxSealGo = false, gxSealPick = false;
 function gxSealed(fmt) { if (!DPOOLS[fmt]) return false; show('sealed'); gxSealPick = true; sMix = null; readyP.then(() => renderPackPick(fmt)); return true; }
 function startSealed(pk, kind = 'core', mix) {
-  const box = boxTypes(pk).find(b => b.k === kind), ptypes = mix ? mix.slice() : box ? box.packs() : Array(SEALED_PACKS).fill(kind);
+  const box = boxTypes(pk).find(b => b.k === kind), ptypes = (mix ? mix.slice() : box ? box.packs() : Array(GXPK()).fill(kind)).slice(0, GXPK());
   const x = { pool: pk, fmt: DPOOLS[pk].fmt, kind: box ? kind : 'mix', box: box ? box.name : null, mystery: !!(box && box.mystery), ptypes, boxOpen: !box, packs: ptypes.map(t => makePack(pk, t)), opened: 0,
     deck: { ...newDeck(DPOOLS[pk].fmt), name: DPOOLS[pk].name + ' Sealed', main: [], extra: [] }, at: Date.now(), ...(gxSealPick ? { gx: 1 } : {}) };
+  if (gxSealPick) {   // at most 1 Ultra Rare in a Gauntlet box or mix; any extra Ultra becomes a Super Rare
+    const T = draftTiers(pk), isU = id => (T.tier.get(String(id)) || T.tier.get(id)) === 'UR'; let seen = 0;
+    for (const p of x.packs) for (let i = 0; i < p.length; i++) if (isU(p[i]) && seen++) { const c = [...T.main.SR].filter(id => !p.includes(id)); if (c.length) p[i] = c[Math.floor(crnd() * c.length)]; } }
   saveSD(x); return x;
 }
 function sealedAuto(x) {   // the strongest legal 40 from your pulls, 16 to 20 monsters, every Extra card you pulled (up to 15)
@@ -8064,23 +8067,23 @@ function sealedBar() {   // the Deck Builder's bottom bar while building a seale
 }
 function renderSealed(anim) {
   readyP.then(() => {
-    const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < SEALED_PACKS ? 'open' : 'pulls';
+    const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < GXPK() ? 'open' : 'pulls';
     if (!x || sMenu) { sPick = false; $('#sealTitle').textContent = 'Sealed';
-      el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${SEALED_PACKS} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}${banRow('sealed')}
+      el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${GXPK()} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}${banRow('sealed')}
         <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-spool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span><div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
       el.classList.remove('hascont');
       el.onclick = async e => { if (e.target.closest('[data-cont]')) { sMenu = false; S.play('click'); return renderSealed(true); } if (e.target.closest('[data-cont-toss]')) return sealedRestart();
         const p = e.target.closest('[data-spool]'); if (!p) return; S.play('click'); renderPackPick(poolFor('sealed', p.dataset.spool)); }; return; }   // looking costs nothing: the question comes when a new box or mix starts
     const P = DPOOLS[x.pool], f = x.fmt, T = draftTiers(x.pool);
     if (!x.boxOpen) { $('#sealTitle').textContent = x.box || 'Booster box'; $('#s-sealed').dataset.step = 'open';
-      el.innerHTML = `<div class="dsub"><span class="dpool">${esc(P.name)} · ${SEALED_PACKS} packs</span></div><div class="packstage">${boxHTML(P, anim, boxTypes(x.pool).find(b => b.k === x.kind))}</div>
+      el.innerHTML = `<div class="dsub"><span class="dpool">${esc(P.name)} · ${GXPK()} packs</span></div><div class="packstage">${boxHTML(P, anim, boxTypes(x.pool).find(b => b.k === x.kind))}</div>
         <div class="row prow"><button class="gb pri" data-go2="box">Open the box<span class="key">1</span><span class="shine"></span></button></div>`;
       el.onclick = e => { if (e.target.closest('[data-go2=box]') || e.target.closest('#sBox')) { $('#sBox').classList.add('opening'); S.play('shuffle'); setTimeout(() => { x.boxOpen = true; saveSD(x); renderSealed(true); }, REDUCED ? 0 : 650); } };
       return; }
-    if (x.opened < SEALED_PACKS) {
+    if (x.opened < GXPK()) {
       const pt0 = packTypes(x.pool).find(t => t.k === (x.ptypes || [])[x.opened]) || packTypes(x.pool)[0], pt = x.mystery ? { k: 'mystery', name: 'Mystery pack', sub: 'Mystery pack', col: '#7a7f88', art: 38723936 } : pt0;
-      $('#sealTitle').textContent = `Pack ${x.opened + 1} of ${SEALED_PACKS}`;
-      el.innerHTML = `<div class="dsub"><span class="dpool" id="sPackName">${esc(P.name)} sealed · ${esc(x.mystery ? 'Mystery pack' : pt.k === 'core' ? 'Core pack' : pt.name + ' ' + pt.sub.toLowerCase())}</span></div><div class="dprog">${Array.from({ length: SEALED_PACKS }, (_, i) => `<i class="${i < x.opened ? 'f' : i === x.opened ? 'now' : ''}"></i>`).join('')}</div>
+      $('#sealTitle').textContent = `Pack ${x.opened + 1} of ${GXPK()}`;
+      el.innerHTML = `<div class="dsub"><span class="dpool" id="sPackName">${esc(P.name)} sealed · ${esc(x.mystery ? 'Mystery pack' : pt.k === 'core' ? 'Core pack' : pt.name + ' ' + pt.sub.toLowerCase())}</span></div><div class="dprog">${Array.from({ length: GXPK() }, (_, i) => `<i class="${i < x.opened ? 'f' : i === x.opened ? 'now' : ''}"></i>`).join('')}</div>
         <div class="packstage">${packHTML(P, pt, anim, x.mystery ? 0 : x.packs[x.opened].length)}
           <div class="pullrow" id="sPull"></div></div>
         <div class="row prow"><button class="gb pri" id="sOpen" data-go2="open">Open pack<span class="key">1</span><span class="shine"></span></button><button class="gb" id="sAll" data-go2="all">Open all<span class="key">2</span><span class="shine"></span></button></div>`;
@@ -8094,10 +8097,10 @@ function renderSealed(anim) {
             else if (p.tr === 'SR') { setTimeout(() => S.play('activate', { gap: 40 }), p.d + 200); setTimeout(() => S.play('summon'), p.d + p.dur * 0.75); }
             else setTimeout(() => S.play('flip', { gap: 40 }), p.d + 200); }
           if (x.mystery && $('#sPackName')) $('#sPackName').textContent = `${P.name} sealed · it was ${pt0.k === 'core' ? 'a Core pack' : 'a ' + pt0.name + ' ' + pt0.sub.toLowerCase()}`; x.opened++; saveSD(x);
-          $('.prow').innerHTML = x.opened < SEALED_PACKS ? `<button class="gb pri" data-go2="next">Next pack<span class="key">1</span><span class="shine"></span></button><button class="gb" data-go2="all">Open the rest<span class="key">2</span><span class="shine"></span></button>` : `<button class="gb pri" data-go2="pulls">See your pulls<span class="key">1</span><span class="shine"></span></button>`;
+          $('.prow').innerHTML = x.opened < GXPK() ? `<button class="gb pri" data-go2="next">Next pack<span class="key">1</span><span class="shine"></span></button><button class="gb" data-go2="all">Open the rest<span class="key">2</span><span class="shine"></span></button>` : `<button class="gb pri" data-go2="pulls">See your pulls<span class="key">1</span><span class="shine"></span></button>`;
         }, REDUCED ? 0 : 420); };
       el.onclick = e => { if (e.target.closest('#sPack') && $('#sOpen') && !$('#sOpen').disabled) return open(); const b = e.target.closest('[data-go2]'); if (!b || b.disabled) return; const g = b.dataset.go2;
-        if (g === 'open') open(); else if (g === 'next') renderSealed(true); else if (g === 'all') { x.opened = SEALED_PACKS; saveSD(x); S.play('shuffle'); renderSealed(true); } else if (g === 'pulls') renderSealed(true); };
+        if (g === 'open') open(); else if (g === 'next') renderSealed(true); else if (g === 'all') { x.opened = GXPK(); saveSD(x); S.play('shuffle'); renderSealed(true); } else if (g === 'pulls') renderSealed(true); };
       return; }
     // all packs open: the pulls, best first, then into the Deck Builder
     const own = sealedOwn(x), rank = { UR: 0, SR: 1, R: 2, C: 3 }, ids = [...own.keys()].sort((a, b) => rank[T.tier.get(a) || 'C'] - rank[T.tier.get(b) || 'C'] || (rec(f, a).n || '').localeCompare(rec(f, b).n || ''));
@@ -8162,8 +8165,8 @@ function packFace(P, pt, n, small) {
 function boxHTML(P, anim, b) { return `<div class="bbox ${anim && !REDUCED ? 'in' : ''}" id="sBox">${boxFace(P, b)}</div>`; }
 function boxFace(P, b, small) {
   b = b || { name: 'Booster box', art: P.art, col: '#ff6a1f' };
-  const cards = b.cards ? `${SEALED_PACKS} packs · ${b.cards} cards` : `${SEALED_PACKS} packs`;
-  return `<div class="cfb" style="--pc:${b.col}"><div class="bx-shadow"></div><div class="bx-top"><i></i><b><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<em>Retro</em></b></div><div class="bx-side"><span>Booster box · ${SEALED_PACKS} packs</span></div>
+  const cards = b.cards ? `${GXPK()} packs · ${b.cards} cards` : `${GXPK()} packs`;
+  return `<div class="cfb" style="--pc:${b.col}"><div class="bx-shadow"></div><div class="bx-top"><i></i><b><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<em>Retro</em></b></div><div class="bx-side"><span>Booster box · ${GXPK()} packs</span></div>
     <div class="bx-front"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-win">${b.art ? `<div class="art" style="background-image:url(${artSrc(b.art, small)})"></div>` : '<div class="art mys">?</div>'}<i class="rv tl"></i><i class="rv tr"></i><i class="rv bl"></i><i class="rv br"></i></div><div class="cf-seal">LR</div>
       <div class="bx-lid"></div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<b>Retro</b></div><div class="bx-label${b.name.replace(/ box$/, '').length > 9 ? ' long' : ''}">${esc(b.name).replace(/ box$/, '<br>box')}</div>
       <div class="cf-plate"><h3>${esc(P.name)}</h3><div>${cards}</div></div><div class="cf-burst">10<br>packs</div></div></div>`;
@@ -8172,11 +8175,11 @@ function boxFace(P, b, small) {
 // the box, its specialty, exactly what is inside, and Open this box. Close, Esc or Back returns to the pack page with nothing started.
 function boxContents(pk, b) {
   const types = packTypes(pk), nm = k => { const t = types.find(x => x.k === k); return !t ? k : t.k === 'core' ? 'Core pack' : `${t.name}${t.sub === 'Core pack' ? ' core' : ''} pack`; };
-  if (b.k === 'box') return [[`Random standard packs (Core, themes, Boss, Removal)`, SEALED_PACKS]];
-  if (b.k === 'mystery') return [[`Packs of any kind, strong ones included, each hidden until you open it`, SEALED_PACKS]];
+  if (b.k === 'box') return [[`Random standard packs (Core, themes, Boss, Removal)`, GXPK()]];
+  if (b.k === 'mystery') return [[`Packs of any kind, strong ones included, each hidden until you open it`, GXPK()]];
   const r = b.k === 'starter' ? (self.BOX_MIX || {})[pk]?.starter : b.k === 'champ' ? (self.BOX_MIX || {})[pk]?.champ : ((self.BOX_MIX || {})[pk]?.theme || {})[b.k.slice(3)];
   const out = []; let n = 0;
-  if (r) { for (const [k, c] of Object.entries(r[0])) if (types.some(t => t.k === k)) { out.push([nm(k), c]); n += c; } if (r[1]) { out.push(['Core pack', r[1]]); n += r[1]; } if (n < SEALED_PACKS) out.push(['Random standard packs', SEALED_PACKS - n]); return out; }
+  if (r) { for (const [k, c] of Object.entries(r[0])) if (types.some(t => t.k === k)) { out.push([nm(k), c]); n += c; } if (r[1]) { out.push(['Core pack', r[1]]); n += r[1]; } if (n < GXPK()) out.push(['Random standard packs', GXPK() - n]); return out; }
   const cnt = {}; for (const k of b.packs()) cnt[k] = (cnt[k] || 0) + 1; return Object.entries(cnt).map(([k, c]) => [nm(k), c]);
 }
 function openBoxPreview(pk, b, onOpen) {
@@ -8184,7 +8187,7 @@ function openBoxPreview(pk, b, onOpen) {
   const cards = b.mystery ? null : (() => { let s = 0; const N = 20; for (let i = 0; i < N; i++) s += b.packs().reduce((a, k) => a + packSlots(types.find(t => t.k === k) || types[0]).length, 0); return Math.round(s / N); })();
   const z = document.createElement('div'); z.className = 'pn czoom boxzoom'; z.id = 'czoom';
   const [spec, ...rest] = b.blurb.split('. ');
-  z.innerHTML = `<div class="bzart"><div class="mbox big">${boxFace(P, { ...b, cards })}</div></div><div class="zi"><div class="meta">${esc(P.name)} · ${SEALED_PACKS} packs${cards ? ` · about ${cards} cards` : ''}</div><h3 class="disp">${esc(b.name)}</h3>
+  z.innerHTML = `<div class="bzart"><div class="mbox big">${boxFace(P, { ...b, cards })}</div></div><div class="zi"><div class="meta">${esc(P.name)} · ${GXPK()} packs${cards ? ` · about ${cards} cards` : ''}</div><h3 class="disp">${esc(b.name)}</h3>
     <p class="bzspec">${esc(spec)}.</p>${rest.length ? `<p>${esc(rest.join('. '))}</p>` : ''}
     <div class="bzlist"><div class="lb">Inside the box</div>${list.map(([n, c]) => `<div class="bzrow"><b>${c}×</b><span>${esc(n)}</span></div>`).join('')}</div>
     <p class="bznote">Every box is balanced to the same power as the Booster box; each one leans a different way.</p>
@@ -8196,32 +8199,37 @@ function openBoxPreview(pk, b, onOpen) {
 // its counter, then the boxes; your own mix is up to 10 packs (strong packs capped). An unfinished run in this pool shows its Continue card on top.
 let sMix = null;
 function renderPackPick(pk) {
-  const P = DPOOLS[pk], types = packTypes(pk), boxes = boxTypes(pk); sPick = true; $('#sRestartTop').hidden = true;
+  const P = DPOOLS[pk]; let types = packTypes(pk), boxes = boxTypes(pk); sPick = true; $('#sRestartTop').hidden = true;
   if (!sMix || sMix.pk !== pk) sMix = { pk, n: {} };
+  /* the Gauntlet's Sealed: 3 theme boxes and 3 kinds of pack (Core and 2 themes), new ones each run (Zack, 2026-12-13: "should just be like 3 options, few diff options for packs") */
+  if (gxSealPick) { const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    if (!sMix.gx) { const tb = shuf(boxes.filter(b => b.k.startsWith('tb:'))).slice(0, 3).map(b => b.k), th = shuf(types.filter(t => t.k !== 'core' && !t.str && boxes.some(b => b.k === 'tb:' + t.k))).slice(0, 2).map(t => t.k);
+      sMix.gx = { b: tb.length ? tb : boxes.slice(0, 3).map(b => b.k), p: ['core', ...th] }; }
+    boxes = boxes.filter(b => sMix.gx.b.includes(b.k)); types = types.filter(t => sMix.gx.p.includes(t.k)); }
   $('#sealTitle').textContent = gxSealPick ? `Gauntlet · ${P.name}` : P.name; $('#s-sealed').dataset.step = 'pick';
   const total = () => Object.values(sMix.n).reduce((a, b) => a + b, 0), cards = () => types.reduce((a, t) => a + (sMix.n[t.k] || 0) * packSlots(t).length, 0);
-  const boxCards = b => { if (b.mystery) return null; const ks = b.packs(); return ks.reduce((a, k) => a + packSlots(types.find(t => t.k === k) || types[0]).length, 0); };
+  const boxCards = b => { if (b.mystery) return null; const ks = b.packs().slice(0, GXPK()); return ks.reduce((a, k) => a + packSlots(types.find(t => t.k === k) || types[0]).length, 0); };
   const t = total();
   const packCell = pt => { const n = sMix.n[pt.k] || 0, cap = PACK_CAP[pt.str || 0];
     return `<div class="mcell ${n ? 'on' : ''}" data-pack="${esc(pt.k)}"><div class="mpack">${packFace(P, pt, packSlots(pt).length, true)}</div>
       <div class="mtag">${pt.str ? `<span class="pstr s${pt.str}">${pt.str === 2 ? 'Very strong' : 'Strong'} · max ${cap}</span>` : `<span class="mk">${esc(pt.k === 'core' ? 'Core pack' : pt.sub)}</span>`}</div>
       <p>${esc(pt.blurb)}</p>
-      <div class="pcount"><button class="pm" data-dec="${esc(pt.k)}" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button class="pm" data-inc="${esc(pt.k)}" ${n >= cap || t >= SEALED_PACKS ? 'disabled' : ''}>+</button></div></div>`; };
+      <div class="pcount"><button class="pm" data-dec="${esc(pt.k)}" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button class="pm" data-inc="${esc(pt.k)}" ${n >= cap || t >= GXPK() ? 'disabled' : ''}>+</button></div></div>`; };
   const boxCell = b => { const n = boxCards(b); return `<div class="mcell box" data-box="${esc(b.k)}"><div class="mbox">${boxFace(P, { ...b, cards: n }, true)}</div><p>${esc(b.blurb)}</p></div>`; };
   const x = SD(), cont = '';
-  $('#sealBody').innerHTML = `<div class="tscroll">${cont}<p class="dintro">Open a box, or mix your own ${SEALED_PACKS} packs. Strong packs have fewer cards and a limit per mix.</p>
-      <div class="dgrp"><div class="ph big">Packs<span>Mix your own ${SEALED_PACKS}: tap a pack to add it</span></div><div class="mgrid packs">${types.map(packCell).join('')}</div></div>
-      <div class="dgrp"><div class="ph big">Booster boxes<span>Tap a box to see what's inside</span></div><div class="mgrid boxes">${boxes.filter(b => !b.k.startsWith('tb:')).map(boxCell).join('')}</div></div>
-      <div class="dgrp"><div class="ph big">Theme boxes<span>Built around one theme, balanced to the same power</span></div><div class="mgrid boxes">${boxes.filter(b => b.k.startsWith('tb:')).map(boxCell).join('')}</div></div></div>
-    <div class="mixbar"><div class="mx-n"><b>${t}</b> of ${SEALED_PACKS} packs · ${cards()} cards</div><div class="dprog">${Array.from({ length: SEALED_PACKS }, (_, i) => `<i class="${i < t ? 'f' : ''}"></i>`).join('')}</div>
-      <button class="gb" id="mixClear" ${t ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb pri" id="mixGo" ${t === SEALED_PACKS ? '' : 'disabled'}>${t === SEALED_PACKS ? 'Open your packs' : `Pick ${SEALED_PACKS - t} more`}<span class="shine"></span></button></div>`;
+  $('#sealBody').innerHTML = `<div class="tscroll">${cont}<p class="dintro">Open a box, or mix your own ${GXPK()} packs. Strong packs have fewer cards and a limit per mix.</p>
+      <div class="dgrp"><div class="ph big">Packs<span>Mix your own ${GXPK()}: tap a pack to add it</span></div><div class="mgrid packs">${types.map(packCell).join('')}</div></div>
+      ${gxSealPick ? '' : `<div class="dgrp"><div class="ph big">Booster boxes<span>Tap a box to see what's inside</span></div><div class="mgrid boxes">${boxes.filter(b => !b.k.startsWith('tb:')).map(boxCell).join('')}</div></div>`}
+      <div class="dgrp"><div class="ph big">${gxSealPick ? 'Pick a box' : 'Theme boxes'}<span>Built around one theme, balanced to the same power</span></div><div class="mgrid boxes">${boxes.filter(b => b.k.startsWith('tb:')).map(boxCell).join('')}</div></div></div>
+    <div class="mixbar"><div class="mx-n"><b>${t}</b> of ${GXPK()} packs · ${cards()} cards</div><div class="dprog">${Array.from({ length: GXPK() }, (_, i) => `<i class="${i < t ? 'f' : ''}"></i>`).join('')}</div>
+      <button class="gb" id="mixClear" ${t ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb pri" id="mixGo" ${t === GXPK() ? '' : 'disabled'}>${t === GXPK() ? 'Open your packs' : `Pick ${GXPK() - t} more`}<span class="shine"></span></button></div>`;
   // a tap changes only the counters and the bar (rebuilding ~32 detailed packs and boxes on every tap made phones work hard)
   const redraw = () => { const tt = total();
     for (const pt of types) { const cell = $(`#sealBody .mcell[data-pack="${CSS.escape(pt.k)}"]`); if (!cell) continue; const n = sMix.n[pt.k] || 0, cap = PACK_CAP[pt.str || 0];
-      cell.classList.toggle('on', n > 0); cell.querySelector('.pcount b').textContent = n; cell.querySelector('[data-dec]').disabled = !n; cell.querySelector('[data-inc]').disabled = n >= cap || tt >= SEALED_PACKS; }
-    const bar = $('#sealBody .mixbar'); bar.querySelector('.mx-n').innerHTML = `<b>${tt}</b> of ${SEALED_PACKS} packs · ${cards()} cards`;
+      cell.classList.toggle('on', n > 0); cell.querySelector('.pcount b').textContent = n; cell.querySelector('[data-dec]').disabled = !n; cell.querySelector('[data-inc]').disabled = n >= cap || tt >= GXPK(); }
+    const bar = $('#sealBody .mixbar'); bar.querySelector('.mx-n').innerHTML = `<b>${tt}</b> of ${GXPK()} packs · ${cards()} cards`;
     bar.querySelectorAll('.dprog i').forEach((i, j) => i.classList.toggle('f', j < tt)); $('#mixClear').disabled = !tt;
-    const g = $('#mixGo'); g.disabled = tt !== SEALED_PACKS; g.innerHTML = (tt === SEALED_PACKS ? 'Open your packs' : `Pick ${SEALED_PACKS - tt} more`) + '<span class="shine"></span>'; };
+    const g = $('#mixGo'); g.disabled = tt !== GXPK(); g.innerHTML = (tt === GXPK() ? 'Open your packs' : `Pick ${GXPK() - tt} more`) + '<span class="shine"></span>'; };
   const newRun = async () => !SD() || await ask('Start new packs? Your unfinished sealed run is lost.', 'Start new');
   $('#sealBody').onclick = async e => {
     if (e.target.closest('[data-cont]')) { sMenu = false; sPick = false; S.play('click'); return renderSealed(true); }
@@ -8231,10 +8239,10 @@ function renderPackPick(pk) {
     const k = inc ? inc.dataset.inc : dec ? dec.dataset.dec : cell ? cell.dataset.pack : null;
     if (k) { const pt = types.find(q => q.k === k), n = sMix.n[k] || 0;
       if (dec) { if (n) sMix.n[k] = n - 1; S.play('set', { gap: 30 }); }
-      else if (n < PACK_CAP[pt.str || 0] && total() < SEALED_PACKS) { sMix.n[k] = n + 1; S.play('place', { gap: 30 }); } else S.play('error');
+      else if (n < PACK_CAP[pt.str || 0] && total() < GXPK()) { sMix.n[k] = n + 1; S.play('place', { gap: 30 }); } else S.play('error');
       return redraw(); }
     if (e.target.closest('#mixClear')) { sMix.n = {}; S.play('set'); return redraw(); }
-    if (e.target.closest('#mixGo') && total() === SEALED_PACKS) { if (!(await newRun())) return; const mix = []; for (const tp of types) for (let i = 0; i < (sMix.n[tp.k] || 0); i++) mix.push(tp.k);
+    if (e.target.closest('#mixGo') && total() === GXPK()) { if (!(await newRun())) return; const mix = []; for (const tp of types) for (let i = 0; i < (sMix.n[tp.k] || 0); i++) mix.push(tp.k);
       for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(crnd() * (i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; }
       S.play('shuffle'); startSealed(pk, 'mix', mix); sMix = null; sMenu = false; sPick = false; renderSealed(true); }
   };
@@ -8433,7 +8441,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797203232 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

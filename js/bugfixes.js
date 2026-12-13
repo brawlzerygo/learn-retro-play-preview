@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Barrel Dragon', 'Ulevo', 'Meteo the Matchless', 'King of Destruction - Xexex', 'Queen of Fate - Eternia'], group: 'Deck Builder', bug: 'These cards were missing from the Perfect Circle Deck Builder.', fix: 'They are back in the Perfect Circle card list.' },
+      { cards: [], group: 'Online', bug: 'In an online room, Ready sometimes had to be pressed more than once before the duel started.', fix: 'One press now always counts.' },
       { cards: [], group: 'Screens', bug: 'On phones, a counter or Equip tag on a monster covered its ATK and DEF.', fix: 'Tags now sit in the middle of the card, clear of its stats.' },
       { cards: ['The Eye of Truth'], group: 'Cards', bug: 'The Eye of Truth revealed nothing: your opponent\'s hand stayed face-down.', fix: 'Their hand now shows face-up while The Eye of Truth is on the field.' },
       { cards: ['Appropriate'], group: 'Chains', bug: 'With Chain on Auto, the chance to activate Appropriate after your opponent drew was skipped.', fix: 'Auto now always asks when Appropriate can be activated.' },
