@@ -425,3 +425,23 @@ html.m.sk .skh .tnmn a .tnmd{flex:none;min-width:20px;height:20px;padding:0 6px;
 #stage:not(.m) .pkLive{font-size:15px}
 /* the home Friends tile's line stays on one line (Zack, 2026-12-11: "needs to be one line") */
 html.sk #stage .case[data-c='#goFriends'] .lab small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Support LR panel (mockups/support-lr, Zack 2026-12-12) */
+html.sk .skh .supx{position:absolute;inset:0;z-index:50}
+html.sk .skh .supx .scrim{position:absolute;inset:0;background:rgba(10,6,4,.72)}
+html.sk .skh .supx .pan{position:absolute;background:linear-gradient(#241a14,#16100c);border-top:6px solid #5a3116;border-radius:14px;box-shadow:inset 0 2px 0 #7d4722,0 24px 60px rgba(0,0,0,.6);color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+html.sk .skh .supx .lbl{font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f}
+html.sk .skh .supx h2{font:700 40px/1.1 'Space Grotesk';margin:8px 0 10px}
+html.sk .skh .supx p{font-size:18px;line-height:1.4;opacity:.85;margin:0}
+html.m.sk .skh .supx .lbl{font-size:11px}
+html.m.sk .skh .supx h2{font-size:24px;margin:6px 0 6px}
+html.m.sk .skh .supx p{font-size:14px}
+html.sk .skh .supx .case{position:absolute}
+html.sk .skh .supx .case.soon .art{filter:grayscale(1) brightness(.55)}
+html.sk .skh .supx .div{position:absolute;height:2px;background:#3a2a20}
+html.sk .skh .supx .k svg{width:20px;height:20px}
+/* the Collection tile (1.95, mockups/collection/home-*.jpg): a yellow outline round the case */
+html.sk .skh .case.colt{outline:4px solid #ffd21f;outline-offset:6px}
+html.m.sk .skh .case.colt{outline-width:3px;outline-offset:4px}
+/* the Collection screen (1.95) draws its own header, like Friends: the shared Back, Profile keys and account corner stay off it */
+#stage[data-scr=coll] #gBack,#stage[data-scr=coll] .gbackbar,#stage[data-scr=coll] #pfHr,#stage[data-scr=coll] > .acctk.cnr{display:none!important}

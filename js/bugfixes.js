@@ -5,6 +5,26 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 193.2, date: 'Dec 13, 2026', items: [
+      { cards: ['The Shallow Grave', 'Rules check'], bug: 'When The Shallow Grave couldn\'t be activated, the rules check named monsters on the field instead of the reason.', fix: 'It now says what\'s missing: a monster in both Graveyards and a free Monster Zone on each side.' },
+      { cards: ['Tutorial', 'Coach'], bug: 'On phones the tutorial coach covered the Tribute picker and a field card\'s Attack button, so new players got stuck.', fix: 'The coach now moves out of the way of what it asks you to tap, and names the phase keys as they show on phones (BP, M2, EP).' },
+      { cards: ['Practice', 'Card search'], bug: 'On iPhones, the card search in a practice setup kept only the first letter you typed.', fix: 'You can now type a full card name.' },
+      { cards: ['Stats', 'Back key'], bug: 'On computers, opening Stats from Ranks or the account menu showed no Back key, so the only way out was a reload.', fix: 'Stats now always opens inside your Profile, with its Back key.' },
+      { cards: ['Online', 'Home'], group: 'Online', bug: 'Home in the top trail of the Online and Friends screens did nothing.', fix: 'It now takes you to the home screen.', dc: 'Home in the Online trail works again' },
+      { cards: ['Online', 'Search bar'], group: 'Online', bug: 'On phones the Finding a match bar covered the Single duel and Best of three buttons.', fix: 'The screen now makes room above the bar.', dc: 'the Finding a match bar no longer covers the duel buttons on phones' },
+      { cards: ['Online', 'Deck picture'], group: 'Online', bug: 'Matchmaking and profiles showed a different card for your deck than the one you picked.', fix: 'They now show your deck\'s chosen picture.', dc: 'matchmaking and profiles show your deck\'s chosen picture' },
+      'Duel board: a device that keeps losing the board\'s graphics (a white or black table, or missing mat lines) now starts on a lighter board that uses much less memory, on phones and computers.',
+      'Card text: long card text now scrolls inside the card panel instead of running under your Life Points.',   // bug-fixes: next hotfix (duel-simulator sets v and date at release)
+      { cards: ['Online duels', 'Clock'], group: 'Online', bug: 'While your opponent was disconnected, your own clock kept running behind the Duel paused screen, so you could lose on time.', fix: 'Your clock now stops while the other player is away, and a player who keeps dropping out loses after 3 minutes away in total.', dc: 'your clock stops while your opponent is disconnected' },
+      { cards: ['Online duels', 'Duel paused'], group: 'Online', bug: 'The Duel paused banner could stay up after your opponent came back, blocking the board.', fix: 'It now ends as soon as they reconnect.', dc: 'the Duel paused banner ends when your opponent is back' },
+      { cards: ['Online duels', 'XP'], group: 'Online', bug: 'Online games didn\'t show the XP you earned on the result screen.', fix: 'The result screen shows your online XP again. XP from earlier games was already saved to your account.', dc: 'online XP shows on the result screen' },
+      { cards: ['Online duels', 'Match score'], group: 'Online', bug: 'In an online best of three, the phase buttons covered the match score.', fix: 'They now make room for the score, like in a match against the CPU.' },
+      { cards: ['Volcanic Eruption', 'Super Rejuvenation'], bug: 'With Skip minor chances on, the game passed your own End Phase for you, so cards that only work in your End Phase never got their chance.', fix: 'Your End Phase is now always asked when you have one of those cards.' },
+      { cards: ['Snatch Steal'], bug: 'A negated Snatch Steal (by Silent Swordsman LV3, for example) still took control of the monster.', fix: 'A negated Equip Spell now goes to the Graveyard and you keep your monster.' },
+      { cards: ['Graveyard viewer'], bug: 'Tapping the Banished tab closed the Graveyard viewer.', fix: 'It now switches to your banished cards.' },
+      { cards: ['Duel screen'], bug: 'Turning a phone sideways and back during a duel could leave the opponent\'s side black.', fix: 'The board redraws itself when the phone is upright again.' },
+      { cards: ['Music'], bug: 'On phones, the music could start again while the game was in the background.', fix: 'Sound stays off until you come back to the game.' },
+  ] },
   { v: 193.1, date: 'Dec 12, 2026', items: [
       { cards: ['Des Koala', 'Rules check'], bug: 'The Rules check said a flip effect activated because the monster was destroyed.', fix: 'It now says the monster was flipped face-up.' },
       { cards: ['Sign-in', 'Report a problem', 'Online'], bug: 'Some phone networks blocked the address our servers used, so signing in, sending reports and online duels failed on them.', fix: 'The game now reaches its servers at learnretro.com addresses, which those networks allow.', dc: 'Sign-in, reports and online duels work on more networks' },

@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=789&b=1797100943';
-import { BADGES, RANKS, xpRank } from './xp.js?v=789&b=1797100943';
+import { GI } from './xpicons.js?v=789';
+import { BADGES, RANKS, xpRank } from './xp.js?v=789';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -82,7 +82,11 @@ const vsBlock = (d, big) => { const v = d.vs || { w: 0, l: 0, last: [] }; return
 const privNote = `<span class="priv">${lu('lock', '')}List kept private</span>`;
 const deckThumb = (dk, w = 34, h = 50) => { const id = G.deckFace ? G.deckFace(dk.fmt, dk.name) : null; return id ? `<span class="cd" style="width:${w}px;height:${h}px;background-image:url(img/${id}.webp)"></span>` : `<span class="gi" style="width:${w}px;height:${h}px;border-radius:5px">${lu('decks', '')}</span>`; };
 const deckRow = (dk, st = '') => `<div class="dck"${st ? ` style="${st}"` : ''}>${deckThumb(dk)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dk.name)}</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(fmtN(dk.fmt))} · ${num(dk.n)} duels · ${dk.winRate}%</div></div>${privNote}</div>`;
-const rline = r => `<div class="rline"><em class="${r.result === 'win' ? 'w' : 'l'}">${r.result === 'win' ? 'Won' : r.result === 'loss' ? 'Lost' : 'Draw'}</em><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${r.vs ? 'vs ' + esc(r.vs) : 'Online duel'}</b></div><span class="rm">${esc(fmtN(r.fmt))} · ${dayS(r.at)}</span></div>`;
+// a best of three is one line with its game score (Zack queued it 2026-12-12: "count a best of three as one match, not each game"); r.score = [your games, theirs]
+const rline = r => `<div class="rline"><em class="${r.result === 'win' ? 'w' : 'l'}">${r.result === 'win' ? 'Won' : r.result === 'loss' ? 'Lost' : r.result === 'open' ? 'No result' : 'Draw'}</em><div style="flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${r.vs ? 'vs ' + esc(r.vs) : 'Online duel'}</b></div>${r.score ? `<span class="mono" style="flex:none;font-size:12px;font-weight:700;color:#7a6250" title="Best of three">${+r.score[0] || 0}-${+r.score[1] || 0}</span>` : ''}<span style="flex:1"></span><span class="rm">${esc(fmtN(r.fmt))} · ${dayS(r.at)}</span></div>`;
+// only you see your online record and recent online duels (Zack queued it 2026-12-12: keep them private while online bugs and idle opponents get sorted)
+const mine = d => d.rel === 'self';
+const privPanel = (d, big) => `<div class="pn"><div class="pb" style="padding:${big ? '14px 20px 10px' : '12px 14px 10px'}">${sec('Online duels', `<span class="priv">${lu('lock', '')}Kept private</span>`)}${(d.decks || []).length ? `<div style="height:4px"></div>${sec('Most played decks')}${d.decks.map(x => deckRow(x)).join('')}` : '<div style="height:6px"></div>'}</div></div>`;
 const st = d => d.stats || { duels: 0, wins: 0, losses: 0, winRate: 0, bestStreak: 0, playsMost: null, online: { w: 0, l: 0 } };
 const plays = d => st(d).playsMost ? [fmtN(st(d).playsMost.fmt), st(d).playsMost.winRate + '% wins'] : ['—', 'no duels yet'];
 const showB0 = d => (d.card && d.card.badges && d.card.badges.length ? d.card.badges : (d.earned || []).filter(b => b !== 'rookie').slice(-4).reverse()).slice(0, 4);
@@ -183,8 +187,8 @@ function phoneHTML(d) {
     return `${topB(self ? 'Your card' : 'Player card', self ? hk('back', 'back', 'Back') : sp, self ? sp : hk('back', 'x', 'Close'))}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self })}
       ${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:52px;font-size:17px">${lu('pencil')}Edit card</button><div class="mono" style="font-size:11px;color:#b9a688;text-align:center;line-height:1.5">This is what players see when they tap your name.</div>`
         : `${acts(d)}${signedIn() ? '<div class="mono" style="font-size:11px;color:#b9a688;text-align:center">Report and Block are under ···</div>' : ''}`}</div></div>`; }
-  const T = PP.tab, tabs = `<div class="ptabs5">${[['overview', 'Overview'], ['badges', 'Badges'], ['online', 'Online']].map(([k, n]) => `<button type="button" class="tk ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
-  const panels = T === 'badges' ? badgesPanel(d, 0, 1) : T === 'online' ? onlinePanel(d) + decksPanel(d) : statsPanel(d) + vsPanel(d) + badgesPanel(d);
+  const T = PP.tab === 'online' && !mine(d) ? 'overview' : PP.tab, tabs = `<div class="ptabs5">${[['overview', 'Overview'], ['badges', 'Badges'], ...(mine(d) ? [['online', 'Online']] : [])].map(([k, n]) => `<button type="button" class="tk ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  const panels = T === 'badges' ? badgesPanel(d, 0, 1) : T === 'online' ? onlinePanel(d) + decksPanel(d) : statsPanel(d) + vsPanel(d) + badgesPanel(d) + (mine(d) ? '' : privPanel(d));
   return `${topB(d.rel === 'self' ? 'Your profile' : 'Player', hk('back', 'back', 'Back'), hk('dark', 'moon', 'Dark mode'))}<div class="body scroll" style="gap:12px">${head(d)}${pActs(d)}${tabs}${panels}</div>`;
 }
 function webHTML(d) {
@@ -199,10 +203,10 @@ function webHTML(d) {
     <div style="position:absolute;left:50%;margin-left:-200px;width:400px;top:74px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:14px">
       <div style="display:flex;width:100%;justify-content:space-between;align-items:center"><span class="cap" style="color:#ffb27a">${self ? 'Your card' : 'Player card'}</span><button type="button" class="k sm" data-p="back" style="height:40px">${lu('x')}Close</button></div>
       ${pcard(330, d, { online: status(d) !== 'off', slots: self })}${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:50px;font-size:16px">${lu('pencil')}Edit card</button>` : acts(d)}</div>${PP.menu && !self ? webMenu() : ''}</div>`; }
-  const T = PP.tab, left = `<div class="pn"><div class="pb" style="padding:10px 12px">${[['overview', 'Overview'], ['badges', 'Badges'], ['online', 'Online duels']].map(([k, n]) => `<button type="button" class="wtab ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div></div>`;
+  const T = PP.tab === 'online' && !mine(d) ? 'overview' : PP.tab, left = `<div class="pn"><div class="pb" style="padding:10px 12px">${[['overview', 'Overview'], ['badges', 'Badges'], ...(mine(d) ? [['online', 'Online duels']] : [])].map(([k, n]) => `<button type="button" class="wtab ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div></div>`;
   const right = T === 'badges' ? `<div style="grid-column:1/3">${badgesPanel(d, 1, 1)}</div>`
     : T === 'online' ? `<div>${onlinePanel(d, 1)}</div><div>${decksPanel(d)}</div>`
-    : `<div style="grid-column:1/3">${statsPanel(d, 1)}</div><div style="display:flex;flex-direction:column;gap:16px">${vsPanel(d, 1)}${badgesPanel(d, 1)}</div><div class="pn"><div class="pb" style="padding:14px 20px 10px">${sec('Recent online duels')}${(d.recent || []).length ? d.recent.map(rline).join('') : '<div class="mono" style="font-size:12px;color:#7a6250;padding:6px 0 8px">No online duels yet.</div>'}${(d.decks || []).length ? `<div style="height:8px"></div>${sec('Most played decks')}${d.decks.map(x => deckRow(x)).join('')}` : ''}</div></div>`;
+    : `<div style="grid-column:1/3">${statsPanel(d, 1)}</div><div style="display:flex;flex-direction:column;gap:16px">${vsPanel(d, 1)}${badgesPanel(d, 1)}</div>${mine(d) ? '' : privPanel(d, 1)}<div class="pn"${mine(d) ? '' : ' hidden'}><div class="pb" style="padding:14px 20px 10px">${sec('Recent online duels')}${(d.recent || []).length ? d.recent.map(rline).join('') : '<div class="mono" style="font-size:12px;color:#7a6250;padding:6px 0 8px">No online duels yet.</div>'}${(d.decks || []).length ? `<div style="height:8px"></div>${sec('Most played decks')}${d.decks.map(x => deckRow(x)).join('')}` : ''}</div></div>`;
   return `<div class="wstripe"></div><div class="wz">${top(d.rel === 'self' ? 'Your profile' : 'Player', `<button type="button" class="k" data-p="home">Home</button><button type="button" class="k" data-p="ranks">Ranks</button>`)}
     <div style="position:absolute;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:14px">${head(d, 1)}${pActs(d, 1)}${left}</div>
     <div class="scroll wright" style="position:absolute;left:452px;right:18px;top:104px;padding-right:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-content:start">${right}</div>${PP.menu ? webMenu() : ''}</div>`;

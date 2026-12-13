@@ -75,7 +75,7 @@ export function makeNet(G) {
     if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
-      N.lobby = { mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
+      N.lobby = { rep: !!m.rep, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
       return emit('lobby', N.lobby); }
     if (m.t === 'state' || m.t === 'update') {
       const first = m.t === 'state' && !N.last; N.last = m;
@@ -92,7 +92,11 @@ export function makeNet(G) {
     if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
     if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
     if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
+    if (m.t === 'reported') return emit('reported', m);   // the room's answer to Report player (2026-12-13)
     if (m.t === 'rematch') return emit('rematch', { seat: m.seat === s ? 0 : 1 });
+    // best of three siding clock (2026-12-12): time left, your idle line, who is done ([you, them])
+    if (m.t === 'siding') return emit('siding', { left: m.left, idle: m.idle, done: [!!(m.done || [])[s], !!(m.done || [])[1 - s]] });
+    if (m.t === 'sideout') return emit('sideout', { won: m.winner == null ? null : m.winner === s, why: m.why || '', score: m.score ? (s === 1 ? [m.score[1], m.score[0]] : m.score) : null });
     if (m.t === 'deckBad') return emit('error', { message: "That deck can't be used here: " + m.why + '.' });
     if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
   }
@@ -141,7 +145,9 @@ export function makeNet(G) {
     phrase(id) { send({ t: 'phrase', id }); },
     askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
     answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
+    report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats
     rematch() { send({ t: 'rematch' }); },
+    here() { send({ t: 'here' }); },   // still here, while siding
     concede() { return send({ t: 'concede' }); },
     back() { send({ t: 'back' }); },
     act(n, keys, pz) { return send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) }); },
@@ -151,7 +157,7 @@ export function makeNet(G) {
     /* Quick match (v1.94, notes/sessions/duel-simulator/mm-contract.md): its own socket to the queue; on a match both games join the room
        the queue opened with their seat token, send the locked deck and Ready by themselves, so the duel starts with no room screen */
     async mmCounts(fmt) { const r = await fetch(`${ROOM_API}/mm/counts?fmt=${encodeURIComponent(fmt)}`).catch(() => null); const j = r && r.ok ? await r.json().catch(() => null) : null; return j || { online: null, searching: null }; },
-    async mmFind({ fmt, bo = 1, deck }) {
+    async mmFind({ fmt, bo = 1, deck, nb = false }) {
       api.mmCancel(true);
       const tok = LOCAL && /[?&]guestroom\b/.test(location.search) ? 'test:' + Math.random().toString(36).slice(2, 10)   // local two-player tests only (the dev queue takes test: ids)
         : await Promise.resolve(G.token ? G.token() : null).catch(() => null); if (!tok) return { error: 'Sign in to find a match.' };
@@ -163,7 +169,7 @@ export function makeNet(G) {
         if (m.t === 'mm' || m.t === 'mmfound' || m.t === 'mmback' || m.t === 'mmgone') emit(m.t, m); };
       ws.onclose = () => { if (MM === me0 && MM.live) { MM.live = false; emit('mmgone', { why: 'error', msg: opened ? 'Lost the connection to the queue.' : "Can't reach the server right now." }); } };
       ws.onerror = () => {};
-      return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, tok, prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
+      return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, nb: !!nb, tok, prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
         setTimeout(() => { if (!opened) res({ error: "Can't reach the server right now." }); }, 8000); });
     },
     mmCancel(quiet) { const m = MM; MM = null; if (!m) return; m.live = false; try { if (m.ws.readyState === 1) m.ws.send('{"t":"cancel"}'); m.ws.close(1000, 'cancel'); } catch (e) {} if (!quiet) emit('mmgone', { why: 'cancelled' }); },

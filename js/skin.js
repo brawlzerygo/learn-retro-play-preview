@@ -50,6 +50,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const DK = () => document.documentElement.classList.contains('skdark');
   const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  // Add to home screen: the skin's CSS hides the old #a2hs row, so read its hidden flag (game.js sets it: phones only, not installed) (Zack, 2026-12-13: "need that to be on the browser version again, and disappear once added to home screen")
+  const a2On = () => { const e = document.querySelector('#a2hs'); return !!e && !e.hidden; };
   // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
   // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
   const TN = { open: false };
@@ -97,7 +99,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function draw() {
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
-    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, shown(q('#a2hs')), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
+    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
       if (e.target.closest('[data-lvm]')) { TN.open = !TN.open; draw(); return; } if (e.target.closest('[data-tnx]')) { TN.open = false; draw(); return; }
@@ -111,10 +113,10 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       ${N() ? caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', self.__lr1931 ? '' : RNEW) : caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
       ${caseEl(202, 379, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
       ${caseEl(16, 515, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
-      ${window.__lrOnline && self.__lr1931 ? caseEl(202, 515, 172, 118, 70095154, '#c9382e', 'cart', 'Build & buy', 'Retro decks in one tap', '#goBuy', RNEW) : window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
+      ${self.__lrColl ? caseEl(202, 515, 172, 118, 46986414, '#c08a1e', 'library', 'Collection', 'Binders, rewards', '#goColl', RNEW, 'colt') : window.__lrOnline && self.__lr1931 ? caseEl(202, 515, 172, 118, 70095154, '#c9382e', 'users', 'Friends', 'Add & invite friends', '#goFriends') : window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
       <div class="shelf" style="top:637px;height:14px"></div>
       <div style="position:absolute;left:16px;right:16px;top:671px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
-        ${shown(q('#a2hs')) ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
+        ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div class="k d" data-c="#cfInvite" style="height:52px;justify-content:flex-start;gap:12px;padding:0 16px"><span style="display:grid;place-items:center">${ic('share2')}</span><span style="flex:1;text-align:left">Invite a friend</span><span style="display:grid;place-items:center;opacity:.7;transform:rotate(-90deg)">${ic('chev')}</span></div>   <!-- Invite a friend under the grid, a dark secondary row (share-the-game spec, v1.95) -->
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
@@ -126,7 +128,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
       ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', self.__lr1931 ? '' : '<div class="rnew"><b>NEW</b></div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
       ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : '<div class="stk">NEW</div>', 'gx')}
-      ${window.__lrOnline && self.__lr1931 ? caseEl(1584, 512, 296, 362, 70095154, '#c9382e', 'cart', 'Build & buy', 'Retro decks in one tap', '#goBuy', '<div class="rnew"><b>NEW</b></div>', 'gx')   /* Build & buy replaces the Friends tile (Zack, 2026-12-12: "change the friends tab to build & buy"); Friends stays in the header key */ : window.__lrOnline ? caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew live"><b>LIVE<br>NOW!</b></div>', 'gx') : caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
+      ${self.__lrColl ? caseEl(1584, 512, 296, 362, 46986414, '#c08a1e', 'library', 'Collection', 'Binders, sleeves, rewards', '#goColl', '<div class="rnew"><b>NEW</b></div>', 'gx colt')   /* Collection takes Friends' spot (1.95; Zack approved the mock-ups 2026-12-12, play/mockups/collection/ home-*.jpg); Friends moves to Online and Profile */ : window.__lrOnline && self.__lr1931 ? caseEl(1584, 512, 296, 362, 70095154, '#c9382e', 'users', 'Friends', 'Add & invite friends', '#goFriends', '', 'gx')   /* Friends tile back (Zack, 2026-12-12: "axe the support tile and move back to friends tab"); the Support panel code below is unused */  : window.__lrOnline ? caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew live"><b>LIVE<br>NOW!</b></div>', 'gx') : caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
       <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
       ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
            (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
@@ -137,7 +139,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
     // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
-    tune(d);
+    tune(d); if (self.supRe) self.supRe(d);
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
   // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
@@ -355,4 +357,60 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     if (!prev || prev === now || !matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     prev.classList.add('skleave'); setTimeout(() => prev.classList.remove('skleave'), 260);
   });
+})();
+
+// Support LR (Zack, 2026-12-12: "change the tile on Home Screen from build and buy to 'Support LR' that has addtl tiles for build and buy/future
+// support options, and has feature/bug buttons"; "yes do coming soon for merch too"). The home tile opens this panel, drawn as in
+// mockups/support-lr/ (game-design): Build & buy, Merch and More ways (coming soon), then Report a problem, Suggest a feature, Join our Discord.
+(() => {
+  if (self.supRe) return;
+  let open = false;
+  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
+  const M = () => !!document.querySelector('#stage.m');
+  const lab = (col, icon, t, sub) => `<div class="lab"><span style="color:${col}">${ic(icon)}</span><span><b>${t}</b><small>${sub}</small></span></div>`;
+  const tile = (st, id, col, icon, t, sub, extra = '', cls = '', c = '') => `<div class="case ${cls}" ${c ? `data-c='${c}'` : ''} style="${st}"><div class="sp" style="background:${col}"></div><div class="art" style="background-image:url(assets/art/${id}.webp)"></div>${extra}${lab(col, icon, t, sub)}</div>`;
+  const DC = 'a[href*="discord.gg"]';
+  function html() {
+    const m = M();
+    if (!m) return `<div class="supx"><div class="scrim" data-supx></div><div class="pan" style="left:400px;top:120px;width:1120px;height:840px">
+      <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way. Every one is optional.</p></div>
+      <div class="k sm ic" data-supx style="position:absolute;right:40px;top:40px">${ic('x')}</div>
+      ${tile('left:48px;top:210px;width:322px;height:340px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Retro decks in one tap', '<div class="rnew"><b>NEW</b></div>', '', '#goBuy')}
+      ${tile('left:399px;top:210px;width:322px;height:340px', 89631139, '#2f7fd6', 'shirt', 'Merch', 'Shirts, hats and more', '<div class="tape">COMING SOON</div>', 'soon')}
+      ${tile('left:750px;top:210px;width:322px;height:340px', 46986414, '#7a6a58', 'sparkle', 'More ways', 'On the way', '<div class="tape">COMING SOON</div>', 'soon')}
+      <div class="div" style="left:48px;right:48px;top:600px"></div>
+      <div style="position:absolute;left:48px;top:630px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:8px">Found a bug or have an idea? Tell us here. We read every one.</p></div>
+      <div style="position:absolute;left:48px;right:48px;top:722px;display:flex;gap:16px">
+        <div class="k o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div>
+        <div class="k y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div>
+        <div class="k d" data-c='${DC}' style="flex:1;justify-content:center">${ic('dc')}Join our Discord</div></div>
+    </div></div>`;
+    const skh = document.querySelector('#s-title .skh'), H = Math.max(skh ? skh.scrollHeight : 0, 844);
+    return `<div class="supx" style="height:${H}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:56px;bottom:0;border-radius:18px 18px 0 0">
+      <div style="position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#6a5442"></div>
+      <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way. Every one is optional.</p></div>
+      <div class="k sm ic" data-supx style="position:absolute;right:16px;top:28px">${ic('x')}</div>
+      ${tile('left:16px;top:160px;width:172px;height:150px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Decks in one tap', '<div class="rnew sm"><b>NEW</b></div>', '', '#goBuy')}
+      ${tile('left:202px;top:160px;width:172px;height:150px', 89631139, '#2f7fd6', 'shirt', 'Merch', 'Shirts, hats', '<div class="tape" style="top:16px;right:-58px;font-size:10px">COMING SOON</div>', 'soon')}
+      ${tile('left:16px;top:328px;width:358px;height:96px', 46986414, '#7a6a58', 'sparkle', 'More ways', 'On the way', '<div class="tape" style="top:16px;right:-58px;font-size:10px">COMING SOON</div>', 'soon')}
+      <div class="div" style="left:16px;right:16px;top:450px"></div>
+      <div style="position:absolute;left:18px;right:18px;top:468px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
+      <div style="position:absolute;left:16px;right:16px;top:540px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
+        <div class="k sm d" data-c='${DC}' style="justify-content:center">${ic('dc')}Join our Discord</div></div>
+    </div></div>`;
+  }
+  function close() { open = false; document.querySelectorAll('#s-title .supx').forEach(x => x.remove()); }
+  function put(d) {
+    d.querySelectorAll('.supx').forEach(x => x.remove()); if (!open) return;
+    d.insertAdjacentHTML('beforeend', html()); const p = d.querySelector('.supx');
+    // a tap on the scrim or the X closes it; a tile or key closes it and then does its job (the home layer passes data-c clicks on)
+    p.addEventListener('click', e => { if (e.target.closest('[data-supx]')) { e.stopPropagation(); close(); } else if (e.target.closest('[data-c]')) close(); else e.stopPropagation(); });
+  }
+  function openIt() { const d = document.querySelector('#s-title .skh'); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
+  self.supRe = d => { if (open) put(d); };
+  const b = document.createElement('button'); b.id = 'supOpen'; b.hidden = true; b.onclick = openIt; document.body.appendChild(b);
+  addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  // leaving the home screen closes it
+  new MutationObserver(() => { if (open && !document.querySelector('#s-title.on')) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
 })();

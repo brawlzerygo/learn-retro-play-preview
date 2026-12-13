@@ -4600,3 +4600,8 @@ html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,ht
 #stage .fld .in .apeek:hover,#stage .fld .in .apeek[aria-pressed="true"]{opacity:1}
 #stage .fld .in .apeek svg{width:18px;height:18px}
 #stage.m .fld .in .apeek{width:44px;height:44px;margin-right:-10px}
+
+/* My decks, Manual sort: the deck held and the deck it will switch places with (the page's cards and the phone's rows had no highlight) */
+.mdk.swapt,.mdpr.swapt{box-shadow:0 0 0 3px #ff5b1f,0 0 18px rgba(255,91,31,.35)!important}
+.mdk.drag,.mdpr.drag{opacity:.55}
+.mdpr.drag{position:relative;z-index:2}

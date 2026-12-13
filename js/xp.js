@@ -84,6 +84,54 @@ const BADGES = { lv400: ['Duel King', 'm'], lv300: ['Final Form', 'm'], lv250: [
   rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
 // the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
 const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
+// Gauntlet rewards (1.96; Zack, 2026-12-12, spec notes/sessions/game-design/specs/gauntlet-gameplay.md, "Run rewards" and "Rewards, round 2").
+// Every Gauntlet cosmetic, earned only there. Each boss win and each run clear rolls one drop: a rarity first (GX_ODDS, tilted up by Hardcore,
+// Advanced or Tournament, best of 3 and a clear), then an item of that rarity the player doesn't own yet; a rarity with nothing left steps to the
+// nearest one that has something (the lower one on a tie). id -> [kind: title|board|style, name, rarity, when, fixed]. when limits where an item
+// can drop ({ ev: 'clear', fmt, hc, adv, bo3 }); fixed items never drop (they are guaranteed rewards). Titles join BADGES below, so they work
+// like every other title. The champion badge per format (gold once cleared on Hardcore) and Retro City Legend (all three formats cleared) are
+// given on top of the drops. Art for boards and styles is placeholder until visual-design's (js/gauntlet-rewards.js GX_ART).
+const GX_POOL = {
+  gx_walkin: ['title', 'Walk-In', 'c'], gx_binder: ['title', 'Binder Kid', 'c'], gx_regular: ['title', 'Shop Regular', 'c'], gx_cracker: ['title', 'Pack Cracker', 'c'],
+  gx_s_chrome: ['style', 'Chrome', 'c'],
+  gx_goat_champ: ['title', 'Goat City Champ', 'r', { ev: 'clear', fmt: 'goat' }], gx_pc_champ: ['title', 'Perfect Circle City Champ', 'r', { ev: 'clear', fmt: 'pc' }],
+  gx_edison_champ: ['title', 'Edison City Champ', 'r', { ev: 'clear', fmt: 'edison' }], gx_mallrat: ['title', 'Mall Rat', 'r'], gx_sage: ['title', 'Side Deck Sage', 'r'],
+  gx_b_day: ['board', 'Retro City', 'r'], gx_s_neon: ['style', 'Neon', 'r'],
+  gx_last: ['title', 'Last One Standing', 'e', { hc: 1 }], gx_breaker: ['title', 'Boss Breaker', 'e'], gx_night: ['title', 'Night Shift', 'e'],
+  gx_b_dusk: ['board', 'Retro City at dusk', 'e'], gx_s_holo: ['style', 'Holo', 'e'],
+  gx_key: ['title', 'Key to the City', 'l'], gx_main: ['title', 'Main Event', 'l'], gx_b_night: ['board', 'Retro City at night', 'l'], gx_s_prism: ['style', 'Prism', 'l'],
+  gx_legend: ['title', 'Retro City Legend', 'l', null, 1],
+  gx_final: ['title', 'The Final Answer', 'm', { ev: 'clear', hc: 1, adv: 1, bo3: 1 }], gx_urban: ['title', 'Urban Legend', 'm'], gx_s_void: ['style', 'Void', 'm'] };
+// PAUSED (Zack, 2026-12-12: Gauntlet build on hold while it's re-specced): titles join BADGES only once ranks.js has their BHOW lines
+// for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
+const GX_RAR = ['c', 'r', 'e', 'l', 'm'];
+// the odds: rarity -> [weight, x per tilt step]. Each of Hardcore, Advanced (or Tournament), best of 3 and a run clear is one step
+// (a casual Beginner single-duel boss win: 52/28/13/5/2 in 100; all four steps: about 17/23/27/19/13)
+const GX_ODDS = { c: [52, 0.75], r: [28, 0.95], e: [13, 1.2], l: [5, 1.4], m: [2, 1.6] };
+const GX_BOSS = [3, 9, 13];   // the boss stops on the run's road (js/gauntlet-run.js ROAD); the last is the final boss
+const GX_LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
+const gxIsId = id => /^gx_/.test(String(id || ''));
+// what a drop depends on, from the run: ev 'boss'|'clear'
+const gxCtx = (run, ev) => ({ ev, fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
+function gxWeights(ctx) {
+  const n = (ctx.hc ? 1 : 0) + (ctx.adv ? 1 : 0) + (ctx.bo3 ? 1 : 0) + (ctx.ev === 'clear' ? 1 : 0);
+  return Object.fromEntries(GX_RAR.map(r => [r, GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
+}
+function gxCan(id, ctx) {
+  const it = GX_POOL[id]; if (!it || it[4]) return false; const w = it[3] || {};
+  return (!w.ev || w.ev === ctx.ev) && (!w.fmt || w.fmt === ctx.fmt) && (!w.hc || !!ctx.hc) && (!w.adv || !!ctx.adv) && (!w.bo3 || !!ctx.bo3);
+}
+// one drop from two random numbers in [0, 1) (the game rolls them with crypto): { id, rar, rolled } or null when nothing is left
+function gxDrop(ctx, owned, u1, u2) {
+  const W = gxWeights(ctx), tot = GX_RAR.reduce((a, r) => a + W[r], 0); let x = u1 * tot, rolled = 'm';
+  for (const r of GX_RAR) { if (x < W[r]) { rolled = r; break; } x -= W[r]; }
+  const left = r => Object.keys(GX_POOL).filter(id => GX_POOL[id][2] === r && gxCan(id, ctx) && !owned.includes(id)), i0 = GX_RAR.indexOf(rolled);
+  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? [i0 - d, i0 + d] : [i0]) { const r = GX_RAR[j]; if (!r) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
+  return null;
+}
+// the guaranteed rewards of a clear: the format's champion badge (n clears, gold once one is on Hardcore) and, with all three formats, Retro City Legend
+function gxChamp(champ, fmt, hc, at) { const c = { ...(champ || {}) }, o = c[fmt] || { n: 0, hc: 0, at }; c[fmt] = { n: o.n + 1, hc: o.hc || (hc ? 1 : 0), at: o.at || at }; return c; }
+const gxLegend = champ => XP_FORMATS.every(f => champ && champ[f] && champ[f].n > 0);
 const LOGIN_BADGES = [['login7', 7], ['login30', 30], ['login100', 100], ['login365', 365]];
 // a fair win: no undo and 3 Hints at most (Zack's fairness rule for badges)
 const xpFair = d => !(d.undos > 0) && !(d.hints > 3);
@@ -165,4 +213,5 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
+export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxCan, gxDrop, gxChamp, gxLegend };
 export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };

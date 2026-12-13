@@ -81,6 +81,7 @@ export class Table {
     this.backMat = this.faceMat('back');   // pile tops
     // a card turned face-down shows its underside, whose texture runs the other way: turn it 180° so the back reads upright
     { const t = this.loader.load(this.url('back')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI; this.backDown = new THREE.MeshLambertMaterial({ map: t }); }
+    this.backMats = [this.backMat, this.backMat]; this.backDowns = [this.backDown, this.backDown];   // per side: your sleeve (1.95, js/owned.js) or the normal back
     this.cards = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
     this.piles = new Map();       // 'side:kind' -> {m, n, top}
     this.zones = [];              // highlight planes
@@ -102,7 +103,7 @@ export class Table {
   }
 
   /* ---------- textures and meshes ---------- */
-  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
+  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
   /* card pictures that never arrive (players' reports of black cards, R-1094, R-1247 and others, mostly phones): a picture used to load
      once with no retry, and a failed one stayed black for the whole visit, every copy of that card. Now the card shows its back until the
      picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
@@ -131,11 +132,22 @@ export class Table {
      a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
      is cleared; a card that comes back loads again from the browser's cache. */
   pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
-    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back') { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
-  makeCard(id, up) {
-    const face = id != null ? this.faceMat(id) : this.backMat;
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !String(id).startsWith('sleeve:')) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
+  /* your sleeve (1.95; Zack, 2026-12-12: picked in Collection > Sleeves, "your card back in duels"): side 0's face-down cards, Deck and
+     Extra Deck show it; the opponent keeps the normal back. url null puts the normal back back. */
+  setSleeve(url, side = 1) { const k = side === 1 ? 0 : 1;   // table sides: 1 is you, -1 the opponent
+    if (!url || url === 'img/back.webp') { this.backMats[k] = this.backMat; this.backDowns[k] = this.backDown; }
+    else { const id = 'sleeve:' + url; this.backMats[k] = this.faceMat(id);
+      if (!this.sleeveDown || this.sleeveDown.userData.id !== id) { const t = this.loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI;
+        this.sleeveDown = new THREE.MeshLambertMaterial({ map: t }); this.sleeveDown.userData.id = id; }
+      this.backDowns[k] = this.sleeveDown; }
+    for (const c of this.cards.values()) if (c.side === side) { c.m.material[3] = this.backDowns[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }
+    for (const p of this.piles.values()) if (p.m.userData.pile.side === side && p.top == null) p.m.material[2] = this.backMats[k];
+  }
+  makeCard(id, up, side) {
+    const face = id != null ? this.faceMat(id) : (this.backMats ? this.backMats[side === 1 ? 0 : 1] : this.backMat);
     // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z
-    const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face, this.backDown, this.edgeMat, this.edgeMat]);
+    const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face, this.backDowns ? this.backDowns[side === 1 ? 0 : 1] : this.backDown, this.edgeMat, this.edgeMat]);
     m.castShadow = true; m.rotation.z = up ? 0 : Math.PI;
     const g = new THREE.Group(); g.add(m); this.scene.add(g); return { g, m };
   }
@@ -196,13 +208,14 @@ export class Table {
     const pos = this.slot(side, zone, i); pos.y = 0.012;
     let c = this.cards.get(u); const def = zone === 'm' && (o.pos === 'def' || (o.pos === 'set' && !o.fdAtk)); const rotY = this.pose(side, def);
     if (!c) {
-      const made = this.makeCard(o.id, false); c = { ...made, id: o.id, up: false, def, side, zone, i };
+      const made = this.makeCard(o.id, false, side); c = { ...made, id: o.id, up: false, def, side, zone, i };
       this.cards.set(u, c); this.setFace(c, o.id);
       const from = o.from || pos.clone().add(new THREE.Vector3(0, 0.8, 0));
       c.g.position.copy(from); c.g.rotation.y = o.fromRotY != null ? o.fromRotY : rotY; c.m.rotation.z = o.fromUp ? 0 : Math.PI;
       if (o.fromUp == null) c.m.rotation.z = o.up ? 0 : Math.PI;
     }
     if (o.id != null) this.setFace(c, o.id);
+    if (c.side !== side) c.m.material[3] = this.backDowns[side === 1 ? 0 : 1];   // a card that changed sides wears its new owner's back
     Object.assign(c, { def, side, zone, i, up: !!o.up, base: def ? this.DEF_S : 1 });
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
@@ -215,7 +228,7 @@ export class Table {
   }
   // a card that only passes over the table (Deck to hand, hand to GY...)
   async fly(id, from, to, o = {}) {
-    const c = this.makeCard(id, o.up !== false && id != null); c.g.position.copy(from); c.g.rotation.y = o.rotY || 0;
+    const c = this.makeCard(id, o.up !== false && id != null, o.side); c.g.position.copy(from); c.g.rotation.y = o.rotY || 0;
     const card = { ...c, up: o.up !== false && id != null };
     await this.glide(card, to, o.rotY || 0, o.toUp != null ? o.toUp : card.up, o.dur || 400, o.lift != null ? o.lift : 0.4, { settle: false, peak: 0.45 });
     this.scene.remove(c.g);
@@ -277,12 +290,12 @@ export class Table {
   setPile(side, kind, n, topId) {
     const k = side + ':' + kind; let p = this.piles.get(k);
     if (!p) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(this.CW, 1, this.CH), [this.edgeMat, this.edgeMat, this.backMat, this.edgeMat, this.edgeMat, this.edgeMat]);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(this.CW, 1, this.CH), [this.edgeMat, this.edgeMat, this.backMats[side === 1 ? 0 : 1], this.edgeMat, this.edgeMat, this.edgeMat]);
       m.castShadow = true; m.rotation.y = side === 1 ? 0 : Math.PI; m.userData.pile = { side, kind }; this.scene.add(m); p = { m, n: -1, top: undefined, h: 0 }; this.piles.set(k, p);
     }
     const h = n ? Math.max(0.006, n * 0.0036) : 0;
     p.m.visible = n > 0; p.m.scale.y = Math.max(h, 0.0001); const pos = this.slot(side, kind); p.m.position.set(pos.x, h / 2 + 0.002, pos.z); p.h = h;
-    if (p.top !== topId) { p.top = topId; p.m.material[2] = topId != null ? this.faceMat(topId) : this.backMat; }
+    if (p.top !== topId) { p.top = topId; p.m.material[2] = topId != null ? this.faceMat(topId) : this.backMats[side === 1 ? 0 : 1]; }
     p.n = n;
   }
 

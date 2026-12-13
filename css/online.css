@@ -253,3 +253,7 @@ html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button:not(.op){flex:1
 /* short phones: the Online home and the long wait scroll, so Duel a friend and every key stay in reach (nothing changes where it all fits) */
 #stage .onx.onm .o-body.o-mscr{overflow-y:auto;scrollbar-width:none}
 #stage .onx.onm .o-body.o-mscr::-webkit-scrollbar{display:none}
+
+/* phones: while the matchmaking bar is up, scrolling screens get room under their last row so it never covers buttons (R-1655, 2026-12-12) */
+html.m.sk #stage.mmbar .skh{padding-bottom:84px!important}
+html.m.sk #stage.mmbar .skp.m .col{padding-bottom:84px!important}

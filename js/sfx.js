@@ -14,7 +14,9 @@ export const TEST_SILENT = testSilent();
 let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
 function ac() { if (ctx && ctx.state === 'closed') { ctx = null; mOut = null; }   // closed by silence(): start a fresh one
-  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; } if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; }
+  /* never in the background: a sound played while the app is hidden (an online opponent's move) woke the suspended audio, and the music played with Chrome closed (a player's report R-1651, 2026-12-12) */
+  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 export function setVolume(v) { vol = v; }
 // Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
 const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu', select: 'menu', open: 'menu', toggle: 'menu', back: 'menu', confirm: 'menu', levelup: 'menu',
@@ -159,7 +161,7 @@ export function loadMusic() {
   // visitors, the installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens")
   mLoading = mload(mfile(mWant && PL[mWant] ? mWant : 'menu')).then(() => {
     const c = mnode(), go = () => { if (tapped && mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); };
-    if (tapped) { if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go(); }
+    if (tapped && !document.hidden) { if (c.state !== 'running') c.resume().then(go).catch(() => {}); else go(); }
   }).then(() => Promise.all([mload(MUS.win), mload(MUS.lose)]));
   return mLoading;
 }

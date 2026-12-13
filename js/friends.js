@@ -2,8 +2,8 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=789&b=1797100943';
-import { xpRank } from './xp.js?v=789&b=1797100943';
+import { GI } from './xpicons.js?v=789';
+import { xpRank } from './xp.js?v=789';
 
 let G = null;
 const FR = { tab: 'friends', view: 'list', data: null, st: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
@@ -174,7 +174,7 @@ const host = () => document.querySelector('#frBody');
 const onScreen = () => !!(G && G.cur && G.cur() === 'friends');
 const dark = () => document.documentElement.classList.contains('skdark');
 const topB = t => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${t}</div><button type="button" class="hk" data-a="dark" aria-label="${dark() ? 'Light mode' : 'Dark mode'}">${lu(dark() ? 'sun' : 'moon', '')}</button></div>`;
-const webTop = (crumb, t, right = '') => `<div class="wtop" style="right:28px"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}Back</button><div style="flex:1"><div class="cap" style="color:#ff8a3d">${crumb}</div><div class="ttl">${t}</div></div>${right}</div>`;
+const webTop = (crumb, t, right = '') => `<div class="wtop" style="right:28px"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}Back</button><div style="flex:1"><div class="cap" style="color:#ff8a3d">${String(crumb).replace(/^Home\b/, '<span data-home role="button" title="Back to the home screen" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">Home</span>')}</div><div class="ttl">${t}</div></div>${right}</div>`;
 const sidePanel = () => `<div style="position:absolute;left:812px;right:28px;top:104px;display:flex;flex-direction:column;gap:16px">${myNameP(1)}
   <div class="pn"><div class="pb" style="padding:14px 20px"><div class="cap" style="margin-bottom:8px">How friends work</div><div class="mute">Add a friend by their username, or from a room you played. Once they accept, you see when they're online and can invite them straight to a room.</div></div></div></div>`;
 function html(M) {

@@ -5,15 +5,18 @@
 // files in shots/<version>/<name>-web.webp and -phone.webp, made by tools/feature-shot.mjs. Every new UI feature in a new version gets one.
 /* 1.94, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "lets get prepped for 1.94, perfect circle and all its features on preview,
    and other language support"). game.js puts it first (V194_ON); on the 1.94 push this stays the newest entry. */
-export const N194 = { v: 194, date: 'Dec 12, 2026',
+export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 2026-12-12: "1.95... going out with Perfect Circle and other languages")
   popTitle: 'Perfect Circle is here!', pop: [
     ['Perfect Circle.', 'A third format: September 2007 cards and banlist. Duel the computer, build decks, draft and climb its own boards.'],
-    ['Card text in your language.', 'Settings, Language: French, German, Italian or Portuguese. Tap EN on any card to see the English.'],
-    ['Invite a friend.', 'Share the game from Home or after a win.'],
-    ['Plus fixes.', 'Equip and zone fixes for Snatch Steal, Relinquished and Thousand-Eyes Restrict, and online reconnects.'],
+    ['Card text in your language.', 'Settings, Language: Spanish, French, German, Italian or Portuguese. Tap EN on any card to see the English.'],
+    ['Your Collection.', 'A new home tile for everything you earn: boards, titles, badges, and card sleeves to duel with.'],
+    ['Invite a friend.', 'Share the game from Home or after a win. Friends moved to Online and your Profile.'],
   ], items: [
     { t: 'Perfect Circle, a third format: September 2007 cards and banlist, with Fusions in the Fusion Deck. Duel the computer, build and buy decks, draft and sealed, and its own leaderboards and deck reports.' },
-    { t: 'Card text in your language: Settings, Language picks French, German, Italian or Portuguese. Card pictures stay in English, and EN on a card shows the English. Deck Builder search finds cards by either name.' },
+    { t: 'Card text in your language: Settings, Language picks Spanish, French, German, Italian or Portuguese. Card pictures stay in English, and EN on a card shows the English. Deck Builder search finds cards by either name.' },
+    { t: 'Collection: a new home tile with everything you have earned on one shelf: boards, titles, badges and ranks. Binders and Challenges are coming soon.' },
+    { t: 'Card sleeves: pick Blue-Eyes, Dark Magician or Red-Eyes in Collection, Sleeves, and your face-down cards and Deck wear it in duels.' },
+    { t: 'Friends moved: open it from the Online screen or your Profile.' },
     { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.' },
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
@@ -32,6 +35,11 @@ export const N1931 = { v: 193.1, date: 'Dec 12, 2026',
     { t: 'Online leaderboards: matchmaking wins count on their own boards, one for all formats and one for each format. In Ranks, switch between Total and Online.', shot: '1931/online-boards' },
     { t: 'Duel asks Computer or Online first. Online rooms, matchmaking and your friends start there.', shot: '1931/duel-step' },
     { t: 'Build & buy on Home: retro decks in one tap, on learnretro.com. Friends moved to the button beside your profile.' },
+    { t: 'Online matchmaking: a No banlist switch under Single duel / Best of three. No banlist players only meet each other.' },
+    { t: 'Online best of three: a 3-minute siding clock between games, a clock on the waiting screen and a sign when your opponent is done. Idle for 90 seconds, running out of time or leaving between games loses the match.' },
+    { t: 'Online duels: Ask to rewind in the duel menu now takes back a misclick too, not only a wrong ruling. Your opponent has to agree.' },
+    { t: 'Online duels: Review opens the full match review, and your deck is checked against the banlist before you search.' },
+    { t: 'Profile: your online record and recent online duels are private, and a best of three counts once in your record.' },
   ] };
 /* 1.93, a draft for Zack's OK (duel-simulator, 2026-12-10): game.js puts it first only where 1.93 is on (V193_ON: localhost and the preview).
    On the 1.93 push, move it into NOTES and delete the N193 line in game.js. */

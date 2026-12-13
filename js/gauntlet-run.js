@@ -1,0 +1,62 @@
+/* Gauntlet run state (v1.96; spec notes/sessions/game-design/specs/gauntlet-gameplay.md, which wins over gauntlet.md).
+   The one shared contract between the run's screens (duel-simulator: setup, map, intros, duels, prizes, run end) and its stops
+   (sim-builder: Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card). Plain data, saved after every change, one run per format.
+
+   Run = {
+     v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced',
+     theme: '<theme key>', start: 'draft'|'quick', heat: 0,
+     deck: { main: [id...], extra: [id...] },      // always 40 Main once the start is built
+     side: [id...],                                // the swap pile, up to 10
+     stop: <index into ROAD>, lives: 3 (casual) | 1 (hardcore), tickets: 0,
+     done: { <stop index>: { won: bool, turns, hints } },
+     pend: { <key>: <saved random result> },       // every random result, saved the moment it is rolled (no rerolls on reload)
+     inDuel: <stop index> | null,                  // set when a duel starts; a reload with it set counts as a loss
+     log: [ ... ]                                  // short history for the run end screen
+   }
+   Random: rnd()/rint()/pick() use crypto at the moment of the roll. A stop that rolls calls rollOnce(run, key, fn): the first call
+   rolls and saves, every later call (a reload) returns the saved result. */
+
+export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
+export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 100, remove: 40, restock: 25, scout: 30, secondChance: 150 };
+export const SIDE_MAX = 10, MAIN = 40;
+
+// the road, exactly as the map draws it (round7, 2026-12-12): one stop per height, 10 duels over 3 stages. d is the cast index in
+// data/gauntlet-cast.js. A shop visit ends with Scout (see the next duelist's deck), the Arcade with the Trader (screens-b).
+export const ROAD = [
+  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'pack' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop' }, { stage: 1, d: 5, n: 5 }, { stage: 1, s: 'arcade' }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'cut' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
+];
+export const TWISTS = { oppLp: { lpp: [8000, 10000], t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' } };
+export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
+
+const KEY = f => `lrplay:gauntlet:${f}`;
+export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
+export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
+
+export function newRun(o) {
+  return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
+    theme: o.theme, start: o.start === 'quick' ? 'quick' : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [] });
+}
+
+// true randomness (Zack, 2026-12-12: "anything that has RNG needs to be true RNG"): crypto at the moment of the roll, never a seed
+export const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+export const rint = n => { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); let x; do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim); return x % n; };   // no modulo bias
+export const pick = arr => arr[rint(arr.length)];
+export function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+export const die = () => rint(6) + 1;
+export const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];   // a duel's shuffle seed (the engine needs one for replays and Undo)
+export function rollOnce(run, key, fn) { if (!(key in run.pend)) { run.pend[key] = fn(); save(run); } return run.pend[key]; }
+
+export function earn(run, n) { run.tickets += Math.round(n * (run.mode === 'hardcore' ? TICKETS.hardcore : 1)); save(run); return run.tickets; }
+export function spend(run, n) { if (run.tickets < n) return false; run.tickets -= n; save(run); return true; }
+export function next(run) { run.stop++; save(run); return ROAD[run.stop] || null; }   // a stop's screen calls this when the player leaves it
+export const here = run => ROAD[run.stop] || null;
+
+// deck edits every stop uses: add a card (cut one or send it to the side pile), remove, swap from the side pile
+export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.indexOf(String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
+export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
+export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.indexOf(String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
+export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.indexOf(String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }

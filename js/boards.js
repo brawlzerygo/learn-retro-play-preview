@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=789&b=1797100943';
+import { ICONS } from './icons.js?v=789';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -527,7 +527,7 @@ export class Board {
     s.position.copy(B(0, 0, -0.064)); this.root.add(s); }
   }
   paintMat() {
-    const P = new Paper(MAT_R, this.phone ? 300 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;
+    const P = new Paper(MAT_R, this.T.lite ? 160 : this.phone ? 300 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;   // the light board paints the mat at about a third of the memory (devices that kept losing the board: players' reports, 2026-12-12)
     if (this.M.theme && this.M.theme.paint) this.M.theme.paint(this, P, g, SW, SH); else if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
     const old = this.mat.material.map; this.mat.material.map = P.tex(this.T.renderer); this.mat.material.needsUpdate = true; if (old) old.dispose();
   }

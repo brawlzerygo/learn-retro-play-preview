@@ -3,7 +3,7 @@
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=789&b=1797100943';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=789';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -13,9 +13,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=789&b=1797100943';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=789&b=1797100943';
-import { PC_ON } from './formats.js?v=789&b=1797100943';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=789';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=789';
+import { PC_ON } from './formats.js?v=789';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -728,6 +728,11 @@ export function initRanks(g) {
   self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
     return { s: sg, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
   G.badgeIcon = id => (BHOW[id] || [''])[0]; G.badgeHow = id => (BHOW[id] || ['', ''])[1]; G.titleSet = t => { if (RK.me) RK.me.title = t; titleKeep(t); };   // js/player.js
+  // the Collection shelf (1.95; js/collection.js): what you hold, read-only. badges: [id, at] earned, newest first; left: the rest, closest first
+  G.collInfo = () => { const D = rwData(), got = [...D.got.entries()].sort((a, b) => (Date.parse(b[1] || 0) || 0) - (Date.parse(a[1] || 0) || 0));
+    const left = BIDS.filter(id => !D.got.has(id)).sort((a, b) => (D.pr[b] || [0, 0])[1] - (D.pr[a] || [0, 0])[1]);
+    return { got, left, all: BIDS.length, name: id => BNAME[id], rar: BRAR, rname: r => RNAME[r], how: id => (BADGEV[id] || [])[2] || '', icon: id => ico((BADGEV[id] || [])[0]), color: id => (BADGEV[id] || [])[1], loaded: !signedIn() || !!RK.me }; };
+  G.badgeInfo = badgeInfo;
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
   // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
   G.rewardsLoad = async redraw => { if (!signedIn() || RK.me || rwBusy || Date.now() - rwFail < 30000) return; rwBusy = 1; const me = await call(ME); rwBusy = 0;

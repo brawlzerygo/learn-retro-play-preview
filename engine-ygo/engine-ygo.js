@@ -235,6 +235,11 @@ E.newDuel = function (cfg) {
   // cfg.lp: starting Life Points (4000 duels, I-1294, 2026-12-06; added by duel-simulator for game-engine to review). A preset board's own lp still wins below.
   const LP0 = cfg.lp > 0 ? cfg.lp | 0 : 8000; for (const q of g.p) q.lp = LP0;
   const team = { drawCountPerTurn: 1, startingDrawCount: board ? 0 : 5, startingLP: LP0 };
+  // cfg.lpp / cfg.hand0: each seat's own starting Life Points and opening hand (the Gauntlet's twist duels, v1.96: the opponent at 10000,
+  // you with 4 cards; added by duel-simulator 2026-12-12 for game-engine to review). Absent, both seats play as before.
+  const team2 = { ...team }, seatT = [team, team2];
+  if (Array.isArray(cfg.lpp)) for (const p of [0, 1]) if (cfg.lpp[p] > 0) { seatT[coreOf(g, p)].startingLP = cfg.lpp[p] | 0; g.p[p].lp = cfg.lpp[p] | 0; }
+  if (Array.isArray(cfg.hand0) && !board) for (const p of [0, 1]) if (cfg.hand0[p] >= 0) seatT[coreOf(g, p)].startingDrawCount = cfg.hand0[p] | 0;
   /* the core's random stream (dice, coins, its own random picks). Revision 7 (a player's report R-1372, 2026-12-08: the first 3 dice
    of every duel rolled 1 and the first coin was Tails): all 4 xoshiro words come from splitmix64 of the seed; before, two fixed small
    words left its first outputs badly mixed. Older revisions keep the old words so saved duels replay the same. */
@@ -242,7 +247,7 @@ E.newDuel = function (cfg) {
     const M = (1n << 64n) - 1n; let x = BigInt(s >>> 0) & M; const out = [];
     for (let i = 0; i < 4; i++) { x = (x + 0x9E3779B97F4A7C15n) & M; let z = x; z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M; z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M; out.push(z ^ (z >> 31n)); }
     return out; };
-  g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2: { ...team }, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
+  g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
@@ -1366,6 +1371,11 @@ E.why = function (g, p, u, opts = {}) {
     // a card that draws when your Deck is too small (Pot of Avarice with an empty Deck): say that, not the targets (a player's report,
     // R-1349, 2026-12-07: 'no card it can target' with 20 monsters in the GY; the Edison ruling: under 2 cards in the Deck, it can't be activated)
     { const dm = txt.match(/(?:^|[;.,] *|then )draw (\d+|a|one|two|three) cards?/i); if (dm && !/your opponent draws|each player draws/i.test(txt)) { const need = NUM(dm[1]) || 1; if ((P.deck || []).length < need) { add('deck_short', null, { need, have: (P.deck || []).length }); return R; } } }
+    /* "each player targets 1 monster in their own GY" (The Shallow Grave): both Graveyards need a monster and both sides a free Monster Zone;
+       say which is missing, not that the field monsters are 'not the right kind' (players' reports R-1557, R-1582, R-1664, 2026-12-11 to 12-13) */
+    if (/each player targets \d+ monsters? in their own (?:GY|Graveyard)/i.test(txt)) { const O = g.p[1 - p], isMon = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap'; };
+      const n = { mine: gyMon.length, theirs: O.gy.filter(isMon).length, myFree: freeM, theirFree: O.m.filter(x => !x).length };
+      if (!n.mine || !n.theirs || !n.myFree || !n.theirFree) { add('gy_each', null, n); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));

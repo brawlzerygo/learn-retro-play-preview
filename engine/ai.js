@@ -483,7 +483,7 @@ function evalCore(g, me) {
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * 0.8;
     v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
     if (CARDPLUS) v += gyWorth(g, p, me, BRN) * KNOW;
-    v += treebornWorth(g, p);
+    v += treebornWorth(g, p) + frogLock(g, p);
     s += sign * v;
   }
   // board pressure: their strongest face-up attacker against my best
@@ -507,6 +507,13 @@ function evalCore(g, me) {
 const TREEBORN_LIVE = 700;
 function treebornWorth(g, p) { const P = g.p[p], TB = c => c && E().data(c).n === 'Treeborn Frog';
   return P.gy.some(TB) && !P.st.some(Boolean) && P.m.some(c => !c) && !P.m.some(TB) ? TREEBORN_LIVE : 0; }
+/* The Frog lock itself (the same player's answer, 2026-12-13, Edison: the lock is "2 Dupe Frog, or Dupe Frog + Substitoad"). Each face-up
+ Dupe Frog lets the opponent attack only that Dupe Frog, so two of them stop every attack; with Substitoad face-up no Frog is destroyed by
+ battle, so the one attack left does nothing. Worth FROG_LOCK on top of the cards, for either side (mine to build, theirs to break). */
+const FROG_LOCK = 1400;
+function frogLock(g, p) { if (goat()) return 0; let dupe = 0, sub = 0;
+  for (const c of g.p[p].m) if (c && c.pos !== 'set') { const n = E().data(c).n; if (n === 'Dupe Frog') dupe++; else if (n === 'Substitoad') sub++; }
+  return dupe >= 2 || (dupe && sub) ? FROG_LOCK : 0; }
 function gyWorth(g, p, me, B) {
   const P = g.p[p]; let v = 0;
   if (B.gyValue) for (const c of P.gy) v += B.gyValue[E().data(c).n] || 0;
@@ -1285,6 +1292,8 @@ const dragonDraws = (g, me) => E().dragonsOut ? E().dragonsOut(g, me) : null;
 const OPP_FLOOR = 3000;
 function oppressionLoop(g, me) {
   const L = g.chain && g.chain[g.chain.length - 1]; if (!L || L.p === me || !L.c || L.c.zone !== 'gy') return 0;
+  // Vayu: never, whatever the Life Points (the same player, 2026-12-13: "Vayu can just activate again")
+  if (E().name(L.c) === 'Blackwing - Vayu the Emblem of Honor') return -20000;
   const after = g.p[me].lp - 800; return after < OPP_FLOOR ? -20000 : -440;
 }
 function principleBias(g, me, k) {
