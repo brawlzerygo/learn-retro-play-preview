@@ -197,3 +197,81 @@
 #stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
 /* "Don't ask again" on the bright boards (Zack, 2026-12-10: "'dont ask again' needs to be readable"): the dark boards' grey label vanished on parchment */
 #stage#stage:is([data-mat="paper"],[data-mat="light"]) #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}
+
+/* ---- Gauntlet boards (v1.96), from visual-design's mock-up (mockups/gauntlet/stage-boards/stages-ui.css): the reward boards (Card Shop,
+   Convention Hall, Arena Stage, Retro City day and night) and the Gauntlet's stage boards. Solid plates and keys in each board's material. */
+#stage[data-mat="locals"]{
+  --k-ink:#fff4e2;--k-mute:#d0b99a;--k-cap:#e9d9a8;--k-acc:#ffb04a;--k-acc2:#ffb04a;--k-lp:#fff4e2;--k-pri-ink:#1a0f05;--k-glow:#ffb04a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a3423,#2a1d14);--k-bd:#7a5735;--k-phs:#fff4e28c;--k-phs-past:#fff4e24d;--k-keychip:#1a110b;
+  --m-plate:linear-gradient(180deg,#4a3423,#2a1d14);
+  --m-pn-sh:inset 0 0 0 2px #7a5735,inset 0 0 0 4px #1a110b,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1a110b,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#5a4130,#33241a);
+  --m-key-bd:#1a110b;--m-key-sh:inset 0 0 0 1px #7a573566,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1a110b,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#ffb04a,#ffb04a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1a110b,0 0 16px #ffb04a66;
+  --m-stripe:linear-gradient(#2e7a52 0 3px,transparent 3px 5px,#ffb04a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1a110b}
+#stage[data-mat="regionals"]{
+  --k-ink:#f6f8ff;--k-mute:#aebbdc;--k-cap:#cfe0ff;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#25355e,#141d38);--k-bd:#6f86bf;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0c1226;
+  --m-plate:linear-gradient(180deg,#25355e,#141d38);
+  --m-pn-sh:inset 0 0 0 2px #6f86bf,inset 0 0 0 4px #0c1226,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0c1226,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#34497c,#1f2c50);
+  --m-key-bd:#0c1226;--m-key-sh:inset 0 0 0 1px #6f86bf66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0c1226,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #0c1226,0 0 16px #f1cf5a66;
+  --m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0c1226}
+#stage[data-mat="nationals"]{
+  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#1c1828,#0b0a12);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#050409;
+  --m-plate:linear-gradient(180deg,#1c1828,#0b0a12);
+  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #050409,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #050409,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#2c2740,#18152a);
+  --m-key-bd:#050409;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #050409,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #050409,0 0 16px #f6d27a66;
+  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #050409}
+#stage[data-mat="retrocity"]{
+  --k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;--k-glow:#ffd66b80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;
+  --m-plate:linear-gradient(180deg,#4a4556,#2b2733);
+  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#5b5568,#3b3644);
+  --m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;
+  --m-stripe:linear-gradient(#ffd66b 0 3px,transparent 3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1b1822}
+#stage[data-mat="retrocitynight"]{
+  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;
+  --m-plate:linear-gradient(180deg,#231f33,#12101c);
+  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#332d4a,#1c1830);
+  --m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;
+  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}
+/* every phase in the middle row sits on its own key, past ones included, so none is bare text on the board */
+#stage#stage:is([data-mat="locals"],[data-mat="regionals"],[data-mat="nationals"],[data-mat="retrocity"],[data-mat="retrocitynight"],[data-mat^="px"]) #s-duel#s-duel #phTrack .phs{background:var(--m-key);border:1px solid var(--m-key-bd);border-radius:6px;padding:2px 9px;color:var(--k-ink)}
+#stage#stage:is([data-mat="locals"],[data-mat="regionals"],[data-mat="nationals"],[data-mat="retrocity"],[data-mat="retrocitynight"],[data-mat^="px"]) #s-duel#s-duel #phTrack .phs.past{color:var(--k-mute);opacity:.85}
+#stage[data-mat="pxlocals1"]{
+  --k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;--k-glow:#ffd66b80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;
+  --m-plate:linear-gradient(180deg,#4a4556,#2b2733);
+  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#5b5568,#3b3644);
+  --m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;
+  --m-stripe:linear-gradient(#ffd66b 0 3px,transparent 3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1b1822}
+#stage[data-mat="pxregionals1"]{
+  --k-ink:#f6f8ff;--k-mute:#b9c4dc;--k-cap:#f3efe6;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2f4670,#1c2a48);--k-bd:#d3cbdc;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0f1730;
+  --m-plate:linear-gradient(180deg,#2f4670,#1c2a48);
+  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #0f1730,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0f1730,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#3d5788,#26385e);
+  --m-key-bd:#0f1730;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0f1730,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #0f1730,0 0 16px #f1cf5a66;
+  --m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0f1730}
+#stage[data-mat="pxnationals1"]{
+  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
+  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;
+  --m-plate:linear-gradient(180deg,#231f33,#12101c);
+  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);
+  --m-key:linear-gradient(180deg,#332d4a,#1c1830);
+  --m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);
+  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;
+  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}

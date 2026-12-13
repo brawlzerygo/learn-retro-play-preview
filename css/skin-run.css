@@ -216,3 +216,6 @@ html.sk #stage:not(.m) #s-random.skrun .draft .tscroll > .dgrp:nth-child(1){marg
    background art (Zack, 2026-12-06: "there needs to be a rectangular background... behind the packs and the boxes") ---------- */
 html.sk #stage #s-sealed.skrun:not([data-step=pools]) > .draft{background:#1c1410!important;border-radius:6px!important;box-shadow:0 0 0 22px #1c1410,0 0 0 27px #3a2a20,0 30px 50px 27px rgba(0,0,0,.5)!important}
 html.sk #stage.m #s-sealed.skrun:not([data-step=pools]) > .draft{box-shadow:0 0 0 9px #1c1410,0 0 0 12px #3a2a20!important}
+/* phones: a run screen's title beside the Start over key (skin-run.js sizes it): one line, centred, never under the key */
+html.sk .skp.m .mh.rs{left:66px;right:118px;min-width:0}
+html.sk .skp.m .mh.rs>span{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;text-align:center}

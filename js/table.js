@@ -97,7 +97,7 @@ export class Table {
       // a sleeping loop still repaints once a second on computers (graphics drivers that drop the picture, 2026-12-03), and the duel goes calm
       if (this.asleep && !this.phone && now - (this.lastDraw || 0) > 1000 && !this.canvasHidden()) this.draw(now);
       if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
-      if (!this.calm && now - this.act > 8000 && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
+      if (!this.calm && now - this.act > (this.phone ? 4000 : 8000) && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
     if (this.fitDpr) this.fitDpr();
     this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
   }

@@ -7,7 +7,8 @@
    No keys or secrets here; the seat token lives in sessionStorage so a reload rejoins the same seat. */
 
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-export const ROOM_API = LOCAL ? 'http://127.0.0.1:8791' : 'https://rooms.learnretro.com';
+const RPORT = LOCAL ? ((/[?&]roomport=(\d{4,5})\b/.exec(location.search) || [])[1] || '8791') : '';   // localhost only: ?roomport=8793 points a test at a second local room server
+export const ROOM_API = LOCAL ? 'http://127.0.0.1:' + RPORT : 'https://rooms.learnretro.com';
 const WS_API = ROOM_API.replace(/^http/, 'ws');
 const KEEP = 'lrplay:room';
 const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
@@ -99,6 +100,9 @@ export function makeNet(G) {
     if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
     if (m.t === 'reported') return emit('reported', m);   // the room's answer to Report player (2026-12-13)
     if (m.t === 'rematch') return emit('rematch', { seat: m.seat === s ? 0 : 1 });
+    // who goes first (Dec 13): the coin toss or the last game's loser picks; the room starts the duel after the pick or 15 s
+    if (m.t === 'toss') return emit('toss', { mine: m.chooser === s, left: m.left || 0, coin: !!m.coin, game: m.game || 1, them: (m.names || [])[1 - s] || 'Your opponent' });
+    if (m.t === 'tossoff') return emit('tossoff', {});
     // best of three siding clock (2026-12-12): time left, your idle line, who is done ([you, them])
     if (m.t === 'siding') return emit('siding', { left: m.left, idle: m.idle, done: [!!(m.done || [])[s], !!(m.done || [])[1 - s]] });
     if (m.t === 'sideout') return emit('sideout', { won: m.winner == null ? null : m.winner === s, why: m.why || '', score: m.score ? (s === 1 ? [m.score[1], m.score[0]] : m.score) : null });
@@ -162,7 +166,7 @@ export function makeNet(G) {
     /* Quick match (v1.94, notes/sessions/duel-simulator/mm-contract.md): its own socket to the queue; on a match both games join the room
        the queue opened with their seat token, send the locked deck and Ready by themselves, so the duel starts with no room screen */
     async mmCounts(fmt) { const r = await fetch(`${ROOM_API}/mm/counts?fmt=${encodeURIComponent(fmt)}`).catch(() => null); const j = r && r.ok ? await r.json().catch(() => null) : null; return j || { online: null, searching: null }; },
-    async mmFind({ fmt, bo = 1, deck, nb = false }) {
+    async mmFind({ fmt, bo = 1, deck, nb = false }, again) {
       api.mmCancel(true);
       const tok = LOCAL && /[?&]guestroom\b/.test(location.search) ? 'test:' + Math.random().toString(36).slice(2, 10)   // local two-player tests only (the dev queue takes test: ids)
         : await Promise.resolve(G.token ? G.token() : null).catch(() => null); if (!tok) return { error: 'Sign in to find a match.' };
@@ -172,15 +176,22 @@ export function makeNet(G) {
         if (m.t === 'mmstart') { MM.live = false; MM.start = m; emit('mmstart', m); return mmJoin(m, me0.deck); }
         if (m.t === 'mmgone') MM.live = false;
         if (m.t === 'mm' || m.t === 'mmfound' || m.t === 'mmback' || m.t === 'mmgone') emit(m.t, m); };
-      ws.onclose = () => { if (MM === me0 && MM.live) { MM.live = false; emit('mmgone', { why: 'error', msg: opened ? 'Lost the connection to the queue.' : "Can't reach the server right now." }); } };
+      /* a connection that fails before it opens is tried once more, quietly, after a moment (a player's report, Discord 2026-12-13: four
+         "Can't reach the server" in a row on a phone while the queue was up and other duels were starting); a second failure says what to try */
+      const NOREACH = "Can't reach the match server. Check your connection (try switching between Wi-Fi and mobile data), then try again.";
+      let retry = null;
+      ws.onclose = () => { if (MM === me0 && MM.live) { MM.live = false;
+        if (!opened && !again) { retry = new Promise(r => setTimeout(() => r(MM === me0 ? api.mmFind({ fmt, bo, deck, nb }, true) : { error: 'cancelled' }), 1200)); return; }
+        emit('mmgone', { why: 'error', msg: opened ? 'Lost the connection to the queue.' : NOREACH }); } };
       ws.onerror = () => {};
       return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, nb: !!nb, tok, prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
-        setTimeout(() => { if (!opened) res({ error: "Can't reach the server right now." }); }, 8000); });
+        const oc = ws.onclose; ws.onclose = e => { oc(e); if (!opened) { if (retry) retry.then(res); else if (MM === me0) res({ error: NOREACH }); } };   // a search replaced or cancelled meanwhile isn't this one's failure
+        setTimeout(() => { if (!opened && !retry) { if (MM === me0) { MM.live = false; try { ws.close(); } catch (e) {} } res({ error: NOREACH }); } }, 8000); });
     },
     mmCancel(quiet) { const m = MM; MM = null; if (!m) return; m.live = false; try { if (m.ws.readyState === 1) m.ws.send('{"t":"cancel"}'); m.ws.close(1000, 'cancel'); } catch (e) {} if (!quiet) emit('mmgone', { why: 'cancelled' }); },
     mmAccept() { try { MM && MM.ws.readyState === 1 && MM.ws.send('{"t":"accept"}'); } catch (e) {} },
     mmDecline() { try { MM && MM.ws.readyState === 1 && MM.ws.send('{"t":"decline"}'); } catch (e) {} },
-    first(go) { send({ t: 'first', go: go ? 1 : 0 }); },   // Quick match best of three: the loser picks (0 go first, 1 go second)
+    first(go) { send({ t: 'first', go: go ? 1 : 0 }); },   // who goes first: the toss winner (game 1) or the last game's loser picks (0 go first, 1 go second)
     mmBusy(on) { try { MM && MM.live && MM.ws.readyState === 1 && MM.ws.send(JSON.stringify({ t: 'busy', on: !!on })); } catch (e) {} },   // a computer duel while you wait
     get mm() { return MM ? { fmt: MM.fmt, bo: MM.bo, live: MM.live } : null; },
     host() { return (N.host = new RoomHost(api, () => N.seat)); },
@@ -191,6 +202,9 @@ export function makeNet(G) {
 
 /* The duel host stand-in. Messages from game.js: act, giveup, and the helpers (hint, why, moments, costpeek, ruling...) which online
    duels answer with nothing; the game's own timeouts take care of those. */
+// the tokens on the field, from the room's view, so online duels draw them with their name and stats: the room sends no token facts, so an
+// Ojama Token showed as a blank tile named by its number (a player's report R-1697, 2026-12-13)
+const tokOf = v => { const o = {}; for (const P of (v && v.p) || []) for (const c of [...(P.m || []), ...(P.st || [])]) if (c && typeof c.id === 'string' && c.id.startsWith('tok-') && c.name) o[c.id] = { n: c.name, k: 'token', atk: String(c.atk != null ? c.atk : '?'), def: String(c.def != null ? c.def : '?'), tx: 'A token made by a card effect.' }; return o; };
 export class RoomHost {
   constructor(net, seat) { this.net = net; this.seat = seat; this.onmessage = null; this.n = 0; this.listeners = []; this.plays = []; }
   addEventListener(t, fn) { if (t === 'message') this.listeners.push(fn); }
@@ -216,7 +230,7 @@ export class RoomHost {
       for (let i = 0; i < most; i++) for (const p of order) { const c = v.p[p].hand[i]; if (c) deal.push({ type: 'move', u: c.u, id: c.id != null ? c.id : null, owner: p, ctrl: p, from: 'deck', to: 'hand', reason: 'deal' }); }
     }
     if (full) this.dealNext = false;
-    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: {}, online: true });
+    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: tokOf(v), online: true });
   }
   bad(m) { if (m.n != null && this.net.last) this.net.sync(); }   // a stale or refused answer: ask for the full state again so the duel never freezes
   postMessage(m) {

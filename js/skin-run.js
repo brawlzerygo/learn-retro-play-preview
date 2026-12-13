@@ -56,9 +56,14 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skr'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c === '>rs' ? s.querySelector(':scope > .restart') : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
+    d.innerHTML = m ? `<div class="mh${so ? ' rs' : ''}">${so ? `<span>${esc(title)}</span>` : esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
+    // phones: with the Start over key showing, the title sits between Back and that key and shrinks to fit, so it is never cut off
+    // (a tester's report, Dec 13: "Draft · Perfect Circle" ran under the key). Below 14px it ends in "…".
+    if (m && so) { const mh = d.querySelector('.mh.rs'), sp = mh && mh.firstElementChild, k = d.querySelector('[data-c=">rs"]'), kw = k ? k.offsetWidth : 0;
+      if (sp && kw) { mh.style.left = '66px'; mh.style.right = kw + 14 + 8 + 'px';   // centred in the space between the two keys
+        for (let f = 21; f >= 14 && (sp.style.fontSize = f + 'px', sp.scrollWidth > sp.clientWidth); f--); } }
   }
   const go = () => { for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };
   // clean screen changes (Zack, 2026-12-07): Draft and Sealed wear the look from the first frame, and a click or a screen change redraws at once instead of 60 ms later

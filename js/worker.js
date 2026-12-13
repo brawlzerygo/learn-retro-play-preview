@@ -126,6 +126,7 @@ function fieldCard(c) {
   if (up || c.ctrl === 0) o.id = cid(c);
   // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
   if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
+  if (c.eqAt) { const t = g.p[c.eqAt.p] && g.p[c.eqAt.p].m[c.eqAt.i]; if (t) o.eq = t.u; }   // the monster this Equip Spell is attached to (R-1707, 2026-12-13): public info
   if (c.ctr) { const n = Object.values(c.ctr).reduce((a, b) => a + b, 0); if (n) o.ctr = n; }
   // counters by name and turns left, drawn as badges on the card (Zack, 2026-12-01: "we should def have that"); names from the engine
   // (c.ctrNames: counter code -> name) when it sends them, else "Counter"
@@ -434,6 +435,8 @@ function reviewer() {
     if (finishing) finishReview(); };
   return RV;
 }
+// one more try at a fresh reviewer after a failure, so one crash doesn't leave the rest of the duel unreviewed until the end
+let rvTries = 0; function rvRetry() { if (rvTries >= 1 || REVIEWER || typeof Worker === 'undefined') return; rvTries++; rvFail = false; if (reviewer()) reviewSoon(); }
 function reviewSoon() {
   if (reviewer()) {   // one choice at a time on the reviewer, so it never takes more than one core
     if (inflight.size || !pending.length || reviewBusy) return; reviewBusy = true;
@@ -444,6 +447,10 @@ function reviewSoon() {
     }, lite ? 600 : 40);
     return;
   }
+  /* no reviewer worker (it failed or can't start): never review here mid-duel. Each check replays the whole duel and scores it at Tournament level
+     on the duel's own worker, so your next action waited seconds behind it (a player's report R-1702, 2026-12-13: Black Luster Soldier's banish
+     screen took seconds on Firefox). The choices wait and are checked when the duel ends (finishReview). */
+  if (!REVIEWER) { rvRetry(); return; }
   if (reviewBusy || !pending.length) return; reviewBusy = true;
   setTimeout(() => { try { const d = pending.shift(); if (d) reviewOne(d); } catch (e) { console.error('review', e); } reviewBusy = false; if (pending.length && g && g.prompt && g.prompt.p === 0) reviewSoon(); }, lite ? 600 : 40);
 }

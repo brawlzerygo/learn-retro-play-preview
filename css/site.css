@@ -1084,6 +1084,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .sidescr .r10 .x.gap{visibility:hidden}
 .sidescr .sf{display:flex;align-items:center;gap:16px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
 .sidescr .sf .who{flex:1;font:400 15px 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#b9ab98}
+.sidescr .sf .sdclk{flex:none;font:700 15px 'Space Mono',monospace;letter-spacing:.06em;color:#ffb21f;white-space:nowrap}.sidescr .sf .sdclk:empty{display:none}.sidescr .sf .sdclk.warn{color:#ff6b6e}
+#stage.m .sidescr .sf .sdclk{flex:1 1 100%;font-size:12px}
 .sidescr .kswitch{display:flex;gap:4px;padding:4px;background:#0d0a08;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
 .sidescr .kswitch button{border:0;border-radius:6px;background:none;color:#b9ab98;font:700 15px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 16px;cursor:pointer}
 .sidescr .kswitch button.on{background:#f3ead9;color:#140a04}
@@ -4423,6 +4425,9 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
    page calm (html[data-lrcalm], js/table.js) and the duel's looping effects hold where they are; the first mouse move, key or tap resumes them
    from the same spot. Only infinite loops are listed here, so an entrance animation never freezes half-way. */
 html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,html[data-lrcalm] #stage .hc.play,html[data-lrcalm] #stage .hc.pick,html[data-lrcalm] #stage .hc.play::after,html[data-lrcalm] #stage .hc.pick::after,html[data-lrcalm] #stage .hc .hshine b,html[data-lrcalm] #stage .dial::after,html[data-lrcalm] #stage .ct.act,html[data-lrcalm] #stage .banb.act,html[data-lrcalm] #stage #arrows .march{animation-play-state:paused!important}
+/* more loops that kept running in a resting duel (a player's report R-1708, 2026-12-13: phones lost 30-40% battery an hour): the dial's spinning
+   ring and ready pulse, the chain-pile ring and the ticker hold too. The computer's thinking dots keep moving so a long think never looks stuck. */
+html[data-lrcalm] #stage .dial::before,html[data-lrcalm] #stage .dial.ready,html[data-lrcalm] #stage .dial.ready::after,html[data-lrcalm] #stage .ct.chn::after,html[data-lrcalm] #stage .banb.chn::after,html[data-lrcalm] #stage .ticker .tk{animation-play-state:paused!important}
 /* the old dial pulse animated background and box-shadow every frame (a repaint each frame) under values pinned with !important above, so it never showed */
 #stage .dial.ready::before{animation:none}
 
@@ -4628,3 +4633,20 @@ html.lrin .savecta{display:none!important}
 /* phones: Test hand's three keys keep their labels inside (Duel with this hand spilled out, 2026-12-13) */
 #stage.m .tdlg .tbtn{min-width:0;padding:0 8px;gap:6px;font-size:14px;line-height:1.1;white-space:normal;text-align:center}
 #stage.m .tdlg .tbtn svg{flex:none;width:16px;height:16px}
+/* Who goes first online (Dec 13): the toss winner's two big keys, or who is choosing, under the coin on the loading screen */
+#s-load .tossbox{position:absolute;left:50%;top:690px;width:760px;transform:translateX(-50%);z-index:6;font-family:'Space Grotesk',sans-serif}
+#s-load .tossrow{display:flex;gap:20px}
+#s-load .tossk{flex:1 1 0;min-width:0;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+#s-load .tossk b{font:700 32px/1 'Space Grotesk',sans-serif}
+#s-load:has(#tossBox) .lbar{display:none!important}   /* the loading bar waits while someone picks */
+#s-load .tossk span{font:400 15px/1.2 'Space Grotesk',sans-serif;opacity:.75}
+#s-load .tossk[disabled]{opacity:.5;pointer-events:none}
+#s-load .tossclk{margin-top:16px;text-align:center;font:400 15px/1.3 'Space Mono',monospace;color:#d8c7b4}
+#s-load .tosswait{margin:0;padding:16px 20px;background:rgba(22,17,14,.92);border:1px solid #4a3c31;border-radius:10px;font-size:17px;color:#f3e9dc}
+#stage.m #s-load .tossbox{left:16px;right:16px;top:calc(var(--sat,10px) + 104px);bottom:auto;width:auto;transform:none}   /* above the TV: open on every phone height */
+#stage.m #s-load .tossrow{gap:12px}
+#stage.m #s-load .tossk{height:96px}
+#stage.m #s-load .tossk b{font-size:24px}
+#stage.m #s-load .tossk span{font-size:13px}
+#stage.m #s-load .tossclk{font-size:12px;margin-top:10px;text-shadow:0 1px 2px #000}
+#stage.m #s-load .tosswait{font-size:12.5px;padding:13px 10px;white-space:nowrap}

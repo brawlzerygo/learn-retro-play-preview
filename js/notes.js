@@ -12,6 +12,10 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     ['Your Collection.', 'Everything you earn on its own shelves: sleeves, titles, badges and rewards. Equip them right there.'],
     ['Invite a friend.', 'Share the game from Home or after a win. Friends moved to Online and your Profile.'],
   ], items: [
+    { t: 'Online duels show both players\' levels, on the match found screen and beside each name in the duel.' },
+    { t: 'Online duels: both players see the coin flip, and the winner picks whether to go first or second.' },
+    { t: 'Duel rooms with friends have a No banlist option.' },
+    { t: 'Every Perfect Circle card is now playable, Barrel Dragon and the four SJC prize cards included.' },
     { t: 'Perfect Circle, a third format: September 2007 cards and banlist, with Fusions in the Fusion Deck. Duel the computer, build and buy decks, draft and sealed, and its own leaderboards and deck reports.', shot: '195/perfect-circle' },
     { t: 'Card text in your language: Settings, Language picks Spanish, French, German, Italian or Portuguese. Card pictures stay in English, and EN on a card shows the English. Deck Builder search finds cards by either name.', shot: '195/language' },
     { t: 'Collection: a new home tile with everything you have earned. Sleeves, Titles, Badges and Rewards each have their own shelf, where you see what you own, how to earn the rest, and equip it. Binders and Challenges are coming soon.', shot: '195/collection' },

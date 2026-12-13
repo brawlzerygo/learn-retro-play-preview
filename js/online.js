@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=793&b=1797142974';
-import { xpRank } from './xp.js?v=793&b=1797142974';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=793&b=1797142974';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=796';
+import { xpRank } from './xp.js?v=796';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=796';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -67,12 +67,17 @@ const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 /* ---------- state ---------- */
 const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, editRules: false, invited: new Set() };
 const RULES = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName(isFmt(v) ? v : 'goat')],
+  ['Banlist', 'nb', [[false, 'Format banlist'], [true, 'No banlist']], v => v ? 'No banlist' : 'Format banlist'],   // a private room's own No banlist rule (Zack, 2026-12-13; a player's ask): the host sets it, both decks are checked against it
   ['Life Points', 'lp', [[8000, 'Standard 8000'], ['rapid', 'Rapid Retro']], v => v === 'rapid' ? 'Rapid' : '8000'],
   ['Match', 'match', [['single', 'Single duel'], ['bo3', 'Best of three']], v => v === 'single' ? 'Single duel' : 'Best of three'],
   ['Clock', 'clock', [[3, '3:00 + refills'], [5, '5:00 + refills'], [10, '10:00 + refills']], v => (v || 5) + ':00 + refills']];
-const DEF_RULES = { fmt: 'goat', lp: 8000, match: 'bo3', clock: 5 };
+const DEF_RULES = { fmt: 'goat', nb: false, lp: 8000, match: 'bo3', clock: 5 };
 const rulesOf = () => ({ ...DEF_RULES, ...((ON.room && ON.room.rules) || {}) });
-const ruleShort = r => [RULES[0][3](r.fmt), RULES[1][3](r.lp), RULES[2][3](r.match), (r.clock || 5) + ':00'].join(' · ');
+const RULE = k => RULES.find(x => x[1] === k);
+const ruleShort = r => [RULE('fmt')[3](r.fmt), ...(r.nb ? ['No banlist'] : []), RULE('lp')[3](r.lp), RULE('match')[3](r.match), (r.clock || 5) + ':00'].join(' · ');
+const roomNb = () => !!rulesOf().nb;
+// the room's No banlist tag: on the code panel (what the host shares) and beside both players' decks, so nobody readies up without seeing it
+const nbTag = sty => roomNb() ? `<span class="nbtag" style="${sty || ''}">No banlist</span>` : '';
 const R = () => ON.room || {};
 const isHost = () => R().you !== 1;
 const meSeat = () => R().you === 1 ? R().guest : R().host;
@@ -141,7 +146,7 @@ function homeH(M) {
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
 const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
-const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div></div>`; };
+const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
   <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Duel the computer while you wait. You stay in line, and we'll ask you to join as soon as a player is found.</div>
@@ -221,12 +226,12 @@ async function mmSide(d, k) {
   const N = net(), m = ON.match; if (!N || !API.sideDeck || !ON.deck || !ON.deck.src) return;
   const w = m.duels.filter(x => x.won).length, l = m.duels.filter(x => x.won === false).length, them = nm(themSeat() || { name: 'Your opponent' });
   onlineShow('home');
-  const lost = d.won === false, who = d.won == null ? `Game ${k} was a draw, so the order stays the same.` : lost ? `You lost game ${k}, so you pick` : `You won game ${k}. ${them} lost, so they pick who goes first.`;
-  const r = await API.sideDeck(m.fmt || rulesOf().fmt, ON.deck.src, { game: k + 1, score: [w, l], them, mm: true, pick: lost, who });
+  const lost = d.won === false, who = d.won == null ? `Game ${k} was a draw, so the order stays the same.` : lost ? `You lost game ${k}, so you pick who goes first once you both finish siding.` : `You won game ${k}. ${them} lost, so they pick who goes first once you both finish siding.`;
+  const r = await API.sideDeck(m.fmt || rulesOf().fmt, ON.deck.src, { game: k + 1, score: [w, l], them, mm: true, pick: false, who });
   if (r && r.leave) { N.leave(); ON.room = null; ON.match = null; ON.scr = 'home'; toast('You left the match.'); return paint(); }
   if (!r || !ON.room || !ON.room.mm) return;   // the match ended while siding (the other player left)
   ON.deck = { ...ON.deck, src: { name: r.name, main: r.main, extra: r.extra, side: r.side } };
-  if (lost && N.first) N.first(r.first); N.ready(ON.deck);
+  N.ready(ON.deck);   // who goes first is picked after siding (room.js toss), not here
 }
 // the other player left a Quick match best of three between games: the match is over, it shows its result
 function mmOppGone() {
@@ -264,7 +269,7 @@ const emptySeat = big => { const a = big ? 64 : 46, f1 = big ? 19 : 15, f2 = big
 const youSeat = big => seat(meSeat() || me(), meReady() ? READY : NOTR, big, isHost());
 const frSeat = big => waiting() ? emptySeat(big) : seat(themSeat(), isHost() && !themReady() ? `<span class="mono" style="font-size:${big ? 13 : 11}px;color:#7a6250">Picking a deck...</span>${NOTR}` : themReady() ? READY : NOTR, big, !isHost());
 const codeS = () => esc(R().code || '');
-const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
+const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code${nbTag('margin-left:8px')}</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
   ${big ? `<div style="display:flex;gap:12px"><button type="button" data-a="copy" class="k" style="height:46px;flex:1">${lu('copy')}Copy code</button><button type="button" data-a="share" class="k" style="height:46px;flex:1">${lu('share')}Share link</button></div>` : `<button type="button" data-a="copy" aria-label="Copy code" class="k" style="width:52px;padding:0">${lu('copy')}</button><button type="button" data-a="share" aria-label="Share link" class="k" style="width:52px;padding:0">${lu('share')}</button>`}</div></div>`;
 const playedS = p => p.played || (p.at ? 'Played ' + dayS(p.at) : '');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -274,11 +279,11 @@ const recentRow = () => `<div class="pn"><div class="pb" style="padding:8px 12px
 const recentPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Recent players</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends them this room</span></div>
   ${ON.recent.slice(0, 3).map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
 const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
-const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap">${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${RULES[0][3](rulesOf().fmt)} legal` : `${d.size} cards`}</div>${big ? `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 16px;margin-top:10px">${lu('decks')}${midMatch() ? 'Side deck' : 'Change deck'}</button>` : ''}</div>${big ? '' : `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>`}</div></div>`; };
-const rulesLine = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:8px 12px"><div style="flex:1;min-width:0"><div class="cap">Room rules</div><div style="font-weight:700;font-size:14px;white-space:nowrap">${esc(ruleShort(rulesOf()))}</div></div>${midMatch() ? `<span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6')}Locked</span>` : `<button type="button" data-a="rules" class="k" style="height:44px;padding:0 12px;font-size:14px">Edit</button>`}</div></div>`;
+const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}` : `${d.size} cards`}</div>${big ? `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 16px;margin-top:10px">${lu('decks')}${midMatch() ? 'Side deck' : 'Change deck'}</button>` : ''}</div>${big ? '' : `<button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>`}</div></div>`; };
+const rulesLine = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:8px 12px"><div style="flex:1;min-width:0"><div class="cap">Room rules</div><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ruleShort(rulesOf()))}</div></div>${midMatch() ? `<span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6')}Locked</span>` : `<button type="button" data-a="rules" class="k" style="height:44px;padding:0 12px;font-size:14px">Edit</button>`}</div></div>`;
 const hostName = () => esc((R().host || {}).name || 'the host');
 const rulesPhone = () => { const r = rulesOf(), h = isHost() && !midMatch(); return `<div class="pn"><div class="pb" style="padding:10px 14px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${h ? 'Tap to change' : lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6') + (midMatch() ? 'Locked until the match ends' : 'Set by ' + hostName())}</span></div>
-  <div class="rt ${h ? '' : 'ro'}">${RULES.map(x => `<${h ? 'label class="rsel"' : 'div'}><div class="lbl">${x[0]}</div><b>${esc(ruleTxt(x, r))}</b>${h ? lu('down', '') + ruleSel(x, r) : ''}</${h ? 'label' : 'div'}>`).join('')}</div></div></div>`; };
+  <div class="rt ${h ? '' : 'ro'}">${RULES.map((x, i) => { const w = RULES.length % 2 && i === RULES.length - 1; /* an odd last rule takes the whole row */ return `<${h ? `label class="rsel${w ? ' wide' : ''}"` : `div${w ? ' class="wide"' : ''}`}><div class="lbl">${x[0]}</div><b>${esc(ruleTxt(x, r))}</b>${h ? lu('down', '') + ruleSel(x, r) : ''}</${h ? 'label' : 'div'}>`; }).join('')}</div></div></div>`; };
 // every room rule is a real dropdown, web and phone (Zack, 2026-12-10: "the dropdowns in room rules need to be DROPDOWNS not toggles"): the value and a chevron,
 // with the browser's own select over it (the phone's picker on phones, a list on computers); guests see the value, locked
 const ruleTxt = (x, r) => { const o = x[2].find(o => String(o[0]) === String(r[x[1]])); return o ? o[1] : x[3](r[x[1]]); };
@@ -333,8 +338,8 @@ function resultH(M) {
   <div style="display:flex;flex-direction:column;gap:12px">${ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div>${repLink()}</div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`}</div>`;
-  if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px">${body}</div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px">${body}</div></div>`;
+  if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px;bottom:16px;overflow-y:auto">${body}</div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px;max-height:calc(100% - 72px);overflow-y:auto">${body}</div></div>`;
 }
 
 /* ---------- the screen ---------- */
@@ -413,12 +418,12 @@ async function act(a, el) {
     catch (err) { ON.busy = false; ON.joinErr = (err && err.message) || "Couldn't join that room."; return paint(); } }
   if (a === 'copy') { try { await navigator.clipboard.writeText(R().code || ''); toast('Room code copied.'); } catch (e) { toast('Room code: ' + (R().code || '')); } return; }
   if (a === 'share') { const url = location.origin + location.pathname + '?room=' + encodeURIComponent(R().code || '');
-    try { if (navigator.share) await navigator.share({ title: 'Learn Retro Play', text: 'Duel me in my room: ' + R().code, url }); else { await navigator.clipboard.writeText(url); toast('Room link copied.'); } } catch (e) {} return; }
+    try { if (navigator.share) await navigator.share({ title: 'Learn Retro Play', text: 'Duel me in my room: ' + R().code + (roomNb() ? ' (No banlist)' : ''), url }); else { await navigator.clipboard.writeText(url); toast('Room link copied.'); } } catch (e) {} return; }
   if (a === 'deck' && midMatch()) { if (!API.sideDeck || !ON.deck || !ON.deck.src) return toast('In a best of three you keep your deck until the match ends.');
     const m = ON.match, w = m.duels.filter(d => d.won).length, l = m.duels.filter(d => d.won === false).length, base = ON.deck;
     const r = await API.sideDeck(rulesOf().fmt, base.src, { game: m.duels.length + 1, score: [w, l], them: nm(themSeat()) }); if (!r) return paint();
     ON.deckOrig = ON.deckOrig || base; ON.deck = { ...base, src: r, swapped: r.swapped }; if (meReady() && N) N.ready(ON.deck); toast(r.swapped ? `${r.swapped} card${r.swapped === 1 ? '' : 's'} sided in.` : 'No cards swapped.'); return paint(); }
-  if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
+  if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck, roomNb()); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
   if (a === 'rule') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
   if (a === 'set') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }
   if (a === 'rules') { ON.editRules = true; return paint(); }
@@ -435,8 +440,10 @@ async function act(a, el) {
 }
 function setSeat(v) { const r = R(); if (!r.seats) r.seats = [false, false]; r.seats[r.you || 0] = v; }
 function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rulesOf(), [k]: v }; ON.room.rules = r; const N = net(); if (N) N.setRules(r);
-  if (k === 'fmt' && ON.deck && ON.deck.fmt && ON.deck.fmt !== v) { ON.deck = null; defaultDeck().then(paint); } paint(); }
-async function defaultDeck() { if (ON.deck) return; const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } }
+  if (k === 'fmt' && ON.deck && ON.deck.fmt && ON.deck.fmt !== v) { ON.deck = null; defaultDeck().then(paint); } deckRecheck(); paint(); }
+// the room's banlist rule decides whether your deck fits: checked again whenever the rules change (a No banlist deck in a room switched back to the format's banlist shows why it can't be used)
+function deckRecheck() { const d = ON.deck; if (d && d.src && API.deckCheck && !midMatch()) d.problem = API.deckCheck(rulesOf().fmt, d, roomNb()) || null; }
+async function defaultDeck() { if (ON.deck) return; const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } deckRecheck(); }
 async function loadRecent() { const N = net(); if (!N || !N.recent) return; try { const L = await N.recent(); ON.recent = Array.isArray(L) ? L : []; if (ON.scr === 'room') paint(); } catch (e) {} }
 
 /* ---------- 4-6. In a duel: bars and clocks, quick phrases, dropped, rewind ---------- */
@@ -451,6 +458,9 @@ function clockNow() { const c = HUD.c; if (!c) return null; const el = HUD.cAt ?
 function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConnected || !c) return;
   for (const k of el.querySelectorAll('[data-clk]')) { const i = +k.dataset.clk, t = k.querySelector('.o-ct'); if (t) t.textContent = mmss(c.bank[i]); k.classList.toggle('o-low', c.turnSeat === i && c.bank[i] <= 30); }
   const r = el.querySelector('.o-winr .o-cdr'); if (r && c.win != null) { r.style.setProperty('--p', (c.win / (HUD.winMax || c.win || 1)).toFixed(3)); const b = r.querySelector('b'); if (b) b.textContent = Math.ceil(c.win); } }
+// a player's level after their name on the online duel bars (Discord asks, 2026-12-13: "Show my lvl and opponent lvl while dueling"); nothing when a seat sent none (old client)
+const lvTag = (p, fs) => p && p.level ? `<span class="mono" style="flex:none;font-size:${fs}px;font-weight:400;color:#d9c8b0">Lv ${esc(p.level)}</span>` : '';
+const nmLv = (p, fs, lfs, right) => `<div style="display:flex;align-items:baseline;gap:6px;min-width:0;${right ? 'justify-content:flex-end;' : ''}color:#f3ead9;font-weight:700;font-size:${fs}px;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${nm(p)}</span>${lvTag(p, lfs)}</div>`;
 function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
 function hudH(M) {
   const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them
@@ -462,14 +472,14 @@ function hudH(M) {
     : (M ? `<div class="ov" style="right:12px;top:calc(var(--sat,10px) + 84px)"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
   const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:calc(var(--sab,10px) + 290px);display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
     : PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:15px;padding:0 14px">${t}</button>`).join('')) : '';
-  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
-  <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1"><div style="color:#f3ead9;font-weight:700;font-size:14px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
+  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
+  <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1">${nmLv(a, 14, 11)}<div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
   ${ring}${bub}`;   // quick phrases button off for now (Zack, 2026-12-10: "get rid of the little chat bubble, doesnt work dont need it right now"); phrases a player gets still show
   return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
-    <div style="flex:1;text-align:right;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
+    <div style="flex:1;text-align:right;min-width:0">${nmLv(b, 20, 13, 1)}<div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
   <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
-    <div style="flex:1;min-width:0"><div style="color:#f3ead9;font-weight:700;font-size:20px;line-height:1.1">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
+    <div style="flex:1;min-width:0">${nmLv(a, 20, 13)}<div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
   ${ring}${bub}`;
 }
@@ -572,6 +582,11 @@ const SIDE = { at: 0, idleAt: 0, done: [false, false], t: null, lastAct: 0 };
 const sideOn = () => !!ON.side;
 function sidePaint() {
   let el = document.getElementById('sideBar');
+  // the siding screen's own clock (two players' reports R-1699, R-1701, 2026-12-13: the floating bar sits under that screen, so they saw no countdown)
+  const sc = document.querySelectorAll('[data-sdclk]');
+  if (sc.length) { const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0];
+    const t = !sideOn() ? '' : mine ? `Game starts by ${mmss(l)}` : !SIDE.done[0] && id <= 30 ? `Still there? ${mmss(id)} before you forfeit` : `${mmss(l)} left to side`;
+    sc.forEach(e => { e.textContent = t; e.classList.toggle('warn', !mine && id <= 30); }); }
   const stg = G.stage || document.getElementById('stage'), show = sideOn() && !inDuel(); if (stg && !ON.mm) stg.classList.toggle('mmbar', show);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = mmHost('sideBar'); }
@@ -597,15 +612,16 @@ function bindNet(N) {
       if (had && (m.players || [])[oi] == null && (m.players || []).length) { ON.stale = true; if (ON.scr === 'room' || ON.scr === 'result') { ON.match = null; ON.scr = 'room'; } toast('Your friend left the room.'); } }
     // the host changed the format: this seat's deck was for the old one, so pick a deck of the new format (the guest's Goat deck kept the room from starting)
     if (ON.deck && ON.deck.fmt && ON.deck.fmt !== ON.room.rules.fmt) { ON.deck = null; defaultDeck().then(() => { if (onScreen()) paint(); }); }
+    else deckRecheck();
     if (was && was.code !== m.code) ON.invited.clear();
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
   // your friend tapped Rematch: say so on the result screen; it never showed, so each side waited on the other (2026-12-10 online pass)
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
   N.on('siding', m => { if (!sideOn() && N.here) N.here(); sideStart(m); });   // the first 'here' tells the room this copy keeps it posted
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
-  N.on('sideout', o => { sideStop(); const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
+  N.on('sideout', o => { sideStop(); if (API.sideClose) API.sideClose();   /* the siding screen closes too: it stayed up after the room ended the match, and the player kept waiting (R-1699, R-1701) */ const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
     toast(o.won === true ? `You win the match. ${o.why}.` : o.won === false ? `Match lost. ${o.why}.` : `Match over. ${o.why}.`, 6000); unside(); onlineShow('result'); });
-  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale) { ON.match = null; unside(); ON.stale = false; } if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
+  N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
   N.on('clock', c => onlineHud.clock(c));
@@ -633,7 +649,7 @@ function bindNet(N) {
   N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
 }
 
-/* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
+/* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur, nb) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
 export const API = { show: onlineShow, back: () => back(), askCount: () => mmCounts(),   // the Duel step's live count (Zack, 2026-12-11, option A)

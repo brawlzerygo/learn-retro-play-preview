@@ -120,7 +120,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="k d" data-c="#cfInvite" style="height:52px;justify-content:flex-start;gap:12px;padding:0 16px"><span style="display:grid;place-items:center">${ic('share2')}</span><span style="flex:1;text-align:left">Invite a friend</span><span style="display:grid;place-items:center;opacity:.7;transform:rotate(-90deg)">${ic('chev')}</span></div>   <!-- Invite a friend under the grid, a dark secondary row (share-the-game spec, v1.95) -->
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
-        <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
+        <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
       <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
@@ -136,7 +136,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
       <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
       <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
-      <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
+      <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>`;
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
     // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
     tune(d); if (self.supRe) self.supRe(d);
@@ -362,6 +362,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
 // Support LR (Zack, 2026-12-12: "change the tile on Home Screen from build and buy to 'Support LR' that has addtl tiles for build and buy/future
 // support options, and has feature/bug buttons"; "yes do coming soon for merch too"). The home tile opens this panel, drawn as in
 // mockups/support-lr/ (game-design): Build & buy, Merch and More ways (coming soon), then Report a problem, Suggest a feature, Join our Discord.
+// Dec 13 (Zack: "put support LR on the bottom of the page next to the roadmap link, remove the merch/other ways to support option, just make
+// build and buy on there and put a 1-2 liner about how its about building real decks with real cards"): opened from SUPPORT LR beside ROADMAP.
 (() => {
   if (self.supRe) return;
   let open = false;
@@ -373,11 +375,11 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function html() {
     const m = M();
     if (!m) return `<div class="supx"><div class="scrim" data-supx></div><div class="pan" style="left:400px;top:120px;width:1120px;height:840px">
-      <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way. Every one is optional.</p></div>
+      <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>Build &amp; buy helps keep it that way.</p></div>
       <div class="k sm ic" data-supx style="position:absolute;right:40px;top:40px">${ic('x')}</div>
-      ${tile('left:48px;top:210px;width:322px;height:340px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Retro decks in one tap', '<div class="rnew"><b>NEW</b></div>', '', '#goBuy')}
-      ${tile('left:399px;top:210px;width:322px;height:340px', 89631139, '#2f7fd6', 'shirt', 'Merch', 'Shirts, hats and more', '<div class="tape">COMING SOON</div>', 'soon')}
-      ${tile('left:750px;top:210px;width:322px;height:340px', 46986414, '#7a6a58', 'sparkle', 'More ways', 'On the way', '<div class="tape">COMING SOON</div>', 'soon')}
+      ${tile('left:48px;top:210px;width:420px;height:340px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Retro decks in one tap', '<div class="rnew"><b>NEW</b></div>', '', '#goBuy')}
+      <div style="position:absolute;left:510px;right:48px;top:250px"><h2 style="font-size:34px">Build real decks with real cards</h2><p style="margin-top:14px">Like a deck you play here? Build &amp; buy puts every card in it in a TCGplayer cart in one tap, so you can play it at your table.</p>
+        <div class="k o" data-c="#goBuy" style="display:inline-flex;margin-top:26px;gap:10px">${ic('cart')}Open Build &amp; buy</div></div>
       <div class="div" style="left:48px;right:48px;top:600px"></div>
       <div style="position:absolute;left:48px;top:630px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:8px">Found a bug or have an idea? Tell us here. We read every one.</p></div>
       <div style="position:absolute;left:48px;right:48px;top:722px;display:flex;gap:16px">
@@ -388,11 +390,10 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const skh = document.querySelector('#s-title .skh'), H = Math.max(skh ? skh.scrollHeight : 0, 844);
     return `<div class="supx" style="height:${H}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:56px;bottom:0;border-radius:18px 18px 0 0">
       <div style="position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#6a5442"></div>
-      <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way. Every one is optional.</p></div>
+      <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>Build &amp; buy helps keep it that way.</p></div>
       <div class="k sm ic" data-supx style="position:absolute;right:16px;top:28px">${ic('x')}</div>
-      ${tile('left:16px;top:160px;width:172px;height:150px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Decks in one tap', '<div class="rnew sm"><b>NEW</b></div>', '', '#goBuy')}
-      ${tile('left:202px;top:160px;width:172px;height:150px', 89631139, '#2f7fd6', 'shirt', 'Merch', 'Shirts, hats', '<div class="tape" style="top:16px;right:-58px;font-size:10px">COMING SOON</div>', 'soon')}
-      ${tile('left:16px;top:328px;width:358px;height:96px', 46986414, '#7a6a58', 'sparkle', 'More ways', 'On the way', '<div class="tape" style="top:16px;right:-58px;font-size:10px">COMING SOON</div>', 'soon')}
+      ${tile('left:16px;top:160px;width:358px;height:150px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Decks in one tap', '<div class="rnew sm"><b>NEW</b></div>', '', '#goBuy')}
+      <div style="position:absolute;left:18px;right:18px;top:326px"><b style="font-size:17px">Build real decks with real cards</b><p style="margin-top:6px">Like a deck you play here? Build &amp; buy puts every card in a TCGplayer cart in one tap.</p></div>
       <div class="div" style="left:16px;right:16px;top:450px"></div>
       <div style="position:absolute;left:18px;right:18px;top:468px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
       <div style="position:absolute;left:16px;right:16px;top:540px;display:flex;flex-direction:column;gap:14px">

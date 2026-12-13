@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, equipped, equip, mirror, SLEEVES, sleeveUrl } from './owned.js?v=793&b=1797142974';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -199,8 +199,8 @@ const KINDS = [['binders', 'Binders', 'library', '#c08a1e'], ['sleeves', 'Sleeve
 const icK = ic => (ic === 'cards' || ic === 'grid') ? cIc(ic) : lu(ic);
 function kindRow(k, D) {
   const box = (bg, inner) => `<span class="tth" style="display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:${bg};color:#fff;border:2px solid #2a1c12;flex:none">${inner}</span>`;
-  if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length;
-    return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? SLEEVES[id] : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
+  if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + Object.keys(GX_SLEEVES).length;
+    return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
     return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
   if (k === 'titles') return [D.own.title.length, D.I.all, box('#7a4ea3', lu('tag', 22)), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' title'];
@@ -284,8 +284,10 @@ function badgeItems(D) {
 const PSPEC = {
   sleeves: { title: 'Sleeves', w: 200, h: 300, cw: 6, cm: 3, zw: 1, draw: drawSleeve,
     items: () => { const cur = equipped('sleeve') || null;
-      return [...Object.keys(SLEEVES), null].map(id => ({ key: id || 'none', id, name: id ? SLEEVES[id] : 'Normal back', own: true, eq: (id || null) === cur, sub: id ? 'Bronze frame' : 'Standard back', how: id ? 'Starter sleeve: every player has it' : 'The card back every player starts with' })); },
-    det: it => ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }) },
+      return [...Object.keys(SLEEVES), null].map(id => ({ key: id || 'none', id, name: id ? SLEEVES[id] : 'Normal back', own: true, eq: (id || null) === cur, sub: id ? 'Bronze frame' : 'Standard back', how: id ? 'Starter sleeve: every player has it' : 'The card back every player starts with' }))
+        .concat(Object.entries(GX_SLEEVES).map(([id, [name]]) => { const own = ownHas('sleeve', id); return { key: id, id, name, own, gx: 1, eq: own && id === cur, sub: own ? 'Gauntlet' : 'Locked', how: 'Won in the Gauntlet' }; })); },   // the Gauntlet's sleeves (v1.96), locked until won
+    det: it => it.gx ? ({ kick: 'SLEEVE · GAUNTLET', rc: '#ffc54a', name: it.name + ' sleeve', line: it.own ? 'Won in the Gauntlet. Shows on the back of every card in your Deck.' : 'Win it in the Gauntlet to use it.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
+      : ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }) },
   titles: { title: 'Titles', w: 290, h: 150, cw: 5, cm: 2, zw: .86, bayTop: 34, draw: drawTitle, items: badgeItems,
     det: it => ({ kick: 'TITLE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows under your name on the leaderboards, in online duels and on your profile.',
       btn: !it.own ? 'Locked' : !signed() ? 'Sign in to use titles' : it.eq ? 'Showing now' : 'Equip title', off: !it.own || (signed() && it.eq) }) },

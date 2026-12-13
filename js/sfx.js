@@ -16,7 +16,7 @@ let out = null;   // every sound goes through one limiter, so sounds that land t
 function ac() { if (ctx && ctx.state === 'closed') { ctx = null; mOut = null; }   // closed by silence(): start a fresh one
   if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; }
   /* never in the background: a sound played while the app is hidden (an online opponent's move) woke the suspended audio, and the music played with Chrome closed (a player's report R-1651, 2026-12-12) */
-  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }   // .catch: 'Closed before resume completed' (R-1702)
 export function setVolume(v) { vol = v; }
 // Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
 const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu', select: 'menu', open: 'menu', toggle: 'menu', back: 'menu', confirm: 'menu', levelup: 'menu',
@@ -84,7 +84,10 @@ const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 95
   activate: ['square', 520, 880, .18, .14], chain: ['square', 660, 990, .2, .14], resolve: ['triangle', 880, 440, .18, .18], attack: ['sawtooth', 300, 90, .25, .25], hit: ['noise', 0, 0, .25, .55],
   destroy: ['noise', 0, 0, .4, .5], lp: ['triangle', 600, 300, .25, .2], heal: ['sine', 500, 900, .3, .2], turn: ['sine', 440, 660, .35, .2], phase: ['sine', 660, 660, .12, .12],
   win: ['triangle', 440, 1320, 1.0, .25], lose: ['sawtooth', 330, 110, 1.0, .2], shuffle: ['noise', 0, 0, .5, .2], error: ['square', 200, 160, .15, .12] };
-export function play(name, o = {}) {
+/* a sound must never stop the tap that played it: on phones a closed or closing audio context threw here, and New deck, Move to No banlist and
+   Build for did nothing ("AudioContext is closed", a player's report R-1688, 2026-12-13). On an error, drop the context; the next sound makes a fresh one. */
+export function play(name, o = {}) { try { play0(name, o); } catch (e) { try { if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); } catch (x) {} ctx = null; out = null; mOut = null; } }
+function play0(name, o = {}) {
   if (muted || vol <= 0 || gv(name) <= 0) return;
   const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return;
   const menu = MENU.has(name); if (menu) { if (now - lastMenu < 250) return; lastMenu = now; } last[name] = now;

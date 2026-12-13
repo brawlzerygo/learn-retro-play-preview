@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=793&b=1797142974';
+import { ICONS } from './icons.js?v=796';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -506,14 +506,14 @@ export class Board {
       band(10.4, 7.2, '#7a3218'); band(10.0, 6.8, '#d9c3a0'); band(9.8, 6.6, '#4a2416'); band(9.3, 6.1, '#b4532a'); band(9.1, 5.9, '#3a1d13');
       g.strokeStyle = 'rgba(217,195,160,.14)'; for (let x = -4.4; x <= 4.4; x += 0.55) for (const y of [-2.8, 3.1]) { g.beginPath(); g.moveTo(P.X(x), P.Y(y + 0.15)); g.lineTo(P.X(x + 0.22), P.Y(y)); g.lineTo(P.X(x), P.Y(y - 0.15)); g.lineTo(P.X(x - 0.22), P.Y(y)); g.closePath(); g.lineWidth = 2; g.stroke(); }
       const rg = g.createRadialGradient(P.X(0), P.Y(0.5), 0, P.X(0), P.Y(0.5), P.U(9)); rg.addColorStop(0, 'rgba(255,170,90,.16)'); rg.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = rg; g.fillRect(0, 0, P.c.width, P.c.height);
-    } else if (this.M.theme) { this.M.theme.floor(P, g, rnd(17));
+    } else if (this.M.theme) { this.M.theme.floor(P, g, rnd(17), () => { if (this._ftex) { this._ftex.needsUpdate = true; this.T.wake(); } });   // a baked floor paints when its picture lands
     } else {
       const rg = g.createRadialGradient(P.X(0), P.Y(0.3), 0, P.X(0), P.Y(0.3), P.U(9)); rg.addColorStop(0, 'rgba(40,74,70,.5)'); rg.addColorStop(1, 'rgba(40,74,70,0)'); g.fillStyle = rg; g.fillRect(0, 0, P.c.width, P.c.height);
       // broken flagstones fading into the dark
       const R = rnd(7); g.strokeStyle = 'rgba(160,220,210,.05)';
       for (let y = -14; y < 18; y += 1.1) for (let x = -20 + (y * 7 % 1.3); x < 20; x += 1.3 + R() * 0.8) { P.rr(x, y, 1.1 + R() * 0.5, 0.95, 0.05); g.lineWidth = P.U(0.03); g.stroke(); }
     }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 32), new THREE.MeshBasicMaterial({ map: P.tex(this.T.renderer), depthWrite: false }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 32), new THREE.MeshBasicMaterial({ map: this._ftex = P.tex(this.T.renderer), depthWrite: false }));
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B(0, 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     // the mat: painted once the font is in (paintMat); a plain slab until then
     this.mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_R.x1 - MAT_R.x0, MAT_R.y1 - MAT_R.y0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 1 }));
@@ -880,3 +880,211 @@ export class Board {
 
 /* the paper mat's hook (2026-12-10): count tags placed by the board */
 Board.prototype.tagAt = function (s, k, phone) { const T = this.M.theme; return T && T.tagAt ? T.tagAt(this, s, k, phone) : null; };
+
+/* ================================================================ Gauntlet boards (v1.96)
+   From visual-design's mock-up (mockups/gauntlet/stage-boards/stages.js, OK'd by Zack 2026-12-12/13), moved here as it stands.
+   Reward boards, won in the Gauntlet and then usable in any duel: Card Shop (locals), Convention Hall (regionals), Arena Stage (nationals),
+   all drawn in code; Retro City and Retro City at night, from baked pictures. The stage boards the Gauntlet's duels are played on
+   (pxlocals1, pxregionals1, pxnationals1) are Gauntlet-only, also baked. Baked boards are our own images in assets/boards/ (the map's
+   asset pack never ships): the floor and the plaza load when the board is picked, then the zones are drawn over the plaza with stageZones. */
+const AP = 20;   // art pixels per board unit: one art pixel is 0.05 of a board unit, about 6 screen pixels on a 1080p duel
+function pixLayer(P, draw, AP = 20) {
+  const w = Math.round((P.x1 - P.x0) * AP), h = Math.round((P.y1 - P.y0) * AP), c = document.createElement('canvas'); c.width = w; c.height = h; const a = c.getContext('2d');
+  const A = { a, w, h, X: x => Math.round((x - P.x0) * AP), Y: y => Math.round((P.y1 - y) * AP),
+    r(col, x, y, w2, h2) { a.fillStyle = col; a.fillRect(Math.round(x), Math.round(y), w2, h2); },
+    b(col, bx, by, w2, h2) { a.fillStyle = col; a.fillRect(this.X(bx) - (w2 >> 1), this.Y(by) - (h2 >> 1), w2, h2); },
+    ell(col, cx, cy, rx, ry) { a.fillStyle = col; for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); a.fillRect(cx - hw, cy + y, hw * 2, 1); } } };
+  draw(A); P.g.save(); P.g.imageSmoothingEnabled = false; P.g.drawImage(c, 0, 0, P.c.width, P.c.height); P.g.restore();
+}
+// small top-down sprites, sizes in art pixels, (cx, cy) the middle
+const SKIN = ['#f1c9a0', '#d9a273', '#a8703f', '#7a4a2a'], HAIR = ['#2a1b14', '#5a3a1e', '#c9a24a', '#8e2f2a', '#1d2238', '#d8d2c6'], SHIRT = ['#c2410c', '#2f6fb0', '#3f8f52', '#8a4fb0', '#d9b23a', '#4a4a55', '#b03a5a'];
+const pick = (R, l) => l[Math.floor(R() * l.length)];
+function sChair(A, cx, cy, d, col = '#3b3b46') { A.r('rgba(0,0,0,.3)', cx - 4, cy - 3, 10, 10); A.r(col, cx - 5, cy - 5, 10, 10); A.r('rgba(255,255,255,.14)', cx - 4, cy - 4, 8, 8);
+  if (d === 'u') A.r('#22222b', cx - 5, cy - 7, 10, 3); if (d === 'd') A.r('#22222b', cx - 5, cy + 4, 10, 3); if (d === 'l') A.r('#22222b', cx - 7, cy - 5, 3, 10); if (d === 'r') A.r('#22222b', cx + 4, cy - 5, 3, 10); }
+function sPerson(A, cx, cy, R, dim = 1) { const a = A.a; a.globalAlpha = dim; A.r('rgba(0,0,0,.3)', cx - 4, cy - 1, 10, 7); A.r(pick(R, SHIRT), cx - 5, cy - 2, 10, 6); A.r(pick(R, SKIN), cx - 3, cy - 4, 6, 6); A.r(pick(R, HAIR), cx - 3, cy - 5, 6, 3); a.globalAlpha = 1; }
+function sTable(A, cx, cy, w, h, cloth, R, o = {}) {
+  A.r('rgba(0,0,0,.32)', cx - w / 2 + 2, cy - h / 2 + 3, w, h); A.r(o.edge || '#2a2018', cx - w / 2, cy - h / 2, w, h); A.r(cloth, cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2);
+  const n = Math.max(1, Math.floor(w / 28));
+  for (let k = 0; k < n; k++) { const mx = cx - w / 2 + (k + 0.5) * (w / n); A.r(o.mat || '#1f2a26', mx - 9, cy - 6, 18, 12); for (let q = 0; q < 4; q++) if (R() < 0.75) A.r(R() < 0.5 ? '#c98a3c' : '#3f8f7a', mx - 8 + q * 4, cy - (R() < 0.5 ? 5 : -1), 3, 4);
+    if (!o.empty) { sChair(A, mx, cy - h / 2 - 7, 'u'); sChair(A, mx, cy + h / 2 + 7, 'd'); if (R() < 0.85) sPerson(A, mx, cy - h / 2 - 7, R); if (R() < 0.85) sPerson(A, mx, cy + h / 2 + 7, R); } }
+}
+// the zones, crisp at full size: a dark bay, a line in the board's ink, corner ticks on Monster Zones
+function stageZones(b, P, g, o) {
+  for (const z of b.zones) {
+    P.rr(z.x + 0.025, z.y - 0.03, ZW, ZH, 0.03); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
+    P.rr(z.x, z.y, ZW, ZH, 0.03); g.fillStyle = z.zone === 'st' ? o.fillST || o.fill : o.fill; g.fill(); g.lineWidth = P.U(0.022); g.strokeStyle = z.pile || z.zone === 'fz' ? o.pile : o.line; g.stroke();
+    if (z.zone === 'm') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.018); const q = 0.13, hx = ZW / 2 - 0.07, hy = ZH / 2 - 0.07; for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) P.line([[z.x + sx * hx, z.y + sy * (hy - q)], [z.x + sx * hx, z.y + sy * hy], [z.x + sx * (hx - q), z.y + sy * hy]], 0.018); }
+    if (z.zone === 'st') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.014); P.rr(z.x, z.y, ZW - 0.2, ZH - 0.2, 0.02); g.stroke(); }
+  }
+  b.pileLabels(P, g, o.label);
+}
+function stageMask(b) {
+  const P = new Paper(MAT_R, 150), g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = '#900000'; g.lineWidth = 3; for (const z of b.zones) { P.rr(z.x, z.y, ZW, ZH, 0.03); g.stroke(); }
+  g.strokeStyle = '#700000'; P.line([[-3.9, 0], [3.9, 0]], 0.03); P.rr(0, 0, 7.7, 4.9, 0.05); g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#000060'; for (const z of b.zones) { P.rr(z.x, z.y, ZW - 0.1, ZH - 0.1, 0.02); g.fill(); }
+  const t = new THREE.CanvasTexture(P.c); t.colorSpace = THREE.NoColorSpace; return t;
+}
+const TW = 158, TH = 102;   // the feature table's top in art pixels (7.9 x 5.1 board units)
+const vignette = (P, g, r0, r1, a) => { const vg = g.createRadialGradient(P.X(0), P.Y(0.2), P.U(r0), P.X(0), P.Y(0.2), P.U(r1)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = vg; g.fillRect(0, 0, P.c.width, P.c.height); };
+const sign = (P, g, s, x, y, size, col) => { g.fillStyle = col; P.text(s, x, y, size); };
+
+const STAGES = {
+  /* LOCALS: the back room of a card shop on locals night. Plank floor, a rug, a green felt table, shelves of boxes on the back wall. */
+  locals: {
+    name: 'Locals', desc: 'Locals night in the back room of a card shop.', bg: '#3a2818', slab: 0x3a2818, glow: 0xffc27a, glowCss: '#ffc27a', hot: 0xff7a3a, noSlab: true,
+    light: { sky: 0xfff4e6, ground: 0x3a2818, hemi: 1.5, key: 0xfff0dc, keyI: 1.25 }, under: 0.3,
+    floor(P, g, R) {
+      pixLayer(P, A => { const { w, h } = A;
+        for (let y = 0, n = 0; y < h; y += 8, n++) { for (let x = -(n % 3) * 13; x < w;) { const L = 30 + Math.floor(R() * 26), s = R(); A.r(s < 0.33 ? '#7c5735' : s < 0.66 ? '#725030' : '#69492b', x, y, L, 8); A.r('#4d3622', x + L - 1, y, 1, 8); if (R() < 0.3) A.r('rgba(255,230,190,.08)', x + 4, y + 3, L - 10, 1); x += L; } A.r('#4d3622', 0, y + 7, w, 1); }
+        // the rug under the table
+        A.b('#33190f', 0, 0, 182, 126); A.b('#8e2f2a', 0, 0, 178, 122); A.b('#d9b56a', 0, 0, 172, 116); A.b('#6e2420', 0, 0, 168, 112);
+        for (let y = -52; y <= 52; y += 8) for (const s of [-1, 1]) A.r('#d9b56a', A.X(0) + s * 86 - 1, A.Y(0) + y - 1, 2, 2);
+        A.b('rgba(0,0,0,.4)', 0.12, -0.16, TW + 4, TH + 4);
+        // the back wall, with shelves of boxes and binders standing against it
+        const wy = A.Y(3.9); A.r('#3b2a20', 0, 0, w, wy); for (let x = 0; x < w; x += 12) A.r('#35261d', x, 0, 1, wy); A.r('#5b4130', 0, wy - 5, w, 5); A.r('#2a1d15', 0, wy, w, 2);
+        const BOX = ['#c2410c', '#2f6fb0', '#3f8f52', '#8a4fb0', '#d9b23a', '#b03a5a', '#e9e4da', '#2a8f8a'];
+        for (let sx = -10.6; sx <= 10.6; sx += 2.65) { if (Math.abs(sx) < 1.4) continue; const x0 = A.X(sx) - 24, y0 = wy - 44; A.r('#241811', x0 - 1, y0 - 1, 50, 41); A.r('#6b4a2e', x0, y0, 48, 39);
+          for (let row = 0; row < 3; row++) { A.r('#2c1e15', x0 + 2, y0 + 2 + row * 12, 44, 10); for (let q = x0 + 3; q < x0 + 43;) { const bw = 3 + Math.floor(R() * 5); if (R() < 0.85) { A.r(pick(R, BOX), q, y0 + 4 + row * 12, bw, 8); A.r('rgba(255,255,255,.25)', q, y0 + 4 + row * 12, bw, 1); } q += bw + 1; } } }
+        // the chalkboard in the middle of the wall
+        A.r('#241811', A.X(0) - 27, wy - 40, 54, 30); A.r('#27362f', A.X(0) - 25, wy - 38, 50, 26);
+        // a side game on each side of the room, a counter with a till, boxes and bags by the wall
+        // by each end of the table: a stool with a deck box and dice, a drink, a bag on the floor; side games further out
+        for (const s of [-1, 1]) { const x = A.X(s * 4.85), y = A.Y(s * 0.9); A.r('rgba(0,0,0,.3)', x - 6, y - 5, 14, 14); A.r('#4d3622', x - 7, y - 7, 14, 14); A.r('#9a7a52', x - 6, y - 6, 12, 12); A.r(s < 0 ? '#c2410c' : '#2f6fb0', x - 4, y - 4, 5, 7); A.r('rgba(255,255,255,.3)', x - 4, y - 4, 5, 1); A.r('#f3efe6', x + 2, y + 1, 3, 3); A.r('#16110e', x + 3, y + 2, 1, 1); A.r('#e9e4da', x + 2, y - 4, 3, 3);
+          const bx = A.X(s * 4.9), by = A.Y(-s * 1.5); A.r('rgba(0,0,0,.3)', bx - 5, by - 4, 13, 12); A.r(s < 0 ? '#3f8f52' : '#8a4fb0', bx - 6, by - 6, 12, 12); A.r('rgba(0,0,0,.25)', bx - 6, by - 1, 12, 2); A.r('#d9c3a0', bx - 1, by - 6, 2, 3);
+          const cx2 = A.X(s * 4.7), cy2 = A.Y(-s * 0.2); A.r('rgba(0,0,0,.3)', cx2 - 1, cy2 - 1, 5, 5); A.r('#b03a3a', cx2 - 2, cy2 - 2, 4, 4); A.r('#e9e4da', cx2 - 1, cy2 - 1, 2, 2); }
+        sTable(A, A.X(-6.9), A.Y(1.2), 30, 20, '#7a5a3a', R, { mat: '#1f3a2c' }); sTable(A, A.X(6.9), A.Y(1.4), 30, 20, '#7a5a3a', R, { mat: '#2a2f4a' });
+        sTable(A, A.X(-7.0), A.Y(-2.2), 30, 20, '#7a5a3a', R, { mat: '#3a2430' }); sTable(A, A.X(7.0), A.Y(-2.0), 30, 20, '#7a5a3a', R, { mat: '#1f3a2c' });
+        sChair(A, A.X(0), A.Y(3.2), 'u', '#5a2f2a'); sChair(A, A.X(0), A.Y(-3.25), 'd', '#5a2f2a');
+        for (const s of [-1, 1]) { const cx = A.X(s * 9.4), cy = A.Y(0.2); A.r('rgba(0,0,0,.3)', cx - 8, cy - 46, 20, 96); A.r('#2a1d15', cx - 10, cy - 48, 20, 96); A.r('#9fc4c9', cx - 8, cy - 46, 16, 92); A.r('rgba(255,255,255,.3)', cx - 8, cy - 46, 3, 92);
+          for (let q = 0; q < 9; q++) A.r(pick(R, BOX), cx - 5 + (q % 2) * 7, cy - 42 + q * 10, 4, 6); }
+        for (let k = 0; k < 7; k++) { const cx = A.X((R() - 0.5) * 17), cy = wy + 6 + Math.floor(R() * 5); A.r('rgba(0,0,0,.3)', cx + 1, cy + 1, 9, 7); A.r(pick(R, ['#8a6a44', '#75583a', '#9a7a52']), cx, cy, 9, 7); A.r('#d9c3a0', cx + 3, cy, 2, 7); }
+      });
+      sign(P, g, 'LOCALS NIGHT', 0, 5.12, 0.3, '#e9f1e4'); sign(P, g, 'ROUND 1  ·  BEST OF 3', 0, 4.72, 0.15, '#a9c2b0');
+      radial(P, g, 0, 0.3, 9, 'rgba(255,196,120,.2)'); vignette(P, g, 6, 15, 0.55);
+    },
+    props() {},
+    paint(b, P, g) {
+      pixLayer(P, A => { const cx = A.X(0), cy = A.Y(0), R = rnd(9);
+        A.r('#2a1d15', cx - TW / 2, cy - TH / 2, TW, TH); A.r('#8a6238', cx - TW / 2 + 1, cy - TH / 2 + 1, TW - 2, TH - 2); A.r('#a87a48', cx - TW / 2 + 1, cy - TH / 2 + 1, TW - 2, 1); A.r('#5e4226', cx - TW / 2 + 1, cy + TH / 2 - 2, TW - 2, 1);
+        A.r('#143826', cx - TW / 2 + 4, cy - TH / 2 + 4, TW - 8, TH - 8); A.r('#1d5236', cx - TW / 2 + 5, cy - TH / 2 + 5, TW - 10, TH - 10);
+        for (let n = 0; n < 900; n++) A.r(R() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.09)', cx - TW / 2 + 5 + R() * (TW - 10), cy - TH / 2 + 5 + R() * (TH - 10), 1, 1);
+        A.r('#e9d9a8', cx - TW / 2 + 9, cy, TW - 18, 1); for (const s of [-1, 1]) for (const t of [-1, 1]) A.r('#3a2818', cx + s * (TW / 2 - 3) - 1, cy + t * (TH / 2 - 3) - 1, 2, 2);
+      });
+      stageZones(b, P, g, { fill: 'rgba(8,26,17,.5)', fillST: 'rgba(8,26,17,.62)', line: '#e9d9a8', pile: '#ffc86a', tick: 'rgba(233,217,168,.55)', label: 'rgba(233,217,168,.8)' });
+    },
+    mask: stageMask,
+  },
+  /* REGIONALS: a convention hall. Patterned carpet, rows of tables with white cloths, a roped-off feature table in blue, banners on the wall. */
+  regionals: {
+    name: 'Regionals', desc: 'A feature table in a convention hall full of duels.', bg: '#1d2238', slab: 0x1d2238, glow: 0x9cc8ff, glowCss: '#9cc8ff', hot: 0xffb04a, noSlab: true,
+    light: { sky: 0xf2f6ff, ground: 0x1d2238, hemi: 1.55, key: 0xffffff, keyI: 1.25 }, under: 0.34,
+    floor(P, g, R) {
+      pixLayer(P, A => { const { w, h } = A;
+        A.r('#2b3557', 0, 0, w, h); for (let y = 0, n = 0; y < h; y += 6, n++) for (let x = (n % 2) * 6; x < w; x += 12) { A.r('#34406a', x, y, 2, 2); A.r('#252e4d', x + 6, y + 3, 1, 1); }
+        // the feature area: a lighter carpet square with a taped border and rope posts
+        A.b('#1f2742', 0, 0.05, 190, 132); A.b('#e8c33a', 0, 0.05, 186, 128); A.b('#3a4a7c', 0, 0.05, 182, 124);
+        for (let y = -60; y < 62; y += 6) for (let x = -88 + ((y / 6) & 1) * 6; x < 90; x += 12) A.r('#42548a', A.X(0) + x, A.Y(0.05) + y, 2, 2);
+        A.b('rgba(0,0,0,.4)', 0.12, -0.16, TW + 4, TH + 4);
+        const post = (x, y) => { A.r('rgba(0,0,0,.35)', x - 1, y, 5, 4); A.r('#8a6a1e', x - 2, y - 2, 4, 4); A.r('#f1cf5a', x - 1, y - 2, 2, 2); };
+        const cx = A.X(0), cy = A.Y(0.05); for (const t of [-1, 1]) { A.r('#a3262c', cx - 100, cy + t * 71, 200, 1); A.r('#a3262c', cx + t * 100, cy - 71, 1, 142); }
+        for (const t of [-1, 1]) for (let x = -100; x <= 100; x += 25) post(cx + x, cy + t * 71); for (const s of [-1, 1]) for (let y = -47; y <= 47; y += 24) post(cx + s * 100, cy + y);
+        // rows of tables, every seat taken
+        const CL = '#e9e4da', MATC = ['#1f3a2c', '#2a2f4a', '#3a2430', '#3a3320'];
+        for (const s of [-1, 1]) for (const y of [-2.6, -0.3, 2.0]) for (const x of [6.9, 10.2]) sTable(A, A.X(s * x), A.Y(y), 56, 18, CL, R, { mat: pick(R, MATC), edge: '#b9b2a4' });
+        for (const y of [-7.2, -5.2, 5.0, 7.0]) for (let x = -11.9; x <= 12; x += 3.4) sTable(A, A.X(x), A.Y(y), 56, 18, CL, R, { mat: pick(R, MATC), edge: '#b9b2a4' });
+        // the far wall with hanging banners, our own emblem (a diamond), no logos
+        const wy = A.Y(8.4); A.r('#171b2e', 0, 0, w, wy); A.r('#232a45', 0, wy - 4, w, 4);
+        const BN = ['#c2410c', '#2f6fb0', '#d9b23a', '#3f8f52', '#8a4fb0'];
+        for (let x = -11, k = 0; x <= 11; x += 2.2, k++) { const bx = A.X(x), c = BN[k % BN.length]; A.r('rgba(0,0,0,.3)', bx - 6, wy - 40, 16, 34); A.r(c, bx - 8, wy - 42, 16, 34); A.r('rgba(255,255,255,.2)', bx - 8, wy - 42, 16, 2); for (let q = 0; q < 4; q++) A.r('#fff7ec', bx - 1 - q, wy - 30 + q, 2 + q * 2, 1), A.r('#fff7ec', bx - 1 - q, wy - 23 - q, 2 + q * 2, 1); A.r(c, bx - 8, wy - 8, 4, 3); A.r(c, bx + 4, wy - 8, 4, 3); }
+      });
+      radial(P, g, 0, 0.2, 8, 'rgba(190,215,255,.16)'); vignette(P, g, 7, 16, 0.5);
+    },
+    props() {},
+    paint(b, P, g) {
+      pixLayer(P, A => { const cx = A.X(0), cy = A.Y(0), R = rnd(9);
+        A.r('#0f1a33', cx - TW / 2, cy - TH / 2, TW, TH); A.r('#f3efe6', cx - TW / 2 + 1, cy - TH / 2 + 1, TW - 2, TH - 2); A.r('#27457a', cx - TW / 2 + 3, cy - TH / 2 + 3, TW - 6, TH - 6);
+        for (let x = cx - TW / 2 + 22; x < cx + TW / 2 - 6; x += 26) A.r('rgba(255,255,255,.05)', x, cy - TH / 2 + 3, 1, TH - 6);
+        for (let n = 0; n < 700; n++) A.r(R() < 0.5 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.08)', cx - TW / 2 + 3 + R() * (TW - 6), cy - TH / 2 + 3 + R() * (TH - 6), 1, 1);
+        A.r('#f3efe6', cx - TW / 2 + 8, cy, TW - 16, 1); for (let q = 0; q < 4; q++) { A.r('#f3efe6', cx - 1 - q, cy - 4 + q, 2 + q * 2, 1); A.r('#f3efe6', cx - 1 - q, cy + 4 - q, 2 + q * 2, 1); } A.r('#27457a', cx - 2, cy - 1, 4, 3);
+      });
+      stageZones(b, P, g, { fill: 'rgba(10,20,44,.5)', fillST: 'rgba(10,20,44,.64)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.55)', label: 'rgba(243,239,230,.8)' });
+    },
+    mask: stageMask,
+  },
+  /* NATIONALS: the finals on an arena stage. A dark round stage with a lit ring, a crowd in the dark, spotlights, a trophy and cameras. */
+  nationals: {
+    name: 'Nationals', desc: 'The finals, on stage, under the lights.', bg: '#0b0a12', slab: 0x0b0a12, glow: 0xffd98a, glowCss: '#ffd98a', hot: 0xff5a2a, noSlab: true,
+    light: { sky: 0xf4f2ff, ground: 0x14121c, hemi: 1.6, key: 0xffffff, keyI: 1.3 }, under: 0.4,
+    floor(P, g, R) {
+      pixLayer(P, A => { const { w, h } = A, cx = A.X(0), cy = A.Y(0), SX = 104, SY = 70;
+        A.r('#0b0a12', 0, 0, w, h);
+        // the crowd, row on row in the dark, a few phone lights
+        for (let y = 2, n = 0; y < h; y += 7, n++) for (let x = (n % 2) * 4 - 2; x < w; x += 8) { const ox = Math.abs(x - cx) - SX, oy = Math.abs(y - cy) - SY; if (ox < 10 && oy < 10 || Math.abs(x - cx) < 18 && y > cy) continue; const d = Math.max(ox, oy), dim = Math.max(0.25, 0.85 - d / 160);
+          A.a.globalAlpha = dim; A.r(pick(R, SHIRT), x - 3, y + 3, 7, 3); A.r(pick(R, SKIN), x - 2, y - 1, 5, 4); A.r(pick(R, HAIR), x - 2, y - 2, 5, 2); A.a.globalAlpha = 1; if (R() < 0.03) A.r('#e8f4ff', x + 3, y - 1, 1, 2); }
+        // the red carpet up to the stage
+        A.r('#4a1218', cx - 15, cy, 30, h); A.r('#8e1f2a', cx - 13, cy, 26, h); A.r('#d9a441', cx - 13, cy, 1, h); A.r('#d9a441', cx + 12, cy, 1, h);
+        // the stage: a dark platform with cut corners, a lit edge (blue on the far half, orange on yours), tiles
+        const plat = (col, ex, x0 = cx - SX - ex, y0 = cy - SY - ex, pw = (SX + ex) * 2, ph = (SY + ex) * 2) => { A.r(col, x0 + 4, y0, pw - 8, ph); A.r(col, x0 + 2, y0 + 2, pw - 4, ph - 4); A.r(col, x0, y0 + 4, pw, ph - 8); };
+        A.a.save(); A.a.translate(2, 5); plat('#05040a', 4); A.a.restore(); plat('#2a2740', 4);
+        A.a.save(); A.a.beginPath(); A.a.rect(0, 0, w, cy); A.a.clip(); plat('#4d9bf0', 2); A.a.restore(); A.a.save(); A.a.beginPath(); A.a.rect(0, cy, w, h); A.a.clip(); plat('#f0641e', 2); A.a.restore();
+        plat('#15131f', 0); plat('#1d1a2b', -2);
+        for (let x = cx - SX + 8; x < cx + SX - 4; x += 16) A.r('#242137', x, cy - SY + 3, 1, SY * 2 - 6); for (let y = cy - SY + 6; y < cy + SY - 4; y += 16) A.r('#242137', cx - SX + 3, y, SX * 2 - 6, 1);
+        for (let n = 0; n < 40; n++) A.r('rgba(255,255,255,.05)', cx - SX + 6 + R() * (SX * 2 - 18), cy - SY + 6 + R() * (SY * 2 - 12), 6, 1);
+        A.b('rgba(0,0,0,.55)', 0.12, -0.16, TW + 6, TH + 6);
+        // the trophy on its stand, and two cameras
+        const tx = A.X(-4.65), ty = A.Y(0.9); A.r('rgba(0,0,0,.4)', tx - 6, ty - 2, 16, 14); A.r('#3a3650', tx - 8, ty - 6, 16, 14); A.r('#4d4870', tx - 8, ty - 6, 16, 2); A.r('#8a6a1e', tx - 3, ty + 1, 6, 3); A.r('#d9a441', tx - 1, ty - 3, 2, 4); A.r('#f1cf5a', tx - 5, ty - 12, 10, 9); A.r('#fff3c4', tx - 4, ty - 11, 2, 6); A.r('#d9a441', tx - 7, ty - 11, 2, 5); A.r('#d9a441', tx + 5, ty - 11, 2, 5);
+        const cam = (x, y) => { A.r('rgba(0,0,0,.4)', x - 5, y + 2, 14, 8); A.r('#101018', x - 1, y + 2, 2, 8); A.r('#101018', x - 6, y + 8, 12, 1); A.r('#2c2c38', x - 6, y - 6, 12, 8); A.r('#4a4a5a', x - 6, y - 6, 12, 1); A.r('#101018', x - 9, y - 4, 3, 4); A.r('#e33', x + 4, y - 5, 1, 1); };
+        cam(A.X(4.7), A.Y(-1.0)); cam(A.X(-4.7), A.Y(-1.6)); cam(A.X(4.65), A.Y(1.5));
+        // the light rig over the far side
+        const ry = A.Y(4.3); A.r('#1b1a26', cx - 190, ry, 380, 4); A.r('#2a2838', cx - 190, ry, 380, 1); for (let x = -176; x <= 176; x += 32) { A.r('#101018', cx + x - 3, ry + 3, 6, 5); A.r(x % 64 ? '#bcd9ff' : '#fff3c4', cx + x - 2, ry + 6, 4, 2); }
+      });
+      const cone = (x, y, r, c) => radial(P, g, x, y, r, c);
+      g.save(); g.globalCompositeOperation = 'lighter'; cone(0, 0.2, 7.5, 'rgba(255,236,190,.2)'); cone(-4.5, 3.4, 5, 'rgba(90,160,255,.12)'); cone(4.5, 3.4, 5, 'rgba(90,160,255,.12)'); cone(-4.5, -3.2, 5, 'rgba(255,130,50,.12)'); cone(4.5, -3.2, 5, 'rgba(255,130,50,.12)'); g.restore();
+      sign(P, g, 'NATIONAL FINALS', 0, 5.0, 0.3, 'rgba(255,243,196,.85)');
+      vignette(P, g, 7, 15, 0.6);
+    },
+    props() {},
+    paint(b, P, g) {
+      pixLayer(P, A => { const cx = A.X(0), cy = A.Y(0), R = rnd(9);
+        A.r('#06050a', cx - TW / 2, cy - TH / 2, TW, TH); A.r('#d9a441', cx - TW / 2 + 1, cy - TH / 2 + 1, TW - 2, TH - 2); A.r('#f6d27a', cx - TW / 2 + 1, cy - TH / 2 + 1, TW - 2, 1); A.r('#15131c', cx - TW / 2 + 3, cy - TH / 2 + 3, TW - 6, TH - 6);
+        A.r('#241b36', cx - TW / 2 + 5, cy - TH / 2 + 5, TW - 10, TH - 10);
+        for (let n = 0; n < 700; n++) A.r(R() < 0.5 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.1)', cx - TW / 2 + 5 + R() * (TW - 10), cy - TH / 2 + 5 + R() * (TH - 10), 1, 1);
+        A.r('#4d9bf0', cx - TW / 2 + 5, cy - TH / 2 + 5, TW - 10, 1); A.r('#f0641e', cx - TW / 2 + 5, cy + TH / 2 - 6, TW - 10, 1);
+        A.r('#d9a441', cx - TW / 2 + 9, cy, TW - 18, 1); for (let q = 0; q < 5; q++) { A.r('#d9a441', cx - 1 - q, cy - 5 + q, 2 + q * 2, 1); A.r('#d9a441', cx - 1 - q, cy + 5 - q, 2 + q * 2, 1); } A.r('#241b36', cx - 3, cy - 1, 6, 3);
+      });
+      stageZones(b, P, g, { fill: 'rgba(8,6,14,.5)', fillST: 'rgba(8,6,14,.66)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.5)', label: 'rgba(246,210,122,.85)' });
+    },
+    mask: stageMask,
+  },
+};
+/* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
+const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
+const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
+const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
+function bakedBoard(id, o) {
+  const draw = (img, P, g) => { g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, P.c.width, P.c.height); g.restore(); };
+  return { name: o.name, desc: o.desc, bg: o.bg, slab: 0x3b3644, glow: o.glow, glowCss: '#' + o.glow.toString(16), hot: 0xff7a3a, noSlab: true, under: 0.3,
+    light: { sky: 0xffffff, ground: 0x6a6a70, hemi: 1.6, key: 0xffffff, keyI: 1.2 },
+    floor(P, g, R, done) { g.fillStyle = o.bg; g.fillRect(0, 0, P.c.width, P.c.height);
+      bakedImg(`${id}-floor`).then(img => { if (img) { draw(img, P, g); if (done) done(); } }); },
+    props() {},
+    paint(b, P, g) {
+      const f = `${o.mat || id}-mat${b.phone ? '-m' : ''}`, put = img => { draw(img, P, g); stageZones(b, P, g, o.zone);
+        if (o.night) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,44,.5)'; g.fillRect(0, 0, P.c.width, P.c.height); g.restore(); } };
+      if (b._baked && b._baked[f]) return put(b._baked[f]);
+      stageZones(b, P, g, o.zone);   // zones at once; the plaza comes in under them when its picture lands
+      bakedImg(f).then(img => { if (!img) return; (b._baked = b._baked || {})[f] = img; b.paintMat(); b.T.wake(); });
+    },
+    mask: stageMask };
+}
+STAGES.retrocity = bakedBoard('retrocity', { name: 'Retro City', desc: 'Main Street, closed off for a duel.', bg: '#6f9a4e', glow: 0xfff1c4, zone: Z_LIGHT });
+STAGES.retrocitynight = bakedBoard('retrocitynight', { name: 'Retro City at night', desc: 'Main Street after dark, under the street lamps.', bg: '#15131f', glow: 0xffd98a, mat: 'retrocity', night: true, zone: Z_LIGHT });
+STAGES.pxlocals1 = bakedBoard('pxlocals1', { name: 'Locals: the park', desc: 'A duel in the park.', bg: '#6f9a4e', glow: 0xfff1c4, zone: Object.assign({}, Z_LIGHT, { fill: 'rgba(22,17,14,.34)', fillST: 'rgba(22,17,14,.48)' }) });
+STAGES.pxregionals1 = bakedBoard('pxregionals1', { name: 'Regionals: the town square', desc: 'Market day in the square.', bg: '#b9b0a0', glow: 0xcfe0ff, zone: Z_BLUE });
+STAGES.pxnationals1 = bakedBoard('pxnationals1', { name: 'Nationals: downtown at night', desc: 'The finals, downtown, under the lights.', bg: '#15131f', glow: 0xffd98a, zone: Z_GOLD });
+/* the Gauntlet's boards are listed only once won (GX_BOARDS: reward id -> board), and the stage boards never (Gauntlet duels pick them themselves) */
+export const GX_BOARDS = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_arena: 'nationals', gx_b_day: 'retrocity', gx_b_night: 'retrocitynight' };
+export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1'];
+for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };

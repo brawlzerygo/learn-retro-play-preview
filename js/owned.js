@@ -8,7 +8,10 @@ const KEY = 'lrplay:owned';
 export const KINDS = ['sleeve', 'board', 'title', 'badge', 'binder', 'print', 'reward'];
 // the baseline sleeves everyone owns (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes, just as the baseline"); the normal card back stays the default
 export const SLEEVES = { 'blue-eyes': 'Blue-Eyes', 'dark-magician': 'Dark Magician', 'red-eyes': 'Red-Eyes' };
-export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : 'img/back.webp';
+// the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
+export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
+  gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
+export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1` : 'img/back.webp';
 const k = (kind, id) => kind + ':' + id;
 let S = null;
 const stock = s => { for (const id of Object.keys(SLEEVES)) if (!s.items[k('sleeve', id)]) s.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 }; return s; };
@@ -67,4 +70,4 @@ export function equip(kind, id) { load(); if (id != null && !has(kind, id)) retu
   save(); return true; }
 /* mirror what other parts of the game already track (boards from the table list, badges and titles from Ranks) without changing their sources */
 export function mirror(kind, ids, src) { load(); let n = 0; for (const [id, at] of ids) { const key = k(kind, String(id)); if (!S.items[key]) { S.items[key] = { kind, id: String(id), src, at: at || 0 }; n++; } } if (n) save(); return n; }
-self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, sleeveUrl, KINDS, mergeOwned };
+self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl, KINDS, mergeOwned };

@@ -260,3 +260,9 @@ html[data-dkon].m.sk #stage.m #s-deck#s-deck.skd3 #mdTabs button:not(.op){flex:1
 /* phones: while the matchmaking bar is up, scrolling screens get room under their last row so it never covers buttons (R-1655, 2026-12-12) */
 html.m.sk #stage.mmbar .skh{padding-bottom:84px!important}
 html.m.sk #stage.mmbar .skp.m .col{padding-bottom:84px!important}
+/* a private room's No banlist rule (2026-12-13): the tag on the code panel, and the Banlist rule across the phone's rules grid */
+#stage .onx .o-nbtag{display:inline-block;font:700 10px/1 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:3px 6px;margin:-4px 0;border-radius:4px;border:1.5px solid #1d130c;background:#ff7a45;color:#1d130c;vertical-align:middle;white-space:nowrap}
+#stage .onx .o-rt>.o-wide{grid-column:1/-1}
+#stage .onx .o-rt:has(>.o-wide){gap:6px 10px}
+#stage .onx .o-rt:has(>.o-wide)>*{min-height:44px;padding-top:4px;padding-bottom:4px}   /* five rules in three rows still fit a 390x844 phone without scrolling */
+#stage .onx .o-wz .o-rrow{padding:2px 0}   /* computers: five rule rows stay clear of the Ready key */

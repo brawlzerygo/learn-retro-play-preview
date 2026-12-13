@@ -8,9 +8,10 @@ const XPR = { win: [94, 108], loss: [36, 44], firstWin: [42, 56], streak: [8, 12
 const XP_STREAK_MAX = 50;   // the win streak adds up to +50%
 const XP_MULT = { beginner: 0.5, intermediate: 1, advanced: 1.5, tournament: 2 };
 const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duels in a day, Beginner keeps giving XP at x0.25
+const XP_GAUNTLET = 2;   // a Gauntlet duel won counts twice; a Gauntlet loss earns nothing (Zack, 2026-12-13: "yes xp"; spec gauntlet-gameplay.md: "XP for duels won")
 const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
 const XP_FORMATS = ['goat', 'pc', 'edison'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
-const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid'];   // a board each; Jank is 'random'; add each new mode as it ships
+const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid', 'gauntlet'];   // a board each; Jank is 'random'; add each new mode as it ships
 const XP_BOARDS = ['total', 'online', ...XP_FORMATS.map(f => 'online_' + f), ...XP_FORMATS, ...XP_MODES];   // online_<format>: Quick match per format (Zack, 2026-12-12, option A)   // 'online' stays hidden in the game until online play launches
 // a rank every 10 levels; from 50 on, a star every 10 levels (names are placeholders until Zack picks them on the mock-up)
 const RANKS = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]];
@@ -27,6 +28,8 @@ function xpFor(d, ctx = {}, seed = 0) {
   if (!d || d.practice || d.gaveUp || !(d.result === 'win' || d.result === 'loss')) return { xp: 0, lines, mult: 1, why: d && d.gaveUp ? 'Giving up earns no XP.' : 'No XP for this duel.' };
   // no XP for a loss before your turn 5, so losing fast on purpose earns nothing (Zack, 2026-12-08: "if they lose in under 5 turns to penalize/no xp")
   if (d.result === 'loss' && !(d.yourTurns >= 5)) return { xp: 0, lines, mult: 1, why: 'Losses before your turn 5 earn no XP.' };
+  const gx = (d.modes || []).includes('gauntlet');
+  if (gx && d.result !== 'win') return { xp: 0, lines, mult: 1, why: 'Gauntlet losses earn no XP.' };
   const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
   add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
   const fair = !(d.undos > 0) && !(d.hints > 3);
@@ -44,6 +47,7 @@ function xpFor(d, ctx = {}, seed = 0) {
   let mult = win ? XP_MULT[level] : Math.min(1, XP_MULT[level]);
   if (level === 'beginner' && (ctx.beginnerToday || 0) >= XP_BEGINNER_DAY) mult = XP_BEGINNER_LATE;
   if (d.source === 'online') mult *= XP_ONLINE;
+  if (gx) mult *= XP_GAUNTLET;
   let xp = Math.round(sum * mult);
   if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
   return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : '') : 'Undo or more than 3 Hints: base XP only.' };
@@ -87,7 +91,7 @@ const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawle
 // Gauntlet rewards (1.96; Zack, 2026-12-12, spec notes/sessions/game-design/specs/gauntlet-gameplay.md, "Run rewards" and "Rewards, round 2").
 // Every Gauntlet cosmetic, earned only there. Each boss win and each run clear rolls one drop: a rarity first (GX_ODDS, tilted up by Hardcore,
 // Advanced or Tournament, best of 3 and a clear), then an item of that rarity the player doesn't own yet; a rarity with nothing left steps to the
-// nearest one that has something (the lower one on a tie). id -> [kind: title|board|style, name, rarity, when, fixed]. when limits where an item
+// nearest one that has something (the lower one on a tie). id -> [kind: title|board|style|sleeve, name, rarity, when, fixed]. when limits where an item
 // can drop ({ ev: 'clear', fmt, hc, adv, bo3 }); fixed items never drop (they are guaranteed rewards). Titles join BADGES below, so they work
 // like every other title. The champion badge per format (gold once cleared on Hardcore) and Retro City Legend (all three formats cleared) are
 // given on top of the drops. Art for boards and styles is placeholder until visual-design's (js/gauntlet-rewards.js GX_ART).
@@ -96,11 +100,16 @@ const GX_POOL = {
   gx_s_chrome: ['style', 'Chrome', 'c'],
   gx_goat_champ: ['title', 'Goat City Champ', 'r', { ev: 'clear', fmt: 'goat' }], gx_pc_champ: ['title', 'Perfect Circle City Champ', 'r', { ev: 'clear', fmt: 'pc' }],
   gx_edison_champ: ['title', 'Edison City Champ', 'r', { ev: 'clear', fmt: 'edison' }], gx_mallrat: ['title', 'Mall Rat', 'r'], gx_sage: ['title', 'Side Deck Sage', 'r'],
-  gx_b_day: ['board', 'Retro City', 'r'], gx_s_neon: ['style', 'Neon', 'r'],
+  gx_s_neon: ['style', 'Neon', 'r'],
   gx_last: ['title', 'Last One Standing', 'e', { hc: 1 }], gx_breaker: ['title', 'Boss Breaker', 'e'], gx_night: ['title', 'Night Shift', 'e'],
-  gx_b_dusk: ['board', 'Retro City at dusk', 'e'], gx_s_holo: ['style', 'Holo', 'e'],
-  gx_key: ['title', 'Key to the City', 'l'], gx_main: ['title', 'Main Event', 'l'], gx_b_night: ['board', 'Retro City at night', 'l'], gx_s_prism: ['style', 'Prism', 'l'],
+  gx_s_holo: ['style', 'Holo', 'e'],
+  gx_key: ['title', 'Key to the City', 'l'], gx_main: ['title', 'Main Event', 'l'], gx_s_prism: ['style', 'Prism', 'l'],
   gx_legend: ['title', 'Retro City Legend', 'l', null, 1],
+  // fixed unlocks, never dropped (blueprint 2026-12-13): a stage's board and sleeve the first time its boss is beaten; Retro City's on a run clear
+  gx_b_shop: ['board', 'Card Shop', 'e', null, 1], gx_b_hall: ['board', 'Convention Hall', 'e', null, 1], gx_b_arena: ['board', 'Arena Stage', 'e', null, 1],
+  gx_b_day: ['board', 'Retro City', 'e', null, 1], gx_b_night: ['board', 'Retro City at night', 'l', null, 1],
+  gx_sl_tetsu: ['sleeve', 'Old Man Tetsu', 'r', null, 1], gx_sl_mirai: ['sleeve', 'Mirai Kurogane', 'e', null, 1], gx_sl_yoru: ['sleeve', 'Dr. Yoru Shinsei', 'l', null, 1],
+  gx_sl_city: ['sleeve', 'Retro City', 'r', null, 1], gx_sl_gold: ['sleeve', 'Retro City gold foil', 'l', null, 1],
   gx_final: ['title', 'The Final Answer', 'm', { ev: 'clear', hc: 1, adv: 1, bo3: 1 }], gx_urban: ['title', 'Urban Legend', 'm'], gx_s_void: ['style', 'Void', 'm'] };
 // PAUSED (Zack, 2026-12-12: Gauntlet build on hold while it's re-specced): titles join BADGES only once ranks.js has their BHOW lines
 // for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
