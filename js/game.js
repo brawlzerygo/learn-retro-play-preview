@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797197491';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797197491';
-import * as S from './sfx.js?v=796&b=1797197491';
-import * as FX from './fx.js?v=796&b=1797197491';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797197491';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797197491';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797197491';
-import { paintMenuBg } from './menubg.js?v=796&b=1797197491';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797197491';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797197491';
-import { initFriends } from './friends.js?v=796&b=1797197491';
-import { initCollection } from './collection.js?v=796&b=1797197491';
-import { initKari } from './kari.js?v=796&b=1797197491';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797197491';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797197491';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797197491';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797197491';
-import { initOnline } from './online.js?v=796&b=1797197491';
-import { metaGroup } from './meta.js?v=796&b=1797197491';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797197491';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797197491';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797197491';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797197491';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797197491`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -546,7 +546,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797197491' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1078,7 +1078,7 @@ function lockBar(f, s, you, cpu, MYS, ready) {
 // the whole list of a deck (Zack approved option D2 of the deck list redesign, 2026-12-09; mockups/decklist-v2/ ?s=D2 phone, ?s=DW web):
 // the deck picture on top with the deck's name, format, tier and card count over it, a Main / Fusion / Side jump track, every card, and
 // Copy to Deck Builder. Phones tap a card to read it; computers read it in the panel on the right (hover or click)
-const DL2I = { x: '<path d="M18 6 6 18M6 6l12 12"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>', layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>' };
+const DL2I = { x: '<path d="M18 6 6 18M6 6l12 12"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>', layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>', play: '<path d="m6 3 14 9-14 9V3z"/>' };   /* play: Lucide (ISC) */
 const dl2i = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${DL2I[k]}</svg>`;
 function deckList(f, d, title, opts = {}) {
   // a quick-edit redraw swaps the list in place (no close sound, no pop-in, same scroll) and keeps QE
@@ -1106,8 +1106,8 @@ function deckList(f, d, title, opts = {}) {
   if (MOBILE) p.innerHTML = `<div class="dhero">${art}<i class="dstrp"></i><div class="dtop"><button class="dhk" id="dlClose" aria-label="Close">${dl2i('x')}</button><span class="dsp"></span>${opts.pic ? `<button class="dhk" id="dlPic" aria-label="Deck picture">${dl2i('image')}<span class="lb">Picture</span></button>` : ''}</div>
       <div class="dnm"><div class="dttl">${esc(d.name)}</div>${row}</div></div>
     <div class="dsegw">${seg}</div>${body}
-    ${opts.copy || opts.qe ? `<div class="dfoot">${opts.copy ? `<button class="dlk o" id="dlCopy">${dl2i('layers')}Copy to Deck Builder</button>` : ''}${opts.qe ? qeFoot() : ''}</div>` : ''}`;
-  else p.innerHTML = `<div class="dhero">${art}<div class="dnm"><div class="dnt"><div class="dttl">${esc(d.name)}</div>${row}</div>${seg}${opts.pic ? `<button class="dlk" id="dlPic">${dl2i('image')}Deck picture</button>` : ''}${opts.copy ? `<button class="dlk o" id="dlCopy">${dl2i('layers')}Copy to Deck Builder</button>` : ''}</div>
+    ${opts.copy || opts.qe || opts.go ? `<div class="dfoot">${opts.go ? `<button class="dlk o" id="dlGo">${dl2i('play')}${esc(opts.go.t)}</button>` : ''}${opts.copy ? `<button class="dlk o" id="dlCopy">${dl2i('layers')}Copy to Deck Builder</button>` : ''}${opts.qe ? qeFoot() : ''}</div>` : ''}`;
+  else p.innerHTML = `<div class="dhero">${art}<div class="dnm"><div class="dnt"><div class="dttl">${esc(d.name)}</div>${row}</div>${seg}${opts.pic ? `<button class="dlk" id="dlPic">${dl2i('image')}Deck picture</button>` : ''}${opts.go ? `<button class="dlk o" id="dlGo">${dl2i('play')}${esc(opts.go.t)}</button>` : ''}${opts.copy ? `<button class="dlk o" id="dlCopy">${dl2i('layers')}Copy to Deck Builder</button>` : ''}</div>
       <button class="dhk dx" id="dlClose" aria-label="Close" title="Close (Esc)">${dl2i('x')}</button></div>
     <div class="dwb">${body}<div class="dpeek" id="dlPeek"></div></div>${opts.qe ? qeFoot() : ''}`;
   stage.append(v, p);
@@ -1121,7 +1121,7 @@ function deckList(f, d, title, opts = {}) {
     p.querySelectorAll('.dseg [data-jump]').forEach(x => x.classList.toggle('on', x === b)); bd._jump = Date.now();
     bd.scrollTo({ top: s.offsetTop - bd.offsetTop - (s.dataset.sec === 'main' ? 12 : 0), behavior: REDUCED ? 'auto' : 'smooth' }); };
   bd.addEventListener('scroll', () => { if (Date.now() - (bd._jump || 0) > 600) spy(); }, { passive: true });
-  v.onclick = closeDeckList; p.querySelector('#dlClose').onclick = closeDeckList; if (opts.pic) p.querySelector('#dlPic').onclick = () => { closeDeckList(); opts.pic(); }; if (opts.copy) p.querySelector('#dlCopy').onclick = () => { closeDeckList(); opts.copy(); };
+  v.onclick = closeDeckList; p.querySelector('#dlClose').onclick = closeDeckList; if (opts.pic) p.querySelector('#dlPic').onclick = () => { closeDeckList(); opts.pic(); }; if (opts.copy) p.querySelector('#dlCopy').onclick = () => { closeDeckList(); opts.copy(); }; if (opts.go) p.querySelector('#dlGo').onclick = () => { closeDeckList(); opts.go.fn(); };
   // computers: the card panel on the right reads the card under the pointer (or the last one clicked), the first card to start with
   if (!MOBILE) { const pk = p.querySelector('#dlPeek');
     const read = (t, snd) => { const r = rec(f, t.dataset.id); if (!r) return; p.querySelectorAll('.dl.sel').forEach(x => x.classList.remove('sel')); t.classList.add('sel'); if (snd) S.play('click');
@@ -8426,7 +8426,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797197491 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8617,7 +8617,7 @@ ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
-GXUI = initGauntlet({ FM, rec, playable, LIMIT, isExtraK, draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d) => deckList(f, d), ask: (t, y, n) => ask(t, y, n),
+GXUI = initGauntlet({ FM, rec, playable, LIMIT, isExtraK, draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), ask: (t, y, n) => ask(t, y, n),
   useBoard: rid => { const v = GX_BOARDS[rid]; if (!v) return; SET.table = v; saveSet(); toast(`Your duels now use the ${BOARD_INFO[v] ? SETROWS.find(x => x.k === 'table').lab(v).replace(/\u00a0/g, ' ') : 'new'} board.`); },
   gauntletStop: (run, back) => openStop((GRUN.here(run) || {}).s, run, back) });   // the Gauntlet (v1.96)
 /* Kari, the Gauntlet's guide (v1.96): her seen-once moments ride the account with the other settings (lrplay:set syncs) */

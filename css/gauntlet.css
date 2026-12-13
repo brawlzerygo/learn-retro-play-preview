@@ -713,3 +713,20 @@
 #stage#stage.m #s-gauntlet .gx .g-say{margin:4px 0 12px;padding:8px 12px 8px 8px}
 #stage#stage.m #s-gauntlet .gx .g-say i{width:46px;height:46px}
 #stage#stage.m #s-gauntlet .gx .g-say span{font-size:14.5px}
+/* starter deck tiles (Zack, 2026-12-13: Starter deck replaces Quick build): the theme tile's frame, three key cards across the top */
+#stage#stage #s-gauntlet .gx .g-sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+#stage#stage #s-gauntlet .gx .g-stile{padding:0;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 5px 0 #0b0705;cursor:pointer;overflow:hidden}
+#stage#stage #s-gauntlet .gx .g-stile .g-sk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 14px 12px;background:#20160f;border-bottom:3px solid var(--ink)}
+#stage#stage #s-gauntlet .gx .g-stile .g-sk3 img{width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:4px;display:block;box-shadow:0 3px 0 #0b0705}
+#stage#stage #s-gauntlet .gx .g-stile .g-tt{padding:12px 16px 4px;flex:1}
+#stage#stage #s-gauntlet .gx .g-stile b{display:block;font:700 21px 'Space Grotesk'}
+#stage#stage #s-gauntlet .gx .g-stile .g-tt span{display:block;font:500 14px 'Space Grotesk';color:var(--mut);line-height:1.35;margin-top:3px}
+#stage#stage #s-gauntlet .gx .g-stile .g-sgo{display:flex;align-items:center;gap:8px;padding:8px 16px 14px;font:700 13px 'Space Mono';letter-spacing:.08em;text-transform:uppercase;color:var(--or)}
+#stage#stage #s-gauntlet .gx .g-stile .g-sgo .g-gi{width:16px;height:16px}
+#stage#stage #s-gauntlet .gx .g-stile:hover{border-color:var(--or)}
+#stage#stage.m #s-gauntlet .gx .g-sgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#stage#stage.m #s-gauntlet .gx .g-stile .g-sk3{gap:5px;padding:9px 9px 8px}
+#stage#stage.m #s-gauntlet .gx .g-stile .g-tt{padding:8px 10px 2px}
+#stage#stage.m #s-gauntlet .gx .g-stile b{font-size:16px}
+#stage#stage.m #s-gauntlet .gx .g-stile .g-tt span{font-size:12.5px}
+#stage#stage.m #s-gauntlet .gx .g-stile .g-sgo{padding:6px 10px 10px;font-size:11px}
