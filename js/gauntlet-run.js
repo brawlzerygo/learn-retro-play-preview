@@ -37,7 +37,7 @@ export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e
 
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
-    theme: o.theme, start: o.start === 'quick' ? 'quick' : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    theme: o.theme, start: ['quick', 'pure'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
     stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [] });
 }
 

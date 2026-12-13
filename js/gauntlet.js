@@ -3,10 +3,10 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797190157';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797190157';
-import { xpLevel } from './xp.js?v=796&b=1797190157';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797190157';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -66,8 +66,8 @@ const rec = (f, id) => G.rec(f, id);
 const NM = (f, id) => (rec(f, id) || {}).n || String(id);
 const mon = r => r && !['spell', 'trap'].includes(r.k);
 /* no Rituals in the Gauntlet (Zack, 2026-12-13: "there should not be any rituals in the deck builds"), with one exception, Relinquished,
-   in the decks it belongs in ("relinquished is the one exception in the right decks"): a Spellcaster run, and a prize from a deck that runs it.
-   A Spellcaster draft offers Relinquished and its Ritual Spell, Black Illusion Ritual, as picks; the quick build and the stops never hand out either. */
+   in the decks it belongs in ("relinquished is the one exception in the right decks"): a theme whose decks run it, and a prize from a deck that runs it.
+   That theme's draft offers Relinquished and its Ritual Spell, Black Illusion Ritual, as picks; the quick build and the stops never hand out either. */
 const RELQ = ['64631466', '41426869'];
 const isRit = r => !!r && (r.k === 'ritual' || r.sub === 'Ritual');
 function rarityOf(f, id) { const t = G.draftTiers(f).tier.get(String(id)); return t ? RK[t] : 'c'; }   // cards no deck list runs are Commons
@@ -75,7 +75,7 @@ const TYPEW = ['Zombie', 'Warrior', 'Spellcaster', 'Dragon', 'Machine', 'Fiend',
 /* "fits any deck" (spec, round 2 notes): its text names no archetype, Type or Attribute and needs no specific card */
 const anyDeck = r => r && !mon(r) && !/"/.test(r.tx || '') && !TYPEW.some(w => new RegExp(`\\b${w}s?\\b`).test(r.tx || ''));
 /* the theme list from game-design's mock-up (16 themes), each with its picture and line; a format shows the themes it can build */
-const THEMES = [
+const LEGACY = [
   ['Zombies', 53839837, 'Come back from the Graveyard again and again.', r => r.r === 'Zombie', 'Zombie'], ['Warriors', 57046845, 'Solid beaters with tricks to match.', r => r.r === 'Warrior', 'Warrior'],
   ['Spellcasters', 46986414, 'Magic users that bend the rules.', r => r.r === 'Spellcaster', 'Spellcaster'], ['Dragons', 39111158, 'Big, slow and hard to stop.', r => r.r === 'Dragon', 'Dragon'],
   ['Machines', 83104731, 'Heavy metal that hits hard.', r => r.r === 'Machine', 'Machine'], ['Fiends', 70781052, 'Dark power at a price.', r => r.r === 'Fiend', 'Fiend'],
@@ -84,29 +84,87 @@ const THEMES = [
   ['Plants', 4179849, 'Small seeds, steady growth.', r => r.r === 'Plant', 'Plant'], ['Fairies', 31447217, 'Light monsters that heal and protect.', r => r.r === 'Fairy', 'Fairy'],
   ['Aqua', 72929454, 'Water monsters that wash the field.', r => r.r === 'Aqua', 'Aqua'], ['Pyro', 60862676, 'Fire monsters that burn hot.', r => r.r === 'Pyro', 'Pyro'],
   ['Rock', 47986555, 'Hard walls that hit back.', r => r.r === 'Rock', 'Rock'], ['Thunder', 46037213, 'Fast strikes, shocking power.', r => r.r === 'Thunder', 'Thunder']];
+/* each format's own themes (Zack, 2026-12-13: "each format needs to have its own themes too so the decks/cards/formats match"; "Yes, from its decks"):
+   a theme is its format's matching decks (name regex) plus an archetype or Type fill. Its monsters are every Common or Rare monster those decks
+   run or that passes the fill; its support is the Spells and Traps those decks run or that name its word. A theme shows only when 15+ monsters build. */
+const BURN = r => /inflict \d+ damage|inflict damage to your opponent/i.test(r.tx || '') && !/battle damage/i.test(r.tx || '');
+const NAMED = w => r => new RegExp(w).test(r.n || '');
+const TH = (n, art, line, decks, fill, word, broad) => [n, art, line, fill || (() => false), word || null, decks, broad || null];   // fill: the archetype or Type (ranks with the decks' cards); broad: tops the theme up after them
+const FTHEMES = {
+  goat: [
+    TH('Chaos', 72989439, 'LIGHT and DARK monsters that feed Chaos.', /Chaos/, null, null, r => r.a === 'LIGHT' || r.a === 'DARK'),
+    TH('Warriors', 423705, 'Solid beaters with tricks to match.', /Warrior|Gearfried|Tiger Stun|Mataza/, r => r.r === 'Warrior', 'Warrior'),
+    TH('Zombies', 53839837, 'Come back from the Graveyard again and again.', /Zombie/, r => r.r === 'Zombie', 'Zombie'),
+    TH('Burn', 3510565, 'Win by burning Life Points.', /Burn|Economics|Library|Last Turn/, BURN, null),
+    TH('Flip', 33508719, 'Set it, flip it, surprise them.', /Flip|Tomato Control|Heavy Slump/, r => /^FLIP:/.test(r.tx || ''), null),
+    TH('Monarchs', 51945556, 'Tribute Summon and wipe their field.', /Monarch/, null, 'Tribute', r => /Tribute/.test(r.tx || '') && (+r.lv || 0) <= 6),
+    TH('Gravekeepers', 24317029, 'Guard the tomb and lock the Graveyard.', /Gravekeeper/, NAMED("Gravekeeper's"), "Gravekeeper's", r => r.r === 'Spellcaster' && r.a === 'DARK'),
+    TH('Beasts', 22567609, 'Cats, apes and Beasts that swarm.', /Cat |Bazoo|Panda/, r => r.r === 'Beast' || r.r === 'Beast-Warrior', 'Beast'),
+    TH('Water', 72929454, 'Water monsters that wash the field.', /Water/, null, 'WATER', r => r.a === 'WATER'),
+    TH('Earth', 47606319, 'EARTH beaters that hit hard and early.', /Earth/, null, 'EARTH', r => r.a === 'EARTH'),
+    TH('Spellcasters', 46986414, 'Magic users that bend the rules.', /Relinquished|Clown|Emissary/, r => r.r === 'Spellcaster', 'Spellcaster')],
+  edison: [
+    TH('Blackwings', 85215458, 'Swarm the field with birds and Synchros.', /Blackwing|Wu Wings/, NAMED('^Blackwing'), 'Blackwing', r => r.r === 'Winged Beast'),
+    TH('Lightsworn', 21502796, 'Mill your Deck and let the light pay off.', /sworn/, NAMED('Lightsworn'), 'Lightsworn', r => r.a === 'LIGHT'),
+    TH('Plants', 48686504, 'Small seeds, steady growth.', /Plant/, r => r.r === 'Plant', 'Plant'),
+    TH('Gladiator Beasts', 41470137, 'Tag in and out of battle.', /Gladiator/, NAMED('^Gladiator Beast'), 'Gladiator Beast', r => r.r === 'Beast-Warrior'),
+    TH('Machina', 5556499, 'Heavy metal that hits hard.', /Machina|Gadget|Ancient Gear|Morphtronic/, NAMED('Machina|Gadget|Ancient Gear|Morphtron'), 'Machine', r => r.r === 'Machine'),
+    TH('HEROs', 40044918, 'Heroes that search and fuse.', /Hero|HERO|Neo-Spacian/, NAMED('HERO'), 'HERO', r => r.r === 'Warrior'),
+    TH('Frogs', 12538374, 'Tiny frogs that keep coming back.', /Frog|Fish/, NAMED('Frog|Toad'), 'Frog', r => r.r === 'Aqua'),
+    TH('Six Samurai', 83039729, 'A crew that wins together.', /Samurai/, NAMED('Six Samurai|Shien'), 'Six Samurai', r => r.r === 'Warrior'),
+    TH('X-Sabers', 42737833, 'Fast blades and big Synchros.', /X-Saber/, NAMED('X-Saber|XX-Saber'), 'X-Saber', r => r.r === 'Warrior' || r.r === 'Beast-Warrior'),
+    TH('Gravekeepers', 24317029, 'Guard the tomb and lock the Graveyard.', /GK|Gravekeeper/, NAMED("Gravekeeper's"), "Gravekeeper's", r => r.r === 'Spellcaster' && r.a === 'DARK'),
+    TH('Zombies', 17259470, 'Come back from the Graveyard again and again.', /Zombie/, r => r.r === 'Zombie', 'Zombie'),
+    TH('Dragons', 88264978, 'Big, fast and hard to stop.', /Dragon/, r => r.r === 'Dragon', 'Dragon'),
+    TH('Fairies', 37742478, 'Light monsters that heal and protect.', /Fair/, r => r.r === 'Fairy', 'Fairy'),
+    TH('Psychics', 85060248, 'Pay Life Points for power.', /Psychic/, r => r.r === 'Psychic', 'Psychic'),
+    TH('Burn', 3510565, 'Win by burning Life Points.', /Burn/, BURN, null)],
+  pc: [
+    TH('Monarchs', 73125233, 'Tribute Summon and wipe their field.', /Monarch/, null, 'Tribute', r => /Tribute/.test(r.tx || '') && (+r.lv || 0) <= 6),
+    TH('Machines', 83104731, 'Heavy metal that hits hard.', /Gadget|Machine/, null, 'Machine', r => r.r === 'Machine'),
+    TH('Volcanics', 33365932, 'Fire that burns them and comes back.', /Volcanic/, NAMED('Volcanic'), 'Volcanic', r => r.r === 'Pyro'),
+    TH('Six Samurai', 83039729, 'A crew that wins together.', /Samurai/, NAMED('Six Samurai|Shien'), 'Six Samurai', r => r.r === 'Warrior'),
+    TH('Zombies', 70595331, 'Come back from the Graveyard again and again.', /Zombie/, r => r.r === 'Zombie', 'Zombie'),
+    TH('Gravekeepers', 24317029, 'Guard the tomb and lock the Graveyard.', /Gravekeeper/, NAMED("Gravekeeper's"), "Gravekeeper's", r => r.r === 'Spellcaster' && r.a === 'DARK'),
+    TH('Warriors', 16589042, 'Solid beaters with tricks to match.', /Warrior/, r => r.r === 'Warrior', 'Warrior'),
+    TH('Burn', 3510565, 'Win by burning Life Points.', /Burn|Baboon/, BURN, null),
+    TH('Gladiator Beasts', 41470137, 'Tag in and out of battle.', /Gladiator/, NAMED('^Gladiator Beast'), 'Gladiator Beast', r => r.r === 'Beast-Warrior'),
+    TH('Fairies', 95956346, 'Light monsters that heal and protect.', /Fairy/, r => r.r === 'Fairy', 'Fairy'),
+    TH('HEROs', 13093792, 'Destiny and Elemental Heroes.', /Hero|Diamond Dude/, NAMED('HERO'), 'HERO', r => r.r === 'Warrior'),
+    TH('Water', 72929454, 'Water monsters that wash the field.', /Ocean/, null, 'WATER', r => r.a === 'WATER'),
+    TH('Earth', 47606319, 'EARTH beaters that hit hard and early.', /Earth/, null, 'EARTH', r => r.a === 'EARTH'),
+    TH('Wind', 2134346, 'WIND monsters that strike fast.', /Wind/, null, 'WIND', r => r.a === 'WIND')] };
+const themeList = f => FTHEMES[f] || LEGACY;
+const themeByName = (f, n) => themeList(f).find(x => x[0] === n) || LEGACY.find(x => x[0] === n);   // a run started before 2026-12-13 keeps its old theme
 /* the start pool: playable Main Deck cards at 3 copies (nothing on the banlist), Commons and Rares only (spec section 1) */
 function startPool(f) {
   return G.FM[f].cards.filter(r => r && !r.cl && G.playable(f, r.id) && G.LIMIT(r) === 3 && !G.isExtraK(r) && !['token'].includes(r.k) && !isRit(r) && RORD[rarityOf(f, r.id)] <= 1);
 }
+const TPCACHE = new Map();
 function themeParts(f, t) {
-  const pool = startPool(f), [, , , test, word] = t, mons = pool.filter(r => mon(r) && test(r)), wre = word ? new RegExp(`\\b${word}s?\\b`) : null;
-  const sup = pool.filter(r => !mon(r) && (wre ? wre.test(r.tx || '') : test(r))), gen = pool.filter(anyDeck);
-  return { mons, sup, gen };
+  const key = f + ':' + t[0]; if (TPCACHE.has(key)) return TPCACHE.get(key);
+  const pool = startPool(f), [, , , test, word, decks] = t, wre = word ? new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?\\b`) : null;
+  const inDecks = new Set(); if (decks) for (const d of G.FM[f].decks) if (decks.test(d.name)) for (const id of d.main) inDecks.add(String(id));
+  const broad = t[6], core = r => inDecks.has(String(r.id)) || test(r), mons = pool.filter(r => mon(r) && (core(r) || (broad && broad(r))));
+  const firm = new Set(mons.filter(core).map(r => String(r.id)));   // the decks' own and the archetype's monsters rank before the broad fill
+  const sup = pool.filter(r => !mon(r) && (inDecks.has(String(r.id)) || (wre ? wre.test(r.tx || '') : !decks && test(r)))), gen = pool.filter(anyDeck);
+  const out = { mons, sup, gen, firm }; TPCACHE.set(key, out); return out;
 }
-const themesFor = f => THEMES.filter(t => themeParts(f, t).mons.length >= 15);
+const themesFor = f => themeList(f).filter(t => themeParts(f, t).mons.length >= 15);
 /* the 20-card core: 15 monsters of the theme and 5 Spells and Traps (theme support first, then any-deck), rolled once with crypto and saved */
 function buildCore(f, t) {
-  const { mons, sup, gen } = themeParts(f, t), score = r => (RORD[rarityOf(f, r.id)] * 4000) + (+r.atk || 0) + (+r.def || 0) / 2;
+  const { gen, sup, firm } = themeParts(f, t), lo = r => (+r.lv || 0) <= 4, score = r => (firm.has(String(r.id)) ? 20000 : 0) + (RORD[rarityOf(f, r.id)] * 4000) + (lo(r) ? 3000 : 0) + (+r.atk || 0) + (+r.def || 0) / 2;
+  let big = 0; const mons = themeParts(f, t).mons.slice().sort((x, y) => score(y) - score(x)).filter(r => lo(r) || big++ < 3);   // a starter keeps 3 monsters above Level 4 at most
   const top = (a, n, k) => RUN.shuffle(a.slice().sort((x, y) => score(y) - score(x)).slice(0, Math.max(n, k))).slice(0, n);
-  const ms = top(mons, 15, 24), st = [...top(sup, Math.min(3, sup.length), 6)]; for (const r of RUN.shuffle(gen)) { if (st.length >= 5) break; if (!st.includes(r)) st.push(r); }
+  const nf = mons.filter(r => firm.has(String(r.id))).length, ms = top(mons, 15, nf >= 15 ? Math.min(24, nf) : 15), st = [...top(sup, Math.min(3, sup.length), 6)]; for (const r of RUN.shuffle(gen)) { if (st.length >= 5) break; if (!st.includes(r)) st.push(r); }
   return [...ms, ...st].map(r => String(r.id));
 }
 /* draft and quick-build offers: the theme's monsters, its support and any-deck cards, Commons and Rares, 3 copies at most in the deck */
-function draftPool(f, t) { const { mons, sup, gen } = themeParts(f, t), relq = t[0] === 'Spellcasters' && RELQ.every(id => rec(f, id) && G.playable(f, id)) ? RELQ : [];
+function draftPool(f, t) { const { mons, sup, gen } = themeParts(f, t), relq = t[5] && G.FM[f].decks.some(d => t[5].test(d.name) && d.main.map(String).includes(RELQ[0])) && RELQ.every(id => rec(f, id) && G.playable(f, id)) ? RELQ : [];
   return [...new Set([...mons, ...sup, ...gen].map(r => String(r.id)).concat(relq))]; }
 function offer3(f, run) {
   const have = new Map(); for (const id of run.deck.main) have.set(id, (have.get(id) || 0) + 1);
-  const t = THEMES.find(x => x[0] === run.theme), ok = draftPool(f, t).filter(id => (have.get(id) || 0) < 3), out = [];
+  const pure = run.start === 'pure', t = !pure && themeByName(f, run.theme), ok = (pure ? startPool(f).map(r => String(r.id)) : draftPool(f, t)).filter(id => (have.get(id) || 0) < 3), out = [];   // Pure draft (Zack, 2026-12-13): every Common and Rare of the format
   /* keep the deck a deck: while it has fewer than 20 monsters, at least one of the three is a monster; past 18 Spells and Traps, all three are */
   const isM = id => mon(rec(f, id)), nm = run.deck.main.filter(isM).length, nst = run.deck.main.length - nm;
   const ms = RUN.shuffle(ok.filter(isM)), all = RUN.shuffle(ok);
@@ -172,14 +230,14 @@ function setupScr() {
   const diff = [o('level', 'beginner', 'Beginner', ph ? 'New to the game' : 'New to the game. Lots of slips.'), o('level', 'intermediate', 'Intermediate', ph ? 'Knows the basics' : 'Knows the basics, still misplays.'), o('level', 'advanced', 'Advanced', ph ? 'Plays to win' : 'Plays to win. Few mistakes.')].join('');
   const lives = [o('mode', 'casual', 'Casual', ph ? '3 lives' : '3 lives. Lose a duel and keep going.'), o('mode', 'hardcore', 'Hardcore', ph ? 'One loss ends it' : 'One loss ends the run.', '1.5x Tickets')].join('');
   const match = [o('bo', 1, 'Single duel', ph ? 'One game' : 'One game decides each duel.'), o('bo', 3, 'Best of 3', ph ? 'First to 2 wins' : 'First to 2 game wins, bosses included.')].join('');
-  const start = [o('start', 'draft', 'Draft the rest', ph ? '20 picks, 1 of 3' : '20 picks, 1 of 3 each time.'), o('start', 'quick', 'Quick build', ph ? 'Auto-fills, jump in' : 'The game fills it. Jump straight in.')].join('');
-  const bnote = `<div class="note">${I('info')}Next you pick a theme and get its 20-card core.</div>`;
+  const start = [o('start', 'draft', 'Draft the rest', ph ? 'Theme, then 20 picks' : 'A theme core, then 20 picks, 1 of 3.'), o('start', 'quick', 'Quick build', ph ? 'Theme, auto-fills' : 'A theme core. The game fills the rest.'), o('start', 'pure', 'Pure draft', ph ? 'No theme, 40 picks' : 'No theme. Draft all 40, 1 of 3.')].join('');
+  const bnote = `<div class="note">${I('info')}${s.start === 'pure' ? 'Every pick comes from the whole format, Commons and Rares.' : 'Next you pick a theme and get its 20-card core.'}</div>`;
   const note = `<div class="note">${I('info')}Bosses play at this level, everyone else one step lower.</div>`;
   const bg = bgOf([73915051, 47297616, 44508094]);
   if (ph) {
     const sec = (n, t, body, extra = '') => `<div class="msec"><div class="cap"><u>${n}</u>${t}</div>${body}${extra}</div>`;
     const body = sec(1, 'Format', `<div class="ops c3">${fmt}</div>`) + sec(2, 'Difficulty', `<div class="ops c3">${diff}</div>`, note) + sec(3, 'Lives', `<div class="ops c2">${lives}</div>`)
-      + sec(4, 'Matches', `<div class="ops c2">${match}</div>`) + sec(5, 'Build your deck', `<div class="ops c2">${start}</div>`, bnote);
+      + sec(4, 'Matches', `<div class="ops c2">${match}</div>`) + sec(5, 'Build your deck', `<div class="ops c3">${start}</div>`, bnote);
     return phone(bg, 'New Gauntlet run', body, ready ? `<div class="k o" data-a="start">${I('swords')}Start run</div>` : `<div class="k dis">Pick a format to start</div>`, { tabs: 'Duel' });
   }
   const row = (n, t, sub, cls, body, extra = '') => `<div class="srow"><div class="lab"><span class="n">${n}</span><b>${t}</b><span>${sub}</span></div><div><div class="ops ${cls}">${body}</div>${extra}</div></div>`;
@@ -189,10 +247,10 @@ function setupScr() {
     ${row(2, 'Difficulty', 'How well the computer plays.', 'c3', diff, note)}
     ${row(3, 'Lives', 'How many losses you can take.', 'c2', lives)}
     ${row(4, 'Matches', 'How each duel is decided.', 'c2', match)}
-    ${row(5, 'Build your deck', 'You pick a theme next.', 'c2', start, bnote)}
+    ${row(5, 'Build your deck', s.start === 'pure' ? 'No theme, draft it all.' : 'You pick a theme next.', 'c3', start, bnote)}
     </div></div>
     <div class="side"><div class="pl"><div class="cap">Your run</div><dl class="sum">
-      <dt>Format</dt><dd${ready ? '' : ' class="miss"'}>${ready ? fmtN(s.fmt) : 'Pick one'}</dd><dt>Difficulty</dt><dd>${LVN[s.level]}</dd><dt>Lives</dt><dd>${s.mode === 'hardcore' ? 'Hardcore · 1 life' : 'Casual · 3 lives'}</dd><dt>Matches</dt><dd>${s.bo === 3 ? 'Best of 3' : 'Single duel'}</dd><dt>Build</dt><dd>${s.start === 'quick' ? 'Theme, then quick build' : 'Theme, then draft'}</dd></dl></div>
+      <dt>Format</dt><dd${ready ? '' : ' class="miss"'}>${ready ? fmtN(s.fmt) : 'Pick one'}</dd><dt>Difficulty</dt><dd>${LVN[s.level]}</dd><dt>Lives</dt><dd>${s.mode === 'hardcore' ? 'Hardcore · 1 life' : 'Casual · 3 lives'}</dd><dt>Matches</dt><dd>${s.bo === 3 ? 'Best of 3' : 'Single duel'}</dd><dt>Build</dt><dd>${s.start === 'quick' ? 'Theme, then quick build' : s.start === 'pure' ? 'Pure draft' : 'Theme, then draft'}</dd></dl></div>
       <div class="pl"><div class="cap">Tickets you earn</div><div class="tix"><div><b>${I('ticket')}${RUN.TICKETS.win}</b><span>Win</span></div><div><b>${I('ticket')}${RUN.TICKETS.twist}</b><span>Twist duel</span></div><div><b>${I('ticket')}${RUN.TICKETS.boss}</b><span>Boss</span></div></div>
         <div class="note" style="color:var(--mut)">${I('info')}Spend them at shops along the road.</div></div>
       <div class="pl"><div class="cap">How a run works</div><ul class="how"><li>${I('map')}10 duels over 3 stages, one stop at a time.</li><li>${I('layers')}Beat a duelist, take 1 of 3 cards from their deck.</li><li>${I('trophy')}Beat the final boss to win the run.</li></ul></div>
@@ -240,12 +298,12 @@ function draftScr(run) {
     const body = `<div class="pl dprog"><div class="big">Pick 1 of 3<small>${n + 1}/${RUN.MAIN}</small></div><div class="cap mu" style="margin-left:auto">Commons and Rares</div><div class="pbar"><i style="width:${pct}%"></i></div></div>
       <div class="p3">${offer.map(([id, r], i) => cardH(f, id, { r, on: i === sel, name: 1, a: 'dsel:' + i })).join('')}</div>
       <div class="rd"><b>${esc(c.n || '')}</b><div class="meta">${esc(kindLine(c))} · ${RN[rarityOf(f, id)]}</div><p>${esc((c.ps && !/^No (rulings|Edison-Accurate)/.test(c.ps) ? c.ps : c.tx) || '')}</p></div>`;   // the period text, like the card view (game-engine, 2026-12-13)
-    return phone(bg, 'Draft the rest', body, `<div class="k o" data-a="dpick:${sel}">${I('check')}Pick ${esc(c.n || '')}</div>`, { tabs: 'Duel', backA: 'home' });
+    return phone(bg, run.start === 'pure' ? 'Pure draft' : 'Draft the rest', body, `<div class="k o" data-a="dpick:${sel}">${I('check')}Pick ${esc(c.n || '')}</div>`, { tabs: 'Duel', backA: 'home' });
   }
-  return `${bg}${head('Draft the rest', ['Home', 'Duel', 'Gauntlet', fmtN(f)], { noBack: 1 })}<div class="wrapc"><div class="chiprow"><span class="lbl">Your run</span>${chips}</div>
+  return `${bg}${head(run.start === 'pure' ? 'Pure draft' : 'Draft the rest', ['Home', 'Duel', 'Gauntlet', fmtN(f)], { noBack: 1 })}<div class="wrapc"><div class="chiprow"><span class="lbl">Your run</span>${chips}</div>
     <div class="pl dprog" style="margin-top:22px"><div class="big">Pick 1 of 3<small>${n + 1}/${RUN.MAIN}</small></div><div class="pbar"><i style="width:${pct}%"></i></div><span class="chip or">${I('info')}Commons and Rares only</span></div>
     <div class="dpick">${offer.map(([id, r], i) => `<div>${cardH(f, id, { r, on: i === sel, name: 1, a: 'dsel:' + i })}<div class="k${i === sel ? ' o' : ''}" data-a="dpick:${i}">${I('check')}Pick <kbd style="${i === sel ? 'color:#fff7ec;border-color:#fff7ec' : ''}">${i + 1}</kbd></div></div>`).join('')}</div>
-    <div class="botbar"><div class="msg">${I('info')}${esc(run.theme)} core in. ${RUN.MAIN - n} picks from ${esc(run.theme)} support and any-deck cards.</div></div></div>`;
+    <div class="botbar"><div class="msg">${I('info')}${run.start === 'pure' ? `No theme. ${RUN.MAIN - n} picks left from every Common and Rare in ${fmtN(f)}.` : `${esc(run.theme)} core in. ${RUN.MAIN - n} picks from ${esc(run.theme)} support and any-deck cards.`}</div></div></div>`;
 }
 const kindLine = c => !c || !c.k ? '' : c.k === 'spell' ? `${c.sub || 'Normal'} Spell` : c.k === 'trap' ? `${c.sub || 'Normal'} Trap` : `${c.r || ''} · Level ${c.lv || '?'} · ${c.atk}/${c.def}`;
 
@@ -387,7 +445,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=796&b=1797190157').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=796').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 const EVN = { pack: ['gift', 'Free pack', 'Open 1 pack'], shop: ['store', 'Pack Shop', 'Spend Tickets'], arcade: ['pad', 'Arcade', 'Graceful Dice'], cut: ['cut', 'Cut a card', 'Trim your deck'] };
 const MVENUE = { web: ['The Locals · your block', 'Riverside Convention Center', 'Retro City Arena · downtown'], phone: ['The Locals', 'Convention Center', 'Retro City Arena'] };
@@ -452,12 +510,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796&b=1797190157" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=796" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796&b=1797190157" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=796" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -513,8 +571,8 @@ function resume(fmt) {
   return go('map');
 }
 function startRun() {
-  const s = V.set, t = THEMES.find(x => x[0] === V.th), run = RUN.newRun({ fmt: s.fmt, mode: s.mode, bo: s.bo, level: s.level, theme: t[0], start: s.start, heat: V.heat || 0 });
-  run.deck.main = [...V.core.ids]; run.won = []; run.earned = 0;
+  const s = V.set, pure = s.start === 'pure', t = !pure && themeByName(s.fmt, V.th), run = RUN.newRun({ fmt: s.fmt, mode: s.mode, bo: s.bo, level: s.level, theme: pure ? 'Pure draft' : t[0], start: s.start, heat: V.heat || 0 });
+  run.deck.main = pure ? [] : [...V.core.ids]; run.won = []; run.earned = 0;
   if (s.start === 'quick') { for (let n = run.deck.main.length; n < RUN.MAIN; n++) { const o = offer3(s.fmt, run); run.deck.main.push(o.find(id => !RELQ.includes(id)) || o[0]); } }   // the quick build never takes half of the Relinquished pair
   RUN.save(run); V.fmt = s.fmt; V.core = null; V.heat = 0;
   G.S.play('click'); if (run.deck.main.length < RUN.MAIN) go('draft', { dsel: null }); else go('stage', { stg: 0 });
@@ -565,7 +623,7 @@ function act(a) {
   const [k, x, y] = a.split(':'), run = V.fmt ? RUN.load(V.fmt) : null;
   G.S.play('click');
   if (k === 'set') { V.set[x] = x === 'bo' ? +y : y; if (x === 'fmt' && RUN.load(y)) { return resume(y); } return draw(); }
-  if (k === 'start') { V.th = null; V.core = null; V.coreView = false; return go('theme'); }
+  if (k === 'start') { V.th = null; V.core = null; V.coreView = false; if (V.set && V.set.start === 'pure') return startRun(); return go('theme'); }
   if (k === 'th') { V.th = x; V.core = null; if (PHONE()) V.coreView = false; return draw(); }
   if (k === 'coreview') { V.coreView = true; return draw(); }
   if (k === 'coreback') { V.coreView = false; return draw(); }
@@ -609,6 +667,7 @@ export function initGauntlet(ctx) {
     open(fmt) { V = { scr: 'setup', set: V.set || null }; const live = fmt || ['goat', 'pc', 'edison'].find(f => RUN.load(f)); if (live && RUN.load(live)) resume(live); else draw(); },
     redraw: draw, act, view: () => V,
     testAfter: (win, x) => after(V.fmt, win, x || { turns: 6, hints: 0 }),
+    testThemes: f => themeList(f).map(t => { const p = themeParts(f, t); return [t[0], p.mons.length, p.firm.size, p.sup.length]; }),   // tests only
     testPools: f => ({ start: startPool(f).map(r => String(r.id)), draft: Object.fromEntries(themesFor(f).map(t => [t[0], draftPool(f, t)])), core: Object.fromEntries(themesFor(f).map(t => [t[0], buildCore(f, t)])) }),   // tests only: the Ritual check
     testJump: (stop, o = {}) => { const r = RUN.load(V.fmt); Object.assign(r, { stop }, o); RUN.save(r); go('map'); },   // shots only: move the run to a stop   // tools/gauntlet-shots.mjs only: end the current duel without playing it
   };

@@ -50,7 +50,7 @@ const kind = id => { const r = rc(id), k = r && r.k; return k === 'spell' ? 1 : 
 /* a deck as it is shown: Monsters, Spells, Traps, each in the deck's own order with copies side by side */
 const sortDeck = ids => { const at = new Map(); ids.forEach((id, i) => { if (!at.has(String(id))) at.set(String(id), i); }); return ids.slice().sort((a, b) => kind(a) - kind(b) || at.get(String(a)) - at.get(String(b))); };
 const owned = id => RUN.deck.main.filter(x => String(x) === String(id)).length + RUN.side.filter(x => String(x) === String(id)).length;
-/* no Rituals from the stops (Zack, 2026-12-13: "there should not be any rituals in the deck builds"); Relinquished comes only through a Spellcaster draft */
+/* no Rituals from the stops (Zack, 2026-12-13: "there should not be any rituals in the deck builds"); Relinquished comes only through the draft of a theme whose decks run it */
 const ritOk = r => !(r.k === 'ritual' || r.sub === 'Ritual');
 const canOwn = id => { const r = rc(id); return !!r && ritOk(r) && owned(id) < E.limit(F(), r); };
 const sideRoom = () => R().SIDE_MAX - RUN.side.length;
