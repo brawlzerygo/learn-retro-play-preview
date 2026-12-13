@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, equipped, equip, mirror, SLEEVES, sleeveUrl } from './owned.js?v=793&b=1797139821';
+import { list as ownList, equipped, equip, mirror, SLEEVES, sleeveUrl } from './owned.js?v=793';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -18,6 +18,8 @@ const LU = {
   tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
   calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
   trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
 };
 const lu = (k, s) => `<svg viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${LU[k]}</svg>`;
@@ -128,7 +130,7 @@ const HCSS = () => `
   .medl:before{content:'';position:absolute;top:-40px;left:50%;margin-left:-14px;width:28px;height:48px;background:linear-gradient(90deg,#c9382e 0 33%,#f3ead9 33% 66%,#2f7fd6 66%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);z-index:-1}`;
 let cssFor = null;
 function styles() { const m = CM(); if (cssFor === m) return; cssFor = m; document.querySelector('#colcss')?.remove();
-  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS()) + `
+  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `
   .colsl{width:${m ? 'auto' : '620px'}}
   .colsl .colslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${m ? 8 : 14}px;margin:6px 0 14px}
   .colsl .colsle{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 2px;border-radius:8px;cursor:pointer;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
@@ -173,15 +175,17 @@ const OBJ = {
   sleeves: () => { const S = [['blue-eyes', 34, 124, 181, 16, 160], ['dark-magician', 189, 162, 237, 168, 204], ['red-eyes', 382, 124, 181, 364, 160]];
     return `<div class="sglow"></div>${S.map(([s, l, w, h, sl, sw]) => `<div class="slv" style="left:${l}px;width:${w}px;height:${h}px;background-image:url(${sleeveUrl(s)})"></div><div class="sstd" style="left:${sl}px;width:${sw}px"></div>`).join('')}`; },
   boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
-  // three plates on the rail: the newest title big in the middle, the two before it at the sides (titles not earned yet hang greyed)
-  titles: D => { const g = D.I.got.map(x => x[0]), pool = [...g, ...D.I.left], [c, l, r] = [pool[0], pool[1], pool[2]];
-    const pl = (id, sty, big) => { if (!id) return ''; const got = g.includes(id), rr = D.I.rar(id);
-      return `<div class="tpl p-${rr}${big ? ' fr' : ''}${got ? '' : ' lk'}" style="${sty}"><small>${got ? D.I.rname(rr).toUpperCase() + (big ? ' · NEWEST' : '') : 'LOCKED'}</small><b style="font-size:${big ? (D.I.name(id).length > 14 ? 28 : 38) : (D.I.name(id).length > 12 ? 19 : 24)}px">${esc(D.I.name(id))}</b></div>`; };
-    return `<div class="rail"></div>${pl(l, 'left:24px;top:78px;width:176px;height:84px;transform:rotate(-4deg)')}${pl(r, 'left:340px;top:78px;width:176px;height:84px;transform:rotate(3deg)')}${pl(c, 'left:110px;top:150px;width:320px;height:120px;transform:rotate(-1deg);z-index:2', 1)}`; },
-  // the pin board: the newest seven badges, empty spots greyed with a lock
-  badges: D => { const S = [[90, 70], [200, 54], [312, 70], [400, 150], [140, 170], [250, 186], [50, 190]], ids = D.I.got.slice(0, 7).map(x => x[0]);
-    return `<div class="cork"></div><div class="pennant" style="left:300px;top:200px;transform:rotate(-6deg)">RETRO</div>${S.map(([x, y], k) => { const id = ids[k];
-      return id ? `<div class="pin ${D.I.rar(id)}" style="left:${x + 30}px;top:${y}px" title="${esc(D.I.name(id))}">${D.I.icon(id)}</div>` : `<div class="pin lk" style="left:${x + 30}px;top:${y}px">${lu('lock')}</div>`; }).join('')}`; },
+  // titles: three engraved plaques, the title in use big and lit in front, two more earned (or the closest locked) behind it
+  // (game-design's redraw, Zack 2026-12-12: "the badge and titles thumbnail needs some work visually"; mock-up inject.js OBJ.titles)
+  titles: D => { const L = badgeItems(D), big = L.find(i => i.eq) || L[0], rest = L.filter(i => i !== big).slice(0, 2), pq = (it, o) => plaque(esc(it.name), it.r, { lk: !it.own, ...o });
+    return `${PGDEFS}${rest[0] ? `<div class="pg-o" style="zoom:.78;left:${10 / .78}px;top:${60 / .78}px;width:290px;height:150px">${pq(rest[0])}</div>` : ''}
+      ${rest[1] ? `<div class="pg-o" style="zoom:.78;left:${304 / .78}px;top:${60 / .78}px;width:290px;height:150px">${pq(rest[1])}</div>` : ''}
+      <div class="pg-o" style="zoom:1.18;left:${84 / 1.18}px;top:${150 / 1.18}px;width:290px;height:150px">${pq(big, { lit: 1 }).replace(/<div class="pg-eq"[^>]*>EQUIPPED<\/div>/, '')}</div>`; },
+  // badges: enamel pins in a felt case, earned first (mock-up inject.js OBJ.badges)
+  badges: D => { const L = badgeItems(D).slice(0, 8);
+    return `<div style="position:absolute;left:30px;right:30px;top:0;height:120px;border-radius:12px 12px 0 0;border:10px solid #5a3116;border-bottom:0;background:linear-gradient(#24452f,#13301f);box-shadow:inset 0 0 26px rgba(0,0,0,.7);transform:perspective(600px) rotateX(-18deg);transform-origin:50% 100%"></div>
+  <div style="position:absolute;left:20px;right:20px;top:118px;bottom:0;border-radius:6px;border:12px solid #6b3f1c;box-shadow:inset 0 0 0 2px #2a1608,inset 0 10px 24px rgba(0,0,0,.6),0 10px 18px rgba(0,0,0,.55);background:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(120% 90% at 50% 20%,#2f5a3e,#163322 70%)"></div>
+  ${L.map((it, i) => `<div class="pg-o" style="zoom:.62;left:${(52 + (i % 4) * 112) / .62}px;top:${(130 + Math.floor(i / 4) * 98) / .62}px;width:150px;height:150px">${pin(it, 124)}</div>`).join('')}`; },
   // the trophy case: a trophy per rank past Player 1, your picture on the medal
   rewards: D => { const T = [[24, 28, 122, 96], [310, 44, 106, 80], [40, 178, 128, 70], [170, 166, 140, 92], [316, 190, 116, 70]], ord = [2, 1, 0, 3, 4];
     const tro = (k, [l, t, h, w]) => { const [nm, fill] = RANKV[ord[k]], got = D.me.level >= [10, 20, 30, 40, 50][ord[k]];
@@ -208,6 +212,8 @@ function kindRow(k, D) {
 /* ---------- the screen (the mock-up's colBase + colHub) ---------- */
 function paint() {
   const h = host(); if (!h || !G.cur || G.cur() !== 'coll') return; styles();
+  document.querySelector('#s-coll .colpd')?.remove();
+  if (PG) return paintPage(h);
   const m = CM(), D = data(), sc = h.scrollTop;
   const chKey = m ? `<div style="position:absolute;${P(16, 68, 358)};display:flex;gap:10px"><div class="k o sm" data-k="challenges" style="flex:1;justify-content:center;height:46px">${lu('calendar')}Challenges · Soon</div><div class="chip" style="height:46px">${lu('clock')}COMING SOON</div></div>`
     : `<div style="position:absolute;right:40px;top:34px;display:flex;gap:14px"><div class="chip" style="height:50px;font-size:15px">${lu('library')} ${D.items} ITEMS EARNED</div><div class="k o" data-k="challenges">${lu('calendar')}Challenges<span class="mono" style="font-size:12px;opacity:.9">soon</span></div></div>`;
@@ -233,6 +239,219 @@ function paint() {
   if (m && sc) h.scrollTop = sc;
 }
 
+/* ---------- the shelf pages: Sleeves, Titles, Badges, Rewards (1.95; Zack approved 2026-12-13: "Approve"; built from play/mockups/collection/inject.js
+   colPage and shots {sleeves,titles,badges,rewards}-{web,phone}.jpg, filled from the game's own data). Boards keeps its table picker. ---------- */
+const RNM = { c: 'COMMON', r: 'RARE', e: 'EPIC', l: 'LEGENDARY', m: 'MYTHIC' }, RCOLX = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' };
+// metal per rarity [highlight, mid, shadow, edge]; Rare is teal, not the mock-up's brass, to match Rare everywhere else in the game (game-design, 2026-12-13)
+const MET = { c: ['#ffffff', '#c9d0d6', '#7d8790', '#4b535b'], r: ['#e4fbf7', '#5fc4b8', '#1f6e66', '#0f3d38'], e: ['#efe2ff', '#a582dc', '#5b3a8e', '#36205a'], l: ['#fffbe0', '#ffd23f', '#b98200', '#6b4a05'], m: ['#ffe6ee', '#ff8fa8', '#b8405e', '#6e1f34'] };
+const metG = (r, a = 160) => { const [h, m, s] = MET[r]; return `linear-gradient(${a}deg,${h} 0%,${m} 28%,${s} 52%,${m} 74%,${h} 100%)`; };
+const lockEl = (sz, l, t) => `<div class="pg-lock" style="${P(l, t, sz, sz)}">${lu('lock')}</div>`;
+const cap = s => s[0] + s.slice(1).toLowerCase();
+/* ---------- the pieces each page stands on its shelf (the mock-up's drawSleeve, plaque, pin and drawReward) ---------- */
+const drawSleeve = it => `<div class="pg-sv${it.own ? '' : ' lk'}" style="position:absolute;inset:0">${it.eq ? '<div class="pg-glow"></div>' : ''}<div class="stk"></div><div class="sl" style="background-image:url(${sleeveUrl(it.id)})"></div><div class="lip"></div><div class="stb"></div>${it.own ? '' : lockEl(56, 72, 140)}${it.eq ? '<div class="pg-eq" style="left:50%;top:62px;transform:translateX(-50%)">EQUIPPED</div>' : ''}</div>`;
+const drawTitle = it => plaque(esc(it.name), it.r, { lk: !it.own, lit: it.eq });
+// a badge is an enamel pin: the shape by rarity, an enamel colour of its own, the badge's own icon struck in the rarity's metal
+const SHP = { shield: 'polygon(50% 0,100% 13%,100% 56%,50% 100%,0 56%,0 13%)', hex: 'polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)', oct: 'polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)',
+  diamond: 'polygon(50% 0,100% 50%,50% 100%,0 50%)', star: 'polygon(50% 0,63% 33%,98% 36%,71% 59%,80% 95%,50% 76%,20% 95%,29% 59%,2% 36%,37% 33%)' };
+const SHR = { c: 'circle', r: 'shield', e: 'hex', l: 'oct', m: 'star' };
+const ENAM = ['#c9382e', '#1f6f9e', '#2f8f44', '#d9771f', '#5a3d8a', '#2fa58f', '#3a6fa8', '#7a3fc0', '#a01f3a', '#b8302a', '#2f6f5a', '#1d3f7a'];
+const enam = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ENAM[h % ENAM.length]; };
+function pin(it, sz = 120) {
+  const r = it.r, sh = SHR[r] || 'circle', cp = sh === 'circle' ? 'border-radius:50%' : `clip-path:${SHP[sh]}`, inset = sh === 'star' ? Math.round(sz * .16) : Math.round(sz * .09), en = enam(it.id);
+  return `<div class="pg-pn${it.own ? '' : ' lk'}" style="position:absolute;left:50%;top:0;width:${sz}px;height:${sz}px;margin-left:-${sz / 2}px"><div style="position:absolute;left:0;top:0;width:${sz}px;height:${sz}px">
+    <div class="rim" style="inset:0;${cp};background:${metG(r, 135)}"></div>
+    <div class="rim" style="inset:${Math.round(inset * .45)}px;${cp};background:${MET[r][3]}"></div>
+    <div class="en" style="inset:${inset}px;${cp};background:radial-gradient(circle at 40% 30%,${en}ee,${en} 45%,#0d0806 140%);color:${MET[r][0]}">${it.ic || ''}</div>
+    <div class="gl" style="inset:${inset}px;${cp}"></div></div></div>${it.own ? '' : lockEl(Math.round(sz * .34), sz / 2 - sz * .17, sz * .62)}`;
+}
+const drawBadge = it => `<div style="position:absolute;inset:0">${pin(it, 124)}${it.eq ? '<div class="pg-eq" style="left:50%;top:122px;transform:translateX(-50%)">ON PROFILE</div>' : ''}</div>`;
+// rewards today are the rank trophies (Player 1 to Hall of Fame); gauntlet medallions and plaques join when those features exist
+const TRF = { l: 'url(#pg-gold)', s: 'url(#pg-silv)', b: 'url(#pg-brz)', m: 'url(#pg-gold)' };
+function drawReward(it) {
+  const n = it.name, ex = it.met, sz = ex === 'm' ? 176 : ex === 'l' ? 160 : 140;
+  const h = `<svg class="tr" viewBox="0 0 24 24" style="width:${sz}px;height:${sz}px;margin-left:-${sz / 2}px;fill:${TRF[ex]};stroke:#3a2608!important;stroke-width:.9!important">${LU.trophy}</svg><div class="mb"><u style="font-size:${n.length > 12 ? 8.5 : 10}px;letter-spacing:${n.length > 12 ? '.02em' : '.1em'};white-space:nowrap">${esc(n.toUpperCase())}</u></div>`;
+  return `<div class="pg-rw${it.own ? '' : ' lk'}" style="position:absolute;inset:0">${it.eq ? '<div class="pg-glow"></div>' : ''}${h}</div>${it.own ? '' : lockEl(52, 74, 90)}${it.eq ? '<div class="pg-eq" style="left:50%;top:0;transform:translateX(-50%)">ON PROFILE</div>' : ''}`;
+}
+
+/* ---------- what each page holds, from the game's own data ---------- */
+const signed = () => !!(G.signedIn && G.signedIn());
+function badgeItems(D) {
+  const eq = G.titleId ? G.titleId() : 'rookie', ids = [...D.I.got.map(x => x[0]), ...D.I.left];
+  return ids.map(id => { const own = D.I.got.some(x => x[0] === id), r = D.I.rar(id), how = D.I.how(id), pr = !own && G.badgeProg ? G.badgeProg(id) : '';
+    return { key: id, id, name: D.I.name(id), r, own, eq: own && id === eq && signed(), ic: D.I.icon(id), sub: own ? cap(RNM[r]) : how, how: own ? 'Earned: ' + how : how + (pr ? ' · ' + pr : '') }; });
+}
+const PSPEC = {
+  sleeves: { title: 'Sleeves', w: 200, h: 300, cw: 6, cm: 3, zw: 1, draw: drawSleeve,
+    items: () => { const cur = equipped('sleeve') || null;
+      return [...Object.keys(SLEEVES), null].map(id => ({ key: id || 'none', id, name: id ? SLEEVES[id] : 'Normal back', own: true, eq: (id || null) === cur, sub: id ? 'Bronze frame' : 'Standard back', how: id ? 'Starter sleeve: every player has it' : 'The card back every player starts with' })); },
+    det: it => ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }) },
+  titles: { title: 'Titles', w: 290, h: 150, cw: 5, cm: 2, zw: .86, bayTop: 34, draw: drawTitle, items: badgeItems,
+    det: it => ({ kick: 'TITLE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows under your name on the leaderboards, in online duels and on your profile.',
+      btn: !it.own ? 'Locked' : !signed() ? 'Sign in to use titles' : it.eq ? 'Showing now' : 'Equip title', off: !it.own || (signed() && it.eq) }) },
+  badges: { title: 'Badges', w: 150, h: 150, cw: 6, cm: 3, zw: 1.12, bg: 'felt', draw: drawBadge, items: badgeItems,
+    det: it => ({ kick: 'BADGE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Each badge you earn unlocks the title of the same name, shown under your name.',
+      btn: !it.own ? 'Locked' : !signed() ? 'Sign in to use titles' : it.eq ? 'Its title is showing' : 'Use its title', off: !it.own || (signed() && it.eq) }) },
+  rewards: { title: 'Rewards', w: 200, h: 240, cw: 5, cm: 3, zw: 1.22, bg: 'cab', draw: drawReward,
+    items: D => { const met = ['b', 'b', 's', 'l', 'l', 'm'], top = D.reached[D.reached.length - 1][0];
+      return D.ranks.map(([n, from], k) => { const own = D.me.level >= from;
+        return { key: n, id: n, name: n, met: met[k], own, eq: n === top, sub: own ? 'Rank trophy' : 'Reach level ' + from, how: from === 1 ? 'Earned: every player starts here' : own ? 'Earned: reached level ' + from : 'Reach level ' + from, from }; }); },
+    det: it => ({ kick: 'RANK TROPHY', rc: '#ffcf3f', name: it.name, line: 'Your rank shows on your frame in Ranks, online duels and your profile.', btn: 'See Ranks' }) },
+};
+let PG = null;   // the page open: { k, sel, f } (f: all | own | lk, web only)
+function openPage(k) { PG = { k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+
+function paintPage(h) {
+  const m = CM(), S = PSPEC[PG.k], T = S.title, D = data(), all = S.items(D);
+  const items = PG.f === 'own' ? all.filter(i => i.own) : PG.f === 'lk' ? all.filter(i => !i.own) : all;
+  const sel = all.find(i => i.key === PG.sel) || all.find(i => i.eq) || all[0]; PG.sel = sel.key;
+  const count = `${all.filter(i => i.own).length} / ${all.length} OWNED`, sc = h.scrollTop;
+  const fk = (f, l) => `<div class="k sm${PG.f === f ? ' o' : ''}" data-pf="${f}">${l}</div>`;
+  const hd = m ? `<div class="mh"><span class="ttl">${T}</span></div><div class="k sm ic" data-k="pgback" style="position:absolute;left:14px;top:10px" aria-label="Back">${cIc('back')}</div>
+      <div class="kick" style="position:absolute;left:16px;top:70px"><span data-k="pgback" role="button">COLLECTION</span> · ${T.toUpperCase()}</div><div class="chip" style="position:absolute;right:16px;top:62px;height:30px;font-size:11px">${count}</div>`
+    : `<div class="k" data-k="pgback" style="position:absolute;left:40px;top:34px">${cIc('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="kick"><span data-home role="button">HOME</span> · <span data-k="pgback" role="button">COLLECTION</span> · ${T.toUpperCase()}</div><div class="ttl">${T}</div></div>
+      <div style="position:absolute;right:40px;top:34px;display:flex;gap:12px;align-items:center"><div class="chip" style="height:50px;font-size:15px">${count}</div>${fk('all', 'All')}${fk('own', 'Owned')}${fk('lk', 'Locked')}</div>`;
+  const cols = m ? S.cm : S.cw, L = m ? 10 : 50, W = m ? 370 : 1330, top = m ? 116 : 150;
+  const slotW = W / cols, z = m ? Math.min((slotW - 8) / S.w, 1) : S.zw, bw = S.w * z, bh = S.h * z;
+  const ph = m ? 9 : 14, lh = m ? 32 : 44, gap = m ? 16 : 30, bt = (S.bayTop || 14) * (m ? .6 : 1), rowH = bt + bh + ph + lh + gap, rows = Math.max(1, Math.ceil(items.length / cols));
+  const sheetH = 262, tabs = m ? (document.querySelector('#mTabs')?.offsetHeight || 0) : 0, need = top + rows * rowH + (m ? sheetH + tabs + 10 : 40);
+  let out = `<div class="colx" style="height:${Math.max(h.clientHeight, need)}px;bottom:auto"><div class="bg"></div>${PGDEFS}${hd}`;
+  const box = `${P(L - (m ? 6 : 16), top - (m ? 8 : 16), W + (m ? 12 : 32), rows * rowH + (m ? 8 : 24))}`;
+  if (S.bg === 'felt') out += `<div style="position:absolute;${box};border-radius:10px;border:${m ? 7 : 14}px solid #5a3116;box-shadow:inset 0 0 0 2px #2a1608,inset 0 12px 30px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6);background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(120% 90% at 50% 20%,#2f5a3e,#163322 70%,#0f2418)"><div style="position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 40%,rgba(255,255,255,0) 50%)"></div></div>`;
+  if (S.bg === 'cab') out += `<div style="position:absolute;${box};border-radius:12px 12px 6px 6px;border:${m ? 8 : 16}px solid #4a2810;box-shadow:inset 0 0 0 2px #2a1608,inset 0 0 50px rgba(0,0,0,.8),0 14px 30px rgba(0,0,0,.6);background:linear-gradient(#24170e,#100906)"><div style="position:absolute;left:0;right:0;top:0;height:${m ? 4 : 6}px;background:linear-gradient(90deg,transparent,#ffe9b0,transparent);box-shadow:0 0 30px 10px rgba(255,220,150,.18)"></div></div>`;
+  for (let r = 0; r < rows; r++) {
+    const ry = top + r * rowH;
+    if (!S.bg) out += `<div class="pg-bay" style="${P(L, ry, W, bt + bh)}"></div><div class="pg-pl" style="${P(L - 4, ry + bt + bh, W + 8, ph)}"></div>`;
+    if (S.bg === 'cab') out += `<div style="position:absolute;${P(L, ry + bt + bh, W, ph)};background:linear-gradient(rgba(220,240,255,.5),rgba(180,210,230,.12));border-top:2px solid rgba(255,255,255,.75);box-shadow:0 8px 14px rgba(0,0,0,.5)"></div>`;
+  }
+  if (!items.length) out += `<div class="pg-lb" style="${P(L, top + 40, W)}"><b>${PG.f === 'own' ? 'Nothing earned here yet' : 'Nothing locked: you have them all'}</b></div>`;
+  items.forEach((it, i) => {
+    const c = i % cols, r = Math.floor(i / cols), sx = L + c * slotW + (slotW - bw) / 2, sy = top + r * rowH + (S.bayTop || 14) * (m ? .6 : 1);
+    out += `<div class="pg-o" data-pi="${esc(it.key)}" style="zoom:${z};${P(sx / z, sy / z, S.w, S.h)};cursor:pointer">${S.draw(it)}</div>`;
+    const lb = S.bg === 'felt' ? `<div class="pg-card"><b>${esc(it.name)}</b><span>${it.own ? '' : lu('lock')}${esc(it.sub)}</span></div>` : `<b>${esc(it.name)}</b><span>${it.own ? '' : lu('lock')}${esc(it.sub)}</span>`;
+    out += `<div class="pg-lb${it.own ? '' : ' lk'}" data-pi="${esc(it.key)}" style="${P(L + c * slotW + 3, sy + bh + ph + (m ? 4 : 8), slotW - 6)};cursor:pointer">${lb}</div>`;
+    if (it === sel) out += `<div class="pg-sel" style="${P(L + c * slotW + 2, sy - (m ? 6 : 10), slotW - 4, bh + ph + lh + (m ? 12 : 22))}"></div>`;
+  });
+  h.innerHTML = out + '</div>';
+  h.scrollTop = sc;
+  // the detail: a side panel on the web, a bottom sheet with a grab line on phones; outside the scroller so it stays put
+  const Dt = S.det(sel), dz = m ? Math.min(96 / S.w, 120 / S.h) : Math.min(380 / S.w, 330 / S.h);
+  const art = `<div class="pg-o" style="zoom:${dz};left:50%;top:50%;width:${S.w}px;height:${S.h}px;margin-left:-${S.w / 2}px;margin-top:-${S.h / 2}px">${S.draw({ ...sel, eq: false })}</div>`;
+  const btns = `<div class="k o big${Dt.off ? ' off' : ''}" data-pe style="flex:1${Dt.off ? ';opacity:.55;pointer-events:none' : ''}">${lu(Dt.off && !sel.own ? 'lock' : 'check')}${Dt.btn}</div>${Dt.alt ? `<div class="k big" data-pv style="padding:0 ${m ? 14 : 22}px">${lu('eye')}${Dt.alt}</div>` : ''}`;
+  const wrap = document.createElement('div'); wrap.className = 'skh colx colpd'; wrap.style.cssText = 'inset:auto;left:0;top:0;width:0;height:0;overflow:visible;z-index:45';
+  if (m) wrap.innerHTML = `${PGDEFS}<div class="pg-sht" style="bottom:${tabs}px;height:${sheetH}px;width:390px"><div class="grab"></div>
+      <div class="pg-dt" style="${P(14, 24, 112, 140)}"><div class="stg" style="width:112px;height:140px">${art}</div></div>
+      <div class="pg-dt" style="${P(138, 26, 238)}"><span class="rk" style="background:${Dt.rc}">${Dt.kick}</span><div style="font:700 21px 'Space Grotesk';margin-top:6px">${esc(Dt.name)}</div><div style="font-size:12.5px;line-height:1.3;color:#d9ccb6;margin-top:4px">${Dt.line}</div><div style="font:700 10.5px 'Space Mono';color:${sel.own ? '#7fe08a' : '#c9b99f'};margin-top:5px">${esc(sel.how)}</div></div>
+      <div class="pg-dt" style="${P(14, 186, 362)};display:flex;gap:10px">${btns}</div></div>`;
+  else wrap.innerHTML = `${PGDEFS}<div class="pan pg-dt" style="${P(1410, 150, 460, 880)};padding:24px">
+      <div class="stg" style="height:380px">${art}</div>
+      <span class="rk" style="margin-top:22px;background:${Dt.rc}">${Dt.kick}</span>
+      <div style="font:700 34px 'Space Grotesk';margin-top:8px">${esc(Dt.name)}</div>
+      <div style="font-size:16px;line-height:1.4;color:#d9ccb6;margin-top:8px">${Dt.line}</div>
+      <div class="hw" style="margin-top:18px">${lu(sel.own ? 'check' : 'lock')}<span>${esc(sel.how)}</span></div>
+      <div style="position:absolute;left:24px;right:24px;bottom:24px;display:flex;gap:12px">${btns}</div></div>`;
+  h.parentElement.appendChild(wrap);
+  if (m) { const sh = wrap.querySelector('.pg-sht'); wrap.style.width = h.clientWidth + 'px'; wrap.style.height = h.parentElement.clientHeight + 'px'; wrap.style.pointerEvents = 'none'; sh.style.width = h.clientWidth + 'px'; sh.style.pointerEvents = 'auto'; }
+}
+// Preview: the sleeve big, as it shows on your cards
+function sleevePreview(id) {
+  const stage = document.querySelector('#stage'), v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69;
+  const p = document.createElement('div'); p.style.cssText = `position:absolute;left:50%;top:50%;z-index:70;transform:translate(-50%,-50%);width:${CM() ? 220 : 340}px;aspect-ratio:421/614;border-radius:10px;background:center/cover url(${sleeveUrl(id)});box-shadow:0 20px 50px rgba(0,0,0,.7);cursor:pointer`;
+  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', key, true); v.onclick = p.onclick = done; stage.append(v, p);
+}
+async function pageAct(t) {
+  const S = PSPEC[PG.k], it = S.items(data()).find(i => i.key === PG.sel);
+  if (t.dataset.pi != null) { if (PG.sel !== t.dataset.pi) { G.S && G.S.play && G.S.play('select'); PG.sel = t.dataset.pi; paint(); } return; }
+  if (t.dataset.pf) { G.S && G.S.play && G.S.play('click'); PG.f = t.dataset.pf; paint(); return; }
+  if (t.hasAttribute('data-pv')) { G.S && G.S.play && G.S.play('open'); return sleevePreview(it.id); }
+  if (!t.hasAttribute('data-pe') || !it) return;
+  G.S && G.S.play && G.S.play('click');
+  if (PG.k === 'sleeves') { equip('sleeve', it.id); return paint(); }
+  if (PG.k === 'rewards') return G.show('ranks');
+  if (!it.own) return;
+  if (!signed()) return G.signIn && G.signIn();
+  if (await (G.titlePick ? G.titlePick(it.id) : false)) paint();
+}
+
+const PCSS = m => `
+  .pg-o{position:absolute}
+  .pg-o *{box-sizing:border-box}
+  .pg-bay{position:absolute;border-radius:${m ? 8 : 12}px ${m ? 8 : 12}px 0 0;background:linear-gradient(#1a110b,#24160d 70%,#2c1a0e);box-shadow:inset 0 10px 24px rgba(0,0,0,.7),inset 0 -14px 20px rgba(0,0,0,.5)}
+  .pg-pl{position:absolute;border-radius:3px;background:linear-gradient(#c27a3c,#8e4f22);box-shadow:inset 0 3px 0 #dd9656,0 ${m ? 5 : 8}px 0 #4a2710,0 ${m ? 12 : 20}px 22px rgba(0,0,0,.5)}
+  .pg-lb{position:absolute;text-align:center;line-height:1.15}
+  .pg-lb b{display:block;font:700 ${m ? 12 : 16}px 'Space Grotesk';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pg-lb span{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:${m ? 2 : 4}px;font:700 ${m ? 8.5 : 11}px 'Space Mono';letter-spacing:${m ? 0 : '.06em'};color:#c9b99f;white-space:nowrap;overflow:hidden}
+  .colx .pg-lb span svg{width:${m ? 10 : 13}px;height:${m ? 10 : 13}px;flex:none}
+  .pg-lb.lk b{color:#9d8f7b}
+  .pg-sel{position:absolute;border:3px solid #ff5b1f;border-radius:12px;box-shadow:0 0 0 3px rgba(255,91,31,.25),0 0 30px rgba(255,91,31,.35);pointer-events:none;z-index:4}
+  .pg-eq{position:absolute;z-index:5;background:#ffd21f;color:#2a1c12;border:2px solid #2a1c12;border-radius:5px;font:700 ${m ? 9 : 12}px 'Space Mono';letter-spacing:.1em;padding:${m ? '2px 5px' : '3px 8px'};box-shadow:0 3px 0 rgba(0,0,0,.5);white-space:nowrap}
+  .pg-lock{position:absolute;display:grid;place-items:center;border-radius:50%;background:rgba(20,13,9,.85);border:2px solid #6b5848;color:#e8dcc6}
+  .pg-lock svg{width:55%!important;height:55%!important}
+  /* sleeves in stands */
+  .pg-sv .stb{position:absolute;left:18px;bottom:0;width:164px;height:24px;border-radius:4px;background:linear-gradient(rgba(255,255,255,.42),rgba(190,220,255,.12));border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 12px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.6)}
+  .pg-sv .stk{position:absolute;left:46px;bottom:14px;width:108px;height:110px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(200,230,255,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3);transform:skewX(-6deg)}
+  .pg-sv .sl{position:absolute;left:30px;bottom:18px;width:140px;height:204px;border-radius:7px;background:center/cover;border:2px solid rgba(0,0,0,.65);box-shadow:0 10px 16px rgba(0,0,0,.6)}
+  .pg-sv .sl:after{content:'';position:absolute;inset:0;border-radius:5px;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.38) 44%,rgba(255,255,255,0) 58%)}
+  .pg-sv .lip{position:absolute;left:24px;bottom:14px;width:152px;height:18px;border-radius:3px;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.45)}
+  .pg-sv.lk .sl{filter:grayscale(1) brightness(.32) contrast(1.2) blur(1.5px)}
+  .pg-glow{position:absolute;left:-10px;right:-10px;top:-6px;height:100%;background:radial-gradient(60% 55% at 50% 40%,rgba(255,210,31,.35),transparent 70%);pointer-events:none}
+  .pg-cone{position:absolute;left:50%;top:-20px;width:240px;margin-left:-120px;height:110%;background:linear-gradient(rgba(255,236,170,.28),rgba(255,236,170,0));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
+  /* plaques */
+  .pg-pq .base{position:absolute;left:0;right:0;bottom:0;height:24px;border-radius:4px 4px 3px 3px;background:linear-gradient(#5a3116,#3a1e0c);box-shadow:inset 0 3px 0 #7d4722,0 8px 12px rgba(0,0,0,.55)}
+  .pg-pq .plt{position:absolute;left:16px;right:16px;top:8px;bottom:26px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:perspective(500px) rotateX(8deg);transform-origin:50% 100%}
+  .pg-pq .plt .bev{position:absolute;inset:7px;border-radius:4px;box-shadow:inset 1px 1px 0 rgba(0,0,0,.35),inset -1px -1px 0 rgba(255,255,255,.55)}
+  .pg-pq .plt .sh{position:absolute;inset:0;border-radius:7px;background:linear-gradient(120deg,rgba(255,255,255,0) 25%,rgba(255,255,255,.45) 38%,rgba(255,255,255,0) 50%);pointer-events:none}
+  .pg-pq .plt i{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#888 60%,#333);box-shadow:0 1px 1px rgba(0,0,0,.5)}
+  .pg-pq .plt small{position:relative;font:700 10px 'Space Mono';letter-spacing:.22em;color:rgba(0,0,0,.6);text-shadow:0 1px 0 rgba(255,255,255,.5)}
+  .pg-pq .plt b{position:relative;margin-top:3px;font:700 26px/1.05 'Space Grotesk';color:rgba(22,12,4,.9);text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(0,0,0,.35);padding:0 14px}
+  .pg-pq.lk .plt{filter:grayscale(1) brightness(.33)}
+  .pg-pq.lit .plt{box-shadow:0 0 34px rgba(255,210,31,.7),0 10px 16px rgba(0,0,0,.5)}
+  /* enamel pins */
+  .pg-pn{filter:drop-shadow(0 6px 5px rgba(0,0,0,.6))}
+  .pg-pn .rim,.pg-pn .en,.pg-pn .gl{position:absolute}
+  .pg-pn .en{inset:11px;display:grid;place-items:center}
+  .pg-pn .gl{inset:11px;background:linear-gradient(150deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,0) 50%);pointer-events:none}
+  .colx .pg-pn .en svg{width:46%;height:46%;stroke-width:2.4;filter:drop-shadow(0 1px 0 rgba(0,0,0,.45))}
+  .pg-pn .rib{position:absolute;top:-2px;width:30px;height:44px}
+  .pg-pn.lk{filter:grayscale(1) brightness(.42) drop-shadow(0 6px 5px rgba(0,0,0,.6))}
+  .pg-card{display:inline-block;background:#fbf4e4;color:#2a1c12;border-radius:4px;padding:${m ? '3px 6px' : '5px 10px'};box-shadow:0 3px 0 rgba(0,0,0,.45);max-width:100%}
+  .pg-card b{color:#2a1c12!important}
+  .pg-card span{color:#6b5848!important}
+  /* rewards */
+  .pg-rw .mb{position:absolute;left:30px;right:30px;bottom:0;height:46px;border-radius:4px;background:linear-gradient(135deg,#3a3a3e,#141416 60%,#2a2a2e);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 8px 12px rgba(0,0,0,.6)}
+  .pg-rw .mb u{position:absolute;left:18px;right:18px;top:12px;height:22px;display:grid;place-items:center;text-decoration:none;border-radius:2px;background:${metG('l', 180)};font:700 10px 'Space Mono';letter-spacing:.1em;color:#2a1c12}
+  .pg-rw svg.tr{position:absolute;left:50%;bottom:40px;stroke:#3a2608;stroke-width:1.1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+  .pg-rw .shd{position:absolute;left:26px;right:26px;top:10px;bottom:6px;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);background:linear-gradient(135deg,#7a4a22,#4a2810 60%,#6a3c1a);box-shadow:inset 0 0 0 4px #2a1608}
+  .pg-rw .shd:before{content:'';position:absolute;inset:6px;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);border:2px solid rgba(255,210,120,.4)}
+  .pg-rw .md{position:absolute;left:50%;top:44px;width:132px;height:132px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#d4a017 50%,#7a5205);display:grid;place-items:center;box-shadow:0 8px 12px rgba(0,0,0,.6)}
+  .pg-rw .md i{width:106px;height:106px;border-radius:50%;background:#2a1c12 center/cover;box-shadow:inset 0 0 0 4px #7a5205}
+  .pg-rw .rb{position:absolute;left:50%;top:0;width:46px;transform:translateX(-50%);height:62px;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)}
+  .pg-rw .esl{position:absolute;bottom:0;width:10px;height:70px;background:linear-gradient(90deg,#2a1608,#5a3116);border-radius:3px}
+  .pg-rw.lk>*,.pg-rw.lk svg.tr{filter:grayscale(1) brightness(.3)}
+  /* detail */
+  .pg-dt{position:absolute;z-index:50}
+  .pg-dt .stg{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(70% 70% at 50% 40%,#3a2616,#140c07 75%);box-shadow:inset 0 0 30px rgba(0,0,0,.8)}
+  .pg-dt .rk{display:inline-block;font:700 ${m ? 10 : 12}px 'Space Mono';letter-spacing:.14em;padding:${m ? '2px 6px' : '3px 9px'};border-radius:4px;color:#16100c}
+  .pg-dt .hw{display:flex;gap:10px;align-items:flex-start;background:#16100c;border:1px solid #4a3c31;border-radius:8px;padding:${m ? '8px 10px' : '12px 14px'};font-size:${m ? 12.5 : 15}px;line-height:1.3;color:#e8dcc6}
+  .colx .pg-dt .hw svg{width:${m ? 16 : 20}px;height:${m ? 16 : 20}px;flex:none;color:#7fe08a}
+  .pg-sht{position:absolute;left:0;right:0;z-index:50;border-radius:20px 20px 0 0;background:linear-gradient(#2c2017,#18110c);border-top:2px solid #5a3116;box-shadow:0 -12px 30px rgba(0,0,0,.6)}
+  .pg-sht .grab{position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#6b5848}
+  .colx .k.big{height:${m ? 48 : 58}px;font-size:${m ? 16 : 19}px;justify-content:center}
+  .colx .k svg{flex:none}
+  `;
+function plaque(name, r, o = {}) {
+  const fs = name.length > 13 ? 21 : name.length > 10 ? 25 : 29;
+  return `<div class="pg-pq${o.lk ? ' lk' : ''}${o.lit ? ' lit' : ''}" style="position:absolute;inset:0">${o.lit ? '<div class="pg-glow" style="top:-20px"></div>' : ''}<div class="base"></div>
+    <div class="plt" style="background:${metG(r)};border:3px solid ${MET[r][3]}"><div class="bev"></div><i style="left:12px;top:12px"></i><i style="right:12px;top:12px"></i><i style="left:12px;bottom:12px"></i><i style="right:12px;bottom:12px"></i>
+    <small>${RNM[r]}</small><b style="font-size:${fs}px">${name}</b><div class="sh"></div></div>${o.lk ? lockEl(40, 238, -6) : ''}${o.lit ? '<div class="pg-eq" style="right:6px;top:-10px">EQUIPPED</div>' : ''}</div>`;
+}
+
+const PGDEFS = `<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="pg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffcf3f"/><stop offset=".7" stop-color="#b98200"/><stop offset="1" stop-color="#ffe58a"/></linearGradient>
+  <linearGradient id="pg-silv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9d0d6"/><stop offset=".7" stop-color="#6d7780"/><stop offset="1" stop-color="#e8edf0"/></linearGradient>
+  <linearGradient id="pg-brz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#c0773a"/><stop offset=".7" stop-color="#7a4418"/><stop offset="1" stop-color="#e0a070"/></linearGradient></defs></svg>`;
+
 /* ---------- taps ---------- */
 const SOON = {
   binders: ['Binders', 'Earn special prints of your favorite cards and fill a binder for each format and theme. Every card stays playable for everyone; prints are for collecting.'],
@@ -247,38 +466,22 @@ function soonInfo(k) {
   document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
   stage.append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, done);
 }
-/* Collection > Sleeves: pick the card back you duel with (1.95). The normal back is the default; the pick shows on your
-   face-down cards, Deck and Extra Deck from the next card drawn (js/table.js setSleeve), never on the opponent's. */
-function sleevePick() {
-  const stage = document.querySelector('#stage'), m = CM(); G.S && G.S.play && G.S.play('open');
-  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd colsl'; p.style.zIndex = 70;
-  const ids = [null, ...Object.keys(SLEEVES)];
-  const draw = () => { const cur = equipped('sleeve');
-    p.innerHTML = `<h3 class="askq">Sleeves</h3><p class="askm">Pick the card back you duel with. Your face-down cards and your Deck show it; your opponent sees theirs.</p>
-      <div class="colslg">${ids.map(id => `<button type="button" class="colsle${(id || null) === (cur || null) ? ' on' : ''}" data-sl="${id || ''}"><i style="background-image:url(${sleeveUrl(id)})"></i><b>${id ? esc(SLEEVES[id]) : 'Normal back'}</b><em>${(id || null) === (cur || null) ? 'In use' : 'Use'}</em></button>`).join('')}</div>
-      <div class="btns"><button class="gb pri" data-y>Done<span class="shine"></span></button></div>`; };
-  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); paint(); };
-  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
-  document.addEventListener('keydown', key, true); v.onclick = done;
-  p.onclick = e => { const b = e.target.closest('[data-sl]'); if (b) { G.S && G.S.play && G.S.play('select'); equip('sleeve', b.dataset.sl || null); draw(); return; } if (e.target.closest('[data-y]')) done(); };
-  draw(); stage.append(v, p); if (m && G.phoneSheet) G.phoneSheet(p, done);
-}
 function act(k) {
   G.S && G.S.play && G.S.play('click');
   if (k === 'back') return G.show('title');
   if (SOON[k]) return soonInfo(k);
-  if (k === 'sleeves') return sleevePick();
+  if (k === 'pgback') { PG = null; const h = host(); if (h) h.scrollTop = 0; return paint(); }
+  if (PSPEC[k]) return openPage(k);
   if (k === 'boards') return G.collBoards && G.collBoards().open();
-  if (k === 'rewards') return G.show('ranks');
-  if (k === 'titles' || k === 'badges') { if (G.signedIn && G.signedIn() && G.profileTab) return G.profileTab('rewards', 'coll'); return G.show('ranks'); }
 }
 
 export function initCollection(g) {
   G = g;
   const h = host(); if (!h) return;
-  h.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); });
-  addEventListener('lr:show', e => { if (e.detail === 'coll') { paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
+  h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
+    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); pageAct(t); });
+  addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   addEventListener('lr:acct', () => paint());
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
-  if (/[?&]coll\b/.test(location.search)) setTimeout(() => G.show('coll'), 1800);   // testing: open the screen straight away
+  if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
 }
