@@ -149,7 +149,7 @@ function view() {
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
-      hand: P.hand.map(c => i === 0 || (rp && rp.reveal) || showCpu ? { u: c.u, id: cid(c) } : { u: c.u }),
+      hand: (pub => P.hand.map((c, k) => i === 0 || (rp && rp.reveal) || showCpu || pub[k] ? { u: c.u, id: cid(c), ...(i && pub[k] ? { pub: 1 } : {}) } : { u: c.u }))(i && E.handPublic ? E.handPublic(g, i) : []),   // The Eye of Truth keeps the computer's hand revealed (R-1718)
       deck: P.deck.length, ...(flip && P.deck.length ? { deckTop: cid(P.deck[P.deck.length - 1]) } : {}),
       extra: i === 0 ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),

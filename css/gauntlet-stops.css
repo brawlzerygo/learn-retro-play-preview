@@ -479,3 +479,5 @@ html.m #stage .sbx .sb-servs.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 @keyframes sb-tumble{0%{transform:rotate(-12deg) translateY(0)}25%{transform:rotate(20deg) translateY(-26px)}50%{transform:rotate(-6deg) translateY(0)}75%{transform:rotate(14deg) translateY(-14px)}100%{transform:rotate(-12deg) translateY(0)}}
 #stage .sbx .sb-die.roll{animation:sb-tumble .44s linear infinite}
 @media (prefers-reduced-motion:reduce){#stage .sbx .sb-die.roll{animation:none}}
+/* phones: clear the iPhone status bar and home bar like every other screen does (Zack, 2026-12-13: the Map key sat under the clock in the home-screen app) */
+#stage#stage.m #s-gstop{top:var(--sat);bottom:var(--sab);height:auto}

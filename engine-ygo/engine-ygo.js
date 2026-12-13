@@ -763,6 +763,10 @@ const by = (g, l) => findAt(g, l);
    said "Tribute Summon" though the core summons it with no Tribute (a player's report R-1161, 2026-12-04: "Cost Down did nothing") */
 const lvNow = (g, l, c) => { try { const r = LIB.duelQuery(g.h, { flags: 16, controller: l.controller, location: l.location, sequence: l.sequence }); if (r && r.level != null) return r.level & 0xff; } catch (e) {} return E.lv(c); };
 const uOf = (g, l) => { const c = by(g, l); return c ? c.u : null; };
+/* the hand cards an effect keeps revealed (The Eye of Truth sets EFFECT_PUBLIC on the opponent's hand): the core knows, the board never
+   asked, so the hand stayed face down (a player's report R-1718, 2026-12-13). Seat p's hand, one bool per card; all false off YGOPro. */
+E.handPublic = (g, p) => { const P = g && g.p && g.p[p]; if (!P) return []; if (!g.h || typeof LIB === 'undefined' || !LIB) return P.hand.map(() => false);
+  use(g); return P.hand.map((c, i) => { try { const q = LIB.duelQuery(g.h, { flags: 1 | 1048576, controller: coreOf(g, p), location: LOC.HAND, sequence: i }); return !!(q && q.isPublic); } catch (e) { return false; } }); };
 // a series of choices inside one YGOPro question (an order, counters, zones): asked one step at a time; the answers are recorded like any
 // other, so a duel replays exactly. items: [{c (a card) or label, have (how many times it can be picked)}]
 function steps(g, p, n, items, text, finish, repeat = false) {

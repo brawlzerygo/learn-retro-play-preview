@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['The Eye of Truth'], group: 'Cards', bug: 'The Eye of Truth revealed nothing: your opponent\'s hand stayed face-down.', fix: 'Their hand now shows face-up while The Eye of Truth is on the field.' },
+      { cards: ['Appropriate'], group: 'Chains', bug: 'With Chain on Auto, the chance to activate Appropriate after your opponent drew was skipped.', fix: 'Auto now always asks when Appropriate can be activated.' },
       { cards: ['Cost Down', 'Rules check'], group: 'Rules check', bug: 'After Cost Down, the rules check still gave a monster\'s printed Level and Tribute count.', fix: 'It now uses the Level the card has right now.', dc: 'rules check counts Tributes after Cost Down' },
       { cards: ['Quick match'], group: 'Online', bug: 'Right after opening the game, every deck could show Not legal online until the app was reloaded.', fix: 'The deck check now waits for the card list to load.', dc: 'decks no longer show Not legal online after opening' },
     { cards: ['Online duels', 'Siding'], group: 'Online', bug: 'In a best of three, the siding screen showed no countdown, and when the other player ran out of siding time you kept waiting.', fix: 'The siding screen shows the time left, and when it runs out you win the match and see the result.', dc: 'siding countdown, no more endless waits' },

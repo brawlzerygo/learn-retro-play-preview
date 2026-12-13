@@ -673,3 +673,43 @@
 /* the Gauntlet draws its own header keys, phone tab bar and Back key (the mock-up's), so the game's own hide on this screen */
 #stage[data-scr="gauntlet"] #mTabs,#stage[data-scr="gauntlet"] #gBack,#stage[data-scr="gauntlet"] > .acctk.cnr,#stage[data-scr="gauntlet"] > #pfHr,#stage[data-scr="gauntlet"] .gbackbar{display:none!important}
 #s-gauntlet .gx [data-a],#s-gauntlet .gx [data-tab]{cursor:pointer}
+/* a reward fork (Zack, 2026-12-13): two options, pick one */
+#stage#stage #s-gauntlet .gx .g-gn-o.g-fk{cursor:pointer}
+#stage#stage #s-gauntlet .gx .g-gn-o.g-fk:hover{background:#fff1dc;border-color:#f0500f}
+#stage#stage #s-gauntlet .gx .g-gn-o .g-fki{display:grid;place-items:center;width:48px;height:48px;background:#2a1c12;color:#ffc54a}
+#stage#stage #s-gauntlet .gx .g-gn-o .g-fki .g-gi{width:26px;height:26px}
+#stage#stage #s-gauntlet .gx .g-fkor{align-self:center;font:700 11px 'Space Mono';letter-spacing:.12em;text-transform:uppercase;color:#8a7258}
+#stage#stage #s-gauntlet .gx .g-fkgo{display:flex;align-items:center;gap:8px}
+#stage#stage #s-gauntlet .gx .g-pm-go .g-fkgo .g-k{flex:1;width:auto;font-size:16px;padding:0 8px}
+#stage#stage #s-gauntlet .gx .g-pm-go .g-fkor{color:#fbf4e4;text-shadow:0 1px 2px #000}
+/* phone screens scroll when their content runs past the footer (the mock-up was a still picture, so it had overflow:hidden) */
+#stage#stage #s-gauntlet .gx .g-ms{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* full-screen map (Zack, 2026-12-13: "make the map like, if not take up the entire screen, like pretty much all of it"; "map should be full screen on mobile too"): the map runs edge to edge and the header, panels and buttons float over it */
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-gx-main{right:0}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3w{left:0;top:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;background:#17120f}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3w.g-v2 .g-r3col{padding:128px 0 0}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3col.g-v2 .g-r3b{border-width:3px 0;border-radius:0;box-shadow:none}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3col.g-v2 .g-r3b.g-now{box-shadow:none}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3w .g-r3col.g-v2 .g-r3h{position:relative;top:0;z-index:0}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-r3link-w{padding:0}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-gx-side{z-index:3}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-mshade{position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-mshade.g-top{top:0;height:132px;background:linear-gradient(rgba(16,11,8,.92) 0,rgba(16,11,8,.78) 60%,rgba(16,11,8,0))}
+#stage#stage #s-gauntlet .gx .g-gxB.g-mapfull .g-mshade.g-bot{bottom:0;height:200px;background:linear-gradient(rgba(16,11,8,0),rgba(16,11,8,.85) 55%,#100b08)}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-scroll{top:0;bottom:0;padding:126px 0 150px;z-index:1}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mshade.g-top{height:136px}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3col.g-v2 .g-r3b{border-radius:0;box-shadow:none;border-width:3px 0}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3col.g-v2 .g-r3b.g-now{box-shadow:none}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3link-w{padding:0}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-top,#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go{z-index:3}
+/* phones: clear the iPhone status bar and home bar like every other screen does (Zack, 2026-12-13: "cant go back to map on mobile": the Back and Map keys sat under the clock in the home-screen app) */
+#stage#stage.m #s-gauntlet > .gx{top:var(--sat);bottom:var(--sab);height:auto}
+/* a duelist's line after the duel (Zack, 2026-12-13: "cant see character dialogue") */
+#stage#stage #s-gauntlet .gx .g-say{display:flex;align-items:center;gap:12px;background:#17120f;color:#fbf4e4;border:2px solid #2a1c12;border-radius:12px;padding:10px 14px 10px 10px;box-shadow:0 6px 0 #0b0705;margin:0 0 16px}
+#stage#stage #s-gauntlet .gx .g-say i{flex:none;width:56px;height:56px;border-radius:50%;background:#3d3550 center/cover;image-rendering:pixelated;border:3px solid #ff7a3d}
+#stage#stage #s-gauntlet .gx .g-say b{display:block;font:700 11px 'Space Mono';letter-spacing:.12em;text-transform:uppercase;color:#ffb21f}
+#stage#stage #s-gauntlet .gx .g-say span{display:block;font:500 16px/1.35 'Space Grotesk';margin-top:3px}
+#stage#stage #s-gauntlet .gx .g-hero .g-say{position:relative;margin:14px 0 0;max-width:620px;background:rgba(23,18,15,.9)}
+#stage#stage.m #s-gauntlet .gx .g-say{margin:4px 0 12px;padding:8px 12px 8px 8px}
+#stage#stage.m #s-gauntlet .gx .g-say i{width:46px;height:46px}
+#stage#stage.m #s-gauntlet .gx .g-say span{font-size:14.5px}

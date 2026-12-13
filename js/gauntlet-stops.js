@@ -297,7 +297,7 @@ const go = (step, more) => { V = Object.assign({ bet: V.bet }, more || {}, { ste
 /* A shop visit ends with Scout and the Arcade with the Trader (the road in gauntlet-run.js): leaving the first opens the second, and leaving
    that one finishes the road's stop. A stop opened by name that isn't the road's current stop leaves the road alone. */
 const CHAIN = { shop: 'scout', arcade: 'trader' };
-const roadKind = () => (R().ROAD[RUN.stop] || {}).s;
+const roadKind = () => (R().here(RUN) || {}).s;   // at a fork, the side the player took
 function leave() { const run = RUN, rk = roadKind(); V = {};
   if (ROADED && rk === KIND && CHAIN[KIND]) { st(`chain:${SI()}`, { on: false }).on = true; keep(); KIND = CHAIN[KIND]; if (KIND !== 'trader' || !st('trader', { done: false }).done) return draw(); }
   const fin = ROADED && !!rk && (rk === KIND || CHAIN[rk] === KIND); if (fin) R().next(run);
@@ -349,7 +349,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
   const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; if (KIND === 'shop') shopSt().open = false; keep(); }
 
-export function openStop(kind, run, done) { if (!E || !run) return null; css(); const rk = (R().ROAD[run.stop] || {}).s; RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
+export function openStop(kind, run, done) { if (!E || !run) return null; css(); const rk = (R().here(run) || {}).s; RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
   KIND = STOP_KINDS.includes(kind) ? kind : rk || 'shop'; ROADED = KIND === rk;
   if (KIND === 'shop' && shopSt().open) V.step = 'pack';   // a reload with a bought pack still open comes back to it
   if (ROADED && CHAIN[KIND] && st(`chain:${SI()}`, { on: false }).on) { KIND = CHAIN[KIND]; V = {}; }   // a reload after the shop comes back to Scout, after the Arcade to the Trader
