@@ -265,6 +265,28 @@ function packScr() { const cards = packCards(), p = packSt(), left = cards.filte
       <div class="sb-note">${I('deck')}<span>${note}</span></div>
       ${PH() ? '' : `<div class="sb-foot"><span>Swap in takes you to the cut step for that card.</span>${done}</div>`}`,
     side: runPanel(), go: done }; }
+/* ---- the pack opening (Zack, 2026-12-13: "need a fun opening animation for packs in card shop"): the pack drops in and wobbles, tap it (or wait)
+   and the top tears off, five cards slide out face down and flip one by one; the foil card shakes, glows and flips last with a burst (gold for an
+   Ultra Rare). Tap anywhere after to see the pack screen; Skip any time. Once per pack (packSt().fx), off under reduced motion. Transform and opacity only. ---- */
+function packFx() {
+  const p = packSt(), sec = document.getElementById('s-gstop'); if (p.fx || !sec || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  p.fx = 1; keep(); const cards = packCards(), core = `${E.fmtName(F())} Core`, ph = PH(), art = ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616);
+  const o = document.createElement('div'); o.className = 'sbpo' + (ph ? ' ph' : '');
+  o.innerHTML = `<div class="po-dim"></div><button class="po-skip">Skip</button>
+    <div class="po-pack"><div class="po-top"><div class="po-crimp"></div></div><div class="po-body"><div class="po-band">LEARN RETRO</div><div class="po-art" style="background-image:url(${art})"></div><div class="po-name">${core}</div><div class="po-code">LR-${F().toUpperCase()}-CORE</div><div class="po-shine"></div></div></div>
+    <div class="po-cards">${cards.map((c, i) => `<div class="po-c r-${RAR[c.r][1]}" style="--i:${i}"><div class="po-in"><div class="po-back"></div><div class="po-face" style="background-image:url(${IMG(c.id)})"></div></div><div class="po-glow"></div><div class="po-rt">${RAR[c.r][0]}</div></div>`).join('')}</div>
+    <div class="po-hint">Tap the pack to open it</div>`;
+  sec.appendChild(o); const T = [], at = (ms, f) => T.push(setTimeout(f, ms)); let stage = 0;
+  const end = () => { T.forEach(clearTimeout); o.classList.add('out'); setTimeout(() => o.remove(), 260); };
+  const open = () => { if (stage) return; stage = 1; o.classList.add('tear'); E.sfx('flip');
+    at(420, () => o.classList.add('spill')); at(1150, () => o.classList.add('fan'));
+    let t = 1500; cards.forEach((c, i) => { const big = c.r === 'SR' || c.r === 'UR', el = o.querySelectorAll('.po-c')[i];
+      if (big) { at(t, () => el.classList.add('shake')); t += c.r === 'UR' ? 1300 : 800; }
+      at(t, () => { el.classList.add('flip'); E.sfx(c.r === 'UR' ? 'win' : big ? 'summon' : 'draw'); if (big) o.classList.add('burst-' + RAR[c.r][1]); }); t += big ? 700 : 330; });
+    at(t + 200, () => { stage = 2; o.querySelector('.po-hint').textContent = PH() ? 'Tap to continue' : 'Click anywhere to continue'; o.classList.add('done'); }); };
+  o.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.po-skip') || stage === 2) return end(); if (e.target.closest('.po-pack')) open(); });
+  at(2600, open);   // nobody tapped: open it anyway
+}
 /* ---- Cut a card (the Card Shop's Remove a card, and the cut after a shelf buy) ---- */
 function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel != null ? ids[sel] : null, n = ids.length, can = n > R().MAIN, room = sideRoom() > 0;
   const copies = id != null ? ids.filter(x => String(x) === String(id)).length : 0;
@@ -335,7 +357,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'restock') { if (!R().spend(RUN, PR.restock)) return draw(); const s = shopSt(); s.n++; s.bought = []; s.last = null; keep(); return draw(); }
   if (a === 'life') { if (RUN.mode !== 'casual' || RUN.lives >= 3 || !R().spend(RUN, PR.secondChance)) return draw(); RUN.lives++; keep(); return draw(); }
   if (a === 'buypack') { const free = freeNow(); if (!free && !R().spend(RUN, PR.pack)) return draw(); if (free) freeSt().used = true;
-    const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; s.freeOpen = free; keep(); return go('pack'); }
+    const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; s.freeOpen = free; keep(); go('pack'); return packFx(); }
   /* packs */
   if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your side pile.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
   if (a === 'packdone') { finishPack(); return go('main'); }

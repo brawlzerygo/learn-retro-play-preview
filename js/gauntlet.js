@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797200275';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797200275';
-import { xpLevel } from './xp.js?v=796&b=1797200275';
-import * as K from './kari.js?v=796&b=1797200275';
-import { travel } from './gauntlet-travel.js?v=796&b=1797200275';
-import { STARTERS } from './gauntlet-starters.js?v=796&b=1797200275';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797200275';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import * as K from './kari.js?v=796';
+import { travel } from './gauntlet-travel.js?v=796';
+import { STARTERS } from './gauntlet-starters.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -52,6 +52,7 @@ const P = {
   pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
   cut: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   timer: '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
   bulboff: '<path d="M16.8 11.2c.8-.9 1.2-2 1.2-3.2a6 6 0 0 0-9.3-5"/><path d="m2 2 20 20"/><path d="M6.3 6.3a4.67 4.67 0 0 0 1.2 5.2c.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
@@ -335,7 +336,7 @@ function starterList(i) {
 }
 function startStarter(d, start = 'starter') {
   const s = V.set, run = RUN.newRun({ fmt: s.fmt, mode: s.mode, bo: s.bo, level: s.level, theme: d.name, start, heat: V.heat || 0 });
-  run.deck.main = [...d.main]; run.deck.extra = [...(d.extra || [])]; run.won = []; run.earned = 0;
+  run.deck.main = d.main.map(String); run.deck.extra = (d.extra || []).map(String); run.won = []; run.earned = 0;
   RUN.save(run); V.fmt = s.fmt; V.heat = 0; G.S.play('click'); go('stage', { stg: 0 });
 }
 
@@ -420,20 +421,43 @@ function swapScr(run) {
   const side = `${run.side.length}/${RUN.SIDE_MAX}`, full = run.side.length >= RUN.SIDE_MAX, bg = bgOf([+nw, 47606319, 39168895]), name = NM(f, nw);
   const go = cutI < 0 ? `<div class="k dis${ph ? '' : ' big'}">Pick a card to cut</div>` : `<div class="k o${ph ? '' : ' big'}" data-a="swap">${I(ph ? 'cut' : 'check')}${ph ? `Cut ${esc(NM(f, cutId))}` : 'Swap them'}</div>`;
   if (ph) {
-    const body = `<div class="mpl"><div class="newm">${cardH(f, nw)}<p><b>${esc(name)}</b> is coming in. Pick a card to cut, so your deck stays at 40.</p></div>
+    const body = `<div class="mpl"><div class="newm">${cardH(f, nw)}<p><b>${esc(name)}</b> is coming in. Pick a card to cut, so your deck stays at 40. ${run.side.length < RUN.SIDE_MAX ? 'The cut card goes to your side pile.' : 'Your side pile is full, so the cut card is gone.'}</p></div>
         <div class="k sidek${full ? ' dis' : ''}" data-a="${full ? '' : 'toside'}">${I('archive')}Put it in your side pile<b>${side}</b></div></div>
       <div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span></div>
       <div class="deckg">${grid}</div>`;
     return phone(bg, 'Make room', body, go, { backA: 'prizeback' });
   }
   return `${bg}${head(`Make room for ${name}`, ['Gauntlet', RUN.STAGES[RUN.ROAD[run.stop].stage], `Duel ${RUN.ROAD[run.stop].n} of 10`], { back: 'Back to pick', backA: 'prizeback', run: runbar(run) })}<div class="two">
-    <div class="lp"><div class="pl"><div class="cap">Coming in</div><div class="newc">${cardH(f, nw, { r: rarityOf(f, nw) })}<p><b>${esc(name)}</b><br>Your deck stays at 40. Pick the card it replaces.</p></div></div>
+    <div class="lp"><div class="pl"><div class="cap">Coming in</div><div class="newc">${cardH(f, nw, { r: rarityOf(f, nw) })}<p><b>${esc(name)}</b><br>Your deck stays at 40. Pick the card it replaces. ${run.side.length < RUN.SIDE_MAX ? 'The card you cut goes to your side pile.' : 'Your side pile is full, so the card you cut is gone.'}</p></div></div>
       <div class="pl"><div class="cap">Or keep it for later</div><div class="sidep" style="margin-top:12px"><div class="k${full ? ' dis' : ''}" data-a="${full ? '' : 'toside'}">${I('archive')}Put it in your side pile<b>${side}</b></div>
         <div class="sub">Swap it in at any shop on the road.</div></div></div></div>
     <div class="pl main"><div class="dhead"><div><div class="steps"><i class="dn"><u>${I('check')}</u>Pick a card</i><span>·</span><i class="on"><u>2</u>Make room</i></div><h2>Pick a card to cut</h2></div>
       <div class="cnt"><span class="chip">${cnt.m} monsters</span><span class="chip">${cnt.s} Spells</span><span class="chip">${cnt.t} Traps</span></div></div>
       <div class="deckg">${grid}</div>
       <div class="acts" style="margin-top:auto"><div class="nx">${I('cut')}<span>${cutI < 0 ? 'Tap a card in your deck to cut it' : `Cut <b>${esc(NM(f, cutId))}</b>, add <b>${esc(name)}</b>`}</span></div>${go}</div></div></div>`;
+}
+
+/* ---- your deck from the map (Zack, 2026-12-13: "players should always be able to make changes to their deck in between"): tap a side-pile card and a
+   deck card to swap them, add a side card to the deck, or move a deck card out to the side pile while the deck is over 40 ---- */
+const DECK_MAX = 60;
+function editScr(run) {
+  const f = run.fmt, ph = PHONE(), deck = run.deck.main, side = run.side, es = V.es == null ? -1 : V.es, em = V.em == null ? -1 : V.em, sId = side[es], mId = deck[em];
+  const cnt = { m: deck.filter(id => mon(rec(f, id))).length, s: deck.filter(id => (rec(f, id) || {}).k === 'spell').length, t: deck.filter(id => (rec(f, id) || {}).k === 'trap').length };
+  const sideG = side.length ? side.map((id, i) => cardH(f, id, { on: i === es, a: 'esel:' + i })).join('') : `<p class="sub">Your side pile is empty. Cards you don't swap in at prizes, shops and packs land here.</p>`;
+  const grid = deck.map((id, i) => cardH(f, id, { on: i === em, a: 'emsel:' + i })).join('');
+  const btn = (t, ic, a, on = true) => `<div class="k${on ? ' o' : ' dis'}${ph ? '' : ' big'}" data-a="${on ? a : ''}">${I(ic)}${t}</div>`;
+  const acts = es >= 0 && em >= 0 ? btn(ph ? 'Swap them' : `Swap in ${esc(NM(f, sId))}`, 'swap', 'eswap')
+    : es >= 0 ? btn(deck.length < DECK_MAX ? (ph ? 'Add to deck' : `Add ${esc(NM(f, sId))} to your deck`) : 'Deck is full', 'plus', 'eadd', deck.length < DECK_MAX)
+    : em >= 0 ? btn(deck.length > RUN.MAIN && side.length < RUN.SIDE_MAX ? (ph ? 'Move to side pile' : `Move ${esc(NM(f, mId))} to your side pile`) : deck.length <= RUN.MAIN ? 'Deck needs 40' : 'Side pile is full', 'archive', 'eout', deck.length > RUN.MAIN && side.length < RUN.SIDE_MAX)
+    : btn('Done', 'check', 'edone');
+  const hint = es >= 0 && em >= 0 ? `<b>${esc(NM(f, sId))}</b> goes in, <b>${esc(NM(f, mId))}</b> goes to your side pile.`
+    : es >= 0 ? 'Now tap the deck card it replaces, or add it.' : em >= 0 ? 'Now tap a side-pile card to swap in for it.' : 'Tap a side-pile card and a deck card to swap them.';
+  const sideP = `<div class="h2l">Side pile · ${side.length}/${RUN.SIDE_MAX}</div><div class="deckg eside">${sideG}</div>`;
+  const deckP = `<div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span>${run.deck.extra.length ? `<span>·</span><span>${run.deck.extra.length} Extra</span>` : ''}</div><div class="deckg">${grid}</div>`;
+  if (ph) return phone(bgOf([72989439, 9596126, 18036057]), 'Your deck', `<p class="sub ehint">${hint}</p>${sideP}${deckP}`, acts, { backA: 'edone' });
+  return `${bgOf([72989439, 9596126, 18036057])}${head('Your deck', ['Gauntlet', fmtN(f)], { back: 'Back to map', backA: 'edone', run: runbar(run) })}<div class="two">
+    <div class="lp"><div class="pl">${sideP}<div class="sub" style="margin-top:12px">Side pile cards wait here until you swap them in. Your deck stays at 40 or more.</div></div></div>
+    <div class="pl main">${deckP}<div class="acts" style="margin-top:auto"><div class="nx">${I('swap')}<span>${hint}</span></div>${es >= 0 || em >= 0 ? `<div class="k${ph ? '' : ' big'}" data-a="eclear">Clear</div>` : ''}${acts}</div></div></div>`;
 }
 
 /* ================= 5. run end ================= */
@@ -498,7 +522,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=797&b=1797200275').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=797').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -572,12 +596,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797&b=1797200275" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797&b=1797200275" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -728,7 +752,7 @@ const gcls = h => h.replace(/class="([^"]*)"/g, (m, c) => `class="${c.split(/\s+
 function draw() {
   const host = document.querySelector('#s-gauntlet .gx'); if (!host) return;
   const run = V.fmt ? RUN.load(V.fmt) : null;
-  const R = { stage: () => stageScr(run), reveal: revealScr, setup: setupScr, theme: themeScr, starter: starterScr, draft: () => draftScr(run), map: () => mapScr(run), intro: () => introScr(run), prize: () => prizeScr(run), swap: () => swapScr(run), end: () => endScr(run) };
+  const R = { stage: () => stageScr(run), reveal: revealScr, setup: setupScr, theme: themeScr, starter: starterScr, draft: () => draftScr(run), map: () => mapScr(run), edit: () => editScr(run), intro: () => introScr(run), prize: () => prizeScr(run), swap: () => swapScr(run), end: () => endScr(run) };
   try { host.innerHTML = gcls((R[V.scr] || setupScr)()); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
   host.scrollTop = 0; if (V.scr === 'map') mapScrollSoon();
   const entry = V.scr !== V.kscr || V.kstg !== V.stg; V.kscr = V.scr; V.kstg = V.stg; if (entry) K.close();
@@ -843,7 +867,7 @@ function act(a) {
   if (k === 'take') { const p = run.pend['prize:' + run.stop][V.psel || 0]; run.pend.take = p.id; RUN.save(run); return go('swap', { take: p.id, cut: null }); }
   if (k === 'prizeback') { delete run.pend.take; RUN.save(run); return go('prize'); }
   if (k === 'cut') { V.cut = +x; return draw(); }
-  if (k === 'swap' || k === 'toside') { const id = V.take; if (k === 'swap') RUN.addCard(run, id, run.deck.main[V.cut]); else RUN.toSide(run, id); (run.won = run.won || []).push(id); delete run.pend.take; RUN.save(run); V.take = null; V.cut = null; return stepOn(run); }
+  if (k === 'swap' || k === 'toside') { const id = V.take; if (k === 'swap') { const out = run.deck.main[V.cut]; RUN.addCard(run, id, out); if (out != null) RUN.toSide(run, out); } else RUN.toSide(run, id);   /* the cut card goes to the side pile while it has room (Zack, 2026-12-13), like the Card Shop's swaps */ (run.won = run.won || []).push(id); delete run.pend.take; RUN.save(run); V.take = null; V.cut = null; return stepOn(run); }
   /* Back out of a run in progress leaves the mode and ends the run, after asking (Zack, 2026-12-13: "backing out should be leaving the mode and ask are you sure");
      a finished run's Home just goes home. Closing the app mid-run still resumes it. */
   if (k === 'home') { if (!run || run.over) return G.show('title');
@@ -853,7 +877,14 @@ function act(a) {
       const set = V.set || { fmt: run.fmt, level: run.level, mode: run.mode, bo: run.bo, start: run.start }; V = { scr: 'setup', set }; if (drafting) draw(); else G.show('mode'); }); }
   if (k === 'giveup') return Promise.resolve(G.ask ? G.ask('Give up this run? It ends here and counts as a loss.', 'Give up', 'Keep going') : true).then(ok => { if (!ok || !run) return; run.lives = 0; run.over = true; run.kEnd = 'quit'; RUN.save(run); finish(run); go('end'); });
   if (k === 'new' || k === 'heat') { const keep = { fmt: run.fmt, level: run.level, mode: run.mode, bo: run.bo, start: run.start }; V.heat = k === 'heat' ? (run.heat || 0) + 1 : 0; RUN.clear(run.fmt); setUnseen(run.fmt, []); V.set = keep; return go('setup'); }
-  if (k === 'seedeck') return G.deckList ? G.deckList(run.fmt, { name: run.savedAs, main: run.deck.main, extra: run.deck.extra }) : null;
+  if (k === 'seedeck') { if (run && !run.over && run.deck.main.length >= RUN.MAIN && V.scr === 'map') return go('edit', { es: null, em: null }); return G.deckList ? G.deckList(run.fmt, { name: run.savedAs, main: run.deck.main, extra: run.deck.extra }) : null; }
+  if (k === 'esel') { V.es = V.es === +x ? null : +x; return draw(); }
+  if (k === 'emsel') { V.em = V.em === +x ? null : +x; return draw(); }
+  if (k === 'eclear') { V.es = V.em = null; return draw(); }
+  if (k === 'eswap') { RUN.swapSide(run, run.side[V.es], run.deck.main[V.em]); V.es = V.em = null; G.toast('Swapped.'); return draw(); }
+  if (k === 'eadd') { if (run.deck.main.length >= DECK_MAX) return; const id = run.side.splice(V.es, 1)[0]; run.deck.main.push(String(id)); RUN.save(run); V.es = V.em = null; return draw(); }
+  if (k === 'eout') { const id = run.deck.main[V.em]; if (RUN.removeCard(run, id) && !RUN.toSide(run, id)) {} V.es = V.em = null; return draw(); }
+  if (k === 'edone') return go('map');
   if (k === 'settings') return G.show('settings');
   if (k === 'full') { try { document.documentElement.requestFullscreen(); } catch (e) {} return; }
   if (k === 'back') { if (V.scr === 'theme' || V.scr === 'starter') return go('setup'); return G.show('mode'); }

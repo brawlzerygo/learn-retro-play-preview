@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: [], group: 'Screens', bug: 'On phones, a counter or Equip tag on a monster covered its ATK and DEF.', fix: 'Tags now sit in the middle of the card, clear of its stats.' },
       { cards: ['The Eye of Truth'], group: 'Cards', bug: 'The Eye of Truth revealed nothing: your opponent\'s hand stayed face-down.', fix: 'Their hand now shows face-up while The Eye of Truth is on the field.' },
       { cards: ['Appropriate'], group: 'Chains', bug: 'With Chain on Auto, the chance to activate Appropriate after your opponent drew was skipped.', fix: 'Auto now always asks when Appropriate can be activated.' },
       { cards: ['Cost Down', 'Rules check'], group: 'Rules check', bug: 'After Cost Down, the rules check still gave a monster\'s printed Level and Tribute count.', fix: 'It now uses the Level the card has right now.', dc: 'rules check counts Tributes after Cost Down' },

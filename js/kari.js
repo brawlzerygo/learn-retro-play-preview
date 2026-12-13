@@ -12,7 +12,7 @@ let LAYER = null, END = null;
 
 export function initKari(ctx) {
   C = ctx;
-  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=796&b=1797200275'; l.dataset.kari = 1; document.head.appendChild(l); }
+  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=796'; l.dataset.kari = 1; document.head.appendChild(l); }
 }
 export const kariOn = () => !!(C && C.on());
 export const seen = k => !!(C && C.seen(k));
@@ -75,7 +75,8 @@ export function say(o) {
       const cy = Math.max(110, Math.min(H - bh - 30, hole.y + Math.min(40, hole.h / 2 - 60)));
       if (W - (hole.x + hole.w) >= w + 80) { b.style.left = Math.round(hole.x + hole.w + 40) + 'px'; b.style.top = Math.round(cy) + 'px'; ptr(hole.x + hole.w + 4, cy + 90, true); }
       else if (hole.x >= w + 60) { b.style.left = Math.round(hole.x - 40 - w) + 'px'; b.style.top = Math.round(cy) + 'px'; ptr(hole.x - 44, cy + 90, false); }
-      else { b.style.left = Math.round(Math.max(30, Math.min(W - w - 30, hole.x))) + 'px'; b.style.width = Math.min(w + 260, hole.w) + 'px'; const t = hole.y + hole.h + 30; b.style.top = Math.round(t + b.offsetHeight > H - 20 ? hole.y - b.offsetHeight - 30 : t) + 'px'; }
+      else { b.style.left = Math.round(Math.max(30, Math.min(W - w - 30, hole.x))) + 'px'; b.style.width = Math.min(w + 260, hole.w) + 'px'; const t = hole.y + hole.h + 30, bh2 = b.offsetHeight, up = hole.y - bh2 - 30;   /* below, else above, else over the bottom of a tall area (2026-12-13: the Trader's line went off the top) */
+        b.style.top = Math.round(t + bh2 <= H - 20 ? t : up >= 12 ? up : Math.max(12, H - bh2 - 24)) + 'px'; }
     };
     const ptr = (x, y, flip) => lay.insertAdjacentHTML('beforeend', `<div class="kptr${flip ? ' f' : ''}" style="left:${flip ? x - 4 : x + 4}px;top:${y}px"></div>`);
     boxes.forEach((b, i) => { place(b, i); });

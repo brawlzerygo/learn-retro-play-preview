@@ -74,7 +74,7 @@ export const here = run => { const x = ROAD[run.stop]; if (!x) return null; cons
 export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || !forkOpts(x).includes(kind)) return false; (run.pick = run.pick || {})[run.stop] = kind; save(run); return true; }   // the player takes one side of a fork
 
 // deck edits every stop uses: add a card (cut one or send it to the side pile), remove, swap from the side pile
-export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.indexOf(String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
+export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.findIndex(x => String(x) === String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
 export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
-export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.indexOf(String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
-export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.indexOf(String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
+export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
+export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.findIndex(x => String(x) === String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
