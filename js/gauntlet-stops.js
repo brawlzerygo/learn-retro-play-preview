@@ -341,7 +341,7 @@ function walkIn(sec) {
   let t = 0; const go = () => { if (!sec.classList.contains('walkin')) return; clearTimeout(t); sec.classList.remove('walkin'); sec.classList.add('walked'); d.classList.add('out');
     setTimeout(() => d.remove(), 400); removeEventListener('keydown', key, true); sec.removeEventListener('pointerdown', tap, true); };
   const key = e => { e.preventDefault(); e.stopPropagation(); go(); }, tap = e => { e.preventDefault(); e.stopPropagation(); go(); };
-  addEventListener('keydown', key, true); sec.addEventListener('pointerdown', tap, true); t = setTimeout(go, 1000);
+  addEventListener("keydown", key, true); sec.addEventListener("pointerdown", tap, true); t = setTimeout(go, 2200);   // 2.2 s so the room can be seen (Zack, 2026-12-13: "longer time once entering checkpoint")
 }
 /* the stop's layer comes off the stage and the caller hears about it: finished is true once the road has moved on */
 function close(finished) { const run = RUN, d = DONE, sec = document.getElementById('s-gstop'); V = {}; RUN = null; DONE = null; if (sec) sec.remove(); if (d) d(run, !!finished); }

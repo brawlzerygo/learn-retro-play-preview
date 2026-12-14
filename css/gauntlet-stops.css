@@ -578,3 +578,5 @@ html.sk #stage #s-gstop.screen.walkin .menubg.bc::after{opacity:0}
 #stage.m #s-gstop .sbplate small{font-size:11px}#stage.m #s-gstop .sbplate b{font-size:30px}
 @keyframes sbPlate{from{opacity:0;transform:translate(-50%,16px)}}
 #stage #s-gstop.wnt .skh.sbx,#stage #s-gstop.wnt .sbhd,html.sk #stage #s-gstop.wnt .menubg.bc::after{transition:none!important}
+/* phones already have Skip in the bottom bar, so the bet row drops its own */
+#stage.m .sbx .sb-bet.skip{display:none}
