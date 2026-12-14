@@ -3323,6 +3323,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .prleft{display:flex;flex-direction:column;gap:14px;min-width:0}
 .prdecks{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .prdecks label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px}.prdecks label span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}
+.prnbw{display:flex;flex-direction:column;gap:4px}.prnbw>span{font:700 11px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a89c8d}.prnb{display:flex;gap:6px}
+#stage.m .prnb button{flex:1}
 .prdecks select,.prsel select{appearance:none;-webkit-appearance:none;height:40px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ff8a52' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:#f3ead9;font:500 15px 'Space Grotesk';padding:0 38px 0 12px;cursor:pointer}
 .prleft .seg button,#prFmtM button,.prright .seg button,.prsheet .seg button,.prpick .seg button{height:38px;padding:0 14px;border-radius:8px;border:1px solid #4a3c31;background:#100c0a;color:#d8ccbb;font:600 14px 'Space Grotesk';cursor:pointer}
 .prleft .seg button.on,#prFmtM button.on,.prright .seg button.on,.prsheet .seg button.on,.prpick .seg button.on{background:#ff5b1f;border-color:#ff5b1f;color:#140a04}

@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797218005';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797218005';
-import * as S from './sfx.js?v=796&b=1797218005';
-import * as FX from './fx.js?v=796&b=1797218005';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797218005';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797218005';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797218005';
-import { paintMenuBg } from './menubg.js?v=796&b=1797218005';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797218005';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797218005';
-import { initFriends } from './friends.js?v=796&b=1797218005';
-import { initCollection } from './collection.js?v=796&b=1797218005';
-import { initKari } from './kari.js?v=796&b=1797218005';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797218005';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797218005';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797218005';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797218005';
-import { initOnline } from './online.js?v=796&b=1797218005';
-import { metaGroup } from './meta.js?v=796&b=1797218005';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797218005';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797218005';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797218005';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797218005';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797218005`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -551,7 +551,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797218005' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -793,13 +793,14 @@ let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cp
 let DKPR = null;
 // the deck button Practice and Test hands show for each side: the deck's art and name, tap to open the deck screen
 const dkPickBtn = (f, k, side, mys) => { const d = k && deckByKey(f, k); return `<button type="button" class="prdk" data-pk="${side}">${mys && d ? `<i style="background-image:url(${MYS_IMG});background-size:cover;background-position:center"></i><b>Mystery deck</b>` : d ? `<i style="${artCrop(posterId(f, d))}"></i><b>${esc(d.name)}</b>` : `<i class="none"></i><b class="mute">Pick a deck</b>`}<em>${d ? 'Change' : 'Choose'}</em></button>`; };
-function dkprOpen(fmt, you, cpu, side, done, back) {
-  const s0 = SEL[fmt], keep = { fmt: SEL.fmt, you: s0.you, cpu: s0.cpu, mys: SEL.mystery, mtab: SEL.mtab, level: SEL.level }, ok = k => k && deckByKey(fmt, k);
+function dkprOpen(fmt, you, cpu, side, done, back, nb) {   // nb (true/false): the pick is under No banlist or the format's banlist (Practice's Banlist switch); left out, the rule is the caller's
+  const s0 = SEL[fmt], keep = { fmt: SEL.fmt, you: s0.you, cpu: s0.cpu, mys: SEL.mystery, mtab: SEL.mtab, level: SEL.level, rule: SEL.rule }, ok = k => k && deckByKey(fmt, k);
+  if (nb != null) SEL.rule = nb ? 'nobanlist' : null;
   you = ok(you) ? you : null; cpu = ok(cpu) ? cpu : null;
   DKPR = { done, back,
     init() { SEL.mystery = false; if (you) s0.you = you; if (cpu) s0.cpu = cpu; PK = { you: !!you, cpu: !!cpu }; LOCK = { you: !!you && side === 'cpu', cpu: !!cpu && side !== 'cpu' };
       pickingOpp = side === 'cpu' && !!you; SEL.mtab = pickingOpp ? 'opp' : 'you'; document.documentElement.dataset.dkpr = '1'; },
-    restore() { SEL.fmt = keep.fmt; s0.you = keep.you; s0.cpu = keep.cpu; SEL.mystery = keep.mys; SEL.mtab = keep.mtab; SEL.level = keep.level; delete document.documentElement.dataset.dkpr; saveSel(); } };
+    restore() { SEL.fmt = keep.fmt; s0.you = keep.you; s0.cpu = keep.cpu; SEL.mystery = keep.mys; SEL.mtab = keep.mtab; SEL.level = keep.level; if (nb != null) SEL.rule = keep.rule; delete document.documentElement.dataset.dkpr; saveSel(); } };
   SEL.fmt = fmt; show('deck');
 }
 function dkprDone() { const X = DKPR, f = SEL.fmt, r = { you: SEL[f].you, cpu: SEL[f].cpu, mys: !!SEL.mystery, level: SEL.level }; X.ok = true; show(X.ret || 'practice'); X.done(r); }   // PK: a deck is selected for that seat; LOCK: the player locked it in
@@ -1138,7 +1139,7 @@ function deckList(f, d, title, opts = {}) {
   if (opts.qe) { if (old) { p.style.animation = 'none'; v.style.animation = 'none'; bd.scrollTop = sc; spy(); } qeWire(p); return; }
   if (MOBILE) bd.onclick = e => { if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) cardSheet(t.dataset.id, f); };
 }
-function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); if (QE) { if (QE.changes && qeProbs().length && SEL[QE.f].you === QE.key) PK.you = false; QE = null; if (cur === 'deck') renderDecks(); } return true; } return false; }
+function closeDeckList() { const a = $('#dlist'), b = $('#dlVeil'); if (a) { a.remove(); b && b.remove(); S.play('click'); if (QE) { if (QE.changes && qeProbs().length && SEL[QE.f].you === QE.key) PK.you = false; const done = QE.onDone, key = QE.key; QE = null; if (done) done(key); if (cur === 'deck') renderDecks(); } return true; } return false; }
 /* a click in the dark bars beside the game (a screen wider or taller than 16:9) lands outside #stage, so the backdrop never saw it and the
    Graveyard viewer and deck lists stayed open (a player's report on Discord, 2026-12-10: "no longer can you click outside the pop up box to close it") */
 document.addEventListener('click', e => { if ($('#dlVeil') && e.target.isConnected && !e.target.closest('#stage')) closeDeckList(); });   // isConnected: the Banished tab redraws the viewer, so its button is gone by now and read as a click outside (a player's report R-1649, 2026-12-12)
@@ -3635,7 +3636,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   // a Mystery opponent is rolled fresh for every new duel and Rematch (games 2 and 3 of a match keep theirs)
   let cpuMys = null; if (!rp && !PRX && !TUT && !RPOOL && SEL.mystery && !(again && again.match)) { const o = mysteryPool(f, youDeck.key || s.you); if (o.length) { const k = o[Math.floor(Math.random() * o.length)]; cpuMys = deckByKey(f, k); if (cpuMys) s.cpu = k; } }
   const cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuMys || cpuDeck0;
-  const RULE = rp ? rp.rule || null : PRX || TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
+  const RULE = rp ? rp.rule || null : PRX ? (PRX.nb || (PRX.mg && MATCH && MATCH.pr && MATCH.pr.x && MATCH.pr.x.nb) ? 'nobanlist' : null) : TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
   const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : TUT ? false : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${fmtName(f)} · ${levelName(LVL)}${GX ? ` · ${GX.label}` : ''}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
   if (TUT) $('#loadSub').textContent = 'Pharaoh vs Big Brother · Tutorial · 4000 Life Points';
   S.play('shuffle');
@@ -8051,7 +8052,7 @@ function sealedAuto(x) {   // the strongest legal 40 from your pulls, 16 to 20 m
 // Random pool (game-design's No Banlist spec, 2026-12-07): after a Draft or Sealed deck, and in No Banlist mode, the computer gets its own run from
 // the same pool and rule, new every duel, never saved: Draft makes 48 picks taking the best card of each offer, Sealed and No Banlist open a
 // random booster box and build its best 40 (sealedAuto). Every roll is crypto random (crnd); the built deck goes into the saved duel for replays.
-const rpAvail = (f, d) => V192 && (SEL.rule === 'nobanlist' || !!(d && (d.draft || d.kind === 'Sealed')));
+const rpAvail = (f, d) => V192 && !DKPR && (SEL.rule === 'nobanlist' || !!(d && (d.draft || d.kind === 'Sealed')));
 function rpPoolOf(f, d) { const own = d && (d.pool || d.draft); if (own) { if (isNB(own)) nbPool(baseOf(own)); if (DPOOLS[own] && DPOOLS[own].fmt === f) return own; }
   return SEL.rule === 'nobanlist' ? nbPool(f) : f; }
 function rpDeck(f, d) {
@@ -8459,7 +8460,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797218005 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8690,6 +8691,12 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
     document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; SEL.rule = rule0; };
     dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d, nb) : null); }, () => { off(); res(null); });
     DKPR.one = true; DKPR.ret = 'online'; });
+  /* a private room's Edit deck (2026-12-13): the deck list's quick edit over the room; closing it hands back the edited deck, checked against the
+     room's rules (No banlist too). A prebuilt deck becomes "<name> (edit)" in My decks on the first change, like quick edit anywhere. */
+  OA.editDeck = (f, cur, nb) => new Promise(res => { const rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
+    const d0 = allDecks(f).find(d => d.name === cur.name); if (!d0) { SEL.rule = rule0; toast('That deck can\'t be edited here. Pick it again with Change deck.'); return res(null); }
+    qeStart(f, d0.key, 1); if (!QE) { SEL.rule = rule0; return res(null); }
+    QE.onDone = key => { SEL.rule = rule0; const d = deckByKey(f, key); res(d ? onlineDeck(f, d, nb) : null); }; });
   /* online best of three: side your deck between games, the same screen as a computer match (Zack, 2026-12-11: "best of three should be
      formatted vs cpu with same decks side decking etc"). Only Main/Side swaps; the room checks the list against game 1's deck. */
   OA.sideDeck = (f, src, info) => new Promise(res => {
@@ -8814,6 +8821,10 @@ const prPut = a => { try { localStorage.setItem(PRK, JSON.stringify(a.slice(0, 4
 const prSide = () => ({ lp: 8000, hand: [], m: [null, null, null, null, null], st: [null, null, null, null, null], fz: null, gy: [], ban: [] });
 const prBlank = f => ({ id: null, name: '', fmt: f || (SEL && SEL.fmt) || 'edison', you: null, cpu: null, sides: [prSide(), prSide()], first: 0, phase: 'main1', turn: 1, level: (SEL && SEL.level) || 'intermediate', deal: 'same' });
 let PR = null, prView = 'home', prTab = 0;
+/* Practice's Banlist switch (a player's ask, 2026-12-13): Format banlist or No banlist, the online rooms' own words. No banlist lists your No banlist
+   decks first and lets any deck through with 3 of every card, the same deck rules as No Banlist duels (deckInfo under SEL.rule) */
+const prDeckOk = (f, d, nb) => { const r0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null; let ok = false; try { ok = !!deckInfo(f, d).ready; } finally { SEL.rule = r0; } return ok; };
+const prNbSeg = (nb, cls) => `<div class="seg ${cls}">${[[0, 'Format banlist'], [1, 'No banlist']].map(([k, t]) => `<button class="${+!!nb === k ? 'on' : ''}" data-nb="${k}">${t}</button>`).join('')}</div>`;
 function prDraftSave() { try { if (PR) localStorage.setItem(PRDK, JSON.stringify(PR)); } catch (e) { /* no room: the draft just isn't kept */ } }
 function prDraftLoad() { try { const d = JSON.parse(localStorage.getItem(PRDK) || 'null'); return d && d.sides ? d : null; } catch (e) { return null; } }
 const prDeck = (P, s) => { const k = s ? P.cpu : P.you; return k ? deckByKey(P.fmt, k) : null; };
@@ -8830,7 +8841,7 @@ function prBoard(P) { const N = id => prR(P, id).n;
     m: S.m.map(c => c ? { n: N(c.id), pos: c.pos } : null), st: S.st.map(c => c ? { n: N(c.id), pos: c.pos === 'up' ? 'atk' : 'set' } : null), fz: S.fz ? { n: N(S.fz.id), pos: 'atk' } : null })); }
 const prStart = P => ({ phase: P.phase, turn: Math.max(1, P.turn | 0), fromDeck: true });
 const prView0 = P => ({ turn: P.turn, phase: P.phase, p: P.sides.map(S => ({ lp: S.lp, hand: S.hand, gy: S.gy, m: S.m, st: S.st.map(c => c ? { id: c.id, pos: c.pos === 'up' ? 'atk' : 'set' } : null) })) });
-const prLine = P => `Turn ${P.turn} · ${PH[P.phase] || P.phase} · ${P.first === 0 ? 'you go first' : 'the computer goes first'}`;
+const prLine = P => `Turn ${P.turn} · ${PH[P.phase] || P.phase} · ${P.first === 0 ? 'you go first' : 'the computer goes first'}${P.nb ? ' · No banlist' : ''}`;
 const prTitle = P => { const a = prDeck(P, 0), b = prDeck(P, 1); return P.name || (a && b ? `${a.name} vs ${b.name}` : 'New setup'); };
 
 /* ---- Practice home ---- */
@@ -8881,6 +8892,7 @@ function prEdit() {
   $('#prBody').innerHTML = `<div class="predit">
     <div class="prleft">
       <div class="prdecks"><div class="seg prfmt">${FMTS.map(x => `<button class="${f === x ? 'on' : ''}" data-fmt="${x}">${fmtName(x)}</button>`).join('')}</div>
+        <div class="prnbw"><span>Banlist</span>${prNbSeg(P.nb, 'prnb')}</div>
         <label><span>Your deck</span>${MOBILE ? `<div class="prselw">${dkBtn(P.you, 'you')}<button class="preye" data-t="eye" aria-label="See the board" title="See the board"><svg><use href="#i-eye"/></svg></button></div>` : dkBtn(P.you, 'you')}</label><label><span>Computer's deck</span>${dkBtn(P.cpu, 'cpu')}</label></div>
       ${MOBILE ? '' : '<div class="prprev" id="prPrev"></div>'}
       <div class="prtools"><button class="gb" data-t="swap"><svg><use href="#i-turn"/></svg>Swap sides<span class="shine"></span></button><button class="gb" data-t="clear"><svg><use href="#i-trash"/></svg>Clear board<span class="shine"></span></button><button class="gb" data-t="save"><svg><use href="#i-save"/></svg>Save setup<span class="shine"></span></button></div>
@@ -8912,8 +8924,14 @@ function prEdit() {
   $('#prLP').onchange = e => { const v = parseInt(e.target.value, 10); Sd.lp = isNaN(v) ? Sd.lp : Math.max(0, Math.min(99999, v)); redo(); };
   body.onclick = async e => {
     const t = e.target.closest('button, [data-zone]'); if (!t || t.tagName === 'SELECT') return; const d = t.dataset;
-    if (d.fmt && d.fmt !== f) { if (!prEmpty(P) && !(await ask('Switch format? The board and both decks are cleared.', 'Switch'))) return; PR = prBlank(d.fmt); S.play('click'); prDraftSave(); return prEdit(); }
-    if (d.pk) { S.play('click'); return dkprOpen(f, P.you, P.cpu, d.pk, r => { if (PR !== P) return; P.you = r.you; P.cpu = r.cpu; P.level = r.level; prDraftSave(); prEdit(); }, () => prEdit()); }
+    if (d.fmt && d.fmt !== f) { if (!prEmpty(P) && !(await ask('Switch format? The board and both decks are cleared.', 'Switch'))) return; PR = { ...prBlank(d.fmt), nb: !!P.nb }; S.play('click'); prDraftSave(); return prEdit(); }
+    if (d.nb != null) { const v = d.nb === '1'; if (v === !!P.nb) return;
+      // back to the format's banlist: a deck that only plays under No banlist leaves the setup with its cards (asked first)
+      const out = v ? [] : [0, 1].filter(s => { const dk = prDeck(P, s); return dk && !prDeckOk(f, dk, false); });
+      if (out.length && !(await ask(`Switch to the ${fmtName(f)} banlist? ${out.map(s => prDeck(P, s).name).join(' and ')} can't be played under it, so ${out.length > 1 ? 'both decks and their cards are' : (out[0] ? "the computer's" : 'your') + ' deck and its cards are'} cleared.`, 'Switch'))) return;
+      for (const s of out) { if (s) P.cpu = null; else P.you = null; P.sides[s] = { ...prSide(), lp: P.sides[s].lp }; }
+      P.nb = v; S.play('click'); return redo(); }
+    if (d.pk) { S.play('click'); return dkprOpen(f, P.you, P.cpu, d.pk, r => { if (PR !== P) return; P.you = r.you; P.cpu = r.cpu; P.level = r.level; prDraftSave(); prEdit(); }, () => prEdit(), !!P.nb); }
     if (d.side != null) { prTab = +d.side; S.play('click'); return prEdit(); }
     if (d.lp) { Sd.lp = Math.max(0, Sd.lp + +d.lp); S.play('click'); return redo(); }
     if (d.turn) { P.turn = Math.max(1, Math.min(99, P.turn + +d.turn)); S.play('click'); return redo(); }
@@ -9006,7 +9024,7 @@ async function prSaveSetup(P, fromDuel) {
 /* ---- the Start sheet, the engine's check, then the duel ---- */
 let prChkN = 0; const prChkWait = new Map();
 function prCheck(P) { const id = ++prChkN, you = prDeck(P, 0), cpu = prDeck(P, 1); return new Promise(res => { prChkWait.set(id, res);
-  W.postMessage({ type: 'checksetup', id, format: P.fmt, you: { name: you.name, main: you.main, extra: you.extra }, cpu: { name: cpu.name, main: cpu.main, extra: cpu.extra }, board: prBoard(P), start: prStart(P), first: P.first });
+  W.postMessage({ type: 'checksetup', id, format: P.fmt, you: { name: you.name, main: you.main, extra: you.extra }, cpu: { name: cpu.name, main: cpu.main, extra: cpu.extra }, board: prBoard(P), start: prStart(P), first: P.first, nb: !!P.nb });
   setTimeout(() => { if (prChkWait.has(id)) { prChkWait.delete(id); res([]); } }, 4000); }); }
 function prStartSheet() {
   const P = PR; if (!prDeck(P, 0) || !prDeck(P, 1)) { S.play('error'); if (prView !== 'edit') { prTab = 0; prEdit(); } return toast('Pick both decks first.'); }
@@ -9041,7 +9059,7 @@ function prPlay(P, newShuffle, seed) {
   if (deal && prDeck(P, 0) && prDeck(P, 1)) { P = JSON.parse(JSON.stringify(P)); P.dealt5 = true; prRandom(P, 0, 'hand'); prRandom(P, 1, 'hand'); }
   const you = prDeck(P, 0), cpu = prDeck(P, 1); if (!you || !cpu) return toast('One of these decks is gone. Pick it again in the setup.');
   SEL.level = P.level || SEL.level;
-  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { bo3: !!P.bo3, setup: JSON.parse(JSON.stringify(P)), showCpu: !!P.showCpu, board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
+  startDuel(null, { fmt: P.fmt, you, cpu, first: P.first, practice: { bo3: !!P.bo3, nb: !!P.nb, setup: JSON.parse(JSON.stringify(P)), showCpu: !!P.showCpu, board: prBoard(P), start: prStart(P), seed: newShuffle || seed == null ? null : seed } });
 }
 // a practice match's games 2 and 3 have no setup of their own: Restart, Edit and Save use game 1's
 const prBase = () => D && D.practice && D.practice.mg && MATCH && MATCH.pr ? MATCH.pr.x : D && D.practice;
@@ -9087,10 +9105,11 @@ function prMatchEnd(win, over) {
 
 /* ---- Test hands (a player's ask): your deck against any deck, a random opening hand; New hand / Same hand without leaving ---- */
 function testHandsPick(pre) {
-  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys), bo3: !!(pre && pre.bo3) };
+  const f0 = (pre && pre.fmt) || SEL.fmt || 'edison'; let T = { fmt: f0, you: pre ? pre.you : null, cpu: pre ? pre.cpu : null, first: pre ? pre.first : 0, level: (pre && pre.level) || SEL.level || 'intermediate', hand: pre ? pre.hand || null : null, mys: !!(pre && pre.mys), bo3: !!(pre && pre.bo3), nb: !!(pre && (pre.nb || (pre.handDeck && isNB(pre.handDeck.pool)))) };
   const { p, done } = toolDlg('Test hands', '', `<button class="tbtn" data-x>Cancel</button><button class="tbtn pri" data-go2="1"><svg><use href="#i-play"/></svg>Duel</button>`, 'prsheet');
   const draw = () => { const decks = allDecks(T.fmt).filter(d => !d.locked), opt = k => `<option value="">Pick a deck</option>${decks.map(d => `<option value="${esc(d.key)}"${d.key === k ? ' selected' : ''}>${esc(d.name)}${d.custom ? ' (mine)' : ''}</option>`).join('')}`;
     p.querySelector('.tdb').innerHTML = `${T.hand ? '' : `<div class="seg prseg">${FMTS.map(x => `<button class="${T.fmt === x ? 'on' : ''}" data-fmt="${x}">${fmtName(x)}</button>`).join('')}</div>`}
+      ${T.hand && isNB(T.handDeck.pool) ? '' : `<small class="cap">Banlist</small>${prNbSeg(T.nb, 'prseg')}`}
       <div class="prsel"><small class="cap">Your deck</small>${T.hand ? `<b>${esc(T.handDeck.name)}</b>` : dkPickBtn(T.fmt, T.you, 'you')}</div>
       ${T.hand ? `<div class="prth">${T.hand.map(id => `<i style="background-image:url(${artUrl(id)})"></i>`).join('')}</div>` : ''}
       <div class="prsel"><small class="cap">Against</small>${dkPickBtn(T.fmt, T.cpu, 'cpu', T.mys)}</div>
@@ -9101,10 +9120,12 @@ function testHandsPick(pre) {
   };
   if (pre && pre.handDeck) T.handDeck = pre.handDeck;
   draw();
-  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-bo],[data-go2],[data-pk]'); if (!b) return; S.play('click');
+  p.addEventListener('click', e => { const b = e.target.closest('[data-fmt],[data-lv],[data-first],[data-bo],[data-nb],[data-go2],[data-pk]'); if (!b) return; S.play('click');
     if (b.dataset.bo) { T.bo3 = b.dataset.bo === '1'; return draw(); }
+    if (b.dataset.nb) { const v = b.dataset.nb === '1'; if (v === T.nb) return; T.nb = v;   // a deck that can't be played under the new rule is unpicked
+      for (const k of ['you', 'cpu']) { const dk = T[k] && deckByKey(T.fmt, T[k]); if (dk && !prDeckOk(T.fmt, dk, v)) { T[k] = null; if (k === 'cpu') T.mys = false; } } return draw(); }
     if (b.dataset.pk) { done(); const hk = T.hand ? (T.handDeck && deckByKey(T.fmt, T.handDeck.key) ? T.handDeck.key : defDeck(T.fmt)) : T.you;   // a hand from the Deck Builder keeps its deck: only the opponent is picked
-      return dkprOpen(T.fmt, hk, T.cpu, T.hand ? 'cpu' : b.dataset.pk, r => { if (!T.hand) T.you = r.you; T.cpu = r.cpu; T.mys = r.mys; T.level = r.level; testHandsPick(T); }, () => testHandsPick(T)); }
+      return dkprOpen(T.fmt, hk, T.cpu, T.hand ? 'cpu' : b.dataset.pk, r => { if (!T.hand) T.you = r.you; T.cpu = r.cpu; T.mys = r.mys; T.level = r.level; testHandsPick(T); }, () => testHandsPick(T), !!T.nb); }
     if (b.dataset.fmt) { T.fmt = b.dataset.fmt; T.you = T.cpu = null; T.mys = false; return draw(); } if (b.dataset.lv) { T.level = b.dataset.lv; return draw(); } if (b.dataset.first) { T.first = +b.dataset.first; return draw(); }
     if (!(T.hand ? T.handDeck : deckByKey(T.fmt, T.you)) || !deckByKey(T.fmt, T.cpu)) { S.play('error'); return toast('Pick both decks first.'); }
     done(); testHandsGo(T, null); });
@@ -9115,7 +9136,7 @@ function testHandsGo(T, seed, keep) {
   SEL.level = T.level || SEL.level;
   // a hand from the Deck Builder is placed as dealt (the rest of the Deck shuffled); otherwise a normal duel from the shuffle
   const board = keep || (T.hand ? [{ hand: T.hand.map(id => (rec(T.fmt, id) || {}).n) }, { hand: prShuf(cpu.main.map(Number)).slice(0, 5).map(id => (rec(T.fmt, id) || {}).n) }] : null);
-  startDuel(null, { fmt: T.fmt, you, cpu, first: T.first, practice: { bo3: !!T.bo3, test: T, board, start: board ? { phase: 'draw', turn: 1, fromDeck: true } : null, seed } });
+  startDuel(null, { fmt: T.fmt, you, cpu, first: T.first, practice: { bo3: !!T.bo3, nb: !!T.nb, test: T, board, start: board ? { phase: 'draw', turn: 1, fromDeck: true } : null, seed } });
 }
 
 // the duel menu in a practice duel (option B): Resume, Restart from the setup, Restart with a new shuffle, Edit setup, Undo, Save, Settings, Back

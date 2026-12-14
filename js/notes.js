@@ -12,6 +12,8 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     ['Your Collection.', 'Everything you earn on its own shelves: sleeves, titles, badges and rewards. Equip them right there.'],
     ['Invite a friend.', 'Share the game from Home or after a win. Friends moved to Online and your Profile.'],
   ], items: [
+    { t: 'Duel rooms with friends: Edit deck lets you change your Main and Side Deck while you wait in the room, without leaving it.' },
+    { t: 'Practice has a Banlist switch: pick No banlist to practice with any deck, 3 of every card.' },
     { t: 'Online duels show both players\' levels, on the match found screen and beside each name in the duel.' },
     { t: 'Online duels: both players see the coin flip, and the winner picks whether to go first or second.' },
     { t: 'Duel rooms with friends have a No banlist option.' },

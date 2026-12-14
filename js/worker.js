@@ -686,6 +686,8 @@ function handle(m) {
     } else if (m.type === 'checksetup') {
       // Practice mode (v1.90): the engine's check of a setup before Play (E.checkSetup, game-engine Dec 5): one plain line per problem
       let lines = []; try { if (!g || fmt !== m.format) { fmt = m.format; E.init(CARDS(fmt), { format: fmt }); } lines = E.checkSetup({ decks: [deck0(m.you), deck0(m.cpu)], board: m.board, start: m.start, first: m.first }); } catch (e) { lines = ['This setup could not be checked: ' + (e && e.message || e)]; }
+      // Practice under No banlist (m.nb): the format's Forbidden and Limited counts don't apply, 3 of a card still does (E.checkSetup has no rule switch yet, so its banlist lines are dropped here)
+      if (m.nb) lines = lines.filter(l => !/ copies of .+; the limit is [0-2]\.$/.test(l));
       postMessage({ type: 'checksetup', id: m.id, lines });
     } else if (m.type === 'moments') {
       // Report a problem, round 2 (Zack approved, Dec 6; play/mockups/report-rules ?flow=after / ?flow=home): replay a saved duel on a copy
