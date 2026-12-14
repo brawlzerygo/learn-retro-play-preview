@@ -786,3 +786,5 @@
 #stage#stage:not(.m) #s-gauntlet .gx .g-pl.g-main{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 #stage#stage:not(.m) #s-gauntlet .gx .g-pl.g-main>.g-deckg{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:4px 6px 4px 2px}
 #stage#stage:not(.m) #s-gauntlet .gx .g-pl.g-main>.g-acts{flex:none}
+/* same-screen redraws don't replay the screen's entrance animations */
+#stage#stage #s-gauntlet .gx.g-still,#stage#stage #s-gauntlet .gx.g-still *{animation:none!important}
