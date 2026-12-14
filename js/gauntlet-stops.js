@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=796&b=1797215885';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=796';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -161,7 +161,7 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
   const free = freeNow(), opp = oppAt(nextIdx()), seen = scoutSeen(opp);
   const SERV = [free ? { ic: 'gift', n: 'Free pack', d: 'Your first Card Shop this run', p: 0, a: 'buypack', free: 1 } : { ic: 'pack', n: 'Buy a pack', d: `5 cards from ${E.fmtName(F())} Core`, p: PR.pack, a: 'buypack' },
     { ic: 'trash', n: 'Remove a card', d: RUN.deck.main.length > R().MAIN ? 'Cut one, no swap' : `Your deck is at ${R().MAIN}`, p: PR.remove, a: 'remove', off: RUN.deck.main.length <= R().MAIN },
-    { ic: 'swap', n: 'Trade a card', d: 'Take 1 of 3, give 1 back', p: TRADE, a: 'trade' },   // the Trader lives in the Card Shop now (Zack, 2026-12-13: "trading should be at the card shop for tickets")
+    { ic: 'swap', n: 'Trade a card', d: `Take 1 of 3, give 1 back · from ${TRADE}`, p: TRADE, a: 'trade' },   // the Trader lives in the Card Shop now (Zack, 2026-12-13: "trading should be at the card shop for tickets")
     { ic: 'refresh', n: 'Restock the shelf', d: '4 new cards', p: PR.restock, a: 'restock' }];
   if (opp) SERV.push(seen ? { ic: 'eye', n: 'Scout', d: `${opp.first}'s deck, scouted`, p: 0, a: 'scoutsee', see: 1 } : { ic: 'eye', n: 'Scout', d: `See ${opp.first}'s full deck`, p: PR.scout, a: 'scout' });
   if (RUN.mode === 'casual' && RUN.lives < 3) SERV.push({ ic: 'heart', n: 'Second chance', d: 'One life back', p: PR.secondChance, a: 'life' });   // Casual only (spec section 5); shown once a life is lost
@@ -425,10 +425,11 @@ const pickSrc = () => { const d = cur('dice'), w = cur('wheel'); return V.g === 
 const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice') + ':pick', () => { const used = new Set(); return [0, 1, 2].map(() => pull('SR', used)).filter(Boolean); });
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Super Rare pick), then choose the card that leaves ---- */
-const TRADE = 75;   // Tickets per swap at the Card Shop's Trade a card, every swap (Zack, 2026-12-13; no free first swap)
-const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = () => TRADE;
+/* Tickets per swap, by the rarity of the card you take (Zack, 2026-12-13: "super rare should be more expensive than rares in trader"); TRADE is the cheapest */
+const TRCOST = { C: 60, R: 75, SR: 125, UR: 175, P: 175 }, TRADE = 60;
+const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = c => c ? TRCOST[c.r] || 75 : TRADE;
 const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer` + (trSt().n ? ':' + trSt().n : ''), () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
-const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>Trade a card</b><span>Take 1 of his 3 cards, give 1 back. ${TRADE} Tickets a swap.</span></div><span class="sb-free">${TRADE} Tickets a swap</span></div>`;
+const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>Trade a card</b><span>Take 1 of his 3 cards, give 1 back. Rarer cards cost more.</span></div><span class="sb-free">From ${TRADE} Tickets</span></div>`;
 const arcHead = () => `<div class="sb-ph"><span class="sb-pic">${I('sparkles')}</span><div><b>Super Rare pick</b><span>${PH() ? 'Graceful Dice lets you take 1 of 3. It swaps in for one of your cards.' : 'Graceful Dice lets you take 1 of 3.'}</span></div><span class="sb-free">${I('check')}${V.g === 'wheel' ? 'Nightmare Wheel' : 'Rolled a 6'}</span></div>`;
 function offerScr(o) { const sel = V.pick;
   return { title: o.title, crumb: o.crumb,
@@ -445,7 +446,7 @@ function swapScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, out = s
         ${PH() ? '' : `<div class="sb-acts col">${key(o.ok, 'swap', 'o', 'swapok', out == null)}${key('Back', '', '', 'swapback')}</div>`}</div>
       <div class="sb-step"><span>2</span>Pick one of your ${n} cards to ${o.verb}</div>${deckGrid(ids, sel, 'swap')}`,
     side: runPanel(), go: `<div class="sb-two">${key('Back', '', '', 'swapback')}${key(o.ok, 'swap', 'o', 'swapok', out == null)}</div>` }; }
-SCR.trader = () => { const t = trSt(), cost = trCost(), poor = cost > RUN.tickets, cards = traderOffer();
+SCR.trader = () => { const t = trSt(), cards = traderOffer(), cost = trCost(cards[V.pick]), poor = cost > RUN.tickets;
   /* one screen: his 3 cards on top, your deck below, the swap in between (Zack, 2026-12-13: "the card youre trading and the card youre trading for should be on the same screen") */
   const note = poor ? `A swap costs ${cost} Tickets. You need <b>${cost - RUN.tickets} more</b>.` : V.traded ? `Traded. He put out 3 new cards.` : '';
   const ids = sortDeck(RUN.deck.main), sel = V.pick, get = cards[sel] ? cards[sel].id : null, out = V.dsel != null ? ids[V.dsel] : null, can = get != null && out != null && !poor;
@@ -453,7 +454,7 @@ SCR.trader = () => { const t = trSt(), cost = trCost(), poor = cost > RUN.ticket
   return { title: 'Trade a card', crumb: 'CARD SHOP',
     main: `${traderHead()}${note ? `<div class="sb-note sb-tnote">${I(poor ? 'lock' : 'check')}<span>${note}</span></div>` : ''}
       <div class="sb-trade"><div class="sb-tcol"><div class="sb-step"><span>1</span>Pick the card you want</div>
-        <div class="sb-offers">${cards.map((c, i) => `<div class="sb-of${i === sel ? ' on' : ''}" data-a="offer:${i}">${i === sel ? `<div class="sb-pickd">${I('check')}Picked</div>` : ''}${cd(c.id, '', '', 'data-zz="' + c.id + '"')}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}</div></div>`).join('')}</div></div>
+        <div class="sb-offers">${cards.map((c, i) => `<div class="sb-of${i === sel ? ' on' : ''}" data-a="offer:${i}">${i === sel ? `<div class="sb-pickd">${I('check')}Picked</div>` : ''}${cd(c.id, '', '', 'data-zz="' + c.id + '"')}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}<span class="sb-tp">${I('ticket')}${trCost(c)}</span></div></div>`).join('')}</div></div>
       <div class="sb-swap">${slot('You get', get, 'Pick his card')}<span class="sb-swi">${I('swap')}</span>${slot('You give', out, 'Pick yours below', ' give')}
         ${PH() ? '' : `<div class="sb-acts col">${key(`Trade · ${cost}`, 'swap', 'o', 'swapok', !can)}${key('Back to the shop', '', '', 'cutback')}</div>`}</div></div>
       <div class="sb-step"><span>2</span>Pick one of your ${ids.length} cards to give</div>${deckGrid(ids, V.dsel, 'swap')}`,
@@ -615,7 +616,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'dsel') { V.dsel = V.dsel === n ? null : n; return draw(); }
   if (a === 'swapback') { if (KIND === 'shop' && V.step === 'tswap') return go('trade', { pick: V.pick }); if (KIND === 'shop') return go('pack'); return go(KIND === 'arcade' ? 'offer' : 'main', { pick: V.pick }); }
   if (a === 'swapok') { const ids = sortDeck(RUN.deck.main), out = V.dsel != null ? ids[V.dsel] : null; if (out == null) return;
-    if (KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap')) { const c = traderOffer()[V.pick], cost = trCost(); if (!c || !R().spend(RUN, cost)) return go('trade'); swapIn(c.id, out, true); trSt().n++; keep(); return go('trade', { traded: true }); }
+    if (KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap')) { const c = traderOffer()[V.pick], cost = trCost(c); if (!c || !R().spend(RUN, cost)) return go('trade'); swapIn(c.id, out, true); trSt().n++; keep(); return go('trade', { traded: true }); }
     if (KIND === 'arcade') { const c = arcadeOffer()[V.pick], src = pickSrc(); swapIn(c.id, out); if (src) src.took = true; keep(); return go('main'); }
     const c = packCards()[V.pick]; swapIn(c.id, out); packSt().in.push(V.pick); keep(); return go('pack'); }
   if (a === 'cutok') { const ids = sortDeck(RUN.deck.main), id = V.dsel != null ? ids[V.dsel] : null; if (id == null) return;
@@ -623,7 +624,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
 }
 /* Kari's line the first time a player opens Trade a card (guide-character.md) */
 function kariTrade() { try { if (!K.kariOn() || K.seen('stop:trade')) return; K.mark('stop:trade');
-  setTimeout(() => K.say({ hole: document.querySelector('#s-gstop .sb-offers') || null, w: 640, lines: ['Trade a card swaps one of your cards for one of his three, and one of them is always a <b>Super Rare</b>. Each swap costs <b>' + TRADE + ' Tickets</b>.'], btns: [{ k: 'ok', t: 'Got it' }] }), 320); } catch (e) {} }
+  setTimeout(() => K.say({ hole: document.querySelector('#s-gstop .sb-offers') || null, w: 640, lines: ['Trade a card swaps one of your cards for one of his three, and one of them is always a <b>Super Rare</b>. Rarer cards cost more: a Super Rare costs <b>' + TRCOST.SR + ' Tickets</b>, a Rare <b>' + TRCOST.R + '</b>.'], btns: [{ k: 'ok', t: 'Got it' }] }), 320); } catch (e) {} }
 /* a pack's cards that were not swapped in go to the Side Deck while it has room; this runs once per pack */
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
   const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }

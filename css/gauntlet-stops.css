@@ -931,3 +931,4 @@ html.m #stage .sbx .sb-trade .sb-swap{flex-direction:row;align-items:center;padd
 html.m #stage .sbx .sb-trade .sb-swap .sb-swi{transform:none;width:34px;height:34px}
 html.m #stage .sbx .sb-trade .sb-sw .sb-cd{width:48px}
 html.m #stage .sbx .sb-trade .sb-sw b{font-size:13px;max-width:90px}
+#stage .sbx .sb-tp{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font:700 13px "Space Mono";color:#2a1c12}#stage .sbx .sb-tp .gi{width:14px;height:14px}
