@@ -25,7 +25,7 @@ let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = 
 export function initStops(env) { E = env; }
 
 /* Lucide icons (ISC; the notice is in index.html) */
-const P = {
+const P = { x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',   /* Lucide x */
   check: '<path d="M20 6 9 17l-5-5"/>', lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
   store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.830 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
@@ -230,7 +230,17 @@ const AART = k => `assets/gauntlet-art/arcade/${k}.webp`;
 const POWER_START = ['Mirror Force', 'Snatch Steal', 'Brain Control', 'Change of Heart', 'Monster Reborn', 'Heavy Storm', 'Graceful Charity', 'Pot of Greed',
   'Raigeki', 'Dark Hole', 'Painful Choice', "Harpie's Feather Duster", 'Delinquent Duo', 'Torrential Tribute', 'Imperial Order', 'Ring of Destruction', 'Call of the Haunted', 'Premature Burial'];
 const powerList = () => ((self.GAUNTLET_POWER || {})[F()] || POWER_START).map(x => x && typeof x === 'object' ? String(x.id) : byName(x)).filter(id => id && rc(id));   // engines' lists are [{ id, name, why }]
-const powerOffer = () => R().rollOnce(RUN, `arc:${SI()}:power`, () => R().shuffle(powerList()).slice(0, 3));
+/* the Prize Counter's 4 slots (Zack, 2026-12-13: "1 monster, 1 spell, 1 trap every time... the 4th one can be any one of monster, spell, trap. But again... these are all strong cards"):
+   one of each kind from the format's Power list, then one more of any kind, rolled per Arcade. A kind the list doesn't have yet falls back to the format's top-rated cards of that kind. */
+const PKIND = id => { const k = (rc(id) || {}).k; return k === 'spell' ? 'S' : k === 'trap' ? 'T' : 'M'; };
+const PSHUF = 60;   // the one reshuffle per Arcade, in Coins (Zack: "a one-time shuffle on Arcade, where you can spend your Arcade coins")
+function rollPower() { const L = R().shuffle(powerList()), used = new Set(), out = [];
+  const take = test => { const id = L.find(x => !used.has(x) && test(x)); if (id) { used.add(id); return id; } const p = pull('u', used, x => test(String(x))); return p ? p.id : null; };
+  for (const k of ['M', 'S', 'T']) out.push(take(x => PKIND(x) === k));
+  out.push(take(() => true));
+  return out.filter(Boolean); }
+const powerOffer = () => { const a = A(); return R().rollOnce(RUN, `arc:${SI()}:power${a.shuf ? ':2' : ''}`, () => { const o = rollPower(); if (a.shuf) { const old = R().rollOnce(RUN, `arc:${SI()}:power`, rollPower); (a.bought || []).forEach(i => { if (old[i]) o[i] = old[i]; }); } return o; }); };
+function prizeShuffle() { const a = A(); if (a.shuf || !R().spendCoins(RUN, PSHUF)) return draw(); a.shuf = 1; keep(); E.sfx('place'); draw(); }
 const PU = () => R().POWERUPS, CURSE = k => R().CURSES[k];
 const PUS = { peek: 'See their hand all duel', head: 'Open with 6 cards', short: 'They open with 4', lp: 'Start your next duel', mull: 'Redraw your hand once', magnet: 'Next win pays double' };   // the mock-up's short lines
 const PUIC = { peek: 'eye', head: 'layers', short: 'deck', lp: 'heart', mull: 'undo', magnet: 'magnet' };
@@ -276,7 +286,7 @@ function diceRoll() { if (V.busy) return; const r0 = cur('dice'); if (r0) A().di
   keep(); animate('dice', res.d >= 4); }
 function animate(g, won) { E.sfx(g === 'dice' ? 'dice' : 'click');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { E.sfx(won ? 'win' : 'lose'); return draw(); }
-  V.busy = g; draw(); const my = V; setTimeout(() => { if (V !== my) return; V.busy = null; E.sfx(won ? 'win' : 'lose'); draw(); }, g === 'dice' ? 1750 : g === 'wheel' ? 3300 : 1500); }
+  V.busy = g; draw(); const my = V; setTimeout(() => { if (V !== my) return; V.busy = null; E.sfx(won ? 'win' : 'lose'); draw(); }, g === 'dice' ? 1750 : g === 'wheel' ? 5300 : 1500); }
 SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet || 50), d = r && r.d;
   if (!V.bet || V.bet > RUN.tickets) V.bet = [50, 25, 100].find(x => x <= RUN.tickets) || null;
   const hit = i => r && DROWS[i][0].includes(d), six = r && d === 6 && !r.six;
@@ -332,7 +342,7 @@ const wheelMsg = r => { const k = r.k;
 SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'), landed = last ? last.i : null, m = r && wheelMsg(r), good = r && SL[r.i][1];
   const spinning = V.busy === 'wheel', poor = RUN.tickets < SPIN, pend = r && r.k === 'sr' && !r.took;
   const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Half the wheel is good, half is a nightmare. Spin?';
-  const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-1800 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
+  const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-2520 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
   const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
   const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
   const rows = `<div class="ar-rows tight">${[['JACKPOT', '+250 Coins', 'aw', 'jack'], ['+100 Coins', 'two slices', 'aw', 'c100'], ['+60 Coins', '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Super Rare pick', '1 of 3', 'ap', 'sr']]
@@ -350,12 +360,20 @@ const stakeable = () => [...new Set(sortDeck(RUN.deck.main).map(String))].filter
 const wizOffer = r => R().rollOnce(RUN, ak('wiz') + ':offer', () => { const nr = NEXTR[rarOf(r.id)];
   if (nr === 'P') return R().shuffle(powerList().filter(id => id !== String(r.id))).slice(0, 3).map(id => ({ id, r: 'P' }));
   const used = new Set([String(r.id)]); return [0, 1, 2].map(() => pull(nr, used)).filter(Boolean); });
-function flip(call) { if (V.busy) return; const w = cur('wiz'); if (w && !w.done) return; const id = V.stake || A().stake; if (!id || RUN.tickets < WIZ || !RUN.deck.main.includes(String(id))) return draw();
+function flip(call) { if (V.busy) return; const w = cur('wiz'); if (w && !w.done) return; const id = V.stake || A().stake; if (!id || RUN.tickets < WIZ || !RUN.deck.main.some(x => String(x) === String(id))) return draw();   /* real runs keep ids as numbers (Zack, 2026-12-13: "coin not flipping") */
   if (w) A().wiz++;
   const res = R().rollOnce(RUN, ak('wiz'), () => { R().spend(RUN, WIZ); const side = fate([call], [call === 'h' ? 't' : 'h']), won = side === call, o = { id: String(id), r: rarOf(id), call, side, won };
     if (won) R().addCoins(RUN, WIZ_COINS); else { const inn = pull('C', new Set([String(id)])); if (inn) { R().addCard(RUN, inn.id, id); o.in = inn.id; } o.done = true; }
     R().streakAdd(RUN, won); return o; });
   A().stake = String(id); keep(); animate('wiz', res.won); }
+function stakeDraw() { const el = document.querySelector('#s-gstop .ar-stakes'), x = el ? el.scrollLeft : 0; draw();
+  const nw = document.querySelector('#s-gstop .ar-stakes'); if (!nw) return; nw.scrollLeft = x; const on = nw.querySelector('.on'); if (on) { const a = on.offsetLeft, b = a + on.offsetWidth; if (a < nw.scrollLeft || b > nw.scrollLeft + nw.clientWidth) nw.scrollLeft = a - (nw.clientWidth - on.offsetWidth) / 2; } }
+/* Left and Right move the pick along the strip on the Time Wizard (Zack, 2026-12-13: "needs to be arrow keys on picking your stake"); Esc closes the full deck */
+function stakeKey(e) { if (!RUN || KIND !== 'arcade' || V.g !== 'wiz' || V.busy || !document.querySelector('#s-gstop .ar-felt.fwz') || document.getElementById('kari')) return;
+  if (e.key === 'Escape' && V.wall) { V.wall = false; e.preventDefault(); return stakeDraw(); }
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const w = cur('wiz'); if (w && w.won && !w.done) return;
+  const list = stakeable(); if (!list.length) return; const i = Math.max(0, list.indexOf(String(V.stake || A().stake)));
+  V.stake = list[Math.min(list.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))]; e.preventDefault(); stakeDraw(); }
 SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'wiz', list = stakeable();
   let id = V.stake || A().stake; if (!id || !list.includes(String(id))) id = V.stake = list[0]; const pend = r && r.won && !r.done, poor = RUN.tickets < WIZ;
   const say = flipping ? 'Heads or tails...' : !r ? (poor ? `You need ${WIZ} Tickets to flip.` : 'Heads or tails? Win and your card grows up. Lose and it is dust.')
@@ -365,10 +383,11 @@ SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'w
   const stake = show ? `<div class="ar-stake"><div class="ar-card" data-z="${show}" style="background-image:url(${IMG(show)})"></div><div class="ar-lbl">${r && !flipping ? (r.won ? (r.done ? 'YOUR NEW CARD' : 'YOU WON') : 'IT TURNED TO DUST') : 'YOUR STAKE'}</div>${rtag(sr)}</div>` : '';
   const res = r && !flipping ? `<div class="ar-res${r.won ? '' : ' bad'}">${I(r.won ? 'sparkles' : 'skull')}<div><b>${r.side === 'h' ? 'Heads' : 'Tails'}. ${r.won ? 'You win!' : 'You lose.'}</b><div class="ar-sub">${r.won ? `<span class="ar-pill co">${I('coins')}+${WIZ_COINS}</span>Arcade Coins · now ${COINS()}` : `${esc(nm(r.id))} became ${esc(nm(r.in || r.id))}`}</div></div></div>` : '';
   const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" style="background-image:url(${IMG(c.id)})"></div>${rtag(c.r)}</div>`).join('')}</div>` : '';
-  const picker = !pend ? `<div class="ar-lbl">PICK YOUR STAKE</div><div class="ar-stakes">${list.map(x => `<div class="ar-card xs${x === String(id) ? ' on' : ''}"${flipping ? '' : ` data-a="wst:${x}"`} style="background-image:url(${IMG(x)})"></div>`).join('')}</div>` : '';
+  const picker = !pend ? `<div class="ar-lbh"><div class="ar-lbl">PICK YOUR STAKE</div><button class="ar-full"${flipping ? ' disabled' : ' data-a="wall"'}>${I('layers')}Full deck</button></div><div class="ar-strow"><button class="ar-arr" data-a="wsc:-1" aria-label="Earlier cards">${I('back')}</button><div class="ar-stakes">${list.map(x => `<div class="ar-card xs${x === String(id) ? ' on' : ''}"${flipping ? '' : ` data-a="wst:${x}"`} style="background-image:url(${IMG(x)})"></div>`).join('')}</div><button class="ar-arr r" data-a="wsc:1" aria-label="Later cards">${I('back')}</button></div>` : '';
+  const full = V.wall && !pend && !flipping ? `<div class="ar-dl"><div class="ar-dlh"><h3>Pick your stake</h3><span>${list.length} cards you can stake</span><button class="ar-full" data-a="wall">${I('x')}Close</button></div><div class="ar-dlg">${list.map(x => `<div class="ar-dlc${x === String(id) ? ' on' : ''}" data-a="wpk2:${x}"><div class="ar-card" style="background-image:url(${IMG(x)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(x))}</div>`}${rtag(rarOf(x))}</div>`).join('')}</div></div>` : '';
   const hk = pend ? key('Take this card', 'check', 'o ar-go', 'wtake', V.wp == null) : `<div class="ar-ht">${key('Heads', '', 'o', 'flip:h', poor || flipping || !id)}${key('Tails', '', 'o', 'flip:t', poor || flipping || !id)}</div>`;
-  const mid = PH() ? `<div class="ar-felt fwz ar-pwiz"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div></div></div>${res}${offer}${picker}`
-    : `<div class="ar-felt fwz${pend ? ' pend' : ''}"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div>${res}${offer}${hk}${picker}</div></div>`;
+  const mid = PH() ? `<div class="ar-felt fwz ar-pwiz"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div></div></div>${res}${offer}${picker}${full}`
+    : `<div class="ar-felt fwz${pend ? ' pend' : ''}"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div>${res}${offer}${hk}${picker}</div>${full}</div>`;
   const nr = id ? NEXTR[rarOf(id)] : 'SR';
   const info = PH() ? `<div class="ar-row sm"><span class="aw">${I('sparkles')}</span><div><b class="aw">Win:</b> pick 1 of 3 ${RLAB[nr] === 'POWER CARD' ? 'Power cards' : RLAB[nr].toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + 's'} + ${CO(WIZ_COINS)}</div></div><div class="ar-row sm"><span class="al">${I('skull')}</span><div><b class="al">Lose:</b> it becomes a random Common</div></div>`
     : `<div class="ar-cap">${WIZ} TICKETS A FLIP</div><div class="ar-rows">
@@ -383,9 +402,10 @@ function wizTake() { const r = cur('wiz'); if (!r || !r.won || r.done || V.wp ==
 SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
   const say = c ? 'Coins only here, friend. Tickets stay in your pocket.' : 'No Coins yet? Win some on the machines first.';
   const cards = offer.map((id, i) => { const got = a.bought.includes(i); return `<div class="ar-pc"><div class="ar-card pc" data-z="${id}" style="background-image:url(${IMG(id)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(id))}</div>`}${got ? `<div class="ar-price done">${I('check')}Yours</div>` : `<button class="ar-price${R().POWER_COST > c ? ' no' : ''}"${R().POWER_COST > c ? ' disabled' : ` data-a="pbuy:${i}"`}>${I('coins')}${R().POWER_COST}</button>`}</div>`; }).join('');
+  const shufOk = !a.shuf && c >= PSHUF && a.bought.length < offer.length, shufK = `<button class="ar-shuf${shufOk ? '' : ' no'}"${shufOk ? ' data-a="pshuf"' : ' disabled'}>${I('again')}${a.shuf ? 'Reshuffled' : `Reshuffle · ${I('coins')}${PSHUF}`}</button>`;
   const ups = Object.entries(PU()).map(([k, p]) => `<div class="ar-pu"><div class="ar-ic">${I(PUIC[k])}</div><div><b>${p.t}</b>${PH() ? '' : `<span>${PUS[k]}</span>`}</div>${(RUN.bag || {})[k] ? `<em>x${RUN.bag[k]}</em>` : ''}<button class="ar-price${p.c > c ? ' no' : ''}"${p.c > c ? ' disabled' : ` data-a="ubuy:${k}"`}>${I('coins')}${p.c}</button></div>`).join('');
-  const body = PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span></div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
-    : `<div class="ar-sec"><h3>Power cards</h3><span class="ar-nb">NO BANLIST</span><span>Strong cards the Card Shop never sells. Run as many as you win.</span></div><div class="ar-shelf">${cards}</div>
+  const body = PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span>${shufK}</div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
+    : `<div class="ar-sec"><h3>Power cards</h3><span class="ar-nb">NO BANLIST</span><span>Strong cards the Card Shop never sells. Run as many as you win.</span>${shufK}</div><div class="ar-shelf">${cards}</div>
       <div class="ar-sec" style="margin-top:24px"><h3>Power-ups</h3><span>Kept in your bag until you use them. One of each per duel.</span></div><div class="ar-pus">${ups}</div>`;
   return { title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
     main: PH() ? `${gHead('prize')}${hostPh(say)}${body}` : `<div class="ar-top">${gHead('prize')}${bal()}</div><div class="ar-body two">${hostWeb(say)}<div>${body}</div></div><div class="sb-foot"><span>Arcade Coins only. Coins carry over to the next Arcade on your run.</span><div class="sb-acts">${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
@@ -503,7 +523,7 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
     ? `${bgs}<div class="skh ${cls} pm"><div class="pm-top">${strip()}</div><div class="pm-scroll sb-ps" id="pmScroll">${pic}${v.main}</div><div class="pm-go">${v.go}</div></div>${head(v.title, v.crumb)}`
     : `${bgs}${head(v.title, v.crumb)}<div class="skh ${cls}"><div class="sb-main">${v.main}</div><div class="sbx-side">${pic}${v.side}</div></div>`;
   if (keepY) { const sc = sec.querySelector('.pm-scroll,.sb-main'); if (sc) sc.scrollTop = keepY; }
-  if (!sec.dataset.sbw) { sec.dataset.sbw = '1'; sec.addEventListener('click', onClick); }
+  if (!sec.dataset.sbw) { sec.dataset.sbw = '1'; sec.addEventListener('click', onClick); addEventListener('keydown', stakeKey); }
   if (fresh) walkIn(sec); }
 /* the walk-in (visual-design's WALK-IN.md, Zack 2026-12-13: "Walk-in only"): a new stop opens on its room at full brightness with a name plate,
    then after about a second the panel and header slide up and the wash fades in. A click, tap or key skips it; reduced motion skips it. */
@@ -561,11 +581,15 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'six') { const r = cur('dice'); if (!r || r.d !== 6 || r.six) return draw(); r.six = arg; if (arg === 'coins') { r.coins = 3 * r.bet; R().addCoins(RUN, r.coins); } keep(); return arg === 'pick' ? go('offer') : draw(); }
   if (a === 'spin') return spin();
   if (a === 'winfo') { V.winfo = !V.winfo; return draw(); }
-  if (a === 'wst') { V.stake = arg; return draw(); }
+  if (a === 'wst') { V.stake = arg; return stakeDraw(); }
+  if (a === 'wpk2') { V.stake = arg; V.wall = false; return stakeDraw(); }
+  if (a === 'wall') { V.wall = !V.wall; return stakeDraw(); }
+  if (a === 'wsc') { const el = document.querySelector('#s-gstop .ar-stakes'); if (el) el.scrollBy({ left: n * el.clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (a === 'flip') return flip(arg);
   if (a === 'wpk') { V.wp = n; return draw(); }
   if (a === 'wtake') return wizTake();
   if (a === 'pbuy') return prizeBuy(n);
+  if (a === 'pshuf') return prizeShuffle();
   if (a === 'ubuy') return upBuy(arg);
   if (a === 'arcpick') return go('offer');
   if (a === 'offerback') return go('main');

@@ -669,7 +669,7 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-bet{width:130px}
 #stage .sbx .sb-main .k.ar-bet.sel,#stage .sbx .pm-go .k.ar-bet.sel{background:linear-gradient(#ff7a2c,#e8501a);color:#fff;border-color:#7a2a0a;box-shadow:0 5px 0 #7a2a0a,0 0 0 4px var(--gold)}
 #stage .arx .ar-wheel{position:relative;width:360px;height:360px;flex:none;margin-top:8px}
-#stage .arx .ar-wheel.spin{animation:arSpin 3.2s cubic-bezier(.12,.7,.18,1) both}
+#stage .arx .ar-wheel.spin{animation:arSpin 5.2s cubic-bezier(.1,.66,.14,1) both}   /* longer spin (Zack, 2026-12-13: "wheel spin animation should last a little bit longer") */
 @keyframes arSpin{from{transform:rotate(var(--wfrom))}to{transform:rotate(0)}}
 #stage .arx .ar-ptr{position:absolute;left:50%;top:16px;margin-left:-22px;width:44px;height:52px;z-index:3}
 #stage .arx .ar-felt.fwh .ar-res{padding:12px 20px}
@@ -841,3 +841,57 @@ html.m #stage .sbx .pm-go .ar-betrow .k{width:auto!important;min-width:0;flex:1;
 html.m #stage .sbx .pm-go .ar-betrow .k.o{flex:1.6}
 html.m #stage .sbx .pm-go .ar-ht .k{width:auto!important;flex:1}
 #stage .sbx .k.ar-bet.sel{background:linear-gradient(#ff7a2c,#e8501a)!important;color:#fff!important;border-color:#7a2a0a!important;box-shadow:0 5px 0 #7a2a0a,0 0 0 4px #ffd21f!important}
+
+/* Prize Counter: 4 Power slots and the one reshuffle (Zack, 2026-12-13) */
+#stage .arx .ar-sec .ar-shuf{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:2px solid #2a1d14;border-radius:8px;background:#fff8ea;color:var(--ink);font:600 14px 'Space Grotesk';box-shadow:0 3px 0 #2a1d14;cursor:pointer;white-space:nowrap}
+#stage .arx .ar-sec .ar-shuf svg{width:16px;height:16px}
+#stage .arx .ar-sec .ar-shuf.no{opacity:.5;cursor:default}
+#stage .arx .ar-shelf{gap:18px}
+html.m #stage .arx .ar-shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html.m #stage .arx .ar-sec .ar-shuf{height:30px;padding:0 10px;font-size:12px}
+
+/* Time Wizard stake picker: arrows, Full deck (Zack, 2026-12-13) */
+#stage .arx .ar-lbh{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+#stage .arx .ar-lbh .ar-lbl{margin:0}
+#stage .arx .ar-full{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:2px solid #2a1d14;border-radius:8px;background:#fff8ea;color:var(--ink);font:600 13px 'Space Grotesk';box-shadow:0 3px 0 #2a1d14;cursor:pointer;white-space:nowrap}
+#stage .arx .ar-full svg{width:15px;height:15px}
+#stage .arx .ar-strow{display:flex;align-items:center;gap:8px;max-width:100%}
+#stage .arx .ar-strow .ar-stakes{flex:1;min-width:0;margin-top:0;scrollbar-width:none}
+#stage .arx .ar-strow .ar-stakes::-webkit-scrollbar{display:none}
+#stage .arx .ar-arr{flex:none;width:40px;height:64px;display:grid;place-items:center;border:2px solid #2a1d14;border-radius:8px;background:#fff8ea;color:var(--ink);box-shadow:0 3px 0 #2a1d14;cursor:pointer}
+#stage .arx .ar-arr svg{width:20px;height:20px}
+#stage .arx .ar-arr.r svg{transform:scaleX(-1)}
+#stage .arx .ar-felt.fwz{position:relative}
+#stage .arx .ar-dl{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:rgba(20,26,52,.97);border-radius:inherit;padding:18px 20px}
+#stage .arx .ar-dlh{display:flex;align-items:center;gap:14px;color:#fff;margin-bottom:12px}
+#stage .arx .ar-dlh h3{margin:0;font:700 22px 'Space Grotesk'}
+#stage .arx .ar-dlh span{font:500 13px 'Space Mono';opacity:.75}
+#stage .arx .ar-dlh .ar-full{margin-left:auto}
+#stage .arx .ar-dlg{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;padding:4px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .arx .ar-dlc{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;border-radius:8px;padding:4px}
+#stage .arx .ar-dlc .ar-card{width:92px;height:134px}
+#stage .arx .ar-dlc .ar-nm{color:#fff;font:500 11px 'Space Grotesk';text-align:center;line-height:1.2}
+#stage .arx .ar-dlc.on{box-shadow:0 0 0 3px #ffd21f}
+html.m #stage .arx .ar-arr{width:30px;height:52px}
+html.m #stage .arx .ar-dl{position:fixed;inset:0;z-index:60;border-radius:0;padding:18px 12px calc(18px + env(safe-area-inset-bottom))}
+html.m #stage .arx .ar-dlg{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html.m #stage .arx .ar-dlc .ar-card{width:100%;height:auto;aspect-ratio:421/614}
+#stage .arx .ar-strow>.ar-arr{flex:0 0 40px!important;min-width:40px!important;padding:0!important}
+html.m #stage .arx .ar-strow>.ar-arr{flex:0 0 30px!important;min-width:30px!important}
+html.m #stage .arx .ar-dl{z-index:400;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+html.m #stage .arx .ar-dlh{gap:10px}
+html.m #stage .arx .ar-dlh h3{font-size:19px;white-space:nowrap}
+html.m #stage .arx .ar-dlh span{display:none}
+#stage .arx .ar-dlc .ar-rar{font-size:10px;padding:2px 6px;white-space:nowrap}
+html.m #stage .arx .ar-dlc .ar-rar{font-size:9px;padding:1px 5px;letter-spacing:.02em}
+#stage .arx .ar-strow{width:100%;box-sizing:border-box;padding:0 4px}
+#stage .arx .ar-strow .ar-stakes{max-width:none}
+html.m #stage .arx .ar-dl{top:84px;padding-top:14px;border-radius:16px 16px 0 0}
+#stage .arx .ar-strow{max-width:560px;margin:0 auto}
+html.m #stage .arx .ar-strow{max-width:100%}
+html.m #stage .arx .ar-dl{top:136px}
+/* power-up rows: the text shrinks and wraps, the price keeps its size inside the card (Zack, 2026-12-13: "cost chips bleeding off buttons") */
+#stage .arx .ar-pu>div:not(.ar-ic){flex:1 1 auto;min-width:0}
+#stage .arx .ar-pu span{white-space:normal}
+#stage .arx .ar-pu b{white-space:normal;line-height:1.15}
+#stage .arx .ar-pu .ar-price,#stage .arx .ar-pu em,#stage .arx .ar-pu .ar-ic{flex:none}
