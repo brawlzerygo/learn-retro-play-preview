@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797208334';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797208334';
-import { xpLevel } from './xp.js?v=796&b=1797208334';
-import * as K from './kari.js?v=796&b=1797208334';
-import { travel } from './gauntlet-travel.js?v=796&b=1797208334';
-import { STARTERS } from './gauntlet-starters.js?v=796&b=1797208334';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797208334';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import * as K from './kari.js?v=796';
+import { travel } from './gauntlet-travel.js?v=796';
+import { STARTERS } from './gauntlet-starters.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -366,7 +366,7 @@ function introScr(run) {
   const stop = run.stop, st = RUN.ROAD[stop], c = castOf(run, stop), boss = !!st.boss, f = run.fmt, ph = PHONE(), lv = LVN[levelOf(run, stop)], bo = run.bo === 3 ? 'Best of 3' : 'Single duel';
   const prize = RUN.rollOnce(run, 'prize:' + stop, () => prizeOffer(run, stop)), tix = ticketsFor(run, stop, { turns: 99, hints: 1 }).sum;
   const stage = RUN.STAGES[st.stage], cap = `${stage}${boss ? ' boss' : ''} · Duel ${st.n} of 10`, twk = RUN.twistOf(run, stop), tw = twk ? RUN.TWISTS[twk] : null, deck = c.deck[f];
-  const twt = tw ? (tw.who ? `${c.name.split(' ')[0] === 'Dr.' ? c.name.split(' ').slice(0, 2).join(' ') : c.name.split(' ')[0]} ${tw.t}` : tw.t) : '';
+  const twt = tw ? (tw.who ? `${SN(c.name)} ${tw.t}` : tw.t) : '';
   const chips = `<span class="chip">${I('layers')}Plays ${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv} computer</span><span class="chip or">${I('swords')}${bo}</span>`;
   const chipsM = `<span class="chip">${I('layers')}${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv}</span><span class="chip or">${I('swords')}${bo}</span>`;
   const twH = tw ? `<div class="twist"><span class="ic">${I('zap')}</span><div><b>Twist: ${esc(twt)}</b><span>${esc(tw.s)}</span></div></div>` : '';
@@ -381,7 +381,7 @@ function introScr(run) {
       : `<div class="vrow"><span class="venue">${I('pin')}${esc(venue)}</span></div><div class="medw">${med}</div>
       <div class="mpl${boss ? ' gold' : ''}"><div class="cap">${cap}</div><h2>${esc(c.name)}</h2><div class="ti">${esc(c.title)}</div>`;
     const rest = `<div class="quote${boss ? '' : ' lt'}">“${esc(quote)}”</div><div class="chips">${chipsM}</div>${twH}<div class="prz">${ph2}<div class="cards">${prizes}</div></div></div>`;   /* the quote right under the name, where it shows without scrolling (Zack, 2026-12-13: "cant see character dialogue on mobile") */
-    return phone(bg, boss ? 'Boss duel' : 'Next duel', devBar() + body + rest, `<div class="k o" data-a="duel">${I('swords')}Duel ${esc(c.name.split(' ')[0])}${game}</div>`, { right: `${I('map')}Map`, rightA: 'map', backA: 'map' });
+    return phone(bg, boss ? 'Boss duel' : 'Next duel', devBar() + body + rest, `<div class="k o" data-a="duel">${I('swords')}Duel ${esc(SN(c.name))}${game}</div>`, { right: `${I('map')}Map`, rightA: 'map', backA: 'map' });
   }
   return `${bg}${head(boss ? 'Boss duel' : 'Next duel', ['Home', 'Gauntlet', stage], { back: 'Back to map', backA: 'map', run: runbar(run) })}
     <div class="intro"><div class="vrow"><span class="venue">${I('pin')}${esc(venue)}</span></div><div class="pl${boss ? ' gold' : ''}">
@@ -393,7 +393,7 @@ function introScr(run) {
 /* ================= 4. prize pick, then take and swap ================= */
 function prizeScr(run) {
   const stop = run.stop, c = castOf(run, stop), f = run.fmt, ph = PHONE(), res = run.done[stop], prize = run.pend['prize:' + stop], sel = V.psel == null ? 0 : V.psel;
-  const cards = prize.map((p, i) => cardH(f, p.id, { r: p.r, flag: flagOf(p.fl), on: i === sel, name: 1, a: 'psel:' + i })).join(''), first = c.name.split(' ')[0];
+  const cards = prize.map((p, i) => cardH(f, p.id, { r: p.r, flag: flagOf(p.fl), on: i === sel, name: 1, a: 'psel:' + i })).join(''), first = SN(c.name);
   const id = prize[sel].id, bg = bgOf([+id, 33508719, 83011278]), nextStop = RUN.ROAD[stop + 1], nx = !nextStop ? 'the end of the road' : nextStop.s ? RUN.forkOpts(nextStop).map(stopName).join(' or ') : `Duel ${nextStop.n}`;
   if (ph) {
     const body = `${sayH(c, 1)}<div class="mpl"><div class="cap">Tickets earned</div><div class="earnm" style="margin-top:6px">${I('ticket')}<b>+${res.tix}</b><div class="now">Now<b>${run.tickets}</b></div></div>
@@ -443,7 +443,7 @@ const DECK_MAX = 60;
 function editScr(run) {
   const f = run.fmt, ph = PHONE(), deck = run.deck.main, side = run.side, es = V.es == null ? -1 : V.es, em = V.em == null ? -1 : V.em, sId = side[es], mId = deck[em];
   const cnt = { m: deck.filter(id => mon(rec(f, id))).length, s: deck.filter(id => (rec(f, id) || {}).k === 'spell').length, t: deck.filter(id => (rec(f, id) || {}).k === 'trap').length };
-  const sideG = side.length ? side.map((id, i) => cardH(f, id, { on: i === es, a: 'esel:' + i })).join('') : `<p class="sub">Your Side Deck is empty. Cards you don't swap in at prizes, shops and packs land here.</p>`;
+  const sideG = side.length ? side.map((id, i) => cardH(f, id, { on: i === es, a: 'esel:' + i })).join('') : `<p class="sub eempty">Your Side Deck is empty. Cards you don't swap in at prizes, shops and packs land here.</p>`;
   const grid = deck.map((id, i) => cardH(f, id, { on: i === em, a: 'emsel:' + i })).join('');
   const btn = (t, ic, a, on = true) => `<div class="k${on ? ' o' : ' dis'}${ph ? '' : ' big'}" data-a="${on ? a : ''}">${I(ic)}${t}</div>`;
   const acts = es >= 0 && em >= 0 ? btn(ph ? 'Swap them' : `Swap in ${esc(NM(f, sId))}`, 'swap', 'eswap')
@@ -477,6 +477,8 @@ function stageScr(run) {
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `Stage ${i} cleared` : 'Your run starts'}</div>
     <img class="stimg" src="${PKG}title-${k}.jpg" alt="">${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
+/* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
+const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
 const RVQ = x => x.src === 'drop' ? [I('crown'), x.line.includes('boss') ? 'Boss drop' : 'Run drop'] : x.src === 'first' ? [I('sparkles'), x.kind === 'board' ? `${x.name} board` : x.kind === 'sleeve' ? `${x.name} sleeve` : x.name || 'First boss win'] : [I('trophy'), x.kind === 'board' ? `${x.name} board` : x.kind === 'sleeve' ? `${x.name} sleeve` : x.name];
 function revealScr() {
   const q = V.rq || [], i = V.ri || 0, x = q[i], ph = PHONE(), skip = `<div class="rvskip" data-a="rvskip">Skip all</div>`;
@@ -523,7 +525,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=797&b=1797208334').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=797').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -594,15 +596,15 @@ function mapScr(run) {
     o += (S.under || '') + S.segs.filter(g => isNext(g) && took(g)).map(glow).join('') + S.segs.map(route).join('') + (S.over || '');
     o += ids.map(j => { const x0 = RUN.ROAD[j], [x, y, lp] = S.stops[j], a = (S.alts || {})[j], fl = a && RUN.flipped(run, j), P = fl ? a : [x, y, lp], Q = fl ? [x, y, lp] : a; return x0.s ? evStop(x0, j, P[0], P[1], P[2]) + (a ? evStop({ ...x0, s: x0.alt }, j, Q[0], Q[1], Q[2]) : '') : medal(pf, x0, j, x, y, lp); }).join('') + '</svg>';
     const chip = state === 'done' ? `<span class="r3chip done">${I('check')}${ph ? 'Done' : 'Cleared'}</span>` : state === 'now' ? `<span class="r3chip now">${I('pin')}${ph ? 'Now' : "You're here"}</span>`
-      : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock`}</span>`;
-    const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(castOf(run, bossOf(run, i - 1)).name.split(' ')[0])} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
+      : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
+    const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797&b=1797208334" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797&b=1797208334" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -725,7 +727,7 @@ function kariFor(run) {
   if (scr === 'intro') {   // 6. twists and bosses, every run
     const st = RUN.ROAD[run.stop], c = castOf(run, run.stop); if (V.kintro === run.stop + ':' + (V.game || 1)) return; V.kintro = run.stop + ':' + (V.game || 1);
     let line = null, hole = null;
-    const twk = RUN.twistOf(run, run.stop), nm1 = c.name.split(' ')[0] === 'Dr.' ? c.name.split(' ').slice(0, 2).join(' ') : c.name.split(' ')[0];
+    const twk = RUN.twistOf(run, run.stop), nm1 = SN(c.name);
     if (twk) { const tw = RUN.TWISTS[twk]; hole = kvis(kq('#s-gauntlet .g-twist'));
       line = { oppLp: `Heads up: <b>${nm1} starts at ${tw.lpp && tw.lpp[1]} Life Points</b>. You'll need more damage than usual, so plan for a long duel.`,
         hand4: `This one starts you with <b>${tw.hand0 && tw.hand0[0]} cards</b> in hand instead of ${tw.hand0 && tw.hand0[1]}. Make each one count.`,
@@ -736,7 +738,7 @@ function kariFor(run) {
     return;
   }
   if (scr === 'prize') { if (!FIRST() || KS('prize')) return; KM('prize'); const c = castOf(run, run.stop);
-    return K.say({ hole: kvis(kq(ph ? '#s-gauntlet .g-p3' : '#s-gauntlet .g-pick3')), w: 600, ps: ph ? 0 : 110, box: { web: 'left:40px;width:600px;top:560px' }, lines: [`Nice win! Take <b>1 of ${c.name.split(' ')[0]}'s 3 cards</b>. Your deck stays at 40, so next you'll pick a card to cut.`], btns: [{ k: 'ok', t: 'Got it' }] }); }
+    return K.say({ hole: kvis(kq(ph ? '#s-gauntlet .g-p3' : '#s-gauntlet .g-pick3')), w: 600, ps: ph ? 0 : 110, box: { web: 'left:40px;width:600px;top:560px' }, lines: [`Nice win! Take <b>1 of ${SN(c.name)}'s 3 cards</b>. Your deck stays at 40, so next you'll pick a card to cut.`], btns: [{ k: 'ok', t: 'Got it' }] }); }
   if (scr === 'reveal' && V.kboss != null && V.rcase) { const stop = V.kboss; V.kboss = null; const c = castOf(run, stop), L = KBOSS[c.name];
     if (!L || !L[1]) return;
     return K.say({ dim: 1, lines: [{ html: esc((SAYS[c.name] || [])[1] || ''), who: { k: fslug(c), name: c.name, role: `${['Locals', 'Regionals', 'Nationals'][RUN.ROAD[stop].stage]} boss` } },
@@ -746,7 +748,7 @@ function kariFor(run) {
     if (run.champion) return K.say({ big: 1, lines: [run.mode === 'hardcore' ? `Hardcore, not one loss. <b>Last one standing.</b> I'm putting your photo up behind the counter.` : `You did it! <b>10 duels, 3 bosses</b>, and the whole city's talking. Come by the shop and tell Tetsu all about it.`], btns: [{ k: 'ok', t: 'See my rewards' }] });
     if (run.kEnd === 'quit') return K.say({ small: 1, lines: [`Calling it early? No worries. Come back anytime for a new run.`], lift: ph ? 150 : 40 });
     const st = RUN.ROAD[run.stop], c = st && st.d != null ? castOf(run, run.stop) : null, tw = st && RUN.twistOf(run, run.stop) === 'oppLp' ? RUN.TWISTS.oppLp : null;
-    const who = c ? c.name.split(' ')[0] === 'Dr.' ? c.name.split(' ').slice(0, 2).join(' ') : c.name.split(' ')[0] : 'They';
+    const who = c ? SN(c.name) : 'They';
     const line = tw ? `Tough one. ${who}'s ${tw.lpp[1]} Life Points catch a lot of people. Everything under <b>You keep</b> is yours for good.` : `Tough one. ${who} got you this time. Everything under <b>You keep</b> is yours for good.`;
     const keep = kvis(kq(ph ? '#s-gauntlet .g-ecm' : '#s-gauntlet .g-ecards > .g-pl'));
     return K.say({ hole: keep, lines: [line], btns: [{ k: 'ok', t: 'Thanks, Kari' }] });

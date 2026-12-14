@@ -72,7 +72,7 @@ function oppAt(i) {   // the duelist at road index i: cast entry, their deck in 
   if (i < 0) return null; const rd = R().ROAD[i], c = (self.GAUNTLET_CAST || [])[rd.d]; if (!c) return null;
   const dn = c.deck[F()], d = E.FM[F()].decks.find(x => x.name === dn), li = Math.max(0, LVN.indexOf(RUN.level)), lv = LVN[rd.boss ? li : Math.max(0, li - 1)];
   const main = d ? d.main.map(String) : [], ace = rc(c.ace) ? String(c.ace) : (main.filter(id => kind(id) === 0).sort((a, b) => main.filter(x => x === b).length - main.filter(x => x === a).length)[0] || main[0]);
-  return { i, n: duelAt(i), name: c.name, first: c.name.split(' ')[0], title: c.title, quote: c.quote, deck: dn, main, level: cap(lv), ace, boss: !!rd.boss };
+  return { i, n: duelAt(i), name: c.name, first: (w => w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0])(c.name.split(' ')), title: c.title, quote: c.quote, deck: dn, main, level: cap(lv), ace, boss: !!rd.boss };
 }
 /* a random card of a rating the run can still take: this rating first, then the nearest ones */
 function pull(r, used, test) { const t = T().main, at = RORD.indexOf(r), order = [at, at - 1, at + 1, at - 2, at + 2, at - 3, at + 3].filter(x => x >= 0 && x < 4);
