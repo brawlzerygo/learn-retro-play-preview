@@ -9,7 +9,7 @@
      "Duel N · <opponent's name>". It never looks at the guide setting, so it shows with the guide Off too.
    initTravel({ sfx })   optional: sfx(name) is the game's own sound player, so the card's sound follows the game's settings. Silent without it.
    ?test: window.__lr.gtravel(stopIndex, { fmt, kind, run }) shows the card on the saved run (or a blank test run) and resolves when it is done. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797216502';
+import * as RUN from './gauntlet-run.js?v=796';
 
 /* Card Shop merge (2026-12-13): the Pack Shop and the Free pack are one stop, the Card Shop, and Scout is sold inside it; the Trader is a stop of its own */
 const STOPS = { shop: ['pack-shop', 'Card Shop'], pack: ['pack-shop', 'Card Shop'], scout: ['pack-shop', 'Card Shop'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader'], cut: ['pack-shop', 'Card Shop'] };   // 'cut' (old saves): Cut a card is done in the Card Shop now

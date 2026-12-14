@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797216502';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797216502';
-import * as S from './sfx.js?v=796&b=1797216502';
-import * as FX from './fx.js?v=796&b=1797216502';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797216502';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797216502';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797216502';
-import { paintMenuBg } from './menubg.js?v=796&b=1797216502';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797216502';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797216502';
-import { initFriends } from './friends.js?v=796&b=1797216502';
-import { initCollection } from './collection.js?v=796&b=1797216502';
-import { initKari } from './kari.js?v=796&b=1797216502';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797216502';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797216502';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797216502';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797216502';
-import { initOnline } from './online.js?v=796&b=1797216502';
-import { metaGroup } from './meta.js?v=796&b=1797216502';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797216502';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797216502';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797216502';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797216502';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797216502`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -551,7 +551,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797216502' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -7987,6 +7987,7 @@ function packTypes(pk) {
   return (PTYPES[pk] = out);
 }
 const PACK_CAP = [10, 2, 1];   // copies of one pack in a mix, by strength
+const packCap = pt => (gxSealPick ? [10, 1, 0] : PACK_CAP)[pt.str || 0];   // the Gauntlet's are toned down
 function packSlots(pt) { return (pt && pt.slots) || PACK_SLOTS; }
 function makePack(pk, type) {
   const T = draftTiers(pk), f = DPOOLS[pk].fmt, pt = packTypes(pk).find(t => t.k === type) || null, out = [], slots = packSlots(pt);
@@ -8033,6 +8034,8 @@ function startSealed(pk, kind = 'core', mix) {
     deck: { ...newDeck(DPOOLS[pk].fmt), name: DPOOLS[pk].name + ' Sealed', main: [], extra: [] }, at: Date.now(), ...(gxSealPick ? { gx: 1 } : {}) };
   if (gxSealPick) {   // at most 1 Ultra Rare in a Gauntlet box or mix; any extra Ultra becomes a Super Rare
     const T = draftTiers(pk), isU = id => (T.tier.get(String(id)) || T.tier.get(id)) === 'UR'; let seen = 0;
+    for (const p of x.packs) { const rs = p.map((id, i) => (T.tier.get(String(id)) || T.tier.get(id)) === 'R' ? i : -1).filter(i => i >= 0);   // toned down: a pack's second Rare becomes a Common
+      if (rs.length > 1) { const c = [...(T.main.C || [])].filter(id => !p.includes(id)); if (c.length) p[rs[rs.length - 1]] = c[Math.floor(crnd() * c.length)]; } }
     for (const p of x.packs) for (let i = 0; i < p.length; i++) if (isU(p[i]) && seen++) { const c = [...T.main.SR].filter(id => !p.includes(id)); if (c.length) p[i] = c[Math.floor(crnd() * c.length)]; } }
   saveSD(x); return x;
 }
@@ -8218,31 +8221,29 @@ let sMix = null;
 function renderPackPick(pk) {
   const P = DPOOLS[pk]; let types = packTypes(pk), boxes = boxTypes(pk); sPick = true; $('#sRestartTop').hidden = true;
   if (!sMix || sMix.pk !== pk) sMix = { pk, n: {} };
-  /* the Gauntlet's Sealed: 3 theme boxes and 3 kinds of pack (Core and 2 themes), new ones each run (Zack, 2026-12-13: "should just be like 3 options, few diff options for packs") */
-  if (gxSealPick) { const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    if (!sMix.gx) { const tb = shuf(boxes.filter(b => b.k.startsWith('tb:'))).slice(0, 3).map(b => b.k), th = shuf(types.filter(t => t.k !== 'core' && !t.str && boxes.some(b => b.k === 'tb:' + t.k))).slice(0, 2).map(t => t.k);
-      sMix.gx = { b: tb.length ? tb : boxes.slice(0, 3).map(b => b.k), p: ['core', ...th] }; }
-    boxes = boxes.filter(b => sMix.gx.b.includes(b.k)); types = types.filter(t => sMix.gx.p.includes(t.k)); }
+  /* the Gauntlet's Sealed: no boxes, the same packs as regular Sealed, toned down (Zack, 2026-12-13: "lets axe boxes and just do packs, and do the same pack options as regular sealed but strength toned down a bit"):
+     no Very strong packs, Strong ones 1 per mix, and each pack's second Rare is a Common (startSealed) */
+  if (gxSealPick) { boxes = []; types = types.filter(t => (t.str || 0) < 2); }
   $('#sealTitle').textContent = gxSealPick ? `Gauntlet · ${P.name}` : P.name; $('#s-sealed').dataset.step = 'pick';
   const total = () => Object.values(sMix.n).reduce((a, b) => a + b, 0), cards = () => types.reduce((a, t) => a + (sMix.n[t.k] || 0) * packSlots(t).length, 0);
   const boxCards = b => { if (b.mystery) return null; const ks = b.packs().slice(0, GXPK()); return ks.reduce((a, k) => a + packSlots(types.find(t => t.k === k) || types[0]).length, 0); };
   const t = total();
-  const packCell = pt => { const n = sMix.n[pt.k] || 0, cap = PACK_CAP[pt.str || 0];
+  const packCell = pt => { const n = sMix.n[pt.k] || 0, cap = packCap(pt);
     return `<div class="mcell ${n ? 'on' : ''}" data-pack="${esc(pt.k)}"><div class="mpack">${packFace(P, pt, packSlots(pt).length, true)}</div>
       <div class="mtag">${pt.str ? `<span class="pstr s${pt.str}">${pt.str === 2 ? 'Very strong' : 'Strong'} · max ${cap}</span>` : `<span class="mk">${esc(pt.k === 'core' ? 'Core pack' : pt.sub)}</span>`}</div>
       <p>${esc(pt.blurb)}</p>
       <div class="pcount"><button class="pm" data-dec="${esc(pt.k)}" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button class="pm" data-inc="${esc(pt.k)}" ${n >= cap || t >= GXPK() ? 'disabled' : ''}>+</button></div></div>`; };
   const boxCell = b => { const n = boxCards(b); return `<div class="mcell box" data-box="${esc(b.k)}"><div class="mbox">${boxFace(P, { ...b, cards: n }, true)}</div><p>${esc(b.blurb)}</p></div>`; };
   const x = SD(), cont = '';
-  $('#sealBody').innerHTML = `<div class="tscroll">${cont}<p class="dintro">Open a box, or mix your own ${GXPK()} packs. Strong packs have fewer cards and a limit per mix.</p>
+  $('#sealBody').innerHTML = `<div class="tscroll">${cont}<p class="dintro">${gxSealPick ? `Mix your own ${GXPK()} packs. Strong packs are limited to 1 per mix.` : `Open a box, or mix your own ${GXPK()} packs. Strong packs have fewer cards and a limit per mix.`}</p>
       <div class="dgrp"><div class="ph big">Packs<span>Mix your own ${GXPK()}: tap a pack to add it</span></div><div class="mgrid packs">${types.map(packCell).join('')}</div></div>
       ${gxSealPick ? '' : `<div class="dgrp"><div class="ph big">Booster boxes<span>Tap a box to see what's inside</span></div><div class="mgrid boxes">${boxes.filter(b => !b.k.startsWith('tb:')).map(boxCell).join('')}</div></div>`}
-      <div class="dgrp"><div class="ph big">${gxSealPick ? 'Pick a box' : 'Theme boxes'}<span>Built around one theme, balanced to the same power</span></div><div class="mgrid boxes">${boxes.filter(b => b.k.startsWith('tb:')).map(boxCell).join('')}</div></div></div>
+      ${gxSealPick ? '' : `<div class="dgrp"><div class="ph big">Theme boxes<span>Built around one theme, balanced to the same power</span></div><div class="mgrid boxes">${boxes.filter(b => b.k.startsWith('tb:')).map(boxCell).join('')}</div></div>`}</div>
     <div class="mixbar"><div class="mx-n"><b>${t}</b> of ${GXPK()} packs · ${cards()} cards</div><div class="dprog">${Array.from({ length: GXPK() }, (_, i) => `<i class="${i < t ? 'f' : ''}"></i>`).join('')}</div>
       <button class="gb" id="mixClear" ${t ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb pri" id="mixGo" ${t === GXPK() ? '' : 'disabled'}>${t === GXPK() ? 'Open your packs' : `Pick ${GXPK() - t} more`}<span class="shine"></span></button></div>`;
   // a tap changes only the counters and the bar (rebuilding ~32 detailed packs and boxes on every tap made phones work hard)
   const redraw = () => { const tt = total();
-    for (const pt of types) { const cell = $(`#sealBody .mcell[data-pack="${CSS.escape(pt.k)}"]`); if (!cell) continue; const n = sMix.n[pt.k] || 0, cap = PACK_CAP[pt.str || 0];
+    for (const pt of types) { const cell = $(`#sealBody .mcell[data-pack="${CSS.escape(pt.k)}"]`); if (!cell) continue; const n = sMix.n[pt.k] || 0, cap = packCap(pt);
       cell.classList.toggle('on', n > 0); cell.querySelector('.pcount b').textContent = n; cell.querySelector('[data-dec]').disabled = !n; cell.querySelector('[data-inc]').disabled = n >= cap || tt >= GXPK(); }
     const bar = $('#sealBody .mixbar'); bar.querySelector('.mx-n').innerHTML = `<b>${tt}</b> of ${GXPK()} packs · ${cards()} cards`;
     bar.querySelectorAll('.dprog i').forEach((i, j) => i.classList.toggle('f', j < tt)); $('#mixClear').disabled = !tt;
@@ -8256,7 +8257,7 @@ function renderPackPick(pk) {
     const k = inc ? inc.dataset.inc : dec ? dec.dataset.dec : cell ? cell.dataset.pack : null;
     if (k) { const pt = types.find(q => q.k === k), n = sMix.n[k] || 0;
       if (dec) { if (n) sMix.n[k] = n - 1; S.play('set', { gap: 30 }); }
-      else if (n < PACK_CAP[pt.str || 0] && total() < GXPK()) { sMix.n[k] = n + 1; S.play('place', { gap: 30 }); } else S.play('error');
+      else if (n < packCap(pt) && total() < GXPK()) { sMix.n[k] = n + 1; S.play('place', { gap: 30 }); } else S.play('error');
       return redraw(); }
     if (e.target.closest('#mixClear')) { sMix.n = {}; S.play('set'); return redraw(); }
     if (e.target.closest('#mixGo') && total() === GXPK()) { if (!(await newRun())) return; const mix = []; for (const tp of types) for (let i = 0; i < (sMix.n[tp.k] || 0); i++) mix.push(tp.k);
@@ -8458,7 +8459,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797216502 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
