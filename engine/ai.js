@@ -645,7 +645,9 @@ function knownHandNames(g, p) { return g.p[p].hand.filter(knownHand).map(c => E(
 const known = c => !!(KNOWN && c && KNOWN.get(c.u) === c.id);
 function hide(h, me) {
   const o = h.p[1 - me];
-  for (const c of o.hand) if (!knownHand(c)) c.id = 'unk-mon';
+  /* cfg.peek[me] (the Gauntlet's "they Peek you" curse, v1.96): this seat sees the other's hand for the whole duel, so it keeps the real cards */
+  const peek = !!(h.cfg && Array.isArray(h.cfg.peek) && h.cfg.peek[me]);
+  if (!peek) for (const c of o.hand) if (!knownHand(c)) c.id = 'unk-mon';
   for (const c of o.m) if (c && c.pos === 'set' && !known(c)) c.id = 'unk-mon';
   o.st.forEach((c, i) => { if (c && c.pos === 'set' && !known(c)) c.id = TRAPPLAN && TRAPPLAN.zone === i ? TRAPPLAN.id : 'unk-st'; });
   for (const c of o.deck) c.id = 'unk-mon';
@@ -2292,5 +2294,6 @@ AI.features = (g, me) => { const k = KNOW, x = EXPOSE; EVAL_ME = me; KNOW = 1; E
 // the review judged card advantage only by cards in hand, so Dark Grepher's discard read as "keeps one more card in your hand")
 AI.gyWorth = (g, p) => { try { return gyWorth(g, p, p, brainOf(brainKey())); } catch (e) { return 0; } };
 AI.evaluate = (g, me) => { const k = KNOW, t = TRAPRISK, x = EXPOSE; EVAL_ME = me; KNOW = 1; TRAPRISK = 1; EXPOSE = 1; try { return evaluate(g, me); } finally { KNOW = k; TRAPRISK = t; EXPOSE = x; } };
+AI._hide = (h, me) => { setupUnknown(); hide(h, me); };   // tests only (gauntlet-twists.mjs)
 root.EdisonAI = AI;
 })(typeof window !== 'undefined' ? window : globalThis);

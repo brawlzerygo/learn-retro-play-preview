@@ -604,3 +604,239 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage #s-gstop.walkin .skh.sbx,#stage #s-gstop.walkin .sbhd{animation:none!important;transition:none!important;opacity:0!important;pointer-events:none}
 #stage #s-gstop.walked .skh.sbx,#stage #s-gstop.walked .sbhd{animation:sbFadeIn .55s ease both!important}
 @keyframes sbFadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- Arcade revamp (v1.96; mock-up mockups/arcade/, Zack 2026-12-13 "Approve, build it") ---------- */
+#stage .arx{--cr:#f6efe1;--ink:#2a1d15;--mut:#6b5a4b;--or:#ee5a1a;--gold:#ffd21f;--grn:#2f8a54;--red:#c0392b;--pur:#6b3fc4}
+#stage .arx .al{color:var(--red)}#stage .arx .aw{color:var(--grn)}#stage .arx .ap{color:var(--pur)}#stage .arx .ac{color:#a77a00}
+#stage .arx .ar-top{display:flex;align-items:center;gap:12px;flex:none}
+#stage .arx .ar-gh{display:flex;align-items:center;gap:18px}
+#stage .arx .ar-gh h2{margin:0;font:700 32px 'Space Grotesk';letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+#stage .arx .ar-gh h2.big{font-size:34px}
+#stage .arx .ar-gh h2 .gi{width:30px;height:30px}
+#stage .arx .ar-bal{margin-left:auto;display:flex;gap:12px}
+#stage .arx .ar-chip{display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-radius:12px;background:#2a1d15;color:#fff}
+#stage .arx .ar-chip b{font:700 24px 'Space Grotesk'}
+#stage .arx .ar-chip .gi{width:24px;height:24px;color:#e8c07a}
+#stage .arx .ar-chip.co{background:linear-gradient(#3b2350,#24132f);box-shadow:inset 0 0 0 2px var(--gold)}
+#stage .arx .ar-chip.co .gi{color:var(--gold)}
+#stage .arx .ar-chip span{font:700 11px/1.1 'Space Mono';letter-spacing:.14em;opacity:.8}
+#stage .arx .ar-body{flex:1;min-height:0;margin-top:36px;display:grid;grid-template-columns:300px 600px minmax(0,1fr);gap:40px}
+#stage .arx .ar-body.two{grid-template-columns:300px minmax(0,1fr)}
+#stage .arx .ar-host{display:flex;flex-direction:column;align-items:center;text-align:center}
+#stage .arx .ar-hart{width:250px;height:250px;border-radius:50%;background:center/cover;border:6px solid var(--gold);box-shadow:0 0 0 4px #2a1d15;flex:none}
+#stage .arx .ar-hn{font:700 30px 'Space Grotesk';margin-top:14px}
+#stage .arx .ar-hr{font:400 16px 'Space Mono';color:var(--mut)}
+#stage .arx .ar-bub{position:relative;margin-top:18px;background:#2a1d15;color:#fff7e8;border-radius:14px;padding:16px 20px;font:500 19px/1.4 'Space Grotesk'}
+#stage .arx .ar-host .ar-bub::before{content:'';position:absolute;left:50%;top:-10px;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#2a1d15}
+#stage .arx .ar-mid{min-height:0}
+#stage .arx .ar-felt{position:relative;height:100%;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#2f7a55,#1d4a35);border:8px solid #5a3420;box-shadow:inset 0 0 40px rgba(0,0,0,.4),0 6px 0 #2a1d15;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding-top:110px;gap:28px;box-sizing:border-box}
+#stage .arx .ar-felt.fwh{background:radial-gradient(ellipse at 50% 40%,#4a2a63,#1c0f27);padding-top:22px;gap:20px}
+#stage .arx .ar-felt.fwz{background:radial-gradient(ellipse at 50% 40%,#2d4a7a,#14213a);padding-top:0}
+#stage .arx .ar-gok{position:absolute;left:0;right:0;bottom:36px;display:flex;justify-content:center}
+#stage .arx .ar-gok .k{min-width:330px}
+#stage .arx .ar-dh{font:700 15px 'Space Mono';letter-spacing:.06em;color:#e9f3ec}
+#stage .sbx .sb-die.ar-dice{width:190px;height:190px;padding:26px;border-radius:30px;border:6px solid #2a1d15;background:linear-gradient(145deg,#fffaf0,#efe2c8);box-shadow:0 0 0 8px var(--gold),0 10px 0 #000;flex:none}
+#stage .sbx .sb-die.ar-dice i{width:34px;height:34px}
+#stage .sbx .sb-die.ar-dice i.on{background:#e04a12;box-shadow:none}
+#stage .arx .ar-res{display:flex;gap:16px;align-items:center;width:430px;box-sizing:border-box;background:#fffaf0;border:4px solid var(--gold);box-shadow:0 0 0 3px #2a1d15;border-radius:14px;padding:16px 22px;color:var(--ink)}
+#stage .arx .ar-res.bad{border-color:var(--red)}
+#stage .arx .ar-res>.gi{width:44px;height:44px;color:#a77a00;flex:none}
+#stage .arx .ar-res.bad>.gi{color:var(--red)}
+#stage .arx .ar-res b{display:block;font:700 30px/1.1 'Space Grotesk'}
+#stage .arx .ar-sub{display:flex;align-items:center;gap:8px;margin-top:8px;font:500 17px 'Space Grotesk'}
+#stage .arx .ar-pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:4px 10px;font-weight:700;color:#fff;background:var(--grn)}
+#stage .arx .ar-pill .gi{width:16px;height:16px}
+#stage .arx .ar-pill.co{background:linear-gradient(#5b3a7a,#3b2350);color:var(--gold)}
+#stage .arx .ar-pill.bad{background:var(--red)}
+#stage .arx .ar-co{display:inline-flex;align-items:center;gap:4px}
+#stage .arx .ar-co .gi{width:1em;height:1em}
+#stage .arx .ar-cap{font:700 13px 'Space Mono';letter-spacing:.2em;color:var(--mut);margin-bottom:12px}
+#stage .arx .ar-rows{display:flex;flex-direction:column;gap:12px}
+#stage .arx .ar-rows.tight{gap:10px}
+#stage .arx .ar-row{display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px solid #2a1d15;border-radius:12px;padding:12px 16px;box-shadow:0 4px 0 #2a1d15;font:700 19px 'Space Grotesk'}
+#stage .arx .ar-rows.tight .ar-row{padding:9px 14px;font-size:17px}
+#stage .arx .ar-row.top{align-items:flex-start}
+#stage .arx .ar-row .gi{width:1em;height:1em}
+#stage .arx .ar-row .big{font-size:26px;display:flex}
+#stage .arx .ar-row.hit{border-color:var(--or);box-shadow:0 0 0 3px var(--or),0 4px 0 #2a1d15;background:#fff1e4}
+#stage .arx .ar-rs{margin-left:auto;font:500 15px 'Space Grotesk';color:var(--mut)}
+#stage .arx .ar-rd{font:500 15px/1.45 'Space Grotesk';color:var(--mut);margin-top:4px}
+#stage .arx .ar-pips{display:flex;gap:6px}
+#stage .arx .ar-pip{width:34px;height:34px;box-sizing:border-box;border:2px solid #2a1d15;border-radius:7px;background:#fff;display:grid;place-items:center;font:700 16px 'Space Mono'}
+#stage .arx .ar-amt{margin-left:auto;display:flex;align-items:center;gap:6px;border:2px solid #2a1d15;border-radius:8px;padding:3px 10px;font-size:18px;background:#fff}
+#stage .arx .ar-note{font:400 16px/1.55 'Space Grotesk';color:var(--mut);margin:16px 0 0}
+#stage .arx .ar-note b{color:var(--ink)}
+#stage .arx .ar-bet{width:130px}
+#stage .sbx .sb-main .k.ar-bet.sel,#stage .sbx .pm-go .k.ar-bet.sel{background:linear-gradient(#ff7a2c,#e8501a);color:#fff;border-color:#7a2a0a;box-shadow:0 5px 0 #7a2a0a,0 0 0 4px var(--gold)}
+#stage .arx .ar-wheel{position:relative;width:360px;height:360px;flex:none;margin-top:8px}
+#stage .arx .ar-wheel.spin{animation:arSpin 3.2s cubic-bezier(.12,.7,.18,1) both}
+@keyframes arSpin{from{transform:rotate(var(--wfrom))}to{transform:rotate(0)}}
+#stage .arx .ar-ptr{position:absolute;left:50%;top:16px;margin-left:-22px;width:44px;height:52px;z-index:3}
+#stage .arx .ar-felt.fwh .ar-res{padding:12px 20px}
+#stage .arx .ar-wz{display:flex;flex-direction:column;align-items:center;padding-top:34px;gap:0}
+#stage .arx .ar-stk{display:flex;align-items:center;gap:36px}
+#stage .arx .ar-stake{text-align:center}
+#stage .arx .ar-card{width:170px;height:248px;border-radius:8px;background:center/cover;box-shadow:0 0 0 3px #2a1d15,0 8px 0 #000;cursor:pointer}
+#stage .arx .ar-card.sm{width:96px;height:140px}
+#stage .arx .ar-card.xs{width:78px;height:114px;flex:none;opacity:.85}
+#stage .arx .ar-card.xs.on{opacity:1;box-shadow:0 0 0 3px #2a1d15,0 0 0 7px var(--gold)}
+#stage .arx .ar-coinx{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9ccd3 45%,#8d929c);box-shadow:0 0 0 6px #2a1d15,0 10px 0 #000,inset 0 0 0 10px rgba(255,255,255,.35);display:grid;place-items:center;flex:none}
+#stage .arx .ar-coinx i{width:120px;height:120px;border-radius:50%;background:center/cover;box-shadow:0 0 0 4px #5d636d}
+#stage .arx .ar-coinx.t i{filter:grayscale(1) brightness(.7)}
+#stage .arx .ar-coinx.flip{animation:arFlip 1.5s cubic-bezier(.3,.6,.3,1) both}
+@keyframes arFlip{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-90px) rotateY(900deg)}100%{transform:translateY(0) rotateY(1800deg)}}
+#stage .arx .ar-rar{display:inline-block;border-radius:6px;padding:2px 8px;font:700 13px 'Space Mono';color:#fff}
+#stage .arx .r-c{background:#7a6a5a}#stage .arx .r-r{background:#2b6fb5}#stage .arx .r-sr{background:#7b4fd6}#stage .arx .r-ur{background:linear-gradient(90deg,#d49a00,#ffd21f);color:#2a1d15}
+#stage .arx .ar-ht{display:flex;gap:18px;margin-top:30px}
+#stage .arx .ar-ht .k{width:220px}
+#stage .arx .ar-felt.fwz .ar-res{margin-top:18px;width:auto}
+#stage .arx .ar-felt.fwz .ar-go{margin-top:22px}
+#stage .arx .ar-lbl{color:#fff;font:700 15px 'Space Mono';letter-spacing:.12em;margin:18px 0 6px;text-shadow:0 2px 0 #000}
+#stage .arx .ar-wz>.ar-lbl{margin-top:40px}
+#stage .arx .ar-stakes{display:flex;gap:10px;margin-top:12px;max-width:540px;overflow-x:auto;padding:8px 6px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .arx .ar-wpick{display:flex;gap:16px;margin-top:10px}
+#stage .arx .ar-wof{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
+#stage .arx .ar-wof.on .ar-card{box-shadow:0 0 0 3px #2a1d15,0 0 0 7px var(--gold)}
+/* lobby */
+#stage .arx .ar-cabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+#stage .arx .ar-cab{position:relative;border-radius:16px 16px 12px 12px;background:#2a1d15;padding:10px 10px 14px;box-shadow:0 6px 0 #000;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .15s}
+#stage .arx .ar-cab:hover{transform:translateY(-3px)}
+#stage .arx .ar-mq{height:46px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:700 20px 'Space Grotesk';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#stage .arx .ar-cv{position:relative;aspect-ratio:4/5;border-radius:9px;background:radial-gradient(circle,#4a3418,#1a120c) center/cover;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12);overflow:hidden}
+#stage .arx .ar-cv[style]{background-size:cover;background-position:center}
+#stage .arx .ar-cv::after{content:'';position:absolute;inset:0;border-radius:9px;background:linear-gradient(transparent 55%,rgba(0,0,0,.65))}
+#stage .arx .ar-ln2{color:#f0dcc0;font:400 15px/1.35 'Space Grotesk';min-height:40px;padding:0 4px}
+#stage .arx .ar-ft{display:flex;align-items:center;gap:8px;padding:0 4px}
+#stage .arx .ar-cost{display:flex;align-items:center;gap:6px;font:700 15px 'Space Grotesk';color:#fff;background:rgba(255,255,255,.08);border-radius:8px;padding:6px 10px;white-space:nowrap}
+#stage .arx .ar-cost .gi{width:16px;height:16px}
+#stage .arx .ar-cost.co{color:var(--gold)}
+#stage .arx .ar-ft .k{margin-left:auto}
+#stage .arx .ar-badge{position:absolute;top:66px;right:20px;z-index:2;background:var(--red);color:#fff;font:700 12px 'Space Mono';letter-spacing:.08em;padding:4px 8px;border-radius:7px;border:2px solid #2a1d15}
+#stage .arx .ar-fan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage .arx .ar-fan i{position:absolute;width:38%;aspect-ratio:421/614;background:center/cover;border-radius:5px;box-shadow:0 0 0 2px #2a1d15,0 6px 12px rgba(0,0,0,.5)}
+#stage .arx .ar-how{margin-top:30px;display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px dashed #cbb79c;border-radius:14px;padding:16px 20px}
+#stage .arx .ar-how>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;flex:1}
+#stage .arx .ar-how>div .gi{grid-row:span 2;width:30px;height:30px;color:var(--or)}
+#stage .arx .ar-how>div.co .gi{color:#a77a00}
+#stage .arx .ar-how b{font:700 18px 'Space Grotesk'}#stage .arx .ar-how span{font:400 14px 'Space Grotesk';color:var(--mut)}
+#stage .arx .ar-how>.gi{width:22px;height:22px;color:#cbb79c}
+/* prize counter */
+#stage .arx .ar-sec{display:flex;align-items:baseline;gap:14px;margin:0 0 14px}
+#stage .arx .ar-sec h3{margin:0;font:700 24px 'Space Grotesk'}
+#stage .arx .ar-sec span{font:400 15px 'Space Grotesk';color:var(--mut)}
+#stage .arx .ar-sec .ar-nb{background:var(--red);color:#fff;font:700 12px 'Space Mono';letter-spacing:.08em;padding:4px 9px;border-radius:7px;border:2px solid #2a1d15}
+#stage .arx .ar-shelf{display:flex;gap:28px}
+#stage .arx .ar-pc{background:#fbf6ec;border:2px solid #2a1d15;border-radius:14px;padding:12px;box-shadow:0 4px 0 #2a1d15;display:flex;flex-direction:column;align-items:center;gap:12px;width:220px;box-sizing:border-box}
+#stage .arx .ar-card.pc{width:128px;height:187px}
+#stage .arx .ar-nm{font:700 18px 'Space Grotesk';text-align:center}
+#stage .arx .ar-price{display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:10px;background:linear-gradient(#5b3a7a,#3b2350);color:var(--gold);font:700 20px 'Space Grotesk';border:2px solid #2a1d15;box-shadow:0 4px 0 #2a1d15;cursor:pointer}
+#stage .arx .ar-price .gi{width:20px;height:20px}
+#stage .arx .ar-price.no{opacity:.5;cursor:default}
+#stage .arx .ar-price.done{background:#2f8a54;color:#fff}
+#stage .arx .ar-pus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#stage .arx .ar-pu{min-width:0;display:flex;gap:12px;align-items:center;background:#fbf6ec;border:2px solid #2a1d15;border-radius:12px;padding:10px 12px;box-shadow:0 4px 0 #2a1d15}
+#stage .arx .ar-ic{width:48px;height:48px;border-radius:10px;background:#2a1d15;color:var(--gold);display:grid;place-items:center;flex:none}
+#stage .arx .ar-ic .gi{width:26px;height:26px}
+#stage .arx .ar-pu b{font:700 17px 'Space Grotesk';display:block;white-space:nowrap}
+#stage .arx .ar-pu span{font:400 13px/1.3 'Space Grotesk';white-space:nowrap;color:var(--mut);display:block}
+#stage .arx .ar-pu em{font:700 14px 'Space Mono';color:var(--pur);font-style:normal;margin-left:4px}
+#stage .arx .ar-pu .ar-price{margin-left:auto;height:40px;font-size:17px;padding:0 12px}
+/* the side card */
+#stage .arx .ar-run{background:var(--cr);border-radius:14px;border-top:6px solid var(--or);padding:22px 24px;box-shadow:0 10px 30px rgba(0,0,0,.4);color:var(--ink);margin-top:14px}
+#stage .arx .ar-k{font:700 12px 'Space Mono';letter-spacing:.2em;color:var(--mut)}
+#stage .arx .ar-v{font:700 26px 'Space Grotesk';margin:6px 0 16px}
+#stage .arx .ar-v span{font:400 14px 'Space Mono';color:var(--mut)}
+#stage .arx .ar-ln{display:flex;justify-content:space-between;align-items:center;border-top:2px dotted #cbb79c;padding:14px 0;font:700 17px 'Space Grotesk'}
+#stage .arx .ar-ln span{display:flex;align-items:center;gap:8px}
+#stage .arx .ar-ln .gi{width:18px;height:18px}
+#stage .arx .ar-ln.co span{color:#7a5a00}
+#stage .arx .ar-ln b{font-size:22px}
+#stage .arx .ar-ln.blk{display:block;padding-bottom:0}
+#stage .arx .ar-bag{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#stage .arx .ar-bi,#stage .arx .ar-curse{display:flex;align-items:center;gap:6px;border:2px solid #2a1d15;border-radius:9px;padding:5px 10px;font:700 15px 'Space Grotesk';background:#fff}
+#stage .arx .ar-bi .gi{color:var(--pur);width:16px;height:16px}
+#stage .arx .ar-curse{border-color:var(--red);color:var(--red);background:#fff0ee}
+#stage .arx .ar-curse .gi{width:16px;height:16px}
+#stage .arx .ar-none{font:400 14px 'Space Grotesk';color:var(--mut)}
+/* phones */
+html.m #stage .arx .sb-banner{display:none}
+html.m #stage .arx .ar-strip{display:flex;align-items:center;gap:8px}
+html.m #stage .arx .ar-strip .gsm{margin-right:auto}
+html.m #stage .arx .ar-strip .ar-chip{height:40px;padding:0 10px;gap:6px}
+html.m #stage .arx .ar-strip .ar-chip b{font-size:18px}
+html.m #stage .arx .ar-strip .ar-chip .gi{width:18px;height:18px}
+html.m #stage .arx .ar-gh{gap:10px;height:54px}
+html.m #stage .arx .ar-gh .k{width:48px;height:44px;padding:0}
+html.m #stage .arx .ar-gh h2{font-size:21px;color:#fff;text-shadow:0 2px 0 #000}
+html.m #stage .arx .ar-gh h2 .gi{width:20px;height:20px}
+html.m #stage .arx .ar-phost{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+html.m #stage .arx .ar-phost .ar-hart{width:56px;height:56px;border-width:3px;box-shadow:0 0 0 2px #2a1d15}
+html.m #stage .arx .ar-phost .ar-bub{margin:0;padding:10px 12px;font-size:15px;flex:1;background:var(--cr);color:var(--ink)}
+html.m #stage .arx .ar-cabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html.m #stage .arx .ar-cab{padding:7px 7px 9px;gap:6px}
+html.m #stage .arx .ar-mq{height:30px;font-size:14px;border-radius:7px}
+html.m #stage .arx .ar-cv{aspect-ratio:4/3}
+html.m #stage .arx .ar-cost{font-size:12px;padding:4px 7px}
+html.m #stage .arx .ar-badge{top:44px;right:12px;font-size:10px}
+html.m #stage .arx .ar-felt{height:auto;padding:0;gap:0}
+html.m #stage .arx .ar-pdice{flex-direction:row;height:150px;padding:22px 16px;gap:16px;align-items:flex-start}
+html.m #stage .sbx .sb-die.ar-dice{width:92px;height:92px;padding:16px;border-radius:20px;box-shadow:0 0 0 5px var(--gold),0 6px 0 #000}
+html.m #stage .sbx .sb-die.ar-dice i{width:18px;height:18px}
+html.m #stage .arx .ar-pdice .ar-res{width:auto;flex:1;padding:8px 12px;display:block}
+html.m #stage .arx .ar-pdice .ar-res>.gi{display:none}
+html.m #stage .arx .ar-res b{font-size:19px}
+html.m #stage .arx .ar-sub{font-size:14px;margin-top:4px;flex-wrap:wrap}
+html.m #stage .arx .ar-rows{gap:5px;margin-top:10px}
+html.m #stage .arx .ar-row{padding:4px 10px;font-size:14px;gap:8px;border-radius:9px;box-shadow:0 2px 0 #2a1d15}
+html.m #stage .arx .ar-row.sm{font:500 13px 'Space Grotesk';margin-top:6px;align-items:flex-start}
+html.m #stage .arx .ar-pip{width:24px;height:24px;font-size:12px;border-radius:5px}
+html.m #stage .arx .ar-amt{font-size:13px;padding:1px 6px}
+html.m #stage .arx .ar-betrow{display:flex;gap:8px}
+html.m #stage .arx .ar-betrow .k{flex:1;height:48px;font-size:16px;padding:0;width:auto}
+html.m #stage .arx .ar-betrow .k.o{flex:1.6}
+html.m #stage .arx .ar-ht{display:flex;gap:8px;margin:0}
+html.m #stage .arx .ar-ht .k{flex:1;width:auto}
+html.m #stage .arx .ar-pwheel{height:230px;align-items:center}
+html.m #stage .arx .ar-wheel{width:210px;height:210px;margin-top:12px}
+html.m #stage .arx .ar-ptr{top:4px;width:30px;height:36px;margin-left:-15px}
+html.m #stage .arx .ar-res{width:auto;margin-top:10px;padding:10px 12px;gap:12px}
+html.m #stage .arx .ar-res>.gi{width:30px;height:30px}
+html.m #stage .arx .ar-pwiz{height:230px;align-items:center;justify-content:center}
+html.m #stage .arx .ar-wz{padding-top:0}
+html.m #stage .arx .ar-stk{gap:22px}
+html.m #stage .arx .ar-stake .ar-card{width:104px;height:152px}
+html.m #stage .arx .ar-coinx{width:130px;height:130px}
+html.m #stage .arx .ar-coinx i{width:84px;height:84px}
+html.m #stage .arx .ar-lbl{font-size:12px;margin:10px 0 4px;color:#fff}
+html.m #stage .arx .ar-stakes{max-width:none;margin-top:4px}
+html.m #stage .arx .ar-card.xs{width:60px;height:88px}
+html.m #stage .arx .ar-pbox{background:rgba(22,17,14,.82);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+html.m #stage .arx .ar-pbox .ar-sec{margin-bottom:8px}
+html.m #stage .arx .ar-pbox h3{font-size:18px;color:#fff;text-shadow:0 2px 0 #000}
+html.m #stage .arx .ar-pbox .ar-sec span{color:#f0dcc0;font-size:12px}
+html.m #stage .arx .ar-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.m #stage .arx .ar-pc{width:auto;padding:8px;gap:6px}
+html.m #stage .arx .ar-card.pc{width:58%;height:auto;aspect-ratio:421/614}
+html.m #stage .arx .ar-price{height:34px;font-size:15px;padding:0 8px}
+html.m #stage .arx .ar-pus{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html.m #stage .arx .ar-pu{padding:6px 8px;gap:8px;box-shadow:0 3px 0 #2a1d15}
+html.m #stage .arx .ar-ic{width:30px;height:30px;border-radius:7px}
+html.m #stage .arx .ar-ic .gi{width:17px;height:17px}
+html.m #stage .arx .ar-pu b{font-size:12px;line-height:1.1;white-space:normal}
+html.m #stage .arx .ar-pu .ar-price{height:28px;font-size:13px;padding:0 6px;gap:4px}
+html.m #stage .arx .ar-pu .ar-price .gi{width:14px;height:14px}
+html.m #stage .arx .ar-note{font-size:13px;margin-top:10px;color:#f0dcc0}
+html.m #stage .arx .ar-note b{color:#fff}
+@media (prefers-reduced-motion: reduce){#stage .arx .ar-wheel.spin,#stage .arx .ar-coinx.flip{animation:none}#stage .arx .ar-cab{transition:none}}
+#stage .arx .ar-felt.fwz.pend .ar-wz{padding-top:22px}
+#stage .arx .ar-felt.fwz.pend .ar-stake .ar-card{width:110px;height:160px}
+#stage .arx .ar-felt.fwz.pend .ar-coinx{width:120px;height:120px}
+#stage .arx .ar-felt.fwz.pend .ar-coinx i{width:76px;height:76px}
+#stage .arx .ar-felt.fwz.pend .ar-res{margin-top:12px;padding:10px 16px}
+#stage .arx .ar-felt.fwz.pend .ar-res b{font-size:22px}
+#stage .arx .ar-felt.fwz.pend .ar-lbl{margin-top:14px}
+#stage .arx .ar-wheel>svg{width:100%!important;height:100%!important;display:block}
+#stage .arx .ar-row,#stage .arx .ar-pip,#stage .arx .ar-pu,#stage .arx .ar-pc,#stage .arx .ar-res{color:var(--ink)}
+html.m #stage .sbx .pm-go .ar-betrow .k{width:auto!important;min-width:0;flex:1;padding:0 4px}
+html.m #stage .sbx .pm-go .ar-betrow .k.o{flex:1.6}
+html.m #stage .sbx .pm-go .ar-ht .k{width:auto!important;flex:1}

@@ -43,6 +43,16 @@ const P = {
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
   leave: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
+  ticket: '<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>',
+  skull: '<path d=\"m12.5 17-.5-1-.5 1h1z\"/><path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"12\" r=\"1\"/>',
+  timer: '<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>',
+  layers: '<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>',
+  undo: '<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>',
+  magnet: '<path d=\"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15\"/><path d=\"m5 8 4 4\"/><path d=\"m12 15 4 4\"/>',
+  crown: '<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>',
+  again: '<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>',
+  info: '<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>',
+  back: '<path d=\"m15 18-6-6 6-6\"/>',
   chev: '<path d="m9 18 6-6-6-6"/>', heart: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>'
 };
 const I = (k, c = '') => `<svg class="gi ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
@@ -117,7 +127,7 @@ const runPanel = () => `<div class="gstat sb-run">
     <div class="gs-top"><div><div class="gs-cap">Your run</div><div class="sb-stage"><b>${stageName()}</b><span>${runSub()}</span></div></div><div class="gs-pts">${I('coins')}<b>${RUN.tickets}</b><span>Tickets</span></div></div>
     <div class="gs-deck"><div class="gs-dn"><span class="gs-cap">Your deck · ${RUN.deck.main.length} cards</span><b>${esc(E.deckName(RUN))}</b></div><button class="k sm" data-a="deck">${I('deck')}See deck</button></div>
     ${sideMini(RUN.side)}</div>`;
-const strip = () => `<div class="gstrip r6strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div><div class="gsp">${I('coins')}<b>${RUN.tickets}</b></div><button class="gsd" data-a="deck" aria-label="See your deck">${I('deck')}<b>${RUN.deck.main.length}</b></button></div>`;
+const strip = () => KIND === 'arcade' ? `<div class="gstrip r6strip ar-strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div>${bal()}</div>` : `<div class="gstrip r6strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div><div class="gsp">${I('coins')}<b>${RUN.tickets}</b></div><button class="gsd" data-a="deck" aria-label="See your deck">${I('deck')}<b>${RUN.deck.main.length}</b></button></div>`;
 const bg = ids => `<div class="menubg bc"><div class="xbg${PH() ? ' mm' : ''}" data-ids="">${ids.map((id, i) => `<div class="fm fm${i}" style="background-image:url(${ART(id)})"></div>`).join('')}<div class="ov"></div><div class="vg"></div></div></div><div class="lamp"></div>`;
 const head = (title, crumb) => PH()
   ? `<div class="skh skp skr m sbhd"><div class="mh">${esc(title)}</div><div class="k sm ic" role="button" data-a="map" aria-label="Back to the map" style="position:absolute;left:14px;top:10px"><svg viewBox="0 0 24 24"><use href="#i-back"></use></svg></div></div>`
@@ -189,47 +199,211 @@ SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`
 
 /* ---- Arcade (Graceful Dice): bet 25, 50 or 100. 1-2 lose the bet, 3-4 double it, 5 a Super Rare pick (the bet comes back), 6 triple.
    As many rolls as Tickets allow: each roll is its own round (a.n), with its own saved die and pick ---- */
+/* ---- Arcade (revamp, v1.96; spec section 5 "Arcade revamp", Zack 2026-12-13: "Approve, build it"; mock-up play/mockups/arcade/) ----
+   The Arcade opens on "Pick a machine": Graceful Dice, Nightmare Wheel, Time Wizard and the Prize Counter, each on its own screen (V.g).
+   Games cost Tickets and pay Arcade Coins (run.coins), which only the Prize Counter takes. Every result is rolled once and saved before it
+   shows (R().rollOnce), so a reload never rerolls; the streak guard (R().guard) stops 5 losses or 5 wins in a row. */
 const BETS = [25, 50, 100], pips = n => ({ 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n]);
 const dieH = (n, cls = '') => `<div class="sb-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${pips(n).includes(i + 1) ? 'on' : ''}"></i>`).join('')}</div>`;
-const arcSt = () => st(`arcade:${SI()}`, { n: 0, bet: null, paid: false, took: false });
-const arcKey = w => { const n = arcSt().n || 0; return `arcade:${SI()}:${w}` + (n ? ':' + n : ''); };   // round 0 keeps the first build's keys
-const net = (d, b) => d <= 2 ? -b : d <= 4 ? b : d === 5 ? 0 : 2 * b;
-function arcSettle() { const a = arcSt(), k = arcKey('die'); if (a.bet == null || !(k in RUN.pend) || a.paid) return; RUN.tickets = Math.max(0, RUN.tickets + net(RUN.pend[k], a.bet)); a.paid = true; keep(); }
-SCR.arcade = () => { arcSettle(); const a = arcSt(), d = RUN.pend[arcKey('die')] || 0, res = !!d && !V.rolling;
-  if (!res && (V.bet == null || V.bet > RUN.tickets)) V.bet = [50, 25].find(b => b <= RUN.tickets) || null;
-  const bet = res ? a.bet : V.bet, shown = bet || 50, row = d <= 2 ? 0 : d <= 4 ? 1 : d === 5 ? 2 : 3;
-  const ROLLS = [[[1, 2], 'Lose the bet', 'lose', `−${shown}`], [[3, 4], 'Double it', 'win', `+${shown}`], [[5], 'A Super Rare pick', 'pick', 'Pick'], [[6], 'Triple it', 'win', `+${shown * 2}`]];
-  const table = `<div class="sb-rolls"><div class="gs-cap">The roll</div>${ROLLS.map((r, i) => `<div class="sb-roll ${r[2]}${res && i === row ? ' hit' : ''}"><span class="sb-rn">${r[0].map(n => dieH(n, 'xs')).join('')}</span><b>${r[1]}</b>${res && i === row ? `<em>${I('check')}</em>` : `<i class="sb-out">${r[3]}</i>`}</div>`).join('')}<p class="sb-rnote">Amounts are for a ${shown} Ticket bet. Double and triple pay back your bet times 2 or 3. A 5 gives your bet back with the pick.</p></div>`;
-  const bets = `<div class="sb-bets"><div class="gs-cap">${res ? 'Your bet' : 'Pick a bet'}</div><div class="sb-chipsrow">${BETS.map(b => `<button class="sb-bet${b === bet ? ' on' : ''}${(res && b !== bet) || (!res && b > RUN.tickets) ? ' dim' : ''}"${res || b > RUN.tickets || V.rolling ? ' disabled' : ` data-a="bet:${b}"`}>${I('coins')}<b>${b}</b></button>`).join('')}<button class="sb-bet skip${res ? ' dim' : ''}"${res || V.rolling ? ' disabled' : ' data-a="leave"'}>Skip</button></div></div>`;
-  const say = V.rolling ? 'Here it goes...' : !res ? (bet ? 'Feeling lucky? Pick a bet, then roll.' : `You need ${BETS[0]} Tickets to play. Come back richer.`)
-    : d <= 2 ? `A ${d}. The house keeps your bet. Better luck next stop.` : d <= 4 ? `A ${d}! Double your bet. Luck likes you today.` : d === 5 ? 'A 5! Pick a Super Rare, on the house.' : 'A 6! Triple. Spend it well.';
-  const host = `<div class="sb-host"><div class="sb-hart" style="background-image:url(${ART(74137509)})"></div><div class="sb-hn"><b>Graceful Dice</b><span>runs the Arcade</span></div><div class="sb-bub">${say}</div></div>`;
-  const n = net(d, a.bet || 0), pickLeft = res && d === 5 && !a.took, poor = RUN.tickets < BETS[0], again = cls => key('Roll again', 'dice', cls, 'again', poor);
-  const resT = d <= 2 ? 'Bet lost.' : d <= 4 ? 'Doubled!' : d === 5 ? 'Super Rare pick!' : 'Tripled!';
-  const center = res
-    ? `<div class="sb-dstage">${dieH(d, 'big landed')}<div class="sb-res">${I('sparkles')}<div><b>Rolled ${d}. ${resT}</b><span>${d === 5 ? `Your ${a.bet} Tickets come back · ${a.took ? 'card taken' : 'pick 1 of 3'}` : `${tk((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? 'plus' : 'minus')} Tickets · now ${RUN.tickets}`}</span></div></div>${PH() ? '' : pickLeft ? key('Pick your card', 'sparkles', 'o sb-rollk', 'arcpick') : again('o sb-rollk')}</div>`
-    : `<div class="sb-dstage">${dieH(V.face || 6, 'big tilt' + (V.rolling ? ' roll' : ''))}<span class="sb-dh2">${V.rolling ? 'Rolling...' : bet ? `Bet ${bet} Tickets, then roll` : 'Not enough Tickets to bet'}</span>${PH() ? '' : key('Roll', 'dice', 'o sb-rollk', 'roll', !bet || V.rolling)}</div>`;
-  const out = res ? (pickLeft ? `<div class="sb-two">${again('')}${key('Pick your card', 'sparkles', 'o', 'arcpick')}</div>` : poor ? key('Leave the arcade', 'leave', 'o', 'leave') : `<div class="sb-two">${key('Leave', 'leave', '', 'leave')}${again('o')}</div>`) : null;
-  return { title: 'Arcade', crumb: 'ARCADE',
-    main: PH() ? `${host}${center}${bets}${table}` : `<div class="sb-arc">${host}<div class="sb-amid">${center}${bets}</div>${table}</div>${res ? `<div class="sb-foot"><span>${poor ? `You need ${BETS[0]} Tickets to roll again.` : 'Roll as many times as your Tickets allow.'}</span><div class="sb-acts">${pickLeft ? again('') : ''}${key('Leave the arcade', 'leave', poor && !pickLeft ? 'o' : '', 'leave')}</div></div>` : `<div class="sb-foot"><span>Optional. Skip and keep your Tickets.</span>${key('Leave the arcade', 'leave', '', 'leave', V.rolling)}</div>`}`,
-    side: runPanel(), go: out || `<div class="sb-two">${key('Skip', '', '', 'leave', V.rolling)}${key('Roll', 'dice', 'o', 'roll', !bet || V.rolling)}</div>` };
+const A = () => st(`arc:${SI()}`, { dice: 0, wheel: 0, wiz: 0, pk: null, stake: null, bought: [] });
+const ak = (g, n = A()[g]) => `arc:${SI()}:${g}:${n}`;           // the saved result of game g's nth play at this stop
+const cur = g => RUN.pend[ak(g)] || null;                         // the play on screen, if it has been made
+const COINS = () => R().coins(RUN);
+const CO = n => `<span class="ar-co">${I('coins')}${n}</span>`;
+const WIZ = 30, SPIN = 50, WIZ_COINS = 40;
+/* outcome with the streak guard: good is true for a win */
+const fate = (goods, bads) => { const g = R().guard(RUN); return g === 'win' ? R().pick(goods) : g === 'lose' ? R().pick(bads) : R().pick([...goods, ...bads]); };
+const curseKey = () => R().pick(Object.keys(R().CURSES));
+const curseSay = k => { const o = esc(oppNext()); return { opplp: `${o} starts your next duel with 1000 extra Life Points.`, opp6: `${o} opens your next duel with 6 cards.`, me4: 'You open your next duel with 4 cards.', theypeek: `${o} sees your hand all next duel.` }[k]; };
+const oppNext = () => { const o = oppAt(nextIdx()); return o ? o.first : 'Your opponent'; };
+
+/* the machines (cover art: each host's card art; the Prize Counter fans its three Power cards) */
+const MACH = [['dice', 'Graceful Dice', '#e8501a', 'dice', 'Bet Tickets and roll. Half the faces lose.', () => `${I('ticket')}25 to 100`],
+  ['wheel', 'Nightmare Wheel', '#6b3fc4', 'wheel', 'Spin for Coins and power-ups. Or curses.', () => `${I('ticket')}${SPIN} a spin`],
+  ['wiz', 'Time Wizard', '#2b6fb5', 'wiz', "Bet a card. Heads it grows up, tails it's dust.", () => `${I('ticket')}${WIZ} a flip`],
+  ['prize', 'Prize Counter', '#c99a00', '', 'Power cards and power-ups for Arcade Coins.', () => `${I('coins')}Coins only`]];
+const GIC = { dice: 'dice', wheel: 'skull', wiz: 'timer', prize: 'gift' };
+const AART = k => `assets/gauntlet-art/arcade/${k}.webp`;
+
+/* the per-format Power card list (spec: lists from goat-engine, edison-engine, perfect-circle-engine; self.GAUNTLET_POWER[fmt] replaces this
+   starting list when it lands). Names a format doesn't have are skipped. */
+const POWER_START = ['Mirror Force', 'Snatch Steal', 'Brain Control', 'Change of Heart', 'Monster Reborn', 'Heavy Storm', 'Graceful Charity', 'Pot of Greed',
+  'Raigeki', 'Dark Hole', 'Painful Choice', "Harpie's Feather Duster", 'Delinquent Duo', 'Torrential Tribute', 'Imperial Order', 'Ring of Destruction', 'Call of the Haunted', 'Premature Burial'];
+const powerList = () => ((self.GAUNTLET_POWER || {})[F()] || POWER_START).map(byName).filter(id => id && rc(id));
+const powerOffer = () => R().rollOnce(RUN, `arc:${SI()}:power`, () => R().shuffle(powerList()).slice(0, 3));
+const PU = () => R().POWERUPS, CURSE = k => R().CURSES[k];
+const PUS = { peek: 'See their hand all duel', head: 'Open with 6 cards', short: 'They open with 4', lp: 'Start your next duel', mull: 'Redraw your hand once', magnet: 'Next win pays double' };   // the mock-up's short lines
+const PUIC = { peek: 'eye', head: 'layers', short: 'deck', lp: 'heart', mull: 'undo', magnet: 'magnet' };
+
+/* ---------- shared pieces ---------- */
+const bal = () => `<div class="ar-bal"><div class="ar-chip">${I('ticket')}<b>${RUN.tickets}</b>${PH() ? '' : '<span>TICKETS</span>'}</div><div class="ar-chip co">${I('coins')}<b>${COINS()}</b>${PH() ? '' : '<span>ARCADE<br>COINS</span>'}</div></div>`;
+const gHead = g => { const m = MACH.find(x => x[0] === g); return `<div class="ar-gh">${key(PH() ? '' : 'Arcade', 'back', 'ar-bk', 'arc:lobby')}<h2>${I(GIC[g])} ${m[1]}</h2></div>`; };
+const hostWeb = say => `<div class="ar-host"><div class="ar-hart" style="background-image:url(${AART('dice')})"></div><div class="ar-hn">Graceful Dice</div><div class="ar-hr">runs the Arcade</div><div class="ar-bub">${say}</div></div>`;
+const hostPh = say => `<div class="ar-phost"><div class="ar-hart" style="background-image:url(${AART('dice')})"></div><div class="ar-bub">${say}</div></div>`;
+const bagHtml = () => { const b = RUN.bag || {}, c = RUN.curses || [];
+  const items = Object.keys(PU()).filter(k => b[k]).map(k => `<div class="ar-bi">${I(PUIC[k])}${PU()[k].t}${b[k] > 1 ? ` x${b[k]}` : ''}</div>`)
+    .concat(c.map(k => `<div class="ar-curse">${I('skull')}${CURSE(k).t}</div>`));
+  return items.length ? items.join('') : '<span class="ar-none">Empty. Power-ups and curses show here.</span>'; };
+const arcSide = () => `<div class="ar-run"><div class="ar-k">YOUR RUN</div><div class="ar-v">${stageName()} <span>${runSub()}</span></div>
+  <div class="ar-ln"><span>${I('ticket')} Tickets</span><b>${RUN.tickets}</b></div>
+  <div class="ar-ln co"><span>${I('coins')} Arcade Coins</span><b>${COINS()}</b></div>
+  <div class="ar-ln blk"><div class="ar-k">YOUR BAG</div><div class="ar-bag">${bagHtml()}</div></div></div>`;
+/* a game screen: web is host | game | its rules, phones stack the host's line, the game and the rules */
+const gameScr = (g, say, mid, info, foot, acts, go) => ({ title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
+  main: PH() ? `${gHead(g)}${hostPh(say)}${mid}${info}` : `<div class="ar-top">${gHead(g)}${bal()}</div><div class="ar-body">${hostWeb(say)}<div class="ar-mid">${mid}</div><div class="ar-info">${info}</div></div><div class="sb-foot"><span>${foot}</span><div class="sb-acts">${acts}${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
+  side: arcSide(), go: go || key('Back to the Arcade', 'back', '', 'arc:lobby') });
+
+/* ---------- lobby ---------- */
+const cabs = () => `<div class="ar-cabs">${MACH.map(([k, n, col, art, ln, cost]) => `<div class="ar-cab" data-a="arc:${k}">${k === 'wheel' ? '<div class="ar-badge">RISKY</div>' : ''}<div class="ar-mq" style="background:linear-gradient(${col},${col}cc)">${n}</div>
+  <div class="ar-cv"${art ? ` style="background-image:url(${AART(art)})"` : ''}>${art ? '' : `<div class="ar-fan">${powerOffer().map((id, i) => `<i style="background-image:url(${IMG(id)});transform:translateX(${(i - 1) * 44}%) rotate(${(i - 1) * 10}deg)"></i>`).join('')}</div>`}</div>
+  ${PH() ? '' : `<div class="ar-ln2">${ln}</div>`}<div class="ar-ft"><span class="ar-cost${art ? '' : ' co'}">${cost()}</span>${PH() ? '' : `<span class="k o sm">${art ? 'Play' : 'Shop'}</span>`}</div></div>`).join('')}</div>`;
+SCR.arcade = () => {
+  const say = PH() ? 'Welcome! Bet Tickets, win Coins, spend them at the Prize Counter.' : 'Welcome to my Arcade! Bet Tickets, win Arcade Coins, spend them at the Prize Counter.';
+  const how = `<div class="ar-how"><div>${I('ticket')}<b>Tickets</b><span>from your duels</span></div>${I('chev')}<div>${I('dice')}<b>Play a machine</b><span>about a coin flip</span></div>${I('chev')}<div class="co">${I('coins')}<b>Arcade Coins</b><span>if you win</span></div>${I('chev')}<div>${I('gift')}<b>Prize Counter</b><span>Power cards and power-ups</span></div></div>`;
+  return { title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
+    main: PH() ? `${hostPh(say)}${cabs()}` : `<div class="ar-top"><div class="ar-gh"><h2 class="big">Pick a machine</h2></div>${bal()}</div><div class="ar-body two">${hostWeb(say)}<div>${cabs()}${how}</div></div><div class="sb-foot"><span>No limits. Play as long as your Tickets last. Lives are never on the line here.</span><div class="sb-acts">${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
+    side: arcSide(), go: key('Leave the arcade', 'leave', '', 'leave') };
 };
-function roll() { const a = arcSt(); if (V.rolling || a.bet != null || !V.bet || V.bet > RUN.tickets) return;
-  a.bet = V.bet; keep(); const d = R().rollOnce(RUN, arcKey('die'), R().die);   // the bet, then the roll, are saved before anything is shown
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; E.sfx('dice');
-  if (still) return draw();
-  V.rolling = true; V.face = 1 + Math.floor(Math.random() * 6); draw(); let n = 0;   // the faces shown while it tumbles are only a picture; the result is already saved
-  const my = V, t = setInterval(() => { if (V !== my) return clearInterval(t); const f = document.querySelector('#s-gstop .sb-die.big'); n++;
-    if (n < 16) { if (n === 7 || n === 12) E.sfx('place'); if (f) { let x; do x = 1 + Math.floor(Math.random() * 6); while (x === V.face); V.face = x; f.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${pips(x).includes(i + 1) ? 'on' : ''}"></i>`).join(''); } return; }
-    clearInterval(t); V.rolling = false; E.sfx(d <= 2 ? 'lose' : 'win'); draw(); }, 110); }
+
+/* ---------- Graceful Dice: 1 lose and a curse, 2-3 lose, 4 bet x1 in Coins, 5 x2, 6 x3 or a Super Rare pick ---------- */
+const DROWS = [[[1], 'Lose + a curse', 'al', b => `−${b}`, 1], [[2, 3], 'Lose the bet', 'al', b => `−${b}`], [[4], 'Bet back in Coins', 'ac', b => CO(b)], [[5], 'Double it', 'aw', b => CO(2 * b)], [[6], 'Triple, or a Super Rare pick', 'aw', b => CO(3 * b)]];
+function diceRoll() { if (V.busy) return; const r0 = cur('dice'); if (r0) A().dice++;
+  const bet = V.bet; if (!bet || bet > RUN.tickets) { if (r0) A().dice--; return draw(); }
+  const res = R().rollOnce(RUN, ak('dice'), () => { R().spend(RUN, bet); const d = fate([4, 5, 6], [1, 2, 3]), o = { d, bet, coins: 0, curse: null, six: null };
+    if (d === 1) { o.curse = curseKey(); R().addCurse(RUN, o.curse); }
+    if (d >= 4 && d <= 5) { o.coins = (d - 3) * bet; R().addCoins(RUN, o.coins); }
+    R().streakAdd(RUN, d >= 4); return o; });
+  keep(); animate('dice', res.d >= 4); }
+function animate(g, won) { E.sfx(g === 'dice' ? 'dice' : 'click');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { E.sfx(won ? 'win' : 'lose'); return draw(); }
+  V.busy = g; draw(); const my = V; setTimeout(() => { if (V !== my) return; V.busy = null; E.sfx(won ? 'win' : 'lose'); draw(); }, g === 'dice' ? 1750 : g === 'wheel' ? 3300 : 1500); }
+SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet || 50), d = r && r.d;
+  if (!V.bet || V.bet > RUN.tickets) V.bet = [50, 25, 100].find(x => x <= RUN.tickets) || null;
+  const hit = i => r && DROWS[i][0].includes(d), six = r && d === 6 && !r.six;
+  const say = V.busy ? 'Here it goes...' : !r ? (V.bet ? 'Pick a bet, then roll. Half my faces lose.' : `You need ${BETS[0]} Tickets to roll.`)
+    : d === 1 ? `A 1. I keep the bet, and a curse: ${curseSay(r.curse)}` : d <= 3 ? `A ${d}. The house keeps your bet.`
+    : d === 4 ? 'A 4! Your bet back, paid in Arcade Coins.' : d === 5 ? 'A 5! Your bet doubles, paid in Arcade Coins.' : six ? 'A 6! Triple your bet in Coins, or a Super Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Super Rare.' : 'A 6! Tripled, in Arcade Coins.';
+  const resT = !r ? '' : d === 1 ? 'Rolled 1. Lost, and a curse.' : d <= 3 ? `Rolled ${d}. Bet lost.` : d === 4 ? 'Rolled 4. Bet back!' : d === 5 ? 'Rolled 5. Doubled!' : 'Rolled 6. Tripled!';
+  const resS = !r ? '' : d === 1 ? `<span class="ar-pill bad">${I('skull')}Curse</span>${esc(CURSE(r.curse).t)}` : d <= 3 ? `<span class="ar-pill bad">−${r.bet}</span>Tickets · now ${RUN.tickets}`
+    : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Super Rare</span>${r.took ? 'in your deck' : 'pick 1 of 3'}` : `<span class="ar-pill co">${I('coins')}+${r.coins}</span>Arcade Coins · now ${COINS()}`;
+  const face = r ? d : V.face || 5, die = dieH(face, `big ar-dice${r ? ' landed' : ''}${V.busy === 'dice' ? ' roll' : ''}`);
+  const res = r ? `<div class="ar-res${d <= 3 ? ' bad' : ''}">${I(d <= 3 ? 'skull' : 'sparkles')}<div><b>${resT}</b><div class="ar-sub">${resS}</div></div></div>` : '';
+  const poor = !V.bet, sixK = six ? `<div class="sb-two">${key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins')}${key('Super Rare pick', 'sparkles', 'o', 'six:pick')}</div>`
+    : r && r.six === 'pick' && !r.took ? key('Pick your card', 'sparkles', 'o', 'arcpick') : '';
+  const goK = sixK || key(r ? `Roll again · ${V.bet || b} Tickets` : 'Roll', 'dice', 'o ar-go', 'droll', poor || !!V.busy);
+  const mid = PH() ? `<div class="ar-felt ar-pdice">${die}${res}</div>` : `<div class="ar-felt">${die}${res || `<div class="ar-dh">${V.busy ? 'Rolling...' : V.bet ? `Bet ${V.bet} Tickets, then roll` : 'Not enough Tickets to bet'}</div>`}<div class="ar-gok">${goK}</div></div>`;
+  const rows = `<div class="ar-rows">${DROWS.map(([p, t, c, amt, sk], i) => `<div class="ar-row${hit(i) ? ' hit' : ''}"><div class="ar-pips">${p.map(n => `<div class="ar-pip">${n}</div>`).join('')}</div><span class="${c}">${t}</span>${sk ? `<span class="al">${I('skull')}</span>` : ''}<div class="ar-amt ${c === 'al' ? 'al' : 'ac'}">${amt(b)}</div></div>`).join('')}</div>`;
+  const info = PH() ? rows : `<div class="ar-cap">THE ROLL</div>${rows}<p class="ar-note">You bet <b>Tickets</b> and win <b>Arcade Coins</b>. Amounts are for a ${b} Ticket bet. A 1 also curses your next duel.</p>`;
+  const bets = BETS.map(x => `<button class="k ar-bet${x === V.bet ? ' sel' : ''}"${x > RUN.tickets || V.busy || six ? ' disabled' : ` data-a="dbet:${x}"`}>${I('ticket')}${x}</button>`).join('');
+  return gameScr('dice', say, mid, info, 'Bet Tickets, win Arcade Coins. Spend Coins at the Prize Counter.', bets,
+    six || (r && r.six === 'pick' && !r.took) ? sixK : `<div class="ar-betrow">${bets}${key('Roll', 'dice', 'o', 'droll', poor || !!V.busy)}</div>`);
+};
+
+/* ---------- Nightmare Wheel: 12 slices, 6 good and 6 bad, 50 Tickets a spin ---------- */
+const SL = [['JACKPOT', 1, 'jack'], ['NIGHTMARE', 0, 'night'], ['+100', 1, 'c100'], ['+1000 LP', 0, 'opplp'], ['POWER-UP', 1, 'pu'], ['THIEF', 0, 'thief'],
+  ['+60', 1, 'c60'], ['THEY DRAW 6', 0, 'opp6'], ['+100', 1, 'c100'], ['YOU DRAW 4', 0, 'me4'], ['SR PICK', 1, 'sr'], ['THEY PEEK', 0, 'theypeek']];
+function wheelSvg(size, landed) { const r = size / 2, c = r, n = SL.length, a = 2 * Math.PI / n, rot = landed != null ? -landed * 360 / n : 0; let s = '';
+  SL.forEach(([t, g], i) => { const a0 = -Math.PI / 2 - a / 2 + i * a, a1 = a0 + a, x0 = c + r * Math.cos(a0), y0 = c + r * Math.sin(a0), x1 = c + r * Math.cos(a1), y1 = c + r * Math.sin(a1);
+    const col = g ? (i === 0 ? '#ffd21f' : i % 4 === 0 ? '#2f8a54' : '#e8a21a') : (i % 4 === 1 ? '#3b2350' : '#8a1f2a');
+    s += `<path d="M${c},${c} L${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1} Z" fill="${col}" stroke="#2a1d15" stroke-width="${size / 180}"/>`;
+    const am = (a0 + a1) / 2, deg = am * 180 / Math.PI, flip = Math.cos(am + rot * Math.PI / 180) < 0, rx = c + r * .6 * Math.cos(am), ry = c + r * .6 * Math.sin(am);
+    s += `<text x="${rx}" y="${ry}" transform="rotate(${flip ? deg + 180 : deg} ${rx} ${ry})" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk" font-weight="700" font-size="${size / (t.length > 9 ? 27 : 22)}" fill="${g ? '#2a1d15' : '#fff7e8'}">${t}</text>`; });
+  return `<svg viewBox="-8 -8 ${size + 16} ${size + 16}" width="100%" height="100%"><circle cx="${c}" cy="${c}" r="${r + 6}" fill="#2a1d15"/><g transform="rotate(${rot} ${c} ${c})">${s}</g>${Array.from({ length: 24 }, (_, i) => { const b = i * Math.PI / 12; return `<circle cx="${c + (r + 1) * Math.cos(b)}" cy="${c + (r + 1) * Math.sin(b)}" r="${size / 90}" fill="${i % 2 ? '#ffd21f' : '#fff7e8'}"/>`; }).join('')}<circle cx="${c}" cy="${c}" r="${r * .16}" fill="#2a1d15" stroke="#ffd21f" stroke-width="${size / 90}"/><image href="${AART('wheel')}" x="${c - r * .13}" y="${c - r * .13}" width="${r * .26}" height="${r * .26}" clip-path="circle(50%)" preserveAspectRatio="xMidYMid slice"/></svg>`; }
+const ptr = `<svg class="ar-ptr" viewBox="0 0 44 52"><path d="M4 4h36L22 48z" fill="#ffd21f" stroke="#2a1d15" stroke-width="4" stroke-linejoin="round"/></svg>`;
+function spin() { if (V.busy || RUN.tickets < SPIN) return draw(); if (cur('wheel')) A().wheel++;
+  const res = R().rollOnce(RUN, ak('wheel'), () => { R().spend(RUN, SPIN); const goods = [0, 2, 4, 6, 8, 10], i = fate(goods, [1, 3, 5, 7, 9, 11]), k = SL[i][2], o = { i, k };
+    if (k === 'jack') { o.coins = 250; } else if (k === 'c100') o.coins = 100; else if (k === 'c60') o.coins = 60;
+    if (o.coins) R().addCoins(RUN, o.coins);
+    if (k === 'pu') { o.pu = R().pick(Object.keys(PU())); R().addPowerup(RUN, o.pu); }
+    if (R().CURSES[k]) { o.curse = k; R().addCurse(RUN, k); }
+    if (k === 'thief') { const b = Object.keys(RUN.bag || {}).filter(x => RUN.bag[x] > 0); if (b.length) { o.lost = R().pick(b); R().addPowerup(RUN, o.lost, -1); } else { o.coins = -Math.min(80, COINS()); R().addCoins(RUN, -80); } }
+    if (k === 'night') { const m = RUN.deck.main.filter(id => !R().isPower(RUN, id) && rarOf(id) !== 'C'), out = m.length ? R().pick(m) : null, inn = out && pull('C', new Set([String(out)]));
+      if (out && inn) { R().addCard(RUN, inn.id, out); o.out = String(out); o.in = inn.id; } }
+    R().streakAdd(RUN, !!SL[i][1]); return o; });
+  keep(); V.wfrom = (V.wto || 0); animate('wheel', !!SL[res.i][1]); }
+const wheelMsg = r => { const k = r.k;
+  if (k === 'jack') return ['JACKPOT!', `<span class="ar-pill co">${I('coins')}+250</span>Arcade Coins · now ${COINS()}`, 'Jackpot! 250 Coins. Do not spend it all in one place.'];
+  if (k === 'c100' || k === 'c60') return [`+${r.coins} Coins`, `<span class="ar-pill co">${I('coins')}+${r.coins}</span>Arcade Coins · now ${COINS()}`, `${r.coins} Coins. The wheel likes you.`];
+  if (k === 'pu') return ['Free power-up!', `<span class="ar-pill co">${I(PUIC[r.pu])}${PU()[r.pu].t}</span>in your bag`, `A free ${PU()[r.pu].t}. It waits in your bag for a duel.`];
+  if (k === 'sr') return ['Super Rare pick!', r.took ? 'In your deck' : 'Pick 1 of 3 below', 'A Super Rare pick. Choose well.'];
+  if (k === 'night') return ['Nightmare!', r.out ? `${esc(nm(r.out))} became ${esc(nm(r.in))}` : 'Nothing to spoil this time', r.out ? `Ouch. Your ${esc(nm(r.out))} turned into a Common.` : 'The Nightmare found nothing to spoil.'];
+  if (k === 'thief') return ['Thief!', r.lost ? `Lost a ${PU()[r.lost].t}` : `<span class="ar-pill bad">${I('coins')}${r.coins || 0}</span>Arcade Coins · now ${COINS()}`, r.lost ? `The Thief took your ${PU()[r.lost].t}.` : 'The Thief went through your Coins.'];
+  return ['Curse!', `<span class="ar-pill bad">${I('skull')}${R().CURSES[k].s}</span>${esc(R().CURSES[k].t)}`, `Ooh, a curse. ${curseSay(k)}`]; };
+SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'), landed = last ? last.i : null, m = r && wheelMsg(r), good = r && SL[r.i][1];
+  const spinning = V.busy === 'wheel', poor = RUN.tickets < SPIN, pend = r && r.k === 'sr' && !r.took;
+  const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Half the wheel is good, half is a nightmare. Spin?';
+  const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-1800 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
+  const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
+  const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
+  const rows = `<div class="ar-rows tight">${[['JACKPOT', '+250 Coins', 'aw', 'jack'], ['+100 Coins', 'two slices', 'aw', 'c100'], ['+60 Coins', '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Super Rare pick', '1 of 3', 'ap', 'sr']]
+    .map(([a, b, c, k]) => `<div class="ar-row${r && r.k === k ? ' hit' : ''}"><span class="${c}">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}
+    ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x4', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
+  const info = (PH() ? (V.winfo ? rows : '') : `<div class="ar-cap">THE WHEEL · 6 GOOD, 6 BAD</div>${rows}`) + (PH() && !V.winfo ? '' : `<p class="ar-note">Curses: they start at <b>+1000 LP</b>, they open with <b>6</b>, you open with <b>4</b>, or they <b>see your hand</b>. Curses show on the map until that duel ends.</p>`);
+  const mid = PH() ? `<div class="ar-felt fwh ar-pwheel">${wh}</div>${res}` : `<div class="ar-felt fwh">${wh}${res}<div class="ar-gok">${goK}</div></div>`;
+  return gameScr('wheel', say, mid, info, `${SPIN} Tickets a spin. No limit, spin as long as your Tickets last.`, '',
+    `<div class="ar-betrow">${key(V.winfo ? 'Hide' : "What's on it", 'info', 'ar-wi', 'winfo')}${goK}</div>`); };
+
+/* ---------- Time Wizard: stake a deck card and 30 Tickets, call it; a win ages it up a rarity (UR to a Power card) and pays 40 Coins ---------- */
+const NEXTR = { C: 'R', R: 'SR', SR: 'UR', UR: 'P' }, RLAB = { C: 'COMMON', R: 'RARE', SR: 'SUPER RARE', UR: 'ULTRA RARE', P: 'POWER CARD' }, RCL = { C: 'c', R: 'r', SR: 'sr', UR: 'ur', P: 'ur' };
+const rtag = r => `<span class="ar-rar r-${RCL[r]}">${RLAB[r]}</span>`;
+const stakeable = () => [...new Set(sortDeck(RUN.deck.main).map(String))].filter(id => !R().isPower(RUN, id));
+const wizOffer = r => R().rollOnce(RUN, ak('wiz') + ':offer', () => { const nr = NEXTR[rarOf(r.id)];
+  if (nr === 'P') return R().shuffle(powerList().filter(id => id !== String(r.id))).slice(0, 3).map(id => ({ id, r: 'P' }));
+  const used = new Set([String(r.id)]); return [0, 1, 2].map(() => pull(nr, used)).filter(Boolean); });
+function flip(call) { if (V.busy) return; const w = cur('wiz'); if (w && !w.done) return; const id = V.stake || A().stake; if (!id || RUN.tickets < WIZ || !RUN.deck.main.includes(String(id))) return draw();
+  if (w) A().wiz++;
+  const res = R().rollOnce(RUN, ak('wiz'), () => { R().spend(RUN, WIZ); const side = fate([call], [call === 'h' ? 't' : 'h']), won = side === call, o = { id: String(id), r: rarOf(id), call, side, won };
+    if (won) R().addCoins(RUN, WIZ_COINS); else { const inn = pull('C', new Set([String(id)])); if (inn) { R().addCard(RUN, inn.id, id); o.in = inn.id; } o.done = true; }
+    R().streakAdd(RUN, won); return o; });
+  A().stake = String(id); keep(); animate('wiz', res.won); }
+SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'wiz', list = stakeable();
+  let id = V.stake || A().stake; if (!id || !list.includes(String(id))) id = V.stake = list[0]; const pend = r && r.won && !r.done, poor = RUN.tickets < WIZ;
+  const say = flipping ? 'Heads or tails...' : !r ? (poor ? `You need ${WIZ} Tickets to flip.` : 'Heads or tails? Win and your card grows up. Lose and it is dust.')
+    : r.won ? (pend ? `It landed ${r.side === 'h' ? 'heads' : 'tails'}! Pick its grown-up form.` : 'There it is. Flip again, or walk away rich.') : `Tails of woe. Your ${esc(nm(r.id))} is a Common now.`;
+  const show = r && !r.won ? r.in : r && r.won && r.done ? r.to : id, sr = r && r.won && r.done ? (R().isPower(RUN, r.to) ? 'P' : rarOf(r.to)) : show ? rarOf(show) : 'C';
+  const coin = `<div class="ar-coinx${flipping ? ' flip' : ''}${r ? ' ' + r.side : ''}"><i style="background-image:url(${AART('wiz')})"></i></div>`;
+  const stake = show ? `<div class="ar-stake"><div class="ar-card" data-z="${show}" style="background-image:url(${IMG(show)})"></div><div class="ar-lbl">${r && !flipping ? (r.won ? (r.done ? 'YOUR NEW CARD' : 'YOU WON') : 'IT TURNED TO DUST') : 'YOUR STAKE'}</div>${rtag(sr)}</div>` : '';
+  const res = r && !flipping ? `<div class="ar-res${r.won ? '' : ' bad'}">${I(r.won ? 'sparkles' : 'skull')}<div><b>${r.side === 'h' ? 'Heads' : 'Tails'}. ${r.won ? 'You win!' : 'You lose.'}</b><div class="ar-sub">${r.won ? `<span class="ar-pill co">${I('coins')}+${WIZ_COINS}</span>Arcade Coins · now ${COINS()}` : `${esc(nm(r.id))} became ${esc(nm(r.in || r.id))}`}</div></div></div>` : '';
+  const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" style="background-image:url(${IMG(c.id)})"></div>${rtag(c.r)}</div>`).join('')}</div>` : '';
+  const picker = !pend ? `<div class="ar-lbl">PICK YOUR STAKE</div><div class="ar-stakes">${list.map(x => `<div class="ar-card xs${x === String(id) ? ' on' : ''}"${flipping ? '' : ` data-a="wst:${x}"`} style="background-image:url(${IMG(x)})"></div>`).join('')}</div>` : '';
+  const hk = pend ? key('Take this card', 'check', 'o ar-go', 'wtake', V.wp == null) : `<div class="ar-ht">${key('Heads', '', 'o', 'flip:h', poor || flipping || !id)}${key('Tails', '', 'o', 'flip:t', poor || flipping || !id)}</div>`;
+  const mid = PH() ? `<div class="ar-felt fwz ar-pwiz"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div></div></div>${res}${offer}${picker}`
+    : `<div class="ar-felt fwz${pend ? ' pend' : ''}"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div>${res}${offer}${hk}${picker}</div></div>`;
+  const nr = id ? NEXTR[rarOf(id)] : 'SR';
+  const info = PH() ? `<div class="ar-row sm"><span class="aw">${I('sparkles')}</span><div><b class="aw">Win:</b> pick 1 of 3 ${RLAB[nr] === 'POWER CARD' ? 'Power cards' : RLAB[nr].toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + 's'} + ${CO(WIZ_COINS)}</div></div><div class="ar-row sm"><span class="al">${I('skull')}</span><div><b class="al">Lose:</b> it becomes a random Common</div></div>`
+    : `<div class="ar-cap">${WIZ} TICKETS A FLIP</div><div class="ar-rows">
+    <div class="ar-row top"><span class="aw big">${I('sparkles')}</span><div><div class="aw">Win: it ages up</div><div class="ar-rd">Pick 1 of 3 ${rtag(nr)} to replace it, plus ${CO(WIZ_COINS)} Coins. Flip again with the new card or walk away.</div></div></div>
+    <div class="ar-row top"><span class="al big">${I('skull')}</span><div><div class="al">Lose: it turns to dust</div><div class="ar-rd">${id ? esc(nm(id)) : 'Your card'} becomes a random ${rtag('C')}.</div></div></div>
+    <div class="ar-row top"><span class="ap big">${I('crown')}</span><div><div class="ap">Ultra Rares age into Power cards</div><div class="ar-rd">The same cards the Prize Counter sells.</div></div></div></div>`;
+  return gameScr('wiz', say, mid, info, 'Pick any card in your deck to stake. Hard to win back a lost Ultra Rare.', '', PH() ? hk : null); };
+function wizTake() { const r = cur('wiz'); if (!r || !r.won || r.done || V.wp == null) return; const c = wizOffer(r)[V.wp]; if (!c) return;
+  R().addCard(RUN, c.id, r.id); if (c.r === 'P') R().addPower(RUN, c.id); r.to = c.id; r.done = true; A().stake = c.id; V.stake = c.id; V.wp = null; keep(); E.sfx('win'); draw(); }
+
+/* ---------- Prize Counter: Power cards (no banlist) and power-ups, Coins only ---------- */
+SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
+  const say = c ? 'Coins only here, friend. Tickets stay in your pocket.' : 'No Coins yet? Win some on the machines first.';
+  const cards = offer.map((id, i) => { const got = a.bought.includes(i); return `<div class="ar-pc"><div class="ar-card pc" data-z="${id}" style="background-image:url(${IMG(id)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(id))}</div>`}${got ? `<div class="ar-price done">${I('check')}Yours</div>` : `<button class="ar-price${R().POWER_COST > c ? ' no' : ''}"${R().POWER_COST > c ? ' disabled' : ` data-a="pbuy:${i}"`}>${I('coins')}${R().POWER_COST}</button>`}</div>`; }).join('');
+  const ups = Object.entries(PU()).map(([k, p]) => `<div class="ar-pu"><div class="ar-ic">${I(PUIC[k])}</div><div><b>${p.t}</b>${PH() ? '' : `<span>${PUS[k]}</span>`}</div>${(RUN.bag || {})[k] ? `<em>x${RUN.bag[k]}</em>` : ''}<button class="ar-price${p.c > c ? ' no' : ''}"${p.c > c ? ' disabled' : ` data-a="ubuy:${k}"`}>${I('coins')}${p.c}</button></div>`).join('');
+  const body = PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span></div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
+    : `<div class="ar-sec"><h3>Power cards</h3><span class="ar-nb">NO BANLIST</span><span>Strong cards the Card Shop never sells. Run as many as you win.</span></div><div class="ar-shelf">${cards}</div>
+      <div class="ar-sec" style="margin-top:24px"><h3>Power-ups</h3><span>Kept in your bag until you use them. One of each per duel.</span></div><div class="ar-pus">${ups}</div>`;
+  return { title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
+    main: PH() ? `${gHead('prize')}${hostPh(say)}${body}` : `<div class="ar-top">${gHead('prize')}${bal()}</div><div class="ar-body two">${hostWeb(say)}<div>${body}</div></div><div class="sb-foot"><span>Arcade Coins only. Coins carry over to the next Arcade on your run.</span><div class="sb-acts">${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
+    side: arcSide(), go: key('Back to the Arcade', 'back', '', 'arc:lobby') }; };
+function prizeBuy(i) { const a = A(), id = powerOffer()[i]; if (id == null || a.bought.includes(i) || !R().spendCoins(RUN, R().POWER_COST)) return draw();
+  a.bought.push(i); R().addCard(RUN, id); R().addPower(RUN, id); keep(); E.sfx('win'); draw(); }
+function upBuy(k) { const p = PU()[k]; if (!p || !R().spendCoins(RUN, p.c)) return draw(); R().addPowerup(RUN, k); keep(); E.sfx('place'); draw(); }
+
+/* the Super Rare pick from a dice 6 or the wheel's SR slice uses the Trader's pick-and-swap screens */
+const pickSrc = () => { const d = cur('dice'), w = cur('wheel'); return V.g === 'wheel' ? (w && w.k === 'sr' && !w.took ? w : null) : (d && d.six === 'pick' && !d.took ? d : null); };
+const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice') + ':pick', () => { const used = new Set(); return [0, 1, 2].map(() => pull('SR', used)).filter(Boolean); });
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Super Rare pick), then choose the card that leaves ---- */
 const TRADE = 25;   // Tickets per Trader swap after a visit's free first one (spec section 5)
 const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = () => trSt().n ? TRADE : 0;
 const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer` + (trSt().n ? ':' + trSt().n : ''), () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
-const arcadeOffer = () => R().rollOnce(RUN, arcKey('pick'), () => { const used = new Set(); return [0, 1, 2].map(() => pull('SR', used)).filter(Boolean); });
 const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>The Trader</b><span>${PH() ? `Take 1 of his 3 cards, give 1 back. ${trCost() ? `Each swap costs ${TRADE} Tickets.` : 'The first swap is free.'}` : 'He offers 3 cards. You give 1 back.'}</span></div><span class="sb-free">${trCost() ? `${TRADE} Tickets a swap` : 'First swap free'}</span></div>`;
-const arcHead = () => `<div class="sb-ph"><span class="sb-pic">${I('sparkles')}</span><div><b>Super Rare pick</b><span>${PH() ? 'Graceful Dice lets you take 1 of 3. It swaps in for one of your cards.' : 'Graceful Dice lets you take 1 of 3.'}</span></div><span class="sb-free">${I('check')}Rolled a 5</span></div>`;
+const arcHead = () => `<div class="sb-ph"><span class="sb-pic">${I('sparkles')}</span><div><b>Super Rare pick</b><span>${PH() ? 'Graceful Dice lets you take 1 of 3. It swaps in for one of your cards.' : 'Graceful Dice lets you take 1 of 3.'}</span></div><span class="sb-free">${I('check')}${V.g === 'wheel' ? 'Nightmare Wheel' : 'Rolled a 6'}</span></div>`;
 function offerScr(o) { const sel = V.pick;
   return { title: o.title, crumb: o.crumb,
     main: `${o.head()}${o.note ? `<div class="sb-note sb-tnote">${I(o.noteIc || 'check')}<span>${o.note}</span></div>` : ''}<div class="sb-step"><span>1</span>Pick the card you want</div>
@@ -312,7 +486,7 @@ function view() {
     return SCR.shop(); }
   if (KIND === 'arcade') { if (V.step === 'offer') return offerScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, cards: arcadeOffer(), next: 'Next you choose the card it replaces. That card goes to your Side Deck.', skip: 'offerback' });
     if (V.step === 'swap') return swapScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, get: arcadeOffer()[V.pick].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' });
-    return SCR.arcade(); }
+    return (SCR[V.g] || SCR.arcade)(); }
   return (SCR[KIND] || SCR.shop)(); }
 
 /* ---------- drawing ---------- */
@@ -345,7 +519,7 @@ function walkIn(sec) {
 }
 /* the stop's layer comes off the stage and the caller hears about it: finished is true once the road has moved on */
 function close(finished) { const run = RUN, d = DONE, sec = document.getElementById('s-gstop'); V = {}; RUN = null; DONE = null; if (sec) sec.remove(); if (d) d(run, !!finished); }
-const go = (step, more) => { V = Object.assign({ bet: V.bet }, more || {}, { step }); draw(); };
+const go = (step, more) => { V = Object.assign({ bet: V.bet, g: V.g, stake: V.stake }, more || {}, { step }); draw(); };
 
 /* ---------- actions ---------- */
 /* Leaving the road's current stop moves the road on. A stop opened by name that isn't the road's current stop leaves the road alone.
@@ -381,9 +555,18 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'scout') { const o = oppAt(nextIdx()); if (!o) return draw(); if (!scoutSeen(o)) { if (!R().spend(RUN, PR.scout)) return draw(); st(`scout:${o.i}`, { seen: false }).seen = true; keep(); } return go('scout'); }
   if (a === 'scoutsee') return go('scout');
   /* Arcade */
-  if (a === 'bet') { V.bet = n; return draw(); }
-  if (a === 'roll') return roll();
-  if (a === 'again') { const x = arcSt(); if (V.rolling || !x.paid || RUN.tickets < BETS[0]) return draw(); x.n = (x.n || 0) + 1; x.bet = null; x.paid = false; x.took = false; keep(); V = {}; return draw(); }
+  if (a === 'arc') return go('main', { g: arg === 'lobby' ? null : arg });
+  if (a === 'dbet') { V.bet = n; return draw(); }
+  if (a === 'droll') return diceRoll();
+  if (a === 'six') { const r = cur('dice'); if (!r || r.d !== 6 || r.six) return draw(); r.six = arg; if (arg === 'coins') { r.coins = 3 * r.bet; R().addCoins(RUN, r.coins); } keep(); return arg === 'pick' ? go('offer') : draw(); }
+  if (a === 'spin') return spin();
+  if (a === 'winfo') { V.winfo = !V.winfo; return draw(); }
+  if (a === 'wst') { V.stake = arg; return draw(); }
+  if (a === 'flip') return flip(arg);
+  if (a === 'wpk') { V.wp = n; return draw(); }
+  if (a === 'wtake') return wizTake();
+  if (a === 'pbuy') return prizeBuy(n);
+  if (a === 'ubuy') return upBuy(arg);
   if (a === 'arcpick') return go('offer');
   if (a === 'offerback') return go('main');
   /* offers and the deck grid */
@@ -393,7 +576,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'swapback') { if (KIND === 'shop') return go('pack'); return go(KIND === 'arcade' ? 'offer' : 'main', { pick: V.pick }); }
   if (a === 'swapok') { const ids = sortDeck(RUN.deck.main), out = V.dsel != null ? ids[V.dsel] : null; if (out == null) return;
     if (KIND === 'trader') { const c = traderOffer()[V.pick], cost = trCost(); if (!c || (cost && !R().spend(RUN, cost))) return go('main'); swapIn(c.id, out, true); trSt().n++; keep(); return go('main', { traded: true }); }
-    if (KIND === 'arcade') { const c = arcadeOffer()[V.pick]; swapIn(c.id, out); arcSt().took = true; keep(); return go('main'); }
+    if (KIND === 'arcade') { const c = arcadeOffer()[V.pick], src = pickSrc(); swapIn(c.id, out); if (src) src.took = true; keep(); return go('main'); }
     const c = packCards()[V.pick]; swapIn(c.id, out); packSt().in.push(V.pick); keep(); return go('pack'); }
   if (a === 'cutok') { const ids = sortDeck(RUN.deck.main), id = V.dsel != null ? ids[V.dsel] : null; if (id == null) return;
     const c = V.cut || {}; if (c.pay && !R().spend(RUN, c.pay)) return go('main'); cutCard(id); shopSt().last = null; keep(); return go('main'); }

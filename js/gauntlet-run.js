@@ -78,3 +78,29 @@ export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null
 export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
 export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
 export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.findIndex(x => String(x) === String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
+
+/* ---------- Arcade revamp (v1.96; spec gauntlet-gameplay.md section 5, Zack approved 2026-12-13) ----------
+   The shared contract between the Arcade screens (duel-simulator, js/gauntlet-arcade.js) and the duel side (sim-builder: using power-ups,
+   curses at duel start, curse badges on the map and the duel intro, Ticket magnet, Power cards past the banlist).
+   run.coins: Arcade Coins. Games pay them, only the Prize Counter takes them, gone at run end, never bought with Tickets.
+   run.bag: power-up counts { peek, head, short, lp, mull, magnet }. One of each kind may be used per duel.
+   run.curses: curses on the NEXT duel only (cleared when that duel ends), from CURSES. A curse can stack once per kind.
+   run.power: card ids that skip the banlist (bought at the Prize Counter or aged from an Ultra Rare by the Time Wizard).
+   run.streak: the Arcade streak guard, + wins / - losses in a row across every Arcade game. */
+export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all duel", c: 150, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 120, i: 'layers' },
+  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 150, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 80, i: 'heart' },
+  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 60, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 100, i: 'magnet' } };
+export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
+  me4: { t: 'You open with 4', s: '4 cards' }, theypeek: { t: 'Opponent sees your hand', s: 'They peek' } };
+export const POWER_COST = 300;
+export const coins = run => run.coins || 0;
+export function addCoins(run, n) { run.coins = Math.max(0, coins(run) + n); save(run); return run.coins; }
+export function spendCoins(run, n) { if (coins(run) < n) return false; run.coins -= n; save(run); return true; }
+export function addPowerup(run, k, n = 1) { const b = run.bag = run.bag || {}; b[k] = Math.max(0, (b[k] || 0) + n); if (!b[k]) delete b[k]; save(run); return b[k] || 0; }
+export function addCurse(run, k) { const c = run.curses = run.curses || []; if (!c.includes(k)) c.push(k); save(run); }
+export function clearCurses(run) { run.curses = []; save(run); }
+export function addPower(run, id) { const p = run.power = run.power || []; if (!p.includes(String(id))) p.push(String(id)); save(run); }
+export const isPower = (run, id) => !!(run && run.power && run.power.includes(String(id)));
+/* streak guard (Zack: "not win, lose, win, lose", but no long wipeouts): after 4 losses in a row the next play can't lose, after 4 wins it can't win */
+export const guard = run => { const s = run.streak || 0; return s <= -4 ? 'win' : s >= 4 ? 'lose' : null; };
+export function streakAdd(run, won) { const s = run.streak || 0; run.streak = won ? Math.max(0, s) + 1 : Math.min(0, s) - 1; save(run); }
