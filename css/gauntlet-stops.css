@@ -878,7 +878,7 @@ html.m #stage .arx .ar-dlg{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px
 html.m #stage .arx .ar-dlc .ar-card{width:100%;height:auto;aspect-ratio:421/614}
 #stage .arx .ar-strow>.ar-arr{flex:0 0 40px!important;min-width:40px!important;padding:0!important}
 html.m #stage .arx .ar-strow>.ar-arr{flex:0 0 30px!important;min-width:30px!important}
-html.m #stage .arx .ar-dl{z-index:400;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+html.m #stage .arx .ar-dl{z-index:400;padding-top:calc(16px + var(--sat, 0px));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 html.m #stage .arx .ar-dlh{gap:10px}
 html.m #stage .arx .ar-dlh h3{font-size:19px;white-space:nowrap}
 html.m #stage .arx .ar-dlh span{display:none}
@@ -895,3 +895,4 @@ html.m #stage .arx .ar-dl{top:136px}
 #stage .arx .ar-pu span{white-space:normal}
 #stage .arx .ar-pu b{white-space:normal;line-height:1.15}
 #stage .arx .ar-pu .ar-price,#stage .arx .ar-pu em,#stage .arx .ar-pu .ar-ic{flex:none}
+#stage .arx .ar-shelf .ar-pc{display:flex;flex-direction:column;align-items:center}#stage .arx .ar-shelf .ar-pc>.ar-price{margin-top:auto}
