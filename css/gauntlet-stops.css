@@ -840,3 +840,4 @@ html.m #stage .arx .ar-note b{color:#fff}
 html.m #stage .sbx .pm-go .ar-betrow .k{width:auto!important;min-width:0;flex:1;padding:0 4px}
 html.m #stage .sbx .pm-go .ar-betrow .k.o{flex:1.6}
 html.m #stage .sbx .pm-go .ar-ht .k{width:auto!important;flex:1}
+#stage .sbx .k.ar-bet.sel{background:linear-gradient(#ff7a2c,#e8501a)!important;color:#fff!important;border-color:#7a2a0a!important;box-shadow:0 5px 0 #7a2a0a,0 0 0 4px #ffd21f!important}
