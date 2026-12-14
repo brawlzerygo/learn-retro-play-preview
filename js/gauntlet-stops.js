@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=796&b=1797216079';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=796';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -172,7 +172,7 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
     main: `${top}${toast}<div class="gs-cap sb-cap">On the shelf</div><div class="sb-shelf">${sh.map(slot).join('')}</div>
       <div class="gs-cap sb-cap">Services</div><div class="sb-servs n${SERV.length}">${SERV.map(serv).join('')}</div>
       ${PH() ? '' : `<div class="sb-foot"><span>Tickets you don't spend carry to the next shop.</span>${key('Leave the shop', 'leave', '', 'leave')}</div>`}`,
-    side: runPanel() + (boss ? `<div class="gnext sb-boss"><div class="gs-cap">Next boss · duel ${boss.n}</div><div class="sb-bossr">${silh('boss', FACE(boss.name))}<div><b>${esc(boss.name)}</b><small>${esc(boss.title)}</small><span>${esc(boss.deck)} · ${boss.level}</span></div></div>
+    side: runPanel() + (boss ? `<div class="gnext sb-boss"><div class="gs-cap">Next boss · duel ${boss.n}</div><div class="sb-bossr">${silh('boss', FACE(boss.name))}<div><b>${esc(boss.name)}</b><small>${esc(boss.title)}</small><span>${boss.level}</span></div></div>
       ${ctr ? `<div class="sb-tip">${I('target')}<p>${esc(ctr.tip)}</p></div>` : ''}</div>` : ''),
     go: toastOn ? `<div class="sb-two">${key('Skip', '', '', 'cutskip')}${key('Choose a card to cut', 'cut', 'o', 'cutnext')}</div>` : key('Leave the shop', 'leave', '', 'leave') };
 };
@@ -190,7 +190,7 @@ SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`
   const poor = RUN.tickets < PR.scout, buy = key(`Scout for ${PR.scout}`, 'eye', 'o', 'scout', poor);
   return { title: 'Scout', crumb: 'CARD SHOP',
     main: `<div class="sb-scout"><div class="sb-opp big">${silh('', FACE(o.name))}<div class="sb-oppt"><div class="gs-cap">Next duel · ${o.n} of ${DUELS()}</div><b>${esc(o.name)}</b><small>${esc(o.title)}</small>
-        <div class="sb-chips"><span>${esc(o.deck)}</span><span>${o.level}</span></div><q>${esc(o.quote)}</q></div>
+        <div class="sb-chips"><span>${o.level}</span></div><q>${esc(o.quote)}</q></div>
         <div class="sb-ace"><span class="gs-cap">Ace</span>${cd(o.ace)}<b class="sb-acen">${esc(nm(o.ace))}</b></div></div>
       <div class="sb-offer"><span class="sb-oic">${I('eye')}</span><b>See ${esc(o.name)}'s deck</b><p>All ${o.main.length} cards, before the duel. Plan your Side Deck swaps around it.</p>
         <div class="sb-price">${tk(PR.scout, 'big')}<span>Tickets</span></div>${poor ? `<p class="sb-need">You need ${PR.scout - RUN.tickets} more Tickets.</p>` : ''}
@@ -205,14 +205,14 @@ SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`
    The Arcade opens on "Pick a machine": Graceful Dice, Nightmare Wheel, Time Wizard and the Prize Counter, each on its own screen (V.g).
    Games cost Tickets and pay Arcade Coins (run.coins), which only the Prize Counter takes. Every result is rolled once and saved before it
    shows (R().rollOnce), so a reload never rerolls; the streak guard (R().guard) stops 5 losses or 5 wins in a row. */
-const BETS = [40, 80, 150],   /* game prices scaled to a duel win (50 to 120 Tickets plus bonuses): Zack, 2026-12-13 "cost for card shop/arcade games (not prizes) should be increased/scaled" */ pips = n => ({ 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n]);
+const BETS = [25, 50, 100],   /* back to the first prices (Zack, 2026-12-13: "we should prob go back to the old prices") */ pips = n => ({ 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n]);
 const dieH = (n, cls = '') => `<div class="sb-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i class="${pips(n).includes(i + 1) ? 'on' : ''}"></i>`).join('')}</div>`;
 const A = () => st(`arc:${SI()}`, { dice: 0, wheel: 0, wiz: 0, pk: null, stake: null, bought: [] });
 const ak = (g, n = A()[g]) => `arc:${SI()}:${g}:${n}`;           // the saved result of game g's nth play at this stop
 const cur = g => RUN.pend[ak(g)] || null;                         // the play on screen, if it has been made
 const COINS = () => R().coins(RUN);
 const CO = n => `<span class="ar-co">${I('coins')}${n}</span>`;
-const WIZ = 60, SPIN = 75, WIZ_COINS = 60;
+const WIZ = 30, SPIN = 50, WIZ_COINS = 40;
 /* outcome with the streak guard: good is true for a win */
 const fate = (goods, bads) => { const g = R().guard(RUN); return g === 'win' ? R().pick(goods) : g === 'lose' ? R().pick(bads) : R().pick([...goods, ...bads]); };
 const curseKey = () => R().pick(Object.keys(R().CURSES));
@@ -426,8 +426,8 @@ const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Super Rare pick), then choose the card that leaves ---- */
 /* Tickets per swap, by the rarity of the card you take (Zack, 2026-12-13: "super rare should be more expensive than rares in trader"); TRADE is the cheapest */
-const TRCOST = { C: 60, R: 75, SR: 125, UR: 175, P: 175 }, TRADE = 60;
-const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = c => c ? TRCOST[c.r] || 75 : TRADE;
+const TRCOST = { C: 40, R: 50, SR: 80, UR: 120, P: 120 }, TRADE = 40;
+const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = c => c ? TRCOST[c.r] || 50 : TRADE;
 const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer` + (trSt().n ? ':' + trSt().n : ''), () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
 const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>Trade a card</b><span>Take 1 of his 3 cards, give 1 back. Rarer cards cost more.</span></div><span class="sb-free">From ${TRADE} Tickets</span></div>`;
 const arcHead = () => `<div class="sb-ph"><span class="sb-pic">${I('sparkles')}</span><div><b>Super Rare pick</b><span>${PH() ? 'Graceful Dice lets you take 1 of 3. It swaps in for one of your cards.' : 'Graceful Dice lets you take 1 of 3.'}</span></div><span class="sb-free">${I('check')}${V.g === 'wheel' ? 'Nightmare Wheel' : 'Rolled a 6'}</span></div>`;
