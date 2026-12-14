@@ -92,7 +92,7 @@ export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all du
   mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 60, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 100, i: 'magnet' } };
 export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
   me4: { t: 'You open with 4', s: '4 cards' }, theypeek: { t: 'Opponent sees your hand', s: 'They peek' } };
-export const POWER_COST = 300;
+export const POWER_COST = 150;   // was 300 (Zack, 2026-12-13: "300 is too much in arcade")
 export const coins = run => run.coins || 0;
 export function addCoins(run, n) { run.coins = Math.max(0, coins(run) + n); save(run); return run.coins; }
 export function spendCoins(run, n) { if (coins(run) < n) return false; run.coins -= n; save(run); return true; }

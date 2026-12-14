@@ -830,3 +830,5 @@
 #stage#stage #s-gauntlet .gx .g-r3dim.g-lkd{background:linear-gradient(rgba(23,18,15,.52) 82%,rgba(23,18,15,0))!important}
 #stage#stage #s-gauntlet .gx section:has(+ .g-r3link-w.g-lk) .g-r3dim{background:rgba(23,18,15,.52)!important}
 #stage#stage #s-gauntlet .gx .g-r3dim.g-lkd.g-solid{background:rgba(23,18,15,.52)!important}
+/* phone pass (Zack, 2026-12-13: "Starter deck broken on mobile"): an older .g-stile phone rule made each tile a 128px grid and crushed the text */
+#stage#stage.m #s-gauntlet .gx .g-sgrid .g-stile{display:flex;flex-direction:column;margin-top:0}

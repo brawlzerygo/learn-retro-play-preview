@@ -6,14 +6,14 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
-      { cards: [], group: 'Ranks', bug: 'The level in the top right could stay on an old number after a duel.', fix: 'It now updates as soon as the duel ends.' },
-      { cards: [], group: 'Accounts', bug: 'Forgot password could be tapped again and again, with only a quick message to say it worked.', fix: 'It now sends one email and shows that the reset link was sent.' },
-      { cards: [], group: 'Online', bug: 'Online duels could pause for a second or two after you stopped to think, like before picking Synchro materials.', fix: 'The game now wakes the duel up as soon as you tap, so your next move is quick.' },
-      { cards: [], group: 'Deck Builder', bug: 'On phones, card pictures in the Deck Builder could load slowly and show as black tiles.', fix: 'Phones now load lighter card pictures in the card lists, so pages fill in faster.' },
-      { cards: [], group: 'Online', bug: 'A No banlist room refused decks with Duelist Kingdom or Battle City cards, like a Battle City draft deck.', fix: 'No banlist now takes those cards too.' },
+      { cards: ['Ranks'], group: 'Ranks', bug: 'The level in the top right could stay on an old number after a duel.', fix: 'It now updates as soon as the duel ends.' },
+      { cards: ['Accounts, Forgot password'], group: 'Accounts', bug: 'Forgot password could be tapped again and again, with only a quick message to say it worked.', fix: 'It now sends one email and shows that the reset link was sent.' },
+      { cards: ['Online duels'], group: 'Online', bug: 'Online duels could pause for a second or two after you stopped to think, like before picking Synchro materials.', fix: 'The game now wakes the duel up as soon as you tap, so your next move is quick.' },
+      { cards: ['Deck Builder'], group: 'Deck Builder', bug: 'On phones, card pictures in the Deck Builder could load slowly and show as black tiles.', fix: 'Phones now load lighter card pictures in the card lists, so pages fill in faster.' },
+      { cards: ['Online rooms', 'No banlist'], group: 'Online', bug: 'A No banlist room refused decks with Duelist Kingdom or Battle City cards, like a Battle City draft deck.', fix: 'No banlist now takes those cards too.' },
       { cards: ['Barrel Dragon', 'Ulevo', 'Meteo the Matchless', 'King of Destruction - Xexex', 'Queen of Fate - Eternia'], group: 'Deck Builder', bug: 'These cards were missing from the Perfect Circle Deck Builder.', fix: 'They are back in the Perfect Circle card list.' },
-      { cards: [], group: 'Online', bug: 'In an online room, Ready sometimes had to be pressed more than once before the duel started.', fix: 'One press now always counts.' },
-      { cards: [], group: 'Screens', bug: 'On phones, a counter or Equip tag on a monster covered its ATK and DEF.', fix: 'Tags now sit in the middle of the card, clear of its stats.' },
+      { cards: ['Online rooms', 'Ready'], group: 'Online', bug: 'In an online room, Ready sometimes had to be pressed more than once before the duel started.', fix: 'One press now always counts.' },
+      { cards: ['Duel screen'], group: 'Screens', bug: 'On phones, a counter or Equip tag on a monster covered its ATK and DEF.', fix: 'Tags now sit in the middle of the card, clear of its stats.' },
       { cards: ['The Eye of Truth'], group: 'Cards', bug: 'The Eye of Truth revealed nothing: your opponent\'s hand stayed face-down.', fix: 'Their hand now shows face-up while The Eye of Truth is on the field.' },
       { cards: ['Appropriate'], group: 'Chains', bug: 'With Chain on Auto, the chance to activate Appropriate after your opponent drew was skipped.', fix: 'Auto now always asks when Appropriate can be activated.' },
       { cards: ['Cost Down', 'Rules check'], group: 'Rules check', bug: 'After Cost Down, the rules check still gave a monster\'s printed Level and Tribute count.', fix: 'It now uses the Level the card has right now.', dc: 'rules check counts Tributes after Cost Down' },
