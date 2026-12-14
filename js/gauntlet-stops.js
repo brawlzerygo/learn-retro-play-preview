@@ -112,7 +112,7 @@ const banner = k => { const b = STOPS[k]; if (!b) return ''; const inn = k !== '
 const tk = (n, cls = '') => `<span class="sb-tk ${cls}">${I('coins')}<b>${n}</b></span>`;
 const runSub = () => { const i = nextIdx(); if (i < 0) return 'The last stop'; return KIND === 'shop' ? `Before duel ${duelAt(i)}` : `Duel ${duelAt(i)} of ${DUELS()} next`; };
 const stageName = () => STG[(R().ROAD[Math.min(RUN.stop, R().ROAD.length - 1)] || {}).stage || 0];
-const sideMini = (ids, big = false, fresh = -1) => `<div class="sb-sidepile${big ? ' big' : ''}"><div class="sb-sph">${big ? '<b>Side pile</b>' : '<span class="gs-cap">Side pile</span>'}<b>${ids.length} / ${R().SIDE_MAX}</b></div><div class="sb-spr">${ids.map((id, i) => `<i class="${i === fresh ? 'new' : ''}" style="background-image:url(${IMG(id)})" data-z="${id}"></i>`).join('')}${big ? '' : Array.from({ length: Math.max(0, 5 - ids.length) }, () => '<i class="e"></i>').join('')}</div></div>`;
+const sideMini = (ids, big = false, fresh = -1) => `<div class="sb-sidepile${big ? ' big' : ''}"><div class="sb-sph">${big ? '<b>Side Deck</b>' : '<span class="gs-cap">Side Deck</span>'}<b>${ids.length} / ${R().SIDE_MAX}</b></div><div class="sb-spr">${ids.map((id, i) => `<i class="${i === fresh ? 'new' : ''}" style="background-image:url(${IMG(id)})" data-z="${id}"></i>`).join('')}${big ? '' : Array.from({ length: Math.max(0, 5 - ids.length) }, () => '<i class="e"></i>').join('')}</div></div>`;
 const runPanel = () => `<div class="gstat sb-run">
     <div class="gs-top"><div><div class="gs-cap">Your run</div><div class="sb-stage"><b>${stageName()}</b><span>${runSub()}</span></div></div><div class="gs-pts">${I('coins')}<b>${RUN.tickets}</b><span>Tickets</span></div></div>
     <div class="gs-deck"><div class="gs-dn"><span class="gs-cap">Your deck · ${RUN.deck.main.length} cards</span><b>${esc(E.deckName(RUN))}</b></div><button class="k sm" data-a="deck">${I('deck')}See deck</button></div>
@@ -180,7 +180,7 @@ SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`
     main: `<div class="sb-scout"><div class="sb-opp big">${silh('', FACE(o.name))}<div class="sb-oppt"><div class="gs-cap">Next duel · ${o.n} of ${DUELS()}</div><b>${esc(o.name)}</b><small>${esc(o.title)}</small>
         <div class="sb-chips"><span>${esc(o.deck)}</span><span>${o.level}</span></div><q>${esc(o.quote)}</q></div>
         <div class="sb-ace"><span class="gs-cap">Ace</span>${cd(o.ace)}<b class="sb-acen">${esc(nm(o.ace))}</b></div></div>
-      <div class="sb-offer"><span class="sb-oic">${I('eye')}</span><b>See ${esc(o.name)}'s deck</b><p>All ${o.main.length} cards, before the duel. Plan your side pile swaps around it.</p>
+      <div class="sb-offer"><span class="sb-oic">${I('eye')}</span><b>See ${esc(o.name)}'s deck</b><p>All ${o.main.length} cards, before the duel. Plan your Side Deck swaps around it.</p>
         <div class="sb-price">${tk(PR.scout, 'big')}<span>Tickets</span></div>${poor ? `<p class="sb-need">You need ${PR.scout - RUN.tickets} more Tickets.</p>` : ''}
         ${PH() ? '' : `<div class="sb-acts">${buy}${key('Back', '', '', 'cutback')}</div>`}</div></div>
       ${PH() ? '' : `<div class="sb-hid"><div class="gs-cap">${esc(o.first)}'s deck · ${o.main.length} cards, hidden until you scout</div><div class="sb-backs">${Array.from({ length: o.main.length }, () => '<i></i>').join('')}</div></div>`}`,
@@ -251,15 +251,15 @@ SCR.trader = () => { const t = trSt(), cost = trCost(), poor = cost > RUN.ticket
   return offerScr({ title: 'Trader', crumb: 'TRADER', head: traderHead, cards, note, noteIc: poor ? 'lock' : 'check', block: poor, skipLab: t.n ? 'Leave' : 'Skip',
     next: cost ? `Next you choose one of your cards to give him. This swap costs ${cost} Tickets.` : 'Next you choose one of your cards to give him. This swap is free.', skip: 'leave' }); };
 
-/* ---- a pack from the Card Shop (the run's free one, or bought): 5 cards, swap any in, the rest go to the side pile ---- */
+/* ---- a pack from the Card Shop (the run's free one, or bought): 5 cards, swap any in, the rest go to the Side Deck ---- */
 const packKey = () => `pack:${SI()}:${shopSt().packs || 0}`;
 const packSt = () => st(packKey(), { in: [] });
 const packCards = () => R().rollOnce(RUN, packKey() + ':cards', () => { const used = new Set(), foil = R().rint(6) === 0 ? 'UR' : 'SR';
   return ['C', 'C', 'C', 'R', foil].map(r => pull(r, used)).filter(Boolean); });
 function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, sideRoom()), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
-  const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your side pile: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
-    : `Your side pile has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). Swap in the ones you want most: the rest are left behind.`;
-  const done = key(left ? 'Keep all in side pile' : 'Done', 'check', 'o', 'packdone');
+  const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
+    : `Your Side Deck has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). Swap in the ones you want most: the rest are left behind.`;
+  const done = key(left ? 'Keep all in Side Deck' : 'Done', 'check', 'o', 'packdone');
   return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
       <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
@@ -292,15 +292,15 @@ function packFx() {
 /* ---- Cut a card (the Card Shop's Remove a card, and the cut after a shelf buy) ---- */
 function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel != null ? ids[sel] : null, n = ids.length, can = n > R().MAIN, room = sideRoom() > 0;
   const copies = id != null ? ids.filter(x => String(x) === String(id)).length : 0;
-  const selRow = id != null ? `<div class="sb-selrow">${cd(id)}<div><span class="gs-cap">Cutting</span><b>${esc(nm(id))}</b><small>${copies} ${copies === 1 ? 'copy' : 'copies'} in your deck. ${room ? 'This one goes to your side pile.' : 'Your side pile is full, so this one leaves the run.'}</small></div></div>` : '';
+  const selRow = id != null ? `<div class="sb-selrow">${cd(id)}<div><span class="gs-cap">Cutting</span><b>${esc(nm(id))}</b><small>${copies} ${copies === 1 ? 'copy' : 'copies'} in your deck. ${room ? 'This one goes to your Side Deck.' : 'Your Side Deck is full, so this one leaves the run.'}</small></div></div>` : '';
   const ok = lab => key(lab, 'cut', 'o', 'cutok', id == null || !can), skip = key(o.skipLab || 'Skip', '', '', o.skip);
   const sub = can ? `${o.cost} · your deck goes from ${n} to ${n - 1}` : `Your deck is at ${R().MAIN} cards, the fewest a deck can have`;
   return { title: o.title || 'Cut a card', crumb: o.crumb || 'CUT A CARD', cls: 'sbs-cut',
     main: `<div class="sb-ph"><span class="sb-pic">${I('cut')}</span><div><b>${o.title || 'Cut a card'}</b><span>${sub}</span></div>${PH() ? '' : `<div class="sb-acts">${skip}${ok(id != null ? `Cut ${esc(nm(id))}` : 'Cut a card')}</div>`}</div>
       ${PH() ? selRow : ''}<div class="sb-step"><span>1</span>${can ? 'Pick one card to remove' : 'Nothing to cut this time'}</div>${deckGrid(ids, can ? sel : null, 'cut')}${PH() ? '' : selRow}
-      ${PH() && can ? `<div class="sb-note">${I('deck')}<span>${room ? `The cut card goes to your side pile: <b>${RUN.side.length} → ${RUN.side.length + 1} of ${R().SIDE_MAX}</b>.` : 'Your side pile is full. The cut card leaves the run.'}</span></div>` : ''}`,
+      ${PH() && can ? `<div class="sb-note">${I('deck')}<span>${room ? `The cut card goes to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + 1} of ${R().SIDE_MAX}</b>.` : 'Your Side Deck is full. The cut card leaves the run.'}</span></div>` : ''}`,
     side: runPanel() + `<div class="gnext sb-cutside"><div class="gs-cap">After the cut</div>${sideMini(id != null && room ? [...RUN.side, id] : RUN.side, true, id != null && room ? RUN.side.length : -1)}
-      <p>${room ? 'The card you cut waits in your side pile. Swap it back in at any shop.' : 'Your side pile is full, so a card you cut now leaves the run.'}</p></div>`,
+      <p>${room ? 'The card you cut waits in your Side Deck. Swap it back in at any shop.' : 'Your Side Deck is full, so a card you cut now leaves the run.'}</p></div>`,
     go: `<div class="sb-two">${skip}${ok('Cut this card')}</div>` }; }
 
 /* which screen is up: a stop's own, or one of its sub-steps */
@@ -310,7 +310,7 @@ function view() {
     if (V.step === 'cut') return cutScr(V.cut);
     if (V.step === 'scout') return SCR.scout();
     return SCR.shop(); }
-  if (KIND === 'arcade') { if (V.step === 'offer') return offerScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, cards: arcadeOffer(), next: 'Next you choose the card it replaces. That card goes to your side pile.', skip: 'offerback' });
+  if (KIND === 'arcade') { if (V.step === 'offer') return offerScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, cards: arcadeOffer(), next: 'Next you choose the card it replaces. That card goes to your Side Deck.', skip: 'offerback' });
     if (V.step === 'swap') return swapScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, get: arcadeOffer()[V.pick].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' });
     return SCR.arcade(); }
   return (SCR[KIND] || SCR.shop)(); }
@@ -354,7 +354,7 @@ const norm = k => k === 'pack' || k === 'scout' || k === 'cut' ? 'shop' : k;
 const roadKind = () => norm((R().here(RUN) || {}).s);   // at a fork, the side the player took
 function leave() { const run = RUN, fin = ROADED && roadKind() === KIND; V = {}; if (fin) R().next(run); close(fin); }
 function cutCard(id) { if (RUN.deck.main.length <= R().MAIN) return false; const side = sideRoom() > 0; if (!R().removeCard(RUN, id)) return false; if (side) R().toSide(RUN, id); return true; }
-/* a new card goes into the Main Deck and the chosen card comes out: to the side pile (take and swap), or away for good (the Trader keeps it) */
+/* a new card goes into the Main Deck and the chosen card comes out: to the Side Deck (take and swap), or away for good (the Trader keeps it) */
 function swapIn(inId, outId, gone) { R().addCard(RUN, inId, outId); if (!gone && sideRoom() > 0) R().toSide(RUN, outId); }
 function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.closest('[data-a]'); if (!RUN) return;
   const c = e.target.closest('[data-c]'); if (c) { const x = document.querySelector(c.dataset.c); if (x) x.click(); return; }   // the header's Full screen and Settings keys press the game's own, like every skin header
@@ -375,7 +375,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'buypack') { const free = freeNow(); if (!free && !R().spend(RUN, PR.pack)) return draw(); if (free) freeSt().used = true;
     const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; s.freeOpen = free; keep(); go('pack'); return packFx(); }
   /* packs */
-  if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your side pile.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
+  if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your Side Deck.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
   if (a === 'packdone') { finishPack(); return go('main'); }
   /* Scout */
   if (a === 'scout') { const o = oppAt(nextIdx()); if (!o) return draw(); if (!scoutSeen(o)) { if (!R().spend(RUN, PR.scout)) return draw(); st(`scout:${o.i}`, { seen: false }).seen = true; keep(); } return go('scout'); }
@@ -398,7 +398,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'cutok') { const ids = sortDeck(RUN.deck.main), id = V.dsel != null ? ids[V.dsel] : null; if (id == null) return;
     const c = V.cut || {}; if (c.pay && !R().spend(RUN, c.pay)) return go('main'); cutCard(id); shopSt().last = null; keep(); return go('main'); }
 }
-/* a pack's cards that were not swapped in go to the side pile while it has room; this runs once per pack */
+/* a pack's cards that were not swapped in go to the Side Deck while it has room; this runs once per pack */
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
   const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }
 

@@ -741,3 +741,31 @@
 #stage#stage #s-gauntlet .g-deckg .g-cd.g-on{outline:4px solid #ff7a3d;outline-offset:2px;border-radius:6px}
 #stage#stage #s-gauntlet .g-ehint{color:#f3ead9}
 #stage#stage #s-gauntlet .g-sidev{margin-top:10px;justify-content:center}
+/* map progress after a win: the beaten stop stamps, the road rolls up, the next stop pops in */
+#s-gauntlet .g-beat{transform-box:fill-box;transform-origin:center;animation:gBeat .7s cubic-bezier(.2,1.6,.4,1) both}
+#s-gauntlet .g-wait{opacity:.35}
+#s-gauntlet .g-arrive{transform-box:fill-box;transform-origin:center;animation:gArrive .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes gBeat{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes gArrive{0%{opacity:.35;transform:scale(.7)}60%{opacity:1;transform:scale(1.15)}100%{transform:scale(1)}}
+/* the drop case shows a crown (boss) or trophy (run end), so it isn't an empty box (Zack, 2026-12-13) */
+#s-gauntlet .g-rvcase{display:flex;align-items:center;justify-content:center}
+#s-gauntlet .g-rvcrown{position:relative;z-index:2;width:46%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,rgba(255,197,74,.28),rgba(255,197,74,0) 70%);animation:rvCrown 2.4s ease-in-out infinite}
+#s-gauntlet .g-rvcrown svg{width:62%;height:62%;color:#ffc54a;stroke:#ffc54a;filter:drop-shadow(0 4px 0 #7a4a10)}
+@keyframes rvCrown{50%{transform:translateY(-6px) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#s-gauntlet .g-rvcrown{animation:none}}
+/* boss drop opening: shake, glow, burst; then the reward pops in with the rays spinning up */
+#s-gauntlet .g-rv.g-opening .g-rvcase{animation:rvShake .7s ease-in-out both,rvBurst .45s .7s ease-in both}
+#s-gauntlet .g-rv.g-opening .g-rvcrown{animation:rvLift .7s ease-in both}
+#s-gauntlet .g-rv.g-opening::after{content:'';position:absolute;left:50%;top:42%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,#fff7ec,#ffc54a 40%,rgba(255,197,74,0) 70%);animation:rvFlash .5s .75s ease-out both;pointer-events:none;z-index:5}
+#s-gauntlet .g-rv.g-opening h1,#s-gauntlet .g-rv.g-opening p,#s-gauntlet .g-rv.g-opening .k{opacity:0;transition:opacity .25s}
+@keyframes rvShake{0%,100%{transform:none}15%{transform:rotate(-4deg)}30%{transform:rotate(4deg)}45%{transform:rotate(-6deg) scale(1.03)}60%{transform:rotate(6deg) scale(1.05)}75%{transform:rotate(-8deg) scale(1.07)}90%{transform:rotate(8deg) scale(1.08)}}
+@keyframes rvBurst{to{transform:scale(1.4);opacity:0}}
+@keyframes rvLift{to{transform:translateY(-30px) scale(1.3)}}
+@keyframes rvFlash{0%{transform:scale(1);opacity:1}100%{transform:scale(60);opacity:0}}
+#s-gauntlet .g-rv.g-pop .g-rays{animation:rvRays .9s cubic-bezier(.2,1,.3,1) both}
+#s-gauntlet .g-rv.g-pop h1{animation:rvPop .55s .15s cubic-bezier(.2,1.6,.4,1) both}
+#s-gauntlet .g-rv.g-pop .g-rvk,#s-gauntlet .g-rv.g-pop .g-rvitem{animation:rvPop .5s cubic-bezier(.2,1.6,.4,1) both}
+#s-gauntlet .g-rv.g-pop p,#s-gauntlet .g-rv.g-pop .g-rvb{animation:rvUp .4s .45s ease-out both}
+@keyframes rvRays{from{transform:rotate(-40deg) scale(.4);opacity:0}}
+@keyframes rvPop{from{transform:scale(.4);opacity:0}}
+@keyframes rvUp{from{transform:translateY(14px);opacity:0}}

@@ -18,7 +18,7 @@
 
 export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
 export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 100, remove: 40, restock: 25, scout: 30, secondChance: 150 };
-export const SIDE_MAX = 10, MAIN = 40;
+export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")
 
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
@@ -73,7 +73,7 @@ export function next(run) { run.stop++; save(run); return ROAD[run.stop] || null
 export const here = run => { const x = ROAD[run.stop]; if (!x) return null; const p = run.pick && run.pick[run.stop]; return p && x.alt ? { ...x, s: p } : x; };
 export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || !forkOpts(x).includes(kind)) return false; (run.pick = run.pick || {})[run.stop] = kind; save(run); return true; }   // the player takes one side of a fork
 
-// deck edits every stop uses: add a card (cut one or send it to the side pile), remove, swap from the side pile
+// deck edits every stop uses: add a card (cut one or send it to the Side Deck), remove, swap from the Side Deck
 export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.findIndex(x => String(x) === String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
 export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
 export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }

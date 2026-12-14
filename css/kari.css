@@ -53,3 +53,5 @@
 #kari.m .knext{font-size:12px;right:16px;bottom:10px}#kari.m .knext.l{right:auto;left:16px}
 @media (prefers-reduced-motion:reduce){#kari .kpf.talk img,#kari .kbox.done .knext,#kari .kcur{animation:none}#kari,#kari .kbox.in{animation:none}}
 #kari .kbox:not(.done) .kbtns{opacity:0;pointer-events:none}
+/* the speaker's name tag never grows (a phone-wide .dk rule made it 104 px tall and it covered the line) */
+#kari .ktag{min-height:0!important;line-height:1.2}
