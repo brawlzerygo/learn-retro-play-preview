@@ -336,7 +336,8 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
 const PLATE = { 'card-shop': ['Riverside Mall', 'Card Shop'], trader: ['Take 1 of his 3 cards, give 1 back', 'The Trader'], arcade: ['Graceful Dice runs the tables', 'Arcade'] };
 function walkIn(sec) {
   const inn = INSIDE[KIND], pl = PLATE[inn]; if (!pl || KIND === 'scout' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  sec.classList.add('walkin'); const d = document.createElement('div'); d.className = 'sbplate'; d.innerHTML = `<small>${pl[0]}</small><b>${pl[1]}</b>`; sec.appendChild(d);
+  /* start hidden with no transition, so the panel never slides down first (Zack, 2026-12-13: "needs to start hidden then slide up") */
+  sec.classList.add('wnt', 'walkin'); void sec.offsetHeight; requestAnimationFrame(() => sec.classList.remove('wnt')); const d = document.createElement('div'); d.className = 'sbplate'; d.innerHTML = `<small>${pl[0]}</small><b>${pl[1]}</b>`; sec.appendChild(d);
   let t = 0; const go = () => { if (!sec.classList.contains('walkin')) return; clearTimeout(t); sec.classList.remove('walkin'); sec.classList.add('walked'); d.classList.add('out');
     setTimeout(() => d.remove(), 400); removeEventListener('keydown', key, true); sec.removeEventListener('pointerdown', tap, true); };
   const key = e => { e.preventDefault(); e.stopPropagation(); go(); }, tap = e => { e.preventDefault(); e.stopPropagation(); go(); };
