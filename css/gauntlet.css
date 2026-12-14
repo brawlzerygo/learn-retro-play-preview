@@ -798,3 +798,12 @@
 /* phones: the plate sits higher so it never covers the next stop (visual-design's fix to its own mock) */
 #stage#stage.m #s-gauntlet .g-jplate{left:50%;top:150px;padding:12px 20px}
 #stage#stage.m #s-gauntlet .g-jpk{font-size:11px}#stage#stage.m #s-gauntlet .g-jpn{font-size:30px}#stage#stage.m #s-gauntlet .g-jpv{font-size:12px}
+/* the map blends top to bottom: no black bar between stages, each stage name on a pill at its bottom left (Zack, 2026-12-13: "get rid of the page break black bar and make the whole map blend, and have the stage labels on a chip/pill"; visual-design blend.css) */
+#stage#stage #s-gauntlet .gx .g-r3col .g-r3b{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;overflow:visible!important}
+#stage#stage #s-gauntlet .gx .g-r3col .g-r3h{position:absolute!important;top:auto!important;bottom:16px!important;left:22px!important;right:auto!important;z-index:3!important;width:max-content!important;margin:0!important;display:grid!important;grid-template-columns:auto auto!important;column-gap:16px!important;padding:9px 10px 9px 16px!important;border:3px solid #2a1c12!important;border-radius:14px!important;background:#17120f!important;box-shadow:0 5px 0 rgba(11,7,5,.8)!important}
+#stage#stage #s-gauntlet .gx .g-r3col .g-r3h::before{display:none!important}
+#stage#stage #s-gauntlet .gx .g-r3col .g-r3h.g-s-now{border-color:#ff7a3d!important}
+#stage#stage #s-gauntlet .gx .g-r3col .g-r3h.g-s-done{border-color:#45b07a!important}
+#stage#stage #s-gauntlet .gx .g-r3dim{background:linear-gradient(rgba(23,18,15,.52) 82%,rgba(23,18,15,0))!important}
+#stage#stage #s-gauntlet .gx .g-r3link-w{padding:0!important}
+#stage#stage.m #s-gauntlet .gx .g-r3col .g-r3h{left:8px!important;bottom:8px!important;padding:6px 6px 6px 10px!important;column-gap:8px!important;border-radius:11px!important;border-width:2px!important}

@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=796&b=1797213565';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=796';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -381,7 +381,7 @@ SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'w
   const say = flipping ? 'Heads or tails...' : !r ? (poor ? `You need ${WIZ} Tickets to flip.` : 'Heads or tails? Win and your card grows up. Lose and it is dust.')
     : r.won ? (pend ? `It landed ${r.side === 'h' ? 'heads' : 'tails'}! Pick its grown-up form.` : 'There it is. Flip again, or walk away rich.') : `Tails of woe. Your ${esc(nm(r.id))} is a Common now.`;
   const show = r && !r.won ? r.in : r && r.won && r.done ? r.to : id, sr = r && r.won && r.done ? (R().isPower(RUN, r.to) ? 'P' : rarOf(r.to)) : show ? rarOf(show) : 'C';
-  const coin = `<div class="ar-coinx${flipping ? ' flip' : ''}${r ? ' ' + r.side : ''}"><i style="background-image:url(${AART('wiz')})"></i></div>`;
+  const coin = `<div class="ar-coinx${flipping ? ' flip' : ''}${r ? ' ' + r.side : ''}"><div class="ar-cn"><div class="ar-cf"><i style="background-image:url(${AART('wiz')})"></i></div><div class="ar-cf bk"><i></i></div></div></div>`;   // two faces: heads Time Wizard, tails the LR logo
   const stake = show ? `<div class="ar-stake"><div class="ar-card" data-z="${show}" style="background-image:url(${IMG(show)})"></div><div class="ar-lbl">${r && !flipping ? (r.won ? (r.done ? 'YOUR NEW CARD' : 'YOU WON') : 'IT TURNED TO DUST') : 'YOUR STAKE'}</div>${rtag(sr)}</div>` : '';
   const res = r && !flipping ? `<div class="ar-res${r.won ? '' : ' bad'}">${I(r.won ? 'sparkles' : 'skull')}<div><b>${r.side === 'h' ? 'Heads' : 'Tails'}. ${r.won ? 'You win!' : 'You lose.'}</b><div class="ar-sub">${r.won ? `<span class="ar-pill co">${I('coins')}+${WIZ_COINS}</span>Arcade Coins · now ${COINS()}` : `${esc(nm(r.id))} became ${esc(nm(r.in || r.id))}`}</div></div></div>` : '';
   const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" style="background-image:url(${IMG(c.id)})"></div>${rtag(c.r)}</div>`).join('')}</div>` : '';

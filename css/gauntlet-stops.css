@@ -680,11 +680,18 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-card.sm{width:96px;height:140px}
 #stage .arx .ar-card.xs{width:78px;height:114px;flex:none;opacity:.85}
 #stage .arx .ar-card.xs.on{opacity:1;box-shadow:0 0 0 3px #2a1d15,0 0 0 7px var(--gold)}
-#stage .arx .ar-coinx{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9ccd3 45%,#8d929c);box-shadow:0 0 0 6px #2a1d15,0 10px 0 #000,inset 0 0 0 10px rgba(255,255,255,.35);display:grid;place-items:center;flex:none}
+#stage .arx .ar-coinx{width:190px;height:190px;border-radius:50%;position:relative;perspective:800px;flex:none}
 #stage .arx .ar-coinx i{width:120px;height:120px;border-radius:50%;background:center/cover;box-shadow:0 0 0 4px #5d636d}
-#stage .arx .ar-coinx.t i{filter:grayscale(1) brightness(.7)}
-#stage .arx .ar-coinx.flip{animation:arFlip 1.5s cubic-bezier(.3,.6,.3,1) both}
-@keyframes arFlip{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-90px) rotateY(900deg)}100%{transform:translateY(0) rotateY(1800deg)}}
+#stage .arx .ar-cn{position:absolute;inset:0;transform-style:preserve-3d}
+#stage .arx .ar-cf{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9ccd3 45%,#8d929c);box-shadow:0 0 0 6px #2a1d15,inset 0 0 0 10px rgba(255,255,255,.35);display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#stage .arx .ar-cf.bk{transform:rotateX(180deg)}
+#stage .arx .ar-cf.bk i{background:#16110e url(../assets/logo-t4.png) center/74% no-repeat}
+#stage .arx .ar-coinx.t .ar-cn{transform:rotateX(180deg)}
+#stage .arx .ar-coinx.flip .ar-cn{animation:arFlipH 1.5s cubic-bezier(.3,.6,.3,1) both}
+#stage .arx .ar-coinx.flip.t .ar-cn{animation-name:arFlipT}
+@keyframes arFlipH{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-90px) rotateX(900deg)}100%{transform:translateY(0) rotateX(1800deg)}}
+@keyframes arFlipT{0%{transform:translateY(0) rotateX(0)}45%{transform:translateY(-90px) rotateX(990deg)}100%{transform:translateY(0) rotateX(1980deg)}}
+
 #stage .arx .ar-rar{display:inline-block;border-radius:6px;padding:2px 8px;font:700 13px 'Space Mono';color:#fff}
 #stage .arx .r-c{background:#7a6a5a}#stage .arx .r-r{background:#2b6fb5}#stage .arx .r-sr{background:#7b4fd6}#stage .arx .r-ur{background:linear-gradient(90deg,#d49a00,#ffd21f);color:#2a1d15}
 #stage .arx .ar-ht{display:flex;gap:18px;margin-top:30px}
@@ -827,7 +834,7 @@ html.m #stage .arx .ar-pu .ar-price{height:28px;font-size:13px;padding:0 6px;gap
 html.m #stage .arx .ar-pu .ar-price .gi{width:14px;height:14px}
 html.m #stage .arx .ar-note{font-size:13px;margin-top:10px;color:#f0dcc0}
 html.m #stage .arx .ar-note b{color:#fff}
-@media (prefers-reduced-motion: reduce){#stage .arx .ar-wheel.spin,#stage .arx .ar-coinx.flip{animation:none}#stage .arx .ar-cab{transition:none}}
+@media (prefers-reduced-motion: reduce){#stage .arx .ar-wheel.spin,#stage .arx .ar-coinx.flip .ar-cn{animation:none}#stage .arx .ar-cab{transition:none}}
 #stage .arx .ar-felt.fwz.pend .ar-wz{padding-top:22px}
 #stage .arx .ar-felt.fwz.pend .ar-stake .ar-card{width:110px;height:160px}
 #stage .arx .ar-felt.fwz.pend .ar-coinx{width:120px;height:120px}
@@ -903,4 +910,4 @@ html.m #stage .sbx .sb-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap
 html.m #stage .sbx .sb-two .k{padding:0 10px;justify-content:center;font-size:17px}
 html.m #stage .sbx .sb-two .k svg{flex:none}
 /* Time Wizard's coin: heads is Time Wizard, tails is the Learn Retro logo (Zack, 2026-12-13) */
-#stage .arx .ar-coinx.t i{filter:none;background:#16110e url(../assets/logo-t4.png) center/74% no-repeat!important}
+/* Time Wizard's coin (Zack, 2026-12-13): heads Time Wizard, tails the Learn Retro logo; it flips end over end like a real coin toss */
