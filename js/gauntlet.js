@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797215524';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797215524';
-import { xpLevel } from './xp.js?v=796&b=1797215524';
-import * as K from './kari.js?v=796&b=1797215524';
-import { travel } from './gauntlet-travel.js?v=796&b=1797215524';
-import { STARTERS } from './gauntlet-starters.js?v=796&b=1797215524';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797215524';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import * as K from './kari.js?v=796';
+import { travel } from './gauntlet-travel.js?v=796';
+import { STARTERS } from './gauntlet-starters.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -559,7 +559,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=797&b=1797215524').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=797').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -635,12 +635,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797&b=1797215524" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797&b=1797215524" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -721,7 +721,7 @@ function stageClear(wrap, run, st, was, now, at) {
   const B = (L.marks || {}).bridge, lg = document.createElementNS(NS, 'g'); lg.setAttribute('class', 'jlamps'); svg.appendChild(lg);
   if (B) [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sx, e]) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', B[0] + sx * (B[3] / 2 + 3)); c.setAttribute('cy', (e ? B[2] : B[1]) - 10); c.setAttribute('r', ph ? 9 : 12); c.setAttribute('fill', 'rgba(255,233,160,.55)'); lg.appendChild(c); });
   const CS = ph ? .5 : .64, cw = 32 * CS, chh = 58 * CS, car = document.createElementNS(NS, 'g');
-  car.innerHTML = `<ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=797&b=1797215524" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/>`; svg.appendChild(car);
+  car.innerHTML = `<ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=797" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/>`; svg.appendChild(car);
   band.style.position = 'relative'; const dim = document.createElement('div'); dim.className = 'g-jdim'; band.appendChild(dim);
   const N = ['Locals', 'Regionals', 'Nationals'], plate = document.createElement('div'); plate.className = 'g-jplate';
   plate.innerHTML = `<div class="g-jpk">Stage ${st + 1} unlocked</div><div class="g-jpn">${N[st]}</div><div class="g-jpv">${esc(MVENUE.web[st].split(' · ')[0])}</div>`;
