@@ -270,7 +270,10 @@ E.newDuel = function (cfg) {
         const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
         if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
     // yv 6: each player gets their own shuffle (before, the float product rounded away p*97 and mirror matches dealt both Decks in the same order: a player's report, R-1236, 2026-12-05)
-    if (!cfg.noShuffle) { let a = g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+    /* cfg.shuf = [n0, n1]: the Gauntlet's Mulligan (v1.96, game-engine 2026-12-13): a seat that redrew its opening hand n times gets a
+     differently shuffled Deck; the other seat's Deck and the coin stay the same. 0 or absent deals exactly as before. */
+    const salt = Array.isArray(cfg.shuf) && cfg.shuf[p] > 0 ? Math.imul(cfg.shuf[p] | 0, 0x85EBCA6B) : 0;
+    if (!cfg.noShuffle) { let a = ((g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0) ^ salt) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);

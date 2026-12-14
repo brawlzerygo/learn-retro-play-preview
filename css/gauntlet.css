@@ -788,3 +788,13 @@
 #stage#stage:not(.m) #s-gauntlet .gx .g-pl.g-main>.g-acts{flex:none}
 /* same-screen redraws don't replay the screen's entrance animations */
 #stage#stage #s-gauntlet .gx.g-still,#stage#stage #s-gauntlet .gx.g-still *{animation:none!important}
+/* stage-clear drive: the next stage's dim and the unlock plate (visual-design's journey mock) */
+#stage#stage #s-gauntlet .g-jdim{position:absolute;inset:0;background:rgba(23,18,15,.6);pointer-events:none;z-index:3}
+#stage#stage #s-gauntlet .g-jplate{position:absolute;left:38%;top:330px;transform:translateX(-50%);z-index:40;background:#16110e;border:2px solid #ffc54a;border-radius:12px;box-shadow:0 8px 0 #0b0706,0 20px 30px rgba(0,0,0,.45);padding:18px 34px;text-align:center;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s}
+#stage#stage #s-gauntlet .g-jplate.out{opacity:0!important}
+#stage#stage #s-gauntlet .g-jpk{font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;text-transform:uppercase}
+#stage#stage #s-gauntlet .g-jpn{font:700 50px 'Space Grotesk',sans-serif;color:#fff7ec;margin-top:2px}
+#stage#stage #s-gauntlet .g-jpv{font:500 15px 'Space Grotesk',sans-serif;color:#e6d9c3;margin-top:2px}
+/* phones: the plate sits higher so it never covers the next stop (visual-design's fix to its own mock) */
+#stage#stage.m #s-gauntlet .g-jplate{left:50%;top:150px;padding:12px 20px}
+#stage#stage.m #s-gauntlet .g-jpk{font-size:11px}#stage#stage.m #s-gauntlet .g-jpn{font-size:30px}#stage#stage.m #s-gauntlet .g-jpv{font-size:12px}
