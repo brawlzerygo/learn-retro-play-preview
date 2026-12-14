@@ -3528,7 +3528,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 .kspace .khelp{margin:8px 2px 4px}
 /* a picked card in a one-at-a-time pick (Future Fusion): a thick orange frame, a dark wash and a Picked check, easy to tell from the rest
    (a player's Instagram DM, Dec 5) */
-.dlg .pk.picked .card{box-shadow:0 0 0 5px #ff5b1f,0 0 28px rgba(255,91,31,.75)!important;filter:brightness(.72)}
+.dlg .pk.picked .card{box-shadow:0 0 0 5px #ff5b1f,0 0 28px rgba(255,91,31,.75)!important}
 .dlg .pk.picked{color:#ff8a5c}
 #stage .dlg .pk .pkwhere.pkok{background:#ff5b1f;color:#16110e;font-weight:800;display:inline-flex;align-items:center;gap:4px}
 #stage .dlg .pk .pkwhere.pkok svg{width:13px;height:13px;stroke-width:3}

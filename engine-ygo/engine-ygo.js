@@ -859,6 +859,10 @@ function surface(g, m) {
          triggers are offered, is marked 0x7f. Only that is "a triggered effect": Book of Moon alone after Des Koala's flip was asked as
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
         const trigStep = m.spe_count === 0x7f;
+        /* the trigger's own card named: two triggers off one summon (Black Rose Dragon and The White Stone of Legend) asked "The White Stone of
+           Legend was activated. Use your triggered effect too?", and a player passed without seeing it was Black Rose Dragon (Naki, Discord,
+           2026-12-13, online). One card waiting is named; several keep the general words. */
+        const tOwn = trigStep ? [...new Set(m.selects.map(l => by(g, l)).filter(Boolean).map(c => nameFor(c, p)))] : [], tName = tOwn.length === 1 ? tOwn[0] : null;
         const trigIn = !m.forced && (trigStep || m.selects.some(isTrigSel));   // an optional trigger is waiting (a phase trigger comes in the open window)
         /* both phases named, "from its Battle Phase to Main Phase 2" (Zack, 2026-12-04: "yes add both"); the first phase of a turn has
          no phase before it that turn, so it keeps "to its Draw Phase" */
@@ -873,7 +877,7 @@ function surface(g, m) {
          not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
         const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
-          : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? 'Use your triggered effect too?' : 'Your effect can activate now too. Use it?'}` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
+          : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it

@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=796&b=1797222142';
-import { xpRank } from './xp.js?v=796&b=1797222142';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=796&b=1797222142';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=797';
+import { xpRank } from './xp.js?v=797';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=797';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -464,7 +464,10 @@ const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 6
 const HUD = { el: null, me: null, them: null, lp: [8000, 8000], hand: [0, 0], c: null, winMax: 0, chips: false, bub: null, bubT: 0, drop: null, dropT: 0, rw: null, sendT: 0 };
 const you = () => (R().you || 0);
 // the clock as it stands now: the room charges the response window's own seconds first, then the bank (room.js tick)
-function clockNow() { const c = HUD.c; if (!c) return null; const el = HUD.cAt ? Math.max(0, (Date.now() - HUD.cAt) / 1000) : 0, ts = c.turnSeat, bank = c.bank.slice(); let win = c.win;
+/* while the opponent is away the room stops the waiting player's clock (room.js tick), so the bar stops too; it kept counting down and read
+   as losing on time to a player who drops and comes back (a player's report, Discord and Instagram, 2026-12-13) */
+const clockPaused = () => !!(HUD.drop && !HUD.drop.self && HUD.c && HUD.c.turnSeat != null && HUD.c.turnSeat !== HUD.drop.seat);
+function clockNow() { const c = HUD.c; if (!c) return null; const to = clockPaused() ? HUD.drop.t0 : Date.now(), el = HUD.cAt ? Math.max(0, (to - HUD.cAt) / 1000) : 0, ts = c.turnSeat, bank = c.bank.slice(); let win = c.win;
   if (ts === 0 || ts === 1) { let left = el; if (win != null) { const u = Math.min(win, left); win -= u; left -= u; } bank[ts] = Math.max(0, bank[ts] - left); }
   return { bank, win, turnSeat: ts }; }
 function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConnected || !c) return;
@@ -577,10 +580,10 @@ export const onlineHud = {
     if (c.win == null) HUD.winMax = 0; else if (!HUD.winMax || c.win > HUD.winMax) HUD.winMax = c.win; HUD.c = c; HUD.cAt = Date.now(); hudPaint(); },
   phraseIn(seat, id) { const p = PHR.find(x => x[0] === id); if (!p) return; showBub(p[1], seat === you()); },
   dropped(o) { const self = !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
-    HUD.drop = { self, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT);
+    HUD.drop = { self, seat: o ? o.seat : null, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT);
       if (!HUD.drop.self && Date.now() - HUD.drop.t0 > (HUD.drop.total + 5) * 1000) return onlineHud.back();   // timer out and the duel didn't end: they're back, so the board isn't left blocked (2026-12-12)
       hudPaint(); }, 1000); hudPaint(); },
-  back() { clearInterval(HUD.dropT); HUD.drop = null; hudPaint(); },
+  back() { if (clockPaused() && HUD.cAt) HUD.cAt += Date.now() - Math.max(HUD.drop.t0, HUD.cAt); clearInterval(HUD.dropT); HUD.drop = null; hudPaint(); },   // the paused time isn't charged
   rewindSheet(kind, data) { if (!kind) { HUD.rw = null; return hudPaint(); } const d = data || {};
     HUD.rw = { kind, plays: d.plays || (API.plays ? API.plays() : []), sel: d.sel != null ? d.sel : null, reason: d.reason || '', ask: d.ask || null }; hudPaint(); },
   get el() { return HUD.el; }

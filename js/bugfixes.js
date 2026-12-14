@@ -6,6 +6,11 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Future Fusion'], group: 'Duels', bug: 'Cards you had already picked for Future Fusion turned dark (online they showed as blank boxes), so it was hard to see what you picked.', fix: 'Picked cards now keep their full card art, with the orange Picked frame.' },
+      { cards: ['Online duels', 'Disconnect'], group: 'Online', bug: 'Winning a best of three because your opponent disconnected showed No result on your record.', fix: 'An opponent who leaves and does not come back now loses the whole match, and it counts as your win.' },
+      { cards: ['Online duels', 'Clock'], group: 'Online', bug: 'When your opponent lost connection, your clock on screen kept counting down behind the Duel paused banner.', fix: 'Your clock now stops while they are away, matching the server, and picks up where it was when they come back.' },
+      { cards: ['Black Rose Dragon', 'The White Stone of Legend'], group: 'Duels', bug: 'When two of your effects triggered at once, the question for the second one could name the first card, so it was easy to skip by mistake.', fix: 'The question now names the card whose effect is waiting.' },
+      { cards: ['Online duels', 'Ask to rewind'], group: 'Online', bug: 'Ask to rewind said "Nothing to rewind yet" without saying why.', fix: 'It now says only plays since the last draw can be rewound.' },
       { cards: ['Ranks'], group: 'Ranks', bug: 'The level in the top right could stay on an old number after a duel.', fix: 'It now updates as soon as the duel ends.' },
       { cards: ['Accounts, Forgot password'], group: 'Accounts', bug: 'Forgot password could be tapped again and again, with only a quick message to say it worked.', fix: 'It now sends one email and shows that the reset link was sent.' },
       { cards: ['Online duels'], group: 'Online', bug: 'Online duels could pause for a second or two after you stopped to think, like before picking Synchro materials.', fix: 'The game now wakes the duel up as soon as you tap, so your next move is quick.' },
