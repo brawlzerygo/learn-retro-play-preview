@@ -807,3 +807,26 @@
 #stage#stage #s-gauntlet .gx .g-r3dim{background:linear-gradient(rgba(23,18,15,.52) 82%,rgba(23,18,15,0))!important}
 #stage#stage #s-gauntlet .gx .g-r3link-w{padding:0!important}
 #stage#stage.m #s-gauntlet .gx .g-r3col .g-r3h{left:8px!important;bottom:8px!important;padding:6px 6px 6px 10px!important;column-gap:8px!important;border-radius:11px!important;border-width:2px!important}
+
+/* draft: the picks so far, the card reader on web, the Retro City background (2026-12-13) */
+#stage#stage #s-gauntlet .gx .g-dpicks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;padding:8px 8px 8px 16px;font:500 15px 'Space Grotesk';color:var(--ink)}
+#stage#stage #s-gauntlet .gx .g-dpicks .g-lbl{font:700 11px 'Space Mono';text-transform:uppercase;letter-spacing:.08em;color:#8a7660;margin-right:6px}
+#stage#stage #s-gauntlet .gx .g-dpicks b{font-size:17px}#stage#stage #s-gauntlet .gx .g-dpicks i{opacity:.4;font-style:normal}#stage#stage #s-gauntlet .gx .g-dpicks small{color:#8a7660}
+#stage#stage #s-gauntlet .gx .g-dpicks .g-dgoal{font:700 12px 'Space Mono';color:#8a7660;margin-left:8px}#stage#stage #s-gauntlet .gx .g-dpicks .g-k{margin-left:auto;height:38px;padding:0 14px;font-size:15px}
+#stage#stage.m #s-gauntlet .gx .g-dpicks{font-size:13px;padding:6px 6px 6px 10px;margin-top:8px}#stage#stage.m #s-gauntlet .gx .g-dpicks b{font-size:14px}
+#stage#stage.m #s-gauntlet .gx .g-dpicks .g-dgoal{display:none}#stage#stage.m #s-gauntlet .gx .g-dpicks .g-k{height:32px;font-size:13px;padding:0 10px}
+#stage#stage #s-gauntlet .gx .g-dpick~.g-rd{max-width:860px;margin:14px auto 0;width:100%}
+#stage#stage #s-gauntlet .gx .g-dpick~.g-rd p{margin:0;font-size:15px;line-height:1.45}
+#stage#stage #s-gauntlet .gx .g-bg.g-city i{filter:saturate(.85);opacity:.55;transform:none;background-position:center top;image-rendering:pixelated}
+#stage#stage #s-gauntlet .gx .g-bg.g-city::after{background:radial-gradient(ellipse at 50% 40%,rgba(23,18,15,.35),rgba(13,10,8,.82) 80%)}
+#stage#stage #s-gauntlet .gx .g-deckgs .g-h2l.g-dk{margin:14px 10px 0;font:700 12px 'Space Mono';text-transform:uppercase;letter-spacing:.08em;color:#8a7660}
+#stage#stage #s-gauntlet .gx .g-deckgs .g-deckg{margin-top:8px}
+#stage#stage #s-gauntlet .gx .g-dpicks{flex:0 0 auto}
+#stage#stage #s-gauntlet .gx .g-deckgs{display:block;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 6px 4px 2px}
+#stage#stage #s-gauntlet .gx .g-deckgs .g-h2l.g-dk{display:block;font-size:12px;line-height:1.2}
+#stage#stage.m #s-gauntlet .gx .g-deckgs .g-h2l.g-dk{margin:12px 2px 0}
+/* the road into a locked stage dims with it: the stage's dim runs solid into the road, and the road's dim fades out where it meets the open stage below */
+#stage#stage #s-gauntlet .gx .g-r3link-w.g-lk .g-r7link{position:relative}
+#stage#stage #s-gauntlet .gx .g-r3dim.g-lkd{background:linear-gradient(rgba(23,18,15,.52) 82%,rgba(23,18,15,0))!important}
+#stage#stage #s-gauntlet .gx section:has(+ .g-r3link-w.g-lk) .g-r3dim{background:rgba(23,18,15,.52)!important}
+#stage#stage #s-gauntlet .gx .g-r3dim.g-lkd.g-solid{background:rgba(23,18,15,.52)!important}

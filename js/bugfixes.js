@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: [], group: 'Ranks', bug: 'The level in the top right could stay on an old number after a duel.', fix: 'It now updates as soon as the duel ends.' },
       { cards: [], group: 'Accounts', bug: 'Forgot password could be tapped again and again, with only a quick message to say it worked.', fix: 'It now sends one email and shows that the reset link was sent.' },
       { cards: [], group: 'Online', bug: 'Online duels could pause for a second or two after you stopped to think, like before picking Synchro materials.', fix: 'The game now wakes the duel up as soon as you tap, so your next move is quick.' },
       { cards: [], group: 'Deck Builder', bug: 'On phones, card pictures in the Deck Builder could load slowly and show as black tiles.', fix: 'Phones now load lighter card pictures in the card lists, so pages fill in faster.' },
