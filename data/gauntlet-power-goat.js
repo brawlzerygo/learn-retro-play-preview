@@ -22,5 +22,13 @@ self.GAUNTLET_POWER.goat = [
   { id: 53582587, name: 'Torrential Tribute', why: 'When a monster is Summoned, destroy every monster on the field.' },
   { id: 83555666, name: 'Ring of Destruction', why: 'Destroy a face-up monster and both players take damage equal to its ATK.' },
   { id: 61740673, name: 'Imperial Order', why: 'Negate every Spell card on the field while it stays face-up.' },
-  { id: 77585513, name: 'Jinzo', why: 'While it is face-up, Trap cards on the field can\'t be activated and their effects are negated.' }
+  { id: 77585513, name: 'Jinzo', why: 'While it is face-up, Trap cards on the field can\'t be activated and their effects are negated.' },
+  // 2026-12-13, duel-simulator: the Prize Counter always offers 1 monster, 1 Spell and 1 Trap, so more monsters and Traps for variety
+  { id: 71413901, name: 'Breaker the Magical Warrior', why: 'Normal Summoned with a Spell Counter at 1900 ATK, then remove it to destroy a Spell or Trap on the field.' },
+  { id: 33184167, name: 'Tribe-Infecting Virus', why: 'Discard a card and name a Type to destroy every face-up monster of that Type.' },
+  { id: 78010363, name: 'Witch of the Black Forest', why: 'When it goes to the Graveyard from the field, add a monster with 1500 or less DEF from your Deck to your hand.' },
+  { id: 26202165, name: 'Sangan', why: 'When it goes to the Graveyard from the field, add a monster with 1500 or less ATK from your Deck to your hand.' },
+  { id: 18036057, name: 'Airknight Parshath', why: 'Deals piercing damage and draws you a card each time it does battle damage.' },
+  { id: 97077563, name: 'Call of the Haunted', why: 'Special Summon a monster from your Graveyard in Attack Position, even on the opponent\'s turn.' },
+  { id: 62279055, name: 'Magic Cylinder', why: 'Negate an attack and the attacker\'s controller takes damage equal to its ATK.' }
 ];

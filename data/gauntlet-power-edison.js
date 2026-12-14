@@ -1,10 +1,17 @@
 // Gauntlet Arcade power cards, Edison (edison-engine, 2026-12-13; spec notes/sessions/game-design/specs/gauntlet-gameplay.md section 5).
-// Strong single cards that fit any deck. The Card Shop shelf never stocks these; the Arcade's Prize Counter rolls 3 of them.
+// Strong single cards that fit any deck: 7 monsters, 11 Spells, 5 Traps (the Prize Counter offers 1 monster, 1 Spell, 1 Trap and 1 of any kind). The Card Shop shelf never stocks these; the Arcade's Prize Counter rolls 3 of them.
 // No banlist on Arcade cards (Zack: "if somebody gets a chance to run 3 extremely strong cards, we should give them the option"),
 // so Forbidden and Limited cards are on purpose. Every card is scripted for Edison (Monster Reborn and Harpie's Feather Duster
 // through their alias scripts). Ids are the ones data/edison.js uses.
 self.GAUNTLET_POWER = self.GAUNTLET_POWER || {};
 self.GAUNTLET_POWER.edison = [
+  { id: 77585513, name: 'Jinzo', why: 'A 2400 ATK Level 6 that stops every Trap on the field.' },
+  { id: 70095154, name: 'Cyber Dragon', why: 'A 2100 ATK monster you can Special Summon from your hand when only your opponent has a monster.' },
+  { id: 44330098, name: 'Gorz the Emissary of Darkness', why: 'When you take damage with an empty field, Special Summon it from your hand, and get a token with the same ATK.' },
+  { id: 98777036, name: 'Tragoedia', why: 'Special Summon it from your hand when you take battle damage; it grows with every card in your hand.' },
+  { id: 33508719, name: 'Morphing Jar', why: 'When flipped, both players throw away their hands and draw 5 new cards.' },
+  { id: 31560081, name: 'Magician of Faith', why: 'When flipped, take a Spell back from your Graveyard to your hand.' },
+  { id: 78010363, name: 'Witch of the Black Forest', why: 'When it leaves the field for the Graveyard, add a monster with 1500 or less DEF from your Deck to your hand.' },
   { id: 55144522, name: 'Pot of Greed', why: 'Draw 2 cards for free.' },
   { id: 79571449, name: 'Graceful Charity', why: 'Draw 3 and discard 2, so you dig deep and fill your Graveyard.' },
   { id: 83764719, name: 'Monster Reborn', why: 'Bring back the best monster from either Graveyard.' },
