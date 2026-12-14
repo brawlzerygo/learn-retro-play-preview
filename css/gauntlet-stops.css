@@ -566,10 +566,6 @@ html.sk #stage #s-gstop.screen[data-inside] .menubg .xbg,html.sk #stage #s-gstop
 /* the wash as its own layer, so the walk-in can show the room bright first */
 html.sk #stage #s-gstop.screen[data-inside] .menubg.bc::after{content:'';position:absolute;inset:0;background:rgba(22,17,14,.66);transition:opacity .45s ease}
 html.sk #stage #s-gstop.screen.walkin .menubg.bc::after{opacity:0}
-#stage #s-gstop .skh.sbx{transition:transform .5s cubic-bezier(.2,1,.3,1),opacity .4s ease}
-#stage #s-gstop.walkin .skh.sbx{transform:translateY(105vh);opacity:0}
-#stage #s-gstop.walkin .sbhd{transform:translateY(-30px);opacity:0}
-#stage #s-gstop .sbhd{transition:transform .45s ease .05s,opacity .4s ease .05s}
 #stage #s-gstop .sbplate{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:20;background:#16110e;border:2px solid #fbf4e4;border-radius:12px;box-shadow:0 8px 0 #0b0706,0 20px 30px rgba(0,0,0,.45);padding:20px 36px;text-align:center;white-space:nowrap;animation:sbPlate .35s ease both;transition:opacity .3s,transform .3s}
 #stage #s-gstop .sbplate small{display:block;font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f;text-transform:uppercase}
 #stage #s-gstop .sbplate b{display:block;font:700 52px 'Space Grotesk',sans-serif;color:#fff7ec;margin-top:4px}
@@ -603,3 +599,8 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
   80%{transform:translate(28px,0) rotate(-10deg) scale(1.03,.95)}
   100%{transform:translate(0,0) rotate(-12deg)}}
 @media (prefers-reduced-motion:reduce){#stage .sbx .sb-die.roll,html.m #stage .sbx .sb-die.roll{animation:none}}
+/* walk-in, take 2 (Zack, 2026-12-13: "both arcade and card shop need to open on just the background scene and should fade in"):
+   the panel and header are fully hidden with their own entrance animations off (a skin animation fought the old slide and made it slide down first), then fade in */
+#stage #s-gstop.walkin .skh.sbx,#stage #s-gstop.walkin .sbhd{animation:none!important;transition:none!important;opacity:0!important;pointer-events:none}
+#stage #s-gstop.walked .skh.sbx,#stage #s-gstop.walked .sbhd{animation:sbFadeIn .55s ease both!important}
+@keyframes sbFadeIn{from{opacity:0}to{opacity:1}}
