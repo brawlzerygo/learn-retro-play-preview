@@ -36,7 +36,8 @@ export function makeNet(G) {
   const L = new Map();
   const N = { ws: null, code: null, seat: null, token: null, fmt: null, want: false, tries: 0, last: null, lobby: null, host: null };
   const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
-  const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
+  let outAt = 0;   // when the room last heard anything but a ping from us (a ping is answered by Cloudflare and never wakes the room)
+  const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); if (o.t !== 'ping') outAt = Date.now(); return true; } } catch (e) {} return false; };
   const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
   /* this browser's random id (the one its computer duels carry) and the game's version, so the room can save the duel for the computer to
      learn from (2026-12-13). Settings > Link my duels off sends no id, the same as computer duels. */
@@ -157,6 +158,10 @@ export function makeNet(G) {
     report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats
     rematch() { send({ t: 'rematch' }); },
     here() { send({ t: 'here' }); },   // still here, while siding
+    /* a tap or key in an online duel after 8 s of quiet wakes the room while the player is still choosing: a room asleep 10 s or more
+       rebuilds the whole duel on the next message (up to 0.5 s late in a duel, more when the server starts cold), and players felt it as
+       a 2 to 3 s wait before a Synchro's materials could be picked (R-1729, 2026-12-13). 'here' loads the room and gets no answer. */
+    warm() { if (N.ws && N.ws.readyState === 1 && N.code && Date.now() - outAt > 8000) send({ t: 'here' }); },
     concede() { return send({ t: 'concede' }); },
     back() { send({ t: 'back' }); },
     act(n, keys, pz) { return send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) }); },

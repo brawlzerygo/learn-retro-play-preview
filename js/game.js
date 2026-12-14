@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797211288';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797211288';
-import * as S from './sfx.js?v=796&b=1797211288';
-import * as FX from './fx.js?v=796&b=1797211288';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797211288';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797211288';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797211288';
-import { paintMenuBg } from './menubg.js?v=796&b=1797211288';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797211288';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797211288';
-import { initFriends } from './friends.js?v=796&b=1797211288';
-import { initCollection } from './collection.js?v=796&b=1797211288';
-import { initKari } from './kari.js?v=796&b=1797211288';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797211288';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797211288';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797211288';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797211288';
-import { initOnline } from './online.js?v=796&b=1797211288';
-import { metaGroup } from './meta.js?v=796&b=1797211288';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797211288';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797211288';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797211288';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797211288';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797211288`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -540,13 +540,18 @@ function artWatch(url) {
   go(0);
 }
 const artUrl = id => { const u = artUrl0(id); if (ART_ALT.has(u)) return ART_ALT.get(u); artWatch(u); return u; };
+/* phone card grids use a small copy of each picture (img/t/, 240 px, about 16 KB against 39 KB; tools/build_thumbs.mjs): a Deck Builder page of
+   40 cards was about 1.5 MB and phones showed black tiles while it loaded (R-1725, R-1728 and a Discord report, 2026-12-13). The web keeps full
+   size (its tiles are bigger). A thumbnail that fails falls back to the full picture (thumbErr). Tokens and other non-number ids keep artUrl. */
+const thumbUrl = id => MOBILE && /^\d+$/.test(String(id)) ? `img/t/${id}.webp` : artUrl(id);
+const thumbErr = id => /^\d+$/.test(String(id)) && MOBILE ? ` onerror="this.onerror=null;this.src='${artUrl(id)}'"` : '';
 // a duel's pictures start loading when it starts (both decks), so a card drawn on a slow connection is already there
 const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUrl(id); };
 
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797211288' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1390,7 +1395,7 @@ const isExtraK = r => r && (r.k === 'fusion' || r.k === 'synchro');
 const LIMIT = r => r && r.b === 'F' ? 0 : r && r.b === 'L' ? 1 : r && r.b === 'S' ? 2 : 3;
 // a card's copy limit in a deck from a draft or sealed pool: the classic pools allow Goat's Forbidden cards at 1 copy (forbiddenAs),
 // and classic-only cards (cl: the Egyptian Gods and other cards outside Goat) exist only there
-function limitIn(pool, r) { if (pool && typeof DPOOLS !== 'undefined' && !DPOOLS[pool] && /~nb$/.test(pool)) nbPool(pool.slice(0, -3)); const P = pool && typeof DPOOLS !== 'undefined' ? DPOOLS[pool] : null; if (r && r.cl && !(P && P.classic)) return 0;
+function limitIn(pool, r) { if (pool && typeof DPOOLS !== 'undefined' && !DPOOLS[pool] && /~nb$/.test(pool)) nbPool(pool.slice(0, -3)); const P = pool && typeof DPOOLS !== 'undefined' ? DPOOLS[pool] : null; if (r && r.cl && !(P && (P.classic || P.nb))) return 0;   /* No banlist takes the Duelist Kingdom and Battle City cards too (Zack's Start building, 2026-12-13: a Battle City draft deck refused online) */
   if (P && P.nb) return r && (LIMIT(r) > 0 || playable(P.fmt, r.id)) ? 3 : 0;   // No banlist (game-design's spec, 2026-12-07): 3 of any card the engine plays, Forbidden ones too
   const l = LIMIT(r); return l === 0 && P && P.forbiddenAs != null ? P.forbiddenAs : l; }
 // No banlist twins of the Draft and Sealed pools (Zack, 2026-12-07: "approved, go with the random box"): 'goat~nb' is Goat with every card at 3,
@@ -1865,7 +1870,7 @@ function renderPool() {
   const pager = pages > 1 ? `<div class="ppager"><button class="gb sm" data-pg="-1" ${B.pg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg><span class="shine"></span></button><span><b>${B.pg + 1}</b> / ${pages}<i>${all.length} cards</i></span><button class="gb sm" data-pg="1" ${B.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>` : '';
   const cfv = new Set(CFAVS()[B.fmt] || []);
   $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + (cs.length ? pager.replace('class="ppager"', 'class="ppager top"') : '') + cs.map(c => { const k = inDeck(c.id), lim = cardCap(c), fv = cfv.has(String(c.id));
-    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${artUrl(c.id)}">${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
+    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${thumbUrl(c.id)}"${thumbErr(c.id)}>${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const cf = e.target.closest('[data-cf]'); if (cf) { e.stopPropagation(); const id = cf.closest('[data-id]').dataset.id, on = toggleCFav(B.fmt, id); S.play('click'); if (B.type === 'fav') renderPool(); else { cf.classList.toggle('on', on); cf.innerHTML = STAR(on); cf.title = on ? 'Remove from favorite cards' : 'Favorite card'; } return; }
@@ -1942,7 +1947,7 @@ function renderDeckSide() {
   const eH = extra.length > 8 ? 250 : 190, mH = 874 - 28 - 70 - eH - 40;
   const fm = fitCards(Math.max(1, main.length), RW, mH), w = Math.min(fm.w, 120);
   const fe = fitCards(Math.max(1, extra.length), RW, eH - 30), we = Math.min(fe.w, w, 100);
-  const tile = id => `<div class="x" data-id="${id}" draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
+  const tile = id => `<div class="x" data-id="${id}" draggable="true"><img alt="" decoding="async" draggable="false" src="${thumbUrl(id)}"${thumbErr(id)}></div>`;
   const statLine = probs.length ? `<span style="color:#ff8a7a">${esc(probs[0])}</span>` : `<span style="color:#8dff9e">Legal under ${bNB() ? 'No banlist' : `the ${fmtName(f)} banlist`} · ready to duel</span>`;
   // the how-to window (Zack, 2026-11-24: "a distinct window with an 'ok' and 'do not show me this again'"): shown over an empty deck until OK
   // (this visit) or "Don't show this again" (lrplay:howto); the ? beside Your deck opens it again
@@ -1950,7 +1955,7 @@ function renderDeckSide() {
   /* rows of 10 (a player's request, 2026-12-01, Zack OK'd the mock-up): the Main Deck 10 to a row with the running count at the left,
      then the Extra (Fusion) Deck and the Side Deck as two tabs, each in rows of 10 with its 15 slots outlined */
   const side = sortDeck(f, d.side || []), low = B.lowTab === 'side' ? 'side' : 'extra';
-  const tile10 = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
+  const tile10 = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" decoding="async" draggable="false" src="${thumbUrl(id)}"${thumbErr(id)}></div>`;
   const rows10 = (ids, z, slots) => { const n = Math.max(ids.length, slots || 0), rows = Math.max(1, Math.ceil(n / 10)); let h = '';
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
     return `<div class="r10">${h}</div>`; };
@@ -2045,7 +2050,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const BOX = Math.round(availM), MP = 10;
   if (main.length) { const iw = IW - 2 - MP * 2, ih = BOX - 2 - MP * 2; H = (ih - (rows - 1) * G) / rows; W = H * 421 / 614; if (10 * W + 9 * G > iw) { W = (iw - 9 * G) / 10; H = W * 614 / 421; } }
   const dk = $('#bDeck'); dk.style.setProperty('--dw', W + 'px'); dk.style.setProperty('--dh', H + 'px'); dk.style.setProperty('--w2', W2 + 'px'); dk.style.setProperty('--h2', H2 + 'px'); dk.style.setProperty('--mh', (4 * ((IW - 9 * G) / 10) * 614 / 421 + 3 * G) + 'px');
-  const tileD = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" draggable="false" src="${artUrl(id)}"></div>`;
+  const tileD = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" decoding="async" draggable="false" src="${thumbUrl(id)}"${thumbErr(id)}></div>`;
   let mg = ''; for (let k = 0; k < main.length; k++) mg += tileD(main[k]); if (main.length) for (let k = main.length; k < rows * 10; k++) mg += '<div class="x slot"></div>';
   const line = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
     return `<div class="dline${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dlrow">${g}</div></div>`; };
@@ -3711,6 +3716,8 @@ async function resumeDuel(r) {
   W.postMessage({ type: 'start', format: f, level: r.data.setup.level, lite: !!PHONE, resume: r.data, ...(r.practice ? { noReview: true, showCpu: !!r.practice.showCpu } : {}) });
   duelLive(true); gaEvent('duel_resume', { format: f });
 }
+// online: a tap or key wakes a sleeping room while the player is still choosing (NET.warm, R-1729); the room is told at most once per 8 s
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { try { if (D && D.online && !D.over) NET.warm(); } catch (e) {} }, { capture: true, passive: true });
 /* ---------- online duels (1.93): the same duel screen, with the room server as the duel host (js/net.js RoomHost). The room decides
    who goes first, the decks and every rule; nothing here is counted in your stats, XP or saved duels against the computer. ---------- */
 const onlineMe = () => { const lv = ACCTG.userLv && ACCTG.userLv(); return { name: (ACCTG.userName && ACCTG.userName()) || 'Guest', pfp: (ACCTG.userPfp && ACCTG.userPfp()) || pfpMine() || null, level: lv ? lv.level : 1, rank: lv ? lv.rank : null, tname: ACCTG.userTitle ? ACCTG.userTitle() : '', tc: ACCTG.userTc ? ACCTG.userTc() : '' }; };   // the same profile as Ranks (level, rank frame, picture, title)
@@ -8451,7 +8458,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797211288 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: [], group: 'Online', bug: 'Online duels could pause for a second or two after you stopped to think, like before picking Synchro materials.', fix: 'The game now wakes the duel up as soon as you tap, so your next move is quick.' },
+      { cards: [], group: 'Deck Builder', bug: 'On phones, card pictures in the Deck Builder could load slowly and show as black tiles.', fix: 'Phones now load lighter card pictures in the card lists, so pages fill in faster.' },
+      { cards: [], group: 'Online', bug: 'A No banlist room refused decks with Duelist Kingdom or Battle City cards, like a Battle City draft deck.', fix: 'No banlist now takes those cards too.' },
       { cards: ['Barrel Dragon', 'Ulevo', 'Meteo the Matchless', 'King of Destruction - Xexex', 'Queen of Fate - Eternia'], group: 'Deck Builder', bug: 'These cards were missing from the Perfect Circle Deck Builder.', fix: 'They are back in the Perfect Circle card list.' },
       { cards: [], group: 'Online', bug: 'In an online room, Ready sometimes had to be pressed more than once before the duel started.', fix: 'One press now always counts.' },
       { cards: [], group: 'Screens', bug: 'On phones, a counter or Equip tag on a monster covered its ATK and DEF.', fix: 'Tags now sit in the middle of the card, clear of its stats.' },
