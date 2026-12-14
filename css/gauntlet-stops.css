@@ -454,7 +454,7 @@ html.m #stage .sbx .sb-ps .sb-ph>.sb-silh{display:none}
 #stage .sbhd .k{cursor:pointer}
 #stage .sbx .dis,#stage .sbx button:disabled{pointer-events:none}
 #stage .sbx .k.dis{opacity:.45}
-#stage .sbx [data-z],#stage .sbx [data-zz]{cursor:zoom-in}
+#stage .sbx [data-z],#stage .sbx [data-zz]{cursor:pointer}   /* no magnifier anywhere in the Gauntlet (Zack, 2026-12-13) */ #x{x:x}
 #stage .sbx [data-a]{cursor:pointer}
 #stage .sbx button.sb-pk:active,#stage .sbx .k:active,#stage .sbx .sb-bet:active{transform:translateY(2px)}
 /* long screens scroll inside the plate, with the brand's thin bar */
@@ -911,3 +911,23 @@ html.m #stage .sbx .sb-two .k{padding:0 10px;justify-content:center;font-size:17
 html.m #stage .sbx .sb-two .k svg{flex:none}
 /* Time Wizard's coin: heads is Time Wizard, tails is the Learn Retro logo (Zack, 2026-12-13) */
 /* Time Wizard's coin (Zack, 2026-12-13): heads Time Wizard, tails the Learn Retro logo; it flips end over end like a real coin toss */
+#stage .arx .ar-res.ghost{visibility:hidden}
+/* Trade a card on one screen: his 3 cards and the swap side by side, your deck under them (Zack, 2026-12-13) */
+#stage .sbx .sb-trade{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:end}
+#stage .sbx .sb-trade .sb-offers{padding:0;gap:18px;margin-top:22px}
+#stage .sbx .sb-trade .sb-of{padding:16px 10px 12px;gap:10px}
+#stage .sbx .sb-trade .sb-of .sb-cd{width:128px}
+#stage .sbx .sb-trade .sb-si b{font-size:15px}
+#stage .sbx .sb-trade .sb-swap{margin-top:0;flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+#stage .sbx .sb-trade .sb-swap .sb-swi{align-self:center;width:40px;height:40px;transform:rotate(90deg)}
+#stage .sbx .sb-trade .sb-swap .sb-acts{margin-left:0}
+#stage .sbx .sb-trade .sb-sw .sb-cd{width:62px}
+#stage .sbx .sb-trade .sb-sw b{font-size:16px}
+#stage .sbx .sb-trade + .sb-step{margin-top:22px}
+html.m #stage .sbx .sb-trade{grid-template-columns:1fr;gap:12px}
+html.m #stage .sbx .sb-trade .sb-offers{gap:8px;margin-top:20px}
+html.m #stage .sbx .sb-trade .sb-of .sb-cd{width:100%}
+html.m #stage .sbx .sb-trade .sb-swap{flex-direction:row;align-items:center;padding:10px;gap:8px}
+html.m #stage .sbx .sb-trade .sb-swap .sb-swi{transform:none;width:34px;height:34px}
+html.m #stage .sbx .sb-trade .sb-sw .sb-cd{width:48px}
+html.m #stage .sbx .sb-trade .sb-sw b{font-size:13px;max-width:90px}

@@ -17,7 +17,7 @@
    rolls and saves, every later call (a reload) returns the saved result. */
 
 export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
-export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 100, remove: 40, restock: 25, scout: 30, secondChance: 150 };
+export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 150, remove: 60, restock: 40, scout: 50, secondChance: 150 };   // services scaled to a duel win (Zack, 2026-12-13); shelf cards unchanged
 export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")
 
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.

@@ -2405,6 +2405,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage .dlg.acct .amute.foot{margin:14px 0 0;padding-top:14px;border-top:1px solid #2e241d;font-size:13px}
 #stage .dlg.acct .amute b{color:#f3ead9}
 #stage .alink{background:none;border:0;padding:0;color:#ff8a52;font:700 inherit 'Space Grotesk',sans-serif;font-size:inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+#stage .alink:disabled{opacity:.75;cursor:default}   /* Forgot password while it sends and after (R-1737) */
 #stage .dlg.acct .aright{text-align:right;margin:-4px 0 14px;font-size:14px}
 #stage .dlg.acct .aerr{color:#ff8a7a;font:500 14px 'Space Grotesk',sans-serif;margin:0 0 12px}
 #stage .dlg.acct .abox{display:flex;gap:10px;align-items:center;font:500 14px 'Space Grotesk',sans-serif;margin:4px 0 16px;cursor:pointer}

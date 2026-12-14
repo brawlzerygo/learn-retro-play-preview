@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=796&b=1797214013';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=796&b=1797214013';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=796';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=796';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -299,7 +299,11 @@ function signInDlg(mode = 'in') {
     if (a === 'close') return closeDlg();
     if (a === 'in' || a === 'up') return signInDlg(a);
     const email = d.querySelector('#aEmail').value.trim(), pw = d.querySelector('#aPw').value;
-    if (a === 'forgot') { if (!email) return errLine(d, 'Type your email above first.'); try { await loadAuth(); await A.reset(email); errLine(d, ''); G.toast('If that email has an account, a reset link is on its way.'); } catch (x) { errLine(d, errText(x)); } return; }
+    /* Forgot password: one tap sends one email. The button is locked while it sends and for 60 s after, and says so, so repeated taps can't
+       send a pile of emails or leave the player unsure it worked (a player's report, R-1737, 2026-12-13) */
+    if (a === 'forgot') { if (b.disabled) return; if (!email) return errLine(d, 'Type your email above first.'); const was = b.textContent; b.disabled = true; b.textContent = 'Sending...';
+      try { await loadAuth(); await A.reset(email); errLine(d, ''); b.textContent = 'Reset link sent. Check your email'; G.toast('If that email has an account, a reset link is on its way.'); setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = was; } }, 60000); }
+      catch (x) { b.disabled = false; b.textContent = was; errLine(d, errText(x)); } return; }
     // Continue with Google skips the box here: the username step asks for it (Zack, 2026-12-10: "it already does that when creating a username")
     if (a === 'go') {
       if (!email) return errLine(d, 'Type your email.'); if (pw.length < (up ? 8 : 1)) return errLine(d, up ? 'Use at least 8 characters.' : 'Type your password.');
