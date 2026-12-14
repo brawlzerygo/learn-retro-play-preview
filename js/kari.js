@@ -12,7 +12,7 @@ let LAYER = null, END = null;
 
 export function initKari(ctx) {
   C = ctx;
-  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=796&b=1797210763'; l.dataset.kari = 1; document.head.appendChild(l); }
+  if (!document.querySelector('link[data-kari]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/kari.css?v=796'; l.dataset.kari = 1; document.head.appendChild(l); }
 }
 export const kariOn = () => !!(C && C.on());
 export const seen = k => !!(C && C.seen(k));
