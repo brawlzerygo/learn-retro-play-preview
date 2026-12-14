@@ -220,7 +220,7 @@ function roll() { const a = arcSt(); if (V.rolling || a.bet != null || !V.bet ||
   if (still) return draw();
   V.rolling = true; V.face = 1 + Math.floor(Math.random() * 6); draw(); let n = 0;   // the faces shown while it tumbles are only a picture; the result is already saved
   const my = V, t = setInterval(() => { if (V !== my) return clearInterval(t); const f = document.querySelector('#s-gstop .sb-die.big'); n++;
-    if (n < 9) { if (f) { let x; do x = 1 + Math.floor(Math.random() * 6); while (x === V.face); V.face = x; f.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${pips(x).includes(i + 1) ? 'on' : ''}"></i>`).join(''); } return; }
+    if (n < 16) { if (n === 7 || n === 12) E.sfx('place'); if (f) { let x; do x = 1 + Math.floor(Math.random() * 6); while (x === V.face); V.face = x; f.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${pips(x).includes(i + 1) ? 'on' : ''}"></i>`).join(''); } return; }
     clearInterval(t); V.rolling = false; E.sfx(d <= 2 ? 'lose' : 'win'); draw(); }, 110); }
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Super Rare pick), then choose the card that leaves ---- */
@@ -338,7 +338,7 @@ function walkIn(sec) {
   const inn = INSIDE[KIND], pl = PLATE[inn]; if (!pl || KIND === 'scout' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   /* start hidden with no transition, so the panel never slides down first (Zack, 2026-12-13: "needs to start hidden then slide up") */
   sec.classList.add('wnt', 'walkin'); void sec.offsetHeight; requestAnimationFrame(() => sec.classList.remove('wnt')); const d = document.createElement('div'); d.className = 'sbplate'; d.innerHTML = `<small>${pl[0]}</small><b>${pl[1]}</b>`; sec.appendChild(d);
-  let t = 0; const go = () => { if (!sec.classList.contains('walkin')) return; clearTimeout(t); sec.classList.remove('walkin'); sec.classList.add('walked'); d.classList.add('out');
+  let t = 0, ended = false; const go = () => { if (ended) return; ended = true; clearTimeout(t);   /* ends once, always lets taps through again (a redraw that reset the class left the tap blocker on: Zack, 2026-12-13 "cant click any options on arcade screen") */ sec.classList.remove('walkin'); sec.classList.add('walked'); d.classList.add('out');
     setTimeout(() => d.remove(), 400); removeEventListener('keydown', key, true); sec.removeEventListener('pointerdown', tap, true); };
   const key = e => { e.preventDefault(); e.stopPropagation(); go(); }, tap = e => { e.preventDefault(); e.stopPropagation(); go(); };
   addEventListener("keydown", key, true); sec.addEventListener("pointerdown", tap, true); t = setTimeout(go, 2200);   // 2.2 s so the room can be seen (Zack, 2026-12-13: "longer time once entering checkpoint")

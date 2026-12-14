@@ -580,3 +580,26 @@ html.sk #stage #s-gstop.screen.walkin .menubg.bc::after{opacity:0}
 #stage #s-gstop.wnt .skh.sbx,#stage #s-gstop.wnt .sbhd,html.sk #stage #s-gstop.wnt .menubg.bc::after{transition:none!important}
 /* phones already have Skip in the bottom bar, so the bet row drops its own */
 #stage.m .sbx .sb-bet.skip{display:none}
+/* the roll drops in from above the felt, spinning, bounces twice and settles (Zack, 2026-12-13: "dice roll needs to be more animated, more of a fall") */
+#stage .sbx .sb-die.roll{animation:sb-fall 1.75s cubic-bezier(.3,0,.4,1) both}
+@keyframes sb-fall{
+  0%{transform:translate(-60px,-460px) rotate(-200deg) scale(1.15);opacity:0}
+  8%{opacity:1}
+  38%{transform:translate(0,0) rotate(30deg) scale(1.08,.86)}
+  48%{transform:translate(26px,-120px) rotate(120deg) scale(1)}
+  62%{transform:translate(40px,0) rotate(170deg) scale(1.06,.9)}
+  70%{transform:translate(48px,-40px) rotate(200deg)}
+  80%{transform:translate(52px,0) rotate(-10deg) scale(1.03,.95)}
+  90%{transform:translate(50px,0) rotate(4deg)}
+  100%{transform:translate(0,0) rotate(-12deg)}}
+html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
+@keyframes sb-fall-m{
+  0%{transform:translate(-30px,-260px) rotate(-200deg) scale(1.15);opacity:0}
+  8%{opacity:1}
+  38%{transform:translate(0,0) rotate(30deg) scale(1.08,.86)}
+  48%{transform:translate(14px,-70px) rotate(120deg)}
+  62%{transform:translate(22px,0) rotate(170deg) scale(1.06,.9)}
+  70%{transform:translate(26px,-24px) rotate(200deg)}
+  80%{transform:translate(28px,0) rotate(-10deg) scale(1.03,.95)}
+  100%{transform:translate(0,0) rotate(-12deg)}}
+@media (prefers-reduced-motion:reduce){#stage .sbx .sb-die.roll,html.m #stage .sbx .sb-die.roll{animation:none}}
