@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=796&b=1797210994';
-import * as RW from './gauntlet-rewards.js?v=796&b=1797210994';
-import { xpLevel } from './xp.js?v=796&b=1797210994';
-import * as K from './kari.js?v=796&b=1797210994';
-import { travel } from './gauntlet-travel.js?v=796&b=1797210994';
-import { STARTERS } from './gauntlet-starters.js?v=796&b=1797210994';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796&b=1797210994';
+import * as RUN from './gauntlet-run.js?v=796';
+import * as RW from './gauntlet-rewards.js?v=796';
+import { xpLevel } from './xp.js?v=796';
+import * as K from './kari.js?v=796';
+import { travel } from './gauntlet-travel.js?v=796';
+import { STARTERS } from './gauntlet-starters.js?v=796';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=796';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -45,6 +45,10 @@ const P = {
   again: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  magnet: '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',
+  rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  minus: '<path d="M5 12h14"/>',
   skull: '<path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>',
   ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
   flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
@@ -210,10 +214,10 @@ function cpuDeck(run, stop) { const c = castOf(run, stop), d = G.FM[run.fmt].dec
 function prizeOffer(run, stop) {
   const f = run.fmt, st = RUN.ROAD[stop], c = castOf(run, stop), d = cpuDeck(run, stop), cap = st.boss || st.stage === 2 ? 3 : st.stage === 1 ? 2 : 1;
   const cnt = new Map(); for (const id of run.deck.main) cnt.set(id, (cnt.get(id) || 0) + 1);
-  const ids = [...new Set(d.main)].filter(id => { const r = rec(f, id); return r && (!isRit(r) || RELQ.includes(String(id))) && !G.isExtraK(r) && G.LIMIT(r) > (cnt.get(id) || 0) && RORD[rarityOf(f, id)] <= cap; });
+  const ids = [...new Set(d.main)].filter(id => { const r = rec(f, id); return r && (!isRit(r) || RELQ.includes(String(id))) && !G.isExtraK(r) && limOf(run, r) > (cnt.get(id) || 0) && RORD[rarityOf(f, id)] <= cap; });
   /* every run rolls fresh (Zack, 2026-12-12): any eligible card of the deck within the stage's cap, crypto random, saved by rollOnce;
      a deck with fewer than 8 eligible cards is topped up with fit-any-deck Spells and Traps of the format within the cap */
-  if (ids.length < 8) for (const id of RUN.shuffle(G.FM[f].cards.filter(r => r && !r.cl && !isRit(r) && G.playable(f, r.id) && !G.isExtraK(r) && anyDeck(r) && RORD[rarityOf(f, r.id)] <= cap && G.LIMIT(r) > (cnt.get(String(r.id)) || 0)).map(r => String(r.id)))) { if (ids.length >= 8) break; if (!ids.includes(id)) ids.push(id); }
+  if (ids.length < 8) for (const id of RUN.shuffle(G.FM[f].cards.filter(r => r && !r.cl && !isRit(r) && G.playable(f, r.id) && !G.isExtraK(r) && anyDeck(r) && RORD[rarityOf(f, r.id)] <= cap && limOf(run, r) > (cnt.get(String(r.id)) || 0)).map(r => String(r.id)))) { if (ids.length >= 8) break; if (!ids.includes(id)) ids.push(id); }
   const ms = ids.filter(id => mon(rec(f, id))), any = ids.filter(id => anyDeck(rec(f, id))), out = [], has = id => out.some(o => o[0] === id);
   const ace = st.boss && c.ace && d.main.map(String).includes(String(c.ace)) && ids.includes(String(c.ace)) ? String(c.ace) : null;
   if (ace) out.push([ace, 'ace']);
@@ -222,12 +226,35 @@ function prizeOffer(run, stop) {
   for (const id of RUN.shuffle(ids)) { if (out.length >= 3) break; if (!has(id)) out.push([id]); }
   return out.map(([id, fl]) => ({ id, r: rarityOf(f, id), fl: fl || null }));
 }
+/* ---------- power-ups and curses in duels (Arcade revamp, v1.96; spec gauntlet-gameplay.md section 5) ----------
+   run.bag holds the power-ups (RUN.POWERUPS). On the duel intro the player turns on any of them, one of each kind (run.use, kept on the run so a
+   reload keeps the choice). Starting the duel takes each one out of the bag and records what this duel plays with (run.fx). run.curses are on
+   the next duel only: they apply at its start and are cleared when it ends. The Ticket magnet stays armed (run.magnet) until the next win. */
+const PU_ORDER = ['peek', 'head', 'short', 'lp', 'mull', 'magnet'];
+const bagOf = run => PU_ORDER.filter(k => RUN.POWERUPS[k] && ((run.bag || {})[k] || 0) > 0);
+const puOn = run => (run.use && run.use.stop === run.stop ? run.use.k.filter(k => ((run.bag || {})[k] || 0) > 0) : []);
+const cursesOf = run => (run.curses || []).filter(k => RUN.CURSES[k]);
+const nextDuelAt = run => { for (let i = run.stop; i < RUN.ROAD.length; i++) if (RUN.ROAD[i].d != null) return i; return -1; };
+function toggleUse(run, k) { if (!((run.bag || {})[k] > 0)) return; const u = puOn(run); run.use = { stop: run.stop, k: u.includes(k) ? u.filter(x => x !== k) : [...u, k] }; RUN.save(run); }
+/* what a duel starts with: the stop's twist first, then power-ups and curses on top. Each seat is [you, opponent]. */
+function duelFx(tw, on, curses) {
+  const has = k => on.includes(k), cur = k => curses.includes(k);
+  const lpp = tw && tw.lpp ? [...tw.lpp] : [8000, 8000], hand0 = tw && tw.hand0 ? [...tw.hand0] : [5, 5];
+  if (has('lp')) lpp[0] += 1000; if (cur('opplp')) lpp[1] += 1000;
+  if (has('head')) hand0[0] += 1; if (cur('me4')) hand0[0] -= 1; if (has('short')) hand0[1] -= 1; if (cur('opp6')) hand0[1] += 1;
+  const lpOn = !!(tw && tw.lpp) || has('lp') || cur('opplp'), hOn = !!(tw && tw.hand0) || has('head') || has('short') || cur('me4') || cur('opp6');
+  return { ...(lpOn ? { lpp } : {}), ...(hOn ? { hand0: hand0.map(n => Math.max(1, n)) } : {}), ...(has('peek') || cur('theypeek') ? { peek: [has('peek') ? 1 : 0, cur('theypeek') ? 1 : 0] } : {}), ...(has('mull') ? { mull: 1 } : {}) };
+}
+/* a card bought as a Power card skips the banlist for this run (Zack: "we should give them the option"): 3 copies, Forbidden and Limited included */
+const limOf = (run, r) => r && RUN.isPower(run, r.id) ? 3 : G.LIMIT(r);
 function ticketsFor(run, stop, x) {
   const st = RUN.ROAD[stop], twk = RUN.twistOf(run, stop), base = st.boss ? RUN.TICKETS.boss : twk ? RUN.TICKETS.twist : RUN.TICKETS.win;
   const lines = [['swords', st.boss ? 'Boss win' : twk ? 'Twist duel win' : 'Win', base]];
   if (x.turns < 8) lines.push(['timer', `Fast win (${x.turns} turns)`, RUN.TICKETS.fast]);
   if (!x.hints) lines.push(['bulboff', 'No Hints used', RUN.TICKETS.noHints]);
-  const sum = lines.reduce((a, l) => a + l[2], 0); return { lines, sum: Math.round(sum * (run.mode === 'hardcore' ? RUN.TICKETS.hardcore : 1)) };
+  const sum = Math.round(lines.reduce((a, l) => a + l[2], 0) * (run.mode === 'hardcore' ? RUN.TICKETS.hardcore : 1));
+  if (run.magnet || puOn(run).includes('magnet')) { lines.push(['magnet', 'Ticket magnet (double)', sum]); return { lines, sum: sum * 2, magnet: true }; }   // the next win pays double, then it's used up
+  return { lines, sum };
 }
 
 /* ---------- frame pieces (the mock-up's) ---------- */
@@ -242,8 +269,8 @@ const head = (title, crumbs, opt = {}) => `<div class="stripe"></div><div class=
 const runbar = run => { const n = Math.min(10, wonCount(run) + 1); return `<div class="rchip"><small>Duel</small>${n}<small>/ 10</small></div><div class="rchip">${hearts(run.lives, run.mode === 'hardcore' ? 1 : 3)}</div><div class="rchip tk">${I('ticket')}${run.tickets}</div><div class="k" data-a="settings">${I('cog')}Settings</div>`; };
 const mtop = (title, o = {}) => `<div class="mt">${o.noBack ? '' : `<div class="k bk" data-a="${o.backA || 'back'}">${I('back')}</div>`}<h1>${esc(title)}</h1>${o.right ? `<div class="k rt" data-a="${o.rightA || ''}">${o.right}</div>` : ''}</div>`;
 const tabs = on => `<div class="tabs">${[['house', 'Home', 'title'], ['layers', 'Decks', 'build'], ['swords', 'Duel', 'pick'], ['trophy', 'Ranks', 'ranks'], ['user', 'Profile', 'profile']].map(([i, t, k]) => t === on ? `<div class="on" data-tab="${k}"><span class="ic">${I(i)}</span>${t}</div>` : `<div data-tab="${k}">${I(i)}${t}</div>`).join('')}</div>`;
-const phone = (bg, title, body, btns, o = {}) => { const fh = 88 + (o.tabs ? 64 : 0);
-  return `${bg}${mtop(title, o)}<div class="ms" style="bottom:${fh - 20}px">${body}</div><div class="mfoot"><div class="mb">${btns}</div>${o.tabs ? tabs(o.tabs) : ''}</div>`; };
+const phone = (bg, title, body, btns, o = {}) => { const fh = 88 + (o.tabs ? 64 : 0) + (o.preH || 0);
+  return `${bg}${mtop(title, o)}<div class="ms" style="bottom:${fh - 20}px">${body}</div><div class="mfoot${o.pre ? ' tray' : ''}">${o.pre || ''}<div class="mb">${btns}</div>${o.tabs ? tabs(o.tabs) : ''}</div>`; };
 const wonCount = run => Object.values(run.done || {}).filter(x => x && x.won).length;
 const runLine = run => `${LVN[run.level]} · ${run.mode === 'hardcore' ? 'Hardcore' : 'Casual'} · ${run.bo === 3 ? 'Best of 3' : 'Single'}`;
 const chipsRun = run => `<span class="chip">${fmtN(run.fmt)}</span><span class="chip">${LVN[run.level]}</span><span class="chip">${I('heart')}${run.mode === 'hardcore' ? 'Hardcore · 1 life' : 'Casual · 3 lives'}</span><span class="chip">${run.bo === 3 ? 'Best of 3' : 'Single duel'}</span>`;
@@ -367,8 +394,15 @@ function introScr(run) {
   const prize = RUN.rollOnce(run, 'prize:' + stop, () => prizeOffer(run, stop)), tix = ticketsFor(run, stop, { turns: 99, hints: 1 }).sum;
   const stage = RUN.STAGES[st.stage], cap = `${stage}${boss ? ' boss' : ''} · Duel ${st.n} of 10`, twk = RUN.twistOf(run, stop), tw = twk ? RUN.TWISTS[twk] : null, deck = c.deck[f];
   const twt = tw ? (tw.who ? `${SN(c.name)} ${tw.t}` : tw.t) : '';
-  const chips = `<span class="chip">${I('layers')}Plays ${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv} computer</span><span class="chip or">${I('swords')}${bo}</span>`;
-  const chipsM = `<span class="chip">${I('layers')}${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv}</span><span class="chip or">${I('swords')}${bo}</span>`;
+  const chips = `<span class="chip">${I('layers')}Plays ${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv} computer</span><span class="chip or">${I('swords')}${bo}</span>${cursesOf(run).map(k => `<span class="chip cu">${I('skull')}${esc(RUN.CURSES[k].t)}</span>`).join('')}`;
+  const chipsM = `<span class="chip">${I('layers')}${esc(deck)}</span><span class="chip dk">${I(boss ? 'crown' : 'flame')}${lv}</span><span class="chip or">${I('swords')}${bo}</span>${cursesOf(run).map(k => `<span class="chip cu">${I('skull')}${esc(RUN.CURSES[k].s)}</span>`).join('')}`;
+  /* power-ups and curses, built to game-design's mock-up (mockups/powerups): curses are red pills beside the duel's tags, the bag is one row of six
+     keys under the prize cards (web) or a dark tray pinned above the Duel key (phones). A kind you have none of stays in place, dimmed */
+  const bag = run.bag || {}, use = puOn(run), armed = !!run.magnet, PUI = { short: 'minus' };
+  const puKey = k => { const p = RUN.POWERUPS[k], n = bag[k] || 0, lock = k === 'magnet' && armed, on = lock || use.includes(k);
+    return `<div class="pu${on ? ' on' : ''}${lock ? ' lock' : ''}${n || lock ? '' : ' none'}"${n && !lock ? ` data-a="pu:${k}"` : ''} title="${esc(lock ? 'Armed: your next win pays double Tickets' : p.s)}">${I(PUI[k] || p.i)}<span class="nm">${esc(p.t)}</span><span class="ct">×${n}</span>${on ? '<span class="onb">ON</span>' : ''}</div>`; };
+  const nOn = use.length + (armed && !use.includes('magnet') ? 1 : 0), hasPu = bagOf(run).length || armed;
+  const puH = !hasPu ? '' : `<div class="pups"><div class="puh"><b>${ph ? 'Power-ups' : 'Power-ups for this duel'}</b><span>${ph ? `${nOn} on for this duel` : 'Tap to turn on. One of each per duel.'}</span></div><div class="pur">${PU_ORDER.map(puKey).join('')}</div></div>`;
   const twH = tw ? `<div class="twist"><span class="ic">${I('zap')}</span><div><b>Twist: ${esc(twt)}</b><span>${esc(tw.s)}</span></div></div>` : '';
   const prizes = prize.map(p => cardH(f, p.id, { r: p.r, flag: flagOf(p.fl), name: !ph })).join('');
   const ph2 = `<div class="ph"><div class="cap">Win one of these</div><span class="chip tk">${I('ticket')}+${tix} Tickets</span></div>`;
@@ -381,12 +415,12 @@ function introScr(run) {
       : `<div class="vrow"><span class="venue">${I('pin')}${esc(venue)}</span></div><div class="medw">${med}</div>
       <div class="mpl${boss ? ' gold' : ''}"><div class="cap">${cap}</div><h2>${esc(c.name)}</h2><div class="ti">${esc(c.title)}</div>`;
     const rest = `<div class="quote${boss ? '' : ' lt'}">“${esc(quote)}”</div><div class="chips">${chipsM}</div>${twH}<div class="prz">${ph2}<div class="cards">${prizes}</div></div></div>`;   /* the quote right under the name, where it shows without scrolling (Zack, 2026-12-13: "cant see character dialogue on mobile") */
-    return phone(bg, boss ? 'Boss duel' : 'Next duel', devBar() + body + rest, `<div class="k o" data-a="duel">${I('swords')}Duel ${esc(SN(c.name))}${game}</div>`, { right: `${I('map')}Map`, rightA: 'map', backA: 'map' });
+    return phone(bg, boss ? 'Boss duel' : 'Next duel', devBar() + body + rest, `<div class="k o" data-a="duel">${I('swords')}Duel ${esc(SN(c.name))}${game}</div>`, { right: `${I('map')}Map`, rightA: 'map', backA: 'map', pre: puH, preH: puH ? 142 : 0 });
   }
   return `${bg}${head(boss ? 'Boss duel' : 'Next duel', ['Home', 'Gauntlet', stage], { back: 'Back to map', backA: 'map', run: runbar(run) })}
     <div class="intro"><div class="vrow"><span class="venue">${I('pin')}${esc(venue)}</span></div><div class="pl${boss ? ' gold' : ''}">
       <div class="who">${med}<div class="cap">${cap}</div><h1>${esc(c.name)}</h1><div class="ti">${esc(c.title)}</div><div class="chips">${chips}</div></div>
-      <div class="what"><div class="quote${boss ? '' : ' lt'}">“${esc(quote)}”</div>${twH}<hr class="dots"><div class="prz">${ph2}<div class="cards">${prizes}</div></div></div></div>
+      <div class="what"><div class="quote${boss ? '' : ' lt'}">“${esc(quote)}”</div>${twH}<hr class="dots"><div class="prz">${ph2}<div class="cards">${prizes}</div></div>${puH}</div></div>
       ${devBar()}<div class="acts"><div class="k big" data-a="map">${I('map')}Back to map</div><div class="k o big" data-a="duel">${I('swords')}Duel ${esc(c.name)}${game}</div></div></div>`;
 }
 
@@ -525,7 +559,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=797&b=1797210994').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=797').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -543,7 +577,7 @@ function mapScr(run) {
   /* a fork's side: the one taken is done (or now, once picked), the other skipped; an untaken fork is both now */
   const sideOf = (i, k) => { const s = stOf(i), x = RUN.ROAD[i]; if (!x.alt || s === 'locked') return s; const p = (run.pick || {})[i] || (s === 'done' ? x.s : null); return !p ? s : p === k ? s : 'skip'; };
   const RR = x => x.boss ? RB.boss : x.s ? RB.ev : RB.n;
-  const ringCol = s => s === 'done' ? '#45b07a' : s === 'now' ? '#ff7a3d' : '#e9dcc4';
+  const ringCol = s => s === 'done' ? '#45b07a' : s === 'now' ? '#ff7a3d' : '#e9dcc4', curseAt = cursesOf(run).length ? nextDuelAt(run) : -1;
   const lines = (x, i) => { if (x.s) { const e = EVN[x.s], s = sideOf(i, x.s); return [e[1], s === 'done' ? 'Done' : s === 'skip' ? 'Skipped' : e[2]]; } const c = castOf(run, i), dk = c.deck[run.fmt] || '';
     return [c.name, x.boss ? (x.final ? 'Final boss · ' : 'Boss · ') + dk : dk + (RUN.twistOf(run, i) ? ' · Twist' : '')]; };
   function pbox(x, y, R, lp, l1, l2) { const w = Math.max(l1.length * F1 * .57, l2.length * F2 * .62) + (ph ? 16 : 22), h = ph ? 36 : 42, g = ph ? 5 : 8; let L, T;
@@ -565,6 +599,8 @@ function mapScr(run) {
     const mk = s === 'done' ? ['check', '#45b07a'] : lock ? ['lock', '#2a1c12'] : null;
     if (mk) o += badge(x + R * .74, y - R * .74, ...mk);
     if (RUN.twistOf(run, i)) o += badge(x - R * .74, y - R * .74, 'flame', '#e8501a');
+    if (i === curseAt) { const n = cursesOf(run).length, t = ph ? String(n) : `${n} ${n === 1 ? 'curse' : 'curses'}`, fs = ph ? 13 : 9.5 * K, h = fs * 1.75, w = fs * (2.2 + t.length * .6), bx = x + R * .55, by = y - R * .95;
+      o += `<g><rect x="${bx}" y="${by - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#c8331f" stroke="#fff" stroke-width="${ph ? 2 : 1.5 * K}"/>${SI('skull', bx + fs * .95, by, fs * 1.05, '#fff', 2.2)}<text x="${bx + fs * 1.65}" y="${by + fs * .35}" font-family="Space Grotesk" font-weight="700" font-size="${fs}" fill="#fff">${t}</text></g>`; }   /* a curse from the Arcade waits on this duel (CURSES) */
     const [l1, l2] = lines(x0, i);
     return o + plate(pbox(x, y, R, lp, l1, l2), l1, l2, s, !!RUN.twistOf(run, i)) + '</g>';
   }
@@ -599,12 +635,12 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797&b=1797210994" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=797" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
-    return `<div class="r3link-w" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797&b=1797210994" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
+    return `<div class="r3link-w" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=797" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg></div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -626,14 +662,15 @@ function mapScr(run) {
       <div class="gn-opts">${sideOpts(run).map(opt).join('<span class="fkor">or</span>')}</div></div>`; }
   else { const k = RUN.here(run).s, e = EVN[k];
     next = `<div class="gnext r2next"><div class="gs-cap">Next stop · ${esc(MVENUE.phone[curSt])}</div><p>${esc(e[1])}: ${esc(e[2])}.</p><div class="k o gn-go" data-a="go:${k}">${I(e[0])}Go to ${esc(e[1])}</div></div>`; }
+  const cuL = cursesOf(run), cuStrip = cuL.length && cur.d != null ? `<div class="custrip"><b>${I('skull')}${ph ? cuL.length + ' ' : ''}${cuL.length === 1 && ph ? 'Curse' : 'Curses'} on this duel</b>${cuL.map(k => esc(RUN.CURSES[k].t)).join(' · ')}${ph ? '' : '. They end when this duel ends.'}</div>` : '';
   if (ph) { const strip = `<div class="gstrip r6strip"><div class="gsm"><b>Duel ${dn} of 10</b><span>${['Locals', 'Regionals', 'Nationals'][curSt]} · ${hc ? '1 loss ends it' : `${run.lives} ${run.lives === 1 ? 'life' : 'lives'}`}</span></div><div class="gsp">${I('coins')}<b>${run.tickets}</b></div><button class="gsd" data-a="seedeck" aria-label="See your deck">${I('deck')}<b>${run.deck.main.length}</b></button></div>`;
     const hk = cur.d == null && RUN.here(run).s, fork = cur.alt && !(run.pick || {})[run.stop];
     const go = cur.d != null ? `<div class="k o" data-a="go">${I('swords')}Meet ${esc(castOf(run, run.stop).name)}</div>`
       : fork ? `<div class="fkgo">${sideOpts(run).map(k => `<div class="k o" data-a="go:${k}">${I(EVN[k][0])}${esc(EVN[k][1])}</div>`).join('<span class="fkor">or</span>')}</div>`
       : `<div class="k o" data-a="go:${hk}">${I(EVN[hk][0])}${esc(EVN[hk][1])}</div>`;
-    return `${bgOf([72989439, 9596126, 18036057])}${DEV ? '<div class="gdevmap">Preview: tap any stop to jump there</div>' : ''}<div class="gx gxB pm mapfull"><div class="pm-scroll r3ps v2" id="pmScroll">${col}</div><div class="mshade top"></div><div class="mshade bot"></div><div class="pm-top">${strip}</div><div class="pm-go">${go}</div></div><div class="mfoot mfoot-t">${tabs('Duel')}</div>${mtop('Retro City', { backA: 'home', right: 'Give up', rightA: 'giveup' })}`; }
+    return `${bgOf([72989439, 9596126, 18036057])}${DEV ? '<div class="gdevmap">Preview: tap any stop to jump there</div>' : ''}<div class="gx gxB pm mapfull"><div class="pm-scroll r3ps v2" id="pmScroll">${col}</div><div class="mshade top"></div><div class="mshade bot"></div><div class="pm-top">${strip}</div><div class="pm-go">${cuStrip}${go}</div></div><div class="mfoot mfoot-t">${tabs('Duel')}</div>${mtop('Retro City', { backA: 'home', right: 'Give up', rightA: 'giveup' })}`; }
   return `${bgOf([72989439, 9596126, 18036057])}${DEV ? '<div class="gdevmap">Preview: tap any stop to jump there</div>' : ''}${head('Gauntlet · Retro City', ['Home', 'Duel', 'Gauntlet', fmtN(run.fmt)], { backA: 'home', giveup: 1 })}
-    <div class="gx gxB mapfull"><div class="gx-main"><div class="r3w v2" id="r3w">${col}</div></div><div class="mshade top"></div><div class="gx-side">${stat}${next}</div></div>`;   /* the map fills the screen, the panels float over its right side (Zack, 2026-12-13) */
+    <div class="gx gxB mapfull"><div class="gx-main"><div class="r3w v2" id="r3w">${col}</div></div><div class="mshade top"></div><div class="gx-side">${stat}${next}${cuStrip}</div></div>`;   /* the map fills the screen, the panels float over its right side (Zack, 2026-12-13) */
 }
 /* open the map on where you are: the current stop a little below the middle */
 /* the first scroll can land before the screen is laid out, the map data has loaded or the art has its height (Zack, 2026-12-13:
@@ -684,7 +721,7 @@ function stageClear(wrap, run, st, was, now, at) {
   const B = (L.marks || {}).bridge, lg = document.createElementNS(NS, 'g'); lg.setAttribute('class', 'jlamps'); svg.appendChild(lg);
   if (B) [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sx, e]) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', B[0] + sx * (B[3] / 2 + 3)); c.setAttribute('cy', (e ? B[2] : B[1]) - 10); c.setAttribute('r', ph ? 9 : 12); c.setAttribute('fill', 'rgba(255,233,160,.55)'); lg.appendChild(c); });
   const CS = ph ? .5 : .64, cw = 32 * CS, chh = 58 * CS, car = document.createElementNS(NS, 'g');
-  car.innerHTML = `<ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=797&b=1797210994" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/>`; svg.appendChild(car);
+  car.innerHTML = `<ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=797" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/>`; svg.appendChild(car);
   band.style.position = 'relative'; const dim = document.createElement('div'); dim.className = 'g-jdim'; band.appendChild(dim);
   const N = ['Locals', 'Regionals', 'Nationals'], plate = document.createElement('div'); plate.className = 'g-jplate';
   plate.innerHTML = `<div class="g-jpk">Stage ${st + 1} unlocked</div><div class="g-jpn">${N[st]}</div><div class="g-jpv">${esc(MVENUE.web[st].split(' · ')[0])}</div>`;
@@ -817,6 +854,10 @@ function draw() {
   const keep = still ? [host, ...host.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => [e === host ? null : [...host.querySelectorAll(e.tagName)].indexOf(e), e.tagName, e.scrollTop]) : [];
   try { host.innerHTML = gcls((R[V.scr] || setupScr)()); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
   host.classList.toggle('g-still', still);
+  /* the web intro is one fixed frame: with curses and power-ups on it, the prize cards give up the room so the Duel key stays on screen */
+  if (V.scr === 'intro' && !PHONE() && host.querySelector('.g-pups')) { const hr = host.getBoundingClientRect(), k = hr.height / 1080 || 1, a = host.querySelector('.g-acts'), cds = [...host.querySelectorAll('.g-prz .g-cards .g-cd')];
+    const bot = w => { for (const c of cds) c.style.width = w ? w + 'px' : ''; return (a.getBoundingClientRect().bottom - hr.top) / k; };
+    if (a && cds.length && bot(0) > 1056) { const floor = Math.max(1056, bot(120)) + .5; for (const w of [0, 204, 186, 168, 150, 134, 120]) if (bot(w) <= floor) break; } }
   host.scrollTop = 0; for (const [i, t, y] of keep) { const e = i === null ? host : host.querySelectorAll(t)[i]; if (e) e.scrollTop = y; }
   if (V.scr === 'map') mapScrollSoon();
   const entry = V.scr !== V.kscr || V.kstg !== V.stg; V.kscr = V.scr; V.kstg = V.stg; if (entry) K.close();
@@ -830,7 +871,7 @@ function resume(fmt) {
   const run = RUN.load(fmt); if (!run) return go('setup');
   V.fmt = fmt;
   if (run.over || run.champion) return go('end');
-  if (run.inDuel != null) { run.inDuel = null; RUN.save(run); lose(run, 'left'); return; }
+  if (run.inDuel != null) { run.inDuel = null; delete run.fx; RUN.clearCurses(run); lose(run, 'left'); return; }
   if (run.deck.main.length < RUN.MAIN) return go('draft', { dsel: null });
   if (run.post != null) return stepOn(run);
   if (run.pend.take) return go('swap', { take: run.pend.take, cut: null });
@@ -859,22 +900,26 @@ function devJump(run, i) {
 function duel(run) {
   const stop = run.stop, st = RUN.ROAD[stop], c = castOf(run, stop), twk = RUN.twistOf(run, stop), tw = twk ? RUN.TWISTS[twk] : null, cpu = cpuDeck(run, stop);
   if (!cpu) { G.toast(`${c.name}'s deck isn't ready in ${fmtN(run.fmt)} yet.`); return; }
+  /* power-ups turned on for this duel leave the bag now; the magnet stays armed until a win; curses ride this duel and clear when it ends */
+  const on = puOn(run), curses = cursesOf(run), fx = duelFx(tw, on.filter(k => k !== 'magnet'), curses);
+  for (const k of on) RUN.addPowerup(run, k, -1); if (on.includes('magnet')) run.magnet = true; delete run.use; run.fx = { stop, k: on, c: curses };
   run.inDuel = stop; run.gxId = run.gxId || Date.now(); RUN.save(run);   // gxId: which run a duel's XP belongs to
   const you = { name: `${fmtN(run.fmt)} Gauntlet`, main: [...run.deck.main], extra: [...run.deck.extra] }, game = V.game || 1;
   G.startDuel(null, { fmt: run.fmt, you, cpu: { ...cpu, name: c.name }, gx: { level: levelOf(run, stop), seed: RUN.seed(), mat: ['pxlocals1', 'pxregionals1', 'pxnationals1'][st.stage], label: `Gauntlet · Duel ${st.n}${run.bo === 3 ? ` · Game ${game}` : ''}`,
-    ...(tw && tw.lpp ? { lpp: tw.lpp } : {}), ...(tw && tw.hand0 ? { hand0: tw.hand0 } : {}), done: (win, over, x) => after(run.fmt, win, x),
+    ...fx, done: (win, over, x) => after(run.fmt, win, x),
     xp: (n, tot) => { const r = RUN.load(run.fmt); if (!r || r.gxId !== run.gxId) return; r.xpBy = { ...(r.xpBy || {}), [stop + ':' + game]: n }; r.xp = Object.values(r.xpBy).reduce((a, b) => a + b, 0); r.xpTot = tot; RUN.save(r); if (V.scr === 'end') draw(); } } });   // each duel's XP, kept on the run for the run-end screen (the server's count replaces the estimate)
 }
 /* a duel ended: best of three keeps going until someone has 2; a win pays Tickets and opens the prize; a loss costs a life and you face them again */
 function after(fmt, win, x) {
   const run = RUN.load(fmt); if (!run) return; run.inDuel = null; const stop = run.stop;
+  delete run.fx; if ((run.curses || []).length) RUN.clearCurses(run);   // curses were on that duel only
   G.show('gauntlet'); V.fmt = fmt;
   if (run.bo === 3) { const m = run.match && run.match.stop === stop ? run.match : (run.match = { stop, w: 0, l: 0, turns: 0, hints: 0 }); m[win ? 'w' : 'l']++; m.turns = Math.max(m.turns, x.turns); m.hints += x.hints;
     if (m.w < 2 && m.l < 2) { RUN.save(run); V.game = m.w + m.l + 1; G.toast(`Game ${m.w + m.l} ${win ? 'won' : 'lost'}. ${m.w}-${m.l}, game ${V.game} next.`); return go('intro'); }
     win = m.w >= 2; x = { turns: m.turns, hints: m.hints }; run.match = null; }
   V.game = null;
   if (!win) { RUN.save(run); return lose(run, 'duel'); }
-  const t = ticketsFor(run, stop, x); run.done[stop] = { won: true, turns: x.turns, hints: x.hints, tix: t.sum, lines: t.lines }; run.tickets += t.sum; run.earned = (run.earned || 0) + t.sum;
+  const t = ticketsFor(run, stop, x); run.done[stop] = { won: true, turns: x.turns, hints: x.hints, tix: t.sum, lines: t.lines }; run.tickets += t.sum; run.earned = (run.earned || 0) + t.sum; if (t.magnet) run.magnet = false;
   RUN.rollOnce(run, 'prize:' + stop, () => prizeOffer(run, stop)); RUN.save(run);
   G.S.play('win'); go('prize', { psel: null });
 }
@@ -926,6 +971,7 @@ function act(a) {
   if (k === 'rvagain') { const q = unseen(V.fmt); setUnseen(V.fmt, []); return reveal(q, null, () => go('end'), true); }
   if (k === 'rvwear') { ownEquip('title', V.rq[V.ri].id); G.toast(`Wearing ${V.rq[V.ri].name}.`); return revealNext(); }
   if (k === 'rvboard') { const id = V.rq[V.ri].id; if (G.useBoard) G.useBoard(id); return revealNext(); }
+  if (k === 'pu') { toggleUse(run, x); return draw(); }
   if (k === 'duel') return duel(run);
   if (k === 'devwin' && DEV && run) return after(run.fmt, true, { turns: 5, hints: 0 });
   if (k === 'devlose' && DEV && run) return after(run.fmt, false, { turns: 5, hints: 0 });

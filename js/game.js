@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=796&b=1797210994';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796&b=1797210994';
-import * as S from './sfx.js?v=796&b=1797210994';
-import * as FX from './fx.js?v=796&b=1797210994';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796&b=1797210994';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796&b=1797210994';
+import { Table } from './table.js?v=796';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=796';
+import * as S from './sfx.js?v=796';
+import * as FX from './fx.js?v=796';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=796';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=796';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=796&b=1797210994';
-import { paintMenuBg } from './menubg.js?v=796&b=1797210994';
-import { initAccount, account as ACCT } from './account.js?v=796&b=1797210994';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796&b=1797210994';
-import { initFriends } from './friends.js?v=796&b=1797210994';
-import { initCollection } from './collection.js?v=796&b=1797210994';
-import { initKari } from './kari.js?v=796&b=1797210994';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796&b=1797210994';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796&b=1797210994';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=796&b=1797210994';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=796&b=1797210994';
-import { initOnline } from './online.js?v=796&b=1797210994';
-import { metaGroup } from './meta.js?v=796&b=1797210994';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=796&b=1797210994';
-import { initGauntlet } from './gauntlet.js?v=796&b=1797210994';
-import * as GRUN from './gauntlet-run.js?v=796&b=1797210994';
-import { initStops, openStop } from './gauntlet-stops.js?v=796&b=1797210994';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=796';
+import { paintMenuBg } from './menubg.js?v=796';
+import { initAccount, account as ACCT } from './account.js?v=796';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=796';
+import { initFriends } from './friends.js?v=796';
+import { initCollection } from './collection.js?v=796';
+import { initKari } from './kari.js?v=796';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=796';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=796';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=796';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=796';
+import { initOnline } from './online.js?v=796';
+import { metaGroup } from './meta.js?v=796';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=796';
+import { initGauntlet } from './gauntlet.js?v=796';
+import * as GRUN from './gauntlet-run.js?v=796';
+import { initStops, openStop } from './gauntlet-stops.js?v=796';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796&b=1797210994`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=796`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -546,7 +546,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=796&b=1797210994' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=796' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3654,6 +3654,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0] };
   D.xpt = xpTrack({ min: LP0, tStart: LP0 }); D.mystery = mys0; D.rule = RULE; D.rpool = RPOOL; if (!rp) gaEvent(PRX ? 'practice_start' : TUT ? 'tutorial_start' : 'duel_start', { format: f, level: SEL.level });
   D.seed = rp ? rp.seed : PRX && PRX.seed != null ? PRX.seed : GX && GX.seed != null ? GX.seed : Math.floor(Math.random() * 2 ** 31);
+  $('#s-duel').classList.toggle('gxpeek', !!(GX && GX.peek && GX.peek[0])); document.querySelectorAll('#s-duel .gxmull').forEach(e => e.remove());
   if (GX) { D.gx = GX; D.rewound = true; if (GX.lpp) D.lp = [...GX.lpp]; }   // never counted in Stats, Ranks or the saved duels; the run keeps its own record
   if (PRX) { D.practice = PRX; D.rewound = true; D.recorded = true; }
   if (again && again.hintsOn) D.hintsOn = true;   // the duel after the tutorial: Hints on even when Settings has them off
@@ -3677,7 +3678,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   setPrompt(null);
   show('duel'); D.canUndo = false; undoButton(); D.match = MATCH ? MATCH.game : 0; matchChip();
   try { artPreload([...(youDeck.main || []), ...(youDeck.extra || [])]); } catch (e) { /* only a head start */ }   // your own deck only: the computer's cards stay unseen until played
-  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: LVL, lvv: NEWLV[f], board: BOARD, ...(GX && GX.lpp ? { lpp: GX.lpp } : {}), ...(GX && GX.hand0 ? { hand0: GX.hand0 } : {}), seed: D.seed, first, ...(RULE ? { rule: RULE } : {}), ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), ...(TUT ? { tutorial: { steps: TUT.steps } } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
+  W.postMessage({ type: 'start', format: f, you: { name: youDeck.name, main: youDeck.main, extra: youDeck.extra }, cpu: { name: cpuDeck.name, main: cpuDeck.main, extra: cpuDeck.extra }, level: LVL, lvv: NEWLV[f], board: BOARD, ...(GX && GX.lpp ? { lpp: GX.lpp } : {}), ...(GX && GX.hand0 ? { hand0: GX.hand0 } : {}), ...(GX && GX.peek ? { peek: GX.peek } : {}), ...(GX && GX.mull ? { mull: 1 } : {}), seed: D.seed, first, ...(RULE ? { rule: RULE } : {}), ...(LP0 !== 8000 ? { lp: LP0 } : {}), ...(PRX && PRX.start ? { start: PRX.start } : {}), ...(PRX ? { noReview: true, showCpu: !!PRX.showCpu } : {}), ...(TUT ? { tutorial: { steps: TUT.steps } } : {}), lite: MOBILE, ssZone: SET.zonePick !== false ? 0 : null, replay: rp ? { history: rp.history, pzs: rp.pzs, ssZone: rp.ssZone != null ? rp.ssZone : null, standbyWin: !!rp.standbyWin, drawWin: !!rp.drawWin, ...(rp.lp ? { lp: rp.lp } : {}), yv: rp.yv || 1, nofind: !!rp.nofind, lvv: rp.lvv || null, reveal: !!rp.reveal, expect: rp.turn ? { turn: rp.turn, winner: rp.winner, why: rp.why || '' } : null } : null });
   duelLive(true);   // a duel is running: if the page dies before it ends, the next visit notes it (crash notes)
   if (rp) replayBar(rp);
   if (PRX) toast(PRX.test ? 'Test hands: not counted. Restart deals the same hand; the menu has New hand.' : 'Practice: not counted. Restart and Edit setup are in the menu.', 3800);
@@ -4171,7 +4172,8 @@ async function pump() {
     // an undo or rewind redraws the board from the view: attack and target marks from the undone plays go too (a player's report R-1125, 2026-12-03)
     if (m.reset) { D.barHi = null; D.chain = []; renderChain(); table.ringsOff(); D.arrows = []; arrowKey = null; drawArrows(); if (m.reopened) toast("Back to the computer's End Phase. Use your card now."); else if (!m.rewound) toast(m.log && m.log[0] && /^You (took back|backed out)/.test(m.log[0]) ? m.log[0] : 'You took back your last play.'); }
     if (m.resumed) { D.resuming = false; D.chain = []; renderChain(); toast('Duel resumed. Pick up where you left off.'); }
-    miniLog(); rulingSync(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo && !D.gx;   /* no Undo or rewind of any kind in the Gauntlet (Zack, 2026-12-12) */
+    miniLog(); rulingSync(); muteChip(); reconcile(m.view); D.canUndo = !!m.undo && !D.gx;
+    if (m.view && m.view.mulligan && D.gx && !D.mullAsked) { D.mullAsked = true; thinking(false); const a = AUTO ? 'keep' : await gxMulligan(); if (D !== myD) return; W.postMessage({ type: a }); continue; }   // the host answers with a fresh update (a new hand, or the same one)   /* no Undo or rewind of any kind in the Gauntlet (Zack, 2026-12-12) */
     if (m.tutSay != null && D.tut && !m.over) { await tutNarrate(m.tutSay); if (D !== myD) return; }   // the coach's line about the play that just happened
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt) setPrompt(m.prompt);
@@ -4708,9 +4710,17 @@ function renderHands(newU) {
     if (FAN) { const f = fanAt(i, on, MOBILE ? Math.min(26, 220 / Math.max(1, on)) : Math.min(78, 460 / Math.max(1, on)), MOBILE ? 420 : 1100), cw = c.offsetWidth || (MOBILE ? 40 : 96);
       c.style.left = ((MOBILE ? (LAND ? LG.cx : SW / 2) : 300) + f.x - cw / 2) + 'px'; c.style.translate = `0 ${-f.y}px`; c.style.transform = `rotate(${-f.a}deg) translateZ(0)`; }
     else { c.style.left = (ox + i * os) + 'px'; c.style.translate = ''; c.style.transform = 'rotate(0deg) translateZ(0)'; }
-    const hv0 = D.view && D.view.p[1].hand[i], hv = hv0 && (RP && RP.reveal || D.practice && D.practice.showCpu || hv0.pub) ? hv0 : null, id = hv && hv.id != null ? hv.id : null; let a = c.querySelector('.rva');   // replays: Show both hands
+    const hv0 = D.view && D.view.p[1].hand[i], hv = hv0 && (RP && RP.reveal || D.practice && D.practice.showCpu || gxPeek() || hv0.pub) ? hv0 : null, id = hv && hv.id != null ? hv.id : null; let a = c.querySelector('.rva');   // replays: Show both hands
     if (id != null) { if (!a) { a = document.createElement('i'); a.className = 'rva'; c.appendChild(a); } a.style.backgroundImage = `url(${artUrl(id)})`; } else if (a) a.remove(); });
   $('#hcOp').textContent = on;
+}
+/* the Gauntlet's Peek power-up (v1.96): the computer's hand lies face up all duel; a click or tap on it opens every card large enough to read */
+function gxPeek() { return !!(D && D.gx && D.gx.peek && D.gx.peek[0]); }
+$('#ohand').addEventListener('click', () => { if (!gxPeek() || !D.view) return; const ids = D.view.p[1].hand.map(h => h.id).filter(x => x != null); if (ids.length) { S.play('open'); oppShowsMany(ids, `${THEC()}'s hand · ${ids.length}`); } });
+/* the Gauntlet's Mulligan power-up (v1.96): the duel host deals, then waits (view.mulligan) until you keep the hand or redraw it once */
+function gxMulligan() {
+  return new Promise(res => { const b = document.createElement('div'); b.className = 'pn gxmull'; b.innerHTML = `<h3>Keep this hand?</h3><p>Your Mulligan shuffles it back and draws a new one. One time only.</p><div class="btns"><button class="gb" data-m="keep">Keep<span class="shine"></span></button><button class="gb pri" data-m="mulligan">Redraw<span class="shine"></span></button></div>`;
+    b.onclick = e => { const t = e.target.closest('[data-m]'); if (!t) return; S.play('confirm'); b.remove(); res(t.dataset.m); }; $('#s-duel').appendChild(b); });
 }
 $('#hand').addEventListener('mouseover', e => { const c = e.target.closest('.hc'); if (c) { const h = D && D.disp.p[0].hand.find(x => x.u === +c.dataset.u); if (h) inspect(h.id); } });
 /* phones: press and hold a hand card (about 250 ms), drag it, and let go on a lit zone to play it (game-design's call, Dec 5, from a
@@ -8441,7 +8451,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797210994 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
