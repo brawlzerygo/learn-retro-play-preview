@@ -22,10 +22,10 @@ export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12
 
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
-// the player takes one (run.pick[stop]) and here() reports that one. A shop visit ends with Scout, the Arcade with the Trader (screens-b).
+// the player takes one (run.pick[stop]) and here() reports that one. Every fork is Card Shop or Arcade; trading is the Card Shop's Trade a card (Zack, 2026-12-13).
 export const ROAD = [
-  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'trader' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
-  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'trader' }, { stage: 1, d: 7, n: 7, boss: true },
+  { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
+  { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },
   { stage: 2, d: 8, n: 8 }, { stage: 2, s: 'shop', alt: 'arcade' }, { stage: 2, d: 10, n: 9, twist: 'hand4' }, { stage: 2, d: 11, n: 10, boss: true, final: true },
 ];
 export const TWISTS = { oppLp: { lpp: [8000, 10000], who: 1, t: 'starts at 10000 Life Points', s: 'You still start at 8000.' }, hand4: { hand0: [4, 5], t: 'You start with 4 cards', s: 'Your opponent draws a normal 5.' },
@@ -43,7 +43,7 @@ export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
 export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
-/* forks (Zack, 2026-12-13): every fork is Card Shop on one road and, on the other, Trader, Arcade, Trader, Arcade in road order, the same every run.
+/* forks (Zack, 2026-12-13): every fork is Card Shop or Arcade (Zack, 2026-12-13: "didnt we decide it would always be card shop and arcade? trading should be at the card shop for tickets").
    Cut a card is gone: removing a card is done in the Card Shop. */
 /* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
 function rollFlip() { const f = {}; ROAD.forEach((x, i) => { if (x.alt) f[i] = rint(2); }); return f; }

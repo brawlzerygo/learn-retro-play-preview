@@ -896,3 +896,11 @@ html.m #stage .arx .ar-dl{top:136px}
 #stage .arx .ar-pu b{white-space:normal;line-height:1.15}
 #stage .arx .ar-pu .ar-price,#stage .arx .ar-pu em,#stage .arx .ar-pu .ar-ic{flex:none}
 #stage .arx .ar-shelf .ar-pc{display:flex;flex-direction:column;align-items:center}#stage .arx .ar-shelf .ar-pc>.ar-price{margin-top:auto}
+/* the bottom key pair (Back / Next) always fits the phone width (game-design, 2026-12-13: "Next: pick your card" ran off the right edge) */
+html.m #stage .sbx .sb-two{grid-template-columns:auto minmax(0,1fr)}
+html.m #stage .sbx .sb-two .k{min-width:0;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.m #stage .sbx .sb-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+html.m #stage .sbx .sb-two .k{padding:0 10px;justify-content:center;font-size:17px}
+html.m #stage .sbx .sb-two .k svg{flex:none}
+/* Time Wizard's coin: heads is Time Wizard, tails is the Learn Retro logo (Zack, 2026-12-13) */
+#stage .arx .ar-coinx.t i{filter:none;background:#16110e url(../assets/logo-t4.png) center/74% no-repeat!important}

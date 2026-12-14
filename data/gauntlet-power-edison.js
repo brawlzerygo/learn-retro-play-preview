@@ -1,5 +1,5 @@
 // Gauntlet Arcade power cards, Edison (edison-engine, 2026-12-13; spec notes/sessions/game-design/specs/gauntlet-gameplay.md section 5).
-// Strong single cards that fit any deck: 7 monsters, 11 Spells, 5 Traps (the Prize Counter offers 1 monster, 1 Spell, 1 Trap and 1 of any kind). The Card Shop shelf never stocks these; the Arcade's Prize Counter rolls 3 of them.
+// Strong staples (Zack, 2026-12-13: "edisons power cards can be synchro staples and other staples"): 7 Main Deck monsters, 10 Synchros (they go to the Extra Deck), 11 Spells, 7 Traps (the Prize Counter offers 1 monster, 1 Spell, 1 Trap and 1 of any kind). The Card Shop shelf never stocks these; the Arcade's Prize Counter rolls 3 of them.
 // No banlist on Arcade cards (Zack: "if somebody gets a chance to run 3 extremely strong cards, we should give them the option"),
 // so Forbidden and Limited cards are on purpose. Every card is scripted for Edison (Monster Reborn and Harpie's Feather Duster
 // through their alias scripts). Ids are the ones data/edison.js uses.
@@ -12,6 +12,16 @@ self.GAUNTLET_POWER.edison = [
   { id: 33508719, name: 'Morphing Jar', why: 'When flipped, both players throw away their hands and draw 5 new cards.' },
   { id: 31560081, name: 'Magician of Faith', why: 'When flipped, take a Spell back from your Graveyard to your hand.' },
   { id: 78010363, name: 'Witch of the Black Forest', why: 'When it leaves the field for the Graveyard, add a monster with 1500 or less DEF from your Deck to your hand.' },
+  { id: 73580471, name: 'Black Rose Dragon', why: 'Level 7 Synchro: when Synchro Summoned, destroy every card on the field.' },
+  { id: 44508094, name: 'Stardust Dragon', why: 'Level 8 Synchro, 2500 ATK: Tribute it to stop a card that would destroy cards, then it comes back.' },
+  { id: 50321796, name: 'Brionac, Dragon of the Ice Barrier', why: 'Level 6 Synchro: discard cards to send the same number of cards on the field back to the hand.' },
+  { id: 7391448, name: 'Goyo Guardian', why: "Level 6 Synchro, 2800 ATK: monsters it destroys in battle join your side." },
+  { id: 70780151, name: 'Thought Ruler Archfiend', why: 'Level 6 Synchro, 2700 ATK: gain Life Points equal to the ATK of each monster it destroys in battle.' },
+  { id: 25862681, name: 'Ancient Fairy Dragon', why: 'Level 7 Synchro: Special Summon a Level 4 or lower monster from your hand once a turn.' },
+  { id: 70902743, name: 'Red Dragon Archfiend', why: "Level 8 Synchro, 3000 ATK: attacking a Defense Position monster destroys all of your opponent's Defense Position monsters." },
+  { id: 23693634, name: 'Colossal Fighter', why: 'Level 8 Synchro, 2800 ATK and growing with Warriors in the Graveyards; brings a Warrior back when destroyed in battle.' },
+  { id: 32646477, name: 'Dark Strike Fighter', why: 'Level 5 Synchro: Tribute a monster to deal damage, 200 for each Level.' },
+  { id: 27315304, name: 'Mist Wurm', why: "Level 9 Synchro: when Synchro Summoned, return up to 3 of your opponent's cards to the hand." },
   { id: 55144522, name: 'Pot of Greed', why: 'Draw 2 cards for free.' },
   { id: 79571449, name: 'Graceful Charity', why: 'Draw 3 and discard 2, so you dig deep and fill your Graveyard.' },
   { id: 83764719, name: 'Monster Reborn', why: 'Bring back the best monster from either Graveyard.' },
@@ -28,4 +38,6 @@ self.GAUNTLET_POWER.edison = [
   { id: 41420027, name: 'Solemn Judgment', why: 'Stop any summon, Spell or Trap for half your Life Points.' },
   { id: 83555666, name: 'Ring of Destruction', why: "On your opponent's turn, destroy their face-up monster; both players take damage equal to its ATK." },
   { id: 62279055, name: 'Magic Cylinder', why: 'Stop an attack and deal its ATK to your opponent.' },
+  { id: 93016201, name: 'Royal Oppression', why: 'Pay 800 Life Points to stop a Special Summon, Synchros included.' },
+  { id: 29401950, name: 'Bottomless Trap Hole', why: 'Destroy and banish a monster with 1500 or more ATK the moment your opponent summons it.' },
 ];
