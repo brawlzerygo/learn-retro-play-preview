@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Results screen'], group: 'Phone layouts', bug: 'On phones the after-duel keys tile floated above the bottom, and the review scrolled behind it.', fix: 'The tile is fixed to the bottom of the screen and the review scrolls above it.' },
+      { cards: ['Banished cards'], group: 'Phone layouts', bug: 'On phones, the banished card pop-up closed by itself after a moment.', fix: 'It now stays until you close it, with Read card and See board like the other card pop-ups.' },
       { cards: ['Results screen'], group: 'Phone layouts', bug: 'On some iPhones the after-duel keys floated over the review and the last row ran off the bottom.', fix: 'The keys now sit in their own tile at the bottom of the screen, with the review scrolling above it.' },
       { cards: ['Ojama Token', 'Tokens'], group: 'Duels', bug: 'Most tokens, like Ojama Tokens, showed as a blank drawn card on the field.', fix: 'Tokens now show their real card art.' },
       { cards: ['Leaderboard'], group: 'Screens', bug: 'The top 3 players on a leaderboard couldn\'t be tapped to see their card.', fix: 'Tap any of the top 3 to open their player card, like every other row.' },

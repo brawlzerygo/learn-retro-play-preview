@@ -407,8 +407,8 @@ html.m.sk #stage.m #s-deck.skd3 .skdk .foot{bottom:10px}
    transform on it, which made the earlier "fixed" keys scroll with the review, so on phones it fades in instead; the tile is pinned to the bottom
    of the screen and the review scrolls above it with exactly the tile's height of room (--rbh, set by game.js) */
 html.m.sk #stage.m #s-results#s-results.skd2.on{animation-name:skFade2!important}
-html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:calc(var(--rbh,250px) + var(--sab,0px) + 16px)!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:fixed!important;left:8px!important;right:8px!important;bottom:calc(var(--sab,0px) + 8px)!important;top:auto!important;margin:0!important;padding:10px 10px 14px!important;gap:12px 8px!important;background:#f6eedd!important;border:2px solid #2a1c12!important;border-radius:14px!important;box-shadow:0 5px 0 #150d08,0 -10px 28px rgba(0,0,0,.45)!important;z-index:9}
+html.m.sk #stage.m #s-results#s-results.skd2{bottom:var(--rbh,250px)!important;padding-bottom:16px!important}   /* the scrolling review ends at the tile's top edge: nothing scrolls behind or under it (Zack, 2026-12-15: "its own tile bolted to the bottom of the screen, right now the rest of the screen scrolls behind it") */
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;margin:0!important;padding:12px 12px calc(var(--sab,0px) + 14px)!important;gap:12px 8px!important;background:#f6eedd!important;border:0!important;border-top:2px solid #2a1c12!important;border-radius:16px 16px 0 0!important;box-shadow:0 -8px 22px rgba(0,0,0,.4)!important;z-index:9}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb{height:44px!important}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(.gb.pri,#resShare,#resDl){height:52px!important}
 html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns{background:#1c140f!important;border-color:#4a3c31!important}
