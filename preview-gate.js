@@ -7,7 +7,7 @@
    preview repos are public and their files can still be read on GitHub.
    To change the password, replace HASH with the new password's SHA-256 (lowercase hex). */
 (function () {
-  var HASH = 'f6da76970546ded2eea9a32489ddb715eb860b328f27acb6c4819e0df15bae6b';
+  var HASH = '2ec767508f23918c1ad3e5cb12649d9585b445cbbd81773f300133cb3231b056';
   var KEY = 'lr:previewgate';
   try { if (localStorage.getItem(KEY) === HASH) return; } catch (e) {}
   var root = document.documentElement;
