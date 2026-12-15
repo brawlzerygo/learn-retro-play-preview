@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=808&b=1797366504';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=808&b=1797366504';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=809';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=809';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -13,7 +13,8 @@ const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our ow
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
 // My reports is on everywhere since the 1.89 hotfix (Zack, 2026-12-04: "turn it on and push it live")
 const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
-const API = TEST ? 'http://localhost:8802' : 'https://accounts.learnretro.com';
+// the preview has its own accounts server and database (Zack, 2026-12-15: "anything players get/do in preview does not carry over to the live game")
+const API = TEST ? 'http://localhost:8802' : /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'https://preview-accounts.learnretro.com' : 'https://accounts.learnretro.com';
 // the saved data that follows the account; volume and mute stay with the device
 const SYNC = ['lrplay:decks', 'lrplay:favs', 'lrplay:set', 'lrplay:sel', 'lrplay:matches', 'lrplay:bo3', 'lrplay:pfp'];   // lrplay:pfp: the profile picture's card id (1.89 hotfix)
 const LOCAL_ONLY_SET = ['vol', 'muted', 'handSize'];   // per device: a phone's hand size isn't a computer's
@@ -703,7 +704,7 @@ async function rpSend(root, id, redraw) {
   if (status === 429) { RP.lim = id; return redraw(); }
   if (!res || !res.at) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send'; er.hidden = false; er.textContent = 'Couldn\'t send. Check your connection and try again.'; return; }
   (r.thread = r.thread || []).push({ who: 'player', text, at: res.at }); r.waiting = true; RP.sent = id;
-  if (res.replyId && !TEST) fetch(RPT_URL + '/reply-notice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ replyId: res.replyId }) }).catch(() => {});   // posts it to #game-reports once
+  if (res.replyId && !TEST && !/^preview-play\./.test(location.hostname)) fetch(RPT_URL + '/reply-notice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ replyId: res.replyId }) }).catch(() => {});   // posts it to #game-reports once
   redraw();
 }
 const RPT_URL = 'https://reports.learnretro.com';

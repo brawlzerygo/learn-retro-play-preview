@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=808&b=1797366504';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=808&b=1797366504';
-import * as S from './sfx.js?v=808&b=1797366504';
-import * as FX from './fx.js?v=808&b=1797366504';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=808&b=1797366504';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=808&b=1797366504';
+import { Table } from './table.js?v=809';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=809';
+import * as S from './sfx.js?v=809';
+import * as FX from './fx.js?v=809';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=809';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=809';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=808&b=1797366504';
-import { paintMenuBg } from './menubg.js?v=808&b=1797366504';
-import { initAccount, account as ACCT } from './account.js?v=808&b=1797366504';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=808&b=1797366504';
-import { initFriends } from './friends.js?v=808&b=1797366504';
-import { initCollection } from './collection.js?v=808&b=1797366504';
-import { initKari } from './kari.js?v=808&b=1797366504';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=808&b=1797366504';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=808&b=1797366504';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=808&b=1797366504';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=808&b=1797366504';
-import { initOnline } from './online.js?v=808&b=1797366504';
-import { metaGroup } from './meta.js?v=808&b=1797366504';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=808&b=1797366504';
-import { initGauntlet } from './gauntlet.js?v=808&b=1797366504';
-import * as GRUN from './gauntlet-run.js?v=808&b=1797366504';
-import { initStops, openStop } from './gauntlet-stops.js?v=808&b=1797366504';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=809';
+import { paintMenuBg } from './menubg.js?v=809';
+import { initAccount, account as ACCT } from './account.js?v=809';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=809';
+import { initFriends } from './friends.js?v=809';
+import { initCollection } from './collection.js?v=809';
+import { initKari } from './kari.js?v=809';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=809';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=809';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=809';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=809';
+import { initOnline } from './online.js?v=809';
+import { metaGroup } from './meta.js?v=809';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=809';
+import { initGauntlet } from './gauntlet.js?v=809';
+import * as GRUN from './gauntlet-run.js?v=809';
+import { initStops, openStop } from './gauntlet-stops.js?v=809';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -296,7 +296,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=808&b=1797366504`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=809`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -570,7 +570,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=808&b=1797366504' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=809' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3989,7 +3989,7 @@ addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files
 async function rpShare(r) {
   if (SET.share === false) return toast('Turn on Link my duels in Settings to share a replay.');
   S.play('click'); let id = r.shareId || null;
-  if (!id) { try { const x = await fetch(REPORT_URL + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at }, data: r.data }) }); const j = await x.json(); id = x.ok && j.id; } catch (e) { id = null; }
+  if (!id) { try { const x = await fetch(DUEL_URL + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at }, data: r.data }) }); const j = await x.json(); id = x.ok && j.id; } catch (e) { id = null; }
     if (!id) { S.play('error'); return toast('Couldn’t make a link right now. Download the file instead.', 5000); }
     r.shareId = id; if (r.id) rpGet(r.id).then(x => x && rpTx('readwrite', s => s.put({ ...x, shareId: id }))); }
   const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}?replay=${id}`;
@@ -4146,7 +4146,7 @@ const RPL = new URLSearchParams(location.search).get('replay');
 if (RPL) (async () => {
   await readyP; await sleep(300);
   try {
-    if (/^[A-Za-z0-9]{10}$/.test(RPL)) { const x = await fetch(REPORT_URL + '/share/' + RPL); if (x.status === 410 || x.status === 404) return rpExpired(); const j = await x.json(); return playReplay(j.data, { from: 'title', shared: true, meta: j.meta || {}, shareId: RPL }); }
+    if (/^[A-Za-z0-9]{10}$/.test(RPL)) { const x = await fetch(DUEL_URL + '/share/' + RPL); if (x.status === 410 || x.status === 404) return rpExpired(); const j = await x.json(); return playReplay(j.data, { from: 'title', shared: true, meta: j.meta || {}, shareId: RPL }); }
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return rpExpired();
     const r = await (await fetch('.duels/' + encodeURIComponent(RPL) + '.json?t=' + Date.now())).json(); const d = r.data ? JSON.parse(r.data) : r;
     playReplay(d, { from: 'title', meta: { result: d.result } });
@@ -6677,6 +6677,9 @@ for (const bg of $$('.menubg')) BG_NOW.forEach((src, i) => { const m = document.
    Sends the duel itself (decks, seed, every move) so it can be replayed exactly, plus a note and an optional card. The receiver
    is play/server/report-worker.js on Cloudflare; with no address set, the buttons stay hidden. */
 const REPORT_URL = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('report')) || 'https://reports.learnretro.com';
+// saved duels and replay shares from the preview go to the preview's own store (Zack, 2026-12-15: "anything players get/do in preview does not
+// carry over to the live game"); bug reports and ideas still go to the live report server so the team sees them
+const DUEL_URL = /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'https://preview-reports.learnretro.com' : REPORT_URL;
 { const b = $('#resReport'); if (b) { b.hidden = !REPORT_URL; b.onclick = () => openReport(); } }
 // the results screen's replay keys (1.89): the replay is saved a moment after the duel ends, so each key waits for it
 { const go = async (k, tries = 0) => { const id = D && D.recId; if (!id) return; const r = await rpGet(id); if (!r) { if (tries < 6) return setTimeout(() => go(k, tries + 1), 300); return toast('This duel has no replay.'); }
@@ -6711,7 +6714,7 @@ function saveDuel(data) {
   const q0 = new URLSearchParams(location.search), mg = !data.tutorial && !data.practice && !D.practice && !D.gx && !AUTO && !q0.has('board') && !q0.has('demo') ? metaGroup(D.fmt, D.youDeck) : null;   // the meta report counts it under this deck group (js/meta.js)
   const body = { ...data, ...(mg ? { dg: mg.g, dgc: mg.c } : {}), ...(D.explained ? { explained: D.explained } : {}), pid: SET.share !== false ? playerId() : '', level: D.gx ? D.gx.level : SEL.level, result: over.winner === 0 ? 'win' : over.winner === -1 ? 'draw' : 'loss', why: over.why || '', device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web', ...(xpf ? { xpf } : {}) };
   // the saved duel's id lets a signed-in player's XP be counted on the server (js/ranks.js); xpf.xk proves the duel is theirs
-  fetch(REPORT_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 })
+  fetch(DUEL_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 })
     .then(r => r.json()).then(j => { if (xh) xh.claim(j && j.id, xpf && xpf.xk); }).catch(() => { if (xh) xh.claim(null); });
 }
 function openReport() { if (!D || !REPORT_URL) return; S.play('click'); W.postMessage({ type: 'report' }); }
@@ -8650,7 +8653,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797366504 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

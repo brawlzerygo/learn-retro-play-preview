@@ -8,7 +8,7 @@
 
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const RPORT = LOCAL ? ((/[?&]roomport=(\d{4,5})\b/.exec(location.search) || [])[1] || '8791') : '';   // localhost only: ?roomport=8793 points a test at a second local room server
-export const ROOM_API = LOCAL ? 'http://127.0.0.1:' + RPORT : 'https://rooms.learnretro.com';
+export const ROOM_API = LOCAL ? 'http://127.0.0.1:' + RPORT : /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'https://preview-rooms.learnretro.com' : 'https://rooms.learnretro.com';   // the preview's own rooms (2026-12-15)
 const WS_API = ROOM_API.replace(/^http/, 'ws');
 const KEEP = 'lrplay:room';
 const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
