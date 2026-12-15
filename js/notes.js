@@ -27,7 +27,7 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
     { t: 'Coin toss cards like Time Wizard, Barrel Dragon and Gatling Dragon now flip real coins in the middle of the board, with each result under its coin.' },
-    { t: 'On phones, a banished card pops up in the middle of the screen for a moment. Tap it to read it.' },
+    { t: 'On phones, a banished card pops up in the middle of the screen. Read it or close it whenever you like.' },
     { t: 'Report a problem from your own replays: the duel is attached for us.' },
     { t: "Online: when your opponent reconnects, the Duel paused banner goes away and you can keep playing." },
   ] };
