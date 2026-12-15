@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Ojama Token', 'Tokens'], group: 'Duels', bug: 'Most tokens, like Ojama Tokens, showed as a blank drawn card on the field.', fix: 'Tokens now show their real card art.' },
       { cards: ['Leaderboard'], group: 'Screens', bug: 'The top 3 players on a leaderboard couldn\'t be tapped to see their card.', fix: 'Tap any of the top 3 to open their player card, like every other row.' },
       { cards: ['Profile', 'Recent duels'], group: 'Screens', bug: 'On phones, the Recent duels list wrapped names onto three lines, the Rapid Retro tag sat on the deck name and the replay keys ran off the edge.', fix: 'Each duel is one tidy row: result, your deck vs the opponent, the date and the replay keys.' },
       { cards: ['Pop-ups'], group: 'Screens', bug: 'On phones, some pop-ups like Report a problem stuttered as they slid up.', fix: 'Every pop-up now slides up and down smoothly.' },

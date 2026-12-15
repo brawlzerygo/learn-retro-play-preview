@@ -103,7 +103,7 @@ export class Table {
   }
 
   /* ---------- textures and meshes ---------- */
-  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
+  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4))) return `img/tok/${id.slice(4)}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
   /* card pictures that never arrive (players' reports of black cards, R-1094, R-1247 and others, mostly phones): a picture used to load
      once with no retry, and a failed one stayed black for the whole visit, every copy of that card. Now the card shows its back until the
      picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
