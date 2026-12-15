@@ -4311,8 +4311,31 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg:not(.annup) .btns .gb{height:44px!importan
 .mdfi .mdchev{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:-4px -6px -4px 2px;border-radius:5px;color:#a8998a;transition:transform .15s,background .15s}
 .mdfi .mdchev svg{width:14px;height:14px;transform:rotate(-90deg);transition:transform .15s}
 .mdfi .mdchev.open svg{transform:none}
-.mdfi .mdchev:hover{background:rgba(255,255,255,.08);color:#f3ead9}
+@media (hover:hover){.mdfi .mdchev:hover{background:rgba(255,255,255,.08);color:#f3ead9}}
 .mdfi.on .mdchev{color:inherit}
+/* hide or show sub folders (Dec 15): a chevron on a folder that holds folders, one on the Folders title for the whole list, and the same in Show folder */
+.mdcapb{display:flex;align-items:center;gap:6px;border:0;background:none;cursor:pointer;text-align:left;flex:none}
+@media (hover:hover){.mdcapb:hover{color:#f3ead9}}
+.mdrail>.mdcapb{padding:4px 12px 10px 8px}
+.mdcapb .mdchev{display:grid;place-items:center;width:20px;height:20px;color:inherit}
+.mdcapb .mdchev svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.5;transform:rotate(-90deg);transition:transform .15s}
+.mdcapb .mdchev.open svg{transform:none}
+#stage.m .mdphone .mdsc>.mdcapb{display:flex;min-height:44px;width:100%;margin:4px 0 0;padding:0}
+#stage.m .mdphone .mdfl2 .mdfi.mdsub.haskids::after{display:none}
+#stage.m .mdphone .mdfl2 .mdfi .mdchev{width:44px;height:44px;margin:0 -10px 0 -4px}
+#stage.m .mdphone .mdfl2 .mdfi .mdchev svg{width:18px;height:18px}
+.fprows{display:contents}
+.dkpop.fpick{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.dkpop.fpick .frow{flex:none;padding-left:calc(10px + var(--dep,0) * 20px)}
+.fpchev{flex:none;display:grid;place-items:center;width:26px;height:26px;margin:-4px -6px -4px 0;border-radius:5px;color:#a8998a!important}
+@media (hover:hover){.fpchev:hover{background:rgba(255,255,255,.08);color:#f3ead9!important}}
+.fpchev svg{width:14px!important;height:14px!important;transform:rotate(-90deg);transition:transform .15s}
+.fpchev.open svg{transform:none}
+#stage.m .pmenu2.fpick button{padding-left:calc(10px + var(--dep,0) * 22px)}
+#stage.m .pmenu2.fpick button span{flex:1;min-width:0}
+#stage.m .pmenu2.fpick button span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage.m .pmenu2.fpick .fpchev{width:44px;height:44px;margin:0 -6px 0 0}
+#stage.m .pmenu2.fpick .fpchev svg{width:18px!important;height:18px!important}
 /* Draft cut screen (I-1298, Dec 9): 45 Main picks shown as a grid; tap a card to cut it until 40 remain. A cut card dims with a red Cut tag. */
 .dtrim{display:flex;flex-direction:column;gap:14px;min-height:0}
 .dtrim .dintro{margin:0}

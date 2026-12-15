@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=810&b=1797369445';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=810&b=1797369445';
-import * as S from './sfx.js?v=810&b=1797369445';
-import * as FX from './fx.js?v=810&b=1797369445';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=810&b=1797369445';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=810&b=1797369445';
+import { Table } from './table.js?v=811';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=811';
+import * as S from './sfx.js?v=811';
+import * as FX from './fx.js?v=811';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=811';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=811';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=810&b=1797369445';
-import { paintMenuBg } from './menubg.js?v=810&b=1797369445';
-import { initAccount, account as ACCT } from './account.js?v=810&b=1797369445';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=810&b=1797369445';
-import { initFriends } from './friends.js?v=810&b=1797369445';
-import { initCollection } from './collection.js?v=810&b=1797369445';
-import { initKari } from './kari.js?v=810&b=1797369445';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=810&b=1797369445';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=810&b=1797369445';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=810&b=1797369445';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=810&b=1797369445';
-import { initOnline } from './online.js?v=810&b=1797369445';
-import { metaGroup } from './meta.js?v=810&b=1797369445';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=810&b=1797369445';
-import { initGauntlet } from './gauntlet.js?v=810&b=1797369445';
-import * as GRUN from './gauntlet-run.js?v=810&b=1797369445';
-import { initStops, openStop } from './gauntlet-stops.js?v=810&b=1797369445';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=811';
+import { paintMenuBg } from './menubg.js?v=811';
+import { initAccount, account as ACCT } from './account.js?v=811';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=811';
+import { initFriends } from './friends.js?v=811';
+import { initCollection } from './collection.js?v=811';
+import { initKari } from './kari.js?v=811';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=811';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=811';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=811';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=811';
+import { initOnline } from './online.js?v=811';
+import { metaGroup } from './meta.js?v=811';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=811';
+import { initGauntlet } from './gauntlet.js?v=811';
+import * as GRUN from './gauntlet-run.js?v=811';
+import { initStops, openStop } from './gauntlet-stops.js?v=811';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -296,7 +296,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=810&b=1797369445`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=811`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -570,7 +570,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=810&b=1797369445' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=811' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -644,9 +644,8 @@ const RANKS_ON = !/[?&]ranksoff\b/.test(location.search);
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
 /* 1.96 duel look D (Zack, 2026-12-15: "approved"; spec notes/sessions/game-design/specs/duel-popups-D.md): quiet glass panels, card-colored
    headers, parchment card text, flat buttons. On localhost and the preview only until 1.96 ships; ?lookdoff shows today's look, ?lookd forces it */
-// back on for localhost and the preview (Zack, 2026-12-15: "we can get back to work on the new duel ui now while we wait on our testers to
-// play gauntlet"; it was paused behind ?lookd while the Gauntlet came first). Never on live until 1.96 ships.
-const LKD = !/[?&]lookdoff\b/.test(location.search) && (/[?&]lookd\b/.test(location.search) || /^(localhost|127\.0\.0\.1|preview-play\.learnretro\.com)$/.test(location.hostname));
+// shelved (Zack, 2026-12-15: "lets axe the ui changes for now and stick with what we have"): today's look everywhere; only ?lookd shows look D
+const LKD = /[?&]lookd\b/.test(location.search);
 document.documentElement.classList.toggle('lkd', LKD);
 const V192 = !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
@@ -907,11 +906,11 @@ async function renderDecks() {
       const setS = k => { SEL.psort = k; saveSel(); S.play('click'); renderDecks(); };
       if (sb) { const it = DSORTS.map(x => [x[0], x[0] === (SEL.psort || 'played') ? 'check' : 'sort', x[1]]);
         return MOBILE ? phoneMenu('Sort my decks', it, setS) : mdPop('Sort my decks', it, sb, setS, 220); }
-      const rows = [['all', pf ? 'grid' : 'check', 'All my decks']];
-      for (const r of PROOTS) { const walk = (p, dep) => fKids(r, p).flatMap(n => [[r + ':' + n, pf === r + ':' + n ? 'check' : 'folder', (PROOTS.length > 1 && !p ? mdName(r) + ' › ' : '') + (dep ? '\u2003'.repeat(dep) : '') + esc(n)], ...walk(n, dep + 1)]); rows.push(...walk(null, 0)); }
-      if (rows.length === 1) rows.push(['new', 'folder-plus', 'Make folders in the Deck Builder']);
+      const rows = () => { const l = [['all', pf ? 'grid' : 'check', 'All my decks']];
+        for (const r of PROOTS) for (const x of fRows(r, pfOk && pfr === r ? pfn : null)) l.push([r + ':' + x.n, pf === r + ':' + x.n ? 'check' : 'folder', (PROOTS.length > 1 && !x.dep ? mdName(r) + ' › ' : '') + esc(x.n), x.dep, x.kids ? fChev(r, x.n, x.shut, 'fpchev') : '']);
+        if (l.length === 1) l.push(['new', 'folder-plus', 'Make folders in the Deck Builder']); return l; };
       const run = k => k === 'new' ? (S.play('click'), toast('Open the Deck Builder, then My decks, to make folders.')) : setF(k);
-      return MOBILE ? phoneMenu('Show folder', rows, run) : mdPop('Show folder', rows, fb, run, 250); }; }
+      return folderPick('Show folder', rows, fb, run); }; }
   else { src.classList.remove('pkbar'); src.onclick = null; }   // No banlist decks only in No Banlist mode, listed first there (spec, Dec 7)
   const list = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
   // Random pool (No Banlist spec, 2026-12-07): first in the opponent list after a Draft or Sealed deck and in No Banlist mode, picked by default
@@ -2134,6 +2133,18 @@ const fParent = (r, n) => { const p = FPAR(r)[n]; return p && p !== n && FOLDERS
 const fKids = (r, p) => FOLDERS(r).filter(n => fParent(r, n) === (p || null));
 function fTree(r, n, seen = new Set()) { if (seen.has(n)) return []; seen.add(n); return [n, ...fKids(r, n).flatMap(k => fTree(r, k, seen))]; }
 const fPath = (r, n) => { const out = []; let x = n, i = 0; while (x && i++ < 20) { out.unshift(x); x = fParent(r, x); } return out; };
+/* hiding sub folders (a player's Discord ask, Dec 15: "a drop down to hide and display the folders. After adding too many they get a bit busy"):
+   SET.fshut[root][name] = 1 closed, 0 open; never touched = open, or closed once it holds 4 or more. SET.fshutAll folds the whole list down to
+   All decks and the open folder. Both live in SET, so they sync like the folders. FKEEP: a folder you are adding to stays open for this visit. */
+const FKEEP = {};
+const fShut = (r, n, k = fKids(r, n).length) => { const v = ((SET.fshut || {})[r] || {})[n]; return v == null ? k >= 4 && !FKEEP[r + ':' + n] : !!v; };
+function setShut(r, n, on) { const m = { ...((SET.fshut || {})[r] || {}) }; if (on == null) delete m[n]; else m[n] = on ? 1 : 0; SET.fshut = { ...(SET.fshut || {}), [r]: m }; saveSet(); }
+const fKeep = (r, p) => { if (p && !fShut(r, p)) FKEEP[r + ':' + p] = 1; };
+// the folders to show under a root, top to bottom: { n, dep, kids, shut }. The open folder and its parents always show; only = nothing but those.
+function fRows(r, open, only) { const F = FOLDERS(r), P = FPAR(r), K = new Map(), path = new Set(open ? fPath(r, open) : []), out = [];
+  for (const n of F) { const q = P[n], k = q && q !== n && F.includes(q) ? q : null; K.set(k, [...(K.get(k) || []), n]); }
+  const walk = (p, dep, few) => { for (const n of K.get(p) || []) { if (few && !path.has(n)) continue; const kids = (K.get(n) || []).length, shut = !!kids && fShut(r, n, kids); out.push({ n, dep, kids, shut }); walk(n, dep + 1, only || shut); } };
+  walk(null, 0, only); return out; }
 const mdNBok = d => !d.draft && (!d.pool || isNB(d.pool));
 const mdRootOf = s => /^(fmt|fold):/.test(s) ? s.split(':')[1] : null;
 const mdFoldOf = s => s.startsWith('fold:') ? s.split(':').slice(2).join(':') : null;
@@ -2154,18 +2165,23 @@ function mdWhen(d) { const u = ((SEL.used || {})[d.fmt] || {})[d.key]; if (u) re
 function mdCrumb(s, plain) { if (s === 'all') return 'All decks'; const r = mdRootOf(s), fo = mdFoldOf(s), sep = plain ? ' › ' : ' <span>›</span> ';
   return [mdName(r), ...(fo ? fPath(r, fo) : [])].map(esc).join(sep); }
 const MDDOT = c => `<span class="mddot" style="background:${c}"></span>`;
+const fChev = (r, n, shut, cls) => `<b class="${cls}${shut ? '' : ' open'}" data-ftog="${esc(r + ':' + n)}" title="${shut ? 'Show' : 'Hide'} its folders" aria-label="${shut ? 'Show' : 'Hide'} the folders in ${esc(n)}" aria-expanded="${!shut}"><svg><use href="#i-chev"/></svg></b>`;
+const fTog = b => { const k = b.dataset.ftog, i = k.indexOf(':'), r = k.slice(0, i), n = k.slice(i + 1); setShut(r, n, !fShut(r, n)); S.play('click'); };
+const mdCap = () => { const o = !SET.fshutAll; return `<button class="mdcap mdcapb" data-foldall title="${o ? 'Hide the folder list' : 'Show every folder'}" aria-expanded="${o}"><b class="mdchev${o ? ' open' : ''}"><svg><use href="#i-chev"/></svg></b>Folders</button>`; };
+const mdFoldAll = () => { if (SET.fshutAll) delete SET.fshutAll; else SET.fshutAll = 1; saveSet(); S.play('click'); };
 function mdRail(all, s, phone) {
   const fold = '<svg><use href="#i-folder"/></svg>', grip = phone ? '' : '<b class="mdgr" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>', sr = mdRootOf(s);
   /* web: each format is a dropdown of its folders (a player's Discord suggestion, Dec 8; Zack's Start building): the picked format opens,
      the chevron opens or closes any of them (B.md.open, kept for the visit) */
   const wo = phone ? null : (B.md.open = B.md.open || {});
   if (wo && sr && wo[sr] == null) wo[sr] = true;
-  const root = r => { const hasK = fKids(r, null).length, open = phone ? sr === r : !!wo[r], sel = 'fmt:' + r;
-    const tree = (p, dep) => fKids(r, p).map(n => { const k = `fold:${r}:${n}`, sub = fTree(r, n);
-      return `<button class="mdfi mdsub ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}</button>` + tree(n, dep + 1); }).join('');
-    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i>${!phone && hasK ? `<b class="mdchev${open ? ' open' : ''}" data-tog="${r}" title="${open ? 'Hide' : 'Show'} its folders" aria-label="${open ? 'Hide' : 'Show'} its folders" aria-expanded="${open}"><svg><use href="#i-chev"/></svg></b>` : ''}</button>${open ? tree(null, 0) : ''}`; };
-  return `${phone ? '' : '<div class="mdcap">Folders</div>'}<button class="mdfi ${s === 'all' ? 'on' : ''}" data-s="all"><svg><use href="#i-grid"/></svg><span class="mdfl">All decks</span><i>${all.length}</i></button>
-    ${MDROOTS().map(root).join('')}<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>`; }
+  const all1 = !!SET.fshutAll, so = mdFoldOf(s);   // all1: the whole list is folded down to the open folder
+  const root = r => { const hasK = fKids(r, null).length, open = all1 ? !!so : phone ? sr === r : !!wo[r], sel = 'fmt:' + r, few = all1 || !open;
+    const tree = () => fRows(r, sr === r ? so : null, few).map(({ n, dep, kids, shut }) => { const k = `fold:${r}:${n}`, sub = fTree(r, n), chev = kids && !few;
+      return `<button class="mdfi mdsub ${chev ? 'haskids' : ''} ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}${chev ? fChev(r, n, shut, 'mdchev') : ''}</button>`; }).join('');
+    return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i>${!phone && hasK && !all1 ? `<b class="mdchev${open ? ' open' : ''}" data-tog="${r}" title="${open ? 'Hide' : 'Show'} its folders" aria-label="${open ? 'Hide' : 'Show'} its folders" aria-expanded="${open}"><svg><use href="#i-chev"/></svg></b>` : ''}</button>${tree()}`; };
+  return `${phone ? '' : mdCap()}<button class="mdfi ${s === 'all' ? 'on' : ''}" data-s="all"><svg><use href="#i-grid"/></svg><span class="mdfl">All decks</span><i>${all.length}</i></button>
+    ${MDROOTS().filter(r => !all1 || r === sr).map(root).join('')}${all1 ? '' : '<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>'}`; }
 function mdTags(d) { const k = d.kind || (d.draft ? 'Draft' : ''); return `<span class="mdtag ${MDF[d.root][2]}">${mdName(d.root)}</span>${d.root === 'nb' ? `<span class="mdtag ${MDF[d.fmt][2]}">${mdName(d.fmt)}</span>` : ''}${k ? `<span class="mdtag">${esc(k)}</span>` : ''}`; }
 const mdReady = d => deckInfo(d.fmt, d).ready || (isNB(d.pool) && !deckInfo(d.fmt, d).missing.length && !deckProblems(d.fmt, d).length);
 const mdAt = e => ({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) });   // a menu at the pointer
@@ -2194,6 +2210,8 @@ function renderMyDecks() {
   el.onclick = async e => {
     if (el._noclick) { el._noclick = 0; return; }
     if (e.target.closest('[data-fmenu]')) { e.stopPropagation(); const c = e.target.closest('.mdfi'); return mdFolderMenu(c.dataset.r, c.dataset.fn, e.target.closest('[data-fmenu]'), renderDeckGrid); }
+    if (e.target.closest('[data-foldall]')) { mdFoldAll(); return renderDeckGrid(); }
+    const ft = e.target.closest('[data-ftog]'); if (ft) { fTog(ft); return renderDeckGrid(); }
     const tg = e.target.closest('[data-tog]'); if (tg) { const o = B.md.open = B.md.open || {}; o[tg.dataset.tog] = !o[tg.dataset.tog]; S.play('click'); renderDeckGrid(); return; }
     const fi = e.target.closest('.mdfi[data-s]'); if (fi) { if (fi.dataset.root) { const o = B.md.open = B.md.open || {}; if (B.md.sel === fi.dataset.s) o[fi.dataset.root] = !o[fi.dataset.root]; else o[fi.dataset.root] = true; S.play('click'); if (B.md.sel !== fi.dataset.s) B.md.sel = fi.dataset.s; renderDeckGrid(); return; }
       if (B.md.sel !== fi.dataset.s) { B.md.sel = fi.dataset.s; S.play('click'); renderDeckGrid(); } return; }
@@ -2234,6 +2252,17 @@ function mdMore(f, d, mine, btn, redraw, full) { const isDef = defDeck(f) === d.
 function mdPop(title, items, anchor, run, w = 240) { S.play('click');
   const p = deckPop('dkfold mdmore', `<div class="kick">${esc(title)}</div>${items.map(x => x === '-' ? '<i class="mdmsep"></i>' : `<button class="frow ${x[3] ? 'red' : ''}" data-m="${esc(x[0])}">${x[1].startsWith('<') ? x[1] : `<svg><use href="#i-${x[1]}"/></svg>`}<span>${x[2]}</span></button>`).join('')}`, anchor, w);
   p.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; closeDeckPop(); run(b.dataset.m); }; return p; }
+// the Show folder list: rows() gives [key, icon, label, depth, chevron]; a chevron shows or hides its sub folders and the list stays open
+function folderPick(title, rows, anchor, run) {
+  const html = () => rows().map(([k, ic, l, dep, chev]) => `<button class="${MOBILE ? '' : 'frow '}fpr" data-m="${esc(k)}" style="--dep:${dep || 0}"><svg><use href="#i-${ic}"/></svg><span>${MOBILE ? `<b>${l}</b>` : l}</span>${chev || ''}</button>`).join('');
+  let p, done;
+  if (MOBILE) { S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 79; p = document.createElement('div'); p.className = 'pn dlg msheet pmenu2 fpick'; p.style.zIndex = 80;
+    p.innerHTML = `<h3>${esc(title)}</h3><div class="fprows">${html()}</div>`; stage.append(v, p); done = () => { v.remove(); p.remove(); }; v.onclick = done; phoneSheet(p, done); }
+  else { S.play('click'); done = closeDeckPop; p = deckPop('dkfold mdmore fpick', `<div class="kick">${esc(title)}</div><div class="fprows">${html()}</div>`, anchor, 270);
+    const top = parseFloat(p.style.top) || 0, sr = stage.getBoundingClientRect(), floor = Math.min(sr.height / scale, ...$$('.lockbar').filter(x => x.offsetParent).map(x => (x.getBoundingClientRect().top - sr.top) / scale)) - 12; p.style.maxHeight = (floor - top) + 'px'; }
+  p.addEventListener('click', e => { const t = e.target.closest('[data-ftog]'); if (t) { e.stopPropagation(); fTog(t); const y = p.scrollTop; p.querySelector('.fprows').innerHTML = html(); p.scrollTop = y; return; }
+    const b = e.target.closest('[data-m]'); if (!b) return; done(); if (MOBILE) S.play('click'); run(b.dataset.m); });
+  return p; }
 function mdSortPop(btn, single, redraw) { const so = SEL.dsort || 'played';
   if (MOBILE) return phoneMenu('Sort decks', DSORTS.map(x => [x[0], x[0] === so ? 'check' : 'sort', x[1]]), k => { SEL.dsort = k; saveSel(); redraw(); });
   mdPop('Sort', DSORTS.map(x => [x[0], x[0] === so ? 'check' : 'sort', x[1]]), btn, k => { SEL.dsort = k; saveSel(); S.play('click'); redraw();
@@ -2241,7 +2270,7 @@ function mdSortPop(btn, single, redraw) { const so = SEL.dsort || 'played';
 // a new folder: at the top of a format or No banlist, or inside a folder
 async function mdMakeFolder(r, parent, redraw) { const n = await askText(parent ? `New folder in ${parent}` : `New folder in ${mdName(r)}`, '', 'Folder name'), name = n && n.trim().slice(0, 30); if (!name) return;
   if (FOLDERS(r).includes(name)) { toast(`You already have a folder called ${name} in ${mdName(r)}.`); return; }
-  saveFolders(r, [...FOLDERS(r), name]); if (parent) saveFpar(r, { ...FPAR(r), [name]: parent }); S.play('place');
+  fKeep(r, parent); saveFolders(r, [...FOLDERS(r), name]); if (parent) saveFpar(r, { ...FPAR(r), [name]: parent }); S.play('place');
   B.md = B.md || {}; B.md.sel = `fold:${r}:${name}`; toast(`Folder ${name} made in ${parent || mdName(r)}.`); redraw(); }
 function mdNewFolder(btn, redraw) { const s = mdSel(), r = mdRootOf(s), fo = mdFoldOf(s);
   mdPop('New folder in', [...(fo ? [['in', 'folder', `Inside ${esc(fo)}`], '-'] : []), ...MDROOTS().map(x => ['r:' + x, MDDOT(MDF[x][1]), mdName(x)])], btn, k => k === 'in' ? mdMakeFolder(r, fo, redraw) : mdMakeFolder(k.slice(2), null, redraw), 230); }
@@ -2256,11 +2285,12 @@ function mdFolderMenu(r, name, at, redraw) {
     if (a === 'ren') { const n = await askText('Rename folder', name), nn = n && n.trim().slice(0, 30); if (!nn || nn === name) return;
       if (FOLDERS(r).includes(nn)) { toast(`You already have a folder called ${nn}.`); return; }
       saveFolders(r, FOLDERS(r).map(x => x === name ? nn : x)); const np = {}; for (const [k, v] of Object.entries(par)) np[k === name ? nn : k] = v === name ? nn : v; saveFpar(r, np);
+      const sh = ((SET.fshut || {})[r] || {})[name]; if (sh != null) { setShut(r, name, null); setShut(r, nn, sh); }
       const all = MY(); for (const d of all) if (fRoot(d) === r && d.folder === name) d.folder = nn; saveMY(all); if (B.deck && B.deck.folder === name && fRoot(B.deck) === r) B.deck.folder = nn;
       if (B.md && B.md.sel === `fold:${r}:${name}`) B.md.sel = `fold:${r}:${nn}`; S.play('click'); return redraw(); }
     const k = MY().filter(d => fRoot(d) === r && d.folder === name).length, kids = fKids(r, name).length, to = up || mdName(r);
     if (!(await ask(`Delete the folder "${name}"?${k || kids ? ` Its ${[k ? (k === 1 ? 'deck' : k + ' decks') : '', kids ? (kids === 1 ? 'folder' : kids + ' folders') : ''].filter(Boolean).join(' and ')} move to ${esc(to)}.` : ''}`, 'Delete'))) return;
-    for (const c of fKids(r, name)) { if (up) par[c] = up; else delete par[c]; } delete par[name]; saveFpar(r, par); saveFolders(r, FOLDERS(r).filter(x => x !== name));
+    for (const c of fKids(r, name)) { if (up) par[c] = up; else delete par[c]; } delete par[name]; saveFpar(r, par); saveFolders(r, FOLDERS(r).filter(x => x !== name)); setShut(r, name, null);
     const all = MY(); for (const d of all) if (fRoot(d) === r && d.folder === name) { if (up) d.folder = up; else delete d.folder; } saveMY(all);
     if (B.deck && B.deck.folder === name && fRoot(B.deck) === r) { if (up) B.deck.folder = up; else delete B.deck.folder; }
     if (B.md && B.md.sel === `fold:${r}:${name}`) B.md.sel = up ? `fold:${r}:${up}` : 'fmt:' + r; S.play('set'); redraw(); }); }
@@ -2292,7 +2322,7 @@ function mdDrag(pane, redraw) { if (TOUCH) return;
     const clear = () => pane.querySelectorAll('.mdfi.hov,.mdfi.dropb,.mdfi.dropa').forEach(x => x.classList.remove('hov', 'dropb', 'dropa'));
     const mv = ev => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
         ghost = src.cloneNode(true); ghost.className = (card ? 'mdk' : 'mdfi mdsub') + ' mdghost' + (card ? '' : ' mdfghost'); ghost.removeAttribute('style');
-        ghost.querySelectorAll('.mdrow,.mdstar,.ggrip,.mddesc,.mdfm,.mdgr').forEach(x => x.remove()); if (card) { const p = ghost.querySelector('.mdtx p'); if (p) p.textContent = manual ? 'Drop on a deck to switch places, or on a folder to move it' : 'Drop on a folder to move it'; }
+        ghost.querySelectorAll('.mdrow,.mdstar,.ggrip,.mddesc,.mdfm,.mdgr,.mdchev').forEach(x => x.remove()); if (card) { const p = ghost.querySelector('.mdtx p'); if (p) p.textContent = manual ? 'Drop on a deck to switch places, or on a folder to move it' : 'Drop on a folder to move it'; }
         stage.appendChild(ghost); src.classList.add('dragsrc'); pane.classList.add('mddragging'); document.body.classList.add('mdgrabbing'); try { getSelection().removeAllRanges(); } catch (x) {}
         for (const t of targets()) if (card ? !okDeck(t) : !okFold(t)) t.classList.add('mdno'); S.play('click'); }
       const r = stage.getBoundingClientRect(); ghost.style.left = ((ev.clientX - r.left) / scale - (card ? 60 : 30)) + 'px'; ghost.style.top = ((ev.clientY - r.top) / scale - (card ? 50 : 20)) + 'px';
@@ -2304,13 +2334,14 @@ function mdDrag(pane, redraw) { if (TOUCH) return;
         if (k !== hovK) { if (hovK) hovK.classList.remove('swapt'); hovK = k; if (k) k.classList.add('swapt'); }
         if (inG) { if (ev.clientY < gb.top + 50) grid.scrollTop -= 14; else if (ev.clientY > gb.bottom - 50) grid.scrollTop += 14; } } };
     const up = async () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      if (!ghost) return; pane.parentElement._noclick = 1; setTimeout(() => { if (pane.parentElement) pane.parentElement._noclick = 0; }, 0);
+      if (!ghost) return; const host = pane.parentElement; host._noclick = 1; setTimeout(() => { host._noclick = 0; }, 0);   // the redraw detaches pane, so keep its parent: the next click was swallowed
       ghost.remove(); src.classList.remove('dragsrc'); pane.classList.remove('mddragging'); document.body.classList.remove('mdgrabbing'); pane.querySelectorAll('.mdno').forEach(x => x.classList.remove('mdno'));
       const t = hov, z = zone; clear(); if (hovK) { const k = hovK; hovK = null; k.classList.remove('swapt'); if (!t && k.isConnected) { swapDecks(grid, '.mdk', x => x.dataset.k.slice(3), dk.root, src, k); return redraw(); } }
       if (!t) return;
       if (fo) { const par = { ...FPAR(r0) }, list = FOLDERS(r0).filter(x => x !== n0);
         if (!t.dataset.r) { delete par[n0]; list.push(n0); }
         else { const tn = t.dataset.fn;
+          fKeep(r0, z === 'hov' ? tn : fParent(r0, tn));
           if (z === 'hov') { par[n0] = tn; const last = fTree(r0, tn).filter(x => !sub0.includes(x)).pop(); list.splice(list.indexOf(last) + 1, 0, n0); }
           else { const tp = fParent(r0, tn); if (tp) par[n0] = tp; else delete par[n0]; list.splice(list.indexOf(tn) + (z === 'dropa' ? 1 : 0), 0, n0); } }
         saveFolders(r0, list); saveFpar(r0, par); S.play('place'); if (z === 'hov' && t.dataset.r) toast(`${n0} is inside ${t.dataset.fn} now.`); return redraw(); }
@@ -2324,7 +2355,7 @@ function mdDragRoot(pane, src, e, redraw) { const x0 = e.clientX, y0 = e.clientY
   const targets = () => [...pane.querySelectorAll('.mdfi.mdfmt')].filter(t => t !== src);
   const clear = () => pane.querySelectorAll('.mdfi.dropb,.mdfi.dropa').forEach(x => x.classList.remove('dropb', 'dropa'));
   const mv = ev => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
-      ghost = src.cloneNode(true); ghost.className = 'mdfi mdfmt mdghost mdfghost'; ghost.querySelectorAll('.mdgr').forEach(x => x.remove());
+      ghost = src.cloneNode(true); ghost.className = 'mdfi mdfmt mdghost mdfghost'; ghost.querySelectorAll('.mdgr,.mdchev').forEach(x => x.remove());
       stage.appendChild(ghost); src.classList.add('dragsrc'); pane.classList.add('mddragging'); document.body.classList.add('mdgrabbing');
       pane.querySelectorAll('.mdfi[data-drop]').forEach(t => { if (!t.classList.contains('mdfmt')) t.classList.add('mdno'); }); S.play('click'); }
     const r = stage.getBoundingClientRect(); ghost.style.left = ((ev.clientX - r.left) / scale - 30) + 'px'; ghost.style.top = ((ev.clientY - r.top) / scale - 20) + 'px';
@@ -2332,7 +2363,7 @@ function mdDragRoot(pane, src, e, redraw) { const x0 = e.clientX, y0 = e.clientY
     const z = t ? ((ev.clientY - t.getBoundingClientRect().top) / t.getBoundingClientRect().height < .5 ? 'dropb' : 'dropa') : null;
     if (t !== hov || z !== zone) { clear(); hov = t; zone = z; if (t) t.classList.add(z); } };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (!ghost) return; pane.parentElement._noclick = 1; setTimeout(() => { if (pane.parentElement) pane.parentElement._noclick = 0; }, 0);
+    if (!ghost) return; const host = pane.parentElement; host._noclick = 1; setTimeout(() => { host._noclick = 0; }, 0);   // the redraw detaches pane, so keep its parent: the next click was swallowed
     ghost.remove(); src.classList.remove('dragsrc'); pane.classList.remove('mddragging'); document.body.classList.remove('mdgrabbing'); pane.querySelectorAll('.mdno').forEach(x => x.classList.remove('mdno'));
     const t = hov, z = zone; clear(); if (!t) return; const l = MDROOTS().filter(x => x !== r0); l.splice(l.indexOf(t.dataset.root) + (z === 'dropa' ? 1 : 0), 0, r0); saveRootOrder(l); S.play('place'); redraw(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }
@@ -2358,7 +2389,7 @@ function myDecksDialog(f) {
       ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}`;
     /* a folder tap redraws only the list; every deck's picture is one element made once (all of them painted off screen when the panel opens) and
        reused in every folder, so a folder tap never loads a picture and phones don't flash (Zack, 2026-12-08: "screen still flickers on my decks folders screen") */
-    const body = `${ql ? '' : `<div class="mdcap">Folders</div><div class="mdfl2">${mdRail(all, s, true)}</div>`}
+    const body = `${ql ? '' : `${mdCap()}<div class="mdfl2">${mdRail(all, s, true)}</div>`}
       <div class="mdlab"><span class="mdcap">${lab}</span><button class="mdsortb" data-sort>${so[2]}<svg><use href="#i-chev"/></svg></button></div>
       <div class="mdl2">${list.length ? list.map(d => { const ok = mdReady(d), isDef = defDeck(d.fmt) === d.key, fav = isFav(d.fmt, d.key);
         return `<div class="mdpr ${ok ? '' : 'off'}" data-k="${esc(d.key)}" data-f="${d.fmt}">${man ? '<b class="mdgrip" data-grip aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<div class="mdart" style="${posterBg(posterId(d.fmt, d))}"></div>
@@ -2381,6 +2412,8 @@ function myDecksDialog(f) {
     const mt = e.target.closest('.mdtabs [data-mt]'); if (mt) { if (mt.dataset.mt === 'mine') return; close(); const tb = $(`#mbTabs [data-mt="${mt.dataset.mt}"]`); if (tb) tb.click(); return; }
     if (e.target.closest('[data-q]')) { srch = !srch; if (!srch) q = ''; paint(); const qi = p.querySelector('#mdQ'); if (qi) qi.focus(); return; }
     if (e.target.closest('[data-fmenu]')) { const c = e.target.closest('.mdfi'); return mdFolderMenu(c.dataset.r, c.dataset.fn, c, paint); }
+    if (e.target.closest('[data-foldall]')) { mdFoldAll(); return paint(); }
+    const ft = e.target.closest('[data-ftog]'); if (ft) { fTog(ft); return paint(); }
     const fi = e.target.closest('.mdfi[data-s]'); if (fi) { B.md.sel = fi.dataset.s; S.play('click'); paint(); mdShowList(p, fi); return; }
     if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), paint);
     const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!mdRootOf(mdSel()) && mdRootOf(mdSel()) !== 'nb', paint);
@@ -8655,7 +8688,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797369445 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
