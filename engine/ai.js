@@ -2152,7 +2152,14 @@ AI.lastWhy = null;
  over a card's worth below that, it is dropped and the level thinks the choice through. */
 function selfHarm(g, me, L, cands, k) {
   // only activations: attacking into a bigger monster or a bad summon are real beginner mistakes and stay possible as slips
-  if (!k || !/^a:/.test(k[0])) return false;
+  if (!k) return false;
+  /* a target pick (keys u<id>) picked as a slip is checked against the other targets: a slip that aims Ring of Destruction or Icarus
+   Attack at the computer's own monster when the opponent's was there (R-1813, R-1754, 2026-12-15) is a mistake no player makes */
+  if (g.prompt && g.prompt.type === 'pick' && /^u\d+$/.test(k[0]) && cands.length > 1) {
+    try { const sc = scoreAll(g, me, { ...L, depth: 0, beam: 0, trapSamples: 0, samples: 1, work: 4, budget: 300, readSets: 0, dmgStep: 0 }, cands);
+      const v = sc.find(s => s.k === k)?.v, best = Math.max(...sc.filter(s => s.k !== k).map(s => s.v));
+      return v != null && v < best - 900; } catch (e) { return false; } }
+  if (!/^a:/.test(k[0])) return false;
   const base = cands.find(x => ['pass', 'endbp', 'end', 'n'].includes(x[0])) || cands.find(x => x[0] === 'bp'); if (!base) return false;
   try { const sc = scoreAll(g, me, { ...L, depth: 0, beam: 0, trapSamples: 0, samples: 1, work: 4, budget: 300, readSets: 0, dmgStep: 0 }, [k, base]);
     const v = x => (sc.find(s => s.k === x) || {}).v; return v(k) < v(base) - 900; } catch (e) { return false; }
