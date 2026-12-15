@@ -4679,3 +4679,5 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dto
 #stage.m #s-duel .oppshow.banshow .cap{border-color:#b48ce8}
 #stage.m #s-duel .oppshow.banshow .tip{font:12px 'Space Mono',monospace;color:#d9cdbb;text-shadow:0 1px 3px #000;margin-top:-6px}
 #s-duel .oppshow.out{opacity:0;transition:opacity .18s}
+
+#stage.m #muteChip{z-index:12}#stage.m #muteChip .mrw{flex:1;min-width:0;gap:10px}
