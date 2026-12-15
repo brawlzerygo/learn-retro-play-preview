@@ -4681,3 +4681,15 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dto
 #s-duel .oppshow.out{opacity:0;transition:opacity .18s}
 
 #stage.m #muteChip{z-index:12}#stage.m #muteChip .mrw{flex:1;min-width:0;gap:10px}
+
+/* the draft cut: Pick order or By type (Dec 15) */
+.dtsort{display:flex;gap:8px;margin:0 0 10px}
+.dtgh{font:700 13px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:10px 0 6px}.dtgh b{color:var(--ink)}
+#stage.m .dtsort .gb{flex:1;justify-content:center;min-height:40px}#stage.m .dtgh{color:#cdbfa9}#stage.m .dtgh b{color:#f6eedd}
+
+/* the siding clock, big at the top (Dec 15) */
+.sidescr .sdbig{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px;padding:8px 14px;border:2px solid #2a1c12;border-radius:12px;background:#1c140f;color:#ffb21f}
+.sidescr .sdbig:empty{display:none}.sidescr .sdbig b{font:700 34px/1 'Space Mono',monospace;letter-spacing:.04em}.sidescr .sdbig span{font:700 13px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#d9c8b0}
+.sidescr .sdbig.warn{background:#3a1112;border-color:#e5484d;color:#ff6b6e}.sidescr .sdbig.warn span{color:#ffb3b4}
+#stage.m .sidescr .sdbig b{font-size:30px}#stage.m .sidescr .sdbig span{font-size:11px}
+.dtgroups{flex:1 1 auto;min-height:0;overflow:auto;padding-right:4px}.dtgroups .dtgrid{overflow:visible}.dtgroups .dtgh:first-child{margin-top:0}

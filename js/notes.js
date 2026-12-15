@@ -26,6 +26,8 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
+    { t: 'Draft: when you cut your picks down to 40, a By type key groups them into Monsters, Spells and Traps.' },
+    { t: 'Online best of three: the siding clock is big at the top of the siding screen and turns red in the last 30 seconds. You get the full 3 minutes to think while the screen is open.' },
     { t: 'Coin toss cards like Time Wizard, Barrel Dragon and Gatling Dragon now flip real coins in the middle of the board, with each result under its coin.' },
     { t: 'On phones, a banished card pops up in the middle of the screen. Read it or close it whenever you like.' },
     { t: 'Report a problem from your own replays: the duel is attached for us.' },
