@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Online rooms'], group: 'Online', bug: 'A new private room always started as Goat, so a friend joining it could only pick Goat decks.', fix: 'A room now starts in the host\'s own format (the deck picked, or the format last used), and the host can still change it in Room rules.' },
+      { cards: ['Sakuretsu Armor', 'Mirror Force'], group: 'Duels', bug: 'Tapping a Trap that works on an attack, outside an attack, gave a confusing reason about the wrong kind of card.', fix: 'It now says the card can only be activated when your opponent\'s monster declares an attack.' },
+      { cards: ['Collection'], group: 'Menus', bug: 'Sleeves, the board list, Ranks and Settings showed items from a mode that is not out yet.', fix: 'They are hidden until that mode comes out.' },
       { cards: ['Results screen'], group: 'Phone layouts', bug: 'On phones the after-duel keys tile floated above the bottom, and the review scrolled behind it.', fix: 'The tile is fixed to the bottom of the screen and the review scrolls above it.' },
       { cards: ['Banished cards'], group: 'Phone layouts', bug: 'On phones, the banished card pop-up closed by itself after a moment.', fix: 'It now stays until you close it, with Read card and See board like the other card pop-ups.' },
       { cards: ['Results screen'], group: 'Phone layouts', bug: 'On some iPhones the after-duel keys floated over the review and the last row ran off the bottom.', fix: 'The keys now sit in their own tile at the bottom of the screen, with the review scrolling above it.' },

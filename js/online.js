@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=802&b=1797348147';
-import { xpRank } from './xp.js?v=802&b=1797348147';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=802&b=1797348147';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=803';
+import { xpRank } from './xp.js?v=803';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=803';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -73,6 +73,10 @@ const RULES = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName
   ['Match', 'match', [['single', 'Single duel'], ['bo3', 'Best of three']], v => v === 'single' ? 'Single duel' : 'Best of three'],
   ['Clock', 'clock', [[3, '3:00 + refills'], [5, '5:00 + refills'], [10, '10:00 + refills']], v => (v || 5) + ':00 + refills']];
 const DEF_RULES = { fmt: 'goat', nb: false, lp: 8000, match: 'bo3', clock: 5 };
+// the format a new room starts in (R-1810): the deck picked, the last room's format, the deck screen's last format, then Goat
+const roomFmt0 = () => { const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  let sel = null; try { sel = (JSON.parse(ls('lrplay:sel') || '{}') || {}).fmt; } catch (e) {}
+  return [ON.deck && ON.deck.fmt, ls('lrplay:roomfmt'), sel].find(isFmt) || DEF_RULES.fmt; };
 const rulesOf = () => ({ ...DEF_RULES, ...((ON.room && ON.room.rules) || {}) });
 const RULE = k => RULES.find(x => x[1] === k);
 const ruleShort = r => [RULE('fmt')[3](r.fmt), ...(r.nb ? ['No banlist'] : []), RULE('lp')[3](r.lp), RULE('match')[3](r.match), (r.clock || 5) + ':00'].join(' · ');
@@ -429,7 +433,10 @@ async function act(a, el) {
   if ((a === 'join' || a === 'create') && ON.mm) return toast('Cancel your match search first.');
   if (a === 'join') return onlineShow('join');
   if (a === 'create') { if (!N || ON.busy) return; ON.busy = true; paint();
-    try { const r = await N.create({ fmt: (ON.deck && ON.deck.fmt) || DEF_RULES.fmt, rules: { ...DEF_RULES } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...DEF_RULES }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; await defaultDeck(); return onlineShow('room'); }
+    /* the room starts in the host's own format: the deck picked, else the last room's format, else the format last played (a player's report
+       R-1810, 2026-12-15: every room opened as Goat, so a friend only ever saw Goat decks unless the host found the Format rule) */
+    const f0 = roomFmt0(), r0 = { ...DEF_RULES, fmt: f0 };
+    try { const r = await N.create({ fmt: f0, rules: { ...r0 } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...r0 }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; await defaultDeck(); return onlineShow('room'); }
     catch (err) { ON.busy = false; paint(); return toast((err && err.message) || "Couldn't make a room. Try again in a moment."); } }
   if (a === 'dojoin') { if (!N || ON.code.length < 6 || ON.busy) return; ON.busy = true; paint();
     try { await defaultDeck(); await N.join(ON.code, ON.deck); ON.busy = false; ON.match = null; ON.room = ON.room && ON.room.live && ON.room.code === ON.code ? ON.room : { you: 1, seats: [false, false], host: null, guest: me(), rules: { ...DEF_RULES }, code: ON.code }; return onlineShow('room'); }
@@ -463,6 +470,7 @@ async function act(a, el) {
 }
 function setSeat(v) { const r = R(); if (!r.seats) r.seats = [false, false]; r.seats[r.you || 0] = v; }
 function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rulesOf(), [k]: v }; ON.room.rules = r; const N = net(); if (N) N.setRules(r);
+  if (k === 'fmt' && isFmt(v)) { try { localStorage.setItem('lrplay:roomfmt', v); } catch (e) {} }   // the next room opens in it (R-1810)
   if (k === 'fmt' && ON.deck && ON.deck.fmt && ON.deck.fmt !== v) { ON.deck = null; defaultDeck().then(paint); } deckRecheck(); paint(); }
 // the room's banlist rule decides whether your deck fits: checked again whenever the rules change (a No banlist deck in a room switched back to the format's banlist shows why it can't be used)
 function deckRecheck() { const d = ON.deck; if (d && d.src && API.deckCheck && !midMatch()) d.problem = API.deckCheck(rulesOf().fmt, d, roomNb()) || null; }

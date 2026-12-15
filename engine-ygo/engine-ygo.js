@@ -1418,6 +1418,10 @@ E.why = function (g, p, u, opts = {}) {
     if (a === 'act' && /\bsend this (?:face-up )?card(?: on the field)? to the (?:GY|Graveyard)/i.test(txt)) { const h = g.p.flatMap(Q => [...Q.m, ...Q.st, Q.fz]).find(x => x && x.pos !== 'set' && /^(?:Macro Cosmos|Banisher of the Radiance)$/.test(E.name(x)));
       if (h) add('cost_cant_pay', { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, { what: 'to_gy' }); }
     if (R.length) return R;
+    /* a card that only activates when a monster declares an attack (Sakuretsu Armor, Mirror Force, Negate Attack): outside an attack, say that,
+       not that the field monsters are 'not the right kind' (a player's report R-1840, 2026-12-15: Sakuretsu Armor tapped in their own Main Phase) */
+    if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
+      add('attack_timing', null, { opp: /opponent'?s? monster declares an attack/i.test(txt) }); return R; }
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')
     if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) { for (const w of lock('no_banish')) add('no_banish', w.by); if (R.length) return R; }
