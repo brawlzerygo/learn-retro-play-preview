@@ -1330,3 +1330,31 @@ html.m.hs #stage.m{position:absolute}
 #stage.m .pn.dlg:has(> .picks) > .picks{flex:1 1 auto;min-height:0;max-height:none}
 #stage.m .pn.dlg:has(> .picks) > :not(.picks):not(.seeb){flex:none}
 #stage.m .pn.dlg:has(> .picks) > .btns{position:static;margin-top:12px;margin-bottom:calc(-18px - var(--sab))}
+/* Recent duels on phones (Zack, 2026-12-14: "Profile menu needs cleaning up"): the table squeezed 5 columns into a phone, so names wrapped to
+   three lines, the Rapid tag sat on the deck name and the replay keys ran off the right edge. Each duel is now one tidy row: the result (with its
+   tags under it), your deck over "vs" the opponent, the date, and the replay keys, all on screen. */
+html #stage.m #stBody table.sttab.rtab{display:block!important;width:100%!important;table-layout:auto}
+html #stage.m #stBody table.sttab.rtab > tbody{display:block}
+html #stage.m #stBody table.sttab.rtab tr:has(> th){display:none!important}
+html #stage.m #stBody table.sttab.rtab tr{display:grid!important;grid-template-columns:84px minmax(0,1fr) auto auto;grid-template-areas:"res deck date rp" "res opp date rp";column-gap:10px;row-gap:1px;align-items:center;padding:10px 2px!important;min-height:0!important;border-bottom:1px solid rgba(42,28,18,.14)}
+html #stage.m #stBody table.sttab.rtab tr::after{display:none!important}
+html #stage.m #stBody table.sttab.rtab td{display:block;padding:0!important;border:0!important;min-width:0;max-width:none!important;background:none!important}
+html #stage.m #stBody table.sttab.rtab td:nth-child(1){grid-area:res;white-space:normal!important;font-weight:700;font-size:14px!important;line-height:1.2}
+html #stage.m #stBody table.sttab.rtab td:nth-child(1) .lp4k{display:flex;width:max-content;max-width:84px;margin:4px 0 0;font-size:9px;letter-spacing:0;padding:1px 5px 1px 4px;white-space:nowrap}
+html #stage.m #stBody table.sttab.rtab td:nth-child(2){grid-area:deck;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;font-weight:600}
+html #stage.m #stBody table.sttab.rtab td:nth-child(3){grid-area:opp;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important;opacity:.75}
+html #stage.m #stBody table.sttab.rtab td:nth-child(3)::before{content:'vs '}
+html #stage.m #stBody table.sttab.rtab td:nth-child(4),html #stage.m #stBody table.sttab.rtab td:nth-child(5){display:none!important}
+html #stage.m #stBody table.sttab.rtab td.rdt{grid-area:date;white-space:nowrap!important;font-size:12px!important;opacity:.7}
+html #stage.m #stBody table.sttab.rtab td.rpc{grid-area:rp;display:flex;gap:4px;align-items:center;justify-content:flex-end;width:auto!important;margin:0!important}
+html #stage.m #stBody table.sttab.rtab td.rpc button{width:38px;height:38px;min-width:0;padding:0!important;margin:0!important;display:grid;place-items:center;border-radius:8px}
+html #stage.m #stBody table.sttab.rtab td.rpc button svg{width:16px;height:16px}
+html #stage.m #stBody table.sttab.rtab td.rpc .rpold{display:none}
+/* smooth sheets everywhere (Zack, 2026-12-14: "some of the popups arent smooth on mobile like sending a report... the animations when screen
+   cards swipe up and down need to be smooth across the entire app"): every phone sheet gets its own graphics layer while it slides, so the slide
+   runs on the GPU and doesn't stutter while the sheet's content (a report's duel list, a card list) is still being laid out; one easing for all */
+#stage.m :is(.dlg,.pmenu,.msheet,.dlist,.czoom,.dkpop,.dk3s,.psheet,.mydecks){will-change:transform;backface-visibility:hidden}
+#stage.m :is(.dlg,.pmenu,.msheet,.dlist,.dkpop,.dk3s,.psheet){animation-duration:.32s;animation-timing-function:cubic-bezier(.22,.9,.24,1)}
+#stage.m :is(.dlg,.pmenu,.msheet,.dlist,.czoom,.dkpop,.dk3s,.psheet).out{animation:sheetDown .2s cubic-bezier(.4,0,1,1) forwards!important}
+#stage.m .veil{will-change:opacity}
+@media (prefers-reduced-motion:reduce){#stage.m :is(.dlg,.pmenu,.msheet,.dlist,.czoom,.dkpop,.dk3s,.psheet,.mydecks){will-change:auto}}

@@ -808,6 +808,7 @@ function handle(m) {
        carried nothing to replay (R-1549, Dec 11): name it, say which step failed, and send the duel's setup so the crash note can be replayed */
     const wasm = typeof WebAssembly !== 'undefined' && WebAssembly.Exception && e instanceof WebAssembly.Exception;
     let su = null; try { if (setup) su = { format: setup.format, level: setup.level, seed: setup.seed, first: setup.first, decks: (setup.decks || []).map(d => ({ name: d.name, main: d.main, extra: d.extra })), moves: g && g.history ? g.history.length : 0 }; } catch (x) {}
-    self.postMessage({ type: 'error', message: wasm ? 'the rules core stopped (' + m.type + ')' : String(e && e.message || e), stack: String(e && e.stack || ''), step: m.type, setup: su });
+    let core = null; try { core = E.coreInfo ? E.coreInfo() : null; } catch (x) {}   // R-1803, R-1806: where the start broke and what the core said
+    self.postMessage({ type: 'error', message: wasm ? 'the rules core stopped (' + m.type + (core && core.stage ? ', ' + core.stage : '') + ')' : String(e && e.message || e), stack: String(e && e.stack || ''), step: m.type, setup: su, core });
   }
 }

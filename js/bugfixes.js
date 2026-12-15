@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Profile', 'Recent duels'], group: 'Screens', bug: 'On phones, the Recent duels list wrapped names onto three lines, the Rapid Retro tag sat on the deck name and the replay keys ran off the edge.', fix: 'Each duel is one tidy row: result, your deck vs the opponent, the date and the replay keys.' },
+      { cards: ['Pop-ups'], group: 'Screens', bug: 'On phones, some pop-ups like Report a problem stuttered as they slid up.', fix: 'Every pop-up now slides up and down smoothly.' },
       { cards: ['Smart responses'], group: 'Duels', bug: 'On phones, with two kinds of muted cards the muted strip at the top squeezed two rows into one, cutting off the text under the opponent\'s hand.', fix: 'Phones now show one row naming the muted cards, and Ask again turns them all back on.' },
       { cards: ['Collection'], group: 'Screens', bug: 'On phones, the details panel at the bottom of each Collection page could not be swiped down, so it covered part of the shelves.', fix: 'Swipe it down to tuck it away; tap it or any item to bring it back.' },
       { cards: ['Pyramid Turtle', 'Manticore of Darkness'], group: 'Screens', bug: 'On phones, picking a card from a long list (like a Pyramid Turtle summon) pushed the Confirm button off the bottom of the screen.', fix: 'The card list now scrolls on its own and Confirm always stays on screen.' },

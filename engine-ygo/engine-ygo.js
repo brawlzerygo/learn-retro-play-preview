@@ -10,7 +10,12 @@
 (function (root) {
 'use strict';
 const E = {}; let LIB = null, M = null, MOD = null, BASE = null, ACTIVE = null;
-let LUAOUT = null;   // E.why's probe: Debug.Message lines from a Lua query, caught here instead of logged
+let LUAOUT = null;
+/* what the core said and where newDuel was when a start failed on some iPhones (R-1803, R-1806, 2026-12-14: "the rules core stopped (start)"
+   with no message, even on a fresh duel host): the last few core error lines, the step inside newDuel and the core's memory size go with
+   the crash note (E.coreInfo, read by worker.js), so the next report says what broke */
+let STAGE = '', CORELOG = [];
+E.coreInfo = () => { let mb = null; try { mb = Math.round(M.HEAPU8.length / 1048576); } catch (e) {} return { stage: STAGE, log: CORELOG.slice(-6), mb }; };   // E.why's probe: Debug.Message lines from a Lua query, caught here instead of logged
 let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
 // Perfect Circle ('pc', Jan 2008) plays the Goat rules: MODE_GOAT, GOAT_LUA and the Goat-era card versions (PERFECT_CIRCLE_RULES.md;
 // game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
@@ -195,6 +200,7 @@ const ZONES = ['deck', 'hand', 'gy', 'ban', 'extra'];
 function emptyP(name, deckName) { return { lp: 8000, name, deckName, hand: [], deck: [], extra: [], gy: [], ban: [], m: [null, null, null, null, null], st: [null, null, null, null, null], fz: null }; }
 E.newDuel = function (cfg) {
   if (!LIB) throw new Error('YGOPro core not loaded (E.boot)');
+  STAGE = 'reset'; CORELOG = [];
   if (ACTIVE && ACTIVE.dirty) save(ACTIVE);
   load(BASE); ACTIVE = null;   // each duel lives alone in the core's memory, so copies stay small
   /* yv: the stand-in's rules revision a duel was played under, saved with it (like standbyWin), so a saved duel replays with the same
@@ -247,7 +253,8 @@ E.newDuel = function (cfg) {
     const M = (1n << 64n) - 1n; let x = BigInt(s >>> 0) & M; const out = [];
     for (let i = 0; i < 4; i++) { x = (x + 0x9E3779B97F4A7C15n) & M; let z = x; z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M; z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M; out.push(z ^ (z >> 31n)); }
     return out; };
-  g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } if (root.YGO_DEBUG) console.warn('ygo', x); } });
+  STAGE = 'create';
+  g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } CORELOG.push(String(x).slice(0, 160)); if (CORELOG.length > 12) CORELOG.shift(); if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
@@ -255,6 +262,7 @@ E.newDuel = function (cfg) {
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
+  STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
   const codeFor = id => { let n = +id; if (!ydata(n)) { const alt = byNameCode(BYID.get(String(id))); if (alt) n = alt; } return GOATLIKE() && Y().goatVer[n] ? Y().goatVer[n] : n; };
@@ -293,9 +301,9 @@ E.newDuel = function (cfg) {
   // preset Life Points: a line of Lua run in the duel (the core has no setting for it)
   if (board) for (const p of [0, 1]) if (board[p] && board[p].lp != null) LIB.loadScript(g.h, 'lp' + p + '.lua', `Duel.SetLP(${coreOf(g, p)},${board[p].lp | 0})`);
   if (start) { const lua = practiceLua(g, cfg); if (lua) LIB.loadScript(g.h, 'practice.lua', lua); }
-  LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
-  sync(g, true);
-  run(g, null);
+  STAGE = 'start'; LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
+  STAGE = 'first steps'; sync(g, true);
+  run(g, null); STAGE = 'ok';
   // a preset board: pass the windows before the first Main Phase, so the duel opens where the board was set up
   if (board) for (let i = 0; i < 20 && g.prompt && g.prompt.type === 'respond' && g.phase !== 'main1'; i++) { E.act(g, ['pass']); g.history = []; g.pzs = []; }
   if (start) practiceStart(g, cfg, start);

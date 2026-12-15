@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=803&b=1797313766';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=803&b=1797313766';
-import * as S from './sfx.js?v=803&b=1797313766';
-import * as FX from './fx.js?v=803&b=1797313766';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=803&b=1797313766';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=803&b=1797313766';
+import { Table } from './table.js?v=804';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=804';
+import * as S from './sfx.js?v=804';
+import * as FX from './fx.js?v=804';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=804';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=804';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=803&b=1797313766';
-import { paintMenuBg } from './menubg.js?v=803&b=1797313766';
-import { initAccount, account as ACCT } from './account.js?v=803&b=1797313766';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=803&b=1797313766';
-import { initFriends } from './friends.js?v=803&b=1797313766';
-import { initCollection } from './collection.js?v=803&b=1797313766';
-import { initKari } from './kari.js?v=803&b=1797313766';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=803&b=1797313766';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=803&b=1797313766';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=803&b=1797313766';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=803&b=1797313766';
-import { initOnline } from './online.js?v=803&b=1797313766';
-import { metaGroup } from './meta.js?v=803&b=1797313766';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=803&b=1797313766';
-import { initGauntlet } from './gauntlet.js?v=803&b=1797313766';
-import * as GRUN from './gauntlet-run.js?v=803&b=1797313766';
-import { initStops, openStop } from './gauntlet-stops.js?v=803&b=1797313766';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=804';
+import { paintMenuBg } from './menubg.js?v=804';
+import { initAccount, account as ACCT } from './account.js?v=804';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=804';
+import { initFriends } from './friends.js?v=804';
+import { initCollection } from './collection.js?v=804';
+import { initKari } from './kari.js?v=804';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=804';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=804';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=804';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=804';
+import { initOnline } from './online.js?v=804';
+import { metaGroup } from './meta.js?v=804';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=804';
+import { initGauntlet } from './gauntlet.js?v=804';
+import * as GRUN from './gauntlet-run.js?v=804';
+import { initStops, openStop } from './gauntlet-stops.js?v=804';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -277,7 +277,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=803&b=1797313766`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=804`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -551,7 +551,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=803&b=1797313766' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=804' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -561,9 +561,10 @@ hook(W);
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'moments') { const r = momWait.get(m.id); if (r) { momWait.delete(m.id); r(m); } return; } if (m.type === 'why') { const r = whyWait.get(m.id); if (r) { whyWait.delete(m.id); r(m.res); } return; } if (m.type === 'ruling') { const r = rulWait.get(m.id); if (r) { rulWait.delete(m.id); r(m.res); } return; } if (m.type === 'costpeek') { const r = costWait.get(m.id); if (r) { costWait.delete(m.id); r(m.cost); } return; } if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP && !D.practice) saveResume(m.resume); else if (m.type === 'update' && m.resume && D && D.practice && !D.preview) D.practice.last = m.resume;   /* practice: kept in memory so Edit setup can offer Resume */ if (m.type === 'checksetup') { const r = prChkWait.get(m.id); if (r) { prChkWait.delete(m.id); r(m.lines || []); } return; } if (m.type === 'update' && D && D.preview) prPvDraw(m); else if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { if (m.ok === false) { rpClose(); S.play('error'); return toast('This duel can\u2019t be replayed: it was played on an older version of the game.', 6000); } RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else { const pre = D && D.reportPre; if (D) D.reportPre = null; reportForm(m.data, false, pre); } } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); crashNote({ what: 'engine error', msg: String(m.message || '').slice(0, 200), step: m.step || '', setup: m.setup || (lastStart && lastStart.you ? { format: lastStart.format, level: lastStart.level, seed: lastStart.seed, first: lastStart.first, decks: [lastStart.you, lastStart.cpu] } : null), stack: String(m.stack || '').slice(0, 300), retried: startRetried });
+const onW = e => { const m = e.data; if (m.type === 'moments') { const r = momWait.get(m.id); if (r) { momWait.delete(m.id); r(m); } return; } if (m.type === 'why') { const r = whyWait.get(m.id); if (r) { whyWait.delete(m.id); r(m.res); } return; } if (m.type === 'ruling') { const r = rulWait.get(m.id); if (r) { rulWait.delete(m.id); r(m.res); } return; } if (m.type === 'costpeek') { const r = costWait.get(m.id); if (r) { costWait.delete(m.id); r(m.cost); } return; } if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP && !D.practice) saveResume(m.resume); else if (m.type === 'update' && m.resume && D && D.practice && !D.preview) D.practice.last = m.resume;   /* practice: kept in memory so Edit setup can offer Resume */ if (m.type === 'checksetup') { const r = prChkWait.get(m.id); if (r) { prChkWait.delete(m.id); r(m.lines || []); } return; } if (m.type === 'update' && D && D.preview) prPvDraw(m); else if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { if (m.ok === false) { rpClose(); S.play('error'); return toast('This duel can\u2019t be replayed: it was played on an older version of the game.', 6000); } RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else { const pre = D && D.reportPre; if (D) D.reportPre = null; reportForm(m.data, false, pre); } } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); crashNote({ what: 'engine error', msg: String(m.message || '').slice(0, 200), step: m.step || '', setup: m.setup || (lastStart && lastStart.you ? { format: lastStart.format, level: lastStart.level, seed: lastStart.seed, first: lastStart.first, decks: [lastStart.you, lastStart.cpu] } : null), stack: String(m.stack || '').slice(0, 300), retried: startRetried, core: m.core || null });
     if (m.step === 'start' && lastStart && !startRetried && !(D && D.resuming)) { startRetried = true; restartHost(lastStart); return; }   // goes with the next report, so we can replay it (R-1549, Dec 11)
-    if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } toast('Something went wrong in the engine: ' + m.message, 6000); } };
+    if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } if (m.step === 'start' && startRetried) { toast('Your device couldn\'t start the duel engine, even on a second try. Close other apps and browser tabs, then reopen the game and try again.', 9000); return; }   // R-1803, R-1806: say what to do, not just that it broke
+    toast('Something went wrong in the engine: ' + m.message, 6000); } };
 function aiTime(m) {
   let t; try { t = JSON.parse(localStorage.getItem('lrplay:aitime') || '{"ms":[],"plate":0}'); } catch (x) { t = { ms: [], plate: 0 }; }
   if (m) t.ms.push(m.ms); if (m === null) t.plate++; try { localStorage.setItem('lrplay:aitime', JSON.stringify(t)); } catch (x) {}
@@ -3597,6 +3598,14 @@ async function makeTableRetry() {
     }
   }
 }
+/* the phone dropped the 3D table's graphics (iOS does this under memory pressure; R-1812, 2026-12-14: "bright flash on screen, duel
+   crashed"): keep the page, rebuild the table on a new canvas and redraw the duel from its last view, instead of a blank board.
+   Logged with the next report as "graphics lost" so we can see how often it happens. */
+let glLostAt = 0;
+document.addEventListener('webglcontextlost', e => { if (!e.target || e.target.id !== 'gl' || !table) return; e.preventDefault();
+  const now = Date.now(); if (now - glLostAt < 4000) return; glLostAt = now;
+  crashNote({ what: 'graphics lost', msg: D ? `turn ${D.turn || '?'}, ${D.fmt || D.format || ''}` : 'menu' });
+  setTimeout(() => { if (table) rebuildTable().catch(err => console.error(err)); }, 400); }, true);
 async function rebuildTable() {
   const old = table; table = null; old.dispose();
   const c = document.createElement('canvas'); c.id = 'gl'; $('#gl').replaceWith(c);
@@ -4865,7 +4874,10 @@ function nextPhaseKey() { const pr = D && D.prompt; if (!pr || pr.type !== 'idle
   if (D.phase === 'main1' && has('bp')) return 'bp'; return has('end') ? 'end' : has('endbp') ? 'endbp' : null; }
 function nextBtn() { const d = MOBILE && !LAND ? $('#s-duel .tools') : $('#dial'); if (!d) return; let b = $('#phNext');   // phones: in the key row beside Hint
   if (!b) { b = document.createElement('button'); b.id = 'phNext'; b.className = 'gb sm phnext';
-    b.onclick = e => { e.stopPropagation(); const k = nextPhaseKey(); if (k) send([k]); else S.play('error'); }; } if (b.parentNode !== d) d.appendChild(b);
+    b.onclick = e => { e.stopPropagation(); if (performance.now() - (b._at || 0) < 650) return; const k = nextPhaseKey(); if (k) send([k]); else S.play('error'); }; }
+  /* a quick second tap no longer skips the next phase too (R-1807, 2026-12-14: a tap on Battle, then the same key, now reading Main 2, took
+     a phone player out of the Battle Phase with a direct attack unused): for 0.65 s after the key's job changes, a tap on it does nothing */
+  { const k0 = nextPhaseKey(); if (b._k !== k0) { b._k = k0; b._at = performance.now(); } } if (b.parentNode !== d) d.appendChild(b);
   const k = nextPhaseKey(); b.hidden = !k; if (k) { const kc = !MOBILE && !TOUCH ? `<span class="key">${esc(keyTag('next'))}</span>` : ''; b.innerHTML = `${NEXT_NAME[k]}<svg><use href="#i-tr"/></svg>${kc}<span class="shine"></span>`; b.title = `Next phase: ${NEXT_NAME[k]}${kc ? ` (${keyTag('next')})` : ''}`; } }
 function phaseTrack() {
   nextBtn();
@@ -8519,7 +8531,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797313766 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
