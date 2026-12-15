@@ -4672,3 +4672,10 @@ html.lrin .savecta{display:none!important}
 #stage.m #s-load .tosswait{font-size:12.5px;padding:13px 10px;white-space:nowrap}
 /* the sealed pulls screen's Start over sits on a cream key in the light skin: dark text so it reads (2026-12-13: it showed blank) */
 html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dtoss{color:#2a1c12!important}
+
+/* banished card pop-up on phones (banShow in game.js): the center card, tappable to read */
+#stage.m #s-duel .oppshow.banshow{pointer-events:auto;cursor:pointer}
+#stage.m #s-duel .oppshow.banshow img{width:220px;box-shadow:0 0 0 2px #b48ce8,0 20px 50px rgba(0,0,0,.7)}
+#stage.m #s-duel .oppshow.banshow .cap{border-color:#b48ce8}
+#stage.m #s-duel .oppshow.banshow .tip{font:12px 'Space Mono',monospace;color:#d9cdbb;text-shadow:0 1px 3px #000;margin-top:-6px}
+#s-duel .oppshow.out{opacity:0;transition:opacity .18s}

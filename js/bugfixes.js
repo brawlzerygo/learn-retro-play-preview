@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Collection'], group: 'Screens', bug: 'On phones, the details panel at the bottom of each Collection page could not be swiped down, so it covered part of the shelves.', fix: 'Swipe it down to tuck it away; tap it or any item to bring it back.' },
       { cards: ['Pyramid Turtle', 'Manticore of Darkness'], group: 'Screens', bug: 'On phones, picking a card from a long list (like a Pyramid Turtle summon) pushed the Confirm button off the bottom of the screen.', fix: 'The card list now scrolls on its own and Confirm always stays on screen.' },
       { cards: ['Results screen'], group: 'Screens', bug: 'On phones, the results screen buttons were uneven: Invite a friend was cut off and Rewind sat alone on its own row.', fix: 'They now sit in three even rows.' },
       { cards: ['Manticore of Darkness'], group: 'Cards', bug: 'When it was discarded for hand size, its effect didn\'t activate.', fix: 'It can now be used in the End Phase.' },

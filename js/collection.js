@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=801&b=1797312717';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=802';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -353,7 +353,16 @@ function paintPage(h) {
       <div class="hw" style="margin-top:18px">${lu(sel.own ? 'check' : 'lock')}<span>${esc(sel.how)}</span></div>
       <div style="position:absolute;left:24px;right:24px;bottom:24px;display:flex;gap:12px">${btns}</div></div>`;
   h.parentElement.appendChild(wrap);
-  if (m) { const sh = wrap.querySelector('.pg-sht'); wrap.style.width = h.clientWidth + 'px'; wrap.style.height = h.parentElement.clientHeight + 'px'; wrap.style.pointerEvents = 'none'; sh.style.width = h.clientWidth + 'px'; sh.style.pointerEvents = 'auto'; }
+  if (m) { const sh = wrap.querySelector('.pg-sht'); wrap.style.width = h.clientWidth + 'px'; wrap.style.height = h.parentElement.clientHeight + 'px'; wrap.style.pointerEvents = 'none'; sh.style.width = h.clientWidth + 'px'; sh.style.pointerEvents = 'auto';
+    /* swipe the sheet down to tuck it away, leaving its grab line (Zack, 2026-12-14: "In collection can't swipe down on any of them"); tap the
+       line or any item to bring it back */
+    const DOWN = sheetH - 30, put = (y, anim) => { sh.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none'; sh.style.transform = `translateY(${y}px)`; };
+    if (PG.down) put(DOWN, false);
+    let y0 = null, dy = 0;
+    sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; const y = Math.max(0, Math.min(DOWN, (PG.down ? DOWN : 0) + dy)); if (e.cancelable) e.preventDefault(); put(y, false); }, { passive: false });
+    sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; if (Math.abs(dy) < 8) { if (PG.down) { PG.down = false; put(0, true); } return; } PG.down = PG.down ? dy < -40 ? false : true : dy > 50; put(PG.down ? DOWN : 0, true); });
+    sh.querySelector('.grab').style.cssText += ';width:60px;margin-left:-30px;height:6px'; }
 }
 // Preview: the sleeve big, as it shows on your cards
 function sleevePreview(id) {
@@ -365,7 +374,7 @@ function sleevePreview(id) {
 }
 async function pageAct(t) {
   const S = PSPEC[PG.k], it = S.items(data()).find(i => i.key === PG.sel);
-  if (t.dataset.pi != null) { if (PG.sel !== t.dataset.pi) { G.S && G.S.play && G.S.play('select'); PG.sel = t.dataset.pi; paint(); } return; }
+  if (t.dataset.pi != null) { if (PG.sel !== t.dataset.pi || PG.down) { G.S && G.S.play && G.S.play('select'); PG.sel = t.dataset.pi; PG.down = false; paint(); } return; }
   if (t.dataset.pf) { G.S && G.S.play && G.S.play('click'); PG.f = t.dataset.pf; paint(); return; }
   if (t.hasAttribute('data-pv')) { G.S && G.S.play && G.S.play('open'); return sleevePreview(it.id); }
   if (!t.hasAttribute('data-pe') || !it) return;
