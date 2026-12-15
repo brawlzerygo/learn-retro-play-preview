@@ -11,7 +11,8 @@ const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duel
 const XP_GAUNTLET = 2;   // a Gauntlet duel won counts twice; a Gauntlet loss earns nothing (Zack, 2026-12-13: "yes xp"; spec gauntlet-gameplay.md: "XP for duels won")
 const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
 const XP_FORMATS = ['goat', 'pc', 'edison'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
-const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid', 'gauntlet'];   // a board each; Jank is 'random'; add each new mode as it ships
+const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid', 'gauntlet', 'gxown'];   // gxown: Gauntlet runs with your own deck, half XP, its own board (Zack, 2026-12-15, spec gauntlet-scaling.md 5b)
+//   // a board each; Jank is 'random'; add each new mode as it ships
 const XP_BOARDS = ['total', 'online', ...XP_FORMATS.map(f => 'online_' + f), ...XP_FORMATS, ...XP_MODES];   // online_<format>: Quick match per format (Zack, 2026-12-12, option A)   // 'online' stays hidden in the game until online play launches
 // a rank every 10 levels; from 50 on, a star every 10 levels (names are placeholders until Zack picks them on the mock-up)
 const RANKS = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]];
@@ -28,7 +29,7 @@ function xpFor(d, ctx = {}, seed = 0) {
   if (!d || d.practice || d.gaveUp || !(d.result === 'win' || d.result === 'loss')) return { xp: 0, lines, mult: 1, why: d && d.gaveUp ? 'Giving up earns no XP.' : 'No XP for this duel.' };
   // no XP for a loss before your turn 5, so losing fast on purpose earns nothing (Zack, 2026-12-08: "if they lose in under 5 turns to penalize/no xp")
   if (d.result === 'loss' && !(d.yourTurns >= 5)) return { xp: 0, lines, mult: 1, why: 'Losses before your turn 5 earn no XP.' };
-  const gx = (d.modes || []).includes('gauntlet');
+  const gx = (d.modes || []).includes('gauntlet') || (d.modes || []).includes('gxown');
   if (gx && d.result !== 'win') return { xp: 0, lines, mult: 1, why: 'Gauntlet losses earn no XP.' };
   const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
   add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
@@ -47,7 +48,7 @@ function xpFor(d, ctx = {}, seed = 0) {
   let mult = win ? XP_MULT[level] : Math.min(1, XP_MULT[level]);
   if (level === 'beginner' && (ctx.beginnerToday || 0) >= XP_BEGINNER_DAY) mult = XP_BEGINNER_LATE;
   if (d.source === 'online') mult *= XP_ONLINE;
-  if (gx) mult *= XP_GAUNTLET;
+  if (gx) mult *= (d.modes || []).includes('gxown') ? XP_GAUNTLET / 2 : XP_GAUNTLET;
   let xp = Math.round(sum * mult);
   if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
   return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : '') : 'Undo or more than 3 Hints: base XP only.' };

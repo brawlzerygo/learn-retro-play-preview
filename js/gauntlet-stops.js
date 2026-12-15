@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=807&b=1797365550';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=808';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -116,7 +116,7 @@ const silh = (cls = '', face = '') => face ? `<div class="sb-silh face ${cls}" s
 /* faces (visual-design, OK'd by Zack): the duelists' from assets/gauntlet-faces, the Trader's and the Scout's with their stop pictures */
 const FACE = n => `assets/gauntlet-faces/${String(n).toLowerCase().replace(/[^a-z]+/g, '-')}.png`, SFACE = n => `assets/gauntlet-art/stops/face-${n}.png`;
 /* the stop's picture: web tops the right column, phones open the scroll with it; the Trader and the Scout wear their faces on it */
-const STOPS = { shop: ['pack-shop', 'Card Shop'], scout: ['scout', 'Scout', 'scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trade a card', 'trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
+const STOPS = { shop: ['pack-shop', 'Card Shop'], scout: ['scout', 'Scout', 'scout'], camp: ['scout', 'Between duels', 'scout'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trade a card', 'trader'], pack: ['free-pack', 'Free pack'], cut: ['cut-a-card', 'Cut a card'] };
 /* the inside of each stop (visual-design, Zack picked option 2 on 2026-12-13: "yeah i like 2"): the room as a dark backdrop and in the picture slot */
 const INSIDE = { shop: 'card-shop', pack: 'card-shop', scout: 'card-shop', trader: 'trader', arcade: 'arcade' };
 const banner = k => { const b = STOPS[k]; if (!b) return ''; const inn = k !== 'scout' && INSIDE[k]; return `<div class="sb-banner${inn ? ' inside' : ''}" style="background-image:url(${inn ? `assets/gauntlet-art/interiors/in-${inn}-banner.webp` : `assets/gauntlet-art/stops/stop-${b[0]}.png`})">${b[2] ? `<div class="sb-bface" style="background-image:url(${SFACE(b[2])})"></div>` : ''}<span class="sb-bn">${b[1]}</span></div>`; };
@@ -134,7 +134,7 @@ const head = (title, crumb) => PH()
   ? `<div class="skh skp skr m sbhd"><div class="mh">${esc(title)}</div><div class="k sm ic" role="button" data-a="map" aria-label="Back to the map" style="position:absolute;left:14px;top:10px"><svg viewBox="0 0 24 24"><use href="#i-back"></use></svg></div></div>`
   : `<div class="skh skp skr sbhd"><div class="k" role="button" data-a="map" style="position:absolute;left:40px;top:34px"><svg viewBox="0 0 24 24"><use href="#i-back"></use></svg>Map</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · DUEL · GAUNTLET · ${esc(crumb)}</div><div class="ttl">${esc(title)}</div></div>
       <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${document.querySelector('#fsCorner') ? `<div class="k" role="button" data-c="#fsCorner"><svg viewBox="0 0 24 24"><use href="#i-full"></use></svg>Full screen<kbd>F</kbd></div>` : ''}<div class="k" role="button" data-c="#s-title .hk[data-go=settings]"><svg viewBox="0 0 24 24"><use href="#i-cog"></use></svg>Settings</div></div></div>`;
-const BGS = { shop: [88240808, 71413901, 9596126], arcade: [74137509, 74137509, 74137509], scout: [25262697, 24317029, 57281778], trader: [33184167, 72989439, 31560081], pack: [72989439, 31560081, 71413901], cut: [78658564, 39168895, 47606319] };
+const BGS = { camp: [25262697, 24317029, 57281778], shop: [88240808, 71413901, 9596126], arcade: [74137509, 74137509, 74137509], scout: [25262697, 24317029, 57281778], trader: [33184167, 72989439, 31560081], pack: [72989439, 31560081, 71413901], cut: [78658564, 39168895, 47606319] };
 
 /* ================= screens: each returns { title, crumb, main, side, go } ================= */
 const SCR = {};
@@ -177,6 +177,19 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
     go: toastOn ? `<div class="sb-two">${key('Skip', '', '', 'cutskip')}${key('Choose a card to cut', 'cut', 'o', 'cutnext')}</div>` : key('Leave the shop', 'leave', '', 'leave') };
 };
 
+/* ---- Your own deck's stop (Zack, 2026-12-15, spec gauntlet-scaling.md 5b: "half is good, these options are fine"): no cards come in, so the
+   Card Shop side of each fork becomes this: Side Deck swaps (your own 15), Scout the next list, Rest (one life back, once per stage). ---- */
+const OWN = () => RUN && RUN.start === 'own';
+const restSt = () => st(`rest:${(R().ROAD[RUN.stop] || {}).stage || 0}`, { used: false });
+SCR.camp = () => { const PR = R().PRICES, opp = oppAt(nextIdx()), seen = scoutSeen(opp), rs = restSt(), max = RUN.mode === 'hardcore' ? 1 : 3;
+  const ROWS = [{ ic: 'swap', n: 'Side Deck', d: RUN.side.length ? `Swap cards with your ${RUN.side.length}-card Side Deck` : 'Your deck has no Side Deck', p: 0, a: 'sidedeck', see: 1, off: !RUN.side.length }];
+  if (opp) ROWS.push(seen ? { ic: 'eye', n: 'Scout', d: `${opp.first}'s deck, scouted`, p: 0, a: 'scoutsee', see: 1 } : { ic: 'eye', n: 'Scout', d: `See ${opp.first}'s full deck`, p: PR.scout, a: 'scout' });
+  ROWS.push({ ic: 'heart', n: 'Rest', d: rs.used ? 'Used this stage' : RUN.lives >= max ? 'Your lives are full' : 'Get one lost life back, once per stage', p: 0, a: 'rest', see: 1, off: rs.used || RUN.lives >= max });
+  const row = v => `<div class="sb-serv${v.off ? ' dim' : ''}"><span class="sb-sic">${I(v.ic)}</span><div class="sb-svt"><b>${v.n}</b><small>${v.d}</small></div>${v.off ? `<div class="sb-pkw"><div class="sb-pk off">${I('lock')}</div></div>` : v.see ? `<div class="sb-pkw"><button class="sb-pk see" data-a="${v.a}">${I(v.ic)}<b>${v.a === 'rest' ? 'Rest' : v.a === 'sidedeck' ? 'Open' : 'See'}</b></button></div>` : price(v.p, v.a)}</div>`;
+  const top = `<div class="sb-ph"><span class="sb-pic">${I('swap')}</span><div><b>Between duels</b><span>${esc(R().STAGES[(R().ROAD[RUN.stop] || {}).stage || 0])} · your own deck: no new cards this run</span></div></div>`;
+  return { title: 'Between duels', crumb: 'YOUR OWN DECK', main: `${top}<div class="gs-cap sb-cap">Before the next duel</div><div class="sb-servs n${ROWS.length}">${ROWS.map(row).join('')}</div>
+      ${PH() ? '' : `<div class="sb-foot"><span>Tickets stay in this run: spend them here or in the Arcade.</span>${key('Move on', 'leave', '', 'leave')}</div>`}`,
+    side: runPanel(), go: key('Move on', 'leave', '', 'leave') }; };
 /* ---- Scout (a Card Shop item: the shop's Scout row pays and opens this; Back returns to the shelf) ---- */
 SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`, { seen: false }), PR = R().PRICES;
   if (!o) return { title: 'Scout', crumb: 'CARD SHOP', main: `<div class="sb-ph"><span class="sb-pic">${I('eye')}</span><div><b>Scout</b><span>No duel is left to scout.</span></div></div>`, side: runPanel(), go: key('Back to the shop', 'store', '', 'cutback') };
@@ -266,8 +279,8 @@ const gameScr = (g, say, mid, info, foot, acts, go) => ({ title: 'Arcade', crumb
   side: arcSide(), go: go || key('Back to the Arcade', 'back', '', 'arc:lobby') });
 
 /* ---------- lobby ---------- */
-const cabs = () => `<div class="ar-cabs">${MACH.map(([k, n, col, art, ln, cost]) => `<div class="ar-cab" data-a="arc:${k}">${k === 'wheel' ? '<div class="ar-badge">RISKY</div>' : ''}<div class="ar-mq" style="background:linear-gradient(${col},${col}cc)">${n}</div>
-  <div class="ar-cv"${art ? ` style="background-image:url(${AART(art)})"` : ''}>${art ? '' : `<div class="ar-fan">${powerOffer().map((id, i) => `<i style="background-image:url(${IMG(id)});transform:translateX(${(i - 1) * 44}%) rotate(${(i - 1) * 10}deg)"></i>`).join('')}</div>`}</div>
+const cabs = () => `<div class="ar-cabs">${MACH.filter(m => !(OWN() && m[0] === 'wiz')).map(([k, n, col, art, ln, cost]) => `<div class="ar-cab" data-a="arc:${k}">${k === 'wheel' ? '<div class="ar-badge">RISKY</div>' : ''}<div class="ar-mq" style="background:linear-gradient(${col},${col}cc)">${n}</div>
+  <div class="ar-cv"${art ? ` style="background-image:url(${AART(art)})"` : ''}>${art ? '' : `<div class="ar-fan">${(OWN() ? [] : powerOffer()).map((id, i) => `<i style="background-image:url(${IMG(id)});transform:translateX(${(i - 1) * 44}%) rotate(${(i - 1) * 10}deg)"></i>`).join('')}</div>`}</div>
   ${PH() ? '' : `<div class="ar-ln2">${ln}</div>`}<div class="ar-ft"><span class="ar-cost${art ? '' : ' co'}">${cost()}</span>${PH() ? '' : `<span class="k o sm">${art ? 'Play' : 'Shop'}</span>`}</div></div>`).join('')}</div>`;
 SCR.arcade = () => {
   const say = PH() ? 'Welcome! Bet Tickets, win Coins, spend them at the Prize Counter.' : 'Welcome to my Arcade! Bet Tickets, win Arcade Coins, spend them at the Prize Counter.';
@@ -309,7 +322,7 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
     : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Super Rare</span>${r.took ? 'in your deck' : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;
   const face = r ? d : V.face || 5, die = dieH(face, `big ar-dice${r ? ' landed' : ''}${V.busy === 'dice' ? ' roll' : ''}`);
   const res = r ? `<div class="ar-res${d <= 3 ? ' bad' : ''}">${I(d <= 3 ? 'skull' : 'sparkles')}<div><b>${resT}</b><div class="ar-sub">${resS}</div></div></div>` : '';
-  const poor = !V.bet, sixK = six ? `<div class="sb-two">${key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins')}${key('Super Rare pick', 'sparkles', 'o', 'six:pick')}</div>`
+  const poor = !V.bet, sixK = six ? (OWN() ? key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins') : `<div class="sb-two">${key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins')}${key('Super Rare pick', 'sparkles', 'o', 'six:pick')}</div>`)
     : r && r.six === 'pick' && !r.took ? key('Pick your card', 'sparkles', 'o', 'arcpick') : '';
   const goK = sixK || key(r ? `Roll again · ${V.bet || b} Tickets` : 'Roll', 'dice', 'o ar-go', 'droll', poor || !!V.busy);
   const mid = PH() ? `<div class="ar-felt ar-pdice">${die}${res}</div>` : `<div class="ar-felt">${die}${res || `<div class="ar-dh">${V.busy ? 'Rolling...' : V.bet ? `Bet ${V.bet} Tickets, then roll` : 'Not enough Tickets to bet'}</div>`}<div class="ar-gok">${goK}</div></div>`;
@@ -338,7 +351,8 @@ function spin() { if (V.busy || RUN.tickets < SPIN) return draw(); if (cur('whee
     if (k === 'pu') { o.pu = R().pick(Object.keys(PU())); R().addPowerup(RUN, o.pu); }
     if (R().CURSES[k]) { o.curse = k; R().addCurse(RUN, k); }
     if (k === 'thief') { const b = Object.keys(RUN.bag || {}).filter(x => RUN.bag[x] > 0); if (b.length) { o.lost = R().pick(b); R().addPowerup(RUN, o.lost, -1); } else { o.coins = -Math.min(80, COINS()); R().addCoins(RUN, -80); } }
-    if (k === 'night') { const m = RUN.deck.main.filter(id => !R().isPower(RUN, id) && rarOf(id) !== 'C'), out = m.length ? R().pick(m) : null, inn = out && pull('C', new Set([String(out)]));
+    if (OWN() && k === 'sr') { o.k = 'c100'; o.coins = 50; R().addCoins(RUN, 50); }   // your own deck: no card picks (spec 5b)
+    if (k === 'night' && !OWN()) { const m = RUN.deck.main.filter(id => !R().isPower(RUN, id) && rarOf(id) !== 'C'), out = m.length ? R().pick(m) : null, inn = out && pull('C', new Set([String(out)]));
       if (out && inn) { R().addCard(RUN, inn.id, out); o.out = String(out); o.in = inn.id; } }
     R().streakAdd(RUN, !!SL[i][1]); return o; });
   keep(); V.wfrom = (V.wto || 0); animate('wheel', !!SL[res.i][1]); }
@@ -416,7 +430,9 @@ SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
   const cards = offer.map((id, i) => { const got = a.bought.includes(i); return `<div class="ar-pc"><div class="ar-card pc" data-z="${id}" style="background-image:url(${IMG(id)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(id))}</div>`}${got ? `<div class="ar-price done">${I('check')}Yours</div>` : `<button class="ar-price${R().POWER_COST > c ? ' no' : ''}"${R().POWER_COST > c ? ' disabled' : ` data-a="pbuy:${i}"`}>${I('coins')}${R().POWER_COST}</button>`}</div>`; }).join('');
   const shufOk = !a.shuf && c >= PSHUF && a.bought.length < offer.length, shufK = `<button class="ar-shuf${shufOk ? '' : ' no'}"${shufOk ? ' data-a="pshuf"' : ' disabled'}>${I('again')}${a.shuf ? 'Reshuffled' : `Reshuffle · ${I('coins')}${PSHUF}`}</button>`;
   const ups = Object.entries(PU()).map(([k, p]) => `<div class="ar-pu"><div class="ar-ic">${I(PUIC[k])}</div><div><b>${p.t}</b>${PH() ? '' : `<span>${PUS[k]}</span>`}</div>${(RUN.bag || {})[k] ? `<em>x${RUN.bag[k]}</em>` : ''}<button class="ar-price${p.c > c ? ' no' : ''}"${p.c > c ? ' disabled' : ` data-a="ubuy:${k}"`}>${I('coins')}${p.c}</button></div>`).join('');
-  const body = PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span>${shufK}</div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
+  const body = OWN() ? (PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3><span>Your own deck: no new cards this run</span></div><div class="ar-pus">${ups}</div></div>`
+      : `<div class="ar-sec"><h3>Power-ups</h3><span>Kept in your bag until you use them. One of each per duel. Your own deck takes no new cards this run.</span></div><div class="ar-pus">${ups}</div>`)
+    : PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span>${shufK}</div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
     : `<div class="ar-sec"><h3>Power cards</h3><span class="ar-nb">NO BANLIST</span><span>Strong cards the Card Shop never sells. Run as many as you win.</span>${shufK}</div><div class="ar-shelf">${cards}</div>
       <div class="ar-sec" style="margin-top:24px"><h3>Power-ups</h3><span>Kept in your bag until you use them. One of each per duel.</span></div><div class="ar-pus">${ups}</div>`;
   return { title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
@@ -523,6 +539,7 @@ function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel
 
 /* which screen is up: a stop's own, or one of its sub-steps */
 function view() {
+  if (KIND === 'shop' && OWN()) return V.step === 'scout' ? SCR.scout() : SCR.camp();
   if (KIND === 'shop') { if (V.step === 'pack') return packScr();
     if (V.step === 'trade' || V.step === 'tswap') return SCR.trader();
     if (V.step === 'swap') return swapScr(V.swap);
@@ -541,8 +558,8 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
   const fresh = !sec;
   if (!sec) { sec = document.createElement('section'); sec.id = 's-gstop'; sec.className = 'screen on'; const under = document.getElementById('s-gauntlet'); if (under && under.parentNode === stage) under.after(sec); else stage.appendChild(sec); }
   const keepY = sec.dataset.sbk === KIND + ':' + (V.step || '') ? (sec.querySelector('.pm-scroll,.sb-main') || {}).scrollTop : 0;
-  sec.classList.add('skrun', 'gmap'); sec.dataset.step = PH() ? 'pools' : 'map'; sec.dataset.sbk = KIND + ':' + (V.step || ''); sec.dataset.inside = INSIDE[KIND] || '';
-  const face = KIND === 'shop' && V.step === 'scout' ? 'scout' : KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap') ? 'trader' : KIND;   // the Scout's page inside the Card Shop wears the Scout's picture
+  sec.classList.add('skrun', 'gmap'); sec.dataset.step = PH() ? 'pools' : 'map'; sec.dataset.sbk = KIND + ':' + (V.step || ''); sec.dataset.inside = OWN() ? '' : INSIDE[KIND] || '';
+  const face = KIND === 'shop' && OWN() ? (V.step === 'scout' ? 'scout' : 'camp') : KIND === 'shop' && V.step === 'scout' ? 'scout' : KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap') ? 'trader' : KIND;   // the Scout's page inside the Card Shop wears the Scout's picture
   const cls = `sbx sbxB sbk-${face} ${v.cls || ''}`, bgs = bg(BGS[face] || BGS.shop), pic = banner(face);
   sec.innerHTML = PH()
     ? `${bgs}<div class="skh ${cls} pmx"><div class="pm-top"><div class="pm-bar"><button class="k sm ic pm-bk" data-a="hback" aria-label="Back"><svg viewBox="0 0 24 24"><use href="#i-back"></use></svg></button>${strip()}</div></div><div class="pm-scroll sb-ps" id="pmScroll">${pic}${v.main}</div><div class="pm-go">${v.go}</div></div>`
@@ -554,7 +571,7 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
    then after about a second the panel and header slide up and the wash fades in. A click, tap or key skips it; reduced motion skips it. */
 const PLATE = { 'card-shop': ['Riverside Mall', 'Card Shop'], trader: ['Take 1 of his 3 cards, give 1 back', 'The Trader'], arcade: ['Graceful Dice runs the tables', 'Arcade'] };
 function walkIn(sec) {
-  const inn = INSIDE[KIND], pl = PLATE[inn]; if (!pl || KIND === 'scout' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const inn = INSIDE[KIND], pl = PLATE[inn]; if (!pl || OWN() || KIND === 'scout' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   /* start hidden with no transition, so the panel never slides down first (Zack, 2026-12-13: "needs to start hidden then slide up") */
   sec.classList.add('wnt', 'walkin'); void sec.offsetHeight; requestAnimationFrame(() => sec.classList.remove('wnt')); const d = document.createElement('div'); d.className = 'sbplate'; d.innerHTML = `<small>${pl[0]}</small><b>${pl[1]}</b>`; sec.appendChild(d);
   let t = 0, ended = false; const go = () => { if (ended) return; ended = true; clearTimeout(t);   /* ends once, always lets taps through again (a redraw that reset the class left the tap blocker on: Zack, 2026-12-13 "cant click any options on arcade screen") */ sec.classList.remove('walkin'); sec.classList.add('walked'); setTimeout(() => sec.classList.remove('walked'), 700); d.classList.add('out');
@@ -563,7 +580,7 @@ function walkIn(sec) {
   addEventListener("keydown", key, true); sec.addEventListener("pointerdown", tap, true); t = setTimeout(go, 2200);   // 2.2 s so the room can be seen (Zack, 2026-12-13: "longer time once entering checkpoint")
 }
 /* the stop's layer comes off the stage and the caller hears about it: finished is true once the road has moved on */
-function close(finished) { const run = RUN, d = DONE, sec = document.getElementById('s-gstop'); V = {}; RUN = null; DONE = null; if (sec) sec.remove(); if (d) d(run, !!finished); }
+function close(finished, then) { const run = RUN, d = DONE, sec = document.getElementById('s-gstop'); V = {}; RUN = null; DONE = null; if (sec) sec.remove(); if (d) d(run, !!finished, then); }
 const go = (step, more) => { V = Object.assign({ bet: V.bet, g: V.g, stake: V.stake }, more || {}, { step }); draw(); };
 
 /* ---------- actions ---------- */
@@ -585,7 +602,9 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
     if (b) { b.click(); return; } return close(false); }
   if (a === 'map') return close(false);
   if (a === 'deck') return E.seeDeck(RUN);
-  if (a === 'leave') { if (KIND === 'shop') finishPack(); return leave(); }
+  if (a === 'sidedeck') { if (!RUN.side.length) return; return close(false, 'edit'); }   // the run's deck editor swaps Side Deck cards; Back returns here
+  if (a === 'rest') { const rs = restSt(), max = RUN.mode === 'hardcore' ? 1 : 3; if (rs.used || RUN.lives >= max) return; rs.used = true; RUN.lives++; keep(); return draw(); }
+  if (a === 'leave') { if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
   E.sfx('click');
   /* Card Shop */
   if (a === 'buy') { const s = shopSt(), x = shelf()[n]; if (!x || s.bought.includes(n) || !canOwn(x.id) || !R().spend(RUN, PR[x.r])) return draw(); s.bought.push(n); s.last = x.id; R().addCard(RUN, x.id); return draw(); }
@@ -608,6 +627,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'arc') return go('main', { g: arg === 'lobby' ? null : arg });
   if (a === 'dbet') { V.bet = n; return draw(); }
   if (a === 'droll') return diceRoll();
+  if (a === 'six' && OWN() && arg !== 'coins') return draw();
   if (a === 'six') { const r = cur('dice'); if (!r || r.d !== 6 || r.six) return draw(); r.six = arg; if (arg === 'coins') { r.coins = HALF(3 * r.bet); R().addCoins(RUN, r.coins); } keep(); return arg === 'pick' ? go('offer') : draw(); }
   if (a === 'spin') return spin();
   if (a === 'winfo') { V.winfo = !V.winfo; return draw(); }
@@ -621,7 +641,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'pbuy') return prizeBuy(n);
   if (a === 'pshuf') return prizeShuffle();
   if (a === 'ubuy') return upBuy(arg);
-  if (a === 'arcpick') return go('offer');
+  if (a === 'arcpick') return OWN() ? draw() : go('offer');
   if (a === 'offerback') return go('main');
   /* offers and the deck grid */
   if (a === 'offer') { if (e.target.closest('[data-zz]') && V.pick === n) return E.zoom(F(), e.target.closest('[data-zz]').dataset.zz); V.pick = n; return draw(); }
@@ -644,7 +664,7 @@ function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((
 
 export function openStop(kind, run, done) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
   const rk = roadKind(); KIND = STOP_KINDS.includes(kind) ? norm(kind) : rk || 'shop'; ROADED = KIND === rk;
-  if (KIND === 'shop') { const f = freeSt(); if (f.at == null) { f.at = SI(); keep(); }   // the run's first Card Shop carries the free pack
+  if (KIND === 'shop' && !(run.start === 'own')) { const f = freeSt(); if (f.at == null) { f.at = SI(); keep(); }   // the run's first Card Shop carries the free pack
     if (shopSt().open) V.step = 'pack';   // a reload with a pack still open comes back to it
     else if (kind === 'scout') V.step = 'scout';
     else if (kind === 'trader') V.step = 'trade'; }
