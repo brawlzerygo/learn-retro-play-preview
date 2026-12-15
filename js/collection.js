@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=800&b=1797309408';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=801';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;

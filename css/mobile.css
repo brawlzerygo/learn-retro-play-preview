@@ -1323,3 +1323,10 @@ html.m.hs #stage.m{position:absolute}
    the page can then be dragged sideways and down past the game's edges on every screen (a player's Discord report and R-1548, Dec 11; the
    My reports reply box was 15 px). Every phone text box is 16 px; index.html's maximum-scale=1 stops the auto-zoom too (pinch still works on iOS) */
 #stage.m :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select){font-size:16px!important}
+/* card picks on phones (Zack, 2026-12-14: "When targeting on mobile button gets cut off", Pyramid Turtle and Manticore of Darkness): the card list
+   was up to 560 px tall, so with the title the window ran past its 85% height, scrolled, and Confirm hung below the screen. The window is now a
+   column: title, then the card list taking only the room left (it scrolls on its own), then the keys, always on screen. */
+#stage.m .pn.dlg:has(> .picks){display:flex;flex-direction:column;overflow:hidden}
+#stage.m .pn.dlg:has(> .picks) > .picks{flex:1 1 auto;min-height:0;max-height:none}
+#stage.m .pn.dlg:has(> .picks) > :not(.picks):not(.seeb){flex:none}
+#stage.m .pn.dlg:has(> .picks) > .btns{position:static;margin-top:12px;margin-bottom:calc(-18px - var(--sab))}
