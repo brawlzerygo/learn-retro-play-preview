@@ -1106,6 +1106,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .sidescr .r10{max-width:none}
 #stage:not(.m) .sidescr .sf .who{flex:0 0 auto}
 #stage:not(.m) .sidescr .sf .gb{margin-left:auto}
+/* the Extra Deck sits under the Main Deck (R-1746): the Side Deck column stays in view while the left column scrolls down to it */
+#stage:not(.m) .sidescr .sb>.col:nth-child(2){position:sticky;top:0}
 #dlist .tgside{cursor:pointer;border:1px solid rgba(111,207,142,.5);background:rgba(111,207,142,.12);color:#9be3b3;font:inherit}
 /* phones: no sticky hover lift on a tapped deck-list card (Zack, 2026-12-01: "when closing it needs to unclick the card") */
 #stage.touch .dl:hover .card{transform:none;box-shadow:none}
@@ -3712,6 +3714,20 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage.m .repdlg .mlist .mchip{grid-column:2;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #stage.m .repdlg .mlist p{grid-column:2;grid-row:2}
 #stage.m .repdlg .mlist .mwrong{grid-column:2;grid-row:3;justify-self:start;padding:6px 0}
+/* Light mode (a player's report, 2026-12-14: "the explanation and card selection looked bad and I was not able to read the suggested text"):
+   the light dialog skin (skin-pop.css) turns every text in the dialog dark, which hid the text inside the form's dark boxes (the rules check,
+   the picked duel bar, the duel list) and the format switch. Those boxes keep their own light text; the format switch gets dark text on cream. */
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk :is(h4,p,li,span,label,em){color:#e6dccd!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg :is(.rchk,.rdbar,.rdl) :is(b,strong){color:#fff!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg :is(.rchk,.rdbar,.rdl) small,html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk :is(.rcsub,.rcwait){color:#a89c8d!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk .rck span{color:#f5b544!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk :is(.wafter,.mchip){color:#f5d48e!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk .wn{color:#17120f!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk .rcrulh{color:#f3ead9!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk .btns .gb:not(.pri),html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rchk .btns .gb:not(.pri) :is(span,svg){color:#2a1c12!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg :is(.rdbar,.rdl) p{color:#c8bba9!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rres.win{color:#7fd88f!important}html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rres.loss{color:#ff9a85!important}html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .rres.draw{color:#c8bba9!important}
+html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .fmtsw2{border-color:#b9a58c}html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .fmtsw2 button:not(.on){color:#5a4636}html.sk:not(.skdark) body #stage#stage #reportDlg.repdlg .fmtsw2 button.on{background:#2a1c12;color:#f6eedd}
 /* ---------- Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06; from mockups/lp4000, option alt + G + R2). Shown only with V191 ---------- */
 .lpi{width:18px;height:18px;flex:none}
 .nf{position:absolute;left:110px;right:110px;top:232px;bottom:140px;color:#f3ead9;font-family:'Space Grotesk',sans-serif}

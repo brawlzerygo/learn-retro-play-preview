@@ -168,7 +168,7 @@ const hooks = {
     if (t === 'move') {
       // a card added from the Deck or Extra Deck to the hand by an effect (a search) is shown to both players; draws stay hidden
       // (a player's report, 2026-11-30: the computer's Manju of the Ten Thousand Hands added a card and nothing showed on screen)
-      const searched = ['deck', 'extra'].includes(ev.from) && ev.to === 'hand' && ev.reason !== 'draw';
+      const searched = ['deck', 'extra'].includes(ev.from) && ev.to === 'hand' && ev.reason !== 'draw' && !ev.hidden;   // ev.hidden: a search the rulings keep hidden (Crystal Seer, R-1763)
       const c = ev.c, show = seen(c) || (ev.wasField && ev.snap && ev.snap.faceUp) || ev.from === 'gy' || ev.from === 'ban' || searched;
       buf.push({ ...base, u: c.u, id: show ? cid(c) : null, from: ev.from, to: ev.to, owner: c.owner, ctrl: c.ctrl, prevCtrl: ev.prevCtrl,
         pos: c.pos, zi: zoneIndex(c), reason: ev.reason || null, shown: searched, destroyed: !!ev.destroyed, battle: !!ev.battle });
@@ -312,7 +312,7 @@ const MISTAKE = 900;          // a clear mistake costs at least about one card's
  lpp [you, cpu] starting LP, hand0 [you, cpu] opening hand size, peek [you see theirs, they see yours], shuf [your mulligans, 0],
  mull: you may redraw your opening hand once (the computer waits until you answer 'keep' or 'mulligan'). */
 const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}) });
-let mullWait = false;
+let mullWait = false, syncKick = -1;   // syncKick: the spot a 'sync' last restarted the computer at (R-1771)
 let lite = false, noReview = false, frozen = false, showCpu = false;   // showCpu: Practice's Show hand switch, the computer's hand face up
    // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
 let pending = [], reviewed = [], turnLog = new Map(), curve = [], acts0 = 0, reviewBusy = false;
@@ -330,6 +330,52 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (o.kind === 'act' && nm && !/^(Activate|Normal Summon|Set|Special Summon|Flip Summon|Tribute|Change to|Synchro)/.test(o.label) && !o.label.includes(nm))
     return /these effects|^Use|^Activate/i.test(o.label) ? `activating ${nm}` : `using ${nm}'s effect (${o.label.replace(/\.$/, '').replace(/^./, x => x.toLowerCase())})`;
   return nm && !o.label.includes(nm) ? `${o.label.replace(/: .*$/, '')} ${nm}`.replace(/^Activate /, 'activating ').replace(/^Normal Summon /, 'Normal Summoning ').replace(/^Set face-down /, 'Setting ').replace(/^Set /, 'Setting ') : o.label;
+}
+/* The review names the moment and the target (a player's report R-1772, 2026-12-14: "it does not mention the situation or target. So I
+ cannot learn from this"). situation(h): when the choice came, from the prompt the player saw ("Black Rose Dragon is attacking. Respond?"
+ becomes "when Black Rose Dragon attacked Sangan"). picksAfter: the cards picked right after a play (its targets, costs, searches), read
+ from that line's own answers on the real position. Only what the player could see is named: an opponent's Set card stays "a Set card",
+ a card in their hand or Deck is never named. */
+const PHW = { draw: 'Draw Phase', standby: 'Standby Phase', main1: 'Main Phase 1', battle: 'Battle Phase', main2: 'Main Phase 2', end: 'End Phase' };
+function seenName(h, c) { if (!c) return 'a card'; if (['hand', 'deck', 'extra', 'm', 'st', 'gy', 'ban'].some(z => (h.p[0][z] || []).some(x => x && x.u === c.u)) || h.p[0].fz && h.p[0].fz.u === c.u) return E.name(c);
+  const zone = ['hand', 'deck', 'extra'].find(z => h.p[1][z].some(x => x && x.u === c.u)); if (zone) return zone === 'hand' ? 'a card in their hand' : 'a card from their Deck';
+  if (c.pos === 'set' || c.faceDown) return h.p[1].m.some(x => x && x.u === c.u) ? 'a face-down monster' : 'a Set card'; return E.name(c); }
+const andList = n => n.length > 2 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(' and ');
+function situation(h) {
+  const pr = h.prompt, t = String(pr && pr.text || '').trim(), ph = PHW[h.phase] || '', yours = h.tp === 0; let m;
+  if (!pr || pr.type !== 'respond') return ph ? `in your ${ph}` : '';
+  if ((m = /^(.+?) was activated( targeting .+?)?\. (Respond\?|Use .*|Your effect .*|.*'s effect can activate.*)$/.exec(t))) return `when ${m[1]} was activated${m[2] || ''}`;
+  if ((m = /^(.+?) is attacking\. /.exec(t))) { const d = h.aw && h.aw.t; return `when ${m[1]} attacked${d ? ' ' + seenName(h, d) : h.aw ? ' directly' : ''}`; }
+  const sum = h.lastSum && h.lastSum.pos !== 'set' ? E.name(h.lastSum) : 'a monster';
+  if (/^You summoned\./.test(t)) return `right after you summoned ${sum}`;
+  if (/^Respond to the summon/.test(t)) return `when the computer summoned ${sum}`;
+  if ((m = /^Use (.+?)'s triggered effect/.exec(t))) return `when ${m[1]}'s effect could activate`;
+  if (/triggered effect/.test(t)) return 'when your effect could activate';
+  if (/^Damage Step/.test(t)) return h.aw && h.aw.a ? `in the Damage Step of ${seenName(h, h.aw.a)}'s attack` : 'in the Damage Step';
+  if (/^The battle is over/.test(t)) return 'right after a battle';
+  if (/is ending its turn/.test(t)) return "in the computer's End Phase";
+  if ((m = /^(.+?) is moving ((?:from its .+? )?to (?:its )?[A-Z][\w ]*?Phase(?: \d)?)\./.exec(t))) return `as ${m[1].replace(/^The /, 'the ')} moved ${m[2]}`;
+  return ph ? (yours ? `in your ${ph}` : `in the computer's ${ph}`) : '';
+}
+function pickWords(txt, names, tgt) { const n = andList(names), t = String(txt || '');
+  if (tgt) return `targeting ${n}`; if (/discard/.test(t)) return `discarding ${n}`; if (/to Tribute/.test(t)) return `Tributing ${n}`; if (/add to your hand/.test(t)) return `adding ${n} to your hand`;
+  if (/Special Summon/.test(t)) return `Special Summoning ${n}`; if (/Material/.test(t)) return `using ${n} as material`; if (/send to the GY/.test(t)) return `sending ${n} to the Graveyard`;
+  if (/attack target/.test(t)) return `attacking ${n}`; if (/destroy/.test(t)) return `destroying ${n}`; if (/banish/.test(t)) return `banishing ${n}`;
+  if (/return to the hand/.test(t)) return `returning ${n} to the hand`; if (/return to the Deck/.test(t)) return `returning ${n} to the Deck`; if (/take control/.test(t)) return `taking control of ${n}`;
+  if (/to equip/.test(t)) return `equipping ${n}`; return `choosing ${n}`; }
+function picksAfter(h0, keys, line, pzs) {
+  const at = h0.history.length; if (!line || !keyEq(line[at], keys) || ['pass', 'end', 'endbp', 'bp', 'mp2'].includes(keys[0])) return '';   // a pass has no targets (a trigger after it is its own choice)
+  let h2; try { h2 = E.clone(h0); E.act(h2, keys, pzs && pzs[at]); } catch (e) { return ''; }
+  // a pick is a target only when the play's chain link really targets it (Book of Moon), not a cost or a card picked as it resolves (Allure of Darkness's banish)
+  const out = [], tg = new Set();
+  for (let i = at + 1, n = 0; n < 6 && i < line.length && h2.prompt && h2.prompt.p === 0 && !['idle', 'respond', 'yesno'].includes(h2.prompt.type); i++, n++) {
+    const pr = h2.prompt, k = line[i] || [];
+    if (pr.type === 'pick') { const us = k.map(x => pr.opts.find(o => o.key === x)).filter(o => o && o.u != null).map(o => o.u); if (us.length) out.push({ txt: pr.text, us, names: [...new Set(us.map(u => seenName(h2, cardByU(h2, u))))] }); }
+    try { E.act(h2, k, pzs && pzs[i]); } catch (e) { break; }
+    for (const L of h2.chain || []) for (const x of (L.t || [])) if (x) tg.add(x.u);
+  }
+  for (const P of h2.plays || []) if (P.at >= at && P.p === 0) for (const x of (P.t || [])) if (x) tg.add(x.u);   // links that already resolved
+  return out.slice(0, 2).map(o => pickWords(o.txt, o.names, o.us.every(u => tg.has(u)))).join(', ');
 }
 function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
   const o = h.prompt.opts.find(x => x.key === keys[0]); if (!o || o.u == null) return null;
@@ -416,7 +462,10 @@ function reviewOne(d) {
   const sameCard = uOf(best.k) != null && uOf(best.k) === uOf(d.keys) && [best.k[0], d.keys[0]].some(k => /^setst:/.test(k)); // Spells and Traps only: Set or Summon a monster is a real choice (Jinzo)
   let clear = !keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6 && mine.v > -1e5 && !sameCard;
   if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
-  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys); r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
+  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys);
+    // R-1772: the moment ("when Black Rose Dragon attacked") and each play's targets ("targeting Black Luster Soldier"), named as the player saw them
+    try { r.when = situation(h); const hb = AI.lineState(h, 0, best.k), tb = hb ? picksAfter(h, best.k, hb.history, hb.pzs) : '', td = picksAfter(h, d.keys, g.history, g.pzs);
+      if (tb) r.better += ' ' + tb; if (td) r.did += ' ' + td; } catch (e) { /* the plain line still stands */ } r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
   else if (keyEq(best.k, d.keys) && !['pass', 'end', 'endbp', 'bp'].includes(d.keys[0]) && scores[1] && best.v - scores[1].v >= MISTAKE && best.v < 1e6) { r.good = true; r.gain = Math.round(best.v - scores[1].v); r.why = whyBetter(h, best.k, scores[1].k); }
   reviewed.push(r);
 }
@@ -713,6 +762,13 @@ function handle(m) {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
       postMessage({ type: 'costpeek', id: m.id, cost });
+    } else if (m.type === 'sync') {
+      /* a lost choice (R-1771, 2026-12-14): the screen said "The computer is playing…" with nothing queued, while the duel was waiting on
+         you (Future Fusion's Standby Phase activation, Respond?). The game asks here when it has had no choice and no update for a while:
+         a choice of yours is sent again; a computer's choice nobody answered is played now (once per spot, so a failing one can't loop) */
+      if (!g || rp || frozen || mullWait || g.winner != null || !g.prompt) return;
+      if (g.prompt.p === 0) { const vw = view(); self.postMessage({ type: 'sync', view: vw, prompt: promptFor0(), undo: canUndo(), endWin: !!endWinOk(), toks: tokenDefs(vw, []) }); return; }
+      if (syncKick !== g.history.length) { syncKick = g.history.length; runComputer(); }
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
       // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the

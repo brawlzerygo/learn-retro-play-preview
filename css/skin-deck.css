@@ -128,7 +128,15 @@ html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb.pri{grid-column:1/-1;
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns [data-go=deck]{order:1}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns [data-go=title]{order:2}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resWatch,#resLog,#resRew){order:4;font-size:13px!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resShare,#resDl){order:3;grid-column:span 2;width:auto!important}
+/* phone results keys in three even rows (Zack, 2026-12-14: "post duel screen buttons kinda busted": Invite a friend was cut off and Rewind sat alone):
+   Rematch with Share and Download beside it, then Change decks, Home (and Invite a friend after a win), then Watch replay, Duel log, Rewind */
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .gb.pri{grid-column:span 8}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resShare,#resDl){order:0;grid-column:span 2;width:auto!important;height:56px!important}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is([data-go=deck],[data-go=title]){grid-column:span 6}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns:has(#resInvite:not([hidden])) :is([data-go=deck],[data-go=title]){grid-column:span 4}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns #resInvite{order:3;grid-column:span 4}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns #resInvite svg{display:none}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns #resReport{order:5;grid-column:1/-1}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns :is(#resWatch,#resLog,#resRew,[data-go=deck],[data-go=title]) svg{display:none}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns .nom{display:inline!important}
 html.sk #stage:not(.m) #s-results.skd2 .res-btns [data-go=deck] svg{display:none}

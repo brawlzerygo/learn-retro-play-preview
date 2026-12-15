@@ -26,6 +26,7 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
+    { t: 'Report a problem from your own replays: the duel is attached for us.' },
     { t: "Online: when your opponent reconnects, the Duel paused banner goes away and you can keep playing." },
   ] };
 /* 1.93.1, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "the 1.93.1 card will have all online new features on so duel rooms and
