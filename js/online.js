@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=804&b=1797361251';
-import { xpRank } from './xp.js?v=804&b=1797361251';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=804&b=1797361251';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=803';
+import { xpRank } from './xp.js?v=803';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=803';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -186,9 +186,10 @@ function mmHost(id) {
 // bar stays out of the Deck Builder. Called on every state change and every screen change.
 function mmPaint() {
   const m = ON.mm, M = MOB(), duel = inDuel(), build = curScr() === 'build';
-  const want = !m ? null : m.st === 'found' && !duel ? 'found' : m.st === 'search' && MM.longOpen && !duel && !build ? 'long' : null;
+  const want = !m ? null : m.st === 'found' ? 'found' : m.st === 'search' && MM.longOpen && !duel && !build ? 'long' : null;   // Match found shows over a duel too, with the board dimmed behind it (a player's report I-1743, Dec 15: missed matches)
   let ov = document.getElementById('mmOv');
-  if (!want) { if (ov) ov.remove(); } else { ov = mmHost('mmOv'); ov.innerHTML = pfx(want === 'found' ? foundH(M) : longH(M)); if (MM.ovKind !== 'found' && want === 'found') play('open'); }
+  if (!want) { if (ov) ov.remove(); } else { ov = mmHost('mmOv'); ov.classList.toggle('mmduel', want === 'found' && duel); ov.innerHTML = pfx(want === 'found' ? foundH(M) : longH(M)); if (MM.ovKind !== 'found' && want === 'found') { play('open'); mmAway(); } }
+  if (want !== 'found') mmAwayStop();
   MM.ovKind = want;
   const bar = !!m && m.st === 'search' && !want && !duel && !build; let b = document.getElementById('mmBar');
   { const stg = G.stage || document.getElementById('stage'); if (stg) stg.classList.toggle('mmbar', bar); }   // phones: scrolling screens leave room under their last row so the bar never covers it (R-1655, 2026-12-12)
@@ -196,6 +197,19 @@ function mmPaint() {
   const need = !!m && m.st !== 'starting' && MM.frozen == null;
   if (need && !MM.tick) MM.tick = setInterval(mmTick, 500); if (!need && MM.tick) { clearInterval(MM.tick); MM.tick = null; }
 }
+/* away from the game when a match is found (a player's report I-1743, Dec 15: "missed while watching a video"): the tab title flashes
+   "Match found!" until you come back, and a system notification shows if you already allowed them. The sound plays with the screen (play('open')). */
+const AWAY = { t: null, title: '', note: null };
+function mmAway() {
+  if (!(document.hidden || !document.hasFocus())) return;
+  if (!AWAY.t) { AWAY.title = document.title; let on = false; AWAY.t = setInterval(() => { on = !on; document.title = on ? 'Match found!' : AWAY.title; }, 900); document.title = 'Match found!'; }
+  try { if ('Notification' in self && Notification.permission === 'granted' && !AWAY.note) { AWAY.note = new Notification('Match found!', { body: 'Come back and tap Accept to duel.', icon: 'assets/logo-t4.png', tag: 'lr-match' }); AWAY.note.onclick = () => { try { focus(); } catch (e) {} AWAY.note && AWAY.note.close(); }; } } catch (e) {}
+}
+function mmAwayStop() { if (AWAY.t) { clearInterval(AWAY.t); AWAY.t = null; document.title = AWAY.title; } if (AWAY.note) { try { AWAY.note.close(); } catch (e) {} AWAY.note = null; } }
+const mmBackHere = () => { if (!document.hidden && document.hasFocus() && AWAY.t) { clearInterval(AWAY.t); AWAY.t = null; document.title = AWAY.title; } };
+addEventListener('focus', mmBackHere); document.addEventListener('visibilitychange', mmBackHere);
+// asked at most once, when you start a search yourself (never on page load)
+function mmAskNotify() { try { if ('Notification' in self && Notification.permission === 'default' && !localStorage.getItem('lrplay:notifAsked')) { localStorage.setItem('lrplay:notifAsked', '1'); Notification.requestPermission(); } } catch (e) {} }
 const mmSync = () => { mmPaint(); if (onScreen() && ON.scr === 'home' && !(DEMO && DEMO.duel)) paint(); };
 function mmTick() {
   const m = ON.mm; if (!m) return mmPaint();
@@ -421,7 +435,7 @@ async function act(a, el) {
   if (a === 'mmbo') { if (ON.mm) return toast('Cancel your search to change the match length.'); const v = el.dataset.v === '3' ? 3 : 1; if (v === mmBo()) return; MM.bo = v; try { localStorage.setItem('lrplay:mmbo', String(v)); } catch (e) {} return paint(); }
   if (a === 'mmnb') { if (ON.mm) return toast('Cancel your search to change the banlist.'); const v = el.dataset.v === '1'; if (v === mmNb()) return; MM.nb = v; try { localStorage.setItem('lrplay:mmnb', v ? '1' : '0'); } catch (e) {} return paint(); }
   if (a === 'mmdeck') { if (ON.mm) return toast('Cancel your search to change your deck.'); if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const f = mmFmt(), d = await API.pickDeck(f, MM.decks[f], mmNb()); if (d) MM.decks[f] = d; return paint(); }
-  if (a === 'mmfind') return mmFind();
+  if (a === 'mmfind') { mmAskNotify(); return mmFind(); }
   // after a Quick match: leave its room (never shown) and search again, or go to the Online home
   if (a === 'mmagain' || a === 'mmhome') { const L = MM.last; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home'; paint(); if (a === 'mmagain' && L) return mmFind(L.fmt, L.deck, L.bo); return; }
   if (a === 'mmcancel') { if (ON.mm && N && N.mmCancel) N.mmCancel(); return mmStop(); }

@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Miracle Fertilizer'], group: 'Duels', bug: 'When the opponent used it, its Target arrow stayed on the board for the rest of their turn.', fix: 'The arrow goes away as soon as the effect finishes.' },
+      { cards: ['Moray of Greed', 'Destiny HERO - Diamond Dude'], group: 'Online', bug: 'In online duels, cards the opponent revealed were only named in the log, never shown.', fix: 'Revealed cards now show on screen online, like they do against the CPU.' },
+      { cards: ['Drastic Drop Off'], group: 'Duels', bug: 'Tapping it at other times gave no clear reason.', fix: 'It now says it works right after your opponent adds a card from their Deck to their hand, draws included.' },
+      { cards: ['Online search'], group: 'Online', bug: 'On phones, the searching bar covered the Duel button on the deck screen.', fix: 'The deck list and Duel button move up above the bar while you search.' },
       { cards: ['Online rooms'], group: 'Online', bug: 'A new private room always started as Goat, so a friend joining it could only pick Goat decks.', fix: 'A room now starts in the host\'s own format (the deck picked, or the format last used), and the host can still change it in Room rules.' },
       { cards: ['Sakuretsu Armor', 'Mirror Force'], group: 'Duels', bug: 'Tapping a Trap that works on an attack, outside an attack, gave a confusing reason about the wrong kind of card.', fix: 'It now says the card can only be activated when your opponent\'s monster declares an attack.' },
       { cards: ['Siding'], group: 'Online', bug: 'Thinking without tapping while siding could lose the match after 90 seconds, and the 3-minute clock was small text at the bottom.', fix: 'The open siding screen counts as being there, and the clock is big at the top.' },
