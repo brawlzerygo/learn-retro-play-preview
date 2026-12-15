@@ -1420,6 +1420,9 @@ E.why = function (g, p, u, opts = {}) {
     if (R.length) return R;
     /* a card that only activates when a monster declares an attack (Sakuretsu Armor, Mirror Force, Negate Attack): outside an attack, say that,
        not that the field monsters are 'not the right kind' (a player's report R-1840, 2026-12-15: Sakuretsu Armor tapped in their own Main Phase) */
+    // a Trap that only activates when your monster is sent from the field to the GY (Michizure): outside that moment, say so (a player's report
+    // R-1845, Dec 15: "Michizure doesn't work"; their Jinzo went to Dark Hole, which left no monster to destroy)
+    if (c.zone !== 'm' && /when (?:a|your|1 of your) monsters? (?:you control )?(?:is|are) sent from the field to the (?:GY|Graveyard)/i.test(txt)) { add('sent_timing', null, { dest: /destroy 1 monster/i.test(txt) }); return R; }
     if (/when your opponent adds a card[^.;]*from their deck to their hand/i.test(txt)) { add('search_timing', null, { draw: /including drawing/i.test(txt) }); return R; }   // Drastic Drop Off outside a search (a player's report R-1831, Dec 15)
   if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
       add('attack_timing', null, { opp: /opponent'?s? monster declares an attack/i.test(txt) }); return R; }

@@ -183,3 +183,6 @@ html.lkd #stage#stage#stage#stage #s-duel#s-duel#s-duel #layer#layer :is(.amenu,
 html.lkd #stage#stage#stage#stage #s-duel#s-duel#s-duel #layer#layer .respond.dresp{box-shadow:0 0 0 4000px rgba(8,6,5,.55),0 18px 40px rgba(0,0,0,.45)!important}
 html.lkd #stage#stage#stage#stage.m #s-duel#s-duel#s-duel #layer#layer :is(.amenu,.pn.dlg,.respond.dresp){background:rgba(22,18,15,.97)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 html.lkd #stage#stage#stage#stage.m #s-duel#s-duel#s-duel #layer#layer .respond.dsheet{border-radius:16px 16px 0 0!important;border-bottom:0!important}
+/* phone hint pill at the mock-up's size (15px text, 366 wide), and the sheet's hidden close key stays hidden (its .gb display rule won) */
+html.lkd #stage#stage#stage#stage.m #s-duel#s-duel#s-duel .prompt,html.lkd #stage#stage#stage#stage.m #s-duel#s-duel#s-duel .prompt *{font-size:15px!important}
+html.lkd #stage#stage.m #layer#layer .msheet.dsheet [hidden]{display:none!important}

@@ -38,7 +38,13 @@ export function makeNet(G) {
   const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
   let outAt = 0;   // when the room last heard anything but a ping from us (a ping is answered by Cloudflare and never wakes the room)
   const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); if (o.t !== 'ping') outAt = Date.now(); return true; } } catch (e) {} return false; };
-  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} };
+  /* the seat is also kept in localStorage with a heartbeat (a player's report R-1844, Dec 15): Safari crashed mid duel, the reopened page was a new
+     tab with no sessionStorage, so it couldn't take its seat back and the duel was lost. A new tab takes the seat only once the old tab's heartbeat
+     has stopped (KEEP_LIVE), and only while the room still holds a dropped seat (KEEP_MAX, the room's 180 s away limit). */
+  const KEEP_X = KEEP + ':x', KEEP_LIVE = 10000, KEEP_MAX = 180000;
+  const keepX = () => { try { if (N.code && N.token) localStorage.setItem(KEEP_X, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null, at: Date.now() })); else localStorage.removeItem(KEEP_X); } catch (e) {} };
+  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} keepX(); };
+  setInterval(() => { if (N.code && N.token && N.ws && !document.hidden) keepX(); }, 4000);
   /* this browser's random id (the one its computer duels carry) and the game's version, so the room can save the duel for the computer to
      learn from (2026-12-13). Settings > Link my duels off sends no id, the same as computer duels. */
   const pidOf = () => { try { const st = JSON.parse(localStorage.getItem('lrplay:set') || '{}'); if (st.share === false) return null;
@@ -143,6 +149,7 @@ export function makeNet(G) {
     },
     async resume() {   // after a reload: the same seat if the room still holds it
       let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}
+      if (!k) { try { const x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'), age = x ? Date.now() - (+x.at || 0) : -1; if (x && age > KEEP_LIVE && age < KEEP_MAX) k = x; } catch (e) {} }   // after a crash (R-1844)
       if (!k) return false; N.want = true; N.code = k.code; N.token = k.token; if (k.lobby && !N.lobby) N.lobby = k.lobby;   // the room sends only the board to a seat back mid-duel: who's in it comes from this tab's copy
       try { await open(new URLSearchParams({ room: k.code, token: k.token })); return true; } catch (e) { N.want = false; N.token = null; keep(); return false; }
     },

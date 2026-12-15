@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Online rooms', 'Siding'], group: 'Online', bug: 'After a best of three ended, readying up again from the room screen kept the last game\'s sided cards in for game 1 of the new match.', fix: 'A new match always starts from your deck as built.' },
+      { cards: ['Michizure'], group: 'Duels', bug: 'Tapping it at the wrong moment gave no clear reason.', fix: 'It now says it works right after one of your monsters leaves the field for the GY, with a monster left to destroy.' },
+      { cards: ['Online duels'], group: 'Online', bug: 'If the browser crashed mid duel, reopening the game couldn\'t get you back into it, so the duel was lost.', fix: 'Reopen the game within 3 minutes and it puts you back in your seat.' },
+      { cards: ['XP'], group: 'Screens', bug: 'The First win of the day bonus could be given again when you opened the game in a new browser session.', fix: 'It is given once a day.' },
       { cards: ['Miracle Fertilizer'], group: 'Duels', bug: 'When the opponent used it, its Target arrow stayed on the board for the rest of their turn.', fix: 'The arrow goes away as soon as the effect finishes.' },
       { cards: ['Moray of Greed', 'Destiny HERO - Diamond Dude'], group: 'Online', bug: 'In online duels, cards the opponent revealed were only named in the log, never shown.', fix: 'Revealed cards now show on screen online, like they do against the CPU.' },
       { cards: ['Drastic Drop Off'], group: 'Duels', bug: 'Tapping it at other times gave no clear reason.', fix: 'It now says it works right after your opponent adds a card from their Deck to their hand, draws included.' },
