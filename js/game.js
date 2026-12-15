@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=805&b=1797362941';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=805&b=1797362941';
-import * as S from './sfx.js?v=805&b=1797362941';
-import * as FX from './fx.js?v=805&b=1797362941';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=805&b=1797362941';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=805&b=1797362941';
+import { Table } from './table.js?v=806';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=806';
+import * as S from './sfx.js?v=806';
+import * as FX from './fx.js?v=806';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=806';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=806';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=805&b=1797362941';
-import { paintMenuBg } from './menubg.js?v=805&b=1797362941';
-import { initAccount, account as ACCT } from './account.js?v=805&b=1797362941';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=805&b=1797362941';
-import { initFriends } from './friends.js?v=805&b=1797362941';
-import { initCollection } from './collection.js?v=805&b=1797362941';
-import { initKari } from './kari.js?v=805&b=1797362941';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=805&b=1797362941';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=805&b=1797362941';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=805&b=1797362941';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=805&b=1797362941';
-import { initOnline } from './online.js?v=805&b=1797362941';
-import { metaGroup } from './meta.js?v=805&b=1797362941';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=805&b=1797362941';
-import { initGauntlet } from './gauntlet.js?v=805&b=1797362941';
-import * as GRUN from './gauntlet-run.js?v=805&b=1797362941';
-import { initStops, openStop } from './gauntlet-stops.js?v=805&b=1797362941';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=806';
+import { paintMenuBg } from './menubg.js?v=806';
+import { initAccount, account as ACCT } from './account.js?v=806';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=806';
+import { initFriends } from './friends.js?v=806';
+import { initCollection } from './collection.js?v=806';
+import { initKari } from './kari.js?v=806';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=806';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=806';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=806';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=806';
+import { initOnline } from './online.js?v=806';
+import { metaGroup } from './meta.js?v=806';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=806';
+import { initGauntlet } from './gauntlet.js?v=806';
+import * as GRUN from './gauntlet-run.js?v=806';
+import { initStops, openStop } from './gauntlet-stops.js?v=806';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -296,7 +296,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=805&b=1797362941`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=806`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -570,7 +570,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=805&b=1797362941' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=806' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -627,6 +627,12 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|pc|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; if (/[?&]rapid\b/.test(location.search)) SEL.lp = 4000;   /* testing: Rapid Retro duels for the bugs pass (Zack, 2026-12-11) */ startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
+/* No Space key anywhere in a Gauntlet run (Zack, 2026-12-15, card "Gauntlet: Space during a duel jumps to a loss screen"): a preview tester's
+   Space skipped screens and pressed whatever button had focus until a run ended on a loss. In the run's screens and its duels Space does nothing
+   (Pass keeps its other keys and buttons); Enter still works on the web. Registered first, on window in the capture phase, so it runs before
+   the Gauntlet's own skip and Continue handlers and before the browser presses a focused button. */
+addEventListener('keydown', e => { if (e.key !== ' ' && e.code !== 'Space') return; if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (cur === 'gauntlet' || (cur === 'duel' && D && D.gx) || document.querySelector('#s-gstop.on, #s-gstop.active')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 window.__lr = { get D() { return D; }, moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); if (!(D && D.online)) endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), pickUI: pr => promptPick(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
@@ -636,6 +642,11 @@ const RANKS_ON = !/[?&]ranksoff\b/.test(location.search);
 // Rapid Retro and the 1.91 duel menus (Zack, 2026-12-06, spec notes/sessions/game-design/specs/rapid-retro.md): off until 1.91 ships,
 // so the hotfixes before it keep today's screens; ?v191 tries it on localhost
 const V191 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (new URLSearchParams(location.search).has('v191') || localStorage.getItem('lrplay:skin') === '1')) || location.hostname === 'preview-play.learnretro.com';   // also on with the preview-only new look (visual-design, 2026-12-06: Zack reviews Rapid Retro in the new UI on the preview); never on live
+/* 1.96 duel look D (Zack, 2026-12-15: "approved"; spec notes/sessions/game-design/specs/duel-popups-D.md): quiet glass panels, card-colored
+   headers, parchment card text, flat buttons. On localhost and the preview only until 1.96 ships; ?lookdoff shows today's look, ?lookd forces it */
+// look D (v1.96 card "Duel screen look"): paused until Gauntlet ships (Zack, 2026-12-15), so only ?lookd turns it on, anywhere
+const LKD = /[?&]lookd\b/.test(location.search);
+document.documentElement.classList.toggle('lkd', LKD);
 const V192 = !/[?&]v192off\b/.test(location.search);   // ?v192off: see the live game's look on localhost   // 1.92 (No Banlist, Install app on computers): on localhost and the preview, off on the live game until 1.92 ships
 // 1.92 home and Profile (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks tile, the slim header, Stats and Settings inside Profile
 if (V192 && NOTES[0].v < 192) NOTES.unshift(N192);
@@ -3655,6 +3666,7 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   togglePause(false); pauseKey();   // a new duel never starts paused
   prPvOff(true);
   const PRX = !rp && again && again.practice || null, TUT = !rp && again && again.tutorial || null;
+  if (!rp && again && again.gx && again.gx.resume) return resumeDuel({ ...again.gx.resume, gx: again.gx });   // a paused Gauntlet duel
   const GX = !rp && again && again.gx || null, LVL = rp ? rp.level : GX ? GX.level : SEL.level;   // GX: a Gauntlet duel (v1.96, js/gauntlet.js): its own level, seed, twists and end   // TUT: the scripted tutorial duel (startTutorial)   // a Practice or Test hands duel (prPlay, testHandsGo): never counted
   if (!rp) clearResume();   // a new duel replaces the one waiting to be resumed
   // best of three (1.87): a match starts from the deck screen when Best of three was picked; the next games come back with again.match
@@ -3727,16 +3739,17 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
    exactly as Undo does. Only duels against the computer; a copy older than a day, or from a different game version, is dropped. */
 const RESUME_K = 'lrplay:resume';   // { kind: 'duel', ... } today; a best-of-3 match can wrap it later as { kind: 'match', score, duel }
 const CACHE_V = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || null;   // the ?v= build, stamped on the save with the version players see
-function saveResume(r) { if (D && D.gx) return; try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'duel', at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, match: MATCH || null, hintsUsed: D.hintsUsed || 0, turn: r.turn || D.turn || 0, xpt: D.xpt || null, data: r })); } catch (x) { /* storage full: no resume */ } }
+function saveResume(r) { if (D && D.gx) { D.gxRes = r; return; }   /* a Gauntlet duel keeps its latest position for Pause run (Zack, 2026-12-15), not the home screen's resume */ try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'duel', at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, match: MATCH || null, hintsUsed: D.hintsUsed || 0, turn: r.turn || D.turn || 0, xpt: D.xpt || null, data: r })); } catch (x) { /* storage full: no resume */ } }
 function clearResume() { try { localStorage.removeItem(RESUME_K); } catch (x) {} }
 function readResume() { try { const r = JSON.parse(localStorage.getItem(RESUME_K) || 'null'); if (!r || !(r.kind === 'duel' && r.data || r.kind === 'side' && r.match) || Date.now() - r.at > 864e5 || r.v !== NOTES[0].v) { if (r) clearResume(); return null; } return r; } catch (x) { clearResume(); return null; } }
 async function resumeDuel(r) {
   const f = r.fmt, youDeck = r.you, cpuDeck = r.cpu;
+  GXMAT = r.gx && r.gx.mat || null; if (table && TABLEMAT !== (GXMAT || matChoice(SET.table))) await rebuildTable();   // a paused Gauntlet duel goes back on its stage's board
   show('load'); $('#loadTxt').textContent = 'Picking your duel back up…'; $('#loadSub').textContent = `${youDeck.name} vs ${cpuDeck.name} · ${fmtName(f)} · ${levelName(r.data.setup.level)}`;
   await ensureTable();
   D = { seen: new Set(), fmt: f, you: youDeck.name, cpu: cpuDeck.name, youDeck, cpuDeck, first: r.first, q: [], busy: false, prompt: null, view: null, disp: null, lp: [r.data.setup.lp || 8000, r.data.setup.lp || 8000], lp0: r.data.setup.lp || 8000, turn: 0, phase: '', tp: r.first,
     chain: [], log: [], stats: { summons: 0, synchro: 0, destroyed: 0, biggest: 0, dealt: 0, chains: 0, mvp: new Map(), lastAtk: null }, over: null, sel: null, zoneMode: null, picks: null, skip: [0, 0], resuming: true }; D.xpt = xpTrack(r.xpt);
-  SEL.level = r.data.setup.level || SEL.level; MATCH = r.match || null; if (r.practice) { D.practice = r.practice; D.rewound = true; D.recorded = true; }
+  SEL.level = r.data.setup.level || SEL.level; MATCH = r.match || null; if (r.gx) { D.gx = r.gx; D.rewound = true; $('#s-duel').classList.toggle('gxpeek', !!(r.gx.peek && r.gx.peek[0])); } if (r.practice) { D.practice = r.practice; D.rewound = true; D.recorded = true; }
   table.clearField(new Set()); for (const side of [1, -1]) for (const k of ['deck', 'extra', 'gy', 'ban']) table.setPile(side, k, 0, null); table.pruneTex(); if (table.board) table.board.reset();
   $('#s-duel').classList.remove('lbox');   // the cinematic bars could stay on from the last duel and cover your Life Points
   $('#hand').innerHTML = ''; $('#ohand').innerHTML = ''; $('#ov').innerHTML = ''; $('#layer').innerHTML = ''; $('#chainp').classList.add('hidden'); $('#inspect').classList.add('hidden');
@@ -5094,6 +5107,8 @@ function actPanel(pr) {
   else if (/summon/i.test(txt) && a && a.k === 'summon') { const r = rec(D.fmt, a.id); L = a; act = `${SUMMONED[a.how] || 'Summoned'} ${r ? r.n : 'a monster'}`; }
   if (!L || L.id == null) return null;
   const r = rec(D.fmt, L.id); if (!r) return null;
+  // look D's Respond window shows this same action inside itself (lookDRespond)
+  D.actInfo = { id: L.id, line: L === top ? `Your opponent activated` : L.k === 'attack' ? 'Your opponent attacks with' : `Your opponent ${SUMMONED[L.how] || 'Summoned'}`, tgts, atk: L.k === 'attack' };
   const el = document.createElement('div'); el.id = 'actp'; el.className = 'actp';
   el.innerHTML = `<div class="art" style="background-image:url(${artUrl(L.id)})"></div><div class="tx"><div class="who">${esc((self.__lrOpp || 'Computer'))}${L.link ? ' · chain link ' + L.link : ''}</div><div class="act">${esc(act)}</div>${tgts.length ? `<div class="tgts">${tgts.map(t => `<span class="tg">${L.k === 'attack' ? 'Attack' : 'Target'}</span><span class="tn">${esc(t)}</span>`).join('')}</div>` : ''}${L.k === 'attack' || L.k === 'summon' ? (r.atk != null ? (() => { const lv = liveStats(L); return `<div class="et adl">ATK ${esc(lv ? lv.atk : r.atk)} / DEF ${esc(lv ? lv.def : r.def)}</div>`; })() : '') : `<div class="et">${esc(cText(D.fmt, r, L.id))}</div>`}</div>`;
   /* Hide (a player's video, Dec 5: the pop-up covered his Set cards while he decided whether to respond): hides this panel and the response box together */
@@ -5293,7 +5308,10 @@ function inspect(id) {
   if (id == null) return; lastId = id; const r = rec(D.fmt, id); if (!r) return; const el = $('#inspect');
   const mon = !['spell', 'trap'].includes(r.k);
   const meta = cardMeta(r, 1);
-  el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${cNameH(r, id)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}${cTextH(D.fmt, r, id)}`;
+  // look D: the card's name on a band in its frame color, its kind at the right, then the art, its line, ATK/DEF and the text on parchment
+  if (LKD) { const kk = r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : 'm'; el.className = el.className.replace(/\s*kind-[mst]\b/g, '') + ' kind-' + kk;
+    el.innerHTML = `<div class="dhd"><span class="dnm">${cNameH(r, id)}</span><small>${kk === 's' ? 'Spell' : kk === 't' ? 'Trap' : 'Monster'}</small>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}</div><div class="dbd"><div class="card" style="background-image:url(${artUrl(id)})"></div>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}${cTextH(D.fmt, r, id)}</div>`; }
+  else el.innerHTML = `<div class="ph">Card</div>${inspPin != null ? '<button class="ix" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button>' : ''}<div class="card" style="background-image:url(${artUrl(id)})"></div><h4>${cNameH(r, id)}</h4>${asLine(id)}<div class="meta">${esc(meta)}</div>${statRow(r)}${cTextH(D.fmt, r, id)}`;
   el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
@@ -5414,7 +5432,10 @@ function promptIdle(pr) {
   const by = optsByU(pr); D.byU = by;
   const battle = pr.text === 'Battle Phase';
   const pileH = markPiles(by), rib = $('#prompt');
-  rib.innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or pick Main 2 or End in the center bar' : `${esc(pr.text)}: play a card, or pick the next phase in the center bar`) + pileH;
+  // look D: the phase in color, then the instruction in sentence case, as one pill (the mock-up's hint bar)
+  if (LKD) { const ph = battle ? (MOBILE ? 'Battle' : 'Battle Phase') : MOBILE ? PHN(D.phase) || pr.text : pr.text;
+    rib.innerHTML = `<b>${esc(ph)}</b> · ${MOBILE ? (battle ? 'Pick an attacker, or tap Phase' : 'Play a card, or tap Phase') : battle ? 'Pick a monster to attack with, or pick Main 2 or End in the center bar' : 'Play a card, or pick the next phase in the center bar'}` + pileH; }
+  else rib.innerHTML = (MOBILE ? (battle ? 'Battle Phase: pick an attacker, or tap Phase to end it' : `${esc(pr.text)}: play a card, or tap Phase to move on`) : battle ? 'Battle Phase: pick a monster to attack with, or pick Main 2 or End in the center bar' : `${esc(pr.text)}: play a card, or pick the next phase in the center bar`) + pileH;
   /* shorter phones (most iPhones in Safari, even the big ones; Zack, 2026-12-03: "the phase tracker needs to absolutely show on every single
      device"): the phase track keeps the center line, so the free-move line is hidden there; a play from a pile keeps its "Tap your Extra
      Deck" link, pinned just under the computer's hand so its cards never sit on it */
@@ -5481,6 +5502,28 @@ function fitBtns(root) {
 }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('.amenu,.dial-menu') || n.querySelector('.amenu,.dial-menu') || n.matches(FITSEL))) requestAnimationFrame(() => fitBtns(n.isConnected ? n : document)); }).observe(document.body, { childList: true, subtree: true });
 addEventListener('resize', () => requestAnimationFrame(() => fitBtns(document)));
+/* look D's Respond window (Zack, 2026-12-15, mock-up mockups/duel-popups ?s=D&sc=2): what your opponent did (its art, the action, the name and
+   ATK/DEF or targets), then your card(s) on parchment with their text, then Pass and Activate (orange). Several cards: tap one to choose it.
+   View field and Don't ask again stay as small links under the keys (players asked for both). Web: in the middle over a dimmed board; phones:
+   a bottom sheet with the grab line. The keys keep the respond box's own data-k / data-hide / data-mute handlers. */
+function lookDRespond(box, shown, more) {
+  const a = D.actInfo, ra = rec(D.fmt, a.id) || {}, mon = isMon(ra);
+  const stat = !a.tgts.length && mon ? `<div class="dst"><span>ATK</span>${esc(ra.atk ?? '?')}<span>DEF</span>${esc(ra.def ?? '?')}</div>` : a.tgts.length ? `<div class="dtg">${a.atk ? 'Attacking' : 'Targeting'} ${a.tgts.map(esc).join(', ')}</div>` : '';
+  const row = (o, i) => { const r = rec(D.fmt, o.id) || {}; return `<div class="drow kind-${r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : 'm'}${i === 0 ? ' on' : ''}" data-dsel="${i}"><div class="art" style="background-image:url(${artUrl(o.id)})"></div><div class="dri"><b>${esc(r.n || nameOfU(o.u) || 'Your card')}</b><span class="dtx">${esc(r.n ? cardText(D.fmt, r) : o.label)}</span></div></div>`; };
+  box.classList.add('dresp'); if (MOBILE) box.classList.add('dsheet'); box.classList.toggle('dmulti', shown.filter(o => o.id != null).length > 1);
+  box.innerHTML = `${MOBILE ? '<div class="grab"></div>' : ''}<div class="dhd kind-t"><span>Respond?</span><small>Chain window</small></div><div class="dbd">
+    <div class="dopp"><div class="art" style="background-image:url(${artUrl(a.id)})"></div><div class="doi"><div class="lab">${esc(a.line)}</div><div class="dnm">${esc(ra.n || '')}</div>${stat}</div></div>
+    ${shown.filter(o => o.id != null).map(row).join('') || ''}
+    <div class="dkeys"><button class="gb" data-k="pass">Pass</button><button class="gb pri" data-k="${esc(shown[0].key)}"><svg><use href="#i-bolt"/></svg><span class="lbl">${esc(/^activate/i.test(shown[0].label) ? 'Activate' : shown[0].label)}</span></button></div>
+    ${more ? `<div class="dmore">${MOBILE ? '' : '<button class="rhide" data-hide aria-label="View the field"><svg><use href="#i-eye"/></svg>View field</button>'}${more}</div>` : ''}</div>`;
+  box.style.cssText = 'position:absolute';
+  box.addEventListener('click', e => { const r = e.target.closest('[data-dsel]'); if (!r) return; e.stopPropagation(); S.play('click'); const o = shown[+r.dataset.dsel]; if (!o) return;
+    box.querySelectorAll('.drow').forEach(x => x.classList.toggle('on', x === r)); const b = box.querySelector('.dkeys .pri'); b.dataset.k = o.key; b.querySelector('.lbl').textContent = /^activate/i.test(o.label) ? 'Activate' : o.label; if (o.id != null && !MOBILE) inspect(o.id); }, true);
+  const ap = $('#actp'); if (ap) ap.style.display = 'none';
+  if (MOBILE) phoneSheetGrab(box);
+}
+// a swipe down on the sheet's grab line puts it away to see the field, like View field (Back to response brings it back)
+function phoneSheetGrab(box) { const g = box.querySelector('.grab'); if (!g) return; g.addEventListener('pointerdown', e => { const y0 = e.clientY; addEventListener('pointerup', ev => { if (ev.clientY - y0 > 40 && box.isConnected) respPeek(true); }, { once: true }); }); }
 function respPeek(on) { const sd = $('#s-duel'); sd.classList.toggle('rpeek', on); S.play('click'); let b = $('#rShow');
   if (on && !b) { b = document.createElement('button'); b.id = 'rShow'; b.className = 'rshow'; b.innerHTML = '<svg><use href="#i-tl"/></svg>Back to response'; b.onclick = () => respPeek(false); $('#layer').appendChild(b); }
   if (!on && b) b.remove(); }
@@ -5561,6 +5604,7 @@ function promptRespond(pr) {
   if (V192) setTimeout(() => chainTour('mute'), 450);
   box.onmouseover = e => { const b = e.target.closest('[data-k]'); const o = b && pr.opts.find(x => x.key === b.dataset.k); if (o && o.id != null) inspect(o.id); };
   $('#layer').appendChild(box);
+  if (LKD && about && !fresh && D.actInfo && shown.length) lookDRespond(box, shown, MOBILE ? rView + rUndo + rMute : muteAll);
   // a card name too long for the row beside Pass (Compulsory Evacuation Device) stacks the keys full width, so the whole name shows
   if (MOBILE && box.classList.contains('about') && [...box.querySelectorAll('.gb:not(.pri) .lbl')].some(l => l.scrollWidth > l.clientWidth + 1)) box.classList.add('multi');
   if (D.pendingU != null) { const u = D.pendingU; D.pendingU = null; const os = by.get(u); if (os && table.has(u)) openMenu(u, os, null, table.cardScreen(u, -1)); }   // a Set card clicked on the Start turn bar
@@ -5576,6 +5620,21 @@ function pkOrder(pr) {
   if (!(pr.unpick || []).length || !D.pkOrd || !us.every(u => D.pkOrd.includes(u))) D.pkOrd = (pr.unpick || []).length && D.pkOrd ? [...D.pkOrd, ...us.filter(u => !D.pkOrd.includes(u))] : us;
   const at = o => { const k = D.pkOrd.indexOf(o.u); return k < 0 ? 1e9 : k; };
   return all.map((x, i) => [x, i]).sort((a, b) => at(a[0][0]) - at(b[0][0]) || a[1] - b[1]).map(([x]) => x);
+}
+/* look D's card picker (Zack, 2026-12-15, mock-up ?s=D&sc=3): a header band naming the card that asks (the top of the chain) in its frame
+   color, the instruction as a plain line, the cards with a label under each, the picked one outlined orange, and a main key that names
+   the result when it can ("Destroy Mirror Force"); otherwise Confirm */
+const PICK_VERB = [[/destroy/i, 'Destroy'], [/banish/i, 'Banish'], [/add.*hand/i, 'Add'], [/special summon/i, 'Summon'], [/discard/i, 'Discard'], [/(send|sent).*(gy|graveyard)/i, 'Send'], [/return/i, 'Return'], [/tribute/i, 'Tribute']];
+function lookDPick(dl, pr) {
+  const top = D.chain && D.chain.length ? D.chain[D.chain.length - 1] : null, r = top && top.id != null ? rec(D.fmt, top.id) : null;
+  const kk = r ? (r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : 'm') : null;
+  dl.classList.add('dpick'); if (kk) dl.classList.add('kind-' + kk);
+  dl.insertAdjacentHTML('afterbegin', `<div class="dhd"><span>${esc(r ? r.n : 'Choose')}</span><small>${pr.max > 1 ? 'Pick cards' : 'Pick a card'}</small></div>`);
+  const verb = (PICK_VERB.find(([re]) => re.test(pr.text || '')) || [])[1], ok = dl.querySelector('[data-ok]');
+  if (!verb || !ok || pr.max !== 1) return;
+  const name = () => { const on = dl.querySelector('.pk.on:not(.picked)'), o = on && pr.opts.find(x => x.key === on.dataset.k); return o ? (o.id != null ? (rec(D.fmt, o.id) || {}).n : null) || o.label : null; };
+  const lbl = () => { const n = name(); const t = [...ok.childNodes].find(x => x.nodeType === 3); if (t) t.textContent = n ? `${verb} ${n}` : 'Confirm'; };
+  dl.addEventListener('click', () => setTimeout(lbl, 0));
 }
 function promptPick(pr) {
   // Cancel in a one-at-a-time pick (Future Fusion, Hotfix v730) puts every picked card back, one step each
@@ -5615,6 +5674,7 @@ function promptPick(pr) {
   dl.innerHTML = `<button class="gb sm seeb" data-see aria-label="See the board"><svg><use href="#i-eyeoff"/></svg>See board<span class="shine"></span></button><h3 class="disp">${esc(pr.text)}</h3><div class="sub">${pr.oneAtATime ? (pr.last ? 'Tap a card to pick it, then Confirm.' : pr.min ? 'Tap a card to pick it.' : 'Tap a card to pick it, or Done to finish.') + (pr.unpick && pr.unpick.length ? ' Tap a picked card to put it back.' : '') : `Choose ${n}.`}</div><div class="picks">${pkOrder(pr).map(([o, pk]) => pk ? `<div class="pk on picked" data-k="${esc(o.key)}" title="Picked: tap to put it back">${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}<span class="pkwhere pkok"><svg><use href="#i-check"/></svg>Picked</span><div>${esc(o.label)}</div></div>` : `<div class="pk" data-k="${esc(o.key)}"${o.u != null ? ` data-u="${o.u}"` : ''}>${o.id != null ? `<div class="card" style="background-image:url(${artUrl(o.id)})"></div>` : `<div class="tile">${esc(o.label)}</div>`}${mixed && whereOf(o) ? `<span class="pkwhere">${esc(whereOf(o))}</span>` : ''}<div>${esc(o.label)}</div></div>`).join('')}${(pr.shown || []).map(id => `<div class="pk off" title="Revealed, can't be chosen"><div class="card" style="background-image:url(${artUrl(id)})"></div><span class="pkwhere">Can't choose</span><div>${esc((rec(D.fmt, id) || {}).n || '')}</div></div>`).join('')}</div>
     <div class="btns"><button class="gb pri" data-ok disabled><svg><use href="#i-check"/></svg>${pr.oneAtATime && !pr.last ? 'Done' : 'Confirm'}<span class="key">${keyTag('confirm')}</span><span class="shine"></span></button>${pr.oneAtATime && !pr.cancel && !pr.back && ((pr.unpick || []).length || pr.last) ? '<button class="gb" data-pkx><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}${pr.cancel || pr.back ? '<button class="gb" data-pkc><svg><use href="#i-x"/></svg>Cancel<span class="shine"></span></button>' : ''}</div>`;
   if (held) { v.classList.add('noanim'); dl.classList.add('noanim'); }
+  if (LKD) lookDPick(dl, pr);
   dlgUndo(dl); $('#layer').appendChild(dl); actMarks();
   for (const k of heldSc) { const e = !k.c ? dl : dl.getElementsByClassName(k.c.split(' ')[0])[k.i]; if (e) e.scrollTop = k.t; }
   const okB = dl.querySelector('[data-ok]');
@@ -6197,7 +6257,7 @@ function openMenu(u, os, el, at, why) {
     m.onclick = e => { const r = e.target.closest('[data-read]'); if (r) { cardSheet(r.dataset.read); return; } if (e.target.closest('[data-lock]')) { S.play('error'); return; } if (e.target.closest('[data-why]')) { whyOpen(D.menu && D.menu.why); return; } const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
     // a pop-up on the card itself (Zack, 2026-12-01, option A; three players asked for the menu on the card): above the tapped hand or field
     // card with a pointer at it, below the card when there is no room above
-    m.classList.remove('mrow'); m.classList.add('mpop'); { const nm = nameOfU(u); if (nm && nm !== 'this card') m.insertAdjacentHTML('afterbegin', `<div class="mpcap">${esc(nm)}</div>${menuStats(u)}`); } if (!MOBILE) { const row = document.createElement('div'); row.className = 'mprow'; m.querySelectorAll(':scope > .gb').forEach(b => row.appendChild(b)); m.appendChild(row); } m.insertAdjacentHTML('beforeend', '<i class="mparr"></i>'); const rd = m.querySelector('.rd'); if (rd) rd.firstChild.textContent = 'Read card';
+    m.classList.remove('mrow'); m.classList.add('mpop'); { const nm = nameOfU(u); if (nm && nm !== 'this card') { const kk = LKD ? kindOfU(u) : null; if (kk) m.classList.add('kind-' + kk); m.insertAdjacentHTML('afterbegin', kk ? `<div class="mpcap"><span>${esc(nm)}</span><small>${kk === 's' ? 'Spell' : kk === 't' ? 'Trap' : 'Monster'}</small></div>${menuStats(u)}` : `<div class="mpcap">${esc(nm)}</div>${menuStats(u)}`); } } if (!MOBILE || LKD) { const row = document.createElement('div'); row.className = MOBILE ? 'mprow mcol' : 'mprow'; m.querySelectorAll(':scope > .gb').forEach(b => row.appendChild(b)); m.appendChild(row); } m.insertAdjacentHTML('beforeend', '<i class="mparr"></i>'); const rd = m.querySelector('.rd'); if (rd) { rd.firstChild.textContent = 'Read card'; if (LKD) rd.insertAdjacentHTML('afterbegin', '<svg><use href="#i-eye"/></svg>'); }
     m.style.visibility = 'hidden'; $('#layer').appendChild(m); D.menu = { u, os, why: why || null }; if (el) el.classList.add('up');
     // the arrow's tip rests on the card's top edge (Zack, 2026-12-01: "touching the top of the card not overlapping"); a hand card lifts
     // when tapped, so the menu is placed again once the lift has finished
@@ -6313,6 +6373,9 @@ function cancelZone() { if (D.zoneMode && (D.zoneMode.spots || D.zoneMode.keys))
   $('#hand').classList.remove('low'); D.zoneMode = null; table.lightZones([]); S.play('click'); promptIdle(D.prompt); }
 /* ATK and DEF under the name in the card menu (R-1220, R-1248; Hotfix v730): a monster's current stats on the field, its printed stats
    in the hand or a pile; nothing for Spells, Traps or a face-down monster the player can't see */
+// look D: a card's frame color for its pop-up header (m Monster, s Spell, t Trap), from the card itself wherever it is
+function kindOfU(u) { const c = findU(u); let id = c && c.id; if (id == null && D && D.disp) { const h = D.disp.p[0].hand.find(x => x.u === u) || PILEKINDS.flatMap(k => (D.view.p[0][k] || [])).find(x => x.u === u); id = h && h.id; }
+  const r = id != null && rec(D.fmt, id); return !r ? null : r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : 'm'; }
 function menuStats(u) {
   let c = findU(u), r = null, atk, def;
   if (c) { const mine = D.view.p[0].m.includes(c); if (!c.up && !mine) return ''; r = rec(D.fmt, c.id); atk = c.up && c.atk != null ? c.atk : r && r.atk; def = c.up && c.def != null ? c.def : r && r.def; }
@@ -6518,6 +6581,7 @@ function duelMenu(start) {
       <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       ${inMatch() ? `${MATCH.score[1] < 1 ? `<button class="gb wide" data-a="giveup"><span class="lbl">Concede game ${MATCH.games.length + 1}, go to game ${MATCH.games.length + 2}</span><span class="shine"></span></button>` : ''}<button class="gb wide" data-a="giveupm"><span class="lbl">Concede the match</span><span class="shine"></span></button>` : '<button class="gb wide" data-a="giveup"><span class="lbl">Give up the duel</span><span class="shine"></span></button>'}
+      ${D && D.gx && D.gx.pause ? '<button class="gb wide" data-a="gpause"><svg><use href="#i-pause"/></svg><span class="lbl">Pause run</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="home"><svg><use href="#i-home"/></svg><span class="lbl">Quit to main menu</span><span class="shine"></span></button></div>`; };
   const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${dkRow()}${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };
   /* an online duel's menu "+Z+": no Hint, Undo, Restart or Quit (those are for the computer: the room has no hints, can't undo, and Quit left the
@@ -6551,6 +6615,11 @@ function duelMenu(start) {
          ending it here first sent the result screens a guess with no score, and the room's real result came after and was lost */
       if (D && D.online) { const d0 = D; toast('Giving up...'); setTimeout(() => { if (D === d0 && !D.over) endDuel({ winner: 1, why: 'You gave up.' }); }, 6000); return; }
       endDuel({ winner: 1, why: 'You gave up.' }); return; }
+    /* Pause run (Zack, 2026-12-15: "add an ability to pause a run that you can pick up later"): the duel's position is kept with the run and picks up on the
+       same turn when the run is continued (rebuilt from its seed and moves, as Undo does); closing the app without pausing still counts as a loss */
+    if (a === 'gpause') { const gx = D.gx; if (!D.gxRes) { closeDuelMenu(); return toast('Make your first play, then you can pause.'); }
+      const snap = { at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, hintsUsed: D.hintsUsed || 0, data: D.gxRes };
+      closeDuelMenu(); W.postMessage({ type: 'giveup' }); duelLive(false); D = null; gx.pause(snap); return; }
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
     if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
     if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
@@ -6913,6 +6982,11 @@ function cardSheet(id, fmt) {   // fmt: the format of the list the card sits in 
   const v = document.createElement('div'); v.className = 'veil msv'; v.id = 'msVeil';
   const p = document.createElement('div'); p.className = 'msheet'; p.id = 'msheet';
   const mon = !['spell', 'trap'].includes(r.k);
+  if (LKD) { const kk = r.k === 'spell' ? 's' : r.k === 'trap' ? 't' : 'm'; p.classList.add('dsheet', 'kind-' + kk);
+    // look D (mock-up ?s=D&sc=2&d=phone): the header band, the art with its type line and ATK/DEF beside it, the text on parchment;
+    // swipe down or tap outside to close
+    p.innerHTML = `<div class="grab"></div><div class="dhd"><span>${cNameH(r, id)}</span><small>${kk === 's' ? 'Spell' : kk === 't' ? 'Trap' : 'Monster'}</small></div><div class="dbd"><div class="mtop"><div class="card" style="background-image:url(${artUrl(id)})"></div><div class="mh">${asLine(id)}<div class="meta">${esc(cardMeta(r, true))}</div>${mon && r.atk != null ? `<div class="dst"><span>ATK</span>${esc(r.atk)}<span>DEF</span>${esc(r.def)}</div>` : ''}</div></div>${cTextH(f, r, id)}</div><button class="gb wide" data-x hidden></button>`;
+  } else
   p.innerHTML = `<div class="grab"></div><div class="mtop"><div class="card" style="background-image:url(${artUrl(id)})"></div><div class="mh"><h3>${cNameH(r, id)}</h3>${asLine(id)}<div class="meta">${esc(cardMeta(r))}</div>${mon && r.atk != null ? `<div class="num disp">${esc(r.atk)}<i> / ${esc(r.def)}</i></div>` : ''}</div></div>${cTextH(f, r, id)}<button class="gb wide" data-x>Close<span class="shine"></span></button>`;
   (cur === 'duel' ? $('#layer') : stage).append(v, p);
   const close = () => closeSheet(); v.onclick = close; p.querySelector('[data-x]').onclick = close;
@@ -8576,7 +8650,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797362941 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8767,7 +8841,7 @@ ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
-GXUI = initGauntlet({ FM, rec, playable, LIMIT, isExtraK, draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
+GXUI = initGauntlet({ FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
   useBoard: rid => { const v = GX_BOARDS[rid]; if (!v) return; SET.table = v; saveSet(); toast(`Your duels now use the ${BOARD_INFO[v] ? SETROWS.find(x => x.k === 'table').lab(v).replace(/\u00a0/g, ' ') : 'new'} board.`); },
   gauntletStop: (run, back) => openStop((GRUN.here(run) || {}).s, run, back) });   // the Gauntlet (v1.96)
 /* Kari, the Gauntlet's guide (v1.96): her seen-once moments ride the account with the other settings (lrplay:set syncs) */

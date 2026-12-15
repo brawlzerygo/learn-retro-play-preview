@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=805&b=1797362941';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=806';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -81,7 +81,7 @@ const duelAt = i => R().ROAD.slice(0, i + 1).filter(r => r.d != null).length, DU
 const nextIdx = test => { for (let i = RUN.stop; i < R().ROAD.length; i++) if (R().ROAD[i].d != null && (!test || test(R().ROAD[i]))) return i; return -1; };
 function oppAt(i) {   // the duelist at road index i: cast entry, their deck in this format, the level they play at
   if (i < 0) return null; const rd = R().ROAD[i], c = (self.GAUNTLET_CAST || [])[rd.d]; if (!c) return null;
-  const dn = c.deck[F()], d = E.FM[F()].decks.find(x => x.name === dn), li = Math.max(0, LVN.indexOf(RUN.level)), lv = LVN[rd.boss ? li : Math.max(0, li - 1)];
+  const dn = c.deck[F()], sv = RUN.pend && RUN.pend['opp:' + i], d = sv || E.FM[F()].decks.find(x => x.name === dn), li = Math.max(0, LVN.indexOf(RUN.level)), lv = LVN[rd.boss ? li : Math.max(0, li - 1)];
   const main = d ? d.main.map(String) : [], ace = rc(c.ace) ? String(c.ace) : (main.filter(id => kind(id) === 0).sort((a, b) => main.filter(x => x === b).length - main.filter(x => x === a).length)[0] || main[0]);
   return { i, n: duelAt(i), name: c.name, first: (w => w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0])(c.name.split(' ')), title: c.title, quote: c.quote, deck: dn, main, level: cap(lv), ace, boss: !!rd.boss };
 }

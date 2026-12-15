@@ -237,6 +237,7 @@
 #stage#stage #s-gauntlet .gx .g-mt{position:absolute;left:0;right:0;top:0;height:64px;z-index:4;display:flex;align-items:center;justify-content:center}
 #stage#stage #s-gauntlet .gx .g-mt .g-bk{position:absolute;left:14px;top:10px;width:44px;height:44px;padding:0}
 #stage#stage #s-gauntlet .gx .g-mt .g-rt{position:absolute;right:14px;top:10px;height:44px;padding:0 14px;font-size:16px}
+#stage#stage #s-gauntlet .gx .g-mt .g-rt.g-rt2{right:auto;left:66px;width:44px;padding:0;display:flex;align-items:center;justify-content:center}#stage#stage #s-gauntlet .gx .g-mt .g-rt.g-rt2 svg{width:20px;height:20px;margin:0}   /* Pause beside Give up on the phone map (2026-12-15) */
 #stage#stage #s-gauntlet .gx .g-mt h1{margin:0;font:700 23px 'Space Grotesk';color:#fbf4e4;text-shadow:0 2px 0 rgba(0,0,0,.4);white-space:nowrap}
 #stage#stage #s-gauntlet .gx .g-ms{position:absolute;left:0;right:0;top:64px;overflow:hidden;padding:4px 14px 22px;z-index:1}
 #stage#stage #s-gauntlet .gx .g-ms::-webkit-scrollbar{display:none}
@@ -832,3 +833,4 @@
 #stage#stage #s-gauntlet .gx .g-r3dim.g-lkd.g-solid{background:rgba(23,18,15,.52)!important}
 /* phone pass (Zack, 2026-12-13: "Starter deck broken on mobile"): an older .g-stile phone rule made each tile a 128px grid and crushed the text */
 #stage#stage.m #s-gauntlet .gx .g-sgrid .g-stile{display:flex;flex-direction:column;margin-top:0}
+#stage#stage #s-gauntlet .gx .g-stile.g-dis{opacity:.5}   /* a saved deck that breaks a deck rule (Bring your own deck, 2026-12-15) */
