@@ -1,12 +1,12 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=803&b=1797362128';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=803&b=1797362128';
-import * as S from './sfx.js?v=803&b=1797362128';
-import * as FX from './fx.js?v=803&b=1797362128';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=803&b=1797362128';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=803&b=1797362128';
+import { Table } from './table.js?v=804';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=804';
+import * as S from './sfx.js?v=804';
+import * as FX from './fx.js?v=804';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=804';
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=804';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +14,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=803&b=1797362128';
-import { paintMenuBg } from './menubg.js?v=803&b=1797362128';
-import { initAccount, account as ACCT } from './account.js?v=803&b=1797362128';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=803&b=1797362128';
-import { initFriends } from './friends.js?v=803&b=1797362128';
-import { initCollection } from './collection.js?v=803&b=1797362128';
-import { initKari } from './kari.js?v=803&b=1797362128';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=803&b=1797362128';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=803&b=1797362128';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=803&b=1797362128';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=803&b=1797362128';
-import { initOnline } from './online.js?v=803&b=1797362128';
-import { metaGroup } from './meta.js?v=803&b=1797362128';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=803&b=1797362128';
-import { initGauntlet } from './gauntlet.js?v=803&b=1797362128';
-import * as GRUN from './gauntlet-run.js?v=803&b=1797362128';
-import { initStops, openStop } from './gauntlet-stops.js?v=803&b=1797362128';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=804';
+import { paintMenuBg } from './menubg.js?v=804';
+import { initAccount, account as ACCT } from './account.js?v=804';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=804';
+import { initFriends } from './friends.js?v=804';
+import { initCollection } from './collection.js?v=804';
+import { initKari } from './kari.js?v=804';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=804';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=804';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=804';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=804';
+import { initOnline } from './online.js?v=804';
+import { metaGroup } from './meta.js?v=804';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=804';
+import { initGauntlet } from './gauntlet.js?v=804';
+import * as GRUN from './gauntlet-run.js?v=804';
+import { initStops, openStop } from './gauntlet-stops.js?v=804';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -191,6 +191,25 @@ const typing = () => { const a = document.activeElement; return !!a && (a.tagNam
 function unscroll() { if (PHONE && !typing() && (scrollX || scrollY || (document.scrollingElement && document.scrollingElement.scrollTop))) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; } }
 addEventListener('scroll', unscroll, { passive: true });
 const refit = () => { unscroll(); fit(); setTimeout(() => { unscroll(); fit(); }, 250); setTimeout(() => { unscroll(); fit(); }, 800); };
+/* screen watchdog (two players' reports, Dec 15, Windows Chrome and an Android phone: "anyone else browser went like this??", the game drawn
+   small in a corner or zoomed in and cut off). The game was measured at a wrong window size (minimized, snapped, or loaded in the background)
+   and no resize event came after. Once a second while the page is shown: a new window size, or a stage that isn't where the last fit put it,
+   fits again; still wrong right after that is logged once with the next report ("screen size"). A page that loaded with the computer layout
+   on a phone-sized touch screen (or the other way) reloads once into the right one. */
+let wdW = innerWidth, wdH = innerHeight, wdLogged = false;
+const stageOff = () => { const r = stage.getBoundingClientRect(); if (!r.width) return false;
+  const w = (MOBILE ? SW : 1920) * scale, h = (MOBILE ? SH : 1080) * scale;
+  if (MOBILE) return Math.abs(r.left) > 3 || Math.abs(r.top) > 3 || Math.abs(r.width - w) > 3;
+  return Math.abs(r.width - w) > 3 || Math.abs(r.height - h) > 3 || Math.abs(r.left + r.width / 2 - innerWidth / 2) > 4 || Math.abs(r.top + r.height / 2 - innerHeight / 2) > 4; };
+setInterval(() => {
+  if (document.hidden || document.fullscreenElement || !innerWidth || !innerHeight) return;
+  if (PHONE && !uprightNow()) return;   // sideways phones show the turn-upright note, nothing to fit
+  const sized = innerWidth !== wdW || innerHeight !== wdH; if (!sized && !stageOff()) return;
+  wdW = innerWidth; wdH = innerHeight; try { fit(); } catch (e) { return; }
+  if (!sized && stageOff() && !wdLogged) { wdLogged = true; const r = stage.getBoundingClientRect(); crashNote({ what: 'screen size', msg: `win ${innerWidth}x${innerHeight}, stage ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, scale ${scale.toFixed(3)}, ${MOBILE ? 'phone' : 'web'}, tf ${stage.style.transform}` }); }
+  const phoneNow = !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 520 && Math.min(innerWidth, innerHeight) < 520;
+  if (phoneNow && !PHONE && !['draft', 'sealed', 'random', 'duel'].includes(cur)) { try { if (!sessionStorage.getItem('lrplay:relayout')) { sessionStorage.setItem('lrplay:relayout', '1'); location.reload(); } } catch (e) {} }
+}, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
 document.addEventListener('focusout', () => setTimeout(unscroll, 120));
 addEventListener('focus', refit);
@@ -277,7 +296,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=803&b=1797362128`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=804`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -551,7 +570,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=803&b=1797362128' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=804' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -8553,7 +8572,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797362128 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
