@@ -263,3 +263,8 @@ html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
 #stage .xv .xv-sw button.on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}
 #stage .xv .xv-sw svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 html.skdark #stage .xv .xv-sw{border-color:#4a3c31;box-shadow:0 3px 0 #0d0907}
+/* phone Leaderboard: the list scrolls inside its own panel and the "You" card is a plain block under it. The card used to be sticky inside the
+   scrolling page, and on an iPhone it slid half under the tab bar (a 2026-12-16 report from Zack's phone) */
+#stage.m #s-ranks .xv .xv-lbpage{overflow:hidden}
+#stage.m #s-ranks .xv .xv-lbpage > .xv-pn:not(.xv-pin){flex:1 1 0;min-height:140px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage.m #s-ranks .xv .xv-lbpage > .xv-pin{position:relative;bottom:auto;flex:none}
