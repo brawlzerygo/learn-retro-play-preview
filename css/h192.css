@@ -114,3 +114,6 @@ html.m.sk #stage.m:not(.ml) #s-build .board .cell.name.name{padding:0 92px!impor
 /* light-mode Profile: section titles and text links in the darker orange, so they read on the cream (the bright orange is for dark panels) */
 html.h192:not(.skdark) #stage.m #pfBody :is(#stBody .ph, .plink){color:#b4410e!important}
 html.h192:not(.skdark) #stage.m #pfBody #stBody .ph{border-bottom-color:rgba(42,28,18,.15)}
+/* the Ranks Decks pane clears the iPhone's status bar the same way as the other Ranks pages: without it the Leaderboard | Decks switch sat
+   over the header's Back and Dark keys and the Ranks title (a 2026-12-16 report from Zack's phone) */
+#stage.m #s-ranks .xv.xv-m .mr-pwrap{top:calc(70px + var(--skt,0px))}
