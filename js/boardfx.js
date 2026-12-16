@@ -6,9 +6,13 @@
    Performance rule (play/CLAUDE.md): only transform and opacity animate. Glows are drawn once into their own layer; a line that "draws itself"
    is a window sliding over a still picture (wipe), never an animated dash, mask or clip-path. Nothing loops. */
 const NS = 'http://www.w3.org/2000/svg', CW = 112, CH = 163;   // a card on the web board, the size every shape is drawn for
-let T = null, L = null, ST = null, artUrl = null, hasCrop = () => false, rec = () => null, MOBILE = false, REDUCED = false, speedOf = () => 'relaxed', gapOf = () => 1, oppName = () => 'Computer', enabled = false;
-export function init(o) { ({ table: T, layer: L, artUrl, hasCrop, rec, MOBILE, REDUCED } = o); ST = document.getElementById('stage'); speedOf = o.speed; gapOf = o.gap; oppName = o.opp; enabled = o.enabled !== false; }
-export const on = () => !!(enabled && !REDUCED && ST && ST.dataset.mat && SHAPES[ST.dataset.mat]);
+let T = null, L = null, ST = null, artUrl = null, hasCrop = () => false, rec = () => null, MOBILE = false, REDUCED = false, speedOf = () => 'relaxed', gapOf = () => 1, oppName = () => 'Computer', enabled = false, basicOf = () => false;
+export function init(o) { ({ table: T, layer: L, artUrl, hasCrop, rec, MOBILE, REDUCED } = o); ST = document.getElementById('stage'); speedOf = o.speed; gapOf = o.gap; oppName = o.opp; enabled = typeof o.enabled === 'function' ? o.enabled : o.enabled !== false; if (o.basic) basicOf = o.basic; }
+const bfxOn = () => !!(!REDUCED && ST && ST.dataset.mat && SHAPES[ST.dataset.mat]);
+const isBasic = () => (typeof basicOf === 'function' ? basicOf() : false);
+// Settings, Board animations (Zack, 2026-12-15): Full plays every board effect; Basic keeps only the board's phase overlay, dimmed, and the classic destroy
+export const on = () => !!((typeof enabled === 'function' ? enabled() : enabled) && !isBasic() && bfxOn());
+export const onPhase = () => !!((typeof enabled === 'function' ? enabled() : enabled) && bfxOn());
 const inst = () => speedOf() === 'instant';
 const K = () => ({ relaxed: 1, normal: 1, fast: 0.55 }[speedOf()] || 0.35);   // the mock-up's seconds on Relaxed and Normal; Instant keeps only a blink of the plates
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -178,7 +182,9 @@ for (const [id, k] of Object.entries(KIT)) SHAPES[id] = Object.assign(k, { kit: 
 const E_OUT = 'cubic-bezier(.2,.7,.25,1)', E_IN = 'cubic-bezier(.5,0,.8,.4)', E_IO = 'cubic-bezier(.45,0,.4,1)';
 // el.animate with the mock-up's milliseconds: frames, how long, when it starts
 // the ease-out is for the way in (the first step) only, so a hold in the middle lasts as long as its frames say
-function go(e, kf, ms, at = 0, easing = E_OUT) { const k = K(); if (kf.length > 2 && easing === E_OUT) { kf = kf.map((f, i) => f.easing ? f : { ...f, easing: i ? 'linear' : E_OUT }); easing = 'linear'; } return e.animate(kf, { duration: Math.max(1, ms * k), delay: at * k, easing, fill: 'both' }); }
+function go(e, kf, ms, at = 0, easing = E_OUT) { const k = K(); if (kf.length > 2 && easing === E_OUT) { kf = kf.map((f, i) => f.easing ? f : { ...f, easing: i ? 'linear' : E_OUT }); easing = 'linear'; } // every animated piece gets its own GPU layer, so phones move a finished picture instead of redrawing the drawing (glows included) every frame (Zack, 2026-12-15: "the animations arent as smooth on mobile")
+  if (!e.style.willChange) e.style.willChange = 'transform, opacity';
+  return e.animate(kf, { duration: Math.max(1, ms * k), delay: at * k, easing, fill: 'both' }); }
 const box = (css, cls = '', html = '') => { const d = document.createElement('div'); d.className = 'bfb' + (cls ? ' ' + cls.trim().split(/\s+/).map(c => 'bf-' + c).join(' ') : ''); d.style.cssText = css; d.innerHTML = html; return d; };
 const put = (p, ...es) => { for (const e of es) if (e) p.appendChild(e); return es[0]; };
 const gone = (e, ms) => setTimeout(() => e.remove(), ms * K() + 30);
@@ -314,7 +320,8 @@ export async function phase(ph, op, hold) {
   clearTop(); const bd = BD(), S = SHAPES[bd], i = PHK.indexOf(ph), tin = bd === 'rewind' || bd === 'dragon' || bd === 'fiend' || bd === 'light' ? 200 : 250, out = tin + 500, oMs = bd === 'rewind' ? 200 : 250, r = root('ph'), c = scene(r, { native: 1 });
   const y = MOBILE ? 377 : 460, cx = MOBILE ? 195 : 960, n = String(i + 1).padStart(2, '0'), was = String(i).padStart(2, '0');
   const o = { kick: `Phase ${i + 1} of 6 · ${op ? oppName() : 'You'}`, ttl: PHN[ph][0], key: PHN[ph][1], dig: n, was, meter: i, fs: 38, h: 128, ...(MOBILE ? { w: 342, s: .78, max: 374 } : { w: 780, s: 1.5, max: 900 }) };
-  if (MOBILE) phaseArtM(bd, S, c, y, tin, out, oMs); else phaseArt(bd, S, c, cx, y, tin, out, oMs);
+  const n0 = c.children.length; if (MOBILE) phaseArtM(bd, S, c, y, tin, out, oMs); else phaseArt(bd, S, c, cx, y, tin, out, oMs);
+  if (isBasic()) { const dim = box('left:0;top:0;opacity:.45'); for (const el of [...c.children].slice(n0)) dim.appendChild(el); c.insertBefore(dim, c.children[n0] || null); }   // Basic: the same overlay with less flash
   bring(plate(c, cx, y, o), tin, 0, out, oMs, 'phase'); gone(r, out + oMs + 60);
   if (hold) await wait(inst() ? 180 : out * K());
 }

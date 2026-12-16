@@ -13,7 +13,7 @@ export const N1951 = { v: 195.1, date: 'Dec 15, 2026',
   ], items: [
     { t: 'Sealed with a friend: make a room and set Mode to Sealed. You both open your packs at the same time, build with a shared clock (or No timer), then duel. After the match you see each other\'s decks and every pull, and can rematch with new packs or the same decks.' },
     { t: 'Draft with a friend: set a room\'s Mode to Draft and pick any format\'s pool. Draft side by side from your own packs, or take turns picking from the same pack. Your drafted deck saves to My decks, tagged Draft.' },
-    { t: '8 new duel boards: Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast. Pick one in Settings, Board. Every board now has its own animations for phases, summons, attacks and wins, drawn in that board\'s style.' },
+    { t: '8 new duel boards: Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast. Pick one in Settings, Board. Every board now has its own animations for phases, summons, attacks and wins, drawn in that board\'s style. Want less flash? Settings, Board animations, Basic.' },
   ] };
 /* 1.94, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "lets get prepped for 1.94, perfect circle and all its features on preview,
    and other language support"). game.js puts it first (V194_ON); on the 1.94 push this stays the newest entry. */
