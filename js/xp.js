@@ -26,18 +26,25 @@ function xpRoll(seed, key, r) {
 // ctx (the player's counters before this duel): { firstDuel, firstWinToday, streak (wins in a row before this one), beginnerToday }. seed: the duel's id.
 function xpFor(d, ctx = {}, seed = 0) {
   const lines = [], add = (k, label, n) => lines.push({ k, label, n }), roll = k => xpRoll(seed, k, XPR[k]);
+  /* the opponent left an online duel (Zack's card, 2026-12-16: "give the player who stays partial or full XP when the opponent quits"). ol 1: they
+     conceded or dropped before turn 4, ol 3: the same opponent did that already today (no XP, so friends can't farm it), ol 2: they left from turn 4 */
+  if (d && d.ol === 3) return { xp: 0, lines, mult: 1, why: 'Your opponent left early again today: no XP this time.' };
   if (!d || d.practice || d.gaveUp || !(d.result === 'win' || d.result === 'loss')) return { xp: 0, lines, mult: 1, why: d && d.gaveUp ? 'Giving up earns no XP.' : 'No XP for this duel.' };
   // no XP for a loss before your turn 5, so losing fast on purpose earns nothing (Zack, 2026-12-08: "if they lose in under 5 turns to penalize/no xp")
   if (d.result === 'loss' && !(d.yourTurns >= 5)) return { xp: 0, lines, mult: 1, why: 'Losses before your turn 5 earn no XP.' };
   const gx = (d.modes || []).includes('gauntlet') || (d.modes || []).includes('gxown');
   if (gx && d.result !== 'win') return { xp: 0, lines, mult: 1, why: 'Gauntlet losses earn no XP.' };
+  // before turn 4: half a win, then the online x1.5, and no bonus lines
+  if (d.ol === 1 && d.result === 'win') { add('OL', 'Opponent left', Math.round(roll('win') / 2)); const base = lines[0].n; let xp = Math.round(base * XP_ONLINE);
+    if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }
+    return { xp, lines, mult: XP_ONLINE, base, fair: true, why: '' }; }
   const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
   add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
   const fair = !(d.undos > 0) && !(d.hints > 3);
   if (win && fair) {
     if (ctx.firstWinToday) add('1st', 'First win of the day', roll('firstWin'));
-    if (d.lpLost === 0) add('FL', 'Flawless', roll('flawless'));
-    if (d.yourTurns > 0 && d.yourTurns <= 5) add('Q', 'Quick win by your turn 5', roll('quick'));
+    if (d.lpLost === 0 && d.ol !== 2) add('FL', 'Flawless', roll('flawless'));   // ol 2: the opponent left, so no Flawless or Quick win
+    if (d.yourTurns > 0 && d.yourTurns <= 5 && d.ol !== 2) add('Q', 'Quick win by your turn 5', roll('quick'));
     if (d.minLp > 0 && d.minLp <= 1000) add('CB', 'Comeback from 1000 LP or less', roll('comeback'));
     if (d.alt) add('EX', 'Special win', roll('alt'));
   }
@@ -150,7 +157,7 @@ function gxChamp(champ, fmt, hc, at) { const c = { ...(champ || {}) }, o = c[fmt
 const gxLegend = champ => XP_FORMATS.every(f => champ && champ[f] && champ[f].n > 0);
 const LOGIN_BADGES = [['login7', 7], ['login30', 30], ['login100', 100], ['login365', 365]];
 // a fair win: no undo and 3 Hints at most (Zack's fairness rule for badges)
-const xpFair = d => !(d.undos > 0) && !(d.hints > 3);
+const xpFair = d => !(d.undos > 0) && !(d.hints > 3) && d.ol !== 1;   // an opponent who left before turn 4 (ol 1) is no fair win: no streaks or win badges
 // the badge counters kept on the profile (profiles.xp_bs), moved on by one duel that earned XP. tw: Tournament wins; sn: wins in a row (not
 // Beginner); st: wins in a row against Tournament; sa: against Advanced or Tournament; sp: Tournament wins in a row without losing LP;
 // fw: wins per format; best*: the longest each streak has been. A loss or draw ends a streak; a Beginner or unfair win leaves it as it was.
@@ -171,8 +178,8 @@ function xpBsStep(bs, d) {
 function xpBadges(d, ctx, levelAfter, have = []) {
   const win = d.result === 'win', fair = win && xpFair(d), bs = ctx.bs || {}, fw = bs.fw || {}, got = [];
   const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv150: levelAfter >= 150, lv200: levelAfter >= 200, lv250: levelAfter >= 250, lv300: levelAfter >= 300, lv400: levelAfter >= 400,
-    first_win: win, flawless: fair && d.lpLost === 0, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
-    iron_wall: fair && d.level === 'tournament' && d.lpLost === 0, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
+    first_win: win && d.ol !== 1, flawless: fair && d.lpLost === 0 && !d.ol, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
+    iron_wall: fair && d.level === 'tournament' && d.lpLost === 0 && !d.ol, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
     streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_FORMATS.every(f => (fw[f] || 0) >= 25),
     grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne,
     week_top5: ctx.weekPlace > 0 && ctx.weekPlace <= 5, week_top10: ctx.weekPlace > 0 && ctx.weekPlace <= 10,

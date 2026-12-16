@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=870&b=1797448217';
-import { xpRank } from './xp.js?v=870&b=1797448217';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=870&b=1797448217';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=871';
+import { xpRank } from './xp.js?v=871';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=871';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -384,7 +384,9 @@ function xpLine(m, big) {
   const got = m.duels.filter(d => d.xpr), sum = got.reduce((a, d) => a + (d.xp || 0), 0), last = got.length ? got[got.length - 1].xpr : null;
   if (!last) return signedIn() ? '' : `<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:8px">Sign in to earn XP from online duels</div>`;
   const c = (last.claimed || [])[0] || {}, pct = Math.max(0, Math.min(100, Math.round(100 * (last.into || 0) / (last.need || 1))));
-  const why = !sum ? esc(c.why || 'No XP for this duel.') : `+${sum} XP · Level ${last.level}`;
+  /* the opponent conceded or dropped and you stayed (Zack's card, 2026-12-16): say so on the XP line */
+  const ld = m.duels[m.duels.length - 1] || {}, left = ld.won === true && (ld.how === 'concede' || ld.how === 'disconnect') ? 'Opponent left · ' : '';
+  const why = !sum ? esc(left + (c.why || 'No XP for this duel.')) : `${left}+${sum} XP · Level ${last.level}`;
   return `<div style="margin:12px auto 0;max-width:${big ? 420 : 320}px"><div class="mono" style="font-size:${big ? 15 : 13}px;color:#ffb27a;font-weight:700">${why}</div>${sum ? `<div style="height:8px;border-radius:4px;background:#3a2a20;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)"></i></div><div class="mono" style="font-size:11px;color:#d9c8b0;margin-top:5px">${Number(last.into || 0).toLocaleString('en-US')} / ${Number(last.need || 0).toLocaleString('en-US')} XP to level ${(last.level || 0) + 1} · online x1.5</div>` : ''}</div>`;
 }
 const repLink = () => API.canReport && API.canReport() ? `<button type="button" data-a="oreport" class="mono" style="align-self:center;background:none;border:0;color:#d9c8b0;font-size:12px;letter-spacing:.12em;text-decoration:underline;padding:10px 12px;min-height:44px;cursor:pointer">REPORT PLAYER</button>` : '';   // AFK or stalling (2026-12-13)
@@ -980,6 +982,7 @@ async function demo(screen = 'home', variant = '') {
     ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: variant === 'draft' ? [true, false] : [false, true], rules: { ...DEF_RULES, mode: variant, fmt: variant === 'draft' ? 'edison' : 'goat', pool: variant === 'draft' ? 'edison' : 'goat', packs: 'box' } }; ON.recent = []; }
   if (screen === 'join') ON.code = 'K7Q4';
   if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (screen === 'result' && variant === 'left') ON.match = { duels: [{ won: true, turn: 2, how: 'concede', xp: 75, xpr: { claimed: [{ xp: 75, lines: [{ k: 'OL', label: 'Opponent left', n: 50 }] }], level: 12, into: 310, need: 500 } }], fmt: 'goat', bo3: false, me: S_ME, them: S_FR };   // the opponent left before turn 4
   if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
   // the duel screens: the mock-up's still of the real game behind the HUD, plus the board pieces the game itself draws (demo only)
   ON.scr = screen; section(); if (G.show) G.show('online'); paint();
