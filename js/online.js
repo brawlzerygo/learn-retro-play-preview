@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=863&b=1797436162';
-import { xpRank } from './xp.js?v=863&b=1797436162';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=863&b=1797436162';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=864';
+import { xpRank } from './xp.js?v=864';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=864';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -950,7 +950,7 @@ export function initOnline(g) {
 
 /* ---------- testing: ?test exposes __lr.online.demo(screen, variant): any screen with sample data and a fake G.net ---------- */
 let DEMO = null;
-const S_ME = { name: 'brawlzer', tname: 'Comeback Kid', tc: '', r: 'r2', ic: 'comeback', level: 12 }, S_FR = { name: 'tboned', tname: 'Grinder', tc: 'e', r: 'r3', ic: 'hundred', level: 30 };
+const S_ME = { name: 'brawlzer', tname: 'Comeback Kid', tc: '', r: 'r2', ic: 'comeback', level: 12 }, S_FR = { name: 'tboned', tname: 'Centurion', tc: 'e', r: 'r3', ic: 'hundred', level: 30 };
 const S_RECENT = [{ uid: 'u1', name: 'GoatQueen', r: 'r3', ic: 'bonus', played: 'Played Dec 7' }, { uid: 'u2', name: 'AirmanAndy', r: 'r2', ic: 'p2', played: 'Played Dec 5' }, { uid: 'u3', name: 'Pharaoh_99', r: 'r1', ic: 'first', played: 'Played Nov 30' }];
 const S_DECK = { name: 'Goat Control', fmt: 'goat', size: 40, cards: [72989439, 71413901, 26202165] };
 const S_PLAYS = [['T5', 'You attacked with Black Luster Soldier'], ['T5', 'You activated Mystical Space Typhoon'], ['T5', 'You Summoned Breaker the Magical Warrior'], ['T5', 'You drew a card'], ['T4', 'tboned Set 2 cards']];

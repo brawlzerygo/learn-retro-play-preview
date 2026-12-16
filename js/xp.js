@@ -83,9 +83,9 @@ function xpStars(level) { return level >= 60 ? Math.floor((level - 50) / 10) : 0
 // 1.93 level and leaderboard badges (Zack, 2026-12-10, picked reachable spacing; spec notes/sessions/game-design/specs/badges-193.md): lv150, lv250,
 // lv300, lv400 (Duel King moved here from lv500), week_top5 / week_top10 (Total board, a finished week), all_top3 / 5 / 10 (best all-time Total place).
 const BADGES = { lv400: ['Duel King', 'm'], lv300: ['Final Form', 'm'], lv250: ['Living Legend', 'm'], streak50: ['Unbeatable', 'm'], grand_champion: ['Grand Champion', 'm'], perfect10: ['Perfect Game', 'm'],
-  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Lifer', 'l'], lv150: ['Card Shark', 'l'], all_top3: ['Podium', 'l'],
+  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Old Faithful', 'l'], lv150: ['Card Master', 'l'], all_top3: ['Podium', 'l'],
   lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'], week_top5: ['Top Seed', 'e'], all_top5: ['Champion', 'e'], all_top10: ['Elite', 'e'],
-  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Grinder', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'], week_top10: ['Contender', 'r'],
+  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Centurion', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'], week_top10: ['Contender', 'r'],
   rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
 // the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
 const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
@@ -97,10 +97,10 @@ const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawle
 // like every other title. The champion badge per format (gold once cleared on Hardcore) and Retro City Legend (all three formats cleared) are
 // given on top of the drops. Art for boards and styles is placeholder until visual-design's (js/gauntlet-rewards.js GX_ART).
 const GX_POOL = {
-  gx_walkin: ['title', 'Walk-In', 'c'], gx_binder: ['title', 'Binder Kid', 'c'], gx_regular: ['title', 'Shop Regular', 'c'], gx_cracker: ['title', 'Pack Cracker', 'c'],
+  gx_walkin: ['title', 'Walk-In', 'c'], gx_binder: ['title', 'Binder Kid', 'c'], gx_regular: ['title', 'Shop Regular', 'c'], gx_cracker: ['title', 'Pack Ripper', 'c'],
   gx_s_chrome: ['style', 'Chrome', 'c'],
   gx_goat_champ: ['title', 'Goat City Champ', 'r', { ev: 'clear', fmt: 'goat' }], gx_pc_champ: ['title', 'Perfect Circle City Champ', 'r', { ev: 'clear', fmt: 'pc' }],
-  gx_edison_champ: ['title', 'Edison City Champ', 'r', { ev: 'clear', fmt: 'edison' }], gx_mallrat: ['title', 'Mall Rat', 'r'], gx_sage: ['title', 'Side Deck Sage', 'r'],
+  gx_edison_champ: ['title', 'Edison City Champ', 'r', { ev: 'clear', fmt: 'edison' }], gx_mallrat: ['title', 'Mall Kid', 'r'], gx_sage: ['title', 'Side Deck Sage', 'r'],
   gx_s_neon: ['style', 'Neon', 'r'],
   gx_last: ['title', 'Last One Standing', 'e', { hc: 1 }], gx_breaker: ['title', 'Boss Breaker', 'e'], gx_night: ['title', 'Night Shift', 'e'],
   gx_s_holo: ['style', 'Holo', 'e'],
@@ -123,10 +123,13 @@ const GX_LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
 const gxIsId = id => /^gx_/.test(String(id || ''));
 // what a drop depends on, from the run: ev 'boss'|'clear'
 const gxCtx = (run, ev) => ({ ev, fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
+const gxFloor = ctx => ctx.ev === 'clear' ? 'e' : 'r';   // the lowest rarity a drop can be
 function gxWeights(ctx) {
   const n = (ctx.hc ? 1 : 0) + (ctx.adv ? 1 : 0) + (ctx.bo3 ? 1 : 0) + (ctx.ev === 'clear' ? 1 : 0);
   // a run clear always drops Epic or better (Zack, 2026-12-15: "that should be guaranteed that you get a high rarity drop")
-  return Object.fromEntries(GX_RAR.map(r => [r, ctx.ev === 'clear' && (r === 'c' || r === 'r') ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
+  // and a boss never drops a Common, first run or tenth (Zack, 2026-12-16: "after beating a boss, you shouldn't get a common drop... even if you've played through it multiple times")
+  const lo = GX_RAR.indexOf(gxFloor(ctx));
+  return Object.fromEntries(GX_RAR.map((r, i) => [r, i < lo ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
 }
 function gxCan(id, ctx) {
   const it = GX_POOL[id]; if (!it || it[4]) return false; const w = it[3] || {};
@@ -137,7 +140,9 @@ function gxDrop(ctx, owned, u1, u2) {
   const W = gxWeights(ctx), tot = GX_RAR.reduce((a, r) => a + W[r], 0); let x = u1 * tot, rolled = 'm';
   for (const r of GX_RAR) { if (x < W[r]) { rolled = r; break; } x -= W[r]; }
   const left = r => Object.keys(GX_POOL).filter(id => GX_POOL[id][2] === r && gxCan(id, ctx) && !owned.includes(id)), i0 = GX_RAR.indexOf(rolled);
-  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? (ctx.ev === 'clear' ? [i0 + d, i0 - d] : [i0 - d, i0 + d]) : [i0]) { const r = GX_RAR[j]; if (!r) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
+  /* nothing left at the rolled rarity: look rarer first, then down, never under the floor (owning every Common used to hand out Commons anyway) */
+  const lo = GX_RAR.indexOf(gxFloor(ctx));
+  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? [i0 + d, i0 - d] : [i0]) { const r = GX_RAR[j]; if (!r || j < lo) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
   return null;
 }
 // the guaranteed rewards of a clear: the format's champion badge (n clears, gold once one is on Hardcore) and, with all three formats, Retro City Legend
