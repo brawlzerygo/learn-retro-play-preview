@@ -1464,7 +1464,8 @@ E.why = function (g, p, u, opts = {}) {
     if (/reveal 1 Fusion Monster from your Extra Deck/i.test(txt)) { const fus = (P.extra || []).filter(x => (D(x) || {}).k === 'fusion');
       const drago = g.p.some(Q => Q.m.some(x => x && x.pos !== 'set' && /^Koa'ki Meiru Drago$/.test((D(x) || {}).n || '')));
       if (!fus.length) { add('no_fusion'); return R; }
-      if (drago && fus.every(x => /^(?:LIGHT|DARK)$/.test((D(x) || {}).a || ''))) { add('fusion_locked', null, { by: "Koa'ki Meiru Drago" }); return R; } }
+      if (drago && fus.every(x => /^(?:LIGHT|DARK)$/.test((D(x) || {}).a || ''))) { add('fusion_locked', null, { by: "Koa'ki Meiru Drago" }); return R; }
+      add('fusion_mats', null, { cards: [...new Set(fus.map(x => (D(x) || {}).n))].join(', ') }); return R; }  /* R-1865: no Fusion has all its Materials in the Deck */
     /* Pyro Clock of Destiny: it only moves the count forward for cards that count turns (Goat ruling: Swords of Revealing Light, Lightforce Sword,
        Final Countdown; Edison adds Deck Devastation Virus); with none out, say so instead of 'unknown' (a player's report, R-1859, 2026-12-15) */
     if (/(?:move|advance) the turn count forward|advance the turn count/i.test(txt)) { const TC = /^(?:Swords of Revealing Light|Lightforce Sword|Final Countdown|Deck Devastation Virus)$/;
