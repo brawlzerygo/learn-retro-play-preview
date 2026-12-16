@@ -26,6 +26,7 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
+    { t: 'My decks: folders with sub folders can be folded away. Tap the arrow on a folder to hide or show its sub folders, or tap Folders to fold the whole list. Show folder on Pick your deck works the same way.', shot: '803/deck-subfolders' },
     { t: 'Quick match: if you are on another tab when a match is found, the tab flashes Match found! and you can get a notification. A match found during a duel shows in the middle of the screen.' },
     { t: 'Draft: when you cut your picks down to 40, a By type key groups them into Monsters, Spells and Traps.' },
     { t: 'Online best of three: the siding clock is big at the top of the siding screen and turns red in the last 30 seconds. You get the full 3 minutes to think while the screen is open.' },

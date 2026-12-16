@@ -88,7 +88,7 @@ export function makeNet(G) {
     if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
-      N.lobby = { rep: !!m.rep, sx: !!m.sx /* the room takes Extra Deck siding (R-1746) */, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game }; keep();
+      N.lobby = { rep: !!m.rep, sx: !!m.sx /* the room takes Extra Deck siding (R-1746) */, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game, lim: m.lim || null }; keep();
       return emit('lobby', N.lobby); }
     if (m.t === 'state' || m.t === 'update') {
       const first = m.t === 'state' && !N.last; N.last = m;
@@ -103,6 +103,14 @@ export function makeNet(G) {
     if (m.t === 'dropped') { if (m.seat !== s) N.oppDrop = true; return emit('dropped', { seat: s === m.seat ? 0 : 1, back: Math.round((m.back || 99000) / 1000) }); }
     if (m.t === 'back') { if (m.seat !== s && N.oppDrop) { N.oppDrop = false; emit('back', { seat: 1 }); } return; }   // your opponent reconnected: the Duel paused banner ends (2026-12-12)
     if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
+    if (m.t === 'emote') return emit('emote', { seat: m.seat === s ? 0 : 1, id: m.id });   // the emote wheel (Dec 13): ids 0..7
+    if (m.t === 'emoteWait') return emit('emoteWait', { ms: m.ms || 0 });
+    // Sealed and Draft with a friend (1.95.1): the other seat's progress, the build timer running out, Shared packs picks (seat 0 = you), both decks after the match
+    if (m.t === 'limpeer') return emit('limpeer', { st: m.st, n: m.n, of: m.of });
+    if (m.t === 'limauto') return emit('limauto', {});
+    if (m.t === 'dpick') return emit('dpick', { j: m.j, i: m.i, seat: m.seat === s ? 0 : 1 });
+    if (m.t === 'dpickBad') return emit('dpickBad', { j: m.j });
+    if (m.t === 'limreveal') return emit('limreveal', { seats: s === 1 ? [m.seats[1], m.seats[0]] : m.seats });
     if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
     if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
     if (m.t === 'reported') return emit('reported', m);   // the room's answer to Report player (2026-12-13)
@@ -155,11 +163,13 @@ export function makeNet(G) {
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) } }); },
-    ready(deck, on = true) { if (deck) api.deck(deck); send({ t: 'ready', on }); },
+    deck(d, pulls) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
+    ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
+    lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
     leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
       const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.mm = null; N.last = null; N.started = false; keep(); },
     phrase(id) { send({ t: 'phrase', id }); },
+    emote(id) { send({ t: 'emote', id }); },
     askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
     answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
     report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats

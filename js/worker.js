@@ -462,7 +462,10 @@ function reviewOne(d) {
   const sameCard = uOf(best.k) != null && uOf(best.k) === uOf(d.keys) && [best.k[0], d.keys[0]].some(k => /^setst:/.test(k)); // Spells and Traps only: Set or Summon a monster is a real choice (Jinzo)
   let clear = !keyEq(best.k, d.keys) && best.v - mine.v >= MISTAKE && best.v < 1e6 && mine.v > -1e5 && !sameCard;
   if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
-  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = whyBetter(h, best.k, d.keys);
+  /* a mistake needs a reason the player can see: when the two plays end with nothing concrete between them (only the "end close" fallback),
+   it isn't clear, so it isn't listed (a player's report, R-1851, 2026-12-15: "attack Kycoo with Des Wombat instead" of Injection Fairy Lily) */
+  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^the two plays end close/.test(w))) clear = false; }
+  if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = why0;
     // R-1772: the moment ("when Black Rose Dragon attacked") and each play's targets ("targeting Black Luster Soldier"), named as the player saw them
     try { r.when = situation(h); const hb = AI.lineState(h, 0, best.k), tb = hb ? picksAfter(h, best.k, hb.history, hb.pzs) : '', td = picksAfter(h, d.keys, g.history, g.pzs);
       if (tb) r.better += ' ' + tb; if (td) r.did += ' ' + td; } catch (e) { /* the plain line still stands */ } r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }

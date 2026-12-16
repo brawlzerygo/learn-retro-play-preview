@@ -1,12 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=811&b=1797369999';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=811&b=1797369999';
-import * as S from './sfx.js?v=811&b=1797369999';
-import * as FX from './fx.js?v=811&b=1797369999';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=811&b=1797369999';
-import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=811&b=1797369999';
+import { Table } from './table.js?v=816';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=816';
+import * as S from './sfx.js?v=816';
+import * as FX from './fx.js?v=816';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=816';
+const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
+import { NOTES, N192, N1921, N193, N1931, N194, verLabel } from './notes.js?v=816';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -14,23 +15,23 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=811&b=1797369999';
-import { paintMenuBg } from './menubg.js?v=811&b=1797369999';
-import { initAccount, account as ACCT } from './account.js?v=811&b=1797369999';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=811&b=1797369999';
-import { initFriends } from './friends.js?v=811&b=1797369999';
-import { initCollection } from './collection.js?v=811&b=1797369999';
-import { initKari } from './kari.js?v=811&b=1797369999';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=811&b=1797369999';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=811&b=1797369999';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=811&b=1797369999';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=811&b=1797369999';
-import { initOnline } from './online.js?v=811&b=1797369999';
-import { metaGroup } from './meta.js?v=811&b=1797369999';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=811&b=1797369999';
-import { initGauntlet } from './gauntlet.js?v=811&b=1797369999';
-import * as GRUN from './gauntlet-run.js?v=811&b=1797369999';
-import { initStops, openStop } from './gauntlet-stops.js?v=811&b=1797369999';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=816';
+import { paintMenuBg } from './menubg.js?v=816';
+import { initAccount, account as ACCT } from './account.js?v=816';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=816';
+import { initFriends } from './friends.js?v=816';
+import { initCollection } from './collection.js?v=816';
+import { initKari } from './kari.js?v=816';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=816';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=816';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=816';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=816';
+import { initOnline } from './online.js?v=816';
+import { metaGroup } from './meta.js?v=816';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=816';
+import { initGauntlet } from './gauntlet.js?v=816';
+import * as GRUN from './gauntlet-run.js?v=816';
+import { initStops, openStop } from './gauntlet-stops.js?v=816';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -286,7 +287,9 @@ const LANGS = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['it',
 const langOn = () => SET.lang && SET.lang !== 'en' && LANGS.some(x => x[0] === SET.lang) ? SET.lang : null;
 const lgRec = id => { const l = langOn(), T = l && self.LANG && self.LANG[l]; return (T && id != null && T[id]) || null; };
 const lgSquash = t => String(t || '').replace(/\s+/g, ' ').trim();
-const lgPeriod = (f, r) => (f === 'edison' || f === 'goat' || f === 'pc') && !!r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) && lgSquash(r.ps) !== lgSquash(r.tx);
+/* every card shows its translation (Zack, 2026-12-15: "yes show the correct language for all cards"): keeping period-text cards in English
+   left about half the pool in English, mostly for small rewordings; the EN button still shows the English (period) text */
+const lgPeriod = () => false;
 const lgYear = f => f === 'goat' ? '2005' : f === 'pc' ? '2008' : '2010';
 const cName = (r, id) => { const t = lgRec(id); return t ? t[0] : r.n; };
 const cText = (f, r, id) => { const t = lgRec(id); return t && !lgPeriod(f, r) ? t[1] : cardText(f, r); };
@@ -296,7 +299,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=811&b=1797369999`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=816`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -570,7 +573,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=811&b=1797369999' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=816' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -685,7 +688,7 @@ function subBack() {
 // leaving a draft or sealed run in progress asks first and then drops it, so no run gets pinned to a menu (Zack, 2026-11-26)
 function liveRun() { return cur === 'draft' && !dMenu && DR() ? 'draft' : cur === 'sealed' && !sMenu && SD() ? 'sealed' : null; }
 async function leaveRun() { if (cur === 'online' && ACCTG.online && ACCTG.online.leaveRoom && !(await ACCTG.online.leaveRoom())) return false; const k = liveRun(); if (!k) return true; if (!(await ask('Leave? Your progress will be lost.', 'Leave'))) return false; const pool = (k === 'draft' ? DR() : SD()).pool; if (k === 'draft') { saveDR(null); dSel = null; } else { saveSD(null); B.sealed = null; B.deck = null; } return pool; }
-async function goBack() { const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'online' && ACCTG.online && ACCTG.online.back) { S.play('nav'); return ACCTG.online.back(); }   /* Online's own Back: Join to Online, a room asks before it closes (Zack, 2026-12-10: swiping back left the room open) */ if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : BACK[cur]); }
+async function goBack() { if (LIM.act && ['sealed', 'draft', 'build'].includes(cur)) { closeCardZoom(); S.play('nav'); return show('online'); }   /* a friend room's run: the room screen, run kept */ const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'online' && ACCTG.online && ACCTG.online.back) { S.play('nav'); return ACCTG.online.back(); }   /* Online's own Back: Join to Online, a room asks before it closes (Zack, 2026-12-10: swiping back left the room open) */ if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : BACK[cur]); }
 $('#gBack').onclick = () => { S.unlock(); S.play('back'); navQuiet = Date.now(); goBack(); };
 /* the phone's own Back (Android's Back button or swipe in the home-screen app) closed the app or did nothing, since every screen is one
    page (a player's report R-1069, 2026-12-01: "the Back button doesn't work at times on a menu"). Away from the title, one history entry
@@ -708,7 +711,7 @@ function homeCrumbs() { for (const c of document.querySelectorAll('.screen .crum
 homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home], #s-online [data-home], #s-friends [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
-function show(s) { if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo); gxSealGo = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = true; if (DR()) saveDR(null); renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if (!['sealed', 'draft', 'build'].includes(s)) LIM.act = false;   /* a friend room's Sealed or Draft run: only its own screens use the room saves */ if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo || LIM.go); gxSealGo = false; LIM.go = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = !LIM.go; if (!LIM.go && DR()) saveDR(null); LIM.go = false; renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -717,6 +720,7 @@ function pfHr() { if (MOBILE || $('#pfHr')) return; const b = document.createEle
   const mo = new MutationObserver(() => pfHrDraw()); for (const id of ['fsCorner', 'instTop']) { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
   b.onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; S.unlock();
     if (k.dataset.k === 'dark') return dkToggle();
+    if (k.dataset.k === 'limleave') return limLeave();
     if (k.dataset.k === 'settings') { S.play('click'); return show('settings'); }
     const r = document.querySelector(k.dataset.k); if (r) r.click(); setTimeout(pfHrDraw, 300); }; }
 function dkToggle() { const on = !document.documentElement.classList.contains('skdark'); document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (x) {} S.play('click'); pfHrDraw(); }
@@ -725,7 +729,8 @@ function dkToggle() { const on = !document.documentElement.classList.contains('s
 function pfHrDraw() { const b = $('#pfHr'); if (!b) return; const vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none', dk = document.documentElement.classList.contains('skdark');
   const fs = $('#fsCorner'), ins = $('#instTop'), I = n => `<svg><use href="#i-${n}"/></svg>`;
   const h = `${fs && !fs.hidden && PFS !== 'build' ? `<button class="fsc" type="button" data-k="#fsCorner">${fs.innerHTML}</button>` : ''}${ins && !ins.hidden ? `<button class="fsc inst" type="button" data-k="#instTop">${I('mdown')}Download</button>` : ''}<button class="fsc" type="button" data-k="dark">${I(dk ? 'sun' : 'moon')}${dk ? 'Light' : 'Dark'}</button>${PFS === 'settings' ? '' : `<button class="fsc" type="button" data-k="settings">${I('cog')}Settings</button>`}`;
-  if (b.innerHTML !== h) b.innerHTML = h; }
+  const hh = LIM.act && ['build', 'sealed', 'draft'].includes(cur) ? `${limStripH()}<button class="fsc" type="button" data-k="limleave">${I('logout')}Leave room</button>` : h;   /* a friend room's run (mock-up sealed-friends/build) */
+  if (b.innerHTML !== hh) b.innerHTML = hh; }
 // Settings on computers is its own screen again with its own nav key (Zack, 2026-12-07: "lets move the settings back to the nav bar and back to how they used to be so the profile card doesnt push it over"); phones keep it under Profile
 let PFS = ''; function pf192(s) { PFS = s; pfHr(); pfHrDraw(); const inp = s === 'stats' && !MOBILE, pf = $('#s-profile');   // phones: Settings is its own page again, opened from the gear at the top right of Home and Profile (Zack, 2026-12-08)
   pf.classList.toggle('pfu', inp && !MOBILE); if (inp && !MOBILE) pf.classList.remove('leaving');
@@ -1362,7 +1367,16 @@ const saveMY = a => localStorage.setItem('lrplay:decks', JSON.stringify(a));
 /* deck folders (Zack approved game-design's mock-up, Dec 4; play/mockups/deck-dec4/BUILD_SPEC.md item 3): a deck sits in at most one folder
    (deck.folder, the folder's name); each format's folder list lives in lrplay:set (SET.folders), so folders sync with the account like decks.
    A folder named on a deck but missing from the list still shows. Deleting a folder never deletes its decks. */
-const FOLDERS = f => { const l = [...((SET.folders || {})[f] || [])]; for (const d of MY()) if ((isNB(d.pool) && V192 ? 'nb' : d.fmt) === f && d.folder && !l.includes(d.folder)) l.push(d.folder); return l; };   // a No banlist deck's folder belongs to No banlist (1.92)
+/* FOLDERS is called many times while one screen draws (every folder row, every sub folder); it re-parsed the whole saved deck list each time,
+   so opening a folder with sub folders lagged (a player's Discord report, Dec 15). The answer is kept until the current task ends, keyed by the
+   saved folders and the deck list text, and handed out as a copy. */
+let FOLD_C = null;
+const FOLDERS = f => { const raw = localStorage.getItem('lrplay:decks') || '[]', sf = SET.folders || {};
+  if (!FOLD_C || FOLD_C.raw !== raw || FOLD_C.sf !== sf) { FOLD_C = { raw, sf, by: {}, my: JSON.parse(raw) }; queueMicrotask(() => { FOLD_C = null; }); }
+  if (!FOLD_C.by[f]) { const l = [...(sf[f] || [])]; for (const d of FOLD_C.my) if ((isNB(d.pool) && V192 ? 'nb' : d.fmt) === f && d.folder && !l.includes(d.folder)) l.push(d.folder); FOLD_C.by[f] = l; }
+  return FOLD_C.by[f].slice(); };
+// the saved decks for reading only (never change what this returns): the same cached parse FOLDERS keeps for the current task
+const MYR = () => { FOLDERS('goat'); return FOLD_C ? FOLD_C.my : MY(); };   // a No banlist deck's folder belongs to No banlist (1.92)
 const saveFolders = (f, l) => { SET.folders = { ...(SET.folders || {}), [f]: l }; saveSet(); };
 const FOLD = {};   // the open folder per format (none = All decks)
 const curFold = f => FOLD[f] === '~nb' ? '~nb' : FOLD[f] && FOLDERS(f).includes(FOLD[f]) ? FOLD[f] : null;
@@ -1973,8 +1987,8 @@ function renderDeckSide() {
     <div class="cell"><div class="k">Main</div><div class="v ${okMain ? 'ok' : 'bad'}">${d.main.length}</div></div>
     <div class="cell"><div class="k">${xlName(f)}</div><div class="v ${d.extra.length > 15 ? 'bad' : ''}">${d.extra.length}</div></div>
     <div class="cell"><div class="k">Mon</div><div class="v">${nMon}</div></div><div class="cell"><div class="k">Spell</div><div class="v">${nSp}</div></div><div class="cell"><div class="k">Trap</div><div class="v">${nTr}</div></div>
-    ${B.sealed ? `<div class="act"><button class="gb sm" id="sAuto">Auto build<span class="shine"></span></button><button class="gb sm" id="sClear">Clear<span class="shine"></span></button><button class="gb sm" id="sPacks">Your pulls<span class="shine"></span></button><button class="gb sm" id="sRestart">Start over<span class="shine"></span></button><button class="gb sm pri" id="sDuel"><svg><use href="#i-swords"/></svg>${(SD() || {}).gx ? 'Start the run' : MOBILE ? 'Duel' : 'Save and duel'}<span class="shine"></span></button></div>` : `<div class="act"><div class="seg bview" id="bView"><button class="gb sm ${B.view !== 'lists' ? 'pri' : ''}" data-bv="build"><svg><use href="#i-cards"/></svg>Deck Builder<span class="shine"></span></button><button class="gb sm ${B.view === 'lists' ? 'pri' : ''}" data-bv="lists"><svg><use href="#i-list"/></svg>Deck lists<span class="shine"></span></button></div>${MOBILE ? `<div class="mtb"><button class="mk ic" id="bUndo" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="mk ic" id="bRedo" aria-label="Redo" ${canRedo() ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg></button><button class="mk" id="bTools"><svg><use href="#i-chart"/></svg>Tools<svg class="chev"><use href="#i-chev"/></svg></button><button class="mk" id="bMenu"><svg><use href="#i-list"/></svg>Deck<svg class="chev"><use href="#i-chev"/></svg></button></div><span hidden><button id="bFav"></button><button id="bMine"></button><button id="bCopy"></button><button id="bNew"></button><button id="bDel"></button></span>` : `<button class="gb sm" id="bFav">${STAR(true)}Favorites<span class="shine"></span></button><button class="gb sm" id="bMine">My decks<span class="shine"></span></button><button class="gb sm" id="bCopy">Start from a deck<span class="shine"></span></button><button class="gb sm" id="bNew">New<span class="shine"></span></button><button class="gb sm" id="bDel">Delete<span class="shine"></span></button>`}</div>`}
-    <button class="savebtn" id="bSave">${B.dirty ? 'Save' : 'Saved'}</button>`;
+    ${B.sealed && LIM.act ? `<div class="act limact">${limStripH()}<button class="gb sm" id="sAuto">Auto build<span class="shine"></span></button></div>` : B.sealed ? `<div class="act"><button class="gb sm" id="sAuto">Auto build<span class="shine"></span></button><button class="gb sm" id="sClear">Clear<span class="shine"></span></button><button class="gb sm" id="sPacks">Your pulls<span class="shine"></span></button><button class="gb sm" id="sRestart">Start over<span class="shine"></span></button><button class="gb sm pri" id="sDuel"><svg><use href="#i-swords"/></svg>${(SD() || {}).gx ? 'Start the run' : MOBILE ? 'Duel' : 'Save and duel'}<span class="shine"></span></button></div>` : `<div class="act"><div class="seg bview" id="bView"><button class="gb sm ${B.view !== 'lists' ? 'pri' : ''}" data-bv="build"><svg><use href="#i-cards"/></svg>Deck Builder<span class="shine"></span></button><button class="gb sm ${B.view === 'lists' ? 'pri' : ''}" data-bv="lists"><svg><use href="#i-list"/></svg>Deck lists<span class="shine"></span></button></div>${MOBILE ? `<div class="mtb"><button class="mk ic" id="bUndo" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="mk ic" id="bRedo" aria-label="Redo" ${canRedo() ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg></button><button class="mk" id="bTools"><svg><use href="#i-chart"/></svg>Tools<svg class="chev"><use href="#i-chev"/></svg></button><button class="mk" id="bMenu"><svg><use href="#i-list"/></svg>Deck<svg class="chev"><use href="#i-chev"/></svg></button></div><span hidden><button id="bFav"></button><button id="bMine"></button><button id="bCopy"></button><button id="bNew"></button><button id="bDel"></button></span>` : `<button class="gb sm" id="bFav">${STAR(true)}Favorites<span class="shine"></span></button><button class="gb sm" id="bMine">My decks<span class="shine"></span></button><button class="gb sm" id="bCopy">Start from a deck<span class="shine"></span></button><button class="gb sm" id="bNew">New<span class="shine"></span></button><button class="gb sm" id="bDel">Delete<span class="shine"></span></button>`}</div>`}
+    <button class="savebtn" id="bSave">${B.sealed && LIM.act ? 'READY' : B.dirty ? 'Save' : 'Saved'}</button>`;
   // the roster (right half): every card of the Main Deck and the Extra (Fusion) Deck, sized to fit without scrolling
   const main = sortDeck(f, d.main), extra = sortDeck(f, d.extra), RW = 912, xl = xlName(f);
   const eH = extra.length > 8 ? 250 : 190, mH = 874 - 28 - 70 - eH - 40;
@@ -2068,7 +2082,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
   const saved = MY().some(x => x.id === d.id), stTxt = (B.dirty ? 'Unsaved changes' : saved ? 'Saved' : 'Not saved yet') + (bNB() ? ' · No banlist' : '');
   $('#bDhead').innerHTML = `${B.sealed ? '' : `<button class="bpic" id="bPic" title="Deck picture" aria-label="Change the deck picture" style="${posterBg(posterId(f, { ...d, custom: true }))}"><i><svg><use href="#i-pencil"/></svg></i></button>`}<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><div class="bnm"><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name">${B.sealed ? '' : `<button class="bren" id="bRen" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="bren bdsck ${d.desc ? 'on' : ''}" id="bDesc" title="${d.desc ? esc('Description: ' + d.desc + ' (click to edit)') : 'Add a description'}" aria-label="Description"><svg><use href="#i-info"/></svg></button>`}</div>${B.sealed ? '' : `<div class="bst ${B.dirty ? 'un' : ''}" id="bSt">${B.dirty ? '' : '<svg><use href="#i-check"/></svg>'}${stTxt}</div>`}</div><div class="sp"></div>
-    ${B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">${(SD() || {}).gx ? 'Start the run' : 'Save and duel'}</button>`
+    ${B.sealed && LIM.act ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">${LIM.mode === 'draft' ? 'Your picks' : 'Your pulls'}</button><button class="wk sm pri" id="sDuel"><svg><use href="#i-check"/></svg>&nbsp;Ready</button>` : B.sealed ? `<button class="wk sm" id="sAuto">Auto build</button><button class="wk sm" id="sClear">Clear</button><button class="wk sm" id="sPacks">Your pulls</button><button class="wk sm" id="sRestart">Start over</button><button class="wk sm pri" id="sDuel">${(SD() || {}).gx ? 'Start the run' : 'Save and duel'}</button>`
       : `<button class="wk ic" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${canUndo() ? '' : 'disabled'}><svg><use href="#i-undo"/></svg></button><button class="wk ic" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${canRedo() ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg></button><i class="tdiv"></i><button class="wk" id="bMenu" aria-haspopup="menu"><svg><use href="#i-list"/></svg>Deck<svg class="chev"><use href="#i-chev"/></svg></button><span hidden><button id="bCopy"></button><button id="bNew"></button><button id="bDel"></button></span>`}
     <button class="wk pri sv" id="bSave" ${B.sealed ? 'hidden' : ''}>${B.sealed ? 'Kept' : B.dirty || !saved ? 'Save' : 'Saved'}</button>`;
   /* Zack, 2026-12-02 (horizontal layout, play/mockups/deck-horizontal/): the Main Deck fills the panel's width, 10 across, with no row
@@ -2152,16 +2166,20 @@ function mdDecks() { return MDFMTS.flatMap(f => allDecks(f).filter(d => d.custom
 function mdSel() { B.md = B.md || {}; let s = B.md.sel || 'fmt:' + (B.fmt || SEL.fmt || 'goat');
   if (s === 'nb') s = 'fmt:nb'; if (s === 'ds') s = 'all';
   const r = mdRootOf(s), fo = mdFoldOf(s); if (r && !MDROOTS().includes(r)) s = 'all'; else if (fo && !FOLDERS(r).includes(fo)) s = 'fmt:' + r; return B.md.sel = s; }
-function mdIn(d, s, phone) { if (s === 'all') return true; const r = mdRootOf(s); if (d.root !== r) return false; const fo = mdFoldOf(s);
-  if (fo) return fTree(r, fo).includes(d.folder); return phone ? !d.folder || !FOLDERS(r).includes(d.folder) : true; }
-function mdSort(list) { const so = SEL.dsort || 'played', raw = new Map(MY().map(x => [x.id, x])), R = d => raw.get(d.id) || {};
+/* which decks a folder pick shows, worked out once per list: mdIn used to rebuild the folder tree for every deck, and every step of that re-read
+   and parsed the whole saved deck list, so a folder with sub folders took a moment to open (a player's Discord report, Dec 15) */
+function mdMatch(s, phone) { if (s === 'all') return () => true; const r = mdRootOf(s), fo = mdFoldOf(s);
+  const tree = fo ? new Set(fTree(r, fo)) : null, F = !fo && phone ? new Set(FOLDERS(r)) : null;
+  return d => d.root === r && (tree ? tree.has(d.folder) : F ? !d.folder || !F.has(d.folder) : true); }
+function mdIn(d, s, phone) { return mdMatch(s, phone)(d); }
+function mdSort(list) { const so = SEL.dsort || 'played', raw = new Map(MYR().map(x => [x.id, x])), R = d => raw.get(d.id) || {};
   const ed = d => R(d).updated || 0, pl = d => (((SEL.used || {})[d.fmt] || {})[d.key]) || ed(d);
   const rk = d => defDeck(d.fmt) === d.key ? 0 : so !== 'manual' && isFav(d.fmt, d.key) ? 1 : 2;
   return list.sort((a, b) => rk(a) - rk(b) || (so === 'manual' ? ((R(a).ord ?? 1e9) - (R(b).ord ?? 1e9)) || ed(b) - ed(a)
     : so === 'az' ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) : so === 'edited' ? ed(b) - ed(a) : pl(b) - pl(a))); }
 function mdAgo(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60); if (h < 24) return h === 1 ? '1 hour ago' : `${h} hours ago`; const dd = Math.round(h / 24); return dd <= 1 ? 'yesterday' : `${dd} days ago`; }
-function mdWhen(d) { const u = ((SEL.used || {})[d.fmt] || {})[d.key]; if (u) return 'played ' + mdAgo(u); const r = MY().find(x => x.id === d.id); return r && r.updated ? 'edited ' + mdAgo(r.updated) : ''; }
+function mdWhen(d) { const u = ((SEL.used || {})[d.fmt] || {})[d.key]; if (u) return 'played ' + mdAgo(u); const r = MYR().find(x => x.id === d.id); return r && r.updated ? 'edited ' + mdAgo(r.updated) : ''; }
 function mdCrumb(s, plain) { if (s === 'all') return 'All decks'; const r = mdRootOf(s), fo = mdFoldOf(s), sep = plain ? ' › ' : ' <span>›</span> ';
   return [mdName(r), ...(fo ? fPath(r, fo) : [])].map(esc).join(sep); }
 const MDDOT = c => `<span class="mddot" style="background:${c}"></span>`;
@@ -2187,7 +2205,7 @@ const mdReady = d => deckInfo(d.fmt, d).ready || (isNB(d.pool) && !deckInfo(d.fm
 const mdAt = e => ({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) });   // a menu at the pointer
 function renderMyDecks() {
   const el = $('#bListsPanel'), s = mdSel(), q = (B.lq || '').trim().toLowerCase(), all = mdDecks();
-  const list = mdSort(all.filter(d => mdIn(d, s) && (!q || d.name.toLowerCase().includes(q)))), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !q && !!r1 && r1 !== 'nb';
+  const inS = mdMatch(s), list = mdSort(all.filter(d => inS(d) && (!q || d.name.toLowerCase().includes(q)))), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !q && !!r1 && r1 !== 'nb';
   const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], oldG = el.querySelector('.mdgrid'), keep = B.mdKey === s + '|' + q && oldG ? oldG.scrollTop : 0, railTop = (el.querySelector('.mdrail') || {}).scrollTop || 0; B.mdKey = s + '|' + q;
   const empty = q ? `No deck matches “${esc(q)}”.` : !all.length ? 'No saved decks yet. Build one and press Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Drag a deck onto the folder to move it here.` : r1 === 'nb' ? 'No No banlist decks yet. Drag a deck onto No banlist to build it for No Banlist mode.' : 'No decks here yet.';
   el.innerHTML = `<div class="gpanel mdpane"><div class="mdrail">${mdRail(all, s)}<div class="mdhint">Drag a deck or folder by its grip to move it.<br>Right-click anything for more.</div></div>
@@ -2381,7 +2399,7 @@ function myDecksDialog(f) {
   const artC = new Map(), park = document.createElement('div'); park.className = 'mdpark'; park.setAttribute('aria-hidden', 'true');
   for (const d of mdDecks()) { const a = document.createElement('div'); a.className = 'mdart'; a.setAttribute('style', posterBg(posterId(d.fmt, d))); artC.set(d.key + '|' + a.getAttribute('style'), a); park.appendChild(a); }
   const paint = () => { const s = mdSel(), all = mdDecks(), ql = q.trim().toLowerCase(), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !ql && !!r1 && r1 !== 'nb';
-    const list = mdSort(all.filter(d => (ql ? true : mdIn(d, s, true)) && (!ql || d.name.toLowerCase().includes(ql))));
+    const inS = mdMatch(s, true), list = mdSort(all.filter(d => (ql ? true : inS(d)) && (!ql || d.name.toLowerCase().includes(ql))));
     const lab = ql ? `Matching “${esc(q.trim())}”` : r1 && !mdFoldOf(s) ? `${mdName(r1)} · not in a folder` : mdCrumb(s, true);
     const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
     const head = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
@@ -3869,7 +3887,7 @@ function onlineEnd(over) {   // the duel's last animation has played: the room s
 }
 const OG = { net: NET, startOnline, esc, toast, ask, confirm: (a, b) => confirm(a, b), show, phoneSheet, sheetSwipe, S, MOBILE, PHONE, stage, cur: () => cur,
   allDecks: f => allDecks(f), deckByKey: (f, k) => deckByKey(f, k), deckProblems: (f, d) => deckProblems(f, d), plays: () => (W instanceof RoomHost ? W.plays : []), hud: null, onOver: null };
-window.__lr && (window.__lr.online0 = OG);
+window.__lr && (window.__lr.online0 = OG); window.__lr && (window.__lr.LIM = LIM);   // tests: the friend room's run state
 /* Online play is on the preview and localhost only until 1.93 ships (V193_ON); the live game keeps "Coming soon". */
 const V193_ON = true;   // 1.93 live (Zack, 2026-12-11: "Yes, push 1.93")
 window.__lrOnline = V193_ON; if (V193_ON && V1931_ON) BACK.mode = 'pick';   /* Back from Pick a mode returns to the Duel step (Zack, 2026-12-11, option A) */
@@ -3880,16 +3898,19 @@ $('#s-pick').addEventListener('click', e => { const k = e.target.closest('[data-
    NET (js/net.js) talks the room server's. ONA is the adapter between them. */
 function onlineWire() {
   const y = () => NET.seat || 0, real = s => s === 0 ? y() : 1 - y();
-  const ui = (r, fmt) => ({ fmt: fmt || NET.fmt || 'goat', nb: !!(r && r.nb), lp: r && r.lp === 4000 ? 'rapid' : 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60) });
+  const ui = (r, fmt) => { const L = r && r.lim; return { fmt: fmt || NET.fmt || 'goat', nb: !!(r && r.nb), lp: r && r.lp === 4000 ? 'rapid' : 8000, match: r && r.match === 1 ? 'single' : 'bo3', clock: Math.round(((r && r.clock) || 300) / 60),
+    mode: L ? L.mode : 'duel', pool: L ? L.pool : null, packs: L ? L.packs : 'box', build: L ? L.build : 30, style: L ? L.style : 'side' }; };
   // Rapid Retro is 4000 LP on the room server; the room screens call it 'rapid' (Zack, 2026-12-10: "cant select rapid retro as game mode in room setup": +'rapid' was NaN, so 8000 went out and the server's echo flipped it back)
-  const srv = r => ({ fmt: r.fmt, nb: !!r.nb, lp: r.lp === 'rapid' || +r.lp === 4000 ? 4000 : 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60 });
+  const srv = r => ({ fmt: r.fmt, nb: !!r.nb, lp: r.lp === 'rapid' || +r.lp === 4000 ? 4000 : 8000, match: r.match === 'single' ? 1 : 3, clock: (+r.clock || 5) * 60,
+    lim: r.mode === 'sealed' || r.mode === 'draft' ? { mode: r.mode, pool: r.pool || 'goat', packs: r.mode === 'sealed' ? (r.packs || 'box') : '', build: r.mode === 'draft' || +r.build === 0 ? 0 : +r.build || 30, style: r.style === 'shared' ? 'shared' : 'side' } : null });   /* build 0: no build timer (drafts never have one) */
   const pl = p => p ? { name: p.name, level: p.level || 1, rank: p.rank || null, tname: p.tname || '', tc: p.tc || '', pfp: p.pfp || null, deck: p.deck } : null;
   const overL = []; let lastOver = null;
   const ONA = {
     on(t, fn) {
-      if (t === 'lobby') return NET.on('lobby', m => fn({ mm: !!m.mm, you: m.you, code: m.code, host: pl(m.players[0]), guest: pl(m.players[1]), seats: m.ready || [false, false], rules: ui(m.rules, m.fmt || NET.fmt), score: m.score, game: m.game }));
+      if (t === 'lobby') return NET.on('lobby', m => fn({ mm: !!m.mm, you: m.you, code: m.code, host: pl(m.players[0]), guest: pl(m.players[1]), seats: m.ready || [false, false], rules: ui(m.rules, m.fmt || NET.fmt), score: m.score, game: m.game, lim: m.lim || null }));
       if (t === 'clock') return NET.on('clock', c => { const b = c.bank.map(x => x / 1000); fn({ bank: y() === 1 ? [b[1], b[0]] : b, win: c.win != null ? c.win / 1000 : null, turnSeat: c.on === 0 || c.on === 1 ? real(c.on) : null }); });
       if (t === 'phrase') return NET.on('phrase', p => fn({ seat: real(p.seat), id: p.id }));
+      if (t === 'emote') return NET.on('emote', p => fn({ seat: real(p.seat), id: p.id }));
       if (t === 'rematch') return NET.on('rematch', r => fn({ seat: r.seat }));   // 1 = your opponent (net.js turns the seats)
       if (t === 'dropped') return NET.on('dropped', o => fn({ seat: real(o.seat), back: o.back }));
       if (t === 'back') { NET.on('back', fn); return; }
@@ -3903,9 +3924,11 @@ function onlineWire() {
     join: code => NET.join(code),
     resume: () => NET.resume(), relobby: () => NET.relobby(), get seat() { return NET.seat; }, get code() { return NET.code; }, get last() { return NET.last; },   // a reload rejoins its seat (online.js): the wrapper never passed these through
     setRules: r => NET.setRules(srv(r)),
-    ready: d => { if (!d) return NET.ready(null, false); NET.ready(d.src); },
+    ready: (d, o) => { if (o && o.lim && !d) return NET.ready(null, true); if (!d) return NET.ready(null, false); NET.ready(d.src, true, o || {}); },   // o.lim: Ready in a Sealed or Draft room before the packs, no deck yet
+    lim: (st, n, of) => NET.lim(st, n, of), dpick: (j, i) => NET.dpick(j, i), limReveal: () => NET.limReveal(),
     leave: () => NET.leave(),
     phrase: id => NET.phrase(['gl', 'nice', 'oops', 'think', 'gg'].indexOf(id)),
+    emote: id => NET.emote(id),
     askRewind: ({ i, reason }) => { const p = (OG.plays() || [])[i]; if (p) NET.askRewind(p.n, reason); },
     answerRewind: yes => NET.answerRewind(yes),
     rematch: () => NET.rematch(),
@@ -5953,6 +5976,7 @@ function whyWords(w, res) {
       if (!n.mine) miss.push('you have no monster in your Graveyard'); if (!n.theirs) miss.push('your opponent has no monster in theirs');
       if (!n.myFree) miss.push('all 5 of your Monster Zones are full'); if (!n.theirFree) miss.push('all 5 of your opponent\'s Monster Zones are full');
       return { t: `${me} brings back 1 monster from each player's Graveyard, so both Graveyards need a monster and both sides need a free Monster Zone. Right now ${miss.join(' and ')}.` }; }
+    case 'hand_needed': return { t: `It also Special Summons ${n.lv ? `a Level ${n.lv} or lower ` : 'a '}${n.normal ? 'Normal Monster' : 'monster'} from your hand, and you don't have one, so it can't be activated.` };
     case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
     case 'ban_needed': return { t: `It needs ${plural(n.need, 'banished card')} of yours to target. You have ${n.have}.` };
     case 'gy_unsummonable': return { t: `${(n.names || []).join(', ') || 'The monsters in your Graveyard'} can't be Special Summoned from the Graveyard: a Ritual, Fusion or Synchro Monster has to be properly Summoned first before a card can bring it back.` };
@@ -6624,6 +6648,7 @@ function duelMenu(start) {
   const onMenu = () => { dl.innerHTML = `<h3 class="disp">Menu</h3><div class="opts">
       <button class="gb wide pri" data-a="resume"><span class="lbl">Resume</span><span class="key">Esc</span><span class="shine"></span></button>
       <button class="gb wide" data-a="orewind"><svg><use href="#i-redo"/></svg><span class="lbl">Ask to rewind</span><span class="shine"></span></button>
+      ${OG.hud && OG.hud.emoteMuted ? `<button class="gb wide emmute" data-a="omute" role="switch" aria-checked="${OG.hud.emoteMuted()}"><svg viewBox="0 0 24 24" class="emm-ic"><path d="M20.5 14.9A9 9 0 0 0 9.1 3.5"/><path d="m2 2 20 20"/><path d="M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7"/></svg><span class="lbl">Mute their emotes</span><span class="em-sw${OG.hud.emoteMuted() ? ' on' : ''}"><i></i></span><span class="shine"></span></button>` : ''}
       ${NET.lobby && NET.lobby.rep ? '' : '<!--'}<button class="gb wide" data-a="oreport"><span class="lbl">Report player</span><span class="shine"></span></button>${NET.lobby && NET.lobby.rep ? '' : '-->'}
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
@@ -6644,6 +6669,7 @@ function duelMenu(start) {
     const confirm = async (q, y) => { if (!live) return true; dl.style.visibility = 'hidden'; const ok = await ask(q, y); dl.style.visibility = ''; return ok; };   // above every branch that asks (Give up in an online duel used it before this line: an error, so the button did nothing)
     if (a === 'resume') return closeDuelMenu();
     if (a === 'oreport') { closeDuelMenu(); return playerReport(); }
+    if (a === 'omute') { if (OG.hud && OG.hud.emoteMute) OG.hud.emoteMute(!OG.hud.emoteMuted()); S.play('click'); return onMenu(); }   // Mute their emotes (Dec 13): remembered, the menu stays open
     if (a === 'orewind') { closeDuelMenu(); if (OG.hud && OG.hud.rewindSheet) { const n = (OG.plays() || []).length; if (!n) return toast('Nothing to rewind: only plays made since the last card was drawn can be rewound.');   /* said why (a player's Discord report, 2026-12-13: the play to undo was before the opponent's draw) */ OG.hud.rewindSheet('mine', {}); } return; }
     if (a === 'ogiveup') { if (!(await confirm(`Give up this duel? ${esc(self.__lrOpp || 'Your opponent')} wins it.`, 'Give up'))) return; closeDuelMenu(); W.postMessage({ type: 'giveup' });
       /* online: the room's answer ends the duel (Zack, 2026-12-10: "i gave up the duel and it just closed the duel and didnt say victory/defeat"):
@@ -7942,8 +7968,11 @@ function draftTiers(pk, wk) {
   return (DTIERS[ck] = out);
 }
 function isMon(r) { return !['spell', 'trap'].includes(r.k); }
-const DR = () => JSON.parse(localStorage.getItem('lrplay:draft') || 'null');
-const saveDR = x => x ? localStorage.setItem('lrplay:draft', JSON.stringify(x)) : localStorage.removeItem('lrplay:draft');
+/* Sealed and Draft with a friend (1.95.1): while a room's run is on screen (LIM.act) its draft and sealed runs live under their own keys, so a
+   solo run in progress is never touched. LIM is filled by the room block near the online wiring (limLobby). */
+const DRK = () => 'lrplay:draft' + (LIM.act ? '-room' : ''), SDK = () => 'lrplay:sealed' + (LIM.act ? '-room' : '');
+const DR = () => JSON.parse(localStorage.getItem(DRK()) || 'null');
+const saveDR = x => x ? localStorage.setItem(DRK(), JSON.stringify(x)) : localStorage.removeItem(DRK());
 function draftNext(x) {   // which part the next pick is for, and its offer
   const nm = x.main.length, ne = x.extra.length;
   if (nm + ne >= DRAFT_PICKS) return null;
@@ -7971,15 +8000,16 @@ function startDraft(pk, theme) { dMenu = false; dPick = false; const x = { pool:
 let dSel = null, dMenu = true, sMenu = true, dPick = false, sPick = false;   // Draft and Sealed open at their first menu (Zack, 2026-11-25: backing out brings you back to the beginning menu)   // phones: the card tapped among the three, before Pick
 function renderDraft(anim) {
   readyP.then(() => {
-    const x = DR(), el = $('#draftBody'); $('#dRestartTop').hidden = !x || dMenu; $('#s-draft').dataset.step = !x || dMenu ? 'pools' : x.offer && x.main.length + x.extra.length < DRAFT_PICKS ? 'pick' : 'done';
+    const x = DR(), el = $('#draftBody'); $('#dRestartTop').hidden = !x || dMenu; limTopKey('#dRestartTop'); $('#s-draft').dataset.step = !x || dMenu ? 'pools' : x.offer && x.main.length + x.extra.length < DRAFT_PICKS ? 'pick' : 'done';
     if (!x || dMenu) return renderDraftPools();
+    if (LIM.act && x.shared && !x.kept && x.main.length + x.extra.length < DRAFT_PICKS) return renderLimShared(el, x);   // Shared packs with a friend
     const P = DPOOLS[x.pool], f = P.fmt, n = x.main.length + x.extra.length, xl = xlName(f);
     if (n >= DRAFT_PICKS || !x.offer) return renderDraftDone(x);
     if (!x.offer.ids.length) { el.innerHTML = `<div class="pn dempty"><h3 class="disp">The pool ran out</h3><p>There aren't three legal cards left to offer. Start a new draft.</p><button class="gb pri" id="dRestart">Start over<span class="shine"></span></button></div>`; $('#dRestart').onclick = () => { saveDR(null); renderDraft(); }; return; }
     const o = x.offer, mons = x.main.filter(id => isMon(rec(f, id))).length;
-    $('#draftTitle').textContent = `Pick ${n + 1} of ${DRAFT_PICKS}`;
+    $('#draftTitle').textContent = LIM.act ? `Draft · ${fmtName(f)}` : `Pick ${n + 1} of ${DRAFT_PICKS}`;
     if (dSel != null && !o.ids.includes(dSel)) dSel = null;
-    el.innerHTML = `<div class="dsub"><span class="tg ${o.part === 'extra' ? 'hot' : ''}">${o.part === 'extra' ? xl + ' Deck pick' : 'Main Deck pick'}</span><span class="tg r-${o.tier}">${RARNAME[o.tier]}</span><span class="dpool">${esc(P.name)} draft${x.theme ? ' · ' + esc((DTHEMES.find(t => t.k === x.theme) || {}).name || '') : ''}</span></div>
+    el.innerHTML = `${LIM.act ? limOppH() : ''}<div class="dsub"><span class="tg ${o.part === 'extra' ? 'hot' : ''}">${o.part === 'extra' ? xl + ' Deck pick' : 'Main Deck pick'}</span><span class="tg r-${o.tier}">${RARNAME[o.tier]}</span><span class="dpool">${esc(P.name)} draft${x.theme ? ' · ' + esc((DTHEMES.find(t => t.k === x.theme) || {}).name || '') : ''}</span></div>
       <div class="dprog">${Array.from({ length: DRAFT_PICKS }, (_, i) => `<i class="${i < n ? 'f' : i === n ? 'now' : ''}"></i>`).join('')}</div>
       <div class="dopts">${o.ids.map((id, i) => { const r = rec(f, id);
         return `<div class="dopt ${anim && !REDUCED ? 'in' : ''} ${dSel === id ? 'sel' : ''}" data-pick="${id}" style="animation-delay:${i * 90}ms"><div class="card r-${o.tier}" style="background-image:url(${artUrl(id)})"></div>
@@ -8001,7 +8031,7 @@ function renderDraft(anim) {
 function draftPick(id) {
   const x = DR(); if (!x || !x.offer || !x.offer.ids.includes(String(id))) return;
   const opt = $(`.dopt[data-pick="${id}"]`); if (opt && !REDUCED) { opt.classList.add('took'); $$('.dopt').forEach(o => o !== opt && o.classList.add('drop')); }
-  S.play('place'); x[x.offer.part].push(String(id)); if (x.offer.tier === 'UR') x.ur++; x.offer = draftNext(x); saveDR(x); dSel = null;
+  S.play('place'); x[x.offer.part].push(String(id)); if (x.offer.tier === 'UR') x.ur++; x.offer = draftNext(x); saveDR(x); dSel = null; if (LIM.act) limSend('pick', x.main.length + x.extra.length, DRAFT_PICKS);
   setTimeout(() => renderDraft(true), REDUCED ? 0 : 320);
 }
 function renderDraftPools() { dPick = false;
@@ -8044,6 +8074,7 @@ function renderDraftTrim(x) {   // the cut: tap the Main Deck picks to leave out
 function renderDraftDone(x) {
   if (x.main.length > DRAFT_MAIN && !x.kept) return renderDraftTrim(x);
   const main = x.kept || x.main;
+  if (LIM.act) return limDraftDone(x, main);   // a friend room: Ready, or Edit in Deck Builder
   const P = DPOOLS[x.pool], f = P.fmt, d = { name: '', main, extra: x.extra }, kc = keyCards(f, d), xl = xlName(f);
   const mons = main.filter(id => isMon(rec(f, id))).length, ct = t => [...main, ...x.extra].filter(id => draftTiers(x.pool, x.wk).tier.get(id) === t).length;
   const thn = x.theme ? (DTHEMES.find(t => t.k === x.theme) || {}).name : '', name = `${P.name} ${thn ? thn + ' ' : ''}Draft ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
@@ -8179,8 +8210,8 @@ function renderRandom(anim) {
 // Our own packs, cut from a draft pool's ratings. 9 cards a pack: 6 Common, 2 Rare and 1 foil, a Super Rare 5 times in 6 or an Ultra Rare 1 in 6.
 // The deck is built in the Deck Builder, limited to the cards and copies you pulled. Progress is saved (lrplay:sealed).
 const GXPK = () => gxSealPick ? 8 : 10, PACK_SLOTS = ['C', 'C', 'C', 'C', 'C', 'C', 'R', 'R', 'F'];
-const SD = () => JSON.parse(localStorage.getItem('lrplay:sealed') || 'null');
-const saveSD = x => x ? localStorage.setItem('lrplay:sealed', JSON.stringify(x)) : localStorage.removeItem('lrplay:sealed');
+const SD = () => JSON.parse(localStorage.getItem(SDK()) || 'null');
+const saveSD = x => x ? localStorage.setItem(SDK(), JSON.stringify(x)) : localStorage.removeItem(SDK());
 function sealedOwn(x) { const m = new Map(); for (const p of x.packs) for (const id of p) m.set(String(id), (m.get(String(id)) || 0) + 1); return m; }
 // pack types (Zack, 2026-11-25: "different variation packs with different pools of cards based on things like themes, types, attributes"):
 // every pool has its Core pack; the classic pools add a pack per draft theme, Goat and Edison a pack per Attribute and per Type with 20+ cards.
@@ -8301,12 +8332,173 @@ const mysNm = () => SEL.rpool === true ? 'Random pool' : 'Mystery deck';
 const RP_IMG = 'assets/art/70781052.webp';   // Summoned Skull, the Random pool row's art
 const mysImg = () => SEL.rpool === true ? RP_IMG : MYS_IMG;
 const mysMeta = () => SEL.rpool === true ? 'A new box every duel' : 'Revealed after the duel';
+/* ---------- SEALED AND DRAFT WITH A FRIEND (1.95.1; approved mock-ups: mockups/sealed-friends, mockups/draft-friends) ----------
+   Both seats Ready in a Sealed or Draft room: the room sends one seed (lobby.lim) and each game runs its own packs or draft on the usual screens,
+   with the friend's progress under them (limpeer), then builds in the Deck Builder limited to its pulls, and Ready sends the deck with its pulls.
+   Shared packs: the same 3 cards in both games (made from the seed and the picks so far, limOffer), the room puts the picks in turn (dpick). */
+const limThem = () => { const O = ACCTG.online && ACCTG.online.state, r = O && O.room; return (r && (r.you === 1 ? r.host : r.guest)) || { name: 'Your friend' }; };
+const limName = () => esc(limThem().name || 'Your friend');
+function limSend(st, n, of) { const k = st + n; if ((st === 'build' || st === 'ready') && LIM.last === k) return; LIM.last = k; try { NET.lim(st, n, of); } catch (e) {} }   // build and ready go once (a redraw never re-sends them)
+// the friend's progress: a strip under the packs and the picks (Pack 4 of 10 · Pick 19 of 53 · Building · Ready)
+function limOppH() {
+  const P = LIM.peer || {}, sealed = LIM.mode === 'sealed', of = P.of || (sealed ? GXPK() : DRAFT_PICKS), n = P.n || 0, st = P.st || (sealed ? 'open' : 'pick');
+  const tag = st === 'ready' ? `<span class="limtag ok"><svg><use href="#i-check"/></svg>Ready</span>` : st === 'build' ? `<span class="limtag bd"><svg><use href="#i-pencil"/></svg>Building</span>` : sealed ? '' : `<span class="limtag dr">Drafting</span>`;
+  const label = st === 'open' ? `Pack ${Math.min(n + 1, of)} of ${of}` : st === 'pick' ? `Pick ${Math.min(n + 1, of)} of ${of}` : st === 'build' ? 'Building their deck' : 'Ready to duel';
+  const bar = st === 'open' ? `<span class="limsegs">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'f' : i === n ? 'now' : ''}"></i>`).join('')}</span>` : st === 'pick' ? `<span class="limbar"><i style="width:${Math.round(100 * n / of)}%"></i></span>` : '';
+  return `<div class="limopp${sealed ? ' dk' : ''}" id="limOpp"><span class="limav"><svg><use href="#i-user"/></svg></span><span class="limnm"><b>${limName()}</b>${bar}</span><span class="limst">${label}</span>${tag}</div>`;
+}
+function limPeerPaint() { $$('#limOpp').forEach(e => { e.outerHTML = limOppH(); }); $$('#limChip').forEach(c => { c.outerHTML = limChipH(); }); }
+// the builder's strip: the build timer and the friend's status
+const limChipH = () => { const P = LIM.peer || {}, rd = P.st === 'ready', sealed = LIM.mode === 'sealed', st = P.st || (sealed ? 'open' : 'pick');
+  if (st === 'open' || st === 'pick') { const of = P.of || (sealed ? GXPK() : DRAFT_PICKS), n = P.n || 0;   // still opening or drafting: how far along (mock-up sealed-friends open-web)
+    const bar = st === 'open' ? `<span class="limsegs">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'f' : i === n ? 'now' : ''}"></i>`).join('')}</span>` : `<span class="limbar"><i style="width:${Math.round(100 * n / of)}%"></i></span>`;
+    return `<span class="limchip prog" id="limChip"><span class="limav"><svg><use href="#i-user"/></svg></span><span class="limcn"><span><b>${limName()}</b><em>${st === 'open' ? 'Opening pack' : 'Pick'} ${Math.min(n + 1, of)} of ${of}</em></span>${bar}</span></span>`; }
+  return `<span class="limchip" id="limChip"><span class="limav"><svg><use href="#i-user"/></svg></span><b>${limName()}</b>${rd ? '<span class="limtag ok"><svg><use href="#i-check"/></svg>Ready</span>' : '<span class="limtag bd">Building</span>'}</span>`; };
+// web: the room card and the privacy line in the opening screen's left column (mock-up sealed-friends open-web)
+function limRoomH() { const O = ACCTG.online, R = (O && O.state && O.state.room) || {}, r = (NET.lobby && NET.lobby.rules) || {}, bx = (boxTypes(LIM.pool) || []).find(b => b.k === LIM.packs);
+  const bo = r.match === 3 || r.bo3 ? 'Best of three' : 'Single duel', code = R.code || (NET.lobby && NET.lobby.code) || '';
+  return `<div class="limroom"><svg><use href="#i-box"/></svg><span><b>${code ? 'Room ' + esc(code) : 'Your room'}</b>${esc(fmtName(LIM.fmt))} · ${esc(bx ? bx.name : 'Booster box')} · ${bo}</span></div>
+    <p class="limpriv lk"><svg><use href="#i-lock"/></svg><span>Your pulls stay private until the match ends. ${esc(limName())} only sees how many packs you have opened.</span></p>`; }
+self.limHdrH = () => LIM.act && ['sealed', 'draft'].includes(cur) ? limStripH() : '';   // skin-run.js draws it in the run screens' top bar
+const limLeft = () => LIM.end ? Math.max(0, Math.ceil((LIM.end - Date.now()) / 1000)) : null;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const limStripH = () => `${LIM.end ? `<span class="limclk${limLeft() < 120 ? ' low' : ''}" id="limClk"><svg><use href="#i-clock"/></svg>${mmss(limLeft())}</span>` : ''}${limChipH()}`;
+function limClock() { clearInterval(LIM.tick); if (!LIM.end) return; LIM.tick = setInterval(() => { const e = $('#limClk'); if (!LIM.act || !e) { if (!LIM.act) clearInterval(LIM.tick); return; } const s = limLeft(); e.lastChild.textContent = mmss(s); e.classList.toggle('low', s < 120); }, 1000); }
+// the top corner key: Leave room while in a room's run, Start over otherwise
+function limTopKey(sel) { const b = $(sel); if (!b) return; pfHrDraw(); if (LIM.act) { b.hidden = false; b.firstChild.textContent = 'Leave room'; b.onclick = limLeave; }   // web: Leave room sits in the header with the friend's progress
+  else { b.firstChild.textContent = 'Start over'; b.onclick = sel === '#sRestartTop' ? sealedRestart : draftRestart; } }
+async function limLeave() { LIM.act = false; show('online'); const O = ACCTG.online; if (O && O.leaveRoom) await O.leaveRoom(); }
+// the room says a run started (a new seed): open the packs or the draft. A reload finds its run again by the seed.
+function limLobby(m) {
+  const L = m && m.lim, r = m && m.rules && m.rules.lim, me = NET.seat || 0;
+  if (!L || !r) { if (LIM.seed) { LIM.seed = null; LIM.peer = null; LIM.sent = false; LIM.dp = []; LIM.offers = []; } return; }
+  LIM.end = L.end || 0; LIM.peer = (L.st || [])[1 - me] || LIM.peer; LIM.dp = (L.dp || []).map(e => ({ s: e.s === me ? 0 : 1, i: e.i }));
+  if (LIM.seed === L.seed) return;
+  const P = DPOOLS[r.pool]; Object.assign(LIM, { seed: L.seed, mode: r.mode, pool: r.pool, packs: r.packs || 'box', style: r.style || 'side', fmt: P ? P.fmt : m.fmt, sent: false, last: null, offers: [], rev: null });
+  if (m.ready && m.ready[me]) { LIM.sent = true; return; }   // this seat already sent its deck (a reload): stay in the room
+  setTimeout(limOpen, cur === 'duel' || cur === 'load' ? 900 : 0);
+}
+function limOpen() {
+  if (!LIM.seed || LIM.sent) return; const P = DPOOLS[LIM.pool]; if (!P) return toast('This pool is not in your game yet. Refresh the game to play it.');
+  readyP.then(() => { LIM.act = true;
+    if (LIM.mode === 'sealed') { let x = SD();
+      if (!x || x.seed !== LIM.seed) { const bt = boxTypes(LIM.pool); x = startSealed(LIM.pool, bt.some(b => b.k === LIM.packs) ? LIM.packs : bt[0].k); x.boxOpen = true; x.seed = LIM.seed; x.deck.name = P.name + ' Sealed'; saveSD(x); limSend('open', 0, GXPK()); }
+      if (x.opened >= GXPK() && x.inBuild) { B.sealed = { own: sealedOwn(x), pool: x.pool }; B.enterSealed = true; B.view = 'build'; show('build'); return; }
+      LIM.go = true; show('sealed'); return; }
+    let x = DR();
+    if (!x || x.seed !== LIM.seed) { x = { pool: LIM.pool, fmt: P.fmt, main: [], extra: [], ur: 0, at: Date.now(), theme: null, wk: null, seed: LIM.seed, shared: LIM.style === 'shared' }; if (!x.shared) x.offer = draftNext(x); saveDR(x); limSend('pick', 0, DRAFT_PICKS); }
+    if (x.inBuild) { const s = withRoomSD(); if (s) { B.sealed = { own: sealedOwn(s), pool: s.pool }; B.enterSealed = true; B.view = 'build'; show('build'); return; } }
+    LIM.go = true; show('draft'); });
+}
+const withRoomSD = () => { const s = SD(); return s && s.seed === LIM.seed ? s : null; };
+// Ready: the deck and every pull go to the room, the deck is kept in My decks (tagged Sealed or Draft), back to the room screen
+function limReady(d, x) {
+  const f = LIM.fmt, name = (d.name || '').trim().slice(0, 40) || (LIM.mode === 'draft' ? 'Draft deck' : 'Sealed deck');
+  const src = { name, main: d.main.map(Number), extra: (d.extra || []).map(Number), side: [] };
+  const pulls = (x && x.packs ? x.packs.flat() : [...((x && x.main) || []), ...((x && x.extra) || [])]).map(Number).slice(0, 200);
+  const a = MY().filter(m => !(x && x.myId && m.id === x.myId)), id = (x && x.myId) || Date.now().toString(36);
+  a.unshift({ id, fmt: f, name, main: d.main.map(String), extra: (d.extra || []).map(String), ...(LIM.mode === 'draft' ? { draft: LIM.pool } : { kind: 'Sealed', pool: LIM.pool }) }); saveMY(a);
+  if (x) { x.myId = id; x.readied = true; if (x.packs) saveSD(x); else saveDR(x); }
+  const O = ACCTG.online && ACCTG.online.state; if (O) O.deck = { name, fmt: f, size: src.main.length, cards: [...new Set(keyCards(f, src).map(c => +(c.id || c)))].slice(0, 3), problem: null, lim: true, pulls, src };
+  NET.ready(src, true, { pulls }); limSend('ready', 0, 0); LIM.sent = true; S.play('summon'); LIM.act = false; show('online');
+}
+// the build timer ran out: the deck as built if it's legal, else the strongest 40 from the pulls, and Ready (game-design's call)
+function limAuto() {
+  if (LIM.sent || LIM.mode !== 'sealed') return; const was = LIM.act; LIM.act = true; const x = SD(); LIM.act = was; if (!x || x.seed !== LIM.seed) return;
+  LIM.act = true; if (!x.deck.main.length || deckProblems(x.fmt, x.deck).length) sealedAuto(x); limReady(x.deck, x); toast('Time is up. Your deck was built from your pulls and you are Ready.', 4000);
+}
+// Shared packs: pack p's three cards, the same in both games, from the room's seed and the picks before it
+function limRng(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function limOffer(p) {
+  if (LIM.offers[p]) return LIM.offers[p];
+  const f = LIM.fmt, pk = LIM.pool, T = draftTiers(pk, null), rnd = limRng((LIM.seed ^ Math.imul(p + 1, 0x9E3779B1)) | 0), have = [new Map(), new Map()];
+  let nm = 0, ne = 0, ur = 0;
+  for (let q = 0; q < p; q++) { const o = limOffer(q); if (o.part === 'extra') ne++; else nm++; if (o.tier === 'UR') ur++;
+    for (const e of LIM.dp.slice(q * 2, q * 2 + 2)) { const id = o.ids[e.i]; if (id != null) have[e.s].set(id, (have[e.s].get(id) || 0) + 1); } }
+  const part = ne < DRAFT_EXTRA && nm >= (ne + 1) * 5 ? 'extra' : nm < DRAFT_MAIN_PICKS ? 'main' : 'extra';
+  const roll = DPOOLS[pk].roll; let r = rnd() * 100, t = 'C'; for (let i = 0; i < 4; i++) { if (r < roll[i]) { t = RAR[i]; break; } r -= roll[i]; }
+  if (t === 'UR' && ur >= UR_CAP) t = 'SR';
+  const ok = id => Math.max(have[0].get(id) || 0, have[1].get(id) || 0) < limitIn(pk, rec(f, id));
+  let out = { part, tier: t, ids: [] };
+  for (const tt of [t, ...RAR.slice(0, RAR.indexOf(t)).reverse(), ...RAR.slice(RAR.indexOf(t) + 1)]) { const c = T[part][tt].filter(ok); if (c.length < 3) continue;
+    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } out = { part, tier: tt, ids: c.slice(0, 3) }; break; }
+  return (LIM.offers[p] = out);
+}
+const limFirst = p => (p % 2 === (NET.seat || 0) ? 0 : 1);   // who picks first in pack p (0 = you): the room's seat p % 2
+function limSharedSync(x) { x.main = []; x.extra = []; LIM.dp.forEach((e, k) => { if (e.s !== 0) return; const o = limOffer(Math.floor(k / 2)), id = o.ids[e.i]; if (id != null) x[o.part].push(String(id)); }); }
+function renderLimShared(el, x) {
+  limSharedSync(x); const f = x.fmt, P = DPOOLS[x.pool], n = x.main.length + x.extra.length;
+  if (n >= DRAFT_PICKS) { x.offer = null; saveDR(x); return renderDraftDone(x); } saveDR(x);
+  const j = LIM.dp.length, p = Math.floor(j / 2), o = limOffer(p), first = limFirst(p), turn = j % 2 === 0 ? first : 1 - first, mine = turn === 0 && !LIM.pending;
+  const took = j % 2 === 1 ? LIM.dp[j - 1] : null, them = limName(), mons = x.main.filter(id => isMon(rec(f, id))).length;
+  if (dSel != null && (!o.ids.includes(dSel) || (took && o.ids[took.i] === dSel))) dSel = null;
+  $('#draftTitle').textContent = `Draft · ${fmtName(f)}`;
+  const lastNm = took ? esc((rec(f, o.ids[took.i]) || {}).n || '') : '', nextFirst = limFirst(p + 1) === 0;
+  const head = took ? (took.s === 1 ? `<b>${them} took ${lastNm}</b><small>Pick from the 2 left · next pack ${nextFirst ? 'you go' : them + ' goes'} first</small>` : `<b>You took ${lastNm}</b><small>${them} picks from the 2 left</small>`)
+    : turn === 0 ? `<b>Your pick</b><small>You go first this pack · ${them} gets one of the 2 you leave</small>` : `<b>${them} is picking</b><small>You pick from the 2 they leave</small>`;
+  el.innerHTML = `<div class="limsh"><span class="limav"><svg><use href="#i-user"/></svg></span><span class="limshx">${head}</span>${took && took.s === 1 ? `<span class="card limtk" style="background-image:url(${artUrl(o.ids[took.i])})"></span>` : ''}<span class="limtag ${mine ? 'me' : 'dr'}">${mine ? 'Your pick' : 'Waiting'}</span></div>
+    <div class="dsub"><span class="tg ${o.part === 'extra' ? 'hot' : ''}">${o.part === 'extra' ? xlName(f) + ' Deck pick' : 'Main Deck pick'}</span><span class="tg r-${o.tier}">${RARNAME[o.tier]}</span><span class="dpool">Pick ${n + 1} of ${DRAFT_PICKS} · ${esc(P.name)}</span></div>
+    <div class="dopts">${o.ids.map((id, i) => { const r = rec(f, id), gone = took && took.i === i;
+      return `<div class="dopt ${dSel === id ? 'sel' : ''}${gone ? ' gone' : ''}" data-pick="${gone ? '' : id}" data-i="${i}"><div class="card r-${o.tier}" style="background-image:url(${artUrl(id)})">${gone ? `<span class="limgone">Taken by<b>${took.s === 1 ? them : 'you'}</b></span>` : ''}</div>
+        <div class="dtx"><div class="nm disp">${cNameH(r, id)}</div><div class="meta">${esc(cardMeta(r))}</div>${cTextH(f, r, id)}</div>
+        ${MOBILE || gone ? '' : `<button class="gb pri dgo" data-go2="${i}" ${mine ? '' : 'disabled'}>Pick<span class="key">${i + 1}</span><span class="shine"></span></button>`}</div>`; }).join('')}</div>
+    ${MOBILE ? `<div class="dread" id="dRead">${dSel != null ? (() => { const r = rec(f, dSel); return `<div class="nm disp">${cNameH(r, dSel)}</div><div class="meta">${esc(cardMeta(r))}</div>${cTextH(f, r, dSel)}`; })() : `<p class="mute">${mine ? 'Tap a card to read it, then Pick it.' : 'Tap a card to read it while you wait.'}</p>`}</div>
+      <button class="gb pri dpick" id="dPick" ${dSel == null || !mine ? 'disabled' : ''}>${!mine ? `Waiting on ${them}` : dSel == null ? 'Choose a card' : 'Pick ' + esc(rec(f, dSel).n)}<span class="shine"></span></button>` : ''}
+    <div class="dstat"><span><b>${x.main.length}</b> of ${DRAFT_MAIN_PICKS} Main</span><span><b>${x.extra.length}</b> of ${DRAFT_EXTRA} ${xlName(f)}</span><span><b>${mons}</b> monsters</span><span><b>${x.main.length - mons}</b> Spells, Traps</span>
+      <button class="gb sm" id="dSee" ${n ? '' : 'disabled'}><svg><use href="#i-list"/></svg>Your picks<span class="shine"></span></button></div>`;
+  const go = i => { if (!mine || (took && took.i === i)) return; LIM.pending = true; dSel = null; S.play('place'); try { NET.dpick(j, i); } catch (e) { LIM.pending = false; } renderDraft(); };
+  el.onclick = e => { const g = e.target.closest('[data-go2]'); if (g) return go(+g.dataset.go2);
+    const c = e.target.closest('[data-pick]'); if (c && c.dataset.pick) { if (MOBILE) { dSel = dSel === c.dataset.pick ? null : c.dataset.pick; S.play('click'); return renderDraft(); } if (e.target.closest('.card')) return go(+c.dataset.i); }
+    if (e.target.closest('#dPick') && dSel != null) return go(o.ids.indexOf(dSel));
+    if (e.target.closest('#dSee')) return deckList(f, { name: 'Your picks', main: x.main, extra: x.extra }, 'Your picks'); };
+}
+// the done screen in a room: Ready, or Edit in Deck Builder (limited to your picks), and the friend's steps
+function limDraftDone(x, main) {
+  const P = DPOOLS[x.pool], f = P.fmt, xl = xlName(f), mons = main.filter(id => isMon(rec(f, id))).length, T = draftTiers(x.pool, null), ct = t => [...main, ...x.extra].filter(id => T.tier.get(id) === t).length;
+  const name = x.dname || `${P.name} Draft ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`, st = (LIM.peer || {}).st || 'pick';
+  const step = (k, i, lab) => { const on = ['pick', 'build', 'ready'].indexOf(st), me = ['pick', 'build', 'ready'].indexOf(k); return `<span class="lstep${me < on ? ' done' : me === on ? ' now' : ''}"><i>${me < on ? '<svg><use href="#i-check"/></svg>' : i}</i>${lab}</span>`; };
+  $('#draftTitle').textContent = 'Draft complete'; limSend('build', 0, 0);
+  const kc = keyCards(f, { name: '', main, extra: x.extra }), tg = st === 'ready' ? '<span class="limtag ok"><svg><use href="#i-check"/></svg>Ready</span>' : st === 'build' ? '<span class="limtag bd"><svg><use href="#i-pencil"/></svg>Building</span>' : '<span class="limtag dr">Drafting</span>';
+  const ql = `<div class="pn limql"><div class="cap">Quick look · ${main.length} Main<span class="mute">Tap ${MOBILE ? 'to read' : 'a card to read it'}</span></div><div class="limgrid">${sortDeck(f, main).map(id => `<span class="card" data-id="${id}" style="background-image:url(${artUrl(id)})"></span>`).join('')}</div>
+      <div class="cap">${xl} Deck · ${x.extra.length}</div><div class="limgrid">${sortDeck(f, x.extra).map(id => `<span class="card" data-id="${id}" style="background-image:url(${artUrl(id)})"></span>`).join('')}</div></div>`;
+  $('#draftBody').innerHTML = `<div class="ddone limdone">${MOBILE ? '' : `<div class="dk-fan">${kc.map((id, i) => `<div class="card" style="background-image:url(${artUrl(id)})" data-j="${i}"></div>`).join('')}</div>`}
+    <div class="dinfo">${MOBILE ? ql : ''}<div class="ph">${esc(P.name)} draft · ${main.length} Main · ${x.extra.length} ${xl}</div><p>${mons} monsters and ${main.length - mons} Spells and Traps. ${RAR.slice().reverse().map(t => `${ct(t)} ${RARNAME[t]}`).join(', ')}.</p>
+      <label class="dname"><span class="lb cap">Deck name</span><input id="dName" maxlength="40" value="${esc(name)}"></label>
+      <div class="row"><button class="gb pri" id="lReady"><svg><use href="#i-check"/></svg>Ready<span class="shine"></span></button><button class="gb" id="lEdit"><svg><use href="#i-pencil"/></svg>Edit in Deck Builder<span class="shine"></span></button>${MOBILE ? '' : '<button class="gb" id="dList"><svg><use href="#i-list"/></svg>Deck list<span class="shine"></span></button>'}${x.kept && x.main.length > DRAFT_MAIN ? '<button class="gb" id="dRecut">Change cuts<span class="shine"></span></button>' : ''}</div>
+      <div class="pn limfr"><div class="limfrh"><span class="limav"><svg><use href="#i-user"/></svg></span><span><b>${limName()}</b><small>${st === 'ready' ? 'Ready to duel' : st === 'build' ? 'Finished drafting · building their deck' : 'Still drafting'}</small></span>${tg}</div>
+        <div class="lsteps">${step('pick', 1, 'Drafting')}<i class="ln"></i>${step('build', 2, 'Building')}<i class="ln"></i>${step('ready', 3, 'Ready')}</div>
+        <p class="mute">The duel starts when you are both Ready. Your deck also saves to My decks, tagged Draft.</p></div></div>${MOBILE ? '' : ql}</div>`;
+  { const dl = $('#dList'); if (dl) dl.onclick = e => { e.stopPropagation(); deckList(f, { name: $('#dName').value, main, extra: x.extra }, 'Your deck'); }; }
+  $('#dName').oninput = e => { x.dname = e.target.value; saveDR(x); };
+  { const rc = $('#dRecut'); if (rc) rc.onclick = () => { delete x.kept; saveDR(x); S.play('click'); renderDraftTrim(x); }; }
+  $('#draftBody').onclick = e => { const c = e.target.closest('.limgrid .card'); if (c) cardZoomRead(f, c.dataset.id); };
+  const deck = () => ({ name: ($('#dName').value || name).trim(), main: [...main], extra: [...x.extra] });
+  $('#lReady').onclick = e => { e.stopPropagation(); const d = deck(), probs = deckProblems(f, { ...d, fmt: f, draft: x.pool }); if (probs.length) { S.play('error'); return toast(probs[0]); } limReady(d, x); };
+  $('#lEdit').onclick = e => { e.stopPropagation(); const d = deck(); if (!withRoomSD()) 
+    saveSD({ pool: x.pool, fmt: f, packs: [[...x.main, ...x.extra]], ptypes: [], opened: GXPK(), boxOpen: true, deck: { ...newDeck(f), name: d.name, main: d.main, extra: d.extra }, seed: LIM.seed, draft: true, inBuild: true, myId: x.myId });
+    x.inBuild = true; saveDR(x); const s = SD(); B.sealed = { own: sealedOwn(s), pool: x.pool }; B.enterSealed = true; B.view = 'build'; S.play('click'); show('build'); };
+}
+// the room's messages for a run (net.js turns seats so 0 = you)
+if (typeof NET !== 'undefined') {
+  NET.on('lobby', m => limLobby(m));
+  NET.on('limpeer', p => { LIM.peer = p; limPeerPaint(); if (cur === 'draft' && LIM.act && $('.limdone')) renderDraft(); });
+  NET.on('limauto', () => limAuto());
+  NET.on('dpick', m => { if (m.j !== LIM.dp.length) return; LIM.dp.push({ s: m.seat, i: m.i }); if (m.seat === 0) LIM.pending = false;
+    if (cur === 'draft' && LIM.act) { if (m.seat === 1) S.play('draw'); renderDraft(); const was = LIM.act; const x = DR(); if (x && x.shared) { limSharedSync(x); limSend('pick', x.main.length + x.extra.length, DRAFT_PICKS); } LIM.act = was; } });
+  NET.on('dpickBad', () => { LIM.pending = false; toast("That pick didn't go through. Pick again."); if (cur === 'draft' && LIM.act) renderDraft(); });
+  NET.on('over', o => { if (o && o.matchOver && NET.lobby && NET.lobby.rules && NET.lobby.rules.lim) setTimeout(() => { try { NET.limReveal(); } catch (e) {} }, 400); });
+  NET.on('limreveal', m => { LIM.rev = m.seats; const O = ACCTG.online; if (O && O.repaint) O.repaint(); });
+}
 function sealedBar() {   // the Deck Builder's bottom bar while building a sealed deck
   const x = SD(); if (!x) return; const keep = () => { x.deck = B.deck; saveSD(x); B.dirty = false; }; keep();   // runs on every redraw, so every add or remove is kept
   $('#bName').oninput = e => { B.deck.name = e.target.value; keep(); };
   $('#bSave').textContent = 'Kept'; $('#bSave').onclick = () => { keep(); toast('Your sealed deck is kept here until you save and duel.'); };
   $('#sAuto').onclick = () => { sealedAuto(x); B.deck = x.deck; saveSD(x); S.play('click'); renderPool(); renderDeckSide(); };
-  $('#sClear').onclick = () => { B.deck.main = []; B.deck.extra = []; keep(); S.play('set'); renderPool(); renderDeckSide(); };
+  if ($('#sClear')) $('#sClear').onclick = () => { B.deck.main = []; B.deck.extra = []; keep(); S.play('set'); renderPool(); renderDeckSide(); };
+  if (LIM.act) { if ($('#sPacks')) $('#sPacks').onclick = () => { LIM.go = true; show(LIM.mode === 'draft' ? 'draft' : 'sealed'); };
+    const go = () => { keep(); const d = B.deck, probs = deckProblems(d.fmt, d); if (probs.length) { S.play('error'); toast(probs[0]); return; } limReady(d, x); };
+    if ($('#sDuel')) $('#sDuel').onclick = go; if (MOBILE && $('#bSave')) { $('#bSave').textContent = 'READY'; $('#bSave').hidden = false; $('#bSave').onclick = go; }
+    limClock(); pfHrDraw(); return; }
   $('#sPacks').onclick = () => show('sealed');
   $('#sRestart').onclick = () => sealedRestart();
   $('#sDuel').onclick = () => { keep(); const d = B.deck, probs = deckProblems(d.fmt, d); if (probs.length) { S.play('error'); toast(probs[0]); return; }
@@ -8316,7 +8508,7 @@ function sealedBar() {   // the Deck Builder's bottom bar while building a seale
 }
 function renderSealed(anim) {
   readyP.then(() => {
-    const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < GXPK() ? 'open' : 'pulls';
+    const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; limTopKey('#sRestartTop'); $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < GXPK() ? 'open' : 'pulls';
     if (!x || sMenu) { sPick = false; $('#sealTitle').textContent = 'Sealed';
       el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${GXPK()} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}${banRow('sealed')}
         <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-spool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span><div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
@@ -8331,10 +8523,10 @@ function renderSealed(anim) {
       return; }
     if (x.opened < GXPK()) {
       const pt0 = packTypes(x.pool).find(t => t.k === (x.ptypes || [])[x.opened]) || packTypes(x.pool)[0], pt = x.mystery ? { k: 'mystery', name: 'Mystery pack', sub: 'Mystery pack', col: '#7a7f88', art: 38723936 } : pt0;
-      $('#sealTitle').textContent = `Pack ${x.opened + 1} of ${GXPK()}`;
-      el.innerHTML = `<div class="dsub"><span class="dpool" id="sPackName">${esc(P.name)} sealed · ${esc(x.mystery ? 'Mystery pack' : pt.k === 'core' ? 'Core pack' : pt.name + ' ' + pt.sub.toLowerCase())}</span></div><div class="dprog">${Array.from({ length: GXPK() }, (_, i) => `<i class="${i < x.opened ? 'f' : i === x.opened ? 'now' : ''}"></i>`).join('')}</div>
+      $('#sealTitle').textContent = LIM.act ? `Sealed · ${fmtName(f)}` : `Pack ${x.opened + 1} of ${GXPK()}`;
+      el.innerHTML = `${LIM.act ? `<div class="cap limpk">Pack ${x.opened + 1} of ${GXPK()}</div>` : ''}<div class="dsub"><span class="dpool" id="sPackName">${esc(P.name)} sealed · ${esc(x.mystery ? 'Mystery pack' : pt.k === 'core' ? 'Core pack' : pt.name + ' ' + pt.sub.toLowerCase())}</span></div><div class="dprog">${Array.from({ length: GXPK() }, (_, i) => `<i class="${i < x.opened ? 'f' : i === x.opened ? 'now' : ''}"></i>`).join('')}</div>
         <div class="packstage">${packHTML(P, pt, anim, x.mystery ? 0 : x.packs[x.opened].length)}
-          <div class="pullrow" id="sPull"></div></div>
+          <div class="pullrow" id="sPull"></div></div>${LIM.act ? (MOBILE ? limOppH() + '<p class="limpriv">Your pulls stay private until the match ends.</p>' : limRoomH()) : ''}
         <div class="row prow"><button class="gb pri" id="sOpen" data-go2="open">Open pack<span class="key">1</span><span class="shine"></span></button><button class="gb" id="sAll" data-go2="all">Open all<span class="key">2</span><span class="shine"></span></button></div>`;
       const open = () => { const ids = x.packs[x.opened], pk = $('#sPack'), row = $('#sPull'); $('#sOpen').disabled = $('#sAll').disabled = true; S.play('pack'); pk.classList.add('rip'); const pkR = pk.getBoundingClientRect();
         // the reveal (Zack, 2026-11-25): Commons and Rares flip quickly; a Super Rare slows down, shakes and turns; an Ultra Rare is slower still,
@@ -8345,11 +8537,11 @@ function renderSealed(anim) {
           for (const p of plan) { if (p.tr === 'UR') { setTimeout(() => S.play('chain', { gap: 40 }), p.d + 300); setTimeout(() => S.play('synchro'), p.d + p.dur * 0.78); }
             else if (p.tr === 'SR') { setTimeout(() => S.play('activate', { gap: 40 }), p.d + 200); setTimeout(() => S.play('summon'), p.d + p.dur * 0.75); }
             else setTimeout(() => S.play('flip', { gap: 40 }), p.d + 200); }
-          if (x.mystery && $('#sPackName')) $('#sPackName').textContent = `${P.name} sealed · it was ${pt0.k === 'core' ? 'a Core pack' : 'a ' + pt0.name + ' ' + pt0.sub.toLowerCase()}`; x.opened++; saveSD(x);
+          if (x.mystery && $('#sPackName')) $('#sPackName').textContent = `${P.name} sealed · it was ${pt0.k === 'core' ? 'a Core pack' : 'a ' + pt0.name + ' ' + pt0.sub.toLowerCase()}`; x.opened++; saveSD(x); if (LIM.act) limSend('open', x.opened, GXPK());
           $('.prow').innerHTML = x.opened < GXPK() ? `<button class="gb pri" data-go2="next">Next pack<span class="key">1</span><span class="shine"></span></button><button class="gb" data-go2="all">Open the rest<span class="key">2</span><span class="shine"></span></button>` : `<button class="gb pri" data-go2="pulls">See your pulls<span class="key">1</span><span class="shine"></span></button>`;
         }, REDUCED ? 0 : 420); };
       el.onclick = e => { if (e.target.closest('#sPack') && $('#sOpen') && !$('#sOpen').disabled) return open(); const b = e.target.closest('[data-go2]'); if (!b || b.disabled) return; const g = b.dataset.go2;
-        if (g === 'open') open(); else if (g === 'next') renderSealed(true); else if (g === 'all') { x.opened = GXPK(); saveSD(x); S.play('shuffle'); renderSealed(true); } else if (g === 'pulls') renderSealed(true); };
+        if (g === 'open') open(); else if (g === 'next') renderSealed(true); else if (g === 'all') { x.opened = GXPK(); saveSD(x); if (LIM.act) limSend('open', x.opened, GXPK()); S.play('shuffle'); renderSealed(true); } else if (g === 'pulls') renderSealed(true); };
       return; }
     // all packs open: the pulls, best first, then into the Deck Builder
     const own = sealedOwn(x), rank = { UR: 0, SR: 1, R: 2, C: 3 }, ids = [...own.keys()].sort((a, b) => rank[T.tier.get(a) || 'C'] - rank[T.tier.get(b) || 'C'] || (rec(f, a).n || '').localeCompare(rec(f, b).n || ''));
@@ -8357,10 +8549,10 @@ function renderSealed(anim) {
     $('#sealTitle').textContent = 'Your pulls';
     el.innerHTML = `<div class="dsub"><span class="dpool">${esc(P.name)} sealed · ${x.packs.reduce((a, p) => a + p.length, 0)} cards · ${RAR.slice().reverse().map(t => `${ct(t)} ${RARNAME[t]}`).join(', ')}</span></div>
       <div class="pulls">${ids.map(id => `<div class="pl r-${T.tier.get(id) || 'C'}" data-id="${id}"><div class="card" style="background-image:url(${artUrl(id)})"></div>${own.get(id) > 1 ? `<span class="in">×${own.get(id)}</span>` : ''}</div>`).join('')}</div>
-      <div class="row"><button class="gb pri" data-go2="build"><svg><use href="#i-cards"/></svg>Build your deck<span class="key">1</span><span class="shine"></span></button><button class="gb" data-go2="auto">Auto build and look<span class="key">2</span><span class="shine"></span></button><button class="gb sm dtoss" data-go2="toss">Start over<span class="shine"></span></button></div>`;
+      <div class="row"><button class="gb pri" data-go2="build"><svg><use href="#i-cards"/></svg>Build your deck<span class="key">1</span><span class="shine"></span></button><button class="gb" data-go2="auto">Auto build and look<span class="key">2</span><span class="shine"></span></button>${LIM.act ? '' : '<button class="gb sm dtoss" data-go2="toss">Start over<span class="shine"></span></button>'}</div>${LIM.act ? limOppH() : ''}`;
     el.onclick = e => { const c = e.target.closest('.pl[data-id]'); if (c) { const t = T.tier.get(c.dataset.id) || 'C', n = own.get(c.dataset.id); cardZoomRead(f, c.dataset.id, `<span class="tg r-${t}">${RARNAME[t]}</span> You pulled <b>${n}</b> ${n === 1 ? 'copy' : 'copies'}.`); return; } const b = e.target.closest('[data-go2]'); if (!b) return; const g = b.dataset.go2;
       if (g === 'auto') { if (!x.deck.main.length) { sealedAuto(x); saveSD(x); } }
-      if (g === 'build' || g === 'auto') { B.sealed = { own, pool: x.pool }; B.enterSealed = true; B.view = 'build'; show('build'); return; }
+      if (g === 'build' || g === 'auto') { B.sealed = { own, pool: x.pool }; B.enterSealed = true; if (LIM.act) { limSend('build', 0, 0); x.inBuild = true; saveSD(x); } B.view = 'build'; show('build'); return; }
       if (g === 'toss') ask('Throw away these packs and start over?', 'Start over').then(y => { if (y) { saveSD(null); S.play('destroy'); renderSealed(true); } }); };
   });
 }
@@ -8688,7 +8880,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797369999 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -8908,6 +9100,19 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   OA.me = onlineMe;
   OA.buildDeck = () => (B.deck && !B.sealed ? { fmt: B.fmt, name: B.deck.name } : null);   // Quick match: the Deck Builder's open deck, for the locked-deck ask
   OA.defaultDeck = async f => { await readyP; const s = SEL[f] || {}; const d = [s.you && deckByKey(f, s.you), ...allDecks(f)].find(x => x && !onlineProblem(f, x)) || (s.you && deckByKey(f, s.you)); return onlineDeck(f, d); };   // a legal deck first: your pick, else the first legal one
+  // Sealed and Draft with a friend (1.95.1): the pools a room can use (the draft pools players see, every format up to Edison) and a pool's boxes
+  OA.limPools = () => Object.entries(DPOOLS).filter(([k, p]) => !p.hidden && !p.jank && !p.nb && ['goat', 'pc', 'edison'].includes(p.fmt)).map(([k, p]) => [k, p.name, p.fmt]);
+  OA.limBox = (pk, k) => { try { const P = DPOOLS[pk], b = boxTypes(pk).find(x => x.k === k) || boxTypes(pk)[0], types = packTypes(pk);   // the room's "You each open" card: the box drawn small, its name and about how many cards
+    let n = 0; for (let i = 0; i < 8; i++) n += b.packs().reduce((a, q) => a + packSlots(types.find(t => t.k === q) || types[0]).length, 0);
+    return { face: boxFace(P, b, true), name: P.name + ' ' + b.name, packs: GXPK(), cards: Math.round(n / 8) }; } catch (e) { return null; } };
+  OA.limBack = () => limOpen();
+  OA.limSent = () => !!LIM.sent;
+  OA.limRow = i => { const R = OA.limRev(), S = R && R.seats[i]; if (!S) return null; const f = LIM.fmt || 'goat', d = { name: S.deck.name, main: S.deck.main, extra: S.deck.extra }; return { name: S.deck.name || 'Draft deck', mons: d.main.filter(id => { const r = rec(f, id); return r && isMon(r); }).length, keys: [...keyCards(f, d).map(c => String(c.id || c)), ...d.main.filter(id => isMon(rec(f, id) || {}))].filter((v, k, a) => a.indexOf(v) === k).slice(0, 6) }; };
+  OA.limRev = () => LIM.rev ? { seats: LIM.rev.map(x => x && x.deck ? { ...x, deck: { ...x.deck, main: (x.deck.main || []).map(String), extra: (x.deck.extra || []).map(String) }, pulls: (x.pulls || []).map(String) } : null) } : null;
+  OA.limCard = id => cardZoomRead(LIM.fmt || 'goat', String(id));
+  OA.limList = i => { const S = OA.limRev() && OA.limRev().seats[i]; if (S) deckList(LIM.fmt || 'goat', { name: S.deck.name, main: S.deck.main, extra: S.deck.extra }, S.deck.name); };
+  OA.limSave = () => { S.play('click'); toast('Saved to My decks. Find it in the Deck Builder.'); };   // limReady already kept it in My decks   // the room screen's Back to the draft or build key
+  OA.limBoxes = pk => { try { return boxTypes(pk).filter(b => b.k !== 'mystery').map(b => [b.k, b.name]); } catch (e) { return [['box', 'Booster box']]; } };
   OA.deckCheck = (f, d, nb) => (!READY ? null : d && d.src ? onlineProblem(f, d.src, nb) : 'Pick a deck first.');   // before the card list is loaded there's nothing to judge yet: checked on the next paint and again at Find a match   // checked again at Find a match
   /* Change deck in a room opens the duel's own deck screen (your folders, My decks, prebuilt lists, search), the way Practice does, with the
      computer's side hidden: lock in a deck and you're back in the room with it; Back keeps the old one (Zack, 2026-12-10: "this should bring up

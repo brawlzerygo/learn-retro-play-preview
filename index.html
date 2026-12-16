@@ -2,16 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lr-build" content="1797369999">
-<script src="preview-gate.js?v=1&b=1797369999"></script>
+<script src="preview-gate.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Preview · Learn Retro Play</title>
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=811&b=1797369999">
-<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=811&b=1797369999'}catch(e){}})()</script>
+<link rel="manifest" href="manifest.webmanifest?v=816">
+<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=816'}catch(e){}})()</script>
 <meta name="theme-color" content="#17120f">
 <!-- no snap on open (Zack, 2026-12-08: "it starts cut away on the screen and snaps in place to load"): the stage stays hidden until game.js has sized it, then fades in -->
 <style>html.boot{background:#17120f}html.boot #stage{opacity:0!important}#stage{transition:opacity .18s ease-out}</style>
@@ -50,32 +49,32 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
   if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) pick.forEach(function (id, i) { var s2 = 'assets/art/' + id + '.webp', l2 = document.createElement('link'); l2.rel = 'preload'; l2.as = 'image'; l2.href = s2; l2.setAttribute('fetchpriority', 'high'); document.head.appendChild(l2);
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
-<link rel="stylesheet" href="css/game.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/rewind.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/mobile.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/site.css?v=811&b=1797369999">
+<link rel="stylesheet" href="css/game.css?v=816">
+<link rel="stylesheet" href="css/rewind.css?v=816">
+<link rel="stylesheet" href="css/mobile.css?v=816">
+<link rel="stylesheet" href="css/site.css?v=816">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
 <script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='80';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0){try{sessionStorage.setItem('lrplay:wquick','1')}catch(e){}location.replace(location.pathname+'?r='+t)}})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
-<link rel="stylesheet" href="css/boards-ui.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/xp2.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/friends.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/player.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/gauntlet.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/gauntlet-travel.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/gauntlet-power.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/kari.css?v=811&b=1797369999" data-kari="1">
-<link rel="stylesheet" href="css/online.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/titles.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/pfframe.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/nb.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/inst.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/h192.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/dk3.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/ruling.css?v=811&b=1797369999">
-<link rel="stylesheet" href="css/lookd.css?v=811&b=1797369999">
+<link rel="stylesheet" href="css/boards-ui.css?v=816">
+<link rel="stylesheet" href="css/xp2.css?v=816">
+<link rel="stylesheet" href="css/friends.css?v=816">
+<link rel="stylesheet" href="css/player.css?v=816">
+<link rel="stylesheet" href="css/gauntlet.css?v=816">
+<link rel="stylesheet" href="css/gauntlet-travel.css?v=816">
+<link rel="stylesheet" href="css/gauntlet-power.css?v=816">
+<link rel="stylesheet" href="css/kari.css?v=816" data-kari="1">
+<link rel="stylesheet" href="css/online.css?v=816">
+<link rel="stylesheet" href="css/titles.css?v=816">
+<link rel="stylesheet" href="css/pfframe.css?v=816">
+<link rel="stylesheet" href="css/nb.css?v=816">
+<link rel="stylesheet" href="css/inst.css?v=816">
+<link rel="stylesheet" href="css/h192.css?v=816">
+<link rel="stylesheet" href="css/dk3.css?v=816">
+<link rel="stylesheet" href="css/ruling.css?v=816">
+<link rel="stylesheet" href="css/lookd.css?v=816">
 
-<script src="js/bg-monsters.js?v=811&b=1797369999"></script>
-<script src="js/tabtap.js?v=811&b=1797369999"></script>
+<script src="js/bg-monsters.js?v=816"></script>
+<script src="js/tabtap.js?v=816"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -141,6 +140,8 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
   <symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --> <svg class="lucide lucide-ellipsis" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></symbol>
   <symbol id="i-safmenu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></symbol>
   <symbol id="i-viewmore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M8 10.5l4 4 4-4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.7 4.4a2 2 0 0 0 2 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- @license lucide-static v0.460.0 - ISC --> <svg class="lucide lucide-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 6 9 17l-5-5" /></symbol>
   <!-- the community row's icons: the brands' own marks (Discord, TikTok, Instagram from Simple Icons, CC0; YouTube, Facebook, X as on the learnretro.com hub; Zack, 2026-11-30: "we need to use the actual discord icon") -->
   <symbol id="i-yt" viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor" stroke="none"/><path d="M10 8.8v6.4l5.6-3.2z" fill="#221b16" stroke="none"/></symbol>
@@ -451,13 +452,13 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <div class="center"><div><div class="coinwrap"><div class="coin" id="coin"><div class="cf"><svg class="cring" viewBox="0 0 200 200"><defs><path id="cpath" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#cpath" startOffset="0">LEARN RETRO · PLAY · DUEL · LEARN RETRO · PLAY · DUEL ·</textPath></text></svg><i></i></div><div class="cb"><img src="assets/logo-t4.png" alt=""></div></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=811&b=1797369999"></script>
-<script src="data/goat.js?v=811&b=1797369999"></script>
-<script src="data/pc.js?v=811&b=1797369999"></script>   <!-- Perfect Circle, the third format (v1.95) -->
+<script src="data/edison.js?v=816"></script>
+<script src="data/goat.js?v=816"></script>
+<script src="data/pc.js?v=816"></script>   <!-- Perfect Circle, the third format (v1.95) -->
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=811&b=1797369999"></script><script src="data/token-img.js?v=811&b=1797369999"></script>
-<script type="module" src="js/game.js?v=811&b=1797369999"></script>
+<script src="data/tokens.js?v=816"></script><script src="data/token-img.js?v=816"></script>
+<script type="module" src="js/game.js?v=816"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 </body>
 </html>

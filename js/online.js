@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=811&b=1797369999';
-import { xpRank } from './xp.js?v=811&b=1797369999';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=811&b=1797369999';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=816';
+import { xpRank } from './xp.js?v=816';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=816';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -23,6 +23,11 @@ const toast = (t, ms) => { if (G && G.toast) G.toast(t, ms); };
 
 /* ---------- the mock-up's icons: Lucide (ISC) path data and game-icons.net (CC BY 3.0, Lorc and Delapouite) ---------- */
 const LU = {
+  eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',   // Lucide (ISC): eye, package, save
+  package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.70 4.4a2 2 0 0 0 2 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
+  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+  'columns-2': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',   // Lucide (ISC): Draft style icons
+  'arrow-right-left': '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m9 18 6-6-6-6"/>', down: '<path d="m6 9 6 6 6-6"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
@@ -67,18 +72,33 @@ const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 
 /* ---------- state ---------- */
 const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, editRules: false, invited: new Set() };
-const RULES = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName(isFmt(v) ? v : 'goat')],
+const RULES_DUEL = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName(isFmt(v) ? v : 'goat')],
   ['Banlist', 'nb', [[false, 'Format banlist'], [true, 'No banlist']], v => v ? 'No banlist' : 'Format banlist'],   // a private room's own No banlist rule (Zack, 2026-12-13; a player's ask): the host sets it, both decks are checked against it
   ['Life Points', 'lp', [[8000, 'Standard 8000'], ['rapid', 'Rapid Retro']], v => v === 'rapid' ? 'Rapid' : '8000'],
   ['Match', 'match', [['single', 'Single duel'], ['bo3', 'Best of three']], v => v === 'single' ? 'Single duel' : 'Best of three'],
   ['Clock', 'clock', [[3, '3:00 + refills'], [5, '5:00 + refills'], [10, '10:00 + refills']], v => (v || 5) + ':00 + refills']];
-const DEF_RULES = { fmt: 'goat', nb: false, lp: 8000, match: 'bo3', clock: 5 };
+const DEF_RULES = { fmt: 'goat', nb: false, lp: 8000, match: 'bo3', clock: 5, mode: 'duel', pool: null, packs: 'box', build: 30, style: 'side' };
+/* Sealed and Draft with a friend (1.95.1; mock-ups mockups/sealed-friends, draft-friends): Mode picks the room's game. Sealed rooms show Mode, Pool,
+   Packs, Match, Build time, Clock; Draft rooms Mode, Draft pool, Banlist, Match, Clock, with Draft style as its own panel; Duel rooms as before. */
+const MODES = [['duel', 'Duel'], ['sealed', 'Sealed'], ['draft', 'Draft']];
+const limPools = () => (API.limPools && API.limPools()) || [['goat', 'Goat', 'goat'], ['edison', 'Edison', 'edison']];
+const limPool = r => { const L = limPools(); return L.find(x => x[0] === r.pool) || L.find(x => x[0] === r.fmt) || L[0]; };
+const limMode = () => { const m = rulesOf().mode; return m === 'sealed' || m === 'draft' ? m : null; };
+function RL() {
+  const r = rulesOf(), m = limMode(), mode = ['Mode', 'mode', MODES, v => (MODES.find(x => x[0] === v) || MODES[0])[1]];
+  const R = k => RULES_DUEL.find(x => x[1] === k);
+  if (!m) return [mode, ...RULES_DUEL];
+  const pool = [m === 'draft' ? 'Draft pool' : 'Pool', 'pool', limPools().map(x => [x[0], x[1]]), v => limPool({ pool: v })[1]];
+  if (m === 'draft') return [mode, pool, R('nb'), R('match'), R('clock')];
+  const bx = (API.limBoxes && API.limBoxes(limPool(r)[0])) || [['box', 'Booster box']];
+  return [mode, pool, ['Packs', 'packs', bx, v => (bx.find(x => x[0] === v) || bx[0])[1]], R('match'), ['Build time', 'build', [[0, 'No timer'], [20, '20 min'], [30, '30 min'], [45, '45 min']], v => v === 0 ? 'No timer' : (v || 30) + ' min'], R('clock')];
+}
 // the format a new room starts in (R-1810): the deck picked, the last room's format, the deck screen's last format, then Goat
 const roomFmt0 = () => { const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   let sel = null; try { sel = (JSON.parse(ls('lrplay:sel') || '{}') || {}).fmt; } catch (e) {}
   return [ON.deck && ON.deck.fmt, ls('lrplay:roomfmt'), sel].find(isFmt) || DEF_RULES.fmt; };
 const rulesOf = () => ({ ...DEF_RULES, ...((ON.room && ON.room.rules) || {}) });
-const RULE = k => RULES.find(x => x[1] === k);
+const RULE = k => RL().find(x => x[1] === k);
 const ruleShort = r => [RULE('fmt')[3](r.fmt), ...(r.nb ? ['No banlist'] : []), RULE('lp')[3](r.lp), RULE('match')[3](r.match), (r.clock || 5) + ':00'].join(' · ');
 const roomNb = () => !!rulesOf().nb;
 // the room's No banlist tag: on the code panel (what the host shares) and beside both players' decks, so nobody readies up without seeing it
@@ -91,7 +111,7 @@ const ready = i => !!(R().seats && R().seats[i]);
 const meReady = () => ready(R().you || 0);
 const themReady = () => ready(1 - (R().you || 0));
 const waiting = () => !themSeat();
-const roomTitle = () => isHost() ? 'Your room' : themSeat() ? `${themSeat().name}'s room` : "Your friend's room";
+const roomTitle = () => limMode() === 'draft' ? 'Draft room' : limMode() === 'sealed' && !isHost() ? 'Sealed room' : isHost() ? 'Your room' : themSeat() ? `${themSeat().name}'s room` : "Your friend's room";
 const recentShown = () => isHost() && waiting() && ON.recent.length > 0;
 
 /* ---------- 1. Online home ---------- */
@@ -285,13 +305,15 @@ function joinH(M) {
 
 /* ---------- 3. Room (lobby): option 2 (Recent players), waiting seat option A ---------- */
 const READY = `<span class="pill rdy">${lu('check', '')}Ready</span>`, NOTR = '<span class="pill no">Not ready</span>';
-const seat = (p, badge, big, hostTag) => `<div class="seat" style="${big ? 'gap:6px;padding:10px 10px 12px' : 'gap:4px;padding:8px 6px 10px'}">${frame(p, big ? 64 : 46)}<div style="min-width:0;max-width:100%"><div style="font-size:${big ? 24 : 17}px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;justify-content:center">${nm(p)}${hostTag ? '<span class="pill host">HOST</span>' : ''}</div><div class="tn ${tcls(p)}" style="font-size:${big ? 16 : 13}px">${tname(p)}</div></div>${badge}</div>`;
+// Sealed and Draft rooms on phones: each seat is one row, avatar beside the name, so the box card and rules fit without scrolling (as their mock-ups)
+const seatRow = (p, badge, hostTag) => `<div class="seat" style="flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;padding:${limMode() === 'draft' ? '0 4px' : '6px 4px'}">${frame(p, limMode() === 'draft' ? 40 : 46)}<div style="min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px"><div style="font-size:17px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(p)}</span>${hostTag ? '<span class="pill host">HOST</span>' : ''}</div>${limMode() === 'draft' ? '' : `<div class="tn ${tcls(p)}" style="font-size:13px">${tname(p)}</div>`}${badge}</div></div>`;   // the Draft mock-up has no title line
+const seat = (p, badge, big, hostTag) => !big && limMode() ? seatRow(p, badge, hostTag) : `<div class="seat" style="${big ? 'gap:6px;padding:10px 10px 12px' : 'gap:4px;padding:8px 6px 10px'}">${frame(p, big ? 64 : 46)}<div style="min-width:0;max-width:100%"><div style="font-size:${big ? 24 : 17}px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;justify-content:center">${nm(p)}${hostTag ? '<span class="pill host">HOST</span>' : ''}</div><div class="tn ${tcls(p)}" style="font-size:${big ? 16 : 13}px">${tname(p)}</div></div>${badge}</div>`;
 const emptySeat = big => { const a = big ? 64 : 46, f1 = big ? 19 : 15, f2 = big ? 13 : 11, g = big ? 6 : 4;
   return `<div class="ws a" style="gap:${g}px;padding:0 0 ${big ? 12 : 10}px"><div style="height:${big ? 4 : 2}px"></div><div class="av" style="width:${a}px;height:${a}px"><i></i></div><div class="t1" style="font-size:${f1}px">Waiting for your friend</div><div class="mono t2" style="font-size:${f2}px">Send them the code</div></div>`; };
 const youSeat = big => seat(meSeat() || me(), meReady() ? READY : NOTR, big, isHost());
-const frSeat = big => waiting() ? emptySeat(big) : seat(themSeat(), isHost() && !themReady() ? `<span class="mono" style="font-size:${big ? 13 : 11}px;color:#7a6250">Picking a deck...</span>${NOTR}` : themReady() ? READY : NOTR, big, !isHost());
+const frSeat = big => waiting() ? emptySeat(big) : seat(themSeat(), isHost() && !themReady() && !(limMode() && !limRun()) ? `<span class="mono" style="font-size:${big ? 13 : 11}px;color:#7a6250">Picking a deck...</span>${NOTR}` : themReady() ? READY : NOTR, big, !isHost());
 const codeS = () => esc(R().code || '');
-const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code${nbTag('margin-left:8px')}</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
+const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : limMode() === 'draft' ? '8px 14px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code${nbTag('margin-left:8px')}</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : limMode() === 'draft' ? 'margin-top:1px;font-size:29px;line-height:1.05' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
   ${big ? `<div style="display:flex;gap:12px"><button type="button" data-a="copy" class="k" style="height:46px;flex:1">${lu('copy')}Copy code</button><button type="button" data-a="share" class="k" style="height:46px;flex:1">${lu('share')}Share link</button></div>` : `<button type="button" data-a="copy" aria-label="Copy code" class="k" style="width:52px;padding:0">${lu('copy')}</button><button type="button" data-a="share" aria-label="Share link" class="k" style="width:52px;padding:0">${lu('share')}</button>`}</div></div>`;
 const playedS = p => p.played || (p.at ? 'Played ' + dayS(p.at) : '');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -301,42 +323,55 @@ const recentRow = () => `<div class="pn"><div class="pb" style="padding:8px 12px
 const recentPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Recent players</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends them this room</span></div>
   ${ON.recent.slice(0, 3).map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
 const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
-const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}` : `${d.size} cards`}</div>${big ? `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">${midMatch() ? 'Side deck' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">Edit deck</button>` : ''}</div>` : ''}</div>${big ? '' : `<div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-a="deck" class="k" style="height:40px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:40px;padding:0 12px;font-size:14px">Edit</button>` : ''}</div>`}</div></div>`; };
+const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${limMode() ? limPool(rulesOf())[1] + (limMode() === 'draft' ? ' draft' : ' sealed') : roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}` : `${d.size} cards`}</div>${big ? `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">${midMatch() ? 'Side deck' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">Edit deck</button>` : ''}</div>` : ''}</div>${big ? '' : `<div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-a="deck" class="k" style="height:40px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:40px;padding:0 12px;font-size:14px">Edit</button>` : ''}</div>`}</div></div>`; };
 /* edit your Main and Side Deck in the room without leaving it (Zack's Start building, 2026-12-13): the deck screen's quick edit opens over the room;
    Done comes back with the deck checked against the room's rules, the seat stays held, and an edit after Ready drops Ready until it's pressed again */
 const edOk = () => !midMatch() && !!(API.editDeck && ON.deck && ON.deck.name);
 const rulesLine = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:8px 12px"><div style="flex:1;min-width:0"><div class="cap">Room rules</div><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ruleShort(rulesOf()))}</div></div>${midMatch() ? `<span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6')}Locked</span>` : `<button type="button" data-a="rules" class="k" style="height:44px;padding:0 12px;font-size:14px">Edit</button>`}</div></div>`;
 const hostName = () => esc((R().host || {}).name || 'the host');
-const rulesPhone = () => { const r = rulesOf(), h = isHost() && !midMatch(); return `<div class="pn"><div class="pb" style="padding:10px 14px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${h ? 'Tap to change' : lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6') + (midMatch() ? 'Locked until the match ends' : 'Set by ' + hostName())}</span></div>
-  <div class="rt ${h ? '' : 'ro'}">${RULES.map((x, i) => { const w = RULES.length % 2 && i === RULES.length - 1; /* an odd last rule takes the whole row */ return `<${h ? `label class="rsel${w ? ' wide' : ''}"` : `div${w ? ' class="wide"' : ''}`}><div class="lbl">${x[0]}</div><b>${esc(ruleTxt(x, r))}</b>${h ? lu('down', '') + ruleSel(x, r) : ''}</${h ? 'label' : 'div'}>`; }).join('')}</div></div></div>`; };
+const rulesPhone = () => { const r = rulesOf(), h = isHost() && !midMatch(); return `<div class="pn"><div class="pb" style="padding:${limMode() === 'draft' ? '8px 14px 8px' : '10px 14px 14px'}"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${h ? 'Tap to change' : lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6') + (midMatch() ? 'Locked until the match ends' : 'Set by ' + hostName())}</span></div>
+  <div class="rt ${h ? '' : 'ro'}">${RL().map((x, i) => { const w = !limMode() && RL().length % 2 && i === RL().length - 1; /* an odd last rule takes the whole row */ return `<${h ? `label class="rsel${w ? ' wide' : ''}"` : `div${w ? ' class="wide"' : ''}`}><div class="lbl">${x[0]}</div><b>${esc(ruleTxt(x, r))}</b>${h ? lu('down', '') + ruleSel(x, r) : ''}</${h ? 'label' : 'div'}>`; }).join('')}</div></div></div>`; };
 // every room rule is a real dropdown, web and phone (Zack, 2026-12-10: "the dropdowns in room rules need to be DROPDOWNS not toggles"): the value and a chevron,
 // with the browser's own select over it (the phone's picker on phones, a list on computers); guests see the value, locked
 const ruleTxt = (x, r) => { const o = x[2].find(o => String(o[0]) === String(r[x[1]])); return o ? o[1] : x[3](r[x[1]]); };
 const ruleSel = (x, r) => `<select data-rk="${x[1]}" aria-label="${x[0]}">${x[2].map(([v, t]) => `<option value="${v}"${String(v) === String(r[x[1]]) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
-const segs = ro => { const r = rulesOf(); return RULES.map(x => `<div class="rrow"><span class="lbl">${x[0]}</span><label class="dd ${ro ? 'ro' : ''}" style="flex:1"><b>${esc(ruleTxt(x, r))}</b>${ro ? lu('lock', '') : lu('down', '') + ruleSel(x, r)}</label></div>`).join(''); };
+const segs = ro => { const r = rulesOf(); return RL().map(x => `<div class="rrow"><span class="lbl">${x[0]}</span><label class="dd ${ro ? 'ro' : ''}" style="flex:1"><b>${esc(ruleTxt(x, r))}</b>${ro ? lu('lock', '') : lu('down', '') + ruleSel(x, r)}</label></div>`).join(''); };
 const rulesWeb = () => `<div class="pn"><div class="pb" style="padding:14px 24px 8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Room rules</span><span class="mono" style="font-size:12px;color:#7a6250;display:flex;align-items:center;gap:5px">${midMatch() ? lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Locked until the match ends' : isHost() ? 'Set by you, the host' : lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Set by ' + hostName() + ', the host'}</span></div>${segs(!isHost() || midMatch())}</div></div>`;
-const readyKey = (h, fs) => meReady() ? `<button type="button" data-a="ready" class="k g" style="flex:2;height:${h}px;font-size:${fs}px">${lu('check')}Ready</button>` : `<button type="button" data-a="ready" class="k o ${waiting() || !ON.deck ? 'off' : ''}" style="flex:2;height:${h}px;font-size:${fs}px">Ready</button>`;
+// Sealed and Draft rooms: what you each open (Sealed), how the draft runs (Draft); both replace Your deck until the packs are open
+const limRun = () => !!(ON.room && ON.room.lim);
+const limBoxPanel = big => { const r = rulesOf(), b = API.limBox && API.limBox(limPool(r)[0], r.packs);
+  return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 22 : 16}px;padding:${big ? '16px 20px' : '12px 16px'}"><div class="limbx" style="width:${Math.round(468 * (big ? .3 : .21))}px;height:${Math.round(340 * (big ? .3 : .21))}px;flex:none;position:relative">${b ? `<div style="position:absolute;left:0;top:${Math.round(308 * (big ? .3 : .21))}px;transform:scale(${big ? .3 : .21});transform-origin:0 0">${b.face.replace(/class="([^"]*)"/g, "class='$1'")}</div>` : ''}</div>
+   <div style="flex:1;min-width:0"><div class="cap">You each open</div><div style="font-size:${big ? 22 : 17}px;font-weight:700;line-height:1.2">${esc(b ? b.name : 'Booster box')}</div><div class="mono" style="font-size:${big ? 13 : 12}px;color:#1f7a4a;margin-top:3px">${b ? b.packs : 10} packs · ${b ? b.cards : 90} cards</div><div style="font-size:${big ? 14 : 13}px;color:#6b5646;margin-top:3px;display:flex;align-items:center;gap:6px">${lu('lock', 'ic', 'width:15px;height:15px')}Pulls stay private</div></div></div></div>`; };
+const DSTYLE = [['side', 'Side by side', 'Each of you drafts your own picks, at the same time', 'columns-2'], ['shared', 'Shared packs', 'Same 3 cards, take turns: grab one to keep it from them', 'arrow-right-left']];
+const dStylePanel = big => { const r = rulesOf(), h = isHost() && !midMatch();
+  return `<div class="pn"><div class="pb" style="padding:${big ? '14px 24px 16px' : '8px 14px 10px'}"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${big ? 8 : 5}px"><span class="cap">Draft style</span><span class="mono" style="font-size:11px;color:#7a6250">${h ? (MOB() ? 'Tap to choose' : 'Click to choose') : 'Set by the host'}</span></div>
+   <div style="display:flex;flex-direction:${big ? 'row' : 'column'};gap:${big ? 10 : 8}px">${DSTYLE.map(([k, t, d, ic], i) => { const on = (r.style || 'side') === k; return `<button type="button" ${h ? `data-a="dstyle" data-v="${k}"` : 'disabled'} class="dsty${on ? ' on' : ''}"><span class="dsi">${lu(ic, 'ic')}</span><span style="flex:1;min-width:0;text-align:left"><b>${t}</b>${i ? '' : '<em>Default</em>'}<small>${d}</small></span><span class="dsr">${on ? lu('check', 'ic') : ''}</span></button>`; }).join('')}</div></div></div>`; };
+// a run in progress with no deck sent yet: a key back to the packs, the draft or the Deck Builder (the run is kept)
+const limBackPanel = big => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2">${limMode() === 'draft' ? 'Still drafting' : 'Still building'}</div><div class="mono" style="font-size:11px;color:#7a6250">Your ${limMode() === 'draft' ? 'picks are' : 'pulls are'} kept</div></div><button type="button" data-a="limback" class="k o" style="height:${big ? 50 : 42}px;padding:0 ${big ? 22 : 14}px;font-size:${big ? 17 : 15}px">${lu('back')}Back to the ${limMode() === 'draft' ? 'draft' : 'build'}</button></div></div>`;
+const leftPanel = big => limRun() && !meReady() && !midMatch() && !(API.limSent && API.limSent()) ? limBackPanel(big) : !limMode() || limRun() ? deckPanel(big) : limMode() === 'sealed' ? limBoxPanel(big) : '';
+const rulesExtra = big => limMode() === 'draft' && !limRun() ? dStylePanel(big) : '';
+const readyKey = (h, fs) => meReady() ? `<button type="button" data-a="ready" class="k g" style="flex:2;height:${h}px;font-size:${fs}px">${lu('check')}Ready</button>` : `<button type="button" data-a="ready" class="k o ${waiting() || (!ON.deck && !(limMode() && !limRun())) ? 'off' : ''}" style="flex:2;height:${h}px;font-size:${fs}px">Ready</button>`;
 // between games of a best of three: which game is next and the score, so a give-up or a loss doesn't look like the match vanished (2026-12-10 online pass)
 // mid-match in a best of three: same deck all match, only siding, rules locked (Zack, 2026-12-11: "best of three should be formatted vs cpu with same decks side decking etc")
 const unside = () => { if (ON.deckOrig) { ON.deck = ON.deckOrig; ON.deckOrig = null; } };   // the match is over: back to the deck as built
 const midMatch = () => { const m = ON.match; if (!m || !m.bo3 || !m.duels.length || ON.stale || m.final != null) return false; return m.duels.filter(d => d.won).length < 2 && m.duels.filter(d => d.won === false).length < 2; };
 const matchLine = () => { const m = ON.match; if (!m || !m.bo3 || !m.duels.length || ON.stale || waiting()) return ''; const w = m.duels.filter(d => d.won).length, l = m.duels.filter(d => d.won === false).length; if (w >= 2 || l >= 2) return '';
   return `<b style="color:#fff7ec;font-size:13px;letter-spacing:.06em">Game ${m.duels.length + 1} of 3 · You ${w} - ${l} ${nm(themSeat()) || 'them'}</b><br>`; };
-const readyNote = M => matchLine() + (meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready');
+const readyNote = M => matchLine() + (limMode() && !limRun() ? (meReady() ? `The ${limMode() === 'draft' ? 'draft starts' : 'packs open'} when ${nm(themSeat())} is ready` : waiting() ? 'You can ready up once your friend is in' : limMode() === 'draft' ? 'The draft starts when you are both ready' : 'Packs open when you are both ready') : meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready');
 // phones: the host's Edit (the compact rules line beside Recent players) opens the rules as a bottom sheet with the web's rows
 const rulesSheet = () => ON.editRules ? `<div class="dim" data-a="rulesx"></div><div class="sheet" id="onSheet"><div class="grab"></div><div style="padding:10px 16px 24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250">Set by you, the host</span></div>${segs(false)}<button type="button" data-a="rulesx" class="k o" style="width:100%;height:48px;margin-top:12px">Done</button></div></div>` : '';
 function roomH(M) {
   const rec = recentShown();
-  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body" style="bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${rec ? 8 : 10}px">${codePanel()}
+  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body" style="bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${limMode() === 'draft' ? 6 : rec ? 8 : 10}px">${codePanel()}
   <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px 10px">${youSeat()}${frSeat()}</div></div>
-  ${rec ? recentRow() : ''}${deckPanel()}${rec ? rulesLine() : rulesPhone()}</div>
+  ${rec ? recentRow() : ''}${leftPanel()}${rec ? rulesLine() : rulesPhone()}${rulesExtra()}</div>
   <div class="mono note" ${rec ? 'hidden' : ''} style="position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 88px);text-align:center;font-size:11px;color:#d9c8b0;z-index:6">${readyNote(1)}</div>
   <div class="foot"><button type="button" data-a="leave" class="k d" style="flex:1;height:52px">${lu('logout')}Leave</button>${readyKey(52, 18)}</div>${rulesSheet()}`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop(isHost() ? 'Online · Your room' : `Online · ${roomTitle()}`, roomTitle(), 'Leave room')}
-  <div style="position:absolute;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${deckPanel(1)}${rec ? recentPanel(1) : ''}</div>
+  <div style="position:absolute;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${leftPanel(1)}${rec ? recentPanel(1) : ''}</div>
   <div style="position:absolute;left:452px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">
    <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;padding:8px 20px">${youSeat(1)}<div style="text-align:center;font:700 30px 'Space Grotesk';color:#b83a06">VS</div>${frSeat(1)}</div></div>
-   ${rulesWeb()}</div>
+   ${rulesWeb()}${rulesExtra(1)}</div>
   <div style="position:absolute;right:28px;bottom:22px;display:flex;align-items:center;gap:18px"><span class="mono" style="font-size:12px;color:#d9c8b0">${readyNote(0)}</span><div style="display:flex;width:240px">${readyKey(54, 20)}</div></div></div>`;
 }
 
@@ -353,16 +388,49 @@ function xpLine(m, big) {
   return `<div style="margin:12px auto 0;max-width:${big ? 420 : 320}px"><div class="mono" style="font-size:${big ? 15 : 13}px;color:#ffb27a;font-weight:700">${why}</div>${sum ? `<div style="height:8px;border-radius:4px;background:#3a2a20;margin-top:7px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,#e8501a,#ff7a2a,#f5c33b)"></i></div><div class="mono" style="font-size:11px;color:#d9c8b0;margin-top:5px">${Number(last.into || 0).toLocaleString('en-US')} / ${Number(last.need || 0).toLocaleString('en-US')} XP to level ${(last.level || 0) + 1} · online x1.5</div>` : ''}</div>`;
 }
 const repLink = () => API.canReport && API.canReport() ? `<button type="button" data-a="oreport" class="mono" style="align-self:center;background:none;border:0;color:#d9c8b0;font-size:12px;letter-spacing:.12em;text-decoration:underline;padding:10px 12px;min-height:44px;cursor:pointer">REPORT PLAYER</button>` : '';   // AFK or stalling (2026-12-13)
+function limResH(big, b) {
+  if (limMode() === 'draft') { const rows = [0, 1].map(i => API.limRow && API.limRow(i)), r = rulesOf(), cw = big ? 40 : 34;
+    return `<div class="pn"><div class="pb" style="padding:${big ? '14px 20px' : '10px 14px'}"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><div class="cap">Drafted decks</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(limPool(r)[1])} pool · ${r.style === 'shared' ? 'Shared packs' : 'Side by side'}</div></div>
+      ${rows.map((R, i) => R ? `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i ? 'border-top:1px solid #e2d6c2' : ''}">${frame(i ? b : (ON.match && ON.match.me) || meSeat() || me(), big ? 48 : 40)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(R.name)}</div><div class="mono" style="font-size:11px;color:#7a6250">${i ? nm(b) : 'you'} · ${R.mons} monsters</div><div style="display:flex;gap:4px;margin-top:5px">${R.keys.slice(0, big ? 6 : 5).map(id => `<span data-a="limcard" data-id="${id}" style="cursor:pointer">${card(id, cw)}</span>`).join('')}</div></div><button type="button" data-a="limlist" data-i="${i}" class="k" style="height:40px;padding:0 ${big ? 14 : 12}px;font-size:15px;flex:none">${lu('eye')}${big ? 'Deck list' : 'List'}</button></div>` : `<div class="mono" style="font-size:12px;color:#7a6250;padding:10px 0">${API.limRow ? 'Loading both decks...' : ''}</div>`).join('')}</div></div>`; }
+  const R = (API.limRev && API.limRev()) || null, mode = limMode(), them = nm(b), tab = ON.limTab || 0, view = ON.limView || 'deck';
+  const S = R && R.seats ? R.seats[tab] : null, d = S && S.deck, n = big ? 10 : 6, w = big ? 44 : Math.floor((Math.min(innerWidth, 430) - 32 - 28 - (n - 1) * 4) / n);
+  const ids = !S ? [] : view === 'pulls' ? (S.pulls || []) : [...(d.main || []), ...(d.extra || [])];
+  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px">${[0, 1].map(i => `<button type="button" data-a="limtab" data-i="${i}" class="k ${tab === i ? 'o' : ''}" style="flex:1;height:38px;font-size:14px">${i ? esc(them) : 'You'}</button>`).join('')}</div>`;
+  const sw = S ? `<div class="mono" style="display:flex;gap:14px;font-size:12px;margin-bottom:8px"><a data-a="limview" data-v="deck" style="cursor:pointer;color:${view === 'deck' ? '#b83a06' : '#7a6250'};font-weight:${view === 'deck' ? 700 : 400}">Deck · ${(d.main || []).length} + ${(d.extra || []).length}</a><span style="color:#c9b9a2">|</span>${mode === 'sealed' ? `<a data-a="limview" data-v="pulls" style="cursor:pointer;color:${view === 'pulls' ? '#b83a06' : '#7a6250'};font-weight:${view === 'pulls' ? 700 : 400}">All pulls · ${(S.pulls || []).length}</a>` : `<a data-a="limlist" style="cursor:pointer;color:#7a6250">List</a>`}</div>` : '';
+  const grid = S ? `<div style="display:grid;grid-template-columns:repeat(${n},${w}px);gap:4px;max-height:${big ? 220 : 190}px;overflow-y:auto">${ids.map(id => `<span data-a="limcard" data-id="${id}" style="cursor:pointer">${card(id, w)}</span>`).join('')}</div>` : `<div class="mono" style="font-size:12px;color:#7a6250;padding:10px 0">${R ? 'No deck to show' : 'Loading both decks...'}</div>`;
+  return `<div class="pn"><div class="pb" style="padding:${big ? '14px 20px' : '10px 14px'}"><div class="cap" style="margin-bottom:8px">${mode === 'draft' ? 'Drafted decks' : 'Decks and pulls'}</div>${tabs}${sw}${grid}</div></div>`;
+}
+/* web Sealed results (the approved mock-up, sealed-friends results-web): both players side by side, each with Deck / All pulls and Open full list */
+function limWideH(a, b) { const R = (API.limRev && API.limRev()) || null, m = ON.match || { duels: [] }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
+  ON.limViews = ON.limViews || ['deck', 'deck'];
+  const side = i => { const S = R && R.seats ? R.seats[i] : null, d = S && S.deck, v = ON.limViews[i], p = i ? b : a, w = i ? theirs : mine, xl = (ON.match && ON.match.fmt) === 'edison' ? 'Extra' : 'Fusion';
+    const seg = (k, t) => `<button type="button" data-a="limviewi" data-i="${i}" data-v="${k}" style="flex:1;height:36px;border:0;font:700 14px 'Space Grotesk';cursor:pointer;${v === k ? 'background:#f26a1f;color:#fff' : 'background:#fbf4e6;color:#2a1d14'}">${t}</button>`;
+    const g = ids => `<div style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px">${ids.map(id => `<span data-a="limcard" data-id="${id}" style="cursor:pointer">${card(id, 29)}</span>`).join('')}</div>`;
+    const cap = t => `<div class="cap" style="margin:8px 0 5px">${t}</div>`;
+    return `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px">${frame(p, 46)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:18px">${nm(p)}${i ? '' : ' <span style="font-weight:400;font-size:12px;color:#7a6250">(you)</span>'}</div><div class="mono" style="font-size:11px;color:${w ? '#2f8a5a' : '#b83a06'}">Won ${w} duel${w === 1 ? '' : 's'}</div></div><button type="button" data-a="limlist" data-i="${i}" class="k" style="height:36px;padding:0 13px;font-size:13px">${lu('eye')}Open full list</button></div>
+      <div style="display:flex;border:2px solid #1d130c;border-radius:8px;overflow:hidden;margin-top:10px">${seg('deck', `Deck · ${d ? (d.main || []).length + ' + ' + (d.extra || []).length : '...'}`)}${seg('pulls', `All pulls · ${S ? (S.pulls || []).length : '...'}`)}</div>
+      ${!S ? '<div class="mono" style="font-size:13px;color:#7a6250;padding:14px 0">Loading both decks...</div>' : v === 'pulls' ? cap('All pulls · ' + (S.pulls || []).length) + `<div style="max-height:240px;overflow-y:auto">${g(S.pulls || [])}</div>` : cap('Main Deck · ' + (d.main || []).length) + g(d.main || []) + cap(xl + ' Deck · ' + (d.extra || []).length) + g(d.extra || [])}</div>`; };
+  return `<div class="pn"><div class="pb" style="padding:15px 24px 17px"><div style="display:flex;align-items:center;gap:7px;color:#2f8a5a;font-weight:700;font-size:13px;margin-bottom:8px">${lu('eye')}Pulls and decks are open now: look at what you both pulled and built.</div><div style="display:flex;gap:36px">${side(0)}<div style="width:2px;background:#e2d6c2"></div>${side(1)}</div></div></div>`; }
+const limKeysWebH = () => { const sent = ON.rematchSent;
+  return `<button type="button" data-a="limnew" class="k o${sent ? ' off' : ''}" style="height:44px;padding:0 26px;font-size:16px">${lu('package')}Rematch with new packs</button><button type="button" data-a="limkeep" class="k${sent ? ' off' : ''}" style="height:44px;padding:0 17px;font-size:16px">${lu('refresh')}Rematch, same decks</button><button type="button" data-a="limsave" class="k" style="height:44px;padding:0 17px;font-size:16px">${lu('save')}Save my deck</button><button type="button" data-a="toroom" class="k d" style="height:44px;padding:0 17px;font-size:16px">Back to room</button>`; };
+const limKeysH = () => { const mode = limMode(), sent = ON.rematchSent;
+  return mode === 'draft' ? `<button type="button" data-a="limkeep" class="k o${sent ? ' off' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch with these decks</button>
+  <div style="display:flex;gap:12px"><button type="button" data-a="limnew" class="k" style="flex:1;height:50px">Draft again</button><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`
+  : `<button type="button" data-a="limnew" class="k o${sent ? ' off' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch with new packs</button>
+  <div style="display:flex;gap:12px"><button type="button" data-a="limsave" class="k" style="flex:1;height:50px">Save my deck</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`; };
 function resultH(M) {
   const m = ON.match || { duels: [], fmt: 'goat', bo3: true }, mine = m.duels.filter(d => d.won).length, theirs = m.duels.filter(d => d.won === false).length;
   const head = m.final === 'draw' ? 'DRAW' : (m.final != null ? m.final : mine > theirs) ? 'YOU WIN' : 'YOU LOSE', big = !M;
   const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
-  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${fmtUp(isFmt(m.fmt) ? m.fmt : 'goat')}</div></div>
+  const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${fmtUp(isFmt(m.fmt) ? m.fmt : 'goat')}${limMode() ? ' ' + limMode().toUpperCase() : ''}</div></div>
   <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
   <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
-  <div style="display:flex;flex-direction:column;gap:12px">${ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
+  ${limMode() && M ? limResH(big, b) : ''}<div style="display:flex;flex-direction:column;gap:12px">${limMode() ? limKeysH() : ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div>${repLink()}</div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`}</div>`;
+  if (!M && limMode() === 'draft') return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:122px;top:56px;width:497px;display:flex;flex-direction:column;gap:16px;max-height:calc(100% - 72px);overflow-y:auto">${body}</div><div style="position:absolute;left:652px;top:0;bottom:0;width:508px;display:flex;align-items:center"><div style="width:100%">${limResH(true, b)}</div></div></div>`;
+  if (!M && limMode() === 'sealed') { const sc = body.slice(0, body.indexOf('\n  <div class="pn">'));
+    return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:62px;right:62px;top:16px;bottom:12px;display:flex;flex-direction:column;gap:14px;overflow-y:auto">${sc}${limWideH(a, b)}<div style="display:flex;justify-content:center;gap:16px">${limKeysWebH()}</div>${repLink()}</div></div>`; }
   if (M) return `<div class="bg"></div><div class="res" style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 51px);display:flex;flex-direction:column;gap:18px;bottom:16px;overflow-y:auto">${body}</div>`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div style="position:absolute;left:390px;top:56px;width:500px;display:flex;flex-direction:column;gap:16px;max-height:calc(100% - 72px);overflow-y:auto">${body}</div></div>`;
 }
@@ -375,7 +443,7 @@ function section() {
   if (!SEC) { SEC = document.createElement('section'); SEC.className = 'screen'; SEC.id = 's-online'; SEC.innerHTML = '<div id="onBody"></div>';
     const ref = document.getElementById('s-friends') || document.querySelector('#stage .screen'); (ref ? ref.parentNode : (G.stage || document.getElementById('stage'))).appendChild(SEC); }
   if (!SEC.querySelector('#onBody')) SEC.insertAdjacentHTML('beforeend', '<div id="onBody"></div>');
-  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); h.addEventListener('change', e => { const s = e.target.closest('select[data-rk]'); if (!s) return; const k = s.dataset.rk, x = RULES.find(r => r[1] === k), v = x && x[2].find(o => String(o[0]) === s.value); if (v) setRule(k, v[0]); });   // phones: each room rule is a real dropdown (the phone's own picker) (Zack, 2026-12-10: "dropdowns arent working in duel room settings for room rules on mobile")
+  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); h.addEventListener('change', e => { const s = e.target.closest('select[data-rk]'); if (!s) return; const k = s.dataset.rk, x = RL().find(r => r[1] === k), v = x && x[2].find(o => String(o[0]) === s.value); if (v) setRule(k, v[0]); });   // phones: each room rule is a real dropdown (the phone's own picker) (Zack, 2026-12-10: "dropdowns arent working in duel room settings for room rules on mobile")
   h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } }); }
   return SEC;
 }
@@ -468,22 +536,37 @@ async function act(a, el) {
     else if (d.problem) toast(d.problem);
     return paint(); }
   if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck, roomNb()); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
-  if (a === 'rule') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
-  if (a === 'set') { const k = el.dataset.k, x = RULES.find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }
+  if (a === 'rule') { const k = el.dataset.k, x = RL().find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
+  if (a === 'set') { const k = el.dataset.k, x = RL().find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }
   if (a === 'rules') { ON.editRules = true; return paint(); }
   if (a === 'rulesx') { ON.editRules = false; return paint(); }
   if (a === 'invite') { const id = el.dataset.id; if (!N || ON.invited.has(id)) return; ON.invited.add(id); paint(); try { await N.invite(id); toast('Invite sent.'); } catch (e) { ON.invited.delete(id); paint(); toast((e && e.message) || "Couldn't send that invite."); } return; }
+  if (a === 'dstyle') return setRule('style', el.dataset.v === 'shared' ? 'shared' : 'side');
   if (a === 'ready') { if (!N) return; if (meReady()) { N.ready(null); setSeat(false); return paint(); }
-    if (waiting()) return toast('You can ready up once your friend is in.'); if (!ON.deck) return toast('Pick a deck first.'); if (ON.deck.problem) return toast(ON.deck.problem + ' Fix it with Edit deck or Change deck.'); N.ready(ON.deck); setSeat(true); return paint(); }
+    if (waiting()) return toast('You can ready up once your friend is in.'); if (limMode() && !limRun()) { N.ready(null, { lim: true }); setSeat(true); return paint(); }   // Sealed or Draft: Ready opens the packs, no deck yet
+    if (!ON.deck) return toast('Pick a deck first.'); if (ON.deck.problem) return toast(ON.deck.problem + ' Fix it with Edit deck or Change deck.'); N.ready(ON.deck); setSeat(true); return paint(); }
   // leaving always asks; the host's leave closes the room for both players (Zack, 2026-12-10: "if you go to create a room and then you go to back out of that room or leave, it should ask you, are you sure? And then if they say yes, then it closes down the room")
   if (a === 'leave') { const ok = !G.ask || await (isHost() ? G.ask('Close this room? ' + (waiting() ? 'The room code will stop working.' : 'Your friend will be sent back too.'), 'Close room') : G.ask('Leave this room?', 'Leave')); if (!ok) return false; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.invited.clear(); ON.scr = 'home'; paint(); return true; }
   if (a === 'rematch') { if (!N || ON.rematchSent) return; N.rematch(); ON.rematchSent = true; return paint(); }
   if (a === 'oreport') { if (API.reportPlayer) API.reportPlayer(); return; }
   if (a === 'review') { if (API.review) return API.review(ON.match); return toast('No review was saved for this match.'); }
   if (a === 'toroom') { ON.scr = 'room'; return paint(); }
+  if (a === 'limtab') { ON.limTab = +el.dataset.i; return paint(); }
+  if (a === 'limview') { ON.limView = el.dataset.v; return paint(); }
+  if (a === 'limcard') { if (API.limCard) API.limCard(el.dataset.id); return; }
+  if (a === 'limviewi') { ON.limViews = ON.limViews || ['deck', 'deck']; ON.limViews[+el.dataset.i] = el.dataset.v; paint(); return; }
+  if (a === 'limlist') { if (API.limList) API.limList(el.dataset.i != null ? +el.dataset.i : ON.limTab || 0); return; }
+  if (a === 'limsave') { if (API.limSave) API.limSave(); return; }
+  if (a === 'limnew' || a === 'limkeep') { if (!N || ON.rematchSent) return; ON.rematchSent = true; ON.limTab = 0; ON.limView = 'deck';
+    if (a === 'limkeep' && ON.deck && ON.deck.src) N.ready(ON.deck, { keep: true, pulls: ON.deck.pulls }); else N.ready(null, { lim: true });
+    ON.scr = 'room'; return paint(); }
+  if (a === 'limback') { if (API.limBack) API.limBack(); return; }
 }
 function setSeat(v) { const r = R(); if (!r.seats) r.seats = [false, false]; r.seats[r.you || 0] = v; }
-function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rulesOf(), [k]: v }; ON.room.rules = r; const N = net(); if (N) N.setRules(r);
+function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rulesOf(), [k]: v };
+  // a Sealed or Draft room plays its pool's format (the room checks decks against it); a pool's own boxes replace the last pool's
+  if (k === 'mode' && v !== 'duel' && !r.pool) r.pool = limPool(r)[0];
+  if ((k === 'pool' || k === 'mode') && r.mode !== 'duel') { const P = limPool(r); r.pool = P[0]; if (isFmt(P[2])) r.fmt = P[2]; const bx = (API.limBoxes && API.limBoxes(P[0])) || []; if (!bx.some(b => b[0] === r.packs)) r.packs = 'box'; } ON.room.rules = r; const N = net(); if (N) N.setRules(r);
   if (k === 'fmt' && isFmt(v)) { try { localStorage.setItem('lrplay:roomfmt', v); } catch (e) {} }   // the next room opens in it (R-1810)
   if (k === 'fmt' && ON.deck && ON.deck.fmt && ON.deck.fmt !== v) { ON.deck = null; defaultDeck().then(paint); } deckRecheck(); paint(); }
 // the room's banlist rule decides whether your deck fits: checked again whenever the rules change (a No banlist deck in a room switched back to the format's banlist shows why it can't be used)
@@ -520,10 +603,7 @@ function hudH(M) {
   const wlab = `<i style="display:block;margin-top:4px;font:600 ${M ? 11 : 13}px 'Space Grotesk';font-style:normal;color:#f3ead9;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000">${c.turnSeat === y ? 'Your response' : 'Opponent deciding'}</i>`;
   const ring = c.win > 0 ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
     : `<div class="ov winr" style="z-index:4;left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
-  const bub = HUD.bub ? (HUD.bub.mine ? (M ? `<div class="ov" style="left:13px;bottom:calc(var(--sab,10px) + 60px)"><span class="bub">${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="left:40px;top:880px"><span class="bub" style="font-size:15px">${esc(HUD.bub.t)}</span></div>`)
-    : (M ? `<div class="ov" style="right:12px;top:calc(var(--sat,10px) + 84px)"><span class="bub">${nm(b)}: ${esc(HUD.bub.t)}</span></div>` : `<div class="ov" style="right:40px;top:160px"><span class="bub" style="font-size:15px">${nm(b)}: ${esc(HUD.bub.t)}</span></div>`)) : '';
-  const chips = HUD.chips ? (M ? `<div class="ov" style="left:12px;right:12px;bottom:calc(var(--sab,10px) + 290px);display:flex;gap:6px;justify-content:center">${PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:13.5px;padding:0 9px">${t}</button>`).join('')}</div>`
-    : PHR.map(([k, t]) => `<button type="button" data-p="${k}" class="bub" style="height:44px;font-size:15px;padding:0 14px">${t}</button>`).join('')) : '';
+  const bub = '', chips = '';   // the old quick-phrase bubble and chips: replaced by the emote wheel (Dec 13, emMount)
   if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
   <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1">${nmLv(a, 14, 11)}<div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
   ${ring}${bub}`;   // quick phrases button off for now (Zack, 2026-12-10: "get rid of the little chat bubble, doesnt work dont need it right now"); phrases a player gets still show
@@ -596,26 +676,141 @@ function hudAct(a, b) {
   if (a === 'forfeit') { const go = () => { if (N) N.leave(); HUD.drop = null; clearInterval(HUD.dropT); hudPaint(); if (API.onForfeit) API.onForfeit(); };
     return G.ask ? G.ask('Leave and lose the duel?', 'Leave').then(ok => ok && go()) : go(); }
 }
-function phraseSend(k) {
-  const N = net(), now = Date.now(); if (now - HUD.sendT < 2000) return; HUD.sendT = now; play('click');   // one phrase every 2 seconds
-  if (N) N.phrase(k); HUD.chips = false; showBub(PHR.find(p => p[0] === k)[1], true);
+/* ---------- Emotes (Dec 13; Zack picked the wheel: "A but no characters on here"; mock-ups in mockups/emotes/) ----------
+   8 fixed lines only, sent by id (the room relays ids, never text: room.js 'emote'). The Emote key sits beside your bar on the web (E opens,
+   1 to 8 send while the wheel is open, Esc closes) and in the bottom row on phones. A sent line shows as a bubble by the sender's bar for
+   2.5 s on both screens. 3 per 10 s, then a countdown ring on the key (the room holds the same limit). Mute their emotes, in the wheel and
+   the duel menu, is remembered (lrplay:emmute). */
+const EMO_L = ['Good luck, have fun', 'Good game', 'Nice!', 'Oops!', 'Misclick, undo?', 'Thinking…', 'Your turn takes a while', 'Well played'];
+const EMO_L2 = ['Good luck,<br>have fun', 'Good<br>game', 'Nice!', 'Oops!', 'Misclick,<br>undo?', 'Thinking…', 'Your turn<br>takes a while', 'Well<br>played'];
+const EMO_MAX = 3, EMO_WIN = 10000, EMO_SHOW = 2500;
+const EM = { el: null, key: null, open: false, hot: -1, sent: [], bub: [null, null], bubT: [0, 0], tip: 0, tipT: 0, coolT: 0, wait: 0,
+  mute: (() => { try { return localStorage.getItem('lrplay:emmute') === '1'; } catch (e) { return false; } })() };
+const EMI = {
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+  msgoff: '<path d="M20.5 14.9A9 9 0 0 0 9.1 3.5"/><path d="m2 2 20 20"/><path d="M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7"/>' };   // Lucide (ISC)
+const emI = (k, s) => `<svg viewBox="0 0 24 24" class="em-ic" style="width:${s}px;height:${s}px">${EMI[k]}</svg>`;
+const emX = s => `<svg viewBox="0 0 24 24" class="em-ic" style="width:${s}px;height:${s}px"><use href="#i-x"/></svg>`;
+const emLeft = () => { const now = Date.now(); EM.sent = EM.sent.filter(t => now - t < EMO_WIN); return Math.max(0, EMO_MAX - EM.sent.length); };
+const emWaitMs = () => { const now = Date.now(); emLeft(); const a = EM.sent.length >= EMO_MAX ? EMO_WIN - (now - EM.sent[0]) : 0; return Math.max(a, EM.wait - now, 0); };
+function emStage() { return (G && G.stage) || document.getElementById('stage'); }
+function emPos(el) { const st = emStage(), sr = st.getBoundingClientRect(), k = sr.width / (st.offsetWidth || 1), r = el.getBoundingClientRect();
+  return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k, H: st.offsetHeight }; }
+function emInsets() { const cs = getComputedStyle(emStage()); return { t: parseFloat(cs.getPropertyValue('--sat')) || 10, b: parseFloat(cs.getPropertyValue('--sab')) || 10 }; }
+function emKeyPaint() {
+  const k = EM.key; if (!k) return; const m = MOB(), s = m ? 44 : 52, w = emWaitMs();
+  k.classList.toggle('on', EM.open); k.classList.toggle('cool', w > 0);
+  let inner;
+  if (w > 0) { const r = s / 2 - 4, c = 2 * Math.PI * r, f = Math.min(1, w / EMO_WIN);
+    inner = `<svg class="em-ring" viewBox="0 0 ${s} ${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="#120c08" stroke-width="4"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="#ff7a2a" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/></svg><b class="em-cn">${Math.ceil(w / 1000)}</b>`; }
+  else inner = emI('smile', m ? 22 : 26);
+  k.innerHTML = inner + (m ? '' : '<span class="em-kc">E</span>');
 }
-function showBub(t, mine) { clearTimeout(HUD.bubT); HUD.bub = { t, mine }; hudPaint(); HUD.bubT = setTimeout(() => { HUD.bub = null; hudPaint(); }, 4000); }
+function emCoolTick() { clearInterval(EM.coolT); if (emWaitMs() <= 0) return emKeyPaint();
+  EM.coolT = setInterval(() => { emKeyPaint(); if (EM.tip) emPaint(); if (emWaitMs() <= 0) { clearInterval(EM.coolT); EM.tip = 0; emPaint(); } }, 250); emKeyPaint(); }
+function emBubH(mine) {
+  const b = EM.bub[mine ? 0 : 1]; if (!b) return ''; const m = MOB(), who = mine ? 'You' : esc(hudPlayers()[1].name || 'Opponent');
+  const pos = mine ? (m ? 'left:13px;bottom:calc(var(--sab,10px) + 52px)' : 'left:40px;bottom:160px') : (m ? 'left:12px;top:calc(var(--sat,10px) + 57px)' : 'right:40px;top:166px');
+  return `<div class="em-bub ${mine ? 'dn me' : 'up them'}" style="${pos}"><div><span class="em-who">${who}</span><span class="em-say">${esc(EMO_L[b.id])}</span></div><span class="em-tm"><i style="animation-duration:${EMO_SHOW}ms"></i></span></div>`;
+}
+function emMuteRow() { return `<div class="em-mute" data-em="mute" role="button" tabindex="0">${emI('msgoff', MOB() ? 20 : 22)}<div style="flex:1;min-width:0;line-height:1.15">Mute their emotes<div class="em-sub">Their bubbles stop showing</div></div><span class="em-sw${EM.mute ? ' on' : ''}"><i></i></span></div>`; }
+function emWheelGeo() {
+  if (!MOB()) return { cx: 960, cy: 522, R2: 300, R1: 66, rl: 192, hs: 84, head: 170, mute: 846 };
+  const I = emInsets(), H = emStage().offsetHeight || 844;
+  let R2 = 182; const cy = Math.min(I.t + 333, H - I.b - R2 - 72);   // the mock-up's 844 pt layout; shorter phones move it up so the mute row stays on screen
+  if (cy - R2 - 64 < I.t) R2 = Math.max(130, cy - I.t - 64);
+  return { cx: 195, cy, R2, R1: Math.round(R2 * 40 / 182), rl: Math.round(R2 * 118 / 182), hs: 52, head: cy - R2 - 96 + 18, mute: cy + R2 + 16 };
+}
+function emWheelH() {
+  const m = MOB(), g = emWheelGeo(), { cx, cy, R2, R1 } = g, D = Math.PI / 180, P = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const wedge = (r0, r1, a0, a1) => { const p1 = P(r1, a0), p2 = P(r1, a1), p3 = P(r0, a1), p4 = P(r0, a0); return `M${p1} A${r1} ${r1} 0 0 1 ${p2} L${p3} A${r0} ${r0} 0 0 0 ${p4} Z`; };
+  let svg = '';
+  for (let i = 0; i < 8; i++) { const a = (-90 + i * 45) * D; svg += `<path data-sl="${i}" d="${wedge(R1, R2, a - 22.5 * D, a + 22.5 * D)}" fill="${i === EM.hot ? '#ff5b1f' : (i % 2 ? '#2a1f17' : '#261b14')}" stroke="#120c08" stroke-width="3"/>`; }
+  let h = `<div class="em-dim" data-em="close"></div><svg class="em-ab em-wsvg" style="left:0;top:0;width:100%;height:100%;overflow:visible"><circle cx="${cx}" cy="${cy}" r="${R2 + 6}" fill="#120c08" stroke="#5a3116" stroke-width="${m ? 5 : 7}"/>${svg}<circle cx="${cx}" cy="${cy}" r="${R2 + 2}" fill="none" stroke="#ff7a2a" stroke-width="1.5" opacity=".55" pointer-events="none"/></svg>`;
+  for (let k = 0; k < 8; k++) { const q = P(g.rl, (-90 + k * 45) * D); h += `<div class="em-wl${k === EM.hot ? ' hot' : ''}" style="left:${q[0]}px;top:${q[1]}px">${m ? '' : `<span class="em-wn">${k + 1}</span>`}${EMO_L2[k]}</div>`; }
+  h += `<button type="button" class="em-key on em-cx" data-em="close" aria-label="Close" style="left:${cx - g.hs / 2}px;top:${cy - g.hs / 2}px;width:${g.hs}px;height:${g.hs}px">${emX(m ? 22 : 30)}${m ? '' : '<span class="em-kc" style="right:-2px;bottom:-4px">ESC</span>'}</button>`;
+  const left = `<span class="em-mono" style="color:#ffb24a">${emLeft()} left</span>`;
+  h += m ? `<div class="em-ab" style="left:0;right:0;top:${g.head}px;text-align:center;pointer-events:none"><span class="em-kick" style="color:#ffb21f">Emotes</span><div style="font:600 13px 'Space Grotesk';color:#e9dccb;margin-top:5px">Tap a slice to send &middot; ${left}</div></div><div class="em-ab" style="left:24px;right:24px;top:${g.mute}px">${emMuteRow()}</div>`
+    : `<div class="em-ab" style="left:0;right:0;top:${g.head}px;text-align:center;font:600 16px 'Space Grotesk';color:#e9dccb;pointer-events:none"><span class="em-kick" style="color:#ffb21f">Emotes</span> &nbsp;&middot;&nbsp; Click a slice or press 1 to 8 &middot; ${left}</div><div class="em-ab" style="left:770px;width:380px;top:${g.mute}px">${emMuteRow()}</div>`;
+  return `<div class="em-wheel">${h}</div>`;
+}
+function emTipH() {
+  if (!EM.tip || !EM.key) return ''; const w = emWaitMs(); if (w <= 0) return ''; const m = MOB(), p = emPos(EM.key), s = Math.ceil(w / 1000);
+  if (!m) return `<div class="em-tip" style="left:${p.x + p.w / 2 - 273}px;top:${p.y - 66}px;width:300px"><b style="color:#ffb24a">Ready in ${s} s</b> &middot; 3 emotes per 10 seconds<i class="em-tail" style="left:267px"></i></div>`;
+  return `<div class="em-tip" style="left:${p.x + p.w / 2 - 76}px;top:${p.y - 70}px;width:196px"><b style="color:#ffb24a">Ready in ${s} s</b><br>3 emotes per 10 seconds<i class="em-tail" style="left:70px"></i></div>`;
+}
+function emPaint() {
+  const el = EM.el; if (!el || !el.isConnected) return; const m = MOB();
+  el.className = 'emx' + (m ? ' emm' : '') + (EM.open ? ' open' : '');
+  const chip = EM.mute ? `<span class="em-chip" style="${m ? 'left:12px;top:calc(var(--sat,10px) + 53px)' : 'right:40px;top:158px'}">${emI('msgoff', m ? 15 : 16)}Their emotes are muted</span>` : '';
+  el.innerHTML = emBubH(true) + (EM.mute ? '' : emBubH(false)) + chip + emTipH() + (EM.open ? emWheelH() : '');
+  emKeyPaint();
+}
+function emShow(mine, id) {
+  const i = mine ? 0 : 1; clearTimeout(EM.bubT[i]); EM.bub[i] = { id, at: Date.now() }; emPaint();
+  EM.bubT[i] = setTimeout(() => { EM.bub[i] = null; emPaint(); }, EMO_SHOW);
+}
+function emSend(id) {
+  if (!(id >= 0 && id < 8)) return; if (emWaitMs() > 0) { EM.open = false; EM.tip = 1; emPaint(); return emCoolTick(); }
+  const N = net(); if (!N || !N.emote) return; play('click'); EM.sent.push(Date.now()); N.emote(id);
+  EM.open = false; EM.hot = -1; emShow(true, id); emCoolTick();
+}
+function emToggle(on) {
+  if (on === undefined) on = !EM.open;
+  if (on && emWaitMs() > 0) { EM.tip = 1; clearTimeout(EM.tipT); EM.tipT = setTimeout(() => { EM.tip = 0; emPaint(); }, 2500); emPaint(); return emCoolTick(); }
+  EM.open = on; EM.hot = -1; EM.tip = 0; play('click'); emPaint();
+}
+function emMuteSet(on) { EM.mute = !!on; try { localStorage.setItem('lrplay:emmute', EM.mute ? '1' : '0'); } catch (e) {} emPaint(); }
+function emSlice(ev) {   // which slice the pointer is over (null: the hub or outside)
+  const g = emWheelGeo(), st = emStage(), sr = st.getBoundingClientRect(), k = sr.width / (st.offsetWidth || 1);
+  const x = (ev.clientX - sr.left) / k - g.cx, y = (ev.clientY - sr.top) / k - g.cy, r = Math.hypot(x, y);
+  if (r < g.R1 || r > g.R2 + 6) return -1; let a = Math.atan2(y, x) * 180 / Math.PI + 90 + 22.5; a = ((a % 360) + 360) % 360; return Math.floor(a / 45);
+}
+function emHot(h) {   // light the slice under the pointer in place (redrawing the wheel would pull the slice out from under the pointer)
+  EM.hot = h; if (!EM.el) return; EM.el.querySelectorAll('.em-wsvg path').forEach((p, i) => p.setAttribute('fill', i === h ? '#ff5b1f' : (i % 2 ? '#2a1f17' : '#261b14')));
+  EM.el.querySelectorAll('.em-wl').forEach((l, i) => l.classList.toggle('hot', i === h));
+}
+function emMount(host) {   // beside the HUD: the duel screen in a real duel, the demo's own layer under ?test
+  emUnmount(); const duel = host || (emStage() && emStage().querySelector('#s-duel')); if (!duel) return;
+  const el = document.createElement('div'); el.className = 'emx'; EM.el = el; duel.appendChild(el);
+  const k = document.createElement('button'); k.type = 'button'; k.id = 'tEmote'; k.title = 'Emotes (E)'; k.setAttribute('aria-label', 'Emotes'); EM.key = k;
+  if (MOB()) { k.className = 'gb ico em-key'; const ch = duel.querySelector('.tools #tChain'), tl = duel.querySelector('.tools'); if (ch) ch.after(k); else if (tl) tl.prepend(k); else { k.classList.add('em-loose'); duel.appendChild(k); } }
+  else { k.className = 'em-key em-web'; duel.appendChild(k); const lab = document.createElement('div'); lab.className = 'em-lab'; lab.textContent = 'EMOTE'; lab.id = 'tEmoteLab'; duel.appendChild(lab); }
+  k.addEventListener('click', e => { e.stopPropagation(); emToggle(); });
+  let drag = false;
+  el.addEventListener('pointerdown', e => { if (!EM.open || !e.target.closest('.em-wsvg path')) return; drag = true; emHot(emSlice(e)); });
+  el.addEventListener('pointermove', e => { if (!EM.open || MOB() && !drag) return; const h = emSlice(e); if (h !== EM.hot) emHot(h); });
+  el.addEventListener('pointerup', e => { if (!EM.open) return; const h = emSlice(e); if ((drag || !MOB()) && h >= 0 && e.target.closest('.em-wsvg, .em-wl, .em-dim, .em-wheel')) { drag = false; return emSend(h); } drag = false; });
+  el.addEventListener('click', e => { const a = e.target.closest('[data-em]'); if (!a) return; e.stopPropagation(); if (a.dataset.em === 'close') return emToggle(false); if (a.dataset.em === 'mute') { play('click'); return emMuteSet(!EM.mute); } });
+  emPaint();
+}
+function emUnmount() { clearInterval(EM.coolT); clearTimeout(EM.tipT); EM.bubT.forEach(clearTimeout); EM.bub = [null, null]; EM.open = false; EM.tip = 0;
+  if (EM.el) EM.el.remove(); if (EM.key) EM.key.remove(); document.getElementById('tEmoteLab')?.remove(); EM.el = EM.key = null; }
+// keys (web): E opens and closes, 1 to 8 send while the wheel is open, Esc closes it. Capture phase, so the duel's own keys (1 to 9 pick hand cards) wait while it's open.
+addEventListener('keydown', e => {
+  if (!EM.el || !EM.el.isConnected || MOB() || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if (EM.open && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return emToggle(false); }
+  if (EM.open && /^[1-8]$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return emSend(+e.key - 1); }
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat && !document.querySelector('#layer .dlg')) { e.preventDefault(); e.stopImmediatePropagation(); emToggle(); }
+}, true);
 export const onlineHud = {
   mount(stageEl) {
     onlineHud.unmount(); const el = document.createElement('div'); el.id = 'onHud'; HUD.el = el;
-    el.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) return phraseSend(p.dataset.p); const b = e.target.closest('[data-a]'); if (!b) return; if (b.classList.contains('o-off')) return; hudAct(b.dataset.a, b); });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.classList.contains('o-off')) return; hudAct(b.dataset.a, b); });
     el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } });
-    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); return el;
+    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); emMount(el.parentElement); return el;
   },
-  unmount() { clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
+  unmount() { emUnmount(); clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
   players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
   lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
   hand(a) { HUD.hand = a; hudPaint(); },            // [mine, theirs] (web bars)
   // seconds and room seats (onlineWire converts the room's message); the bars tick it down live between messages (Zack, 2026-12-10: "needs to be a live timer")
   clock(c) { if (!c) return;
     if (c.win == null) HUD.winMax = 0; else if (!HUD.winMax || c.win > HUD.winMax) HUD.winMax = c.win; HUD.c = c; HUD.cAt = Date.now(); hudPaint(); },
-  phraseIn(seat, id) { const p = PHR.find(x => x[0] === id); if (!p) return; showBub(p[1], seat === you()); },
+  emoteIn(seat, id) { if (!Number.isInteger(id) || id < 0 || id > 7) return; const mine = seat === you(); if (!mine && EM.mute) return; if (!mine) play('click'); emShow(mine, id); },
+  emoteWait(ms) { EM.wait = Date.now() + (ms || 0); emCoolTick(); },   // the room turned one down (another tab or a clock gap): show its countdown
+  emoteMuted: () => EM.mute, emoteMute: on => emMuteSet(on), emoteOpen: on => emToggle(on),
+  phraseIn(seat, id) { const e = [0, 2, 3, 5, 1][id]; if (e != null) this.emoteIn(seat, e); },   // an older copy's quick phrase (gl, nice, oops, think, gg) shows as the same emote
   dropped(o) { const self = !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
     HUD.drop = { self, seat: o ? o.seat : null, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT);
       if (!HUD.drop.self && Date.now() - HUD.drop.t0 > (HUD.drop.total + 5) * 1000) return onlineHud.back();   // timer out and the duel didn't end: they're back, so the board isn't left blocked (2026-12-12)
@@ -678,6 +873,8 @@ function bindNet(N) {
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
   N.on('siding', m => { if (!sideOn() && N.here) N.here(); sideStart(m); });   // the first 'here' tells the room this copy keeps it posted
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
+  N.on('emote', p => onlineHud.emoteIn(p.seat, p.id));
+  N.on('emoteWait', w => onlineHud.emoteWait(w.ms));
   N.on('sideout', o => { sideStop(); if (API.sideClose) API.sideClose();   /* the siding screen closes too: it stayed up after the room ended the match, and the player kept waiting (R-1699, R-1701) */ const m = ON.match; if (m) m.final = o.won == null ? 'draw' : o.won;
     toast(o.won === true ? `You win the match. ${o.why}.` : o.won === false ? `Match lost. ${o.why}.` : `Match over. ${o.why}.`, 6000); unside(); onlineShow('result'); });
   N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; keepOn(); if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
@@ -715,7 +912,7 @@ function bindNet(N) {
 export const API = { show: onlineShow, back: () => back(), askCount: () => mmCounts(),   // the Duel step's live count (Zack, 2026-12-11, option A)
    leaveRoom: async () => (ON.room && ON.room.code && ON.scr === 'room' ? act('leave') : true),   // tabs and Home: leaving the screen with a room open asks first
    // the game's Back and the phone's swipe back go through the room's own Back (so leaving a room asks first)
-  hud: onlineHud, state: ON, bindNet: () => bindNet(net()), backTo: 'title',
+  hud: onlineHud, state: ON, repaint: () => { if (ON.scr === 'result' || ON.scr === 'room') paint(); }, bindNet: () => bindNet(net()), backTo: 'title',
   // an accepted invite goes straight into the room's lobby, no Join tap (Zack, 2026-12-10: "if player accepts invite and joins, they shouldnt need to click join with the code prefilled"); a failed join stays on Join with the reason
   joinNow: async code => { ON.code = String(code || '').toUpperCase(); ON.busy = false; onlineShow('join'); ON.focusCode = false; return act('dojoin'); },
   // the header Friends panel's Create room and Invite (Zack, 2026-12-10): opens Online and makes a room, or returns the open room's code
@@ -762,7 +959,7 @@ function fakeNet() {
   return { on: (t, f) => { (L[t] = L[t] || []).push(f); }, fire,
     create: async () => { await wait(150); return { code: 'K7Q4PM' }; },
     join: async code => { await wait(150); if (code !== 'K7Q4PM') throw new Error('No room has that code. Check it and try again.'); },
-    setRules() {}, ready() {}, leave() {}, phrase() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT,
+    setRules() {}, ready() {}, leave() {}, phrase() {}, emote() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT,
     mmCounts: async f => { await wait(60); return f === 'goat' ? { online: 1284, searching: 41 } : f === 'pc' ? { online: 1284, searching: 63 } : { online: 1284, searching: 63 }; }, mmFind: async () => { await wait(120); return true; }, mmCancel() {}, mmAccept() {}, mmDecline() {} };
 }
 function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }
@@ -777,6 +974,8 @@ async function demo(screen = 'home', variant = '') {
     ON.room = host ? { you: 0, code: 'K7Q4PM', host: S_ME, guest: wait ? null : S_FR, seats: [mR && !wait, false], rules: { ...DEF_RULES } }
       : { you: 1, code: 'K7Q4PM', host: S_FR, guest: S_ME, seats: [true, false], rules: { ...DEF_RULES } };
   } else ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: [true, true], rules: { ...DEF_RULES } };
+  if (screen === 'room' && (variant === 'sealed' || variant === 'draft')) {   // Sealed and Draft rooms, as in their mock-ups
+    ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: variant === 'draft' ? [true, false] : [false, true], rules: { ...DEF_RULES, mode: variant, fmt: variant === 'draft' ? 'edison' : 'goat', pool: variant === 'draft' ? 'edison' : 'goat', packs: 'box' } }; ON.recent = []; }
   if (screen === 'join') ON.code = 'K7Q4';
   if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
   if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
@@ -786,7 +985,7 @@ async function demo(screen = 'home', variant = '') {
   h.innerHTML = pfx(`<div style="position:absolute;inset:0;background:url(mockups/online-rooms/ref/duel-${M ? 'phone' : 'web'}.png) 0 0/${M ? '390px 844px' : '1920px 1080px'}"></div>${demoBoard(M, screen === 'duel')}`);
   const el = onlineHud.mount(h); onlineHud.lp([8000, 8000]); onlineHud.hand([6, 5]); onlineHud.players(S_ME, S_FR);
   onlineHud.clock({ bank: [291, 222], win: screen === 'duel' ? 12 : null, turnSeat: screen === 'duel' ? 0 : null }); if (screen === 'duel') { HUD.winMax = 15; hudPaint(); }
-  if (screen === 'duel') { HUD.chips = true; HUD.bub = { t: 'Nice', mine: false }; hudPaint(); }
+  if (screen === 'duel') setTimeout(() => onlineHud.emoteIn(1 - you(), 2), 0);
   if (screen === 'dropped') { onlineHud.dropped({ seat: variant === 'self' ? 0 : 1, back: 99 }); HUD.drop.t0 = Date.now() - 7000; clearInterval(HUD.dropT); hudPaint(); }
   if (screen === 'rewind') { if (variant === 'opp') onlineHud.rewindSheet('opp', { ask: { play: ['T5', 'tboned Summoned Breaker the Magical Warrior'], reason: "Breaker should get a Spell Counter when it's Normal Summoned. It came out with none." } });
     else if (variant === 'blocked') onlineHud.rewindSheet('mine', { plays: S_PLAYS.map((p, i) => i > 3 ? [...p, 1] : p), sel: 4 });

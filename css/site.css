@@ -4716,3 +4716,80 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) #s-sealed .gb.dto
 .sidescr .sdbig.warn{background:#3a1112;border-color:#e5484d;color:#ff6b6e}.sidescr .sdbig.warn span{color:#ffb3b4}
 #stage.m .sidescr .sdbig b{font-size:30px}#stage.m .sidescr .sdbig span{font-size:11px}
 .dtgroups{flex:1 1 auto;min-height:0;overflow:auto;padding-right:4px}.dtgroups .dtgrid{overflow:visible}.dtgroups .dtgh:first-child{margin-top:0}
+
+/* Sealed and Draft with a friend (1.95.1; mock-ups mockups/sealed-friends, mockups/draft-friends) */
+.limav{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#b28ae8,#7046b8,#b28ae8);box-shadow:0 0 0 2px #1d130c}
+.limav svg{width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019;color:#e8dcc8;stroke:#e8dcc8;fill:none;stroke-width:2;padding:6px}
+.limopp{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px 14px;background:#fbf4e6;border:2px solid #1d130c;border-top:4px solid #ff7a2a;border-radius:12px;box-shadow:0 4px 0 #0d0805;color:#2a1d14;font-family:'Space Grotesk',sans-serif}
+.limopp .limnm{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.limopp .limnm b{font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.limopp .limst{font:700 12px 'Space Mono',monospace;letter-spacing:.06em;white-space:nowrap;color:#5a4636}
+.limopp.dk{background:#241912;border:2px solid #4a3c31;color:#f3ead9}
+.limopp.dk .limst{color:#ffb27a;text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.limsegs{display:flex;gap:4px}.limsegs i{flex:1;height:8px;border-radius:3px;background:#3a2a20;border:1px solid #4a3c31}
+.limsegs i.f{background:#ff7a2a;border-color:#ff7a2a}.limsegs i.now{border-color:#ffb27a}
+.limbar{display:block;height:6px;border-radius:3px;background:#e2d6c2;overflow:hidden}.limbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a2a,#f5c33b)}
+.limtag{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font:700 11px 'Space Mono',monospace;border:2px solid #1d130c;white-space:nowrap;flex:none}
+.limtag svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.5}
+.limtag.ok{background:#2f8a5a;color:#f4fff8}.limtag.bd{background:#ffe1c8;color:#b83a06;border-color:#ff7a2a}
+.limtag.dr{background:#f5c33b;color:#2a1d14}.limtag.me{background:#ff5b1f;color:#fff;border-color:#b83a06}
+.limpriv{display:flex;gap:9px;color:#cbb79c;font:400 12px/1.5 'Space Mono',monospace;margin:4px 4px 10px}
+.limpk{font:700 12px 'Space Mono',monospace;letter-spacing:.14em;color:#ffb27a;text-transform:uppercase;margin:0 0 6px}
+.limclk{display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 14px;border-radius:10px;background:#120c08;border:2px solid #ff7a2a;color:#ffb27a;font:700 18px 'Space Mono',monospace;white-space:nowrap;flex:none}
+.limclk svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.3}.limclk.low{color:#ff5b1f;border-color:#ff5b1f}
+.limchip{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 14px 0 7px;background:#241912;border:2px solid #4a3c31;border-radius:12px;box-shadow:0 4px 0 #0d0805;color:#f3ead9;min-width:0}
+.limchip b{font:700 17px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.limchip .limav{width:38px;height:38px}
+.limsh{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 14px;background:#fbf4e6;border:2px solid #1d130c;border-top:4px solid #ff7a2a;border-radius:12px;box-shadow:0 4px 0 #0d0805;color:#2a1d14}
+.limshx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.limshx b{font:700 16px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.limshx small{font:400 12px/1.3 'Space Mono',monospace;color:#5a4636}
+.limtk{width:26px!important;height:38px!important;flex:none;border-radius:3px;background-size:100% 100%}
+.dopt.gone{opacity:.55;pointer-events:none}.dopt.gone .card{filter:grayscale(.6)}
+.limgone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(13,8,5,.6);color:#f3ead9;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.limgone b{font:700 16px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none}
+.dopt .card{position:relative}
+.limgrid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-bottom:12px}.limgrid .card{width:100%!important;height:auto!important;aspect-ratio:421/614;border-radius:3px;background-size:100% 100%;cursor:pointer}
+.lsteps{display:flex;align-items:center;gap:6px;margin:12px 0 8px;font:700 13px 'Space Mono',monospace}
+.lstep{display:inline-flex;align-items:center;gap:6px;color:#9c8a76}.lstep i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid currentColor;font-style:normal;font-size:11px}
+.lstep i svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:3}.lstep.done{color:#2f8a5a}.lstep.now{color:#b83a06}
+.lsteps .ln{flex:0 0 14px;height:2px;background:#cdbb98}
+.limact{display:flex;align-items:center;gap:8px}
+#stage.m .limopp{margin:8px 0;padding:8px 12px}
+#stage.m .limgrid{grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
+#stage.m #bBoard .act.limact{padding:0 12px;gap:6px;overflow:visible}
+#stage.m #bBoard .limclk{height:36px;font-size:15px;padding:0 10px;gap:5px}
+#stage.m #bBoard .limchip{flex:1;height:36px;padding:0 8px 0 4px;gap:8px;box-shadow:none}
+#stage.m #bBoard .limchip .limav{width:28px;height:28px;padding:2px}#stage.m #bBoard .limchip b{font-size:14px;flex:1}
+#stage.m #bBoard .limchip .limtag{height:22px;font-size:10px;padding:0 7px}
+#s-draft .limql,#s-draft .limfr{background:#f6eedd;border:2px solid #1d130c;border-top:5px solid #ff7a2a;border-radius:12px;box-shadow:0 4px 0 #0d0805;color:#2a1d14;padding:14px 16px;clip-path:none;position:relative;inset:auto}
+#s-draft .limql::before,#s-draft .limfr::before{display:none}
+#s-draft .limql .cap{display:flex;justify-content:space-between;font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#5a4636;margin:2px 0 8px}
+#s-draft .limql .cap .mute{letter-spacing:.04em;text-transform:none;font-weight:400;color:#7a6250}
+#s-draft .limdone > .limql{width:700px;flex:none;align-self:center}
+#s-draft .limdone .limgrid{grid-template-columns:repeat(14,minmax(0,1fr))}
+.limfrh{display:flex;align-items:center;gap:12px}.limfrh > span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.limfrh b{font:700 19px 'Space Grotesk',sans-serif}.limfrh small{font:400 12px/1.4 'Space Mono',monospace;color:#5a4636}
+#s-draft .limfr .mute{font:400 12px/1.5 'Space Mono',monospace;color:#5a4636;margin:0}
+#s-draft .limdone{gap:40px}
+#stage.m #s-draft .limdone .limgrid{grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;margin-bottom:8px}
+#stage.m #s-draft .limdone .dinfo{gap:14px}
+#s-draft .limdone .dinfo{overflow:visible}
+#stage.m #s-draft .limdone{overflow-y:auto;padding-bottom:20px}
+#stage #s-draft .limfr p.mute{font:400 11px/1.5 'Space Mono',monospace;color:#5a4636}
+#stage.m #s-draft .limql{padding:10px 10px 4px}#stage.m #s-draft .limfr{padding:10px 12px}
+#stage.m #s-draft .lsteps{font-size:11px;gap:4px;margin:8px 0 6px}#stage.m #s-draft .lstep i{width:18px;height:18px;font-size:10px}
+#stage.m #s-draft .limfrh b{font-size:17px}#stage.m #s-draft .limfrh small{font-size:11px}
+#stage.m #s-draft .limdone .ph{margin-top:4px}
+/* web Sealed/Draft room: the friend's progress in the header, the room card in the left column (mock-up sealed-friends open-web) */
+.limchip.prog{gap:12px;padding:8px 16px 8px 10px;min-width:330px}
+.limchip .limcn{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.limchip .limcn > span{display:flex;align-items:baseline;gap:10px}
+.limchip .limcn em{font:700 11px 'Space Mono',monospace;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#ff7a2a}
+.limchip .limsegs{display:flex;gap:4px}.limchip .limsegs i{flex:1;height:7px;border-radius:2px;background:rgba(243,234,217,.16)}.limchip .limsegs i.f{background:#ff5b1f}.limchip .limsegs i.now{background:#f3ead9;box-shadow:inset 0 0 0 1px #ff5b1f}
+.limchip .limbar{height:7px}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpk,#stage:not(.m) #s-sealed .limopp{display:none!important}
+.limroom{display:flex;align-items:center;gap:14px;border:2px solid #3e2f25;border-radius:10px;background:#211812;padding:14px 18px;color:#f3ead9;font:400 15px 'Space Grotesk',sans-serif}
+.limroom svg{width:24px;height:24px;flex:none;color:#ff9b4a}.limroom span{display:flex;flex-direction:column;gap:3px}.limroom b{font:700 12px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff9b4a}
+.limpriv.lk svg{width:15px;height:15px;flex:none;margin-top:2px}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limroom{position:absolute;left:0;top:596px;width:380px;margin-left:20px}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpriv.lk{position:absolute;left:0;top:684px;width:380px;margin:0 0 0 24px}
+html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:776px}

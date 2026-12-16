@@ -270,3 +270,93 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .onx .o-rt:has(>.o-wide)>*{min-height:44px;padding-top:4px;padding-bottom:4px}   /* five rules in three rows still fit a 390x844 phone without scrolling */
 #stage .onx .o-wz .o-rrow{padding:2px 0}   /* computers: five rule rows stay clear of the Ready key */
 #stage > #mmOv.mmduel{background:rgba(14,9,5,.9);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:60}#stage > #mmOv.mmduel > .o-bg{display:none}   /* Match found over a duel: the board dimmed behind it (I-1743) */
+
+/* ---------- Emotes (Dec 13; Zack picked the wheel, "A but no characters"; built to mockups/emotes/ inject.js, same sizes and colors) ---------- */
+#stage .emx{position:absolute;inset:0;z-index:41;pointer-events:none;font-family:"Space Grotesk",sans-serif;color:#f3ead9}
+#stage .emx .em-ic,#stage .em-key .em-ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage .emx .em-ab{position:absolute}
+#stage .emx .em-mono{font-family:"Space Mono",monospace}
+#stage .emx .em-kick{font:700 12px "Space Mono",monospace;letter-spacing:.18em;text-transform:uppercase}
+#stage .emx.emm .em-kick{font-size:10px}
+/* the Emote key */
+#stage .em-key{position:absolute;display:grid;place-items:center;border-radius:9px;background:linear-gradient(#3a2a20,#261a12);border:1px solid #55402f;color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1d130c,0 3px 0 #0d0805;cursor:pointer;padding:0;pointer-events:auto}
+#stage .em-key.on{background:linear-gradient(#fbf4e4,#e6d8bd);color:#2a1c12;border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 3px 0 #0d0805;transform:translateY(2px)}
+#stage .em-key .em-kc{position:absolute;right:-5px;bottom:-6px;font:700 10px "Space Mono",monospace;background:#120c08;color:#f3ead9;border:1px solid #4a3c31;border-radius:4px;padding:1px 5px;line-height:1.3}
+#stage .em-key .em-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#stage .em-key .em-cn{position:relative;font:700 19px "Space Mono",monospace;color:#ffb24a}
+#stage.m .em-key .em-cn{font-size:16px}
+#stage .em-key.em-web{left:447px;top:932px;width:52px;height:52px;z-index:41}
+#stage .em-lab{position:absolute;left:437px;top:993px;width:72px;text-align:center;font:400 10px "Space Mono",monospace;letter-spacing:.18em;color:#bfae98;z-index:41;pointer-events:none}
+#stage .em-key.em-loose{left:117px;bottom:calc(var(--sab,10px) + 120px);width:44px;height:44px;z-index:41}
+#stage.m .tools>#tEmote{position:relative;width:44px;height:44px;flex:none}
+#stage.m .tools>#tEmote.on{transform:translateY(2px)}
+#stage.rpl #tEmote,#stage.rpl #tEmoteLab{visibility:hidden}
+/* bubbles: by the sender's bar, 2.5 s, a bar shows the time left */
+#stage .emx .em-bub{position:absolute;display:flex;align-items:center;gap:12px;background:#f3ecdf;color:#2a1c12;border:2px solid #1d130c;border-radius:16px;padding:11px 20px;box-shadow:0 8px 20px rgba(0,0,0,.45);animation:embIn .18s ease-out both}
+#stage .emx.emm .em-bub{gap:8px;border-radius:12px;padding:7px 13px}
+@keyframes embIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+#stage .emx .em-bub .em-who{font:700 11px "Space Mono",monospace;letter-spacing:.16em;color:#b83a06;text-transform:uppercase;display:block;margin-bottom:1px}
+#stage .emx .em-bub .em-say{font:700 21px/1.1 "Space Grotesk";white-space:nowrap}
+#stage .emx.emm .em-bub .em-who{font-size:9px}
+#stage .emx.emm .em-bub .em-say{font-size:15px}
+#stage .emx .em-bub:after{content:"";position:absolute;width:14px;height:14px;background:#f3ecdf;border:2px solid #1d130c;transform:rotate(45deg)}
+#stage .emx.emm .em-bub:after{width:10px;height:10px}
+#stage .emx .em-bub.up:after{top:-9px;border-right:none;border-bottom:none;right:44px}
+#stage .emx .em-bub.dn:after{bottom:-9px;border-left:none;border-top:none;left:42px}
+#stage .emx.emm .em-bub.up:after{top:-7px;right:auto;left:16px}
+#stage .emx.emm .em-bub.dn:after{bottom:-7px;left:16px}
+#stage .emx .em-bub .em-tm{position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:2px;background:#e2d6c2;overflow:hidden}
+#stage .emx .em-bub .em-tm i{display:block;height:100%;width:100%;background:#ff7a2a;transform-origin:0 50%;animation:emtm linear both}
+@keyframes emtm{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* muted chip, cooldown tip */
+#stage .emx .em-chip{position:absolute;display:inline-flex;align-items:center;gap:6px;background:#120c08;border:1px solid #4a3c31;border-radius:20px;padding:6px 12px;font:600 13px "Space Grotesk";color:#bfae98}
+#stage .emx.emm .em-chip{padding:4px 10px;font-size:11.5px}
+#stage .emx .em-tip{position:absolute;background:#120c08;border:1px solid #ff7a2a;border-radius:9px;padding:9px 14px;font:600 14px/1.3 "Space Grotesk";color:#f3ead9;box-shadow:0 8px 20px rgba(0,0,0,.5);animation:embIn .16s ease-out both}
+#stage .emx.emm .em-tip{padding:7px 11px;font-size:12.5px}
+#stage .emx .em-tip .em-tail{position:absolute;bottom:-7px;width:12px;height:12px;background:#120c08;border-right:1px solid #ff7a2a;border-bottom:1px solid #ff7a2a;transform:rotate(45deg)}
+/* the wheel */
+#stage .emx .em-wheel{position:absolute;inset:0;pointer-events:auto;animation:emwIn .16s ease-out both}
+@keyframes emwIn{from{opacity:0}to{opacity:1}}
+#stage .emx .em-dim{position:absolute;inset:0;background:rgba(10,6,4,.72)}
+#stage .emx .em-wsvg path{cursor:pointer}
+#stage .emx .em-wl{position:absolute;transform:translate(-50%,-50%);text-align:center;font:700 23px/1.15 "Space Grotesk";color:#f3ead9;white-space:nowrap;pointer-events:none}
+#stage .emx.emm .em-wl{font-size:16px}
+#stage .emx .em-wl.hot{color:#2a1c12}
+#stage .emx .em-wn{display:block;font:700 13px "Space Mono",monospace;color:#bfae98;margin-bottom:3px}
+#stage .emx .em-wl.hot .em-wn{color:#5a2a0c}
+#stage .emx .em-cx{border-radius:50%;transform:none}
+#stage .emx .em-sw,#stage .em-sw{display:inline-block;position:relative;width:54px;height:30px;border-radius:20px;background:#5a4636;border:2px solid #1d130c;flex:none}
+#stage .emx .em-sw i,#stage .em-sw i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#f3ecdf;box-shadow:0 2px 0 #0d0805}
+#stage .emx.emm .em-sw,#stage.m .em-sw{width:48px;height:28px}
+#stage .emx.emm .em-sw i,#stage.m .em-sw i{width:20px;height:20px}
+#stage .emx .em-sw.on,#stage .em-sw.on{background:#ff5b1f}
+#stage .emx .em-sw.on i,#stage .em-sw.on i{left:auto;right:2px}
+#stage .emx .em-mute{display:flex;align-items:center;gap:12px;background:#211912;border:1px solid #4a3c31;border-radius:10px;padding:0 12px 0 14px;height:52px;font:700 17px "Space Grotesk";color:#f3ead9;cursor:pointer}
+#stage .emx.emm .em-mute{height:48px;font-size:15px}
+#stage .emx .em-mute .em-sub{font:500 13px "Space Grotesk";color:#bfae98}
+#stage .emx.emm .em-mute .em-sub{font-size:11.5px}
+/* the duel menu's switch row */
+#stage .dlg .emmute{display:flex;align-items:center;gap:12px}
+#stage .dlg .emmute .emm-ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage .dlg .emmute .lbl{flex:1;text-align:left}
+@media (prefers-reduced-motion:reduce){#stage .emx .em-bub,#stage .emx .em-tip,#stage .emx .em-wheel{animation:none}}
+
+/* ---------- Sealed and Draft with a friend (1.95.1): Draft style choice, the box card (mock-ups mockups/draft-friends, sealed-friends) ---------- */
+#stage .onx .o-dsty{display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:12px 14px;border:2px solid #2a1c12;border-radius:12px;background:#fbf4e6;box-shadow:0 3px 0 #cdbb98;color:#2a1c12;font:inherit;cursor:pointer;text-align:left}
+#stage .onx .o-dsty[disabled]{cursor:default}
+#stage .onx .o-dsty.o-on{border-color:#ff5b1f;background:#fdeee0;box-shadow:0 3px 0 #e0561c}
+#stage .onx .o-dsty b{font:700 19px/1.15 "Space Grotesk";margin-right:8px}
+#stage .onx .o-dsty em{font:700 10px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;font-style:normal;border:2px solid #2a1c12;border-radius:20px;padding:1px 8px;vertical-align:3px}
+#stage .onx .o-dsty small{display:block;font:500 14px/1.3 "Space Grotesk";color:#6b5646;margin-top:3px}
+#stage .onx .o-dsi{width:40px;height:40px;flex:none;border-radius:8px;background:#2a1c12;color:#ffb21f;display:grid;place-items:center}
+#stage .onx .o-dsi .o-ic{width:22px;height:22px}
+#stage .onx .o-dsr{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid #2a1c12;background:#fff;display:grid;place-items:center;color:#fff}
+#stage .onx .o-dsty.o-on .o-dsr{background:#ff5b1f;border-color:#2a1c12}
+#stage .onx .o-dsr .o-ic{width:17px;height:17px;stroke-width:3}
+#stage.m .onx .o-dsty{padding:10px 12px;gap:12px}
+#stage.m .onx .o-dsty b{font-size:17px}
+#stage.m .onx .o-dsty small{font-size:12.5px}
+#stage.m .onx .o-dsty{padding:8px 12px}
+#stage.m .onx .o-dsty small{font-size:12px;line-height:1.25;margin-top:1px}
+#stage.m .onx .o-dsty{padding:6px 12px}
+#stage.m .onx .o-dsi{width:36px;height:36px}

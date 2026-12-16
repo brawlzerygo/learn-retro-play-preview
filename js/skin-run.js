@@ -50,7 +50,8 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
         if (!m && got.length) { if (!g || g.dataset.k !== key) { if (g) g.remove(); g = document.createElement('div'); g.className = 'skpl'; g.dataset.k = key; g.innerHTML = `<h3>Your pulls so far · ${got.length} cards</h3>${grid(got.slice(-54), 18)}`; body.appendChild(g); } }
         else if (g) g.remove(); extra = key; } }
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
-    const state = JSON.stringify([m, acct, fs, over, title, cr, rs ? rs.textContent.trim() : '']);
+    const lh = !m && self.limHdrH ? self.limHdrH() : '';   // a friend room's run: the friend's progress and Leave room (mock-up sealed-friends open-web)
+    const state = JSON.stringify([m, acct, fs, over, title, cr, rs ? rs.textContent.trim() : '', lh]);
     skC(s, 'skrun');
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skr'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c === '>rs' ? s.querySelector(':scope > .restart') : document.querySelector(k.dataset.c); if (r) r.click(); }); }
@@ -58,7 +59,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
     d.innerHTML = m ? `<div class="mh${so ? ' rs' : ''}">${so ? `<span>${esc(title)}</span>` : esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
+        <div style="position:absolute;right:40px;top:${lh ? 22 : 34}px;display:flex;align-items:center;gap:14px">${lh ? `${lh}<div class="k d" data-c=">rs"><svg viewBox="0 0 24 24"><use href="#i-logout"></use></svg>Leave room</div>` : `${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}`}</div>`;
     // phones: with the Start over key showing, the title sits between Back and that key and shrinks to fit, so it is never cut off
     // (a tester's report, Dec 13: "Draft · Perfect Circle" ran under the key). Below 14px it ends in "…".
     if (m && so) { const mh = d.querySelector('.mh.rs'), sp = mh && mh.firstElementChild, k = d.querySelector('[data-c=">rs"]'), kw = k ? k.offsetWidth : 0;

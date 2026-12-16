@@ -1453,6 +1453,12 @@ E.why = function (g, p, u, opts = {}) {
     if (/each player targets \d+ monsters? in their own (?:GY|Graveyard)/i.test(txt)) { const O = g.p[1 - p], isMon = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap'; };
       const n = { mine: gyMon.length, theirs: O.gy.filter(isMon).length, myFree: freeM, theirFree: O.m.filter(x => !x).length };
       if (!n.mine || !n.theirs || !n.myFree || !n.theirFree) { add('gy_each', null, n); return R; } }
+    /* a card that also Special Summons a Level N or lower (Normal) monster from your hand (Faustian Bargain): with none in hand, say so, not that
+       the field monsters are 'not the right kind' (a player's report, R-1854, 2026-12-15: Faustian Bargain on a Special Summoned Chaos Sorcerer,
+       holding only Blue-Eyes). Guard in tests/why.mjs. */
+    { const hm = txt.match(/Special Summon (?:1|a|one) (Level (\d+) or lower )?(Normal )?(?:Monster|monster) from your hand/i);
+      if (hm) { const lv = hm[2] ? +hm[2] : 99, nor = !!hm[3], fit = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && (r.lv || 0) <= lv && (!nor || r.k === 'normal'); };
+        if (!P.hand.some(fit)) { add('hand_needed', null, { lv: hm[2] ? lv : null, normal: nor }); return R; } } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
     { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }

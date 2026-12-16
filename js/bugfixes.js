@@ -6,6 +6,11 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195, date: 'Dec 13, 2026', items: [
+      { cards: ['Card text in other languages'], group: 'Screens', bug: 'With Italian or another language on, about half the cards still showed their effect in English.', fix: 'Every card shows its translated text; the EN button still shows the English.' },
+      { cards: ['Deck folders'], group: 'Screens', bug: 'Opening a folder with sub folders was slow with a lot of saved decks.', fix: 'Folders open quickly again.' },
+      { cards: ['Faustian Bargain'], group: 'Duels', bug: 'With no Level 4 or lower Normal Monster in hand, the game said the Special Summoned monster was the wrong kind of card.', fix: 'It now says you need that monster in your hand.' },
+      { cards: ['Duel review'], group: 'Screens', bug: 'The review could list a better play with no real difference between the two plays.', fix: 'It only lists a better play when it can say what it gains.' },
+      { cards: ['Results screen'], group: 'Screens', bug: 'On iPhones the buttons under a finished duel (Rematch, Home and the rest) could be missing, so you could not leave the screen.', fix: 'The buttons sit at the bottom of the screen again.' },
       { cards: ['Online rooms', 'Siding'], group: 'Online', bug: 'After a best of three ended, readying up again from the room screen kept the last game\'s sided cards in for game 1 of the new match.', fix: 'A new match always starts from your deck as built.' },
       { cards: ['Michizure'], group: 'Duels', bug: 'Tapping it at the wrong moment gave no clear reason.', fix: 'It now says it works right after one of your monsters leaves the field for the GY, with a monster left to destroy.' },
       { cards: ['Online duels'], group: 'Online', bug: 'If the browser crashed mid duel, reopening the game couldn\'t get you back into it, so the duel was lost.', fix: 'Reopen the game within 3 minutes and it puts you back in your seat.' },
@@ -16,7 +21,6 @@ export const BUGFIXES = [
       { cards: ['Online search'], group: 'Online', bug: 'On phones, the searching bar covered the Duel button on the deck screen.', fix: 'The deck list and Duel button move up above the bar while you search.' },
       { cards: ['Online rooms'], group: 'Online', bug: 'A new private room always started as Goat, so a friend joining it could only pick Goat decks.', fix: 'A room now starts in the host\'s own format (the deck picked, or the format last used), and the host can still change it in Room rules.' },
       { cards: ['Sakuretsu Armor', 'Mirror Force'], group: 'Duels', bug: 'Tapping a Trap that works on an attack, outside an attack, gave a confusing reason about the wrong kind of card.', fix: 'It now says the card can only be activated when your opponent\'s monster declares an attack.' },
-      { cards: ['Gauntlet'], group: 'Screens', bug: 'In a Gauntlet run the Space key could skip screens and press buttons until a run ended, and one duelist\'s prize could be taken twice.', fix: 'Space does nothing in the Gauntlet now (Enter still moves on), and each duelist\'s prize can be taken once per run.' },
       { cards: ['Banish pop-up'], group: 'Duel', bug: 'Every banished card popped up on phones, even ones everyone had already seen (like a Graveyard cost).', fix: 'It only pops up now when a hidden card is banished: from a hand, a Deck or face-down on the field.' },
       { cards: ['Game screen'], group: 'Screens', bug: 'The whole game could show tiny in a corner, or zoomed in and cut off, until a reload.', fix: 'The game checks its size every second and fixes it on its own.' },
       { cards: ['Siding'], group: 'Online', bug: 'Thinking without tapping while siding could lose the match after 90 seconds, and the 3-minute clock was small text at the bottom.', fix: 'The open siding screen counts as being there, and the clock is big at the top.' },
