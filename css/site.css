@@ -951,6 +951,8 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) .amenu.mpop .mpcap{max-width:none;flex:none}
 #stage:not(.m) .amenu.mpop .mprow{display:flex;gap:8px}
 #stage:not(.m) .amenu.mpop .mprow .gb{flex:none}
+#stage:not(.m) .amenu.mpop.mstack .mprow{flex-direction:column;align-items:stretch}
+#stage:not(.m) .amenu.mpop.mstack .mprow .gb{max-width:520px;height:auto;min-height:46px;white-space:normal;text-align:left;line-height:1.25;padding-block:8px}
 #stage:not(.m) .amenu.mpop.out{animation:mpopOutW .14s ease-in forwards!important;pointer-events:none}
 @keyframes mpopOutW{from{opacity:1}to{opacity:0}}
 #stage:not(.m) .amenu.mpop.out{animation:mpopOut2W .24s ease-out forwards!important}

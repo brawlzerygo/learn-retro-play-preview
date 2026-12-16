@@ -6,10 +6,17 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
-      { group: 'Loading', bug: 'On a browser with 3D graphics turned off, every duel stayed on the loading screen with no reason given.', fix: 'The loading screen now says the board cannot start and how to turn hardware acceleration back on.' },
-      { group: 'Duels', bug: 'The phase change notice could show after the phase bar had already moved, and most phase changes did not blink.', fix: 'Every phase change blinks the phase being left, and the Battle, Main Phase 2 and End notices show before the bar moves.' },
-      { group: 'Phones', bug: 'On iPhone and iPad, duels could go black, stall, or close with "A problem repeatedly occurred".', fix: 'The board animations use less memory on phones. They look the same.' },
-      { group: 'Decks', bug: 'Decks moved into a sub folder could show up twice, the copy named "(2)", after signing in.', fix: 'Each deck stays one deck, and those copies fold back into one.' },
+      { cards: ['Drastic Drop Off'], group: 'Cards and rules', bug: 'With Chain set to Auto, the game skipped Drastic Drop Off right after the CPU drew.', fix: 'You are now asked right after the draw.' },
+      { cards: ['Gladiator Beast Darius'], group: 'Cards and rules', bug: 'The monster Darius summoned stayed negated after Darius left the field or was flipped face-down.', fix: 'Darius plays its 2010 text: the negation lasts only while Darius is face-up.' },
+      { cards: ['Zombie Master', 'Hysteric Party'], group: 'Cards and rules', bug: 'In Perfect Circle you could not discard a monster and summon that same monster back.', fix: 'They now work the way the 2007 ruling says.' },
+      { cards: ['Book of Life'], group: 'Cards and rules', bug: 'The rules check gave the wrong reason when your opponent had no monster in their Graveyard.', fix: 'It now says their Graveyard has no monster.' },
+      { cards: ['Royal Oppression'], group: 'The CPU', bug: 'The CPU paid for Royal Oppression on Blackwing - Vayu to stay alive, which only cost it Life Points.', fix: 'It no longer pays on Vayu.' },
+      { cards: ['Test Tiger'], group: 'The CPU', bug: 'The CPU kept Test Tiger as a wall instead of using it.', fix: 'It now Tributes it to bring out a Gladiator Beast from the Deck.' },
+      { cards: ['Friend rooms'], group: 'Online', bug: 'A Sealed or Draft deck with Duelist Kingdom or Battle City cards was refused in a friend room.', fix: 'Friend rooms now accept those decks.' },
+      { cards: ['Loading screen'], group: 'Loading', bug: 'On a browser with 3D graphics turned off, every duel stayed on the loading screen with no reason given.', fix: 'The loading screen now says the board cannot start and how to turn hardware acceleration back on.' },
+      { cards: ['Phase notices'], group: 'Duels', bug: 'The phase change notice could show after the phase bar had already moved, and most phase changes did not blink.', fix: 'Every phase change blinks the phase being left, and the Battle, Main Phase 2 and End notices show before the bar moves.' },
+      { cards: ['iPhone and iPad'], group: 'Phones', bug: 'On iPhone and iPad, duels could go black, stall, or close with "A problem repeatedly occurred".', fix: 'The board animations use less memory on phones. They look the same.' },
+      { cards: ['My decks'], group: 'Decks', bug: 'Decks moved into a sub folder could show up twice, the copy named "(2)", after signing in.', fix: 'Each deck stays one deck, and those copies fold back into one.' },
       { cards: ['Miracle Fusion'], group: 'Duels', bug: 'A monster you took control of was labeled as the opponent\'s when picking Fusion Materials.', fix: 'Cards on the field are now labeled by who controls them.' },
       { cards: ['Future Fusion'], group: 'Duels', bug: 'When none of your Fusion Monsters had their Materials in your Deck, the game blamed the wrong cards.', fix: 'It now says no Fusion Monster in your Extra Deck has its Materials in your Deck.' },
       { cards: ['Duel screen'], group: 'Duels', bug: 'The screen zoomed in and out on every summon and Flip Summon, which looked like flicker on phones.', fix: 'Only big summons and attacks zoom now (Settings, Battle zoom).' },

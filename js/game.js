@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=868&b=1797439706';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=868&b=1797439706';
-import * as S from './sfx.js?v=868&b=1797439706';
-import * as FX from './fx.js?v=868&b=1797439706';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=868&b=1797439706';
+import { Table } from './table.js?v=869';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=869';
+import * as S from './sfx.js?v=869';
+import * as FX from './fx.js?v=869';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=869';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=868&b=1797439706';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=869';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=868&b=1797439706';
-import { paintMenuBg } from './menubg.js?v=868&b=1797439706';
-import { initAccount, account as ACCT } from './account.js?v=868&b=1797439706';
-import * as BFX from './boardfx.js?v=868&b=1797439706';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=868&b=1797439706';
-import { initFriends } from './friends.js?v=868&b=1797439706';
-import { initCollection } from './collection.js?v=868&b=1797439706';
-import { initKari } from './kari.js?v=868&b=1797439706';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=868&b=1797439706';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=868&b=1797439706';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=868&b=1797439706';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=868&b=1797439706';
-import { initOnline } from './online.js?v=868&b=1797439706';
-import { metaGroup } from './meta.js?v=868&b=1797439706';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=868&b=1797439706';
-import { initGauntlet } from './gauntlet.js?v=868&b=1797439706';
-import * as GRUN from './gauntlet-run.js?v=868&b=1797439706';
-import { initStops, openStop } from './gauntlet-stops.js?v=868&b=1797439706';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=869';
+import { paintMenuBg } from './menubg.js?v=869';
+import { initAccount, account as ACCT } from './account.js?v=869';
+import * as BFX from './boardfx.js?v=869';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=869';
+import { initFriends } from './friends.js?v=869';
+import { initCollection } from './collection.js?v=869';
+import { initKari } from './kari.js?v=869';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=869';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=869';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=869';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=869';
+import { initOnline } from './online.js?v=869';
+import { metaGroup } from './meta.js?v=869';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=869';
+import { initGauntlet } from './gauntlet.js?v=869';
+import * as GRUN from './gauntlet-run.js?v=869';
+import { initStops, openStop } from './gauntlet-stops.js?v=869';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -308,7 +308,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=868&b=1797439706`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=869`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -591,7 +591,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=868&b=1797439706' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=869' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -883,11 +883,15 @@ function wireDeckSearch() { const i = $('#dkQ'), x = $('#dkQx'); if (!i || i.dat
   i.oninput = () => { DKQ = i.value; x.hidden = !DKQ; renderDecks(); }; x.onclick = () => { i.value = DKQ = ''; x.hidden = true; S.play('click'); renderDecks(); i.focus(); }; }
 /* the Mystery opponent's pool, shared by the deck screen and startDuel: every new duel rolls a fresh deck from it (a player's report, Dec 8:
    "random deck always Frogs": the deck screen rolled once and every later duel and Rematch reused that pick) */
-const MYS_POOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'fav', 'my'], MYS_PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
+/* every format picks its Mystery pool from its own tiers (R-1892, 2026-12-16: a Goat Jank deck drew a tournament list, because only Edison had the
+   picker; Goat's Any stays every prebuilt tier) */
+const MYS_POOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'A', 'B', 'C', 'D', 'T', 'fav', 'my'], MYS_PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
+const mysPre = f => f === 'goat' ? ['A', 'B', 'C', 'D', 'T'] : MYS_PREBUILT, MYS_TNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
 const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MYS_POOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
 function mysteryPool(f, you, L = mpList(SEL.mpool), decks = allDecks(f), info = null) {
-  const inMp = d => L[0] === 'any' ? MYS_PREBUILT.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
-  return decks.filter(d => (info ? info.get(d.key) : deckInfo(f, d)).ready && d.key !== you && (f !== 'goat' ? inMp(d) : d.tier !== 'my' && d.tier !== 'Casual')).map(d => d.key);
+  const pre = mysPre(f); if (L[0] !== 'any' && !L.some(t => pre.includes(t) || t === 'fav' || t === 'my')) L = ['any'];   // picks saved in another format count as Any here
+  const inMp = d => L[0] === 'any' ? pre.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
+  return decks.filter(d => (info ? info.get(d.key) : deckInfo(f, d)).ready && d.key !== you && inMp(d)).map(d => d.key);
 }
 async function renderDecks() {
   wireDeckSearch();
@@ -946,8 +950,8 @@ async function renderDecks() {
   // Edison (Zack, 2026-12-03): Mystery picks from a chosen pool (Any, Top 5, Competitive, Rogue, Casual), remembered; Goat keeps every tier but Casual
   // several pools at once (Zack, 2026-12-03: "Be able to select multiple categories for mystery match"): SEL.mpool is a list; Any clears the rest
   // Favorites and My decks join the pool too (same player, 2026-12-03: "Add favorites and my decks to the options too... To put multiple categories into the pool")
-  const MPOOLS = MYS_POOLS, MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks' };
-  const mp = mpList(SEL.mpool);
+  const MPOOLS = ['any', ...mysPre(f), 'fav', 'my'], MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks', ...MYS_TNAME };
+  const mp = (L => L[0] === 'any' || L.some(t => MPOOLS.includes(t)) ? L.filter(t => MPOOLS.includes(t)) : ['any'])(mpList(SEL.mpool));   // only this format's picks light up
   const mysPool = (L = mp) => mysteryPool(f, s.you, L, decks, info);
   $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = posterId(f, d);
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${xlName(f)} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
@@ -971,7 +975,7 @@ async function renderDecks() {
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
-    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS0 ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${(() => { const n = mysPool().length; return f === 'edison' && !n ? 'No decks in these picks yet' : f === 'edison' ? `${MYS0 ? 'Picked · ' : ''}${n} decks · shown after the duel` : `${MYS0 ? 'Picked' : 'Random deck'} · revealed after the duel`; })()}</div>${f === 'edison' ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${MPNAME[t] || t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS0 ? '✓' : MYS_SVG}</span></div>`);
+    $('#deckList').insertAdjacentHTML('afterbegin', `<div class="dk opp mysrow ${MYS0 ? 'on' : ''}" data-mysrow><div class="strip" style="background-image:url(${MYS_IMG})"></div><div><div class="nm cap">Mystery deck</div><div class="mute">${(() => { const n = mysPool().length; return !n ? 'No decks in these picks yet' : `${MYS0 ? 'Picked · ' : ''}${n} decks · shown after the duel`; })()}</div>${MPOOLS ? `<div class="mpool">${MPOOLS.map(t => `<button class="mpc ${mp.includes(t) ? 'on' : ''}" data-mp="${t}" aria-pressed="${mp.includes(t)}">${MPNAME[t] || t}</button>`).join('')}</div>` : ''}</div><span class="mysq">${MYS0 ? '✓' : MYS_SVG}</span></div>`);
     $('#deckList').querySelector('[data-mysrow]').onclick = e => { e.stopPropagation();
       const pc = e.target.closest('[data-mp]'); if (pc) { const t = pc.dataset.mp, cur = mp[0] === 'any' ? [] : [...mp];
         const nx = t === 'any' ? ['any'] : mpList(cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]);
@@ -4446,7 +4450,12 @@ async function anim(ev) {
     if (beat) { D.leaveTill = Date.now() + 2000; phaseTrack(); if (plate) await phasePlate(ev.phase, D.tp !== 0, true); else await sleep(Math.round(420 * Math.max(0.35, SPEED[SET.speed]))); D.leaveTill = 0; }
     D.phase = ev.phase; setPhase(ev.phase); if (table.board) table.board.phase(ev.phase, side(D.tp)); if (beat && plate) {} else if (plate) await phasePlate(ev.phase, D.tp !== 0, ev.phase !== 'end'); else if (ev.phase === 'battle') await banner('Battle Phase', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : (self.__lrOpp || 'Computer')}`, D.tp !== 0); else if (ev.phase === 'main2' && fromBP) await banner('Main Phase 2', `Turn ${Math.max(1, D.turn || 1)} · ${D.tp === 0 ? 'You' : 'Computer'}`, D.tp !== 0);   /* leaving the Battle Phase showed nothing on phones (Zack, 2026-12-09: "battle to main 2 there's no phase change indicator") */ /* it may still not attack (a report, 2026-11-30: "said cpu is attacking when it wasnt") */  }
   const t = ev.type;
-  if (t === 'move') { if (ev.u != null) (D.zn || (D.zn = new Map())).set(ev.u, { pi: ev.owner === 1 ? 1 : 0, k: ev.to }); if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); if (D.pendAtk && (ev.u === D.pendAtk.a || ev.u === D.pendAtk.t) && ev.from === 'm') { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); } return animMove(ev); }
+  if (t === 'move') { if (ev.u != null) (D.zn || (D.zn = new Map())).set(ev.u, { pi: ev.owner === 1 ? 1 : 0, k: ev.to }); if (['m', 'st', 'fz'].includes(ev.from)) arrowsOff(null, null, ev.u); if (D.pendAtk && (ev.u === D.pendAtk.a || ev.u === D.pendAtk.t) && ev.from === 'm') { D.pendAtk = null; table.ringsOff(); FX.attackEnd(); }
+    /* the opponent's card shuffles one of yours from your hand into your Deck (Trap Dustshoot): say which, since it leaves without a trace
+       (a Discord request, 2026-12-16: "if you didn't memorize your hand you don't know what it sent back unless you check the log") */
+    if (!AUTO && ev.from === 'hand' && ev.to === 'deck' && ev.owner === 0 && D.view) { const L = [...(D.chain || [])].reverse().find(x => x.res), hc = (D.view.p[0].hand || []).find(c => c && c.u === ev.u), id = ev.id != null ? ev.id : hc && hc.id, r = id != null && rec(D.fmt, id);
+      if (L && L.p !== 0 && r) toast(`${L.name} shuffled ${r.n} from your hand into your Deck.`, 4200); }
+    return animMove(ev); }
   if (t === 'nofind') { if (ev.p === 1 && !AUTO) cpuNoFind(ev); return; }
   if (t === 'coin' || t === 'dice') { const who = ev.p === 0 ? 'You' : OPNM(), n = ev.res.length;   // R-1111: a toss used to show only in the log
     if (!AUTO && t === 'coin' && SET.speed !== 'instant' && !REDUCED) { await coinShow(who, ev.res); return; }
@@ -5935,12 +5944,16 @@ const LOCK_SVG = '<svg viewBox="0 0 24 24" class="lk"><rect x="4" y="11" width="
 const HELP_SVG = '<svg viewBox="0 0 24 24" class="lk"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
 const WHY_LAB = { ns: 'Summon', set: 'Set', sp: 'Special Summon', syn: 'Synchro Summon', act: 'Activate', setst: 'Set', atk: 'Attack', pos: 'Change position', flip: 'Flip Summon' };
 const WHY_VERB = { ns: 'summon', set: 'Set', sp: 'Special Summon', syn: 'Synchro Summon', act: 'activate', setst: 'Set', atk: 'attack with', pos: 'change the position of', flip: 'Flip Summon' };
-// the locked actions worth showing: the engine named a reason (code 'unknown' means it couldn't, so no lock and no Why?)
-const whyLocked = res => res && res.acts ? res.acts.filter(a => !a.ok && a.why && a.why.some(w => w.code !== 'unknown') && !(res.mixed && a.why.every(w => w.code === 'wrong_phase'))) : [];
+// the locked actions worth showing: the engine named a reason; a card with only 'unknown' reasons gets one plain answer (below)
+/* a card the engine can't explain (only 'unknown' reasons) still gets its Why? answer when nothing else is known: Request a ruling's "A card I can't
+   use" did nothing at all for it (a Discord report, 2026-12-16: tapping Dark Calling after "A card I couldn't use" showed nothing) */
+const whyLocked = res => { if (!res || !res.acts) return []; const known = res.acts.filter(a => !a.ok && a.why && a.why.some(w => w.code !== 'unknown') && !(res.mixed && a.why.every(w => w.code === 'wrong_phase')));
+  return known.length ? known : res.acts.filter(a => !a.ok && a.why && a.why.length && !(res.mixed && a.act === 'set')).slice(0, 1); };   // with Set still open (a Spell you can Set but not activate), the locked Activate keeps its Why?
 // beside legal plays, a lock that only means "not this phase" (Attack in a Main Phase) is noise: those show only when nothing else can be done
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // one reason in plain words: { t: the sentence, by: the card causing it (to ring and read) }; null when there's nothing to say
 function whyWords(w, res) {
+  if (w.code === 'unknown') return { t: `Something in this duel stops <b>${esc(res.n)}</b> right now, but the game can't name it. Read what the card needs below. If it should work, use Report a problem in the duel menu and we'll check it.` };
   const n = w.n || {}, by = w.by, who = by ? (by.p === 0 ? 'Your' : "Your opponent's") : '', B = by ? `${who} <b>${esc(by.n)}</b>` : '', me = `<b>${esc(res.n)}</b>`;
   const r = res.id != null ? rec(whyFmt(), res.id) : null;
   switch (w.code) {
@@ -5994,6 +6007,7 @@ function whyWords(w, res) {
       if (R === 'hand_monster') return { t: `${me} needs you to send 1 other monster from your hand to the Graveyard. You have no other monster in your hand.` };
       return { t: `${me}'s own summon condition isn't met. Read the card for what it needs.` }; }
     case 'no_tribute': return { t: `${B} is face-up: monsters can't be Tributed.`, by, need: n.need };
+    case 'union_field': return { t: `${me} is a Union monster: it equips itself only from the field. Summon it first, then use its effect on a face-up monster it can equip to (once per turn).` };
     case 'no_special_summon': return { t: `${B} stops Special Summons.`, by };
     case 'no_ss_lightdark': return { t: `${B} stops LIGHT and DARK monsters from being Special Summoned.`, by };
     case 'no_normal_summon': return { t: `${B} stops Normal Summons.`, by };
@@ -6312,6 +6326,9 @@ function openMenu(u, os, el, at, why) {
   // every legal action is orange: only the first one was, so a second Summon or an effect looked locked (a player's report, 2026-12-07)
   m.innerHTML = os.map((o, i) => `<button class="gb sm wide pri" data-k="${esc(o.key)}"><svg><use href="#${ICON[o.kind] || 'i-bolt'}"/></svg><span class="lbl">${esc(o.label)}</span><span class="key">${o.kind === 'atk' && KEYOF('attack') != null ? keyTag('attack') : i + 1}</span><span class="shine"></span></button>`).join('');
   { const id = idAnyU(u); m.classList.add('mrow'); if (MOBILE && id != null) m.insertAdjacentHTML('beforeend', `<button class="gb sm wide rd" data-read="${id}">Read<span class="shine"></span></button>`);
+    /* 3 or more keys (Gateway of the Six's four Counter effects) stack one above the other: in one row they ran off the menu and only the first 2
+       showed (R-1895, 2026-12-16) */
+    if (!MOBILE && os.length >= 3) m.classList.add('mstack');
     if (!MOBILE) m.classList.add('mweb');   // web: the same pop-up, its buttons in one row (Zack, 2026-12-01: "make sure all this design logic is updating in web too")
     if (why) { m.classList.add('mlocked'); m.insertAdjacentHTML(MOBILE ? 'afterbegin' : 'beforeend', whyLockBtns(why)); }   // nothing legal: the locked keys and Why? only
     m.onclick = e => { const r = e.target.closest('[data-read]'); if (r) { cardSheet(r.dataset.read); return; } if (e.target.closest('[data-lock]')) { S.play('error'); return; } if (e.target.closest('[data-why]')) { whyOpen(D.menu && D.menu.why); return; } const b = e.target.closest('[data-k]'); if (b) choose(os.find(o => o.key === b.dataset.k)); };
@@ -8885,7 +8902,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797439706 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

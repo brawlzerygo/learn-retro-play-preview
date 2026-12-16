@@ -1330,6 +1330,10 @@ E.why = function (g, p, u, opts = {}) {
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
   if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /cannot be normal summoned|can only be special summoned|must (?:first )?be special summoned/i.test(txt) || /special summon(?:ed)? (?:this card|it)/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08); a hand-only summon with a GY effect too (Dark Necrofear) keeps it (a player's report R-1503, 2026-12-10)
+  /* a Union in the hand: its "Special Summon it" is the unequip from the Spell & Trap Zone, and it equips only from the field. The rules check
+     called that "its own summon condition" (a player's report R-1894, 2026-12-16: Spirit of the Six Samurai); say what it needs instead */
+  const unionHand = c.zone === 'hand' && k === 'monster' && /\bunequip\b/i.test(txt);
+  if (unionHand) kinds = kinds.filter(a => a !== 'sp');
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
@@ -1339,6 +1343,7 @@ E.why = function (g, p, u, opts = {}) {
   const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip')) || (a === 'sp' && selfSp && offered.has('act'));
   const res = { u, n: E.name(c), zone: c.zone, acts: [] }, need = kinds.filter(a => !has(a));
   for (const a of kinds) if (has(a)) res.acts.push({ act: a, ok: true });
+  if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
   const W = [], T = [], noSp = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
