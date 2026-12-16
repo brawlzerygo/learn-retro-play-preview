@@ -227,7 +227,7 @@ export function damage(p, n, lpEl) {
 
 /* ---------- destroy: the card's own art breaks into pieces that fly apart and fall ---------- */
 export async function shatter(u) {
-  if (on() && bd()) { if (!T.cards.has(u)) return false; const w = T.tween(800, () => {}); await B.destroy(u); await w; return true; }
+  // every board uses this same destroy (Zack, 2026-12-15: "the destroy animation still needs to be the same as before across all boards"); boardfx.js destroy() is no longer called
   if (VAR.shat && on()) return shatterVar(u);   // reduced motion keeps the plain fade
   const c = T.cards.get(u); if (!c) return false; if (!on()) return false;
   const face = c.up !== false ? c.m.material[2] : T.backMat, map = face && face.map;
