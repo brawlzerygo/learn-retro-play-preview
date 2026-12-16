@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=838&b=1797396122';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=838&b=1797396122';
-import * as S from './sfx.js?v=838&b=1797396122';
-import * as FX from './fx.js?v=838&b=1797396122';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=838&b=1797396122';
+import { Table } from './table.js?v=845';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=845';
+import * as S from './sfx.js?v=845';
+import * as FX from './fx.js?v=845';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=845';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=838&b=1797396122';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=845';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=838&b=1797396122';
-import { paintMenuBg } from './menubg.js?v=838&b=1797396122';
-import { initAccount, account as ACCT } from './account.js?v=838&b=1797396122';
-import * as BFX from './boardfx.js?v=838&b=1797396122';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=838&b=1797396122';
-import { initFriends } from './friends.js?v=838&b=1797396122';
-import { initCollection } from './collection.js?v=838&b=1797396122';
-import { initKari } from './kari.js?v=838&b=1797396122';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=838&b=1797396122';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=838&b=1797396122';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=838&b=1797396122';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=838&b=1797396122';
-import { initOnline } from './online.js?v=838&b=1797396122';
-import { metaGroup } from './meta.js?v=838&b=1797396122';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=838&b=1797396122';
-import { initGauntlet } from './gauntlet.js?v=838&b=1797396122';
-import * as GRUN from './gauntlet-run.js?v=838&b=1797396122';
-import { initStops, openStop } from './gauntlet-stops.js?v=838&b=1797396122';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=845';
+import { paintMenuBg } from './menubg.js?v=845';
+import { initAccount, account as ACCT } from './account.js?v=845';
+import * as BFX from './boardfx.js?v=845';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=845';
+import { initFriends } from './friends.js?v=845';
+import { initCollection } from './collection.js?v=845';
+import { initKari } from './kari.js?v=845';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=845';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=845';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=845';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=845';
+import { initOnline } from './online.js?v=845';
+import { metaGroup } from './meta.js?v=845';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=845';
+import { initGauntlet } from './gauntlet.js?v=845';
+import * as GRUN from './gauntlet-run.js?v=845';
+import { initStops, openStop } from './gauntlet-stops.js?v=845';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -308,7 +308,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=838&b=1797396122`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=845`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -591,7 +591,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=838&b=1797396122' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=845' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1150,7 +1150,7 @@ function deckList(f, d, title, opts = {}) {
   const tag = opts.tier ? `<span class="dtier hot">${esc(opts.tier)}</span>` : title && title !== fn ? `<span class="dtier">${esc(title)}</span>` : '';
   const row = `<div class="drow"><span class="dfmt ${esc(f)}">${esc(fn)}</span>${tag}<span><b>${main.length}</b> cards${MOBILE ? '' : `${extra.length ? ` · <b>${extra.length}</b> ${xl}` : ''}${side.length ? ` · <b>${side.length}</b> side` : ''}`}</span></div>`;
   const segs = [['main', 'Main', main.length], extra.length ? ['extra', xl, extra.length] : null, showSide ? ['side', 'Side', side.length] : null].filter(Boolean);
-  const seg = `<div class="dseg">${segs.map((s, i) => `<button class="${i ? '' : 'on'}" data-jump="${s[0]}">${s[1]}<i>${s[2]}</i></button>`).join('')}</div>`;
+  const seg = segs.length < 2 ? "" : `<div class="dseg">${segs.map((s, i) => `<button class="${i ? '' : 'on'}" data-jump="${s[0]}">${s[1]}<i>${s[2]}</i></button>`).join('')}</div>`;
   const C = MOBILE ? [8, 8] : [10, 15], addSide = opts.qe && side.length < 15;
   const body = `<div class="body">${opts.qe ? `<div class="qhint">${TOUCH ? 'Tap' : 'Click'} a card to swap or remove it${QE.changes ? ` · ${QE.changes} change${QE.changes > 1 ? 's' : ''}` : ''}</div>` : ''}
     <div class="sec2" data-sec="main">Main Deck ${main.length}<span>${nMon} Mon · ${nSp} Spell · ${nTr} Trap</span></div><div class="dmain"><div class="dg" style="--c:${C[0]}">${main.map(id => tile(id)).join('')}</div></div>
@@ -1174,7 +1174,7 @@ function deckList(f, d, title, opts = {}) {
   const spy = () => { const secs = [...bd.querySelectorAll('[data-sec]')]; let on = secs[0] && secs[0].dataset.sec; const bottom = bd.scrollTop + bd.clientHeight >= bd.scrollHeight - 2;
     for (const s of secs) if (s.offsetTop - bd.offsetTop <= bd.scrollTop + 24) on = s.dataset.sec; if (bottom && bd.scrollTop > 0 && secs.length) on = secs[secs.length - 1].dataset.sec;
     p.querySelectorAll('.dseg [data-jump]').forEach(b => b.classList.toggle('on', b.dataset.jump === on)); };
-  p.querySelector('.dseg').onclick = e => { const b = e.target.closest('[data-jump]'); if (!b) return; e.stopPropagation(); S.play('click'); const s = bd.querySelector(`[data-sec="${b.dataset.jump}"]`); if (!s) return;
+  if (p.querySelector('.dseg')) p.querySelector('.dseg').onclick = e => { const b = e.target.closest('[data-jump]'); if (!b) return; e.stopPropagation(); S.play('click'); const s = bd.querySelector(`[data-sec="${b.dataset.jump}"]`); if (!s) return;
     p.querySelectorAll('.dseg [data-jump]').forEach(x => x.classList.toggle('on', x === b)); bd._jump = Date.now();
     bd.scrollTo({ top: s.offsetTop - bd.offsetTop - (s.dataset.sec === 'main' ? 12 : 0), behavior: REDUCED ? 'auto' : 'smooth' }); };
   bd.addEventListener('scroll', () => { if (Date.now() - (bd._jump || 0) > 600) spy(); }, { passive: true });
@@ -7708,6 +7708,11 @@ async function sideScreen() {
   /* reading a card while siding (Discord #suggestions, Dec 6, Hotfix v735): on computers pointing at a card shows it big with its text on
      the far side of the screen; on phones a tap picks the card to swap, so press and hold opens the card sheet */
   const idAt = t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; };
+  sideRead(p, f, idAt);
+}
+/* reading a card on a siding screen, shared by the computer match (sideScreen) and online matches (OA.sideDeck): on computers pointing at a card
+   shows it big with its text; on phones press and hold opens the card sheet (a Discord report, 2026-12-15: online siding only read cards on right-click) */
+function sideRead(p, f, idAt) {
   if (MOBILE) { let hold = null, ate = false;
     p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (t) { e.preventDefault(); if (!ate) cardSheet(idAt(t), f); } });
     p.addEventListener('pointerdown', e => { const t = e.target.closest('[data-z]'); if (!t) return; const x = e.clientX, y = e.clientY; ate = false;
@@ -7717,6 +7722,7 @@ async function sideScreen() {
     p.addEventListener('pointerup', stop); p.addEventListener('pointercancel', stop);
     p.addEventListener('click', e => { if (ate) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true); }
   else { let shown = null;
+    p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (!t) return; e.preventDefault(); cardSheet(idAt(t), f); });
     p.addEventListener('mouseover', e => { const t = e.target.closest('[data-z]'); if (!t || t === shown) return; shown = t; const id = idAt(t), r = rec(f, id); if (!r) return;
       let q = $('#sdPeek'); if (!q) { q = document.createElement('div'); q.id = 'sdPeek'; q.className = 'pn sdpeek'; p.appendChild(q); }
       q.innerHTML = `<img alt="" src="${artUrl(id)}"><h4>${cNameH(r, id)}</h4><div class="meta">${esc(cardMeta(r, 1))}</div>${statRow(r)}${cTextH(f, r, id)}`;
@@ -8858,7 +8864,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797396122 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -9159,8 +9165,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
       const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
       const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
       const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i); draw(); };
-    p.addEventListener('contextmenu', e => { const t = e.target.closest('[data-z]'); if (!t) return; e.preventDefault(); const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i);
-      cardSheet(pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i], f); });   // hold (phones) or right-click reads the card
+    sideRead(p, f, t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; });
     draw(); });
   OA.sideClose = () => { const x = $('#sideScr.onside'); if (x) x.remove(); };
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);

@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=838&b=1797396122';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=845';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -319,10 +319,10 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
     : d === 4 ? 'A 4! Your Tickets back, plus some Coins.' : d === 5 ? 'A 5! Your Tickets back, plus Coins to match.' : six ? 'A 6! Your Tickets back, plus Coins or a Super Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Super Rare.' : 'A 6! Your Tickets back, and a pile of Coins.';
   const resT = !r ? '' : d === 1 ? 'Rolled 1. Lost, and a curse.' : d <= 3 ? `Rolled ${d}. Bet lost.` : d === 4 ? 'Rolled 4. You win!' : d === 5 ? 'Rolled 5. Big win!' : 'Rolled 6. Jackpot roll!';
   const resS = !r ? '' : d === 1 ? `<span class="ar-pill bad">${I('skull')}Curse</span>${esc(CURSE(r.curse).t)}` : d <= 3 ? `<span class="ar-pill bad">−${r.bet}</span>Tickets · now ${RUN.tickets}`
-    : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Super Rare</span>${r.took ? 'in your deck' : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;
+    : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Super Rare</span>${r.took ? (r.tookId != null ? `${esc(nm(r.tookId))} is in your deck` : 'in your deck') : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;
   const face = r ? d : V.face || 5, die = dieH(face, `big ar-dice${r ? ' landed' : ''}${V.busy === 'dice' ? ' roll' : ''}`);
   const res = r ? `<div class="ar-res${d <= 3 ? ' bad' : ''}">${I(d <= 3 ? 'skull' : 'sparkles')}<div><b>${resT}</b><div class="ar-sub">${resS}</div></div></div>` : '';
-  const poor = !V.bet, sixK = six ? (OWN() ? key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins') : `<div class="sb-two">${key(`Take ${3 * r.bet} Coins`, 'coins', 'o', 'six:coins')}${key('Super Rare pick', 'sparkles', 'o', 'six:pick')}</div>`)
+  const poor = !V.bet, sixK = six ? (OWN() ? key(`Take ${HALF(3 * r.bet)} Coins`, 'coins', 'o', 'six:coins') : `<div class="sb-two">${key(`Take ${HALF(3 * r.bet)} Coins`, 'coins', 'o', 'six:coins')}${key('Super Rare pick', 'sparkles', 'o', 'six:pick')}</div>`)
     : r && r.six === 'pick' && !r.took ? key('Pick your card', 'sparkles', 'o', 'arcpick') : '';
   const goK = sixK || key(r ? `Roll again · ${V.bet || b} Tickets` : 'Roll', 'dice', 'o ar-go', 'droll', poor || !!V.busy);
   const mid = PH() ? `<div class="ar-felt ar-pdice">${die}${res}</div>` : `<div class="ar-felt">${die}${res || `<div class="ar-dh">${V.busy ? 'Rolling...' : V.bet ? `Bet ${V.bet} Tickets, then roll` : 'Not enough Tickets to bet'}</div>`}<div class="ar-gok">${goK}</div></div>`;
@@ -651,7 +651,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'swapback') { if (KIND === 'shop' && V.step === 'tswap') return go('trade', { pick: V.pick }); if (KIND === 'shop') return go('pack'); return go(KIND === 'arcade' ? 'offer' : 'main', { pick: V.pick }); }
   if (a === 'swapok') { const ids = sortDeck(RUN.deck.main), out = V.dsel != null ? ids[V.dsel] : null; if (out == null) return;
     if (KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap')) { const c = traderOffer()[V.pick], cost = trCost(c); if (!c || !R().spend(RUN, cost)) return go('trade'); swapIn(c.id, out, true); trSt().n++; keep(); return go('trade', { traded: true }); }
-    if (KIND === 'arcade') { const c = arcadeOffer()[V.pick], src = pickSrc(); swapIn(c.id, out); if (src) src.took = true; keep(); return go('main'); }
+    if (KIND === 'arcade') { const c = arcadeOffer()[V.pick], src = pickSrc(); swapIn(c.id, out); if (src) { src.took = true; src.tookId = c.id; } keep(); return go('main'); }
     const c = packCards()[V.pick]; swapIn(c.id, out); packSt().in.push(V.pick); keep(); return go('pack'); }
   if (a === 'cutok') { const ids = sortDeck(RUN.deck.main), id = V.dsel != null ? ids[V.dsel] : null; if (id == null) return;
     const c = V.cut || {}; if (c.pay && !R().spend(RUN, c.pay)) return go('main'); cutCard(id); shopSt().last = null; keep(); return go('main'); }

@@ -634,6 +634,9 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-felt.fwz{background:radial-gradient(ellipse at 50% 40%,#2d4a7a,#14213a);padding-top:0}
 #stage .arx .ar-gok{position:absolute;left:0;right:0;bottom:36px;display:flex;justify-content:center}
 #stage .arx .ar-gok .k{min-width:330px}
+/* the dice 6's two choices sit side by side, centered on the felt (2026-12-15 playtest: they stacked and hung off its left edge) */
+#stage .arx .ar-gok .sb-two{display:flex;gap:12px;justify-content:center}
+#stage .arx .ar-gok .sb-two .k{min-width:0;padding:0 22px;white-space:nowrap}
 #stage .arx .ar-dh{font:700 15px 'Space Mono';letter-spacing:.06em;color:#e9f3ec}
 #stage .sbx .sb-die.ar-dice{width:190px;height:190px;padding:26px;border-radius:30px;border:6px solid #2a1d15;background:linear-gradient(145deg,#fffaf0,#efe2c8);box-shadow:0 0 0 8px var(--gold),0 10px 0 #000;flex:none}
 #stage .sbx .sb-die.ar-dice i{width:34px;height:34px}
@@ -721,7 +724,7 @@ html.m #stage .sbx .sb-die.roll{animation-name:sb-fall-m}
 #stage .arx .ar-badge{position:absolute;top:66px;right:20px;z-index:2;background:var(--red);color:#fff;font:700 12px 'Space Mono';letter-spacing:.08em;padding:4px 8px;border-radius:7px;border:2px solid #2a1d15}
 #stage .arx .ar-fan{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 #stage .arx .ar-fan i{position:absolute;width:38%;aspect-ratio:421/614;background:center/cover;border-radius:5px;box-shadow:0 0 0 2px #2a1d15,0 6px 12px rgba(0,0,0,.5)}
-#stage .arx .ar-how{margin-top:30px;display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px dashed #cbb79c;border-radius:14px;padding:16px 20px}
+#stage .arx .ar-how{margin-top:30px;display:flex;align-items:center;gap:14px;background:#fbf6ec;border:2px solid #e6d6bd;border-radius:14px;padding:16px 20px}
 #stage .arx .ar-how>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;flex:1}
 #stage .arx .ar-how>div .gi{grid-row:span 2;width:30px;height:30px;color:var(--or)}
 #stage .arx .ar-how>div.co .gi{color:#a77a00}
