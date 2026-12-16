@@ -326,6 +326,8 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
   if (o.kind === 'act' && nm && /these effects/i.test(o.label)) return `activating ${nm}`;
+  // a label that is the card's own effect text ("Activate this card by targeting 1 monster in your GY; ..."): name the card instead (Zack's screenshot, 2026-12-15)
+  if (o.kind === 'act' && nm && (/^Activate this card|[;:]/.test(o.label) || o.label.length > 48)) return `activating ${nm}`;
   // a card effect's own wording from YGOPro ("Place 1 Spell Counter on a card you control"): say whose effect it is
   if (o.kind === 'act' && nm && !/^(Activate|Normal Summon|Set|Special Summon|Flip Summon|Tribute|Change to|Synchro)/.test(o.label) && !o.label.includes(nm))
     return /these effects|^Use|^Activate/i.test(o.label) ? `activating ${nm}` : `using ${nm}'s effect (${o.label.replace(/\.$/, '').replace(/^./, x => x.toLowerCase())})`;
@@ -375,7 +377,7 @@ function picksAfter(h0, keys, line, pzs) {
     for (const L of h2.chain || []) for (const x of (L.t || [])) if (x) tg.add(x.u);
   }
   for (const P of h2.plays || []) if (P.at >= at && P.p === 0) for (const x of (P.t || [])) if (x) tg.add(x.u);   // links that already resolved
-  return out.slice(0, 2).map(o => pickWords(o.txt, o.names, o.us.every(u => tg.has(u)))).join(', ');
+  return out.slice(0, 2).map(o => pickWords(o.txt, o.names, o.us.every(u => tg.has(u)))).join(', ').replace(/^targeting (.+), targeting /, 'targeting $1 and ');
 }
 function optId(h, keys) { // the card a play is about (its art shows beside the tip on the end-of-duel screen)
   const o = h.prompt.opts.find(x => x.key === keys[0]); if (!o || o.u == null) return null;
@@ -765,14 +767,6 @@ function handle(m) {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
       postMessage({ type: 'costpeek', id: m.id, cost });
-    } else if (m.type === 'atkpeek') {
-      /* Battle preview (duel quality of life, 2026-12-15): the engine plays this attack on a copy with both players passing every window, and
-         answers who leaves the field and the Life Points lost. Nobody's hidden cards are used or told; the live duel is never touched */
-      let res = null; try { if (g && !rp && g.prompt && g.prompt.p === 0 && g.prompt.type === 'idle') { const h = E.clone(g); h.hooks = null; const lp = h.p.map(P => P.lp);
-        const out = u => h.p.some(P => P.m.some(c => c && c.u === u)) ? null : h.p.some(P => P.gy.some(c => c && c.u === u)) || /^tok-/.test(String(ids[u])) ? 'gy' : 'off', ids = {}; for (const P of h.p) for (const c of P.m) if (c) ids[c.u] = c.id;
-        E.act(h, [m.key]); for (let n = 0; n < 40 && h.prompt && h.winner == null && h.prompt.type !== 'idle'; n++) { const o = h.prompt.opts || [], k = h.prompt.type === 'yesno' ? 'n' : o.some(x => x.key === 'pass') ? 'pass' : null; if (!k) break; E.act(h, [k]); }
-        res = { a: out(m.u), t: out(m.t), me: lp[0] - h.p[0].lp, op: lp[1] - h.p[1].lp, win: h.winner === 0 }; } } catch (e) { res = null; }
-      postMessage({ type: 'atkpeek', id: m.id, res });
     } else if (m.type === 'sync') {
       /* a lost choice (R-1771, 2026-12-14): the screen said "The computer is playing…" with nothing queued, while the duel was waiting on
          you (Future Fusion's Standby Phase activation, Respond?). The game asks here when it has had no choice and no update for a while:

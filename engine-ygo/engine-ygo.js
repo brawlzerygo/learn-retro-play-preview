@@ -1459,6 +1459,12 @@ E.why = function (g, p, u, opts = {}) {
     { const hm = txt.match(/Special Summon (?:1|a|one) (Level (\d+) or lower )?(Normal )?(?:Monster|monster) from your hand/i);
       if (hm) { const lv = hm[2] ? +hm[2] : 99, nor = !!hm[3], fit = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && (r.lv || 0) <= lv && (!nor || r.k === 'normal'); };
         if (!P.hand.some(fit)) { add('hand_needed', null, { lv: hm[2] ? lv : null, normal: nor }); return R; } } }
+    /* a card that reveals a Fusion Monster to Summon later (Future Fusion): when a face-up Koa'ki Meiru Drago stops every Fusion in your Extra Deck
+       (no LIGHT or DARK Special Summons), name Drago, not the field cards as 'not the right kind' (a player's report, R-1862, 2026-12-15) */
+    if (/reveal 1 Fusion Monster from your Extra Deck/i.test(txt)) { const fus = (P.extra || []).filter(x => (D(x) || {}).k === 'fusion');
+      const drago = g.p.some(Q => Q.m.some(x => x && x.pos !== 'set' && /^Koa'ki Meiru Drago$/.test((D(x) || {}).n || '')));
+      if (!fus.length) { add('no_fusion'); return R; }
+      if (drago && fus.every(x => /^(?:LIGHT|DARK)$/.test((D(x) || {}).a || ''))) { add('fusion_locked', null, { by: "Koa'ki Meiru Drago" }); return R; } }
     /* Pyro Clock of Destiny: it only moves the count forward for cards that count turns (Goat ruling: Swords of Revealing Light, Lightforce Sword,
        Final Countdown; Edison adds Deck Devastation Virus); with none out, say so instead of 'unknown' (a player's report, R-1859, 2026-12-15) */
     if (/(?:move|advance) the turn count forward|advance the turn count/i.test(txt)) { const TC = /^(?:Swords of Revealing Light|Lightforce Sword|Final Countdown|Deck Devastation Virus)$/;

@@ -6,6 +6,14 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Duel screen'], group: 'Duels', bug: 'The screen zoomed in and out on every summon and Flip Summon, which looked like flicker on phones.', fix: 'Only big summons and attacks zoom now (Settings, Battle zoom).' },
+      { cards: ['Flip Summon'], group: 'Duels', bug: 'After a Flip Summon the duel waited on the name card before you could go on.', fix: 'You can play on as soon as the card turns over.' },
+      { cards: ['Tapping cards'], group: 'Duels', bug: 'Tapping a card while a play was still animating did nothing.', fix: 'The tap is kept and the card\'s menu opens as soon as you can act.' },
+      { cards: ['Duel review'], group: 'Results', bug: 'The review showed a blank grey card when you didn\'t play anything, wrote some cards as their full effect text, and said "targeting" twice.', fix: 'It shows No play or No response, names the card, and lists both targets together.' },
+      { cards: ['Future Fusion'], group: 'Duels', bug: 'With your own Koa\'ki Meiru Drago face-up, the game said the wrong cards were stopping it.', fix: 'It now says Drago stops LIGHT and DARK Special Summons, so your Fusions can\'t be revealed.' },
+      { cards: ['Duel speed and taps'], group: 'Duels', bug: 'The 1.95.1 duel changes made plays, Spells, Traps and draws go by too fast, and changed how attacking and responding work.', fix: 'Duels are back to how they played before 1.95.1.' },
+      { cards: ['Zone selection'], group: 'Settings', bug: 'Turning Zone selection on during a duel didn\'t let you pick the zone for monsters an effect Special Summons, like Premature Burial.', fix: 'The setting now works right away, in the middle of a duel too.' },
+      { cards: ['Zone selection'], group: 'Settings', bug: 'The 1.95.1 update turned Zone selection off for everyone.', fix: 'It is back to how you had it, and on for new players as before. Settings, Zone selection still switches it.' },
       { cards: ['Results screen'], group: 'Phone layouts', bug: 'On phones, a dark band sat above the after-duel buttons and cut across the picture behind them.', fix: 'The band is gone; the buttons sit right on the screen.' },
   ] },
   { v: 195, date: 'Dec 13, 2026', items: [
