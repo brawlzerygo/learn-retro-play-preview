@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Gateway of the Six'], group: 'Screens', bug: 'On computers, a card with 3 or more choices showed only the first 2.', fix: 'Its choices now stack one above the other.' },
+      { group: 'Duels', bug: 'Request a ruling, then A card I can\'t use, showed nothing for a card the game couldn\'t explain.', fix: 'Why? now always answers, and says when to send a report.' },
+      { cards: ['Trap Dustshoot'], group: 'Duels', bug: 'When the opponent shuffled a card from your hand into your Deck, nothing said which card.', fix: 'A notice now names it.' },
+      { group: 'Decks', bug: 'In Goat, a Mystery opponent could be a tournament deck even against a casual deck.', fix: 'Goat and Perfect Circle can now pick which tiers the Mystery deck comes from.' },
       { cards: ['Drastic Drop Off'], group: 'Cards and rules', bug: 'With Chain set to Auto, the game skipped Drastic Drop Off right after the CPU drew.', fix: 'You are now asked right after the draw.' },
       { cards: ['Gladiator Beast Darius'], group: 'Cards and rules', bug: 'The monster Darius summoned stayed negated after Darius left the field or was flipped face-down.', fix: 'Darius plays its 2010 text: the negation lasts only while Darius is face-up.' },
       { cards: ['Zombie Master', 'Hysteric Party'], group: 'Cards and rules', bug: 'In Perfect Circle you could not discard a monster and summon that same monster back.', fix: 'They now work the way the 2007 ruling says.' },
