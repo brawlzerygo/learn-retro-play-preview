@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=822&b=1797389533';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=822&b=1797389533';
-import * as S from './sfx.js?v=822&b=1797389533';
-import * as FX from './fx.js?v=822&b=1797389533';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=822&b=1797389533';
+import { Table } from './table.js?v=823';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=823';
+import * as S from './sfx.js?v=823';
+import * as FX from './fx.js?v=823';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=823';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=822&b=1797389533';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=823';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=822&b=1797389533';
-import { paintMenuBg } from './menubg.js?v=822&b=1797389533';
-import { initAccount, account as ACCT } from './account.js?v=822&b=1797389533';
-import * as BFX from './boardfx.js?v=822&b=1797389533';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=822&b=1797389533';
-import { initFriends } from './friends.js?v=822&b=1797389533';
-import { initCollection } from './collection.js?v=822&b=1797389533';
-import { initKari } from './kari.js?v=822&b=1797389533';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=822&b=1797389533';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=822&b=1797389533';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=822&b=1797389533';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=822&b=1797389533';
-import { initOnline } from './online.js?v=822&b=1797389533';
-import { metaGroup } from './meta.js?v=822&b=1797389533';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=822&b=1797389533';
-import { initGauntlet } from './gauntlet.js?v=822&b=1797389533';
-import * as GRUN from './gauntlet-run.js?v=822&b=1797389533';
-import { initStops, openStop } from './gauntlet-stops.js?v=822&b=1797389533';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=823';
+import { paintMenuBg } from './menubg.js?v=823';
+import { initAccount, account as ACCT } from './account.js?v=823';
+import * as BFX from './boardfx.js?v=823';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=823';
+import { initFriends } from './friends.js?v=823';
+import { initCollection } from './collection.js?v=823';
+import { initKari } from './kari.js?v=823';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=823';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=823';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=823';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=823';
+import { initOnline } from './online.js?v=823';
+import { metaGroup } from './meta.js?v=823';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=823';
+import { initGauntlet } from './gauntlet.js?v=823';
+import * as GRUN from './gauntlet-run.js?v=823';
+import { initStops, openStop } from './gauntlet-stops.js?v=823';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -306,7 +306,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=822&b=1797389533`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=823`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -365,8 +365,8 @@ const SETROWS = [
   { k: 'tours', name: 'Screen tours', open: () => tourReplay(), vals: [0], lab: () => 'Show again', desc: 'The quick guided tour of each screen shows the first time you open it. Show them all again from here.' },
   /* Friends (1.93): the players you blocked, with Unblock (spec: online rooms and friends, section 3) */
   { k: 'blocked', name: 'Blocked players', open: () => ACCTG.friends && ACCTG.friends.blockedOpen(), vals: [0], lab: () => 'Manage', desc: "Players you blocked can't send you friend requests or room invites. Open the list to unblock someone." },
-  { k: 'table', name: 'Table', open: () => boardPicker(), get vals() { return ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark', 'paper'].concat(Object.entries(GX_BOARDS).filter(([k]) => self.__lrGx && ownHas('board', k)).map(([, v]) => v)); },   // Gauntlet boards once won (v1.96)
-    lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark', paper: 'Paper\u00a0mat', locals: 'Card\u00a0Shop', regionals: 'Convention\u00a0Hall', nationals: 'Arena\u00a0Stage', retrocity: 'Retro\u00a0City', retrocitynight: 'Retro\u00a0City at night' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
+  { k: 'table', name: 'Table', open: () => boardPicker(), get vals() { return ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark', 'water', 'fire', 'earth', 'wind', 'zombie', 'machine', 'warrior', 'beast', 'paper'].concat(Object.entries(GX_BOARDS).filter(([k]) => self.__lrGx && ownHas('board', k)).map(([, v]) => v)); },   // Gauntlet boards once won (v1.96)
+    lab: v => ({ rewind: 'Rewind', rune: 'Runestone', dragon: 'Dragon', caster: 'Spellcaster', fiend: 'Fiend', light: 'Light', dark: 'Dark', water: 'Water', fire: 'Fire', earth: 'Earth', wind: 'Wind', zombie: 'Zombie', machine: 'Machine', warrior: 'Warrior', beast: 'Beast', paper: 'Paper\u00a0mat', locals: 'Card\u00a0Shop', regionals: 'Convention\u00a0Hall', nationals: 'Arena\u00a0Stage', retrocity: 'Retro\u00a0City', retrocitynight: 'Retro\u00a0City at night' })[v] || 'Rewind', desc: 'The world your duels are played in. Every board reacts to each play.' },   // boards.js (Zack, 2026-11-26: picked Rewind and Runestone, then the themed boards but Toon; Card Shop retired, Rewind the default)
 ];
 if (!SETROWS.find(r => r.k === 'table').vals.includes(SET.table)) SET.table = 'rewind';   // Card Shop retired (2026-11-26): its players move to Rewind
 let setRow = 0, tipOpen = -1;   // tipOpen: the row whose info tooltip is open (opens on click only; Zack, 2026-11-29)
@@ -403,6 +403,14 @@ const BOARD_INFO = {
   fiend: 'A dark altar of skulls and thorns. It burns red as Life Points drop.',
   light: 'Bright marble and sunbursts. Sparkles answer every summon.',
   dark: 'Moonlit black stone and ink swirls that ripple on every attack.',
+  water: 'Deep sea stone under drifting light. Ripples spread from every summon.',
+  fire: 'Forge iron and rivets. Heat climbs off every summon.',
+  earth: 'Layered rock and moss. Dust bursts from every summon.',
+  wind: 'Pale sky-stone. Gusts sweep the rows on every summon.',
+  zombie: 'Graveyard soil, moss and bone. A green mist rises with every summon.',
+  machine: 'Riveted steel. Circuits light up on every summon.',
+  warrior: 'Shield stone under crimson banners, set for battle.',
+  beast: 'Claw-marked wood ringed by wild grass.',
   paper: 'The old fold-out paper playmat from the starter decks, creases and all.',
   locals: 'Locals night in the back room of a card shop. Won by beating the Locals in the Gauntlet.',
   regionals: 'A feature table in a convention hall full of duels. Won by beating Regionals in the Gauntlet.',
@@ -485,7 +493,7 @@ function boardPicker(start) {
   const look = id => { if (!id || id === f) return; f = id; S.play('hover'); const sc = MOBILE && d.querySelector('.bpgrid') ? d.querySelector('.bpgrid').scrollLeft : 0; draw(); if (MOBILE) d.querySelector('.bpgrid').scrollLeft = sc; };
   const use = () => { if (f === matChoice(SET.table)) { close(); return; } SET.table = f; saveSet(); if (table) rebuildTable(); S.play('select'); draw(); setTimeout(close, 420); };
   const close = () => { if (!d.isConnected) return; d.classList.add('out'); document.removeEventListener('keydown', key, true); setTimeout(() => d.remove(), 170); renderSettings(); };
-  const key = e => { const k = e.key, i = ids.indexOf(f), cols = MOBILE ? 1 : 2;
+  const key = e => { const k = e.key, i = ids.indexOf(f), cols = MOBILE ? 1 : 3;
     if (k === 'Escape') close(); else if (k === 'Enter' || k === ' ') use();
     else if (k === 'ArrowRight' || k === 'ArrowLeft') look(ids[(i + (k === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length]);
     else if (k === 'ArrowDown' || k === 'ArrowUp') look(ids[Math.max(0, Math.min(ids.length - 1, i + (k === 'ArrowDown' ? cols : -cols)))]);
@@ -580,7 +588,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=822&b=1797389533' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=823' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -8842,7 +8850,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797389533 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

@@ -8,7 +8,7 @@
 #layer .bf-cam{z-index:20}
 #layer .bf-ac,#layer .bf-nm,#layer .bf-dg{z-index:39}
 #layer .bf-calm .bfs{filter:saturate(.2) brightness(.6)}
-#stage[data-mat="light"] #layer .bf-calm .bfs{filter:saturate(.15) brightness(.85)}
+#stage:is([data-mat="light"],[data-mat="wind"]) #layer .bf-calm .bfs{filter:saturate(.15) brightness(.85)}
 /* plates */
 #layer .bf-pl{border-radius:8px;background:var(--m-plate);box-shadow:var(--m-pn-sh);color:var(--k-ink);overflow:hidden;box-sizing:border-box}
 #layer .bf-pl::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--m-stripe-h,7px);background:var(--m-stripe);filter:var(--m-stripe-fx,none)}

@@ -1537,10 +1537,10 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .bpuse.inuse:hover{filter:none;transform:skewX(-10deg)}
 .bpgal{position:absolute;left:1310px;top:250px;width:540px}
 .bplbl{display:flex;justify-content:space-between;margin-bottom:14px;font:700 16.8px 'Space Grotesk';letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.bpgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.bpt{position:relative;height:150px;background:#000 center/cover;outline:2px solid rgba(255,255,255,.14);cursor:pointer;transition:outline-color .12s,transform .12s}
+.bpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bpt{position:relative;height:96px;background:#000 center/cover;outline:2px solid rgba(255,255,255,.14);cursor:pointer;transition:outline-color .12s,transform .12s}
 .bpt:hover{outline-color:rgba(255,255,255,.5);transform:scale(1.02)}
-.bpt b{position:absolute;left:0;right:0;bottom:0;padding:5px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:700 18.5px 'Space Grotesk';letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.bpt b{position:absolute;left:0;right:0;bottom:0;padding:5px 9px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:700 15px 'Space Grotesk';letter-spacing:.04em;text-transform:uppercase;color:#fff}
 .bpt.on{outline:4px solid var(--acc);box-shadow:0 0 30px rgba(255,106,31,.35)}
 .bpt .ck{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#8dff9e;display:grid;place-items:center}
 .bpt .ck svg{width:18px;height:18px;stroke:#0b2a12;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}

@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=822&b=1797389533';
+import { ICONS } from './icons.js?v=823';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -271,6 +271,238 @@ const THEMES = {
     floor(P, g, R) { radial(P, g, 0, 0.3, 9, 'rgba(80,30,150,.4)'); g.strokeStyle = 'rgba(150,90,255,.05)'; for (let k = 0; k < 4; k++) { const pts = []; for (let t = 0; t < 1; t += 0.01) { const a = t * 12 + k * 1.57, r = 4 + t * 14; pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.8]); } P.line(pts, 0.12); } },
     props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.18, h * 1.1, 0.18), lam(0x0e0b14)); o.position.copy(B(x, y, h * 0.55)); o.rotation.y = sx * 0.3; b.root.add(o); const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.03, h * 0.7), new THREE.MeshBasicMaterial({ color: 0xa070ff })); slit.position.copy(B(x, y, h * 0.6)); slit.rotation.y = o.rotation.y; slit.translateZ(0.092); b.root.add(slit); propLight(b, x, y, h * 0.6, 0x9a5cff, sd); }); } },
 };
+/* ---------------------------------------------------------------- attribute and type boards (2026-12-15): Water, Wind, Earth, Fire, Zombie,
+   Machine, Warrior and Beast: Runestone's engine and straight grid like the boards above, each in its own palette, mat texture, lane art, zone
+   marks (game-icons.net, js/icons.js), corner props, floor and its own reaction shader (themeFrag: summon, attack and destroy are the board's
+   own; activation, new turn and hit stay Runestone's). Their duel effects are the kits in js/boardfx.js. */
+const NOISE = `
+  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float fbm(vec2 p){ return 0.5 * vnoise(p) + 0.25 * vnoise(p * 2.03 + 7.1) + 0.125 * vnoise(p * 4.1 + 3.3); }
+`;
+const RX = {   // Runestone's reactions, the default for every part a board leaves out
+  sum: 'float d = length(p - o); v = m.r * smoothstep(0.35, 0.0, abs(d - k * (3.2 + 3.0 * big))) * (1.0 - k) * 1.7 + m.b * step(cheb(p, o), 1.05) * (1.0 - k) * 1.6 + big * m.r * 0.3 * sin(3.14159 * k);',
+  atk: 'float h; float dist = seg(p, o, t, h); float jit = 0.035 * sin(h * 47.0 + uTime * 40.0) + 0.02 * sin(h * 113.0 - uTime * 55.0); float on = step(h, k * 1.25) * (1.0 - smoothstep(0.8, 1.0, k)); v = smoothstep(0.028, 0.0, abs(dist - jit)) * on * 2.2 + m.r * smoothstep(0.45, 0.0, dist) * on * 0.7;',
+  des: 'float c = cheb(p, o); v = m.g * step(c, 1.1) * (1.0 - k) * 2.0 + step(c, 1.0) * (1.0 - k) * (1.0 - k) * 0.35;',
+  act: 'v = m.b * step(cheb(p, o), 1.1) * (0.5 + 0.5 * cos(k * 12.566)) * (1.0 - k) * 1.8;',
+  turn: 'v = m.r * (smoothstep(0.4, 0.0, abs(p.y)) * smoothstep(0.6, 0.0, abs(abs(p.x) - k * 4.6)) * 1.6 + step(0.0, -p.y * sd) * 0.25 * sin(3.14159 * k)) * (1.0 - 0.3 * k);',
+  hit: 'float d = length(p - o); v = m.r * smoothstep(0.3, 0.0, abs(d - k * 1.6)) * (1.0 - k) * 1.6 + step(d, 0.32) * (1.0 - k) * 0.5;',
+};
+const themeFrag = o => HEAD + NOISE + `
+  vec3 M(vec2 p){ return texture2D(uMask, (p - uMR.xy) / uMR.zw).rgb; }
+  void main(){
+    vec2 p = vB; vec3 m = M(p); vec3 acc = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      float kind = uA[i].x; if (kind < 0.5) continue;
+      float k = uA[i].y; vec2 o = uA[i].zw; vec2 t = uB[i].xy; float sd = uB[i].w; float v = 0.0; float big = step(1.5, kind);
+      if (kind < 2.5) { ${o.sum || RX.sum} }
+      else if (kind < 3.5) { ${o.atk || RX.atk} }
+      else if (kind < 4.5) { ${o.des || RX.des} }
+      else if (kind < 5.5) { ${o.act || RX.act} }
+      else if (kind < 6.5) { ${o.turn || RX.turn} }
+      else { ${o.hit || RX.hit} }
+      acc += uC[i] * v;
+    }
+    gl_FragColor = vec4(acc, clamp(max(acc.r, max(acc.g, acc.b)), 0.0, 1.0));
+  }`;
+// the zone glow every board keeps; the attack's on/off envelope
+const ZG = 'm.b * step(cheb(p, o), 1.05) * (1.0 - k) * 1.4';
+const ON = 'float h; float dist = seg(p, o, t, h); float L = max(length(t - o), 0.01); float on = step(h, k * 1.25) * (1.0 - smoothstep(0.8, 1.0, k)); float head = k * 1.25 - h;';
+FRAG.water = themeFrag({   // ripples rolling out with caustic glints; attacks leave a wake; destroyed cards bubble away
+  sum: `float d = length((p - o) * vec2(1.0, 1.2)); float R0 = k * (2.2 + 2.4 * big); float band = smoothstep(0.7, 0.0, abs(d - R0 + 0.3)) * step(d, R0 + 0.05);
+    float ring = 0.5 + 0.5 * sin((d - R0) * 30.0); float cs = pow(vnoise(p * 9.0 + uTime * 0.9), 3.0);
+    v = (ring * 0.5 + cs * 1.0) * band * (1.0 - k) + m.r * band * (1.0 - k) * 0.5 + ${ZG};`,
+  atk: `${ON} float w = 0.03 + max(head, 0.0) * L * 0.12; v = (smoothstep(0.03, 0.0, abs(dist - w)) * 1.4 + smoothstep(0.035, 0.0, dist) * 0.8) * on * smoothstep(0.7, 0.0, head) * 1.6;`,
+  des: `vec2 q = (p - o) * vec2(1.0, sd) - vec2(0.0, k * 0.5); vec2 gq = q * 13.0; vec2 f = fract(gq) - 0.5; float b = step(0.78, hash(floor(gq)));
+    v = b * smoothstep(0.38, 0.22, length(f)) * smoothstep(0.08, 0.2, length(f)) * step(cheb(p, o), 1.15) * (1.0 - k) * 2.0 + m.g * step(cheb(p, o), 1.1) * (1.0 - k) * 0.8;`,
+});
+FRAG.wind = themeFrag({   // gusts sweep sideways along the rows; attacks fly as twin ribbons
+  sum: `vec2 q = p - o; float row = smoothstep(0.55 + 0.6 * big, 0.0, abs(q.y)); float x = abs(q.x) - k * (4.2 + 2.4 * big);
+    float streak = smoothstep(0.62, 0.8, vnoise(vec2(q.x * 1.3 - sign(q.x) * k * 14.0, q.y * 22.0)));
+    v = streak * smoothstep(1.6, 0.0, abs(x)) * row * (1.0 - k) * 1.15 + m.r * row * smoothstep(0.3, 0.0, abs(x)) * (1.0 - k) * 0.6 + ${ZG};`,
+  atk: `${ON} float sw = 0.07 * sin(h * L * 8.0 - uTime * 18.0); v = (smoothstep(0.022, 0.0, abs(dist - abs(sw))) + 0.7 * smoothstep(0.02, 0.0, abs(dist - 0.1 * abs(cos(h * L * 6.0 + 1.3))))) * on * smoothstep(0.9, 0.0, head) * 1.9;`,
+  des: `vec2 q = p - o; float a = atan(q.y, q.x) + k * 5.0; float r = length(q * vec2(1.0, 0.75)); float sp = smoothstep(0.12, 0.0, abs(fract((a / 6.2832) * 3.0 + r * 2.2) - 0.5) - 0.38);
+    v = sp * step(r, 0.25 + k * 0.6) * (1.0 - k) * 1.6 + m.g * step(cheb(p, o), 1.1) * (1.0 - k) * 0.8;`,
+});
+FRAG.earth = themeFrag({   // a dust burst, and the cracks round the zone open up; attacks split the ground
+  sum: `float d = length(p - o); float R0 = k * (1.5 + 1.7 * big); float n = fbm(p * 7.0 + 3.0);
+    v = smoothstep(0.5, 0.0, abs(d - R0)) * smoothstep(0.35, 0.72, n) * (1.0 - k) * 1.6 + m.g * step(d, R0 + 0.35) * (1.0 - k) * 1.8 + m.r * smoothstep(0.25, 0.0, abs(d - R0)) * (1.0 - k) * 0.7 + ${ZG};`,
+  atk: `${ON} float jit = (vnoise(vec2(h * L * 9.0, 1.7)) - 0.5) * 0.12; v = smoothstep(0.024, 0.0, abs(dist - abs(jit))) * on * 2.2 + smoothstep(0.25, 0.0, dist) * step(0.8, hash(floor(p * 30.0))) * on * smoothstep(0.35, 0.0, head) * 1.4;`,
+  des: `float c = cheb(p, o); v = m.g * step(c, 1.35) * (1.0 - k) * 2.2 + step(c, 1.0) * smoothstep(0.55, 0.7, fbm(p * 12.0 + k)) * (1.0 - k) * 1.2;`,
+});
+FRAG.fire = themeFrag({   // heat climbs off the zone toward the lane; attacks leave an ember trail
+  sum: `vec2 q = (p - o) * vec2(1.0, sd); float fl = fbm(vec2(q.x * 5.0, q.y * 2.6 - uTime * 3.5)); float col = smoothstep(0.5 + 0.25 * big, 0.0, abs(q.x)) * smoothstep(-0.55, 0.0, q.y) * smoothstep(1.3 + 1.2 * big, 0.0, q.y);
+    v = smoothstep(0.5, 0.9, fl * col * 1.4 + (1.0 - k) * 0.15) * (1.0 - k) * 1.0 + m.r * smoothstep(0.35, 0.0, abs(length(p - o) - k * (2.6 + 2.0 * big))) * (1.0 - k) * 1.1 + ${ZG};`,
+  atk: `${ON} float fl = vnoise(vec2(h * L * 14.0 - uTime * 12.0, dist * 20.0)); v = smoothstep(0.08, 0.0, dist) * smoothstep(0.35, 0.75, fl) * on * smoothstep(0.8, 0.0, head) * 2.2 + smoothstep(0.02, 0.0, dist) * on * 1.0;`,
+  des: `float c = cheb(p, o); float fl = fbm(p * 9.0 - vec2(0.0, uTime * 3.0) * sd); v = step(c, 1.1) * smoothstep(0.45, 0.8, fl + (1.0 - k) * 0.25) * (1.0 - k) * 1.9 + m.g * step(c, 1.1) * (1.0 - k);`,
+});
+FRAG.zombie = themeFrag({   // a green mist rises and drifts; attacks creep like a tendril
+  sum: `float d = length(p - o); float n = fbm(p * 2.6 + vec2(uTime * 0.35, -uTime * 0.22)); float R0 = 0.4 + k * (1.6 + 1.6 * big);
+    v = smoothstep(R0, R0 * 0.25, d) * smoothstep(0.32, 0.78, n) * sin(3.14159 * min(1.0, k * 1.5)) * 1.3 + m.g * step(d, R0) * (1.0 - k) * 0.9 + ${ZG};`,
+  atk: `${ON} float wob = 0.08 * sin(h * L * 5.0 + uTime * 6.0) * (1.0 - h); v = smoothstep(0.035, 0.0, abs(dist - abs(wob))) * on * 1.8 + smoothstep(0.3, 0.0, dist) * smoothstep(0.45, 0.8, fbm(p * 5.0 + uTime)) * on * 0.9;`,
+  des: `float c = cheb(p, o); float n = fbm(p * 4.0 + vec2(0.0, k * 2.0)); v = step(c, 1.2) * smoothstep(0.35, 0.75, n) * sin(3.14159 * k) * 1.6 + m.g * step(c, 1.1) * (1.0 - k) * 1.2;`,
+});
+FRAG.machine = themeFrag({   // the circuit traces light outward in steps; attacks run as data packets
+  sum: `vec2 q = abs(p - o); float d = q.x + q.y; float front = k * (4.2 + 3.0 * big);
+    v = m.r * smoothstep(0.22, 0.0, abs(d - front)) * (1.0 - k) * 2.4 + m.r * step(d, front) * (1.0 - k) * 0.3 + ${ZG} + step(cheb(p, o), 1.0) * step(0.85, fract((p.y - o.y) * 12.0 - k * 6.0)) * (1.0 - k) * 0.5;`,
+  atk: `${ON} float dash = step(0.55, fract(h * L * 7.0 - uTime * 9.0)); v = smoothstep(0.03, 0.0, dist) * dash * on * 2.1 + smoothstep(0.06, 0.0, dist) * step(abs(head), 0.04) * 2.4;`,
+  des: `float c = cheb(p, o); vec2 cell = floor(p * 22.0); v = step(c, 1.1) * step(0.55, hash(cell + floor(uTime * 18.0))) * (1.0 - k) * 1.3 + m.r * step(c, 1.4) * (1.0 - k) * 0.9;`,
+});
+FRAG.warrior = themeFrag({   // a shield wall rings out from the zone; attacks are one clean sword stroke
+  sum: `float c = cheb(p, o); float R0 = 1.0 + k * (2.0 + 2.2 * big);
+    v = (smoothstep(0.1, 0.0, abs(c - R0)) + 0.55 * smoothstep(0.07, 0.0, abs(c - R0 + 0.4))) * (1.0 - k) * 1.6 + smoothstep(0.03, 0.0, min(abs(p.x - o.x), abs(p.y - o.y))) * step(c, 0.95) * (1.0 - k) * 1.2 + ${ZG};`,
+  atk: `${ON} v = smoothstep(0.016, 0.0, dist) * on * (0.4 + 0.6 * smoothstep(0.4, 0.0, head)) * 2.2 + smoothstep(0.1, 0.0, dist) * step(abs(head), 0.05) * 2.0;`,
+  des: `float c = cheb(p, o); vec2 q = (p - o); float x1 = abs(q.x * 1.4 - q.y), x2 = abs(q.x * 1.4 + q.y); v = smoothstep(0.03, 0.0, min(x1, x2)) * step(c, 1.0) * (1.0 - k) * 2.0 + m.g * step(c, 1.1) * (1.0 - k);`,
+});
+FRAG.beast = themeFrag({   // three claw marks rake the zone; attacks pounce as three parallel slashes
+  sum: `vec2 q = p - o; q = mat2(0.84, -0.54, 0.54, 0.84) * q; float s = 0.0; float len = 0.62 * min(1.0, k * 5.0);
+    for (int j = 0; j < 3; j++) { float x = q.x - (float(j) - 1.0) * 0.17; float taper = 1.0 - abs(q.y) / max(len, 0.01); s += smoothstep(0.04 * max(taper, 0.0), 0.0, abs(x)) * step(abs(q.y), len); }
+    v = s * (1.0 - k) * (1.8 + big) + m.r * smoothstep(0.35, 0.0, abs(length(p - o) - k * (2.4 + 2.4 * big))) * (1.0 - k) * 1.2 + ${ZG};`,
+  atk: `${ON} vec2 dir = (t - o) / L; vec2 nrm = vec2(-dir.y, dir.x); float off = dot(p - o, nrm); float s = 0.0;
+    for (int j = 0; j < 3; j++) { s += smoothstep(0.018, 0.0, abs(off - (float(j) - 1.0) * 0.09)); }
+    v = s * step(h, k * 1.25) * smoothstep(0.5, 0.0, head) * step(abs(off), 0.15) * (1.0 - smoothstep(0.8, 1.0, k)) * 1.9;`,
+});
+
+const ATTR_THEMES = {
+  water: { name: 'Water', desc: 'Deep sea stone, caustic light and ripples on every summon.', icons: { m: 'wave-crest', st: 'droplets' }, shader: 'water',
+    base: '#0c2330', slab: 0x07141c, bg: '#04101a', glow: 0x3ab8ff, glowCss: '#3ab8ff', hot: 0x8fe4ff,
+    ink: 'rgba(0,10,20,.5)', glowInk: 'rgba(80,190,255,.3)', zoneFill: 'rgba(0,14,26,.4)', zoneLine: 'rgba(150,215,240,.5)', pileLine: 'rgba(150,215,240,.26)', glyphInk: 'rgba(110,200,255,.22)', label: 'rgba(170,220,245,.62)',
+    light: { sky: 0xe6f6ff, ground: 0x0a1c28, hemi: 1.55, key: 0xf2fbff, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { const lg = g.createRadialGradient(P.X(0), P.Y(0), P.U(0.5), P.X(0), P.Y(0), P.U(4.6)); lg.addColorStop(0, 'rgba(40,110,140,.35)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lg; g.fillRect(0, 0, P.c.width, P.c.height);
+      blobs(P, g, R, 30, ['rgba(0,0,0,.25)', 'rgba(30,120,150,.12)'], SW, SH, 0.4, 1.3);
+      g.lineWidth = P.U(0.008); for (let k = 0; k < 420; k++) { const cx = (R() - 0.5) * SW, cy = (R() - 0.5) * SH, r = 0.08 + R() * 0.16; g.strokeStyle = `rgba(150,230,255,${0.04 + R() * 0.06})`; g.beginPath(); for (let j = 0; j <= 7; j++) { const a = j / 7 * 6.283, rr = r * (0.7 + R() * 0.5); j ? g.lineTo(P.X(cx + Math.cos(a) * rr), P.Y(cy + Math.sin(a) * rr * 0.8)) : g.moveTo(P.X(cx + Math.cos(a) * rr), P.Y(cy + Math.sin(a) * rr * 0.8)); } g.closePath(); g.stroke(); }
+      dots(P, g, R, 260, 'rgba(190,240,255,.5)', SW, SH, 1, 2.5); },
+    deco(P, g, w) { for (const cx of [-3.9, 3.9]) for (const cy of [-2.45, 2.45]) for (const r of [0.45, 0.78, 1.1]) { g.beginPath(); g.ellipse(P.X(cx), P.Y(cy), P.U(r), P.U(r * 0.8), 0, 0, 6.2832); g.lineWidth = P.U(w * (1.1 - r * 0.4)); g.stroke(); } },
+    lane(P, g, w) { const a = [], b = []; for (let x = -3.8; x <= 3.8; x += 0.04) { a.push([x, Math.sin(x * 4.2) * 0.06]); b.push([x, Math.sin(x * 4.2 + 2.1) * 0.05]); } P.line(a, w); P.line(b, w * 0.55); },
+    floor(P, g, R) { g.fillStyle = '#04101a'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 10, 'rgba(20,90,130,.5)'); g.lineWidth = P.U(0.025);
+      for (let k = 0; k < 260; k++) { const cx = (R() - 0.5) * 40, cy = (R() - 0.5) * 30, r = 0.4 + R() * 0.7; g.strokeStyle = `rgba(120,210,255,${0.03 + R() * 0.04})`; g.beginPath(); g.ellipse(P.X(cx), P.Y(cy), P.U(r), P.U(r * 0.7), R() * 3, 0, 6.28); g.stroke(); }
+      dots(P, g, R, 700, '#9fe0ff', 40, 30, 1, 3); },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, h, 9), lam(0x1b3a48)); post.position.copy(B(x, y, h / 2)); post.rotation.z = -sx * 0.05; b.root.add(post);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 8, 20), lam(0x3c7488)); ring.position.copy(B(x, y, h * 0.42)); ring.rotation.x = Math.PI / 2; b.root.add(ring);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: 0x8fe4ff })); orb.position.copy(B(x, y, h + 0.07)); b.root.add(orb); propLight(b, x, y, h + 0.05, 0x3ab8ff, sd); }); } },
+
+  wind: { name: 'Wind', desc: 'Pale sky-stone; gusts sweep the rows on every summon.', icons: { m: 'tornado', st: 'feather' }, shader: 'wind', bright: true,
+    base: '#c6d2d1', slab: 0x8a9998, bg: '#a7b6b6', glow: 0x2fae78, glowCss: '#2fae78', hot: 0x1f8f62,
+    ink: 'rgba(40,70,72,.26)', zoneFill: 'rgba(255,255,255,.3)', zoneLine: 'rgba(36,88,80,.62)', pileLine: 'rgba(36,88,80,.36)', glyphInk: 'rgba(30,110,84,.26)', label: 'rgba(28,70,62,.82)',
+    light: { sky: 0xffffff, ground: 0x6a7a78, hemi: 1.4, key: 0xf4fbff, keyI: 1.05 }, under: 0.32,
+    tex(P, g, R, SW, SH) { blobs(P, g, R, 34, ['rgba(255,255,255,.4)', 'rgba(150,175,178,.18)'], SW, SH, 0.4, 1.5);
+      g.lineCap = 'round'; for (let k = 0; k < 70; k++) { const x = (R() - 0.5) * SW, y = (R() - 0.5) * SH, l = 0.6 + R() * 1.6; g.strokeStyle = R() < 0.6 ? `rgba(255,255,255,${0.25 + R() * 0.25})` : `rgba(90,120,120,${0.06 + R() * 0.06})`; curve(P, g, [[x, y], [x + l / 2, y + 0.06], [x + l, y]], 0.008 + R() * 0.012); } },
+    deco(P, g, w) { const curl = (x, y, dir, len, s) => { const pts = []; for (let t = 0; t <= 1.001; t += 0.04) pts.push([x + dir * t * len, y + Math.sin(t * 3.14) * 0.08 * s]); P.line(pts, w * 0.8); const cx = x + dir * len, spi = []; for (let t = 0; t <= 1.001; t += 0.05) { const a = -Math.PI / 2 * s + t * 5.0 * dir * s, r = 0.18 * (1 - t * 0.75); spi.push([cx + Math.cos(a) * r * dir, y + 0.18 * s + Math.sin(a) * r]); } P.line(spi, w * 0.8); };
+      curl(-3.85, 2.05, 1, 1.0, 1); curl(-3.85, -2.05, 1, 1.0, -1); curl(3.85, 1.55, -1, 0.5, 1); curl(3.85, -1.55, -1, 0.5, -1); curl(-3.8, 0.6, 1, 0.75, 1); curl(-3.8, -0.6, 1, 0.75, -1); },
+    lane(P, g, w) { g.setLineDash([P.U(0.5), P.U(0.18)]); P.line([[-3.8, 0.07], [3.8, 0.07]], w * 0.8); g.setLineDash([P.U(0.32), P.U(0.26)]); P.line([[-3.6, -0.07], [3.8, -0.07]], w * 0.8); g.setLineDash([]); },
+    floor(P, g, R) { const lg = g.createLinearGradient(0, 0, 0, P.c.height); lg.addColorStop(0, '#b9c8ca'); lg.addColorStop(1, '#93a3a4'); g.fillStyle = lg; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 10, 'rgba(255,255,255,.45)');
+      blobs(P, g, R, 30, ['rgba(255,255,255,.35)', 'rgba(140,160,165,.16)'], 40, 30, 1.5, 4); g.lineCap = 'round'; for (let k = 0; k < 90; k++) { const x = (R() - 0.5) * 40, y = (R() - 0.5) * 30, l = 2 + R() * 4; g.strokeStyle = `rgba(255,255,255,${0.12 + R() * 0.15})`; curve(P, g, [[x, y], [x + l / 2, y + 0.2], [x + l, y]], 0.03); } },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.12, 7), lam(0x8e9e9c)); base.position.copy(B(x, y, 0.06)); b.root.add(base);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, h * 1.15, 6), lam(0x5d6c6a)); pole.position.copy(B(x, y, h * 0.575)); b.root.add(pole);
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.22, -0.04, 0.46, 0.02); sh.lineTo(0.3, -0.06); sh.quadraticCurveTo(0.42, -0.12, 0.5, -0.18); sh.quadraticCurveTo(0.24, -0.2, 0, -0.2); sh.closePath();
+      const fl = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({ color: 0x3fae7e, side: THREE.DoubleSide })); fl.position.copy(B(x, y, h * 1.12)); fl.rotation.y = sx > 0 ? Math.PI * 0.85 : Math.PI * 0.15; b.root.add(fl); propLight(b, x, y, h * 0.9, 0x2fae78, sd); }); } },
+
+  earth: { name: 'Earth', desc: 'Layered rock and moss; a dust burst on every summon.', icons: { m: 'mountains', st: 'stone-pile' }, shader: 'earth',
+    base: '#2b2116', slab: 0x17110b, bg: '#120d08', glow: 0xd8964c, glowCss: '#d8964c', hot: 0xe8a860,
+    ink: 'rgba(0,0,0,.45)', glowInk: 'rgba(216,150,76,.26)', zoneFill: 'rgba(0,0,0,.3)', zoneLine: 'rgba(222,176,116,.5)', pileLine: 'rgba(222,176,116,.26)', glyphInk: 'rgba(222,164,96,.22)', label: 'rgba(232,194,146,.62)',
+    light: { sky: 0xfff0e0, ground: 0x2a1c10, hemi: 1.55, key: 0xfff4e6, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { const cols = ['rgba(70,52,32,.55)', 'rgba(40,30,20,.5)', 'rgba(92,68,40,.4)', 'rgba(52,40,26,.5)', 'rgba(110,84,52,.28)'];
+      for (let y = -SH / 2 - 0.2, k = 0; y < SH / 2 + 0.3; y += 0.18 + R() * 0.26, k++) { g.fillStyle = cols[k % cols.length]; g.beginPath(); g.moveTo(P.X(-SW / 2), P.Y(y)); for (let x = -SW / 2; x <= SW / 2 + 0.2; x += 0.2) g.lineTo(P.X(x), P.Y(y + Math.sin(x * 1.3 + k) * 0.05 + (R() - 0.5) * 0.02)); g.lineTo(P.X(SW / 2), P.Y(y + 0.5)); g.lineTo(P.X(-SW / 2), P.Y(y + 0.5)); g.closePath(); g.fill(); }
+      dots(P, g, R, 700, 'rgba(255,220,170,.35)', SW, SH, 1, 2.5);
+      for (let k = 0; k < 26; k++) { const sx = R() < 0.5 ? -1 : 1, x = sx * (SW / 2 - R() * 0.9), y = (R() - 0.5) * SH, r = 0.1 + R() * 0.3; const rg = g.createRadialGradient(P.X(x), P.Y(y), 0, P.X(x), P.Y(y), P.U(r)); rg.addColorStop(0, 'rgba(96,128,52,.35)'); rg.addColorStop(1, 'rgba(96,128,52,0)'); g.fillStyle = rg; g.fillRect(P.X(x - r), P.Y(y + r), P.U(2 * r), P.U(2 * r)); } },
+    deco(P, g, w) { const R = rnd(61); for (const [x0, y0] of [[-3.8, 2.3], [-3.8, -2.3], [3.8, 2.3], [3.8, -2.3], [-3.85, 0.9], [3.85, -0.9]]) { let x = x0, y = y0, a = Math.atan2(-y0, -x0); const pts = [[x, y]]; for (let j = 0; j < 9; j++) { a += (R() - 0.5) * 0.9; x += Math.cos(a) * 0.14; y += Math.sin(a) * 0.14; pts.push([x, y]); if (j === 4) { let bx = x, by = y, ba = a + 0.9; const br = [[bx, by]]; for (let q = 0; q < 4; q++) { bx += Math.cos(ba) * 0.12; by += Math.sin(ba) * 0.12; br.push([bx, by]); } P.line(br, w * 0.6); } } P.line(pts, w); } },
+    lane(P, g, w) { const R = rnd(67), pts = []; let y = 0; for (let x = -3.8; x <= 3.8; x += 0.16) { y = Math.max(-0.07, Math.min(0.07, y + (R() - 0.5) * 0.08)); pts.push([x, y]); } P.line(pts, w * 1.1); },
+    floor(P, g, R) { g.fillStyle = '#120d08'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(120,80,40,.4)');
+      for (let k = 0; k < 500; k++) { const x = (R() - 0.5) * 40, y = (R() - 0.5) * 30, r = 0.05 + R() * 0.2; g.fillStyle = `rgba(${90 + R() * 50},${70 + R() * 30},${45 + R() * 20},${0.1 + R() * 0.15})`; g.beginPath(); g.ellipse(P.X(x), P.Y(y), P.U(r), P.U(r * 0.7), R() * 3, 0, 6.28); g.fill(); }
+      blobs(P, g, R, 26, ['rgba(80,110,40,.12)', 'rgba(0,0,0,.25)'], 40, 30, 1, 3); },
+    props(b, SW, SH) { const cols = [0x4f4130, 0x645240, 0x58493a]; corners(SW, SH, (x, y, h, sd, sx) => { let z = 0; const n = h > 1 ? 4 : 3; for (let k = 0; k < n; k++) { const r = 0.2 - k * 0.035; const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), lam(cols[k % 3])); s.scale.set(1.15, 0.62, 1); s.position.copy(B(x + (k % 2 ? 0.03 : -0.02) * sx, y, z + r * 0.6)); s.rotation.y = k * 0.9; b.root.add(s); z += r * 1.1; }
+      const moss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 6), lam(0x5f7a34)); moss.scale.set(1.4, 0.4, 1.1); moss.position.copy(B(x - 0.08 * sx, y, 0.2)); b.root.add(moss); propLight(b, x, y, z, 0xd8964c, sd); }); } },
+
+  fire: { name: 'Fire', desc: 'Forge iron with rivets; heat climbs off every summon.', icons: { m: 'fluffy-flame', st: 'burning-embers' }, shader: 'fire',
+    base: '#1c1817', slab: 0x0f0c0b, bg: '#0a0706', glow: 0xff6a2a, glowCss: '#ff6a2a', hot: 0xffa040,
+    ink: 'rgba(0,0,0,.5)', glowInk: 'rgba(255,110,40,.3)', zoneFill: 'rgba(0,0,0,.34)', zoneLine: 'rgba(206,196,186,.42)', pileLine: 'rgba(206,196,186,.22)', glyphInk: 'rgba(255,120,50,.2)', label: 'rgba(232,212,192,.58)',
+    light: { sky: 0xfff0e6, ground: 0x24140c, hemi: 1.55, key: 0xfff4ec, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { for (let n = 0; n < 1600; n++) { const x = (R() - 0.5) * SW, y = (R() - 0.5) * SH, r = 0.03 + R() * 0.12; g.fillStyle = R() < 0.5 ? `rgba(255,255,255,${0.012 + R() * 0.022})` : `rgba(0,0,0,${0.05 + R() * 0.08})`; g.beginPath(); g.ellipse(P.X(x), P.Y(y), P.U(r), P.U(r * 0.8), R() * 3, 0, 6.28); g.fill(); }
+      radial(P, g, 0, 0, 3.2, 'rgba(255,90,20,.12)'); g.fillStyle = 'rgba(0,0,0,.5)'; for (const x of [-3.55, 3.55]) for (let y = -2.2; y <= 2.21; y += 0.44) { g.beginPath(); g.arc(P.X(x), P.Y(y), P.U(0.04), 0, 6.28); g.fill(); }
+      g.fillStyle = 'rgba(255,240,220,.12)'; for (const x of [-3.55, 3.55]) for (let y = -2.2; y <= 2.21; y += 0.44) { g.beginPath(); g.arc(P.X(x - 0.01), P.Y(y + 0.01), P.U(0.022), 0, 6.28); g.fill(); } },
+    deco(P, g, w) { for (const x of [-3.35, 3.35]) P.line([[x, -2.3], [x, 2.3]], w * 0.9); for (const s of [1, -1]) P.line([[-3.35, s * 2.3], [3.35, s * 2.3]], w * 0.7); },
+    lane(P, g, w) { P.line([[-3.8, 0], [3.8, 0]], w); for (let x = -3.6; x <= 3.6; x += 0.3) { if (Math.abs(x) < 1.45) continue; P.rr(x, 0, 0.16, 0.08, 0.03); g.lineWidth = P.U(w * 0.7); g.stroke(); } },
+    floor(P, g, R) { g.fillStyle = '#0a0706'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(160,60,15,.42)'); blobs(P, g, R, 30, ['rgba(0,0,0,.35)', 'rgba(80,40,20,.15)'], 40, 30, 1, 3); dots(P, g, R, 1100, '#ff7a2a', 34, 26, 1, 3.5); },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd) => { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, h * 0.75, 6), lam(0x2a2422)); leg.position.copy(B(x, y, h * 0.375)); b.root.add(leg);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.1, 0.15, 10, 1, true), new THREE.MeshLambertMaterial({ color: 0x3a3230, side: THREE.DoubleSide })); bowl.position.copy(B(x, y, h * 0.75 + 0.07)); b.root.add(bowl);
+      const coal = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), new THREE.MeshBasicMaterial({ color: 0xc8401a })); coal.rotation.x = -Math.PI / 2; coal.position.copy(B(x, y, h * 0.75 + 0.12)); b.root.add(coal);
+      const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 7), new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.85 })); f1.position.copy(B(x, y, h * 0.75 + 0.27)); b.root.add(f1);
+      const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 7), new THREE.MeshBasicMaterial({ color: 0xffd08a })); f2.position.copy(B(x, y, h * 0.75 + 0.22)); b.root.add(f2); propLight(b, x, y, h * 0.75 + 0.25, 0xff6a2a, sd); }); } },
+
+  zombie: { name: 'Zombie', desc: 'Graveyard soil, moss and bone; a green mist rises on every summon.', icons: { m: 'shambling-zombie', st: 'tombstone' }, shader: 'zombie',
+    base: '#1a1c14', slab: 0x0d0f0a, bg: '#070806', glow: 0x8fd46a, glowCss: '#8fd46a', hot: 0xb4e47a,
+    ink: 'rgba(0,0,0,.5)', glowInk: 'rgba(140,210,100,.24)', zoneFill: 'rgba(0,0,0,.34)', zoneLine: 'rgba(196,212,166,.42)', pileLine: 'rgba(196,212,166,.22)', glyphInk: 'rgba(150,210,110,.2)', label: 'rgba(204,222,176,.6)',
+    light: { sky: 0xf0ffe6, ground: 0x10140a, hemi: 1.55, key: 0xf6fff0, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { blobs(P, g, R, 60, ['rgba(40,30,20,.35)', 'rgba(0,0,0,.3)', 'rgba(70,90,40,.16)'], SW, SH, 0.15, 0.7); dots(P, g, R, 600, 'rgba(160,150,120,.35)', SW, SH, 1, 2.5);
+      for (let k = 0; k < 18; k++) { const x = (R() - 0.5) * SW, y = (R() - 0.5) * SH, a = R() * 3.14, l = 0.1 + R() * 0.08; g.save(); g.translate(P.X(x), P.Y(y)); g.rotate(a); g.fillStyle = 'rgba(225,220,196,.1)'; g.fillRect(-P.U(l), -P.U(0.012), P.U(2 * l), P.U(0.024)); for (const e of [-1, 1]) for (const f of [-1, 1]) { g.beginPath(); g.arc(e * P.U(l), f * P.U(0.018), P.U(0.022), 0, 6.28); g.fill(); } g.restore(); } },
+    deco(P, g, w) { const R = rnd(71); for (const [x0, y0] of [[-3.9, 1.8], [-3.9, -1.2], [3.9, 1.2], [3.9, -1.8], [-1.0, 2.45], [1.4, -2.45]]) { let x = x0, y = y0, a = Math.atan2(-y0 * 0.4, -x0); const pts = [[x, y]]; for (let j = 0; j < 10; j++) { a += (R() - 0.5) * 1.0; x += Math.cos(a) * 0.12; y += Math.sin(a) * 0.12; pts.push([x, y]); } P.line(pts, w * 0.8); } },
+    lane(P, g, w) { P.line([[-3.8, 0], [3.8, 0]], w * 0.7); for (let x = -3.4; x <= 3.4; x += 0.5) { if (Math.abs(x) < 1.45) continue; P.line([[x, -0.1], [x, 0.1]], w); P.line([[x - 0.06, 0.04], [x + 0.06, 0.04]], w); } },
+    floor(P, g, R) { g.fillStyle = '#070806'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(60,90,40,.4)'); blobs(P, g, R, 30, ['rgba(120,170,90,.08)', 'rgba(0,0,0,.3)'], 40, 30, 1.5, 4); dots(P, g, R, 500, 'rgba(160,200,130,.5)', 36, 28, 1, 2.5); },
+    props(b, SW, SH) { const stone = lam(0x4a4e46); corners(SW, SH, (x, y, h, sd, sx) => { const th = h * 0.62, G = new THREE.Group(); G.position.copy(B(x, y, 0)); G.lookAt(b.T.camera.position.x, 0, b.T.camera.position.z); G.rotateY(sx * 0.25); b.root.add(G);
+      const T2 = new THREE.Group(); T2.rotation.z = -sx * 0.1; G.add(T2);
+      if (sd === 1 || sx < 0) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.34, th, 0.09), stone); s.position.y = th / 2; T2.add(s); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 18), stone); top.rotation.x = Math.PI / 2; top.position.y = th; T2.add(top); }
+      else { const v = new THREE.Mesh(new THREE.BoxGeometry(0.07, h * 0.8, 0.07), stone); v.position.y = h * 0.4; T2.add(v); const hz = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.07), stone); hz.position.y = h * 0.58; T2.add(hz); }
+      const moss = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 6), lam(0x3f5a2a)); moss.scale.set(1.5, 0.3, 1.2); moss.position.copy(B(x + 0.1 * sx, y, 0.02)); b.root.add(moss); propLight(b, x, y, th * 0.6, 0x8fd46a, sd); }); } },
+
+  machine: { name: 'Machine', desc: 'Riveted steel; circuit traces light up on every summon.', icons: { m: 'gears', st: 'circuitry' }, shader: 'machine',
+    base: '#272c31', slab: 0x121518, bg: '#090b0d', glow: 0xffb02e, glowCss: '#ffb02e', hot: 0xffc860,
+    ink: 'rgba(0,0,0,.45)', glowInk: 'rgba(255,176,46,.3)', zoneFill: 'rgba(0,0,0,.3)', zoneLine: 'rgba(196,206,216,.46)', pileLine: 'rgba(196,206,216,.24)', glyphInk: 'rgba(255,176,46,.2)', label: 'rgba(212,222,232,.6)',
+    light: { sky: 0xf0f6ff, ground: 0x14181c, hemi: 1.55, key: 0xf6faff, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { for (let y = -SH / 2; y < SH / 2; y += 0.012) { g.fillStyle = R() < 0.5 ? `rgba(255,255,255,${R() * 0.035})` : `rgba(0,0,0,${R() * 0.07})`; g.fillRect(P.X(-SW / 2), P.Y(y), P.U(SW), Math.max(1, P.U(0.004))); }
+      const lg = g.createLinearGradient(P.X(-SW / 2), 0, P.X(SW / 2), 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.35, 'rgba(255,255,255,.04)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(0, 0, P.c.width, P.c.height);
+      g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = P.U(0.012); for (const x of [-1.95, 0, 1.95]) P.line([[x, -SH / 2], [x, SH / 2]], 0.012); for (const y of [-1.22, 1.22]) P.line([[-SW / 2, y], [SW / 2, y]], 0.012);
+      for (const x of [-3.75, -1.95, 0, 1.95, 3.75]) for (const y of [-2.3, -1.22, 1.22, 2.3]) { for (const dx of [-0.07, 0.07]) { const xx = x === -3.75 || x === 3.75 ? x : x + dx; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(P.X(xx), P.Y(y), P.U(0.03), 0, 6.28); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(P.X(xx - 0.008), P.Y(y + 0.008), P.U(0.016), 0, 6.28); g.fill(); } } },
+    deco(P, g, w) { const R = rnd(83); for (let k = 0; k < 14; k++) { const s = k % 2 ? 1 : -1, x0 = s * 3.85, y0 = (R() - 0.5) * 4.4, x1 = s * (3.85 - 0.3 - R() * 0.4), d = (R() < 0.5 ? 1 : -1) * (0.12 + R() * 0.18), x2 = x1 - s * Math.abs(d), x3 = x2 - s * (0.15 + R() * 0.4);
+      P.line([[x0, y0], [x1, y0], [x2, y0 + d], [x3, y0 + d]], w * 0.7); g.beginPath(); g.arc(P.X(x3), P.Y(y0 + d), P.U(0.035), 0, 6.28); g.lineWidth = P.U(w * 0.7); g.stroke(); }
+      for (const sy of [1, -1]) for (const x of [-1.2, 1.2]) { P.line([[x, sy * 2.38], [x, sy * 2.2], [x + 0.15, sy * 2.05], [x + 0.6, sy * 2.05]], w * 0.6); } },
+    lane(P, g, w) { P.line([[-3.8, 0.05], [3.8, 0.05]], w * 0.6); P.line([[-3.8, -0.05], [3.8, -0.05]], w * 0.6); for (const x of [-3.0, -2.2, 2.2, 3.0]) { P.rr(x, 0, 0.26, 0.14, 0.02); g.lineWidth = P.U(w * 0.8); g.stroke(); } },
+    floor(P, g, R) { g.fillStyle = '#0b0d10'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(70,80,92,.4)'); g.strokeStyle = 'rgba(160,175,190,.05)'; g.lineWidth = P.U(0.02);
+      for (let y = -15; y < 16; y += 0.5) for (let x = -20 + (Math.round(y * 2) % 2) * 0.25; x < 20; x += 0.5) { P.line([[x - 0.1, y - 0.05], [x + 0.1, y + 0.05]], 0.02); } dots(P, g, R, 160, 'rgba(255,176,46,.6)', 36, 28, 1, 2); },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const steel = lam(0x4e555c); const col = new THREE.Mesh(new THREE.BoxGeometry(0.16, h * 0.7, 0.16), lam(0x30363c)); col.position.copy(B(x, y, h * 0.35)); b.root.add(col);
+      const gear = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), steel); disc.rotation.x = Math.PI / 2; gear.add(disc); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; const tth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), steel); tth.position.set(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0); tth.rotation.z = a; gear.add(tth); }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 10), new THREE.MeshBasicMaterial({ color: 0xffb02e })); hub.rotation.x = Math.PI / 2; gear.add(hub); gear.position.copy(B(x, y, h * 0.7 + 0.2)); gear.lookAt(b.T.camera.position.x, gear.position.y, b.T.camera.position.z); b.root.add(gear); propLight(b, x, y, h * 0.7 + 0.2, 0xffb02e, sd); }); } },
+
+  warrior: { name: 'Warrior', desc: 'A battlefield of shield stone under crimson banners.', icons: { m: 'crossed-swords', st: 'checked-shield' }, shader: 'warrior',
+    base: '#2a231d', slab: 0x15100c, bg: '#0d0907', glow: 0xe0483a, glowCss: '#e0483a', hot: 0xffb060,
+    ink: 'rgba(0,0,0,.45)', glowInk: 'rgba(214,176,112,.24)', zoneFill: 'rgba(0,0,0,.3)', zoneLine: 'rgba(216,180,116,.5)', pileLine: 'rgba(216,180,116,.26)', glyphInk: 'rgba(216,164,104,.22)', label: 'rgba(228,198,152,.62)',
+    light: { sky: 0xfff0e6, ground: 0x24160e, hemi: 1.55, key: 0xfff6ee, keyI: 1.3 }, under: 0.42,
+    tex(P, g, R, SW, SH) { for (let y = -SH / 2, r = 0; y < SH / 2; y += 0.5, r++) for (let x = -SW / 2 - (r % 2) * 0.35; x < SW / 2; x += 0.6 + R() * 0.35) { const w = 0.55 + R() * 0.3; P.rr(x + w / 2, y + 0.25, w - 0.04, 0.46, 0.05); g.fillStyle = `rgba(${70 + R() * 30},${56 + R() * 20},${44 + R() * 14},${0.25 + R() * 0.2})`; g.fill(); g.lineWidth = P.U(0.018); g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(); }
+      dots(P, g, R, 500, 'rgba(240,210,170,.3)', SW, SH, 1, 2.5); blobs(P, g, R, 20, ['rgba(0,0,0,.22)', 'rgba(120,50,30,.08)'], SW, SH, 0.3, 1.0); },
+    deco(P, g, w) { const shield = (cy, s) => { const W = 1.7, H = 1.9; g.beginPath(); g.moveTo(P.X(-W / 2), P.Y(cy + s * H * 0.45)); g.lineTo(P.X(W / 2), P.Y(cy + s * H * 0.45)); g.lineTo(P.X(W / 2), P.Y(cy)); g.quadraticCurveTo(P.X(W / 2), P.Y(cy - s * H * 0.35), P.X(0), P.Y(cy - s * H * 0.55)); g.quadraticCurveTo(P.X(-W / 2), P.Y(cy - s * H * 0.35), P.X(-W / 2), P.Y(cy)); g.closePath(); g.lineWidth = P.U(w * 0.9); g.stroke(); P.line([[0, cy + s * H * 0.45], [0, cy - s * H * 0.55]], w * 0.6); P.line([[-W / 2, cy + s * H * 0.12], [W / 2, cy + s * H * 0.12]], w * 0.6); };
+      shield(-1.2, 1); shield(1.2, -1); for (const sx of [-1, 1]) for (const sy of [-1, 1]) P.line([[sx * 3.85, sy * 2.35], [sx * 3.3, sy * 1.6]], w * 0.7); },
+    lane(P, g, w) { P.line([[-3.8, 0], [3.8, 0]], w * 0.6); for (let x = -3.4; x <= 3.4; x += 0.4) { if (Math.abs(x) < 1.45) continue; g.beginPath(); g.moveTo(P.X(x - 0.07), P.Y(0.08)); g.lineTo(P.X(x + 0.07), P.Y(0.08)); g.lineTo(P.X(x + 0.07), P.Y(0)); g.quadraticCurveTo(P.X(x + 0.07), P.Y(-0.06), P.X(x), P.Y(-0.1)); g.quadraticCurveTo(P.X(x - 0.07), P.Y(-0.06), P.X(x - 0.07), P.Y(0)); g.closePath(); g.lineWidth = P.U(w); g.stroke(); } },
+    floor(P, g, R) { g.fillStyle = '#0d0907'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(130,70,40,.38)'); blobs(P, g, R, 30, ['rgba(60,70,30,.12)', 'rgba(0,0,0,.3)'], 40, 30, 1, 3);
+      g.lineCap = 'round'; for (let k = 0; k < 400; k++) { const x = (R() - 0.5) * 40, y = (R() - 0.5) * 30; g.strokeStyle = `rgba(${110 + R() * 40},${110 + R() * 30},60,${0.06 + R() * 0.08})`; P.line([[x, y], [x + (R() - 0.5) * 0.1, y + 0.15 + R() * 0.15]], 0.025); } },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const H = h * 1.15, G = new THREE.Group(); G.position.copy(B(x, y, 0)); G.lookAt(b.T.camera.position.x, 0, b.T.camera.position.z); b.root.add(G); const wood = lam(0x3a2a1e);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, H, 6), wood); pole.position.y = H / 2; G.add(pole);
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), lam(0xc89a52)); fin.position.y = H + 0.03; G.add(fin);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 6), wood); bar.rotation.z = Math.PI / 2; bar.position.set(0, H - 0.06, 0.03); G.add(bar);
+      const bh = Math.min(0.55, H * 0.5), sh = new THREE.Shape(); sh.moveTo(-0.15, 0); sh.lineTo(0.15, 0); sh.lineTo(0.15, -bh); sh.lineTo(0, -bh + 0.09); sh.lineTo(-0.15, -bh); sh.closePath();
+      const ban = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({ color: 0xa8302a, side: THREE.DoubleSide })); ban.position.set(0, H - 0.07, 0.04); G.add(ban);
+      const trim = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.025), new THREE.MeshBasicMaterial({ color: 0xc89a52, side: THREE.DoubleSide })); trim.position.set(0, H - 0.13, 0.042); G.add(trim);
+      const shd = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 18), lam(0x6a4a2e)); shd.rotation.x = Math.PI / 2 - 0.35; shd.position.set(sx * 0.16, 0.15, 0.06); G.add(shd);
+      const boss = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lam(0xc89a52)); boss.position.set(sx * 0.16, 0.15, 0.08); G.add(boss); propLight(b, x, y, H * 0.75, 0xe0483a, sd); }); } },
+
+  beast: { name: 'Beast', desc: 'Claw-marked wood ringed by wild grass.', icons: { m: 'wolf-head', st: 'paw-print' }, shader: 'beast',
+    base: '#3a2817', slab: 0x1e140b, bg: '#0b0a05', glow: 0xe8a23c, glowCss: '#e8a23c', hot: 0xffc060,
+    ink: 'rgba(0,0,0,.42)', glowInk: 'rgba(232,162,60,.24)', zoneFill: 'rgba(0,0,0,.28)', zoneLine: 'rgba(232,194,126,.5)', pileLine: 'rgba(232,194,126,.26)', glyphInk: 'rgba(240,180,90,.22)', label: 'rgba(242,208,154,.62)',
+    light: { sky: 0xfff4e4, ground: 0x221608, hemi: 1.55, key: 0xfff6ea, keyI: 1.3 }, under: 0.4,
+    tex(P, g, R, SW, SH) { for (let y = -SH / 2, k = 0; y < SH / 2; y += 0.44, k++) { g.fillStyle = `rgba(${60 + R() * 22},${40 + R() * 14},${22 + R() * 8},.55)`; g.fillRect(P.X(-SW / 2), P.Y(y + 0.44), P.U(SW), P.U(0.44)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(P.X(-SW / 2), P.Y(y + 0.44), P.U(SW), Math.max(2, P.U(0.012)));
+        g.strokeStyle = 'rgba(0,0,0,.16)'; for (let q = 0; q < 5; q++) { const yy = y + 0.06 + R() * 0.32, pts = []; for (let x = -SW / 2; x <= SW / 2; x += 0.25) pts.push([x, yy + Math.sin(x * 2 + q + k) * 0.02]); P.line(pts, 0.006); }
+        for (let x = -SW / 2 + R() * 2; x < SW / 2; x += 1.6 + R() * 2.4) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(P.X(x), P.Y(y + 0.44), Math.max(2, P.U(0.012)), P.U(0.44)); }
+        if (R() < 0.6) { const kx = (R() - 0.5) * SW, ky = y + 0.22; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = P.U(0.01); g.beginPath(); g.ellipse(P.X(kx), P.Y(ky), P.U(0.09), P.U(0.05), 0, 0, 6.28); g.stroke(); g.beginPath(); g.ellipse(P.X(kx), P.Y(ky), P.U(0.05), P.U(0.025), 0, 0, 6.28); g.stroke(); } }
+      g.lineCap = 'round'; for (let k = 0; k < 520; k++) { const side = R() < 0.5, x = side ? (R() < 0.5 ? -1 : 1) * (SW / 2 - R() * 0.35) : (R() - 0.5) * SW, y = side ? (R() - 0.5) * SH : (R() < 0.5 ? -1 : 1) * (SH / 2 - R() * 0.25); g.strokeStyle = `rgba(${90 + R() * 40},${120 + R() * 40},${40 + R() * 20},${0.35 + R() * 0.3})`; P.line([[x, y], [x + (R() - 0.5) * 0.06, y + (y > 0 ? -1 : 1) * (0.05 + R() * 0.09)]], 0.01); } },
+    deco(P, g, w) { const set = (cx, cy, a, s) => { for (let j = -1; j <= 1; j++) { const ox = Math.cos(a + 1.57) * j * 0.1, oy = Math.sin(a + 1.57) * j * 0.1, l = 0.42 * s * (j ? 0.85 : 1); curve(P, g, [[cx + ox - Math.cos(a) * l, cy + oy - Math.sin(a) * l], [cx + ox + 0.03, cy + oy + 0.02], [cx + ox + Math.cos(a) * l, cy + oy + Math.sin(a) * l]], w * 0.8); } };
+      set(-3.45, 1.85, -1.0, 1); set(3.5, -1.95, 2.1, 1); set(-3.5, -1.0, -0.8, 0.8); set(3.55, 0.95, 2.3, 0.8); },
+    lane(P, g, w) { const a = [], b = []; for (let x = -3.8; x <= 3.8; x += 0.03) { a.push([x, Math.sin(x * 9) * 0.045]); b.push([x, -Math.sin(x * 9) * 0.045]); } P.line(a, w * 0.8); P.line(b, w * 0.8); },
+    floor(P, g, R) { g.fillStyle = '#0d0c06'; g.fillRect(0, 0, P.c.width, P.c.height); radial(P, g, 0, 0.3, 9, 'rgba(110,90,40,.4)'); blobs(P, g, R, 30, ['rgba(60,80,30,.18)', 'rgba(0,0,0,.3)'], 40, 30, 1, 3);
+      g.lineCap = 'round'; for (let k = 0; k < 1600; k++) { const x = (R() - 0.5) * 40, y = (R() - 0.5) * 30; g.strokeStyle = `rgba(${70 + R() * 50},${95 + R() * 45},${30 + R() * 20},${0.12 + R() * 0.2})`; P.line([[x, y], [x + (R() - 0.5) * 0.12, y + 0.12 + R() * 0.22]], 0.03); } },
+    props(b, SW, SH) { corners(SW, SH, (x, y, h, sd, sx) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, h * 0.85, 7), lam(0x5a3e24)); post.position.copy(B(x, y, h * 0.425)); post.rotation.z = -sx * 0.06; b.root.add(post);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 7), lam(0x4a321c)); tip.position.copy(B(x, y, h * 0.85 + 0.07)); b.root.add(tip);
+      for (const s of [-1, 1]) { const tusk = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 14, Math.PI * 0.55), lam(0xe6dcc0)); tusk.position.copy(B(x + s * 0.1, y, 0.02)); tusk.lookAt(b.T.camera.position.x, tusk.position.y, b.T.camera.position.z); tusk.rotateZ(s > 0 ? 0 : Math.PI * 0.45); b.root.add(tusk); }
+      propLight(b, x, y, h * 0.8, 0xe8a23c, sd); }); } },
+};
+Object.assign(THEMES, ATTR_THEMES);
+
 const t0 = k => k * 0.2;
 for (const [id, t] of Object.entries(THEMES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'hex', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot };
 export const THEME_IDS = Object.keys(THEMES);
@@ -1059,7 +1291,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797389533`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
