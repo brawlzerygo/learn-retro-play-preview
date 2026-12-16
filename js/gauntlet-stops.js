@@ -13,15 +13,15 @@
    Entry: initStops(env) once (js/game.js), then openStop(kind, run, done).
      kind  'shop' | 'pack' | 'arcade' | 'cut' | 'trader' | 'scout'.
      The stop draws over the stage (its own layer, #s-gstop, above the Gauntlet screen) and calls done(run, finished) when the player leaves.
-     When kind is the road's current stop (here(run).s), leaving it calls next(run) before done (finished = true). The Map key leaves
-     without finishing (finished = false), and the stop comes back as it was. Any other kind is a visit on its own and never moves the road.
+     When kind is the road's current stop (here(run).s), leaving it calls next(run) before done (finished = true). The Map key leaves the
+     same way (since 2026-12-15). Any other kind is a visit on its own and never moves the road.
    env: { R (js/gauntlet-run.js), FM, rec(f, id), name(f, id), art(id), tiers(f), limit(f, rec), zoom(f, id), seeDeck(run),
           deckName(run), fmtName(f), sfx(k), mobile() }.
 
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=832&b=1797394530';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=835';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -196,7 +196,7 @@ SCR.scout = () => { const o = oppAt(nextIdx()), seen = st(`scout:${o ? o.i : 0}`
   if (seen.seen) { const grp = (k, t) => { const ids = sortDeck(o.main.filter(i => kind(i) === k)); return ids.length ? `<div class="sb-grp"><div class="sb-gh"><b>${t}</b><span>${ids.length}</span></div><div class="sb-grid g${k}">${ids.map(i => cd(i)).join('')}</div></div>` : ''; };
     const cnt = {}; o.main.forEach(i => cnt[i] = (cnt[i] || 0) + 1); const mx = Math.max(...Object.values(cnt)), most = Object.keys(cnt).filter(i => cnt[i] === mx).slice(0, 4);
     return { title: `${o.first}'s deck`, crumb: 'CARD SHOP',
-      main: `<div class="sb-dh">${silh('sm', FACE(o.name))}<div><b>${esc(o.name)}'s deck</b><span>${esc(o.deck)} · ${o.main.length} cards · scouted for ${PR.scout} Tickets</span></div>${PH() ? '' : key('Back to the shop', 'store', 'o', 'cutback')}</div>
+      main: `<div class="sb-dh">${silh('sm', FACE(o.name))}<div><b>${esc(o.name)}'s deck</b><span>${o.main.length} cards · scouted for ${PR.scout} Tickets</span></div>${PH() ? '' : key('Back to the shop', 'store', 'o', 'cutback')}</div>
         ${grp(0, 'Monsters')}${grp(1, 'Spells')}${grp(2, 'Traps')}
         ${mx > 1 ? `<div class="sb-grp sb-watch"><div class="sb-gh"><b>Most copies</b><span>${mx} each</span></div><div class="sb-wl">${most.map(i => `<div class="sb-w">${cd(i)}<b>${esc(nm(i))}</b><span>x${mx}</span></div>`).join('')}</div></div>` : ''}`,
       side: runPanel(), go: key('Back to the shop', 'store', 'o', 'cutback') }; }
@@ -599,8 +599,9 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   /* phone back key (Zack, 2026-12-13: "Clicking back on any of these screens should take you to last screen"): a machine goes back to the
      Arcade, a step inside a stop goes back to that stop, and only the stop's own first screen goes to the map */
   if (a === 'hback') { const sec = document.getElementById('s-gstop'), b = sec && [...sec.querySelectorAll('[data-a]')].find(x => /^(arc:lobby|cutback|offerback|swapback)$/.test(x.dataset.a) && !x.classList.contains('pm-bk'));
-    if (b) { b.click(); return; } return close(false); }
-  if (a === 'map') return close(false);
+    if (b) { b.click(); return; } if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
+  /* the Map key counts the visit the same as Leave (Zack, 2026-12-15: "if you click back out of Card Shop or Arcade, the top left one... it won't count that you were in there") */
+  if (a === 'map') { if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
   if (a === 'deck') return E.seeDeck(RUN);
   if (a === 'sidedeck') { if (!RUN.side.length) return; return close(false, 'edit'); }   // the run's deck editor swaps Side Deck cards; Back returns here
   if (a === 'rest') { const rs = restSt(), max = RUN.mode === 'hardcore' ? 1 : 3; if (rs.used || RUN.lives >= max) return; rs.used = true; RUN.lives++; keep(); return draw(); }

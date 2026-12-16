@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=832&b=1797394530';
-import * as RW from './gauntlet-rewards.js?v=832&b=1797394530';
-import { xpLevel } from './xp.js?v=832&b=1797394530';
-import * as K from './kari.js?v=832&b=1797394530';
-import { travel } from './gauntlet-travel.js?v=832&b=1797394530';
-import { STARTERS } from './gauntlet-starters.js?v=832&b=1797394530';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=832&b=1797394530';
+import * as RUN from './gauntlet-run.js?v=835';
+import * as RW from './gauntlet-rewards.js?v=835';
+import { xpLevel } from './xp.js?v=835';
+import * as K from './kari.js?v=835';
+import { travel } from './gauntlet-travel.js?v=835';
+import { STARTERS } from './gauntlet-starters.js?v=835';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=835';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -370,7 +370,7 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && run.deck.main.length < DN(run);
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=832&b=1797394530)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=835)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
 const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''}>${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
@@ -646,7 +646,7 @@ function stageScr(run) {
   const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]).join(', ')}</span><span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Continue</div>` : `<div class="k o big" data-a="stgo">${I('map')}Continue<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `Stage ${i} cleared` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg" alt="">${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2" alt="">${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -698,7 +698,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=832&b=1797394530').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=835').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -775,13 +775,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=832&b=1797394530" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=835" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=832&b=1797394530" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=835" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -859,7 +859,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=832&b=1797394530" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=835" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -903,15 +903,26 @@ function stageClear(wrap, run, st, was, now, at) {
   wrap.scrollTop = at(run.stop - 1);
   const frame = q => { const a = len * q; [glow, core].forEach(e => e.setAttribute('stroke-dasharray', `${Math.max(.01, a)} ${len + 10}`));
     const pt = core.getPointAtLength(a), p2 = core.getPointAtLength(Math.min(len, a + 2)), p1 = core.getPointAtLength(Math.max(0, a - 2)), ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI - 90;
-    const cp = toC(wrap, svg, pt.x, pt.y); car.setAttribute('transform', `translate(${cp[0]} ${cp[1]}) rotate(${ang})`); car.style.opacity = q >= 1 ? 0 : 1;
+    const cp = toC(wrap, svg, pt.x, pt.y); car.setAttribute('transform', `translate(${cp[0]} ${cp[1]}) rotate(${ang})`); car.style.opacity = 1;
     lg.style.opacity = B && pt.y < B[2] + 30 ? 1 : 0; dim.style.opacity = q < .7 ? 1 : Math.max(0, 1 - (q - .7) / .25); plate.style.opacity = q < .9 ? 0 : Math.min(1, (q - .9) / .08);
     const r = svg.getBoundingClientRect(), w = wrap.getBoundingClientRect(), y = r.top + pt.y * (r.height / L.H), f = ph ? .3 : .26;   // the car rides where a stop rests, and the map only ever moves up (Zack, 2026-12-15)
     wrap.scrollTop = Math.min(wrap.scrollTop, wrap.scrollTop + (y - (w.top + w.height * f)) / SK()); };
   frame(0);
   let t0 = 0, raf = 0, done = false, tm = 0;
-  const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(tm); off(); frame(1);
-    if (now) { now.style.opacity = ''; now.classList.add('g-arrive'); }
-    setTimeout(() => { car.remove(); dim.remove(); plate.classList.add('out'); setTimeout(() => plate.remove(), 400); }, 1800); };
+  /* past the stage gate the car keeps driving to the new stage's first opponent and the map follows it up (Zack, 2026-12-15: "The car progression
+     animation didn't even work going from regionals to nationals... it didn't even do anything after you beat the second boss": it stopped at the
+     gate, hid the car and left the next opponent under the top bar) */
+  const arrive = () => { if (now) { now.style.opacity = ''; now.classList.add('g-arrive'); }
+    car.style.transition = 'opacity .3s'; car.style.opacity = 0; setTimeout(() => { car.remove(); dim.remove(); plate.classList.add('out'); setTimeout(() => plate.remove(), 400); }, 1500); };
+  const inStage = () => { const S2 = M.stages[st], B2 = S2 && S2.stops[run.stop], ss = wrap.querySelector('#band' + (st + 1) + ' svg.g-r3svg');
+    if (!B2 || !ss || !wrap.isConnected) return arrive();
+    const last = core.getPointAtLength(len), P0 = toC(wrap, svg, last.x, last.y), P1 = toC(wrap, ss, B2[0], B2[1]), ang = Math.atan2(P1[1] - P0[1], P1[0] - P0[0]) * 180 / Math.PI - 90;
+    const s0 = wrap.scrollTop, s1 = Math.min(s0, at(run.stop)); let t1 = 0;
+    const step = ts => { if (!wrap.isConnected) return; if (!t1) t1 = ts; const t = Math.min(1, (ts - t1) / 1400), e = 1 - Math.pow(1 - t, 3);
+      car.setAttribute('transform', `translate(${P0[0] + (P1[0] - P0[0]) * e} ${P0[1] + (P1[1] - P0[1]) * e}) rotate(${ang})`); wrap.scrollTop = s0 + (s1 - s0) * e;
+      if (t < 1) requestAnimationFrame(step); else arrive(); };
+    requestAnimationFrame(step); };
+  const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(tm); off(); frame(1); inStage(); };
   const tick = ts => { if (!wrap.isConnected) { done = true; plate.remove(); return off(); } if (!t0) t0 = ts; const t = Math.min(1, (ts - t0) / 4700)   /* a slower drive (Zack, 2026-12-13: "car should go a little slower") */, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; frame(e); if (t < 1) raf = requestAnimationFrame(tick); else end(); };
   const skip = () => end(); const off = () => { removeEventListener('keydown', skip, true); wrap.removeEventListener('pointerdown', skip, true); };
   addEventListener('keydown', skip, true); wrap.addEventListener('pointerdown', skip, true);
@@ -943,8 +954,19 @@ function kariStage(run, then) {   // 2. a tip on the stage's boss (Goat); the ca
   K.say({ lines: [KSTAGE[i]], clear: 1, ps: ph ? 60 : 100, onDone: then, box: { web: 'left:1240px;width:640px;top:150px;padding-top:38px;padding-bottom:26px', phone: 'left:12px;right:12px;top:84px' } });   // up top, clear of the stage card's chips and Continue
   return true;
 }
+/* every opponent has their own line right after a duel, typed in their own dialogue box like Kari's, win or lose, guide on or off
+   (Zack, 2026-12-15: "Every character needs to have some dialogue right after a win too"; "characters should have their own dialogue boxes
+   and their dialogue gets typed like karis"; "and all have post duel dialogue") */
+function postSay(run) {
+  const p = V.kpost; V.kpost = null; if (!p || !run) return null;
+  const c = castOf(run, p.stop), st = RUN.ROAD[p.stop], l = c && (SAYS[c.name] || [])[p.won ? 1 : 0]; if (!l) return null;
+  const role = st.boss ? (st.final ? 'Final boss' : `${['Locals', 'Regionals', 'Nationals'][st.stage]} boss`) : `Duel ${st.n}`;
+  return K.say({ dim: 1, lines: [{ html: esc(l), who: { k: fslug(c), name: c.name, role } }] });
+}
 function kariFor(run) {
-  if (!K.kariOn() || G.cur() !== 'gauntlet') return;
+  if (G.cur() !== 'gauntlet') return;
+  const ps = postSay(run); if (ps) return ps.then(() => kariFor(run));
+  if (!K.kariOn()) return;
   const scr = V.scr, ph = PHONE();
   if (scr === 'setup') {
     if (FIRST() && !KS('hello')) { KM('hello');
@@ -991,8 +1013,7 @@ function kariFor(run) {
     return K.say({ hole: kvis(kq(ph ? '#s-gauntlet .g-p3' : '#s-gauntlet .g-pick3')), w: 600, ps: ph ? 0 : 110, box: { web: 'left:40px;width:600px;top:560px' }, lines: [`Nice win! Take <b>1 of ${SN(c.name)}'s 3 cards</b>. Your deck stays at 40, so next you'll pick a card to cut.`], btns: [{ k: 'ok', t: 'Got it' }] }); }
   if (scr === 'reveal' && V.kboss != null && V.rcase) { const stop = V.kboss; V.kboss = null; const c = castOf(run, stop), L = KBOSS[c.name];
     if (!L || !L[1]) return;
-    return K.say({ dim: 1, lines: [{ html: esc((SAYS[c.name] || [])[1] || ''), who: { k: fslug(c), name: c.name, role: `${['Locals', 'Regionals', 'Nationals'][RUN.ROAD[stop].stage]} boss` } },
-      { html: L[1], who: { k: 'kari', name: 'Kari', role: 'Shop clerk at The Locals', mrole: 'Shop clerk' } }] }); }
+    return K.say({ dim: 1, lines: [L[1]] }); }
   if (scr === 'end') {
     if (run.kSaid) return; run.kSaid = 1; RUN.save(run);
     if (run.champion) return K.say({ big: 1, lines: [run.mode === 'hardcore' ? `Hardcore, not one loss. <b>Last one standing.</b> I'm putting your photo up behind the counter.` : `You did it! <b>10 duels, 3 bosses</b>, and the whole city's talking. Come by the shop and tell Tetsu all about it.`], btns: [{ k: 'ok', t: 'See my rewards' }] });
@@ -1038,7 +1059,9 @@ function draw() {
   if (V.scr === 'map') mapScrollSoon();
   const entry = V.scr !== V.kscr || V.kstg !== V.stg; V.kscr = V.scr; V.kstg = V.stg; if (entry) K.close();
   clearTimeout(V.stgT); const stgGo = () => { clearTimeout(V.stgT); V.stgT = setTimeout(() => { if (V.scr === 'stage' && G.cur() === 'gauntlet') go('map'); }, 4000); };   // the card moves on by itself
-  if (V.scr === 'stage' && !(entry && kariStage(run, stgGo))) stgGo();
+  const ps = V.scr === 'stage' && entry && V.kpost ? postSay(run) : null;   // a boss beaten with your own deck goes straight to the stage card
+  if (ps) ps.then(() => { if (!kariStage(run, stgGo)) stgGo(); });
+  else if (V.scr === 'stage' && !(entry && kariStage(run, stgGo))) stgGo();
   if (entry && V.scr !== 'stage') setTimeout(() => kariFor(run), 260);   // after the screen's own slide-in
 }
 function go(scr, extra = {}) { Object.assign(V, extra, { scr }); draw(); }
@@ -1110,7 +1133,7 @@ function after(fmt, win, x) {
   if (run.bo === 3) { const m = run.match && run.match.stop === stop ? run.match : (run.match = { stop, w: 0, l: 0, turns: 0, hints: 0 }); m[win ? 'w' : 'l']++; m.turns = Math.max(m.turns, x.turns); m.hints += x.hints;
     if (m.w < 2 && m.l < 2) { RUN.save(run); V.game = m.w + m.l + 1; G.toast(`Game ${m.w + m.l} ${win ? 'won' : 'lost'}. ${m.w}-${m.l}, game ${V.game} next.`); return go('intro'); }
     win = m.w >= 2; x = { turns: m.turns, hints: m.hints }; run.match = null; }
-  V.game = null;
+  V.game = null; V.kpost = { stop, won: !!win };   // the opponent has their say on the next screen, win or lose
   if (!win) { RUN.save(run); return lose(run, 'duel'); }
   const t = ticketsFor(run, stop, x); run.done[stop] = { won: true, turns: x.turns, hints: x.hints, tix: t.sum, lines: t.lines }; run.tickets += t.sum; run.earned = (run.earned || 0) + t.sum; if (t.magnet) run.magnet = false;
   /* one prize per duelist per run (Zack, 2026-12-15, a preview tester took the same stop's prize twice through the map jump): a stop whose
