@@ -21,8 +21,8 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=865&b=1797437426';   // Kari's first-time line for Trade a card
-let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
+import * as K from './kari.js?v=866';   // Kari's first-time line for Trade a card
+let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
 /* Lucide icons (ISC; the notice is in index.html) */
@@ -68,14 +68,14 @@ const rar = k => `<span class="sb-rar ${RAR[k][1]}">${RAR[k][0]}</span>`;
 const kind = id => { const r = rc(id), k = r && r.k; return k === 'spell' ? 1 : k === 'trap' ? 2 : 0; };
 /* a deck as it is shown: Monsters, Spells, Traps, each in the deck's own order with copies side by side */
 const sortDeck = ids => { const at = new Map(); ids.forEach((id, i) => { if (!at.has(String(id))) at.set(String(id), i); }); return ids.slice().sort((a, b) => kind(a) - kind(b) || at.get(String(a)) - at.get(String(b))); };
-const owned = id => RUN.deck.main.filter(x => String(x) === String(id)).length + RUN.side.filter(x => String(x) === String(id)).length;
+const owned = id => [...RUN.deck.main, ...RUN.side, ...(RUN.binder || [])].filter(x => String(x) === String(id)).length;
 /* no Rituals from the stops (Zack, 2026-12-13: "there should not be any rituals in the deck builds"); Relinquished comes only through the draft of a theme whose decks run it */
 const ritOk = r => !(r.k === 'ritual' || r.sub === 'Ritual');
 const canOwn = id => { const r = rc(id); return !!r && ritOk(r) && owned(id) < E.limit(F(), r); };
 const sideRoom = () => R().SIDE_MAX - RUN.side.length;
 const st = (k, def) => { const key = 'st:' + k; if (!(key in RUN.pend)) RUN.pend[key] = def; return RUN.pend[key]; };
 const keep = () => R().save(RUN);
-const SI = () => RUN.stop;                                     // the stop index the saved keys carry
+const SI = () => AT != null ? AT : RUN.stop;   // a revisit (back into a stop already left) keeps that stop's own saved state                                     // the stop index the saved keys carry
 const STG = ['Locals', 'Regionals', 'Nationals'], LVN = ['beginner', 'intermediate', 'advanced'], cap = s => s[0].toUpperCase() + s.slice(1);
 const duelAt = i => R().ROAD.slice(0, i + 1).filter(r => r.d != null).length, DUELS = () => R().ROAD.filter(r => r.d != null).length;
 const nextIdx = test => { for (let i = RUN.stop; i < R().ROAD.length; i++) if (R().ROAD[i].d != null && (!test || test(R().ROAD[i]))) return i; return -1; };
@@ -167,7 +167,7 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
   if (RUN.mode === 'casual' && RUN.lives < 3) SERV.push({ ic: 'heart', n: 'Second chance', d: 'One life back', p: PR.secondChance, a: 'life' });   // Casual only (spec section 5); shown once a life is lost
   const serv = v => `<div class="sb-serv${!v.free && !v.see && (v.p > RUN.tickets || v.off) ? ' dim' : ''}"><span class="sb-sic">${I(v.ic)}</span><div class="sb-svt"><b>${v.n}</b><small>${v.d}</small></div>${v.free ? `<div class="sb-pkw"><button class="sb-pk free" data-a="${v.a}">${I('gift')}<b>Free</b></button></div>` : v.see ? `<div class="sb-pkw"><button class="sb-pk see" data-a="${v.a}">${I('eye')}<b>See</b></button></div>` : v.off ? `<div class="sb-pkw"><div class="sb-pk off">${I('lock')}<b>${v.p}</b></div></div>` : price(v.p, v.a)}</div>`;
   const toast = toastOn ? `<div class="sb-toast">${I('check')}<div><b>Added ${esc(nm(s.last))}.</b><span>Choose a card to cut next.</span></div>${PH() ? '' : key('Choose a card to cut', 'cut', 'o', 'cutnext')}</div>` : '';
-  const top = `<div class="sb-ph"><span class="sb-pic">${I('store')}</span><div><b>Card Shop</b><span>${esc(R().STAGES[(R().ROAD[RUN.stop] || {}).stage || 0])} · buy as much as your Tickets allow</span></div></div>`;
+  const top = `<div class="sb-ph"><span class="sb-pic">${I('store')}</span><div><b>Card Shop</b><span>${esc(R().STAGES[(R().ROAD[SI()] || {}).stage || 0])} · buy as much as your Tickets allow</span></div></div>`;
   return { title: 'Card Shop', crumb: 'CARD SHOP', cls: toastOn ? 'sbs-shop2' : '',
     main: `${top}${toast}<div class="gs-cap sb-cap">On the shelf</div><div class="sb-shelf">${sh.map(slot).join('')}</div>
       <div class="gs-cap sb-cap">Services</div><div class="sb-servs n${SERV.length}">${SERV.map(serv).join('')}</div>
@@ -180,13 +180,13 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
 /* ---- Your own deck's stop (Zack, 2026-12-15, spec gauntlet-scaling.md 5b: "half is good, these options are fine"): no cards come in, so the
    Card Shop side of each fork becomes this: Side Deck swaps (your own 15), Scout the next list, Rest (one life back, once per stage). ---- */
 const OWN = () => RUN && RUN.start === 'own';
-const restSt = () => st(`rest:${(R().ROAD[RUN.stop] || {}).stage || 0}`, { used: false });
+const restSt = () => st(`rest:${(R().ROAD[SI()] || {}).stage || 0}`, { used: false });
 SCR.camp = () => { const PR = R().PRICES, opp = oppAt(nextIdx()), seen = scoutSeen(opp), rs = restSt(), max = RUN.mode === 'hardcore' ? 1 : 3;
   const ROWS = [{ ic: 'swap', n: 'Side Deck', d: RUN.side.length ? `Swap cards with your ${RUN.side.length}-card Side Deck` : 'Your deck has no Side Deck', p: 0, a: 'sidedeck', see: 1, off: !RUN.side.length }];
   if (opp) ROWS.push(seen ? { ic: 'eye', n: 'Scout', d: `${opp.first}'s deck, scouted`, p: 0, a: 'scoutsee', see: 1 } : { ic: 'eye', n: 'Scout', d: `See ${opp.first}'s full deck`, p: PR.scout, a: 'scout' });
   ROWS.push({ ic: 'heart', n: 'Rest', d: rs.used ? 'Used this stage' : RUN.lives >= max ? 'Your lives are full' : 'Get one lost life back, once per stage', p: 0, a: 'rest', see: 1, off: rs.used || RUN.lives >= max });
   const row = v => `<div class="sb-serv${v.off ? ' dim' : ''}"><span class="sb-sic">${I(v.ic)}</span><div class="sb-svt"><b>${v.n}</b><small>${v.d}</small></div>${v.off ? `<div class="sb-pkw"><div class="sb-pk off">${I('lock')}</div></div>` : v.see ? `<div class="sb-pkw"><button class="sb-pk see" data-a="${v.a}">${I(v.ic)}<b>${v.a === 'rest' ? 'Rest' : v.a === 'sidedeck' ? 'Open' : 'See'}</b></button></div>` : price(v.p, v.a)}</div>`;
-  const top = `<div class="sb-ph"><span class="sb-pic">${I('swap')}</span><div><b>Between duels</b><span>${esc(R().STAGES[(R().ROAD[RUN.stop] || {}).stage || 0])} · your own deck: no new cards this run</span></div></div>`;
+  const top = `<div class="sb-ph"><span class="sb-pic">${I('swap')}</span><div><b>Between duels</b><span>${esc(R().STAGES[(R().ROAD[SI()] || {}).stage || 0])} · your own deck: no new cards this run</span></div></div>`;
   return { title: 'Between duels', crumb: 'YOUR OWN DECK', main: `${top}<div class="gs-cap sb-cap">Before the next duel</div><div class="sb-servs n${ROWS.length}">${ROWS.map(row).join('')}</div>
       ${PH() ? '' : `<div class="sb-foot"><span>Tickets stay in this run: spend them here or in the Arcade.</span>${key('Move on', 'leave', '', 'leave')}</div>`}`,
     side: runPanel(), go: key('Move on', 'leave', '', 'leave') }; };
@@ -509,9 +509,9 @@ const packKey = () => `pack:${SI()}:${shopSt().packs || 0}`;
 const packSt = () => st(packKey(), { in: [] });
 const packCards = () => R().rollOnce(RUN, packKey() + ':cards', () => { const used = new Set(), foil = R().rint(6) === 0 ? 'UR' : 'SR';
   return ['C', 'C', 'C', 'R', foil].map(r => pull(r, used)).filter(Boolean); });
-function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, sideRoom()), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
+function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, Math.max(0, sideRoom())), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
   const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
-    : `Your Side Deck has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). Swap in the ones you want most: the rest are left behind.`;
+    : `Your Side Deck has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). The rest go to your <b>Binder</b>, so you keep every card.`;
   const done = key(left ? 'Keep all in Side Deck' : 'Done', 'check', 'o', 'packdone');
   return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
@@ -551,9 +551,9 @@ function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel
   return { title: o.title || 'Cut a card', crumb: o.crumb || 'CUT A CARD', cls: 'sbs-cut',
     main: `<div class="sb-ph"><span class="sb-pic">${I('cut')}</span><div><b>${o.title || 'Cut a card'}</b><span>${sub}</span></div>${PH() ? '' : `<div class="sb-acts">${skip}${ok(id != null ? `Cut ${esc(nm(id))}` : 'Cut a card')}</div>`}</div>
       ${PH() ? selRow : ''}<div class="sb-step"><span>1</span>${can ? 'Pick one card to remove' : 'Nothing to cut this time'}</div>${deckGrid(ids, can ? sel : null, 'cut')}${PH() ? '' : selRow}
-      ${PH() && can ? `<div class="sb-note">${I('deck')}<span>${room ? `The cut card goes to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + 1} of ${R().SIDE_MAX}</b>.` : 'Your Side Deck is full. The cut card leaves the run.'}</span></div>` : ''}`,
+      ${PH() && can ? `<div class="sb-note">${I('deck')}<span>${room ? `The cut card goes to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + 1} of ${R().SIDE_MAX}</b>.` : 'Your Side Deck is full. The cut card goes to your Binder.'}</span></div>` : ''}`,
     side: runPanel() + `<div class="gnext sb-cutside"><div class="gs-cap">After the cut</div>${sideMini(id != null && room ? [...RUN.side, id] : RUN.side, true, id != null && room ? RUN.side.length : -1)}
-      <p>${room ? 'The card you cut waits in your Side Deck. Swap it back in at any shop.' : 'Your Side Deck is full, so a card you cut now leaves the run.'}</p></div>`,
+      <p>${room ? 'The card you cut waits in your Side Deck. Swap it back in at any shop.' : 'Your Side Deck is full, so a card you cut goes to your Binder. Move it back in between duels.'}</p></div>`,
     go: `<div class="sb-two">${skip}${ok('Cut this card')}</div>` }; }
 
 /* which screen is up: a stop's own, or one of its sub-steps */
@@ -566,7 +566,7 @@ function view() {
     if (V.step === 'scout') return SCR.scout();
     return SCR.shop(); }
   if (KIND === 'arcade') { if (V.step === 'offer') return offerScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, cards: arcadeOffer(), next: 'Next you choose the card it replaces. That card goes to your Side Deck.', skip: 'offerback' });
-    if (V.step === 'swap') return swapScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, get: arcadeOffer()[V.pick].id, giveCap: sideRoom() > 0 ? 'To your Side Deck' : 'You cut', ok: 'Cut and add', verb: 'cut', step2: 'Make room: pick a card to cut' });   // the same words as the prize's Make room screen (2026-12-15 playtest)
+    if (V.step === 'swap') return swapScr({ title: 'Arcade', crumb: 'ARCADE', head: arcHead, get: arcadeOffer()[V.pick].id, giveCap: sideRoom() > 0 ? 'To your Side Deck' : 'To your Binder', ok: 'Cut and add', verb: 'cut', step2: 'Make room: pick a card to cut' });   // the same words as the prize's Make room screen (2026-12-15 playtest)
     return (SCR[V.g] || SCR.arcade)(); }
   return (SCR[KIND] || SCR.shop)(); }
 
@@ -612,10 +612,10 @@ const go = (step, more) => { V = Object.assign({ bet: V.bet, g: V.g, stake: V.st
    (The first build ran the shop on into Scout and the Arcade into the Trader; Scout now lives in the Card Shop and the Trader is its own stop.) */
 const norm = k => k === 'pack' || k === 'scout' || k === 'cut' || k === 'trader' ? 'shop' : k;   // 'trader' (old saves): the Card Shop's Trade a card
 const roadKind = () => norm((R().here(RUN) || {}).s);   // at a fork, the side the player took
-function leave() { const run = RUN, fin = ROADED && roadKind() === KIND; V = {}; if (fin) R().next(run); close(fin); }
-function cutCard(id) { if (RUN.deck.main.length <= R().MAIN) return false; const side = sideRoom() > 0; if (!R().removeCard(RUN, id)) return false; if (side) R().toSide(RUN, id); return true; }
+function leave() { const run = RUN, fin = ROADED && roadKind() === KIND; V = {}; if (fin) { run.back = { at: run.stop, kind: KIND }; R().next(run); } close(fin); }   // run.back lets the map offer a way back in until the next duel starts (Zack, 2026-12-16)
+function cutCard(id) { if (RUN.deck.main.length <= R().MAIN) return false; if (!R().removeCard(RUN, id)) return false; R().toSide(RUN, id); return true; }   // a full Side Deck sends it to the Binder
 /* a new card goes into the Main Deck and the chosen card comes out: to the Side Deck (take and swap), or away for good (the Trader keeps it) */
-function swapIn(inId, outId, gone) { R().addCard(RUN, inId, outId); if (!gone && sideRoom() > 0) R().toSide(RUN, outId); }
+function swapIn(inId, outId, gone) { R().addCard(RUN, inId, outId); if (!gone) R().toSide(RUN, outId); }
 function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.closest('[data-a]'); if (!RUN) return;
   const c = e.target.closest('[data-c]'); if (c) { const x = document.querySelector(c.dataset.c); if (x) x.click(); return; }   // the header's Full screen and Settings keys press the game's own, like every skin header
   if (!t || (z && t.contains(z) && !t.matches('.sb-of'))) { if (z) E.zoom(F(), z.dataset.z); return; }
@@ -688,10 +688,11 @@ function kariTrade() { try { if (!K.kariOn() || K.seen('stop:trade')) return; K.
   setTimeout(() => K.say({ hole: document.querySelector('#s-gstop .sb-offers') || null, w: 640, lines: ['Trade a card swaps one of your cards for one of his three, and one of them is always a <b>Super Rare</b>. Rarer cards cost more: a Super Rare costs <b>' + TRCOST.SR + ' Tickets</b>, a Rare <b>' + TRCOST.R + '</b>.'], btns: [{ k: 'ok', t: 'Got it' }] }), 320); } catch (e) {} }
 /* a pack's cards that were not swapped in go to the Side Deck while it has room; this runs once per pack */
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
-  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i) && sideRoom() > 0) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }
+  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }
 
-export function openStop(kind, run, done) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
-  const rk = roadKind(); KIND = STOP_KINDS.includes(kind) ? norm(kind) : rk || 'shop'; ROADED = KIND === rk;
+export function openStop(kind, run, done, o) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
+  AT = o && o.at != null ? o.at : null;   // o.at: go back into the stop at that road index (Zack, 2026-12-16: "they should still get the option to go back into the checkpoint")
+  const rk = AT != null ? '' : roadKind(); KIND = STOP_KINDS.includes(kind) ? norm(kind) : rk || 'shop'; ROADED = AT == null && KIND === rk;
   if (KIND === 'shop' && !(run.start === 'own')) { const f = freeSt(); if (f.at == null) { f.at = SI(); keep(); }   // the run's first Card Shop carries the free pack
     if (shopSt().open) V.step = 'pack';   // a reload with a pack still open comes back to it
     else if (kind === 'scout') V.step = 'scout';

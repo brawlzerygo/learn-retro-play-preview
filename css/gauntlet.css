@@ -887,3 +887,13 @@
 /* a short phone (or a deck over 40) scrolls the deck grid only; the Side Deck and the bar stay put */
 #stage#stage #s-gauntlet .gx .g-dsw>.g-dgrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage#stage #s-gauntlet .gx .g-dsw>.g-dgrid .g-cd{touch-action:pan-y}
+/* the Binder under the Side Deck (Zack, 2026-12-16): no limit, a shorter strip that scrolls once it holds more than two rows */
+#stage#stage #s-gauntlet .gx .g-dbind{background:#1d1610;margin-top:6px}
+#stage#stage #s-gauntlet .gx .g-dbind>.g-dgrid{max-height:220px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage#stage #s-gauntlet .gx .g-dbempty{grid-column:1/-1;color:#9c8466;font-size:14px;padding:6px 2px}
+#stage#stage.m #s-gauntlet .gx .g-dbind>.g-dgrid{max-height:120px}
+#stage#stage.m #s-gauntlet .gx .g-dbempty{font-size:12px}
+/* a picked Binder card sits flat with a snug outline, and the strip has room for it and its tag, so nothing is cut off by the scroll edge (Zack, 2026-12-16: "the highlights... are bleeding above and below the selected area") */
+#stage#stage #s-gauntlet .gx .g-dbind>.g-dgrid{padding:6px 6px 14px;margin:-6px -6px 0}
+#stage#stage #s-gauntlet .gx .g-dbind .g-dgrid .g-cd.g-on{transform:none;box-shadow:none;outline:3px solid #ff5b1f;outline-offset:1px}
+#stage#stage.m #s-gauntlet .gx .g-dbind>.g-dgrid{padding:5px 5px 11px;margin:-5px -5px 0}

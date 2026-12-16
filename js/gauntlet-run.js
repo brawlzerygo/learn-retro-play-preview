@@ -42,7 +42,7 @@ function rollTwists() {
 export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
 const KEY = f => `lrplay:gauntlet:${f}`;
-export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); if (r && r.v === 1 && !Array.isArray(r.binder)) r.binder = []; return r && r.v === 1 ? r : null; } catch (e) { return null; } }
 /* forks (Zack, 2026-12-13): every fork is Card Shop or Arcade (Zack, 2026-12-13: "didnt we decide it would always be card shop and arcade? trading should be at the card shop for tickets").
    Cut a card is gone: removing a card is done in the Card Shop. */
 /* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
@@ -54,7 +54,7 @@ export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e
 
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
-    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed', 'own'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [],
+    theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed', 'own'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [], binder: [],
     stop: 0, lives: o.mode === 'hardcore' ? 1 : 3, tickets: 0, done: {}, pend: {}, inDuel: null, log: [], tw: rollTwists(), flip: rollFlip() });
 }
 
@@ -75,7 +75,10 @@ export function choose(run, kind) { const x = ROAD[run.stop]; if (!x || !x.s || 
 
 // deck edits every stop uses: add a card (cut one or send it to the Side Deck), remove, swap from the Side Deck
 export function addCard(run, id, cut) { const m = run.deck.main; if (cut != null) { const i = m.findIndex(x => String(x) === String(cut)); if (i >= 0) m.splice(i, 1); } m.push(String(id)); save(run); }
-export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return false; run.side.push(String(id)); save(run); return true; }
+/* the Binder (Zack, 2026-12-16): the Side Deck stays at 15, and every card past that goes to the Binder, which has no limit, so nothing a player
+   collects is ever lost. Between duels cards move freely between the deck, the Side Deck and the Binder; a match's own siding uses the Side Deck only. */
+export function toSide(run, id) { if (run.side.length >= SIDE_MAX) return toBinder(run, id); run.side.push(String(id)); save(run); return true; }
+export function toBinder(run, id) { (run.binder = run.binder || []).push(String(id)); save(run); return true; }
 export function removeCard(run, id) { const m = run.deck.main; if (m.length <= MAIN) return false; const i = m.findIndex(x => String(x) === String(id)); if (i < 0) return false; m.splice(i, 1); save(run); return true; }
 export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(inId)), m = run.deck.main.findIndex(x => String(x) === String(outId)); if (s < 0 || m < 0) return false; run.side[s] = String(outId); run.deck.main[m] = String(inId); save(run); return true; }
 
