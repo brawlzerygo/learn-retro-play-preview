@@ -495,6 +495,8 @@
 #stage#stage #s-gauntlet .gx .g-rwl b{font:700 16px 'Space Grotesk'}
 #stage#stage #s-gauntlet .gx .g-rwl span:last-child{margin-left:auto;font:500 12px 'Space Mono';color:var(--mut)}
 #stage#stage #s-gauntlet .gx .g-rwl .g-rr{width:96px;justify-content:center}
+#stage#stage #s-gauntlet .gx .g-rwl.g-all{max-height:330px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage#stage #s-gauntlet .gx .g-rwmore b{color:var(--or,#ff5b1f)}
 #stage#stage #s-gauntlet .gx .g-pl .g-k.g-sm{height:44px;font-size:16px;padding:0 16px;align-self:flex-start}
 #stage#stage.m #s-gauntlet .gx .g-hero{width:100%;height:280px;border-radius:14px}
 #stage#stage.m #s-gauntlet .gx .g-hcap{left:16px;top:118px;font-size:11px}
