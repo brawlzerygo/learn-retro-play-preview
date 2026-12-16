@@ -125,7 +125,8 @@ const gxIsId = id => /^gx_/.test(String(id || ''));
 const gxCtx = (run, ev) => ({ ev, fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
 function gxWeights(ctx) {
   const n = (ctx.hc ? 1 : 0) + (ctx.adv ? 1 : 0) + (ctx.bo3 ? 1 : 0) + (ctx.ev === 'clear' ? 1 : 0);
-  return Object.fromEntries(GX_RAR.map(r => [r, GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
+  // a run clear always drops Epic or better (Zack, 2026-12-15: "that should be guaranteed that you get a high rarity drop")
+  return Object.fromEntries(GX_RAR.map(r => [r, ctx.ev === 'clear' && (r === 'c' || r === 'r') ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
 }
 function gxCan(id, ctx) {
   const it = GX_POOL[id]; if (!it || it[4]) return false; const w = it[3] || {};
@@ -136,7 +137,7 @@ function gxDrop(ctx, owned, u1, u2) {
   const W = gxWeights(ctx), tot = GX_RAR.reduce((a, r) => a + W[r], 0); let x = u1 * tot, rolled = 'm';
   for (const r of GX_RAR) { if (x < W[r]) { rolled = r; break; } x -= W[r]; }
   const left = r => Object.keys(GX_POOL).filter(id => GX_POOL[id][2] === r && gxCan(id, ctx) && !owned.includes(id)), i0 = GX_RAR.indexOf(rolled);
-  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? [i0 - d, i0 + d] : [i0]) { const r = GX_RAR[j]; if (!r) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
+  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? (ctx.ev === 'clear' ? [i0 + d, i0 - d] : [i0 - d, i0 + d]) : [i0]) { const r = GX_RAR[j]; if (!r) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
   return null;
 }
 // the guaranteed rewards of a clear: the format's champion badge (n clears, gold once one is on Hardcore) and, with all three formats, Retro City Legend
