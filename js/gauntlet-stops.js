@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=850&b=1797398688';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=856';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -157,7 +157,7 @@ SCR.shop = () => { const s = shopSt(), sh = shelf(), PR = R().PRICES, boss = opp
     return `<div class="sb-slot${bought ? ' bought' : ''}${x.counter ? ' ctr' : ''}">
       ${x.counter ? `<div class="sb-ctr">${I('target')}Counters ${esc(x.counter)}</div>` : ''}
       ${cd(x.id, '', bought ? `<div class="sb-stamp">${I('check')}Bought</div>` : '')}
-      <div class="sb-si"><b>${esc(nm(x.id))}</b>${rar(x.r)}</div>${price(PR[x.r], 'buy:' + i, bought)}</div>`; };
+      <div class="sb-si"><b>${esc(nm(x.id))}</b>${rar(x.r)}</div>${V.arm === i && !bought && PR[x.r] <= RUN.tickets ? `<div class="sb-pkw"><button class="sb-pk arm" data-a="buy:${i}">${I('ticket')}<b>Buy?</b></button><small>Tap again</small></div>` : price(PR[x.r], 'buy:' + i, bought)}</div>`; };
   const free = freeNow(), opp = oppAt(nextIdx()), seen = scoutSeen(opp);
   const SERV = [free ? { ic: 'gift', n: 'Free pack', d: 'Your first Card Shop this run', p: 0, a: 'buypack', free: 1 } : { ic: 'pack', n: 'Buy a pack', d: `5 cards from ${E.fmtName(F())} Core`, p: PR.pack, a: 'buypack' },
     { ic: 'trash', n: 'Remove a card', d: RUN.deck.main.length > R().MAIN ? 'Cut one, no swap' : `Your deck is at ${R().MAIN}`, p: PR.remove, a: 'remove', off: RUN.deck.main.length <= R().MAIN },
@@ -608,7 +608,10 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'leave') { if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
   E.sfx('click');
   /* Card Shop */
-  if (a === 'buy') { const s = shopSt(), x = shelf()[n]; if (!x || s.bought.includes(n) || !canOwn(x.id) || !R().spend(RUN, PR[x.r])) return draw(); s.bought.push(n); s.last = x.id; R().addCard(RUN, x.id); return draw(); }
+  /* buying takes two taps: the first arms the price, the second spends (2026-12-15 playtest: the price sits under the card art, so a player reaching to read a card could buy it) */
+  if (a === 'buy' && V.arm !== n) { V.arm = n; return draw(); }
+  if (a !== 'buy' && V.arm != null) V.arm = null;
+  if (a === 'buy') { V.arm = null; const s = shopSt(), x = shelf()[n]; if (!x || s.bought.includes(n) || !canOwn(x.id) || !R().spend(RUN, PR[x.r])) return draw(); s.bought.push(n); s.last = x.id; R().addCard(RUN, x.id); return draw(); }
   if (a === 'cutnext') return go('cut', { cut: { title: 'Cut a card', crumb: 'CARD SHOP', cost: 'After your buy', skip: 'cutback', skipLab: 'Back' } });
   if (a === 'cutskip') { shopSt().last = null; keep(); return draw(); }
   if (a === 'cutback') return go('main');

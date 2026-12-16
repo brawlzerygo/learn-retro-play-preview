@@ -3,13 +3,13 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=850&b=1797398688';
-import * as RW from './gauntlet-rewards.js?v=850&b=1797398688';
-import { xpLevel } from './xp.js?v=850&b=1797398688';
-import * as K from './kari.js?v=850&b=1797398688';
-import { travel } from './gauntlet-travel.js?v=850&b=1797398688';
-import { STARTERS } from './gauntlet-starters.js?v=850&b=1797398688';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=850&b=1797398688';
+import * as RUN from './gauntlet-run.js?v=856';
+import * as RW from './gauntlet-rewards.js?v=856';
+import { xpLevel } from './xp.js?v=856';
+import * as K from './kari.js?v=856';
+import { travel } from './gauntlet-travel.js?v=856';
+import { STARTERS } from './gauntlet-starters.js?v=856';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=856';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -370,9 +370,9 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && !run.drafted && !(run.stop > 0) && !Object.keys(run.done || {}).length && run.deck.main.length < DN(run);   /* run.drafted: after cutting 48 to 40 the deck is under DN again, and every reload sent the player back into the draft (2026-12-15 playtest) */
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=850&b=1797398688)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=856)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
-const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''}>${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
+const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''} title="${esc(NM(f, id))}">${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
 const hearts = (n, of = 3) => `<span class="hearts">${Array.from({ length: of }, (_, i) => I('heart', i < n ? '' : 'gone')).join('')}</span>`;
 const fmtN = f => (FMTS.find(x => x.k === f) || {}).n || f;
@@ -584,7 +584,7 @@ function swapScr(run) {
   if (ph) {
     const body = `<div class="mpl"><div class="newm">${cardH(f, nw)}<p><b>${esc(name)}</b> is coming in. Pick a card to cut, so your deck stays at 40. ${run.side.length < RUN.SIDE_MAX ? 'The cut card goes to your Side Deck.' : 'Your Side Deck is full, so the cut card is gone.'}</p></div>
         <div class="k sidek${full ? ' dis' : ''}" data-a="${full ? '' : 'toside'}">${I('archive')}Put it in your Side Deck<b>${side}</b></div><div class="k sm sidev" data-a="seeside">${I('deck')}View Side Deck</div></div>
-      <div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span></div>
+      <div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} Monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span></div>
       <div class="deckg">${grid}</div>`;
     return phone(bg, 'Make room', body, go, { backA: 'prizeback' });
   }
@@ -593,7 +593,7 @@ function swapScr(run) {
       <div class="pl"><div class="cap">Or keep it for later</div><div class="sidep" style="margin-top:12px"><div class="k${full ? ' dis' : ''}" data-a="${full ? '' : 'toside'}">${I('archive')}Put it in your Side Deck<b>${side}</b></div>
         <div class="sub">Swap it in at any shop on the road.</div><div class="k sm sidev" data-a="seeside">${I('deck')}View Side Deck</div></div></div></div>
     <div class="pl main"><div class="dhead"><div><div class="steps"><i class="dn"><u>${I('check')}</u>Pick a card</i><span>·</span><i class="on"><u>2</u>Make room</i></div><h2>Pick a card to cut</h2></div>
-      <div class="cnt"><span class="chip">${cnt.m} monsters</span><span class="chip">${cnt.s} Spells</span><span class="chip">${cnt.t} Traps</span></div></div>
+      <div class="cnt"><span class="chip">${cnt.m} Monsters</span><span class="chip">${cnt.s} Spells</span><span class="chip">${cnt.t} Traps</span></div></div>
       <div class="deckg">${grid}</div>
       <div class="acts" style="margin-top:auto"><div class="nx">${I('cut')}<span>${cutI < 0 ? 'Tap a card in your deck to cut it' : `Cut <b>${esc(NM(f, cutId))}</b>, add <b>${esc(name)}</b>`}</span></div>${go}</div></div></div>`;
 }
@@ -623,7 +623,7 @@ function editScr(run) {
   const hint = es >= 0 && em >= 0 ? `<b>${esc(NM(f, sId))}</b> goes in, <b>${esc(NM(f, mId))}</b> goes to your Side Deck.`
     : es >= 0 ? 'Now tap the deck card it replaces, or add it.' : cutting ? (em >= 0 ? `Cut <b>${esc(NM(f, mId))}</b> to your Side Deck, or tap another card.` : over > 0 ? `You drafted ${deck.length}. Tap a card to cut it: ${over} to go. Cut cards wait in your Side Deck.` : 'Your 40 are set. Start the run.') : em >= 0 ? 'Now tap a Side Deck card to swap in for it.' : 'Tap a Side Deck card and a deck card to swap them.';
   const sideP = `<div class="h2l">Side Deck · ${side.length}/${RUN.SIDE_MAX}</div><div class="deckg eside">${sideG}</div>`;
-  const deckP = `<div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span>${run.deck.extra.length ? `<span>·</span><span>${run.deck.extra.length} Extra</span>` : ''}</div><div class="deckgs">${grid}</div>`;
+  const deckP = `<div class="h2l">Your deck · ${deck.length}</div><div class="dcount"><span>${cnt.m} Monsters</span><span>·</span><span>${cnt.s} Spells</span><span>·</span><span>${cnt.t} Traps</span>${run.deck.extra.length ? `<span>·</span><span>${run.deck.extra.length} Extra</span>` : ''}</div><div class="deckgs">${grid}</div>`;
   if (ph) return phone(bgCity(1), cutting ? 'Cut to 40' : 'Your deck', `<p class="sub ehint">${hint}</p>${cutting ? deckP + sideP : sideP + deckP}`, actsF, { backA: cutting ? 'home' : 'edone' });
   return `${bgCity(1)}${head(cutting ? 'Cut to 40' : 'Your deck', ['Gauntlet', fmtN(f)], cutting ? { backA: 'home', run: runbar(run) } : { back: V.eback ? 'Back' : 'Back to map', backA: 'edone', run: runbar(run) })}<div class="two">
     <div class="lp"><div class="pl">${sideP}<div class="sub" style="margin-top:12px">Side Deck cards wait here until you swap them in. Your deck stays at 40 or more.</div></div></div>
@@ -643,10 +643,10 @@ const STOPS_IN = { pack: 'Card Shop', shop: 'Card Shop', arcade: 'Arcade', trade
 const bossOf = (run, i) => RUN.ROAD.findIndex(x => x.stage === i && x.boss);
 function stageScr(run) {
   const i = V.stg || 0, k = STK[i], ph = PHONE(), stops = RUN.ROAD.filter(x => x.stage === i), duels = stops.filter(x => x.d != null);
-  const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]).join(', ')}</span><span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
+  const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${(sx => sx.length > 1 ? `${sx.length} stops: ${sx[0]}` : sx[0] || '')(stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]))}</span>${(n => n ? `<span>${I('zap')}${n} Twist duel${n === 1 ? '' : 's'}</span>` : '')(RUN.ROAD.map((x, j) => x.stage === i && x.d != null && RUN.twistOf(run, j) ? 1 : 0).reduce((a, b) => a + b, 0))}<span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Continue</div>` : `<div class="k o big" data-a="stgo">${I('map')}Continue<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `Stage ${i} cleared` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797398688" alt="">${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2" alt="">${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -698,7 +698,7 @@ function endScr(run) {
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
 let MAP = null, MAPLOAD = false;
 function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  fetch('assets/gauntlet-art/map.json?v=850&b=1797398688').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+  fetch('assets/gauntlet-art/map.json?v=856').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -775,13 +775,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=850&b=1797398688" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=856" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=850&b=1797398688" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=856" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -859,7 +859,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=850&b=1797398688" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=856" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -943,7 +943,7 @@ const KFORK = {
   arcade: `Card Shop or the <b>Arcade</b>? The Arcade is riskier: bet Tickets, win <b>Arcade Coins</b>, and trade them for cards the Card Shop never sells. The Card Shop is the safe spend.` };   // the Arcade revamp line (guide-character.md)
 const KCARD = `First shop! Your first pack is on the house. Spend your <b>Tickets</b> on cards or packs. The orange tag means that card is good against the next boss.`;
 const KSTOP = { shop: KCARD, pack: KCARD,   // Pack Shop and Free pack are one Card Shop now (game-design, 2026-12-13)
-  scout: `See that Scout card? For 30 Tickets it shows your next opponent's whole deck. Worth it before a boss.`, arcade: `Welcome to the Arcade! Every machine costs <b>Tickets</b> and pays <b>Arcade Coins</b>, and Coins only spend at the Prize Counter.`,
+  scout: `See that Scout card? For 30 Tickets it shows your next opponent's whole deck. Worth it before a boss.`, arcade: `Tip: on <b>Graceful Dice</b>, a roll of 6 lets you pick a <b>Super Rare</b> for your deck.`,   // the owner's bubble already explains Tickets, Coins and the Prize Counter (2026-12-15 playtest: Kari said the same thing)
   cut: `Last stop before the finals. Cut your weakest card and your deck gets a little sharper.` };
 const kq = sel => document.querySelector(sel);
 const kvis = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? el : null; };
@@ -951,7 +951,7 @@ let KBACKI = -1;
 function kariStage(run, then) {   // 2. a tip on the stage's boss (Goat); the card's auto-advance waits for her line
   if (!K.kariOn() || !run || run.fmt !== 'goat' || V.scr !== 'stage') return false;
   const i = V.stg || 0, ph = PHONE();
-  K.say({ lines: [KSTAGE[i]], clear: 1, ps: ph ? 60 : 100, onDone: then, box: { web: 'left:1240px;width:640px;top:150px;padding-top:38px;padding-bottom:26px', phone: 'left:12px;right:12px;top:84px' } });   // up top, clear of the stage card's chips and Continue
+  K.say({ lines: [KSTAGE[i]], clear: 1, ps: ph ? 60 : 100, onDone: then, box: { web: 'left:24px;width:600px;bottom:18px;padding-top:28px;padding-bottom:14px', phone: 'left:12px;right:12px;top:84px' } });   // bottom left, beside the chips and Continue, clear of the stage card itself (2026-12-15 playtest: it covered the card's top-right corner) and of its chips and Continue
   return true;
 }
 /* every opponent has their own line right after a duel, typed in their own dialogue box like Kari's, win or lose, guide on or off
@@ -980,8 +980,13 @@ function kariFor(run) {
           .then(k2 => k2 && K.say({ big: 1, dots: [3, 2], lines: [hard ? `Hardcore, huh? <b>One loss</b> and the run's over. Tetsu would approve.` : `You've got <b>3 lives</b>. Lose a duel and you lose one. Lose all 3 and the run's over.`] }));
       }); }
     /* only for someone who has played a run before, and on web over the right column's info, never over the setup choices (2026-12-15 playtest) */
-    if (KS('hello') && KS('map') && !V.kwb) { V.kwb = 1; let i; do { i = Math.floor(Math.random() * 3); } while (i === KBACKI); KBACKI = i;
-      return K.say({ small: 1, lines: [KBACK[i]], lift: ph ? 150 : 40, box: { web: 'right:44px;width:456px;bottom:190px' } }); }
+    /* the welcome back plays once a day, not on every visit to setup (2026-12-15 playtest) */
+    const kday = new Date().toDateString(); let kwd = null; try { kwd = localStorage.getItem('lrplay:gx:kback'); } catch (e) {}
+    if (KS('hello') && KS('map') && !V.kwb && kwd !== kday) { V.kwb = 1; try { localStorage.setItem('lrplay:gx:kback', kday); } catch (e) {} let i; do { i = Math.floor(Math.random() * 3); } while (i === KBACKI); KBACKI = i;
+      /* on phones the small bubble sits over the Matches choice, so it closes by itself after a few seconds (2026-12-15 playtest) */
+      const kp = K.say({ small: 1, lines: [KBACK[i]], lift: ph ? 150 : 40, box: { web: 'right:44px;width:456px;bottom:190px' } });
+      if (ph) { const kel = document.getElementById('kari'); setTimeout(() => { const now = document.getElementById('kari'); if (now && now === kel && V.scr === 'setup') K.close(); }, 6000); }
+      return kp; }
     return;
   }
   if (!run) return;
@@ -1008,7 +1013,9 @@ function kariFor(run) {
         oppHand6: `Heads up: <b>${nm1} opens with ${tw.hand0 && tw.hand0[1]} cards</b>. Expect a big first turn, so keep an answer ready.`,
         lowLp: `<b>Both of you start at ${tw.lpp && tw.lpp[0]} Life Points</b> here. One big attack can end it, so don't leave yourself open.` }[twk] || null; }
     else if (st.boss && KBOSS[c.name]) { line = KBOSS[c.name][0]; hole = kvis(kq('#s-gauntlet .g-quote')); }
-    if (line) return K.say({ hole, below: !ph, lines: [line], btns: [{ k: 'ok', t: 'Got it' }] });
+    /* the first Twist duel says what a Twist is (2026-12-15 playtest: "Twist duel" showed on the map and the Tickets list with no explanation) */
+    const tw1 = twk && line && !KS('twist'); if (tw1) KM('twist');
+    if (line) return K.say({ hole, below: !ph, lines: tw1 ? [`This is a <b>Twist duel</b>: one rule is different, and a win pays extra Tickets.`, line] : [line], btns: [{ k: 'ok', t: 'Got it' }] });
     return;
   }
   if (scr === 'prize') { if (!FIRST() || KS('prize')) return; KM('prize'); const c = castOf(run, run.stop);

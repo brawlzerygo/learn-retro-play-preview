@@ -352,6 +352,7 @@
 #stage#stage.m #s-gauntlet .gx .g-sidek b{margin-left:auto;font:700 14px 'Space Mono';color:#8a7660}
 #stage#stage.m #s-gauntlet .gx .g-cutt{font-size:12px;padding:2px 6px;top:42%}
 #stage#stage.m #s-gauntlet .gx .g-cutt .g-gi{width:12px;height:12px}
+#stage#stage #s-gauntlet .gx .g-dcount{display:flex;gap:8px;flex-wrap:wrap}
 #stage#stage.m #s-gauntlet .gx .g-dcount{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 #stage#stage.m #s-gauntlet .gx .g-dcount span{font:700 12px 'Space Mono';color:#cdbb98;letter-spacing:.06em}
 #stage#stage.m #s-gauntlet .gx .g-endtop{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 0 4px}
@@ -433,7 +434,7 @@
 #stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2a1f18,#0d0a08 72%)}
 #stage#stage #s-gauntlet .gx .g-stcap{font:700 15px 'Space Mono';letter-spacing:.24em;text-transform:uppercase;color:#ffb21f;margin-bottom:22px}
 #stage#stage #s-gauntlet .gx .g-stimg{width:1300px;filter:drop-shadow(0 26px 40px rgba(0,0,0,.6))}
-#stage#stage #s-gauntlet .gx .g-stl{display:flex;gap:14px;margin-top:30px}
+#stage#stage #s-gauntlet .gx .g-stl{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
 #stage#stage #s-gauntlet .gx .g-stl span{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:9px;background:#2a1c12;border:2px solid #5a4a3e;color:#f3ead9;font:700 16px 'Space Grotesk'}
 #stage#stage #s-gauntlet .gx .g-stl .g-gi{color:#ffc54a}
 #stage#stage #s-gauntlet .gx .g-stgo{display:flex;align-items:center;gap:22px;margin-top:34px}
