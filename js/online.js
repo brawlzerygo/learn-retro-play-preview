@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=845&b=1797397539';
-import { xpRank } from './xp.js?v=845&b=1797397539';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=845&b=1797397539';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=850';
+import { xpRank } from './xp.js?v=850';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=850';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;

@@ -745,7 +745,7 @@
 #stage.m .g-gdevmap{top:58px;font-size:10px}
 /* Your deck from the map: the picked side and deck cards */
 #stage#stage #s-gauntlet .g-deckg .g-cd.g-on{outline:4px solid #ff7a3d;outline-offset:2px;border-radius:6px}
-#stage#stage #s-gauntlet .g-ehint{color:#f3ead9}
+#stage#stage #s-gauntlet .g-ehint,#stage#stage #s-gauntlet .gx .g-sub.g-ehint{color:#f3ead9;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 #stage#stage #s-gauntlet .g-sidev{margin-top:10px;justify-content:center}
 /* map progress after a win: the beaten stop stamps, the road rolls up, the next stop pops in */
 #s-gauntlet .g-beat{transform-box:fill-box;transform-origin:center;animation:gBeat .7s cubic-bezier(.2,1.6,.4,1) both}
@@ -817,7 +817,7 @@
 /* draft: the picks so far, the card reader on web, the Retro City background (2026-12-13) */
 #stage#stage #s-gauntlet .gx .g-dpicks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;padding:8px 8px 8px 16px;font:500 15px 'Space Grotesk';color:var(--ink)}
 #stage#stage #s-gauntlet .gx .g-dpicks .g-lbl{font:700 11px 'Space Mono';text-transform:uppercase;letter-spacing:.08em;color:#8a7660;margin-right:6px}
-#stage#stage #s-gauntlet .gx .g-dpicks b{font-size:17px}#stage#stage #s-gauntlet .gx .g-dpicks i{opacity:.4;font-style:normal}#stage#stage #s-gauntlet .gx .g-dpicks small{color:#8a7660}
+#stage#stage #s-gauntlet .gx .g-dpicks .g-dn{white-space:nowrap}#stage#stage #s-gauntlet .gx .g-dpicks b{font-size:17px}#stage#stage #s-gauntlet .gx .g-dpicks i{opacity:.4;font-style:normal}#stage#stage #s-gauntlet .gx .g-dpicks small{color:#8a7660}
 #stage#stage #s-gauntlet .gx .g-dpicks .g-dgoal{font:700 12px 'Space Mono';color:#8a7660;margin-left:8px}#stage#stage #s-gauntlet .gx .g-dpicks .g-k{margin-left:auto;height:38px;padding:0 14px;font-size:15px}
 #stage#stage.m #s-gauntlet .gx .g-dpicks{font-size:13px;padding:6px 6px 6px 10px;margin-top:8px}#stage#stage.m #s-gauntlet .gx .g-dpicks b{font-size:14px}
 #stage#stage.m #s-gauntlet .gx .g-dpicks .g-dgoal{display:none}#stage#stage.m #s-gauntlet .gx .g-dpicks .g-k{height:32px;font-size:13px;padding:0 10px}
