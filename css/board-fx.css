@@ -1,0 +1,77 @@
+/* The duel's big moments in each board's own material (js/boardfx.js; mock-up mockups/duel-popups-boards/, approved 2026-12-15).
+   Plates read the board's variables from boards-ui.css. Only transform and opacity move, from js/boardfx.js; every mask, filter and
+   shadow here is still. */
+#layer .bfb,#layer .bfs{position:absolute;pointer-events:none}
+#layer .bfs{overflow:visible;display:block}
+#layer .bf-w>.bf-w>.bfs{overflow:visible}
+#layer .bf-root{z-index:38;overflow:hidden;--ff:'Space Grotesk',sans-serif;font-family:var(--ff)}
+#layer .bf-cam{z-index:20}
+#layer .bf-ac,#layer .bf-nm,#layer .bf-dg{z-index:39}
+#layer .bf-calm .bfs{filter:saturate(.2) brightness(.6)}
+#stage[data-mat="light"] #layer .bf-calm .bfs{filter:saturate(.15) brightness(.85)}
+/* plates */
+#layer .bf-pl{border-radius:8px;background:var(--m-plate);box-shadow:var(--m-pn-sh);color:var(--k-ink);overflow:hidden;box-sizing:border-box}
+#layer .bf-pl::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--m-stripe-h,7px);background:var(--m-stripe);filter:var(--m-stripe-fx,none)}
+#layer .bf-band{border-radius:0}
+#layer .bfrow{position:absolute;inset:0;display:flex;align-items:center;box-sizing:border-box}
+#layer .bftx{flex:1;min-width:0}
+#layer .bfkey{flex:none;background:var(--m-key);border:1px solid var(--m-key-bd);box-shadow:var(--m-key-sh);border-radius:12px;display:grid;place-items:center;color:var(--k-acc);box-sizing:border-box}
+#layer .bfico{background:var(--m-icon-col,var(--k-acc));-webkit-mask:var(--m-icon) center/contain no-repeat;mask:var(--m-icon) center/contain no-repeat;mask-mode:luminance}
+#layer .bfk{font-weight:600;color:var(--k-cap);white-space:nowrap}
+#layer .bft{display:block;width:max-content;font-weight:700;color:var(--k-ink);letter-spacing:-.01em;white-space:nowrap;line-height:1.05}
+#layer .bft.bflb{background:#f3ead9;color:#1a130e;border-radius:6px}
+#layer .bfdig{font-family:'Space Mono',monospace;font-weight:700;color:var(--k-lp);text-shadow:var(--m-num-fx);white-space:nowrap}
+#layer .bfslot{flex:none;background:var(--k-keychip);border-radius:8px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+#layer .bfm{display:flex;align-items:center}
+#layer .bfm i{display:block;box-sizing:border-box}
+/* the counter's digits, one line showing, the old one above the new */
+#layer .bfd{display:inline-flex;height:1.4815em;line-height:1.4815;overflow:hidden;vertical-align:top}
+#layer .bfd i{display:block;font-style:normal;height:max-content}
+#layer .bfd b{display:block;font:inherit}
+/* activation plate */
+#layer .bf-ac .bfcard{position:absolute;background-size:100% 100%;border-radius:4px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+#layer .bf-ac .bfcap{position:absolute;left:24px;right:24px;bottom:18px}
+#layer .bf-ac .bft{width:auto;max-width:100%}
+#layer .bf-ac .bftwo{white-space:normal;line-height:1.02;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* big summon plate, the full width of the screen */
+#layer .bfart{position:absolute;right:0;top:0;bottom:0;width:58%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+#layer .bfbt{position:absolute;left:90px;top:68px;width:900px;display:flex;gap:30px}
+#layer .bfbk:empty{display:none}
+#layer .bfbx{flex:1;min-width:0}
+#layer .bf-band .bfk{font-size:22px}
+#layer .bf-band .bft{font-size:58px;margin-top:6px}
+#layer .bf-band .bft.bflb{padding:6px 18px}
+#layer .bfbs{margin-top:14px;display:flex;gap:12px;align-items:center;white-space:nowrap}
+#layer .bfbs .bfslot{padding:6px 14px}
+#layer .bfbs .bfdig{font-size:24px}
+#layer .bfsub{font-weight:600;font-size:20px;color:var(--k-mute)}
+#stage.m #layer .bfbt{left:14px;top:22px;width:232px;gap:10px}
+#stage.m #layer .bfart{width:43%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}   /* starts where the name and stats end */
+#stage.m #layer .bf-band .bfk{font-size:12px}
+#stage.m #layer .bf-band .bft{font-size:23px;white-space:normal;width:auto;max-width:max-content;margin-top:3px}
+#stage.m #layer .bf-band .bft.bflb{padding:3px 8px;border-radius:5px}
+#stage.m #layer .bfbs{margin-top:8px;gap:8px;flex-wrap:wrap;row-gap:4px}
+#stage.m #layer .bfbs .bfslot{padding:3px 8px;border-radius:6px}
+#stage.m #layer .bfbs .bfdig{font-size:13px}
+#stage.m #layer .bfsub{font-size:12px}
+/* battle damage beside the hit */
+#layer .bf-chip .bfslot{padding:6px 14px}
+#layer .bf-chip .bfdig{font-size:40px}
+#stage.m #layer .bf-chip .bfslot{padding:3px 8px;border-radius:6px}
+#stage.m #layer .bf-chip .bfdig{font-size:22px}
+/* a destroyed card */
+#layer .bf-art>div{position:absolute;inset:0;background-size:100% 100%}
+#layer .bf-round{overflow:hidden;-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
+#layer .bf-soft{-webkit-mask:linear-gradient(#000 calc(100% - 12px),transparent);mask:linear-gradient(#000 calc(100% - 12px),transparent)}
+/* Life Points that just hit 0 */
+#stage#stage[data-mat] #s-duel#s-duel .bfzero .num{color:#ff6a4a!important}
+/* the duel-over bar wears the board the plate settled from */
+#stage#stage[data-mat] #s-duel#s-duel .postbar{background:var(--m-plate)!important;border-color:transparent!important;border-radius:8px;box-shadow:var(--m-pn-sh)!important}
+#stage#stage[data-mat] #s-duel#s-duel .postbar::before{display:none}
+/* one thing at a time: the prompt and the phase track wait while a plate is up */
+#stage:has(#layer .bf-ph,#layer .bf-tn,#layer .bf-bg,#layer .bf-res:not(.bf-set)) #s-duel .prompt{visibility:hidden}
+#stage:has(#layer .bf-ph,#layer .bf-tn,#layer .bf-nm,#layer .bf-bg,#layer .bf-res:not(.bf-set)) #phTrack{visibility:hidden}
+
+/* the duel-over bar is up: after a Defeat the board stays dimmed, and the duel log opens above the dimming */
+#layer .bf-set{z-index:3}
+#stage.m[data-mat=rewind] #layer .bfbt{left:22px}   /* clear of the corner screw */

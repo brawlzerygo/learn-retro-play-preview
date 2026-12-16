@@ -11,9 +11,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 export const STYLE = (() => { const v = new URLSearchParams(location.search).get('fx'); return v === 'off' ? null : ['a', 'b', 'c'].includes(v) ? v : 'b'; })();   // Cinematic by default (Zack, 2026-11-26: "B duel"); ?fx=off is the old look
-let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms));
-export function init(o) { ({ table: T, layer: L, artUrl, rec, MOBILE, REDUCED } = o); fmt = o.fmt; sleep = o.sleep || sleep; if (STYLE) document.getElementById('s-duel').dataset.fx = STYLE; ambient(); }
+let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms)), B = null;   // B: the board's own effects (boardfx.js)
+export function init(o) { ({ table: T, layer: L, artUrl, rec, MOBILE, REDUCED } = o); fmt = o.fmt; sleep = o.sleep || sleep; B = o.board || null; if (STYLE) document.getElementById('s-duel').dataset.fx = STYLE; ambient(); }
 export const on = () => !!STYLE && !REDUCED;
+/* the duel is on a board: its own material draws this moment. Only the look changes: every wait below is the same as the old effect's, so plays
+   keep their pace (Zack, 2026-12-15: "actions happen way too fast", "QOL changes should just be visual and performance") */
+const bd = () => STYLE === 'b' && !!B && B.on();
 
 /* ---------- mock-up options (Zack, 2026-11-30: "mock up some other variations of the card being shattered effect, so not the red digital
    look but more of the card exploding, and same with that red line that goes over the field... more subtle and match the ui").
@@ -123,7 +126,7 @@ let ZOOM = true; export function setZoom(v) { ZOOM = v !== false; if (!ZOOM) { c
 const CAM = () => ['#scene', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
 // the overlays follow the table's own zoom tween, set in the same frame the table draws: a separate CSS transition on these big layers
 // left Chrome showing half-drawn frames as missing strips across the board (seen in a Practice demo, 2026-12-05)
-function camHook() { if (!T || T.onZoom) return; T.onZoom = (k, p) => { const on = Math.abs(k - 1) > 1e-4; for (const e of CAM()) { e.style.transition = ''; e.style.transformOrigin = p ? `${p.x}px ${p.y}px` : ''; e.style.transform = on ? `scale(${k})` : ''; } }; }
+function camHook() { if (!T || T.onZoom) return; T.onZoom = (k, p) => { const on = Math.abs(k - 1) > 1e-4; for (const e of CAM()) { e.style.transition = ''; e.style.transformOrigin = p ? `${p.x}px ${p.y}px` : ''; e.style.transform = on ? `scale(${k})` : ''; } if (B) B.camSync(on ? `scale(${k})` : '', p ? `${p.x}px ${p.y}px` : ''); }; }
 async function push(pt, k = 1.12, ms = 520) {
   if (STYLE !== 'b' || !pt || !ZOOM) return;
   camHook(); if (T && T.zoom) T.zoom(pt, k, ms, 'out');
@@ -151,6 +154,12 @@ export async function summon(u, id, how, p) {
     if (pt) kill(el('ring', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 900);
     return sleep(big ? 520 : 200);
   }
+  if (bd()) {   // the board's own art: a plate over the card, or the full-width plate for a big summon
+    if (big) { push(pt, 1.14, 600); B.big(id, (p ? (self.__lrOpp || 'Computer') + ' · ' : '') + label, u); await sleep(1450); release(700); return sleep(250); }
+    B.land(u); B.name(pt, label, name);   // no camera push on a plain summon (flicker on phones, Zack 2026-12-15)
+    if (how === 'flip') return sleep(120);   // no wait after a Flip Summon
+    await sleep(700); return;
+  }
   if (STYLE === 'b') {   // big: letterbox, push in, a full-width art cut-in with the name; normal: a gentle push and a name card
     if (big) {
       letterbox(true); push(pt, 1.14, 600);
@@ -177,7 +186,7 @@ export async function summon(u, id, how, p) {
 
 /* ---------- spell, trap and effect activations ---------- */
 export async function activate(u, id, p, link) {
-  if (!on() || id == null) return; const pt = scr(u), name = nameOf(id), col = colorOf(id);
+  if (!on() || id == null) return; if (bd()) return B.activate(u, id, p, link); const pt = scr(u), name = nameOf(id), col = colorOf(id);
   if (STYLE === 'a') { kill(el(`l3 sm ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${link > 1 ? 'Chain Link ' + link : 'Activate'}</span><b>${name}</b></div>`, `--c:${col}`), 1800); return; }
   if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); kill(d, 1500); await sleep(900); return; }
   if (pt) kill(el('stamp sm', link > 1 ? `Chain ${link}!` : 'Activate!', `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1100);
@@ -186,6 +195,7 @@ export async function activate(u, id, p, link) {
 /* ---------- attacks: before the lunge (wind-up) and at the hit ---------- */
 export async function attackStart(a, t, p) {
   if (!on()) return; const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pa) return;
+  if (bd()) { push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); return B.attack(a, t, p); }
   if (STYLE === 'b') { letterbox(true); push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); }
   if (VAR.line) { lineVar(a, t, p); return; }
   // the streak: a beam of light from attacker to target, drawn on, then gone
@@ -194,6 +204,7 @@ export async function attackStart(a, t, p) {
 }
 export async function attackHit(a, t, p, direct) {
   if (!on()) return; const pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960, p === 0 ? 90 : 1000, 0.3)); if (!pt) return;
+  if (bd()) { B.hit(a, t, p); return sleep(140); }
   const col = p === 0 ? '#ffb070' : '#9fd0ff';
   kill(el('impact', '<i></i><i></i>', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 800);
   if (STYLE === 'b') { const f = el('flash'); kill(f, 260); await sleep(140); }   // hit-stop
@@ -203,19 +214,20 @@ export async function attackHit(a, t, p, direct) {
     if (comboN >= 2) kill(el('combo', `<b>${comboN}</b> hit combo`), 1400);
   }
 }
-export function attackEnd() { if (STYLE === 'b') { release(520); letterbox(false); } }
+export function attackEnd() { if (bd()) B.attackEnd(); if (STYLE === 'b') { release(520); letterbox(false); } }
 
 /* ---------- damage ---------- */
 export function damage(p, n, lpEl) {
   if (!on() || !lpEl) return; const r = lpEl.getBoundingClientRect(), sr = document.getElementById('stage').getBoundingClientRect(), k = sr.width / (MOBILE ? 390 : 1920);
   const x = (r.left + r.width / 2 - sr.left) / k, y = (r.top + r.height / 2 - sr.top) / k;
   if (STYLE === 'c') kill(el('bignum', `-${n}`, `left:${x}px;top:${y + (p === 0 ? -140 : 140)}px`), 1300);
-  if (STYLE === 'b' && n >= 1000) kill(el('flash red'), 380);
+  if (STYLE === 'b' && n >= 1000 && !bd()) kill(el('flash red'), 380);
   lpEl.classList.remove('fxhit'); void lpEl.offsetWidth; lpEl.classList.add('fxhit');
 }
 
 /* ---------- destroy: the card's own art breaks into pieces that fly apart and fall ---------- */
 export async function shatter(u) {
+  if (on() && bd()) { if (!T.cards.has(u)) return false; const w = T.tween(800, () => {}); await B.destroy(u); await w; return true; }
   if (VAR.shat && on()) return shatterVar(u);   // reduced motion keeps the plain fade
   const c = T.cards.get(u); if (!c) return false; if (!on()) return false;
   const face = c.up !== false ? c.m.material[2] : T.backMat, map = face && face.map;
@@ -242,6 +254,7 @@ export async function shatter(u) {
 /* ---------- turn change ---------- */
 export async function turn(mine, n) {
   if (!on()) return false;
+  if (bd()) { B.turn(mine, n); await sleep(1250); return true; }
   if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i>◀◀</i><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
   if (STYLE === 'b') { letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
   const d = el(`turnarc ${mine ? '' : 'op'}`, `<b>${mine ? 'Your turn!' : 'Their turn!'}</b><span>Turn ${n}</span>`); kill(d, 1300); await sleep(850); comboN = 0; return true;
