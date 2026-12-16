@@ -4793,3 +4793,5 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpk,#stage:not(.m) #s-
 html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limroom{position:absolute;left:0;top:596px;width:380px;margin-left:20px}
 html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpriv.lk{position:absolute;left:0;top:684px;width:380px;margin:0 0 0 24px}
 html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:776px}
+#s-draft .limfr .limtag.bd{background:#ff7a2a;color:#fff;border-color:#ff7a2a}
+#stage #s-draft .limdone .limfr > p.mute{font:400 11px/1.6 'Space Mono',monospace!important;color:#5a4636!important;margin:0}

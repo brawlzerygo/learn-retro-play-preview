@@ -1459,6 +1459,11 @@ E.why = function (g, p, u, opts = {}) {
     { const hm = txt.match(/Special Summon (?:1|a|one) (Level (\d+) or lower )?(Normal )?(?:Monster|monster) from your hand/i);
       if (hm) { const lv = hm[2] ? +hm[2] : 99, nor = !!hm[3], fit = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && (r.lv || 0) <= lv && (!nor || r.k === 'normal'); };
         if (!P.hand.some(fit)) { add('hand_needed', null, { lv: hm[2] ? lv : null, normal: nor }); return R; } } }
+    /* Pyro Clock of Destiny: it only moves the count forward for cards that count turns (Goat ruling: Swords of Revealing Light, Lightforce Sword,
+       Final Countdown; Edison adds Deck Devastation Virus); with none out, say so instead of 'unknown' (a player's report, R-1859, 2026-12-15) */
+    if (/(?:move|advance) the turn count forward|advance the turn count/i.test(txt)) { const TC = /^(?:Swords of Revealing Light|Lightforce Sword|Final Countdown|Deck Devastation Virus)$/;
+      const out = g.p.some(Q => [...Q.m, ...Q.st, Q.fz, ...(Q.hand || []), ...(Q.gy || []), ...(Q.ban || [])].some(x => x && TC.test((D(x) || {}).n || '')));
+      if (!out) { add('turn_count', null, { cards: E.format && E.format() === 'edison' ? 'Swords of Revealing Light, Lightforce Sword, Final Countdown or Deck Devastation Virus' : 'Swords of Revealing Light, Lightforce Sword or Final Countdown' }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
     { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }

@@ -403,7 +403,7 @@ html.m.sk #stage.m #s-deck#s-deck.skd3 #deckList .dk.mysrow:not(:has(.mpool)) .n
    Discord report, 2026-12-07); "fixed" scrolled with the screen here, so the screen's own scroll holds it, as the last row */
 html.m.sk #stage.m #s-results#s-results.skd2{padding-bottom:0!important}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns{position:sticky!important;bottom:calc(var(--sab,0px) + 10px)!important;left:auto!important;right:auto!important;top:auto!important;order:99!important;flex:none!important;margin:auto 0 10px!important;z-index:9;padding:12px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::before{content:'';position:absolute;left:-16px;right:-16px;top:-14px;bottom:calc(-1 * (var(--sab,0px) + 10px));background:#16110e;z-index:-2}
+html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::before{content:'';position:absolute;left:-16px;right:-16px;top:-14px;bottom:calc(-1 * (var(--sab,0px) + 10px));background:transparent;z-index:-2}
 html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{content:'';position:absolute;inset:0;background:#f6eedd;border:2px solid #2a1c12;border-radius:14px;box-shadow:0 5px 0 #150d08;z-index:-1}
 html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{background:#1c140f;border-color:#4a3c31}
 /* (Zack, 2026-12-15: "why are the buttons bleeding off the card"): the tile is its own inset card, a full frame with a gap from the screen
