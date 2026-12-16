@@ -11,6 +11,7 @@ export const N1951 = { v: 195.1, date: 'Dec 15, 2026',
     ['Draft with a friend.', 'Any format. Draft from your own packs, or take turns picking from the same pack, then duel your decks.'],
     ['How to start.', 'Online, make a room, then set Mode to Sealed or Draft and send your friend the code.'],
   ], items: [
+    { t: 'Duels play smoother: faster Flip Summons and turn changes, a preview of each battle before it happens, fewer taps, and prompts that no longer cover the board.' },
     { t: 'Sealed with a friend: make a room and set Mode to Sealed. You both open your packs at the same time, build with a shared clock (or No timer), then duel. After the match you see each other\'s decks and every pull, and can rematch with new packs or the same decks.' },
     { t: 'Draft with a friend: set a room\'s Mode to Draft and pick any format\'s pool. Draft side by side from your own packs, or take turns picking from the same pack. Your drafted deck saves to My decks, tagged Draft.' },
   ] };

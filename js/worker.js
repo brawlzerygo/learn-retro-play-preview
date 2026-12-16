@@ -765,6 +765,14 @@ function handle(m) {
       // Pay the cost first, then pick the zone (a player's ask, Dec 3): does this play ask you to pick a card (a cost) before it lands?
       let cost = false; try { if (g && g.prompt && g.prompt.p === 0) { const h = E.clone(g); h.hooks = null; E.act(h, m.keys); cost = !!(h.prompt && h.prompt.p === 0 && h.prompt.type === 'pick'); } } catch (e) { cost = false; }
       postMessage({ type: 'costpeek', id: m.id, cost });
+    } else if (m.type === 'atkpeek') {
+      /* Battle preview (duel quality of life, 2026-12-15): the engine plays this attack on a copy with both players passing every window, and
+         answers who leaves the field and the Life Points lost. Nobody's hidden cards are used or told; the live duel is never touched */
+      let res = null; try { if (g && !rp && g.prompt && g.prompt.p === 0 && g.prompt.type === 'idle') { const h = E.clone(g); h.hooks = null; const lp = h.p.map(P => P.lp);
+        const out = u => h.p.some(P => P.m.some(c => c && c.u === u)) ? null : h.p.some(P => P.gy.some(c => c && c.u === u)) || /^tok-/.test(String(ids[u])) ? 'gy' : 'off', ids = {}; for (const P of h.p) for (const c of P.m) if (c) ids[c.u] = c.id;
+        E.act(h, [m.key]); for (let n = 0; n < 40 && h.prompt && h.winner == null && h.prompt.type !== 'idle'; n++) { const o = h.prompt.opts || [], k = h.prompt.type === 'yesno' ? 'n' : o.some(x => x.key === 'pass') ? 'pass' : null; if (!k) break; E.act(h, [k]); }
+        res = { a: out(m.u), t: out(m.t), me: lp[0] - h.p[0].lp, op: lp[1] - h.p[1].lp, win: h.winner === 0 }; } } catch (e) { res = null; }
+      postMessage({ type: 'atkpeek', id: m.id, res });
     } else if (m.type === 'sync') {
       /* a lost choice (R-1771, 2026-12-14): the screen said "The computer is playing…" with nothing queued, while the duel was waiting on
          you (Future Fusion's Standby Phase activation, Respond?). The game asks here when it has had no choice and no update for a while:

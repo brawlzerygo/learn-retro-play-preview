@@ -271,8 +271,9 @@ export class Table {
     if (o.strike) o.strike(170 * this.speed);
     await this.tween(170, k => { c.g.position.lerpVectors(back, hit, k); c.g.rotation.x = -0.35 + 0.55 * k; }, ease.in);                                   // strike
     this.burst(to, 0xffe0b8, 1.1); if (this.board) this.board.hit(to); this.shakeCam(0.06);
-    await this.tween(320, k => { c.g.position.lerpVectors(hit, p0, k); c.g.rotation.x = 0.2 * (1 - k); c.g.rotation.y = y0 + dy * (1 - k); }, ease.quint); // recoil home
-    c.g.position.copy(p0); c.g.rotation.x = 0; c.g.rotation.z = 0; c.g.rotation.y = y0; c.g.rotation.order = ord;
+    const home = this.tween(320, k => { c.g.position.lerpVectors(hit, p0, k); c.g.rotation.x = 0.2 * (1 - k); c.g.rotation.y = y0 + dy * (1 - k); }, ease.quint); // recoil home
+    const rest = home.then(() => { c.g.position.copy(p0); c.g.rotation.x = 0; c.g.rotation.z = 0; c.g.rotation.y = y0; c.g.rotation.order = ord; });
+    await Promise.race([rest, this.wait(110)]);   // the card slides home while the damage and the destroyed card already play
   }
   // a card leaving the field without being destroyed: it lifts and fades out where it is (then it is in its pile)
   async vanish(u) {

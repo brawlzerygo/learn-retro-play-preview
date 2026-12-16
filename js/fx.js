@@ -11,8 +11,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 export const STYLE = (() => { const v = new URLSearchParams(location.search).get('fx'); return v === 'off' ? null : ['a', 'b', 'c'].includes(v) ? v : 'b'; })();   // Cinematic by default (Zack, 2026-11-26: "B duel"); ?fx=off is the old look
-let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms));
-export function init(o) { ({ table: T, layer: L, artUrl, rec, MOBILE, REDUCED } = o); fmt = o.fmt; sleep = o.sleep || sleep; if (STYLE) document.getElementById('s-duel').dataset.fx = STYLE; ambient(); }
+let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms)), gap = () => 1;
+export function init(o) { ({ table: T, layer: L, artUrl, rec, MOBILE, REDUCED } = o); fmt = o.fmt; sleep = o.sleep || sleep; gap = o.gap || gap; if (STYLE) document.getElementById('s-duel').dataset.fx = STYLE; ambient(); }
 export const on = () => !!STYLE && !REDUCED;
 
 /* ---------- mock-up options (Zack, 2026-11-30: "mock up some other variations of the card being shattered effect, so not the red digital
@@ -83,14 +83,15 @@ async function shatterVar(u) {
     T.shakeCam(0.05);
   }
   const dur = n === 2 ? 1000 : n === 3 ? 650 : 800; let last = 0;
-  await T.tween(dur, k => { const t = k * dur / 1000, dt = t - last; last = t;
+  const fall = T.tween(dur, k => { const t = k * dur / 1000, dt = t - last; last = t;
     for (const s of list) { if (!s.rest) { s.v.y += g * dt; s.grp.position.addScaledVector(s.v, dt); s.grp.rotation.x += s.spin.x * dt; s.grp.rotation.z += s.spin.z * dt;
       if (n === 2 && s.grp.position.y < 0.012) { s.grp.position.y = 0.012; if (Math.abs(s.v.y) < 0.6) { s.rest = true; } else { s.v.y *= -0.3; s.v.x *= 0.5; s.v.z *= 0.5; s.spin.multiplyScalar(0.4); } } }
       s.m.material.opacity = n === 2 ? (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4) : 1 - k * k; }
     for (const q of parts) { const a = Math.min(1, t / q.life); q.m.position.addScaledVector(q.v, dt); if (!q.dust && !q.ember) q.v.y += g * dt;
       q.m.material.opacity = (q.dust ? 0.55 : 1) * (1 - a); if (q.grow) q.m.scale.multiplyScalar(1 + dt * q.grow); } });
-  for (const s of list) { T.scene.remove(s.grp); s.m.geometry.dispose(); s.m.material.dispose(); }
-  for (const q of parts) { T.scene.remove(q.m); q.m.material.dispose(); }
+  fall.then(() => { for (const s of list) { T.scene.remove(s.grp); s.m.geometry.dispose(); s.m.material.dispose(); }
+    for (const q of parts) { T.scene.remove(q.m); q.m.material.dispose(); } });
+  await Promise.race([fall, T.wait(320)]);   // the duel goes on while the pieces are still falling
   return true;
 }
 // attack line options, drawn in screen space over the table
@@ -139,12 +140,15 @@ function ambient() {
 }
 
 /* ---------- summons ---------- */
-export async function summon(u, id, how, p) {
-  if (!on()) return; const pt = scr(u), name = nameOf(id), col = colorOf(id), r0 = rec(fmt(), id) || {};
+export const bigCut = (id, how) => { const r = rec(fmt(), id) || {}, m = (+r.lv || 0) >= 7 || (+r.atk || 0) >= 2500;
+  return CUT === 'off' ? false : CUT === 'all' ? ['synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how) : ['synchro', 'fusion', 'ritual', 'tribute'].includes(how) || (how === 'special' && m); };
+/* o.quick: your own plays and every Flip Summon. The name card runs beside the card's own motion and nothing waits for it (duel quality of life
+   fixes 1 and 3, 2026-12-15); the computer's plays keep the long hold, where you need to read them. o.at: where the card is about to land */
+export async function summon(u, id, how, p, o = {}) {
+  if (!on()) return; const pt = o.at || scr(u), name = nameOf(id), col = colorOf(id);
   /* the big cut-in (a player's report, 2026-12-03: it covered the board on phones for a Level 3 Test Tiger): by default only Synchro, Fusion,
      Ritual and Tribute Summons and Special Summons of Level 7+ or 2500+ ATK; Settings > Summon cut-ins can show every summon or none */
-  const bigMon = (+r0.lv || 0) >= 7 || (+r0.atk || 0) >= 2500;
-  const big = CUT === 'off' ? false : CUT === 'all' ? ['synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how) : ['synchro', 'fusion', 'ritual', 'tribute'].includes(how) || (how === 'special' && bigMon);
+  const big = bigCut(id, how);
   const label = { normal: 'Normal Summon', tribute: 'Tribute Summon', special: 'Special Summon', synchro: 'Synchro Summon', fusion: 'Fusion Summon', ritual: 'Ritual Summon', flip: 'Flip Summon', gemini: 'Gemini Summon' }[how] || 'Summon';
   if (STYLE === 'a') {   // a lower-third with the card art, and a ring on the card
     const d = el(`l3 ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${label}</span><b>${name}</b></div>`, `--c:${col}`); kill(d, 2200);
@@ -163,7 +167,9 @@ export async function summon(u, id, how, p) {
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
     push(pt, 1.06, 420); for (const o of L.querySelectorAll('.fx.namecard')) o.remove();   // one name card at a time (Zack's fit rule, 2026-12-03)
-    const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`); kill(d, 1500);
+    const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`);
+    if (o.quick) { const ms = Math.max(120, 750 * gap()); d.style.animationDuration = ms + 'ms'; kill(d, ms); sleep(350).then(() => release(400)); return; }
+    kill(d, 1500);
     await sleep(700); release(500); return;
   }
   // Arcade: a stamp and a speed-line burst in the card's color
@@ -176,7 +182,7 @@ export async function summon(u, id, how, p) {
 export async function activate(u, id, p, link) {
   if (!on() || id == null) return; const pt = scr(u), name = nameOf(id), col = colorOf(id);
   if (STYLE === 'a') { kill(el(`l3 sm ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${link > 1 ? 'Chain Link ' + link : 'Activate'}</span><b>${name}</b></div>`, `--c:${col}`), 1800); return; }
-  if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); kill(d, 1500); await sleep(900); return; }
+  if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); const ms = p === 0 ? Math.max(120, 800 * gap()) : 1500; if (p === 0) for (const e of d.children) e.style.animationDuration = ms + 'ms'; kill(d, ms); return; }
   if (pt) kill(el('stamp sm', link > 1 ? `Chain ${link}!` : 'Activate!', `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1100);
 }
 
@@ -240,7 +246,9 @@ export async function shatter(u) {
 export async function turn(mine, n) {
   if (!on()) return false;
   if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i>◀◀</i><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
-  if (STYLE === 'b') { letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
+  /* one banner for the whole turn change: it stays up while the Draw and Standby Phases play under it, and no bars cover the Life Points
+     (duel quality of life fix 2, 2026-12-15) */
+  if (STYLE === 'b') { for (const o of L.querySelectorAll('.fx.turnc')) o.remove(); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? 'Your turn' : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); const ms = Math.max(120, 800 * gap()); d.style.animationDuration = ms + 'ms'; kill(d, ms); await sleep(360); return true; }
   const d = el(`turnarc ${mine ? '' : 'op'}`, `<b>${mine ? 'Your turn!' : 'Their turn!'}</b><span>Turn ${n}</span>`); kill(d, 1300); await sleep(850); comboN = 0; return true;
 }
 

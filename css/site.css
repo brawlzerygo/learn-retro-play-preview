@@ -4795,3 +4795,69 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open] .limpriv.lk{position:abso
 html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:776px}
 #s-draft .limfr .limtag.bd{background:#ff7a2a;color:#fff;border-color:#ff7a2a}
 #stage #s-draft .limdone .limfr > p.mute{font:400 11px/1.6 'Space Mono',monospace!important;color:#5a4636!important;margin:0}
+
+/* duel quality of life, clarity and polish fixes (2026-12-15) */
+/* 5: computers: the prompt sits above the board, between Menu and the computer's hand; the tip sits over the key column. Phones: the tip takes the prompt's band */
+#stage:not(.m):not(.phone) #s-duel .prompt{top:8px;left:calc((256px + var(--ohl,880px) - 20px) / 2);max-width:calc(var(--ohl,880px) - 276px);width:max-content;height:auto;min-height:40px;top:12px;padding-top:6px;padding-bottom:6px;font-size:17px!important;line-height:1.2}
+#stage:not(.m):not(.phone) .pn.toast.tip{left:auto;right:36px;top:auto;translate:none;max-width:400px;text-align:left}
+#stage.m:has(.pn.toast.tip) #s-duel #prompt.idle{visibility:hidden}
+/* 15: a card's menu is open: the tip steps aside */
+#stage:has(#amenu) .pn.toast.tip{visibility:hidden}
+/* 6: phones: what the computer did, on one compact card that sits on a one-row response box */
+#stage.m:not(.ml) .actp.cmp{align-items:center;padding:7px 10px 7px 8px;gap:10px}
+#stage.m:not(.ml) .actp.cmp .art{width:34px}
+#stage.m:not(.ml) .actp.cmp .tx{flex:1;gap:2px;padding-right:0}
+#stage.m:not(.ml) .actp.cmp .who{font-size:10px;line-height:1.2}
+#stage.m:not(.ml) .actp.cmp .act{font-size:14.5px;line-height:1.2;letter-spacing:-.01em}
+#stage.m:not(.ml) .actp.cmp .tgts{flex-wrap:nowrap;gap:6px}
+#stage.m:not(.ml) .actp.cmp .tgts .tg{font-size:9.5px;padding:1px 5px;flex:none}
+#stage.m:not(.ml) .actp.cmp .tgts .tn{font-size:13px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.m:not(.ml) .actp.cmp .et{font-size:12px;line-height:1.3}
+#stage.m:not(.ml) .actp.cmp .et.adl,#stage.m.tiny .actp.cmp .et{display:none}
+#stage.m:not(.ml) .actp.cmp .aphide{position:static;order:9;flex:none;flex-direction:column;justify-content:center;gap:2px;height:44px;padding:0 8px;font-size:11px;white-space:nowrap}
+#stage.m:not(.ml) .amenu.respond.one .ph{display:none!important}
+#stage.m:not(.ml) .amenu.respond.one:not(.multi){flex-wrap:nowrap}
+#stage.m:not(.ml) .amenu.respond.one:not(.multi) > .gb{flex:1 1 0!important;min-width:0;min-height:48px}
+#stage.m:not(.ml) .amenu.respond.one:not(.multi) .rkeys{flex:0 0 196px!important}
+#stage.m:not(.ml) .amenu.respond.one:not(.multi) .rkeys:has(.rundo){flex-basis:224px!important}
+#stage.m:not(.ml) .amenu.respond.one:not(.multi) .rkeys .gb{height:48px!important}
+/* 7: battle preview over the target */
+#bprev{position:absolute;z-index:30;translate:-50% 0;width:max-content;max-width:430px;padding:12px 18px;border-radius:10px;background:#16110e;border:1px solid #4a3c31;box-shadow:0 12px 28px rgba(0,0,0,.55);text-align:center;pointer-events:none;color:#f3ead9;font:600 19px/1.3 'Space Grotesk',sans-serif}
+#bprev[hidden]{display:none}
+#bprev .bpn{display:flex;align-items:center;justify-content:center;gap:12px;font:700 15px 'Space Mono',monospace;color:#b8ab9a}
+#bprev .bpn b{color:#f5b544;font-size:19px}
+#bprev .bpn svg{width:18px;height:18px;color:#ff5b1f}
+#bprev .bpr{margin-top:6px;min-height:1.3em;text-wrap:balance}
+#bprev .bpr.bad{color:#ff8f78}#bprev .bpr.good{color:#9bd8a0}
+#bprev .bpk{display:flex;gap:8px;margin-top:8px}
+#bprev .gb{flex:1 1 0;pointer-events:auto;justify-content:center}
+#bprev .gb.pri{flex-grow:1.6}
+#stage.m #bprev{max-width:290px;padding:8px 12px 10px;font-size:15px}
+#stage.m #bprev .bpn{font-size:12px;gap:8px}#stage.m #bprev .bpn b{font-size:15px}
+#stage.m #bprev .gb{height:44px;font-size:15px}
+/* short phones: the attack prompt takes the key row's place under the board */
+#stage.m.mline #s-duel #prompt.atk{top:auto;bottom:var(--row);translate:-50% 0;width:366px;max-width:366px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px!important;z-index:15}
+#stage.m.mline #s-duel #prompt.atk::before{background:#16110e}
+#stage.m.mline:has(#prompt.atk) #phTrack{visibility:visible!important}
+#stage.m.mline:has(#prompt.atk) #s-duel :is(.tools,.dial){visibility:hidden}
+#stage.m #prompt.atk .pcx{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+/* 12: the next-phase key sits beside the phase plate, off your Banished pile */
+#stage:not(.m):not(.phone) #phNext{left:calc(100% + 14px);top:50%;translate:0 -50%}
+/* 13: Recent plays: a long line wraps to a second line instead of losing the card's name */
+#miniLog .mll:not(.wrow){white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+/* 14: the shortest phones: a smaller hand under a lower key row; the board takes the height */
+#stage.m.tiny:not(.ml){--row:calc(var(--sab) + 168px)}
+#stage.m.tiny:not(.ml) .hc{width:72px;height:105px}
+#stage.m.tiny:not(.ml) .hand{height:165px}
+/* 16: phase lines in the duel log step back */
+.logp .lines .phl{color:rgba(239,227,207,.4);font-size:.86em}
+#stage.m:not(.ml) #s-duel #prompt.atk{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+#stage.m:not(.ml) #s-duel #prompt.atk .pcx{flex:none;margin:0}
+#stage.m:not(.ml) .pn.toast.tip{width:max-content;max-width:340px}
+#stage.m:has(#bprev:not([hidden])) #s-duel #prompt.atk{visibility:hidden}
+/* the card's line already says "attacks", so the target's name gets the tag's room */
+#stage.m:not(.ml) .actp.cmp .act.atk + .tgts .tg{display:none}
+/* 14: pile tags no wider than their zones on the shortest phones */
+#stage.m.tiny:not(.ml) #ov .ct.lbl{scale:.8}
+#stage.m #s-duel .prompt{text-wrap:balance}
+#stage.m #bprev{pointer-events:auto}
