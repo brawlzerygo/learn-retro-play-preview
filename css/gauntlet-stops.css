@@ -977,3 +977,27 @@ html.m #stage .sbx .pm-bar .gsm{min-width:0;overflow:hidden}
 html.m #stage .sbx .pm-bar .gsm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.m #stage .sbx .pm-bar .gsm span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.m #stage .arx .ar-gh .k.ar-bk{display:none!important}
+/* Time Wizard: the any-deck pick's tag and the Coins tile (2026-12-16) */
+#stage .arx .ar-card.sm{position:relative}
+#stage .arx .ar-any{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#1d6b4a;color:#fff;font:700 11px 'Space Grotesk';padding:3px 7px;border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#stage .arx .ar-any .gi{width:12px;height:12px}
+#stage .arx .ar-cotile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 40% 30%,#ffe9a8,#e0a91d 60%,#a86f00);color:#2a1d15}
+#stage .arx .ar-cotile .gi{width:34px;height:34px}
+#stage .arx .ar-cotile b{font:700 26px 'Space Grotesk'}
+#stage .arx .ar-cotile span{font:700 12px 'Space Mono';text-transform:uppercase;letter-spacing:.08em}
+#stage .arx .ar-rar.r-co{background:#5b3d8a}
+html.m #stage .arx .ar-any{font-size:9px;padding:2px 5px;bottom:4px}
+html.m #stage .arx .ar-cotile .gi{width:22px;height:22px}
+html.m #stage .arx .ar-cotile b{font-size:18px}
+html.m #stage .arx .ar-cotile span{font-size:9px}
+html.m #stage .arx .ar-wco .ar-rar{font-size:8px;padding:1px 4px}
+html.m #stage .arx .ar-wpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin-top:6px}
+html.m #stage .arx .ar-wpick .ar-card.sm{width:100%;height:auto;aspect-ratio:421/614}
+html.m #stage .arx .ar-wpick .ar-wof{min-width:0}
+html.m #stage .arx .ar-wpick .ar-rar{font-size:9px;padding:1px 5px;white-space:nowrap}
+/* while picking the grown-up form on a phone, the table shrinks so the picks sit above Take this card (2026-12-16) */
+html.m #stage .arx .ar-pwiz.pend{height:132px}
+html.m #stage .arx .ar-pwiz.pend .ar-stake .ar-card{width:58px;height:85px}
+html.m #stage .arx .ar-pwiz.pend .ar-stake .ar-lbl{font-size:9px}
+html.m #stage .arx .ar-pwiz.pend .ar-coinx{width:86px;height:86px}
+html.m #stage .arx .ar-pwiz.pend .ar-coinx i{width:56px;height:56px}

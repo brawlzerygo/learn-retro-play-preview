@@ -311,7 +311,7 @@ const MISTAKE = 900;          // a clear mistake costs at least about one card's
 /* The Gauntlet's power-ups and curses (v1.96, game-engine 2026-12-13), saved in setup so undo, rewind and replays rebuild the same duel:
  lpp [you, cpu] starting LP, hand0 [you, cpu] opening hand size, peek [you see theirs, they see yours], shuf [your mulligans, 0],
  mull: you may redraw your opening hand once (the computer waits until you answer 'keep' or 'mulligan'). */
-const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}) });
+const twistCfg = s => ({ ...(s && s.lpp ? { lpp: s.lpp } : {}), ...(s && s.hand0 ? { hand0: s.hand0 } : {}), ...(s && s.peek ? { peek: s.peek } : {}), ...(s && s.shuf ? { shuf: s.shuf } : {}), ...(s && s.disc ? { disc: s.disc } : {}) });
 let mullWait = false, syncKick = -1;   // syncKick: the spot a 'sync' last restarted the computer at (R-1771)
 let lite = false, noReview = false, frozen = false, showCpu = false;   // showCpu: Practice's Show hand switch, the computer's hand face up
    // frozen: Practice setup's live preview, the computer's seat never plays            // phones: the review runs in slower, smaller steps so it never keeps the processor busy (Zack, 2026-11-25: the phone ran hot)
@@ -639,7 +639,7 @@ function handle(m) {
       // Starting Life Points (I-1294, Dec 6): 4000 duels carry lp in their setup; 8000 (every older duel) carries nothing
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
-      const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}) };
+      const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;

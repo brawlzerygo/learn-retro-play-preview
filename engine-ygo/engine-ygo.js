@@ -301,6 +301,21 @@ E.newDuel = function (cfg) {
   // preset Life Points: a line of Lua run in the duel (the core has no setting for it)
   if (board) for (const p of [0, 1]) if (board[p] && board[p].lp != null) LIB.loadScript(g.h, 'lp' + p + '.lua', `Duel.SetLP(${coreOf(g, p)},${board[p].lp | 0})`);
   if (start) { const lua = practiceLua(g, cfg); if (lua) LIB.loadScript(g.h, 'practice.lua', lua); }
+  /* cfg.disc [seat, turn]: the Gauntlet's random-discard curse (Zack, 2026-12-16: "at any point during the next duel, the opponent discards a card
+     in your hand at random"). In that seat's first Standby Phase on or after that turn, one random card from its hand goes to the Graveyard.
+     The duel's own random numbers pick it, so a replay discards the same card. Duels without cfg.disc are unchanged. */
+  if (Array.isArray(cfg.disc) && cfg.disc.length === 2) { const P = coreOf(g, cfg.disc[0] ? 1 : 0), T = Math.max(1, cfg.disc[1] | 0);
+    LIB.loadScript(g.h, 'disc.lua', `local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+e:SetCode(EVENT_PHASE+PHASE_STANDBY)
+e:SetCountLimit(1)
+e:SetCondition(function() return Duel.GetTurnPlayer()==${P} and Duel.GetTurnCount()>=${T} end)
+e:SetOperation(function(e,tp)
+  local g=Duel.GetFieldGroup(${P},LOCATION_HAND,0)
+  if #g>0 then Duel.SendtoGrave(g:RandomSelect(${P},1),REASON_EFFECT+REASON_DISCARD) end
+  e:Reset()
+end)
+Duel.RegisterEffect(e,1-${P})`); }
   STAGE = 'start'; LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
   STAGE = 'first steps'; sync(g, true);
   run(g, null); STAGE = 'ok';

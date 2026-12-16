@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=864&b=1797436845';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=865';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false;
 export function initStops(env) { E = env; }
 
@@ -228,8 +228,8 @@ const CO = n => `<span class="ar-co">${I('coins')}${n}</span>`;
 const WIZ = 30, SPIN = 50, WIZ_COINS = 20;   // a win also hands the Tickets back (2026-12-13)
 /* outcome with the streak guard: good is true for a win */
 const fate = (goods, bads) => { const g = R().guard(RUN); return g === 'win' ? R().pick(goods) : g === 'lose' ? R().pick(bads) : R().pick([...goods, ...bads]); };
-const curseKey = () => R().pick(Object.keys(R().CURSES));
-const curseSay = k => { const o = esc(oppNext()); return { opplp: `${o} starts your next duel with 1000 extra Life Points.`, opp6: `${o} opens your next duel with 6 cards.`, me4: 'You open your next duel with 4 cards.', theypeek: `${o} sees your hand all next duel.` }[k]; };
+const curseKey = () => R().pick(Object.keys(R().CURSES).filter(k => k !== 'theypeek'));   // theypeek is the retired Peek curse, never rolled again
+const curseSay = k => { const o = esc(oppNext()); return { opplp: `${o} starts your next duel with 1000 extra Life Points.`, opp6: `${o} opens your next duel with 6 cards.`, me4: 'You open your next duel with 4 cards.', theydisc: `Some time in your next duel, ${o} makes you discard a random card.`, theypeek: `Some time in your next duel, ${o} makes you discard a random card.` }[k]; };
 const oppNext = () => { const o = oppAt(nextIdx()); return o ? o.first : 'Your opponent'; };
 
 /* the machines (cover art: each host's card art; the Prize Counter fans its three Power cards) */
@@ -333,9 +333,10 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
     six || (r && r.six === 'pick' && !r.took) ? sixK : `<div class="ar-betrow">${bets}${key('Roll', 'dice', 'o', 'droll', poor || !!V.busy)}</div>`);
 };
 
-/* ---------- Nightmare Wheel: 12 slices, 6 good and 6 bad, SPIN Tickets a spin ---------- */
+/* ---------- Nightmare Wheel: 12 slices, 8 good and 4 bad, SPIN Tickets a spin. Two curses only, with two Rare picks where the other two were
+   (Zack, 2026-12-16: "just make 2 curses on it, but then do like... a mid, like okay power up. So maybe just like a rare pick") ---------- */
 const SL = [['JACKPOT', 1, 'jack'], ['NIGHTMARE', 0, 'night'], ['+50', 1, 'c100'], ['+1000 LP', 0, 'opplp'], ['POWER-UP', 1, 'pu'], ['THIEF', 0, 'thief'],
-  ['+30', 1, 'c60'], ['THEY DRAW 6', 0, 'opp6'], ['+50', 1, 'c100'], ['YOU DRAW 4', 0, 'me4'], ['UR PICK', 1, 'sr'], ['THEY PEEK', 0, 'theypeek']];
+  ['+30', 1, 'c60'], ['RARE PICK', 1, 'rp'], ['+50', 1, 'c100'], ['RARE PICK', 1, 'rp'], ['UR PICK', 1, 'sr'], ['DISCARD', 0, 'theydisc']];
 function wheelSvg(size, landed) { const r = size / 2, c = r, n = SL.length, a = 2 * Math.PI / n, rot = landed != null ? -landed * 360 / n : 0; let s = '';
   SL.forEach(([t, g], i) => { const a0 = -Math.PI / 2 - a / 2 + i * a, a1 = a0 + a, x0 = c + r * Math.cos(a0), y0 = c + r * Math.sin(a0), x1 = c + r * Math.cos(a1), y1 = c + r * Math.sin(a1);
     const col = g ? (i === 0 ? '#ffd21f' : i % 4 === 0 ? '#2f8a54' : '#e8a21a') : (i % 4 === 1 ? '#3b2350' : '#8a1f2a');
@@ -351,7 +352,8 @@ function spin() { if (V.busy || RUN.tickets < SPIN) return draw(); if (cur('whee
     if (k === 'pu') { o.pu = R().pick(Object.keys(PU())); R().addPowerup(RUN, o.pu); }
     if (R().CURSES[k]) { o.curse = k; R().addCurse(RUN, k); }
     if (k === 'thief') { const b = Object.keys(RUN.bag || {}).filter(x => RUN.bag[x] > 0); if (b.length) { o.lost = R().pick(b); R().addPowerup(RUN, o.lost, -1); } else { o.coins = -Math.min(80, COINS()); R().addCoins(RUN, -80); } }
-    if (OWN() && k === 'sr') { o.k = 'c100'; o.coins = 50; R().addCoins(RUN, 50); }   // your own deck: no card picks (spec 5b)
+    if (OWN() && k === 'sr') { o.k = 'c100'; o.coins = 50; R().addCoins(RUN, 50); }
+    if (OWN() && k === 'rp') { o.k = 'c60'; o.coins = 30; R().addCoins(RUN, 30); }   // your own deck: no card picks (spec 5b)
     if (k === 'night' && !OWN()) { const m = RUN.deck.main.filter(id => !R().isPower(RUN, id) && rarOf(id) !== 'C'), out = m.length ? R().pick(m) : null, inn = out && pull('C', new Set([String(out)]));
       if (out && inn) { R().addCard(RUN, inn.id, out); o.out = String(out); o.in = inn.id; } }
     R().streakAdd(RUN, !!SL[i][1]); return o; });
@@ -361,19 +363,20 @@ const wheelMsg = r => { const k = r.k;
   if (k === 'c100' || k === 'c60') return [`+${r.coins} Coins`, `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Arcade Coins · now ${COINS()}`, `${r.coins} Coins. The wheel likes you.`];
   if (k === 'pu') return ['Free power-up!', `<span class="ar-pill co">${I(PUIC[r.pu])}${PU()[r.pu].t}</span>in your bag`, `A free ${PU()[r.pu].t}. It waits in your bag for a duel.`];
   if (k === 'sr') return ['Ultra Rare pick!', r.took ? 'In your deck' : 'Pick 1 of 3 below', 'A Ultra Rare pick. Choose well.'];
+  if (k === 'rp') return ['Rare pick!', r.took ? 'In your deck' : 'Pick 1 of 3 below', 'A Rare pick. Not bad at all.'];
   if (k === 'night') return ['Nightmare!', r.out ? `${esc(nm(r.out))} became ${esc(nm(r.in))}` : 'Nothing to spoil this time', r.out ? `Ouch. Your ${esc(nm(r.out))} turned into a Common.` : 'The Nightmare found nothing to spoil.'];
   if (k === 'thief') return ['Thief!', r.lost ? `Lost a ${PU()[r.lost].t}` : `<span class="ar-pill bad">${I('coins')}${r.coins || 0}</span>Arcade Coins · now ${COINS()}`, r.lost ? `The Thief took your ${PU()[r.lost].t}.` : 'The Thief went through your Coins.'];
   return ['Curse!', `<span class="ar-pill bad">${I('skull')}${R().CURSES[k].s}</span>${esc(R().CURSES[k].t)}`, `Ooh, a curse. ${curseSay(k)}`]; };
 SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'), landed = last ? last.i : null, m = r && wheelMsg(r), good = r && SL[r.i][1];
-  const spinning = V.busy === 'wheel', poor = RUN.tickets < SPIN, pend = r && r.k === 'sr' && !r.took;
+  const spinning = V.busy === 'wheel', poor = RUN.tickets < SPIN, pend = r && (r.k === 'sr' || r.k === 'rp') && !r.took;
   const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Half the wheel is good, half is a nightmare. Spin?';
   const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-2520 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
   const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
   const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
-  const rows = `<div class="ar-rows tight">${[['JACKPOT', '+125 Coins', 'aw', 'jack'], ['+50 Coins', 'two slices', 'aw', 'c100'], ['+30 Coins', '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Ultra Rare pick', '1 of 3', 'ap', 'sr']]
+  const rows = `<div class="ar-rows tight">${[['JACKPOT', '+125 Coins', 'aw', 'jack'], ['+50 Coins', 'two slices', 'aw', 'c100'], ['+30 Coins', '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Ultra Rare pick', '1 of 3', 'ap', 'sr'], ['Rare pick', '1 of 3, two slices', 'ap', 'rp']]
     .map(([a, b, c, k]) => `<div class="ar-row${r && r.k === k ? ' hit' : ''}"><span class="${c}">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}
     ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x4', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
-  const info = (PH() ? (V.winfo ? rows : '') : `<div class="ar-cap">THE WHEEL · 6 GOOD, 6 BAD</div>${rows}`) + (PH() && !V.winfo ? '' : `<p class="ar-note">Curses: they start at <b>+1000 LP</b>, they open with <b>6</b>, you open with <b>4</b>, or they <b>see your hand</b>. Curses show on the map until that duel ends.</p>`);
+  const info = (PH() ? (V.winfo ? rows : '') : `<div class="ar-cap">THE WHEEL · 8 GOOD, 4 BAD</div>${rows}`) + (PH() && !V.winfo ? '' : `<p class="ar-note">Curses: they start at <b>+1000 LP</b>, or some time in the duel you <b>discard a random card</b>. Curses show on the map until that duel ends.</p>`);
   const mid = PH() ? `<div class="ar-felt fwh ar-pwheel">${wh}</div>${res}` : `<div class="ar-felt fwh">${wh}${res}<div class="ar-gok">${goK}</div></div>`;
   return gameScr('wheel', say, mid, info, `${SPIN} Tickets a spin. No limit, spin as long as your Tickets last.`, '',
     `<div class="ar-betrow">${key(V.winfo ? 'Hide' : "What's on it", 'info', 'ar-wi', 'winfo')}${goK}</div>`); };
@@ -382,9 +385,22 @@ SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'),
 const NEXTR = { C: 'R', R: 'SR', SR: 'UR', UR: 'P' }, RLAB = { C: 'COMMON', R: 'RARE', SR: 'SUPER RARE', UR: 'ULTRA RARE', P: 'POWER CARD' }, RCL = { C: 'c', R: 'r', SR: 'sr', UR: 'ur', P: 'ur' };
 const rtag = r => `<span class="ar-rar r-${RCL[r]}">${RLAB[r]}</span>`;
 const stakeable = () => [...new Set(sortDeck(RUN.deck.main).map(String))].filter(id => !R().isPower(RUN, id));
+/* every grown-up offer has one card that fits any deck (Zack, 2026-12-16: "there should be one agnostic card in every option, or every set of 3
+   that isn't theme specific and it can fit in any deck"): a staple, run by a quarter or more of the format's decks, at the new rarity or higher;
+   failing that, a Spell or Trap with no theme in its text. The other two are as before. */
+const STAPLES = {};
+const staples = () => { const f = F(); if (STAPLES[f]) return STAPLES[f]; const ds = (E.FM[f] && E.FM[f].decks) || [], n = new Map();
+  for (const d of ds) for (const id of new Set((d.main || []).map(String))) n.set(id, (n.get(id) || 0) + 1);
+  return (STAPLES[f] = new Set([...n].filter(([, c]) => ds.length && c / ds.length >= 0.25).map(([id]) => id))); };
+const noTheme = id => { const r = rc(id); return !!r && r.k !== 'monster' && !/"/.test(r.tx || r.ps || ''); };
+function anyPick(nr, used) { const t = T().main, at = RORD.indexOf(nr), pw = new Set(powerList()), st = staples();
+  const ok = id => !used.has(String(id)) && !pw.has(String(id)) && canOwn(id);
+  for (const test of [id => st.has(String(id)), noTheme]) for (let o = at; o < RORD.length; o++) { const c = (t[RORD[o]] || []).filter(id => ok(id) && test(id)); if (c.length) { const id = String(R().pick(c)); used.add(id); return { id, r: RORD[o], any: 1 }; } }
+  return null; }
 const wizOffer = r => R().rollOnce(RUN, ak('wiz') + ':offer', () => { const nr = NEXTR[rarOf(r.id)];
   if (nr === 'P') return R().shuffle(powerList().filter(id => id !== String(r.id))).slice(0, 3).map(id => ({ id, r: 'P' }));
-  const used = new Set([String(r.id)]); return [0, 1, 2].map(() => pull(nr, used)).filter(Boolean); });
+  const used = new Set([String(r.id)]), a = anyPick(nr, used); return R().shuffle([a, pull(nr, used), pull(nr, used)].filter(Boolean)).concat(a ? [] : [pull(nr, used)].filter(Boolean)).slice(0, 3); });
+const WIZ_SKIP = 50;   // or skip the card and take Coins (Zack, 2026-12-16: "if you don't want the grown-up form... you can just take more coins... 25 or 50")
 function flip(call) { if (V.busy) return; const w = cur('wiz'); if (w && !w.done) return; const id = V.stake || A().stake; if (!id || RUN.tickets < WIZ || !RUN.deck.main.some(x => String(x) === String(id))) return draw();   /* real runs keep ids as numbers (Zack, 2026-12-13: "coin not flipping") */
   if (w) A().wiz++;
   const res = R().rollOnce(RUN, ak('wiz'), () => { R().spend(RUN, WIZ); const side = fate([call], [call === 'h' ? 't' : 'h']), won = side === call, o = { id: String(id), r: rarOf(id), call, side, won };
@@ -402,18 +418,18 @@ function stakeKey(e) { if (!RUN || KIND !== 'arcade' || V.g !== 'wiz' || V.busy 
 SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'wiz', list = stakeable();
   let id = V.stake || A().stake; if (!id || !list.includes(String(id))) id = V.stake = list[0]; const pend = r && r.won && !r.done, poor = RUN.tickets < WIZ;
   const say = flipping ? 'Heads or tails...' : !r ? (poor ? `You need ${WIZ} Tickets to flip.` : 'Heads or tails? Win and your card grows up. Lose and it is dust.')
-    : r.won ? (pend ? `It landed ${r.side === 'h' ? 'heads' : 'tails'}! Pick its grown-up form.` : 'There it is. Flip again, or walk away rich.') : `Tails of woe. Your ${esc(nm(r.id))} is a Common now.`;
+    : r.won ? (pend ? `It landed ${r.side === 'h' ? 'heads' : 'tails'}! Pick its grown-up form, or take ${WIZ_SKIP} Coins.` : r.skip ? `${r.skip} Coins it is. Flip again?` : 'There it is. Flip again, or walk away rich.') : `Tails of woe. Your ${esc(nm(r.id))} is a Common now.`;
   const show = r && !r.won ? r.in : r && r.won && r.done ? r.to : id, sr = r && r.won && r.done ? (R().isPower(RUN, r.to) ? 'P' : rarOf(r.to)) : show ? rarOf(show) : 'C';
   const rs = r || (flipping ? cur('wiz') : null);   // the spin lands on the side that was really rolled: the result is hidden while it spins, and the spin used to always land heads, then snap to tails (Zack, 2026-12-16: "whatever it lands on is what it actually is")
   const coin = `<div class="ar-coinx${flipping ? ' flip' : ''}${rs ? ' ' + rs.side : ''}"><div class="ar-cn"><div class="ar-cf"><i style="background-image:url(${AART('wiz')})"></i></div><div class="ar-cf bk"><i></i></div></div></div>`;   // two faces: heads Time Wizard, tails the LR logo
   const stake = show ? `<div class="ar-stake"><div class="ar-card" data-z="${show}" style="background-image:url(${IMG(show)})"></div><div class="ar-lbl">${r && !flipping ? (r.won ? (r.done ? 'YOUR NEW CARD' : 'YOU WON') : 'IT TURNED TO DUST') : 'YOUR STAKE'}</div>${rtag(sr)}</div>` : '';
   const res = r && !flipping ? `<div class="ar-res${r.won ? '' : ' bad'}">${I(r.won ? 'sparkles' : 'skull')}<div><b>${r.side === 'h' ? 'Heads' : 'Tails'}. ${r.won ? 'You win!' : 'You lose.'}</b><div class="ar-sub">${r.won ? `<span class="ar-pill co">${I('coins')}+${WIZ_COINS}</span>Arcade Coins · now ${COINS()}` : `${esc(nm(r.id))} became ${esc(nm(r.in || r.id))}`}</div></div></div>`
     : `<div class="ar-res ghost" aria-hidden="true">${I('sparkles')}<div><b>Heads.</b><div class="ar-sub">Arcade Coins</div></div></div>`;   // holds the result's room so the stake strip never moves (Zack, 2026-12-13: "stake needs to always stick there")
-  const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" style="background-image:url(${IMG(c.id)})"></div>${rtag(c.r)}</div>`).join('')}</div>` : '';
+  const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" data-z="${c.id}" style="background-image:url(${IMG(c.id)})">${c.any ? `<span class="ar-any">${I('layers')}Any deck</span>` : ''}</div>${rtag(c.r)}</div>`).join('')}<div class="ar-wof ar-wco${V.wp === 'c' ? ' on' : ''}" data-a="wpk:c"><div class="ar-card sm ar-cotile">${I('coins')}<b>+${WIZ_SKIP}</b><span>Coins</span></div><span class="ar-rar r-co">KEEP YOUR CARD</span></div></div>` : '';
   const picker = !pend ? `<div class="ar-lbh"><div class="ar-lbl">PICK YOUR STAKE</div><button class="ar-full"${flipping ? ' disabled' : ' data-a="wall"'}>${I('layers')}Full deck</button></div><div class="ar-strow"><button class="ar-arr" data-a="wsc:-1" aria-label="Earlier cards">${I('back')}</button><div class="ar-stakes">${list.map(x => `<div class="ar-card xs${x === String(id) ? ' on' : ''}"${flipping ? '' : ` data-a="wst:${x}"`} style="background-image:url(${IMG(x)})"></div>`).join('')}</div><button class="ar-arr r" data-a="wsc:1" aria-label="Later cards">${I('back')}</button></div>` : '';
   const full = V.wall && !pend && !flipping ? `<div class="ar-dl"><div class="ar-dlh"><h3>Pick your stake</h3><span>${list.length} cards you can stake</span><button class="ar-full" data-a="wall">${I('x')}Close</button></div><div class="ar-dlg">${list.map(x => `<div class="ar-dlc${x === String(id) ? ' on' : ''}" data-a="wpk2:${x}"><div class="ar-card" style="background-image:url(${IMG(x)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(x))}</div>`}${rtag(rarOf(x))}</div>`).join('')}</div></div>` : '';
-  const hk = pend ? key('Take this card', 'check', 'o ar-go', 'wtake', V.wp == null) : `<div class="ar-ht">${key('Heads', '', 'o', 'flip:h', poor || flipping || !id)}${key('Tails', '', 'o', 'flip:t', poor || flipping || !id)}</div>`;
-  const mid = PH() ? `<div class="ar-felt fwz ar-pwiz"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div></div></div>${res}${offer}${picker}${full}`
+  const hk = pend ? key(V.wp === 'c' ? `Take ${WIZ_SKIP} Coins` : 'Take this card', V.wp === 'c' ? 'coins' : 'check', 'o ar-go', 'wtake', V.wp == null) : `<div class="ar-ht">${key('Heads', '', 'o', 'flip:h', poor || flipping || !id)}${key('Tails', '', 'o', 'flip:t', poor || flipping || !id)}</div>`;
+  const mid = PH() ? `<div class="ar-felt fwz ar-pwiz${pend ? ' pend' : ''}"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div></div></div>${res}${offer}${picker}${full}`
     : `<div class="ar-felt fwz${pend ? ' pend' : ''}"><div class="ar-wz"><div class="ar-stk">${stake}${coin}</div>${res}${offer}${hk}${picker}</div>${full}</div>`;
   const nr = id ? NEXTR[rarOf(id)] : 'SR';
   const info = PH() ? `<div class="ar-row sm"><span class="aw">${I('sparkles')}</span><div><b class="aw">Win:</b> pick 1 of 3 ${RLAB[nr] === 'POWER CARD' ? 'Power cards' : RLAB[nr].toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) + 's'} + ${CO(WIZ_COINS)}</div></div><div class="ar-row sm"><span class="al">${I('skull')}</span><div><b class="al">Lose:</b> it becomes a random Common</div></div>`
@@ -422,7 +438,9 @@ SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'w
     <div class="ar-row top"><span class="al big">${I('skull')}</span><div><div class="al">Lose: it turns to dust</div><div class="ar-rd">${id ? esc(nm(id)) : 'Your card'} becomes a random ${rtag('C')}.</div></div></div>
     <div class="ar-row top"><span class="ap big">${I('crown')}</span><div><div class="ap">Ultra Rares age into Power cards</div><div class="ar-rd">The same cards the Prize Counter sells.</div></div></div></div>`;
   return gameScr('wiz', say, mid, info, 'Pick any card in your deck to stake. Hard to win back a lost Ultra Rare.', '', PH() ? hk : null); };
-function wizTake() { const r = cur('wiz'); if (!r || !r.won || r.done || V.wp == null) return; const c = wizOffer(r)[V.wp]; if (!c) return;
+function wizTake() { const r = cur('wiz'); if (!r || !r.won || r.done || V.wp == null) return;
+  if (V.wp === 'c') { R().addCoins(RUN, WIZ_SKIP); r.skip = WIZ_SKIP; r.done = true; V.wp = null; keep(); E.sfx('win'); return draw(); }   // the staked card stays as it was
+  const c = wizOffer(r)[V.wp]; if (!c) return;
   R().addCard(RUN, c.id, r.id); if (c.r === 'P') R().addPower(RUN, c.id); r.to = c.id; r.done = true; A().stake = c.id; V.stake = c.id; V.wp = null; keep(); E.sfx('win'); draw(); }
 
 /* ---------- Prize Counter: Power cards (no banlist) and power-ups, Coins only ---------- */
@@ -447,8 +465,8 @@ function prizeBuy(i) { const a = A(), id = powerOffer()[i]; if (id == null || a.
 function upBuy(k) { const p = PU()[k]; if (!p || !R().spendCoins(RUN, p.c)) return draw(); R().addPowerup(RUN, k); keep(); E.sfx('place'); draw(); }
 
 /* the Super Rare pick from a dice 6 or the wheel's SR slice uses the Trader's pick-and-swap screens */
-const pickSrc = () => { const d = cur('dice'), w = cur('wheel'); return V.g === 'wheel' ? (w && w.k === 'sr' && !w.took ? w : null) : (d && d.six === 'pick' && !d.took ? d : null); };
-const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice') + ':pick', () => { const used = new Set(); return [0, 1, 2].map(() => pull('UR', used)).filter(Boolean); });   // the jackpot draws from the format's strongest cards, never the Power cards (Zack, 2026-12-15: "arcade jackpot cards should be strong")
+const pickSrc = () => { const d = cur('dice'), w = cur('wheel'); return V.g === 'wheel' ? (w && (w.k === 'sr' || w.k === 'rp') && !w.took ? w : null) : (d && d.six === 'pick' && !d.took ? d : null); };
+const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice') + ':pick', () => { const used = new Set(), w = V.g === 'wheel' && cur('wheel'), rr = w && w.k === 'rp' ? 'R' : 'UR'; return [0, 1, 2].map(() => pull(rr, used)).filter(Boolean); });   // the jackpot draws from the format's strongest cards, never the Power cards (Zack, 2026-12-15: "arcade jackpot cards should be strong")
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Ultra Rare pick), then choose the card that leaves ---- */
 /* Tickets per swap, by the rarity of the card you take (Zack, 2026-12-13: "super rare should be more expensive than rares in trader"); TRADE is the cheapest */
@@ -567,7 +585,12 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
     : `${bgs}${head(v.title, v.crumb)}<div class="skh ${cls}"><div class="sb-main">${v.main}</div><div class="sbx-side">${pic}${v.side}</div></div>`;
   if (keepY) { const sc = sec.querySelector('.pm-scroll,.sb-main'); if (sc) sc.scrollTop = keepY; }
   if (!sec.dataset.sbw) { sec.dataset.sbw = '1'; sec.addEventListener('click', onClick); addEventListener('keydown', stakeKey); }
+  fitWiz(sec);
   if (fresh) walkIn(sec); }
+/* the Time Wizard's table holds the coin, the result, the next flip and the stake strip; after a win the web layout ran past the table and cut off
+   the stake strip (Zack, 2026-12-16: "the pick your stake thing is still cut off at the bottom"). Shrink the table's content to fit when it runs over. */
+function fitWiz(sec) { const f = !PH() && sec.querySelector('.ar-felt.fwz'), w = f && f.querySelector('.ar-wz'); if (!w) return; w.style.zoom = '';
+  const room = f.clientHeight - 10, h = w.offsetHeight + (parseFloat(getComputedStyle(w).paddingTop) ? 0 : 0); if (h > room) w.style.zoom = Math.max(.72, room / h).toFixed(3); }
 /* the walk-in (visual-design's WALK-IN.md, Zack 2026-12-13: "Walk-in only"): a new stop opens on its room at full brightness with a name plate,
    then after about a second the panel and header slide up and the wash fades in. A click, tap or key skips it; reduced motion skips it. */
 const PLATE = { 'card-shop': ['Riverside Mall', 'Card Shop'], trader: ['Take 1 of his 3 cards, give 1 back', 'The Trader'], arcade: ['Graceful Dice runs the tables', 'Arcade'] };
@@ -641,7 +664,7 @@ function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.close
   if (a === 'wall') { V.wall = !V.wall; return stakeDraw(); }
   if (a === 'wsc') { const el = document.querySelector('#s-gstop .ar-stakes'); if (el) el.scrollBy({ left: n * el.clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (a === 'flip') return flip(arg);
-  if (a === 'wpk') { V.wp = n; return draw(); }
+  if (a === 'wpk') { V.wp = arg === 'c' ? 'c' : n; return draw(); }
   if (a === 'wtake') return wizTake();
   if (a === 'pbuy') return prizeBuy(n);
   if (a === 'pshuf') return prizeShuffle();
