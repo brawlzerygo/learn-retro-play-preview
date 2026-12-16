@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { group: 'Phones', bug: 'On iPhone and iPad, duels could go black, stall, or close with "A problem repeatedly occurred".', fix: 'The board animations use less memory on phones. They look the same.' },
+      { group: 'Decks', bug: 'Decks moved into a sub folder could show up twice, the copy named "(2)", after signing in.', fix: 'Each deck stays one deck, and those copies fold back into one.' },
+      { cards: ['Miracle Fusion'], group: 'Duels', bug: 'A monster you took control of was labeled as the opponent\'s when picking Fusion Materials.', fix: 'Cards on the field are now labeled by who controls them.' },
       { cards: ['Future Fusion'], group: 'Duels', bug: 'When none of your Fusion Monsters had their Materials in your Deck, the game blamed the wrong cards.', fix: 'It now says no Fusion Monster in your Extra Deck has its Materials in your Deck.' },
       { cards: ['Duel screen'], group: 'Duels', bug: 'The screen zoomed in and out on every summon and Flip Summon, which looked like flicker on phones.', fix: 'Only big summons and attacks zoom now (Settings, Battle zoom).' },
       { cards: ['Flip Summon'], group: 'Duels', bug: 'After a Flip Summon the duel waited on the name card before you could go on.', fix: 'You can play on as soon as the card turns over.' },

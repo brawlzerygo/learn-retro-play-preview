@@ -36,7 +36,10 @@ function pic([x, y, w, h], fn, w0 = 1920) {   // [x,y,w,h]: the part of the draw
 const blob = (cx, cy, r, n = 14, j = .28) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * (1 - j / 2 + R() * j); p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .8]); }
   let d = `M${(p[0][0] + p[n - 1][0]) / 2},${(p[0][1] + p[n - 1][1]) / 2}`; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; d += ` Q${a[0]},${a[1]} ${(a[0] + b[0]) / 2},${(a[1] + b[1]) / 2}`; } return d + 'Z'; };
 const jag = (x1, y1, x2, y2, n = 14, amp = 14) => { let d = `M${x1},${y1}`; for (let i = 1; i < n; i++) { const t = i / n, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1, o = (R() - .5) * 2 * amp; d += ` L${x1 + (x2 - x1) * t + nx / len * o},${y1 + (y2 - y1) * t + ny / len * o}`; } return d + ` L${x2},${y2}`; };
-const glow = (id, col, sd) => def(id, `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}" result="b"/><feFlood flood-color="${col}"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+// iPhone memory (Hotfix, 2026-12-16): a glow's filter area is drawn in full at the phone's 3x pixels before it reaches the screen, so on
+// phones it covers 140% of the shape instead of 200% (half the pixels; the blur fades out well inside it, so the glow looks the same)
+const FR = () => MOBILE ? 'x="-20%" y="-20%" width="140%" height="140%"' : 'x="-50%" y="-50%" width="200%" height="200%"';
+const glow = (id, col, sd) => def(id, `<filter id="${id}" ${FR()}><feGaussianBlur stdDeviation="${sd}" result="b"/><feFlood flood-color="${col}"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
 const radial = (id, stops) => def(id, `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`);
 const star4 = (x, y, r, col, op = 1) => `<path d="M${x},${y - r} Q${x + r * .14},${y - r * .14} ${x + r},${y} Q${x + r * .14},${y + r * .14} ${x},${y + r} Q${x - r * .14},${y + r * .14} ${x - r},${y} Q${x - r * .14},${y - r * .14} ${x},${y - r}Z" fill="${col}" opacity="${op}"/>`;
 // a straight line has no height, and a glow filter needs some: an unseen box gives the group its size
@@ -111,7 +114,7 @@ const SHAPES = {
     motes() { seed = 31; let s = ''; for (let i = 0; i < 40; i++) { const a = R() * Math.PI * 2, d = 30 + R() * 50 + .75 * 80; s += star4(Math.cos(a) * d * .8, Math.sin(a) * d - .75 * 60, 3 + R() * 5, R() > .5 ? '#d99a1e' : '#b8862a', .5 + R() * .5); } svg(s); },
   },
   dark: {
-    ink(d, op = 1) { def('dko', `<filter id="dko" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/><feFlood flood-color="#9a5cff" flood-opacity=".75"/><feComposite in2="b" operator="in" result="g"/><feComposite in="g" in2="SourceAlpha" operator="out" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+    ink(d, op = 1) { def('dko', `<filter id="dko" ${FR()}><feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/><feFlood flood-color="#9a5cff" flood-opacity=".75"/><feComposite in2="b" operator="in" result="g"/><feComposite in="g" in2="SourceAlpha" operator="out" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
       svg(`<path d="${d}" fill="#07050c" fill-opacity="${.92 * op}" stroke="#aa78ff" stroke-width="2" stroke-opacity="${op}" filter="url(#dko)"/>`); },
     swirl(x, y, r, turns = 2.2, op = 1, w = 3) { let d = ''; for (let t = 0; t <= 1.001; t += .02) { const a = t * turns * Math.PI * 2, rr = r * (1 - t); d += (t ? ' L' : 'M') + (x + Math.cos(a) * rr) + ',' + (y + Math.sin(a) * rr * .8); } glow('dkg', '#9a5cff', 5); svg(`<path d="${d}" fill="none" stroke="#c4a6ff" stroke-width="${w}" opacity="${op}" filter="url(#dkg)"/>`); },
     flood(x, y, dir = 1) { seed = 41; for (let i = 0; i < 5; i++) SHAPES.dark.ink(blob(x - dir * i * 170, y + (R() - .5) * 60, 150 - i * 18, 16, .4), 1 - i * .16); },
@@ -183,8 +186,11 @@ const E_OUT = 'cubic-bezier(.2,.7,.25,1)', E_IN = 'cubic-bezier(.5,0,.8,.4)', E_
 // el.animate with the mock-up's milliseconds: frames, how long, when it starts
 // the ease-out is for the way in (the first step) only, so a hold in the middle lasts as long as its frames say
 function go(e, kf, ms, at = 0, easing = E_OUT) { const k = K(); if (kf.length > 2 && easing === E_OUT) { kf = kf.map((f, i) => f.easing ? f : { ...f, easing: i ? 'linear' : E_OUT }); easing = 'linear'; } // every animated piece gets its own GPU layer, so phones move a finished picture instead of redrawing the drawing (glows included) every frame (Zack, 2026-12-15: "the animations arent as smooth on mobile")
-  if (!e.style.willChange) e.style.willChange = 'transform, opacity';
-  return e.animate(kf, { duration: Math.max(1, ms * k), delay: at * k, easing, fill: 'both' }); }
+  if (!MOBILE) { if (!e.style.willChange) e.style.willChange = 'transform, opacity'; return e.animate(kf, { duration: Math.max(1, ms * k), delay: at * k, easing, fill: 'both' }); }
+  /* phones (iPhone crashes since v828, 2026-12-16): no will-change, and a piece waiting for its turn holds its first frame as a plain style, not a
+     running animation, so it gets no graphics layer until it moves (every piece of an effect used to hold one from the start) */
+  if (at > 0) for (const [p, v] of Object.entries(kf[0])) if (p !== 'offset' && p !== 'easing' && p !== 'composite') e.style[p] = v;
+  return e.animate(kf, { duration: Math.max(1, ms * k), delay: at * k, easing, fill: 'forwards' }); }
 const box = (css, cls = '', html = '') => { const d = document.createElement('div'); d.className = 'bfb' + (cls ? ' ' + cls.trim().split(/\s+/).map(c => 'bf-' + c).join(' ') : ''); d.style.cssText = css; d.innerHTML = html; return d; };
 const put = (p, ...es) => { for (const e of es) if (e) p.appendChild(e); return es[0]; };
 const gone = (e, ms) => setTimeout(() => e.remove(), ms * K() + 30);

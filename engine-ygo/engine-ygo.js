@@ -1474,6 +1474,9 @@ E.why = function (g, p, u, opts = {}) {
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
     { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }
+    /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were
+       called 'not the right kind of card'; say the opponent's Graveyard has no monster. Guard in tests/why.mjs. */
+    if (/target[^.;]*monsters? in your opponent's (?:GY|Graveyard)/i.test(txt) && !g.p[1 - p].gy.some(x => { const d = D(x) || {}; return d.k && d.k !== 'spell' && d.k !== 'trap'; })) { add('opp_gy_needed'); return R; }
     /* a card that Special Summons a monster from your Graveyard when every monster there can't be Special Summoned (a Ritual Monster sent from the
        hand as a Ritual tribute, never Ritual Summoned): name them, not the field monsters as 'not the right kind' (a player's report R-1691,
        2026-12-13: Call of the Haunted with only The Masked Beast in the GY). Guard in tests/why.mjs. */

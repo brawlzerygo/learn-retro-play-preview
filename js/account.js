@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=860&b=1797404421';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=860&b=1797404421';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=861';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=861';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -113,15 +113,32 @@ function collect() {
 const isEmpty = d => !d || !SYNC.some(k => d[k] != null && !(Array.isArray(d[k]) && !d[k].length) && !(typeof d[k] === 'object' && !Array.isArray(d[k]) && !Object.keys(d[k]).length));
 const sameDeck = (a, b) => JSON.stringify({ ...a, saved: 0, at: 0 }) === JSON.stringify({ ...b, saved: 0, at: 0 });
 // both copies kept: decks by name (a clash keeps both, the second one renamed), duels by id, favorites and settings added together
+// "Deck (2)" and "Deck" are one name when the copy was made by an earlier merge
+const baseName = (a, b) => { const st = n => String(n || '').replace(/ \(\d+\)$/, ''); return st(a) === st(b) ? (st(a) === a ? a : st(b) === b ? b : st(a)) : a; };
+const sameCards = (a, b) => ['main', 'extra', 'side'].every(k => JSON.stringify(a[k] || []) === JSON.stringify(b[k] || []));
+// fold copies of one deck (same id and format) left by the old name-only merge back into one, keeping the newest and the name without "(n)"
+function dedupeDecks(list) {
+  if (!Array.isArray(list)) return list; const out = [];
+  for (const d of list) {
+    const at = d && d.id ? out.findIndex(x => x.id === d.id && x.fmt === d.fmt && sameCards(x, d)) : -1;   // only true copies: a copy edited on its own stays
+    if (at < 0) { out.push(d); continue; }
+    const keep = (d.updated || 0) > (out[at].updated || 0) ? d : out[at];
+    out[at] = { ...keep, name: baseName(out[at].name, d.name) };
+  }
+  return out;
+}
 function merge(base, add, addWins) {
   const out = { ...(base || {}) }; if (!add) return out;
   const decks = [...(out['lrplay:decks'] || [])];
   for (const d of add['lrplay:decks'] || []) {
     if (decks.some(x => sameDeck(x, d))) continue;
+    // the same deck (same id) changed on one side, e.g. moved into a sub folder: one deck, never a "(2)" copy (a player's report, 2026-12-16)
+    const at = d.id ? decks.findIndex(x => x.id === d.id && x.fmt === d.fmt) : -1;
+    if (at >= 0) { if (addWins || (d.updated || 0) > (decks[at].updated || 0)) decks[at] = { ...d, name: decks[at].name === d.name ? d.name : baseName(decks[at].name, d.name) }; continue; }
     let name = d.name, n = 2; while (decks.some(x => x.name === name && x.fmt === d.fmt)) name = `${d.name} (${n++})`;
     decks.push({ ...d, name });
   }
-  if (decks.length) out['lrplay:decks'] = decks;
+  if (decks.length) out['lrplay:decks'] = dedupeDecks(decks);
   const byId = new Map(); for (const m of [...(out['lrplay:matches'] || []), ...(add['lrplay:matches'] || [])]) if (m && m.id && !byId.has(m.id)) byId.set(m.id, m);
   if (byId.size) out['lrplay:matches'] = [...byId.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 400);
   const bo = new Map(); for (const m of [...(out['lrplay:bo3'] || []), ...(add['lrplay:bo3'] || [])]) { const k = m && (m.id || JSON.stringify(m)); if (k && !bo.has(k)) bo.set(k, m); }
@@ -208,6 +225,7 @@ async function loadSave(first) {
   }
   setSt({ uid, name: profile.username, rev, dirty: 0 });
   if (s.uid === uid && s.dirty) { data = merge(data, local, true); changed = true; }   // changes this device made offline
+  if (data && Array.isArray(data['lrplay:decks'])) { const dd = dedupeDecks(data['lrplay:decks']); if (dd.length !== data['lrplay:decks'].length) { data = { ...data, 'lrplay:decks': dd }; changed = true; } }
   const before = JSON.stringify(collect());
   apply(data || {});
   if (changed) { await push(); }
