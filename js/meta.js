@@ -4,7 +4,7 @@
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
-import { PC_ON } from './formats.js?v=861';   // Perfect Circle's deck reports open with 1.94
+import { PC_ON } from './formats.js?v=861&b=1797435825';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set() };   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
