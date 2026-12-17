@@ -2072,6 +2072,15 @@ function pointlessAttackPos(g, me, k) {
  Skill Drain, Dark Armed Dragon banished Armageddon Knight from the Graveyard and its effect was negated). The cost is paid and nothing
  happens, which the lookahead saw, but only by the 15 points of the banished card, inside Advanced's wobble. The engine marks such a
  monster c.negated (YGOPro's disabled status), so the activation is struck off at every level, slips included. */
+/* A target my own open chain already aims at, when another copy of the same card is free (a player's report R-1908, 2026-12-16, Edison:
+ three Jinzo - Returner effects chained after Future Fusion all targeted the same Jinzo, so only one was summoned; the copies tie in the
+ score and the first was taken each time). Guard AI101. */
+function dupTarget(g, me, k, cands) {
+  const pr = g.prompt; if (!pr || pr.type !== 'pick' || !k || k.length !== 1 || !/^u\d+$/.test(k[0]) || !g.chain || !g.chain.length) return false;
+  const taken = new Set(); for (const L of g.chain) if (L.p === me) for (const c of L.t || []) if (c) taken.add(c.u);
+  const u = +k[0].slice(1); if (!taken.has(u)) return false; const c = findCard(g, u); if (!c) return false; const n = E().name(c);
+  return cands.some(o => o.length === 1 && /^u\d+$/.test(o[0]) && !taken.has(+o[0].slice(1)) && (x => x && E().name(x) === n)(findCard(g, +o[0].slice(1))));
+}
 // Royal Oppression on Vayu's effect: Vayu stays in the Graveyard and activates again, so the 800 LP buys nothing (R-1880; guard AI91)
 function oppressVayu(g, me, k) {
   const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (!c || E().name(c) !== 'Royal Oppression') return false;
@@ -2183,7 +2192,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   try {
   MUSTWHY = null; SINFO = null;
   const prep = prepare(g, me, L); if (prep.fixed) { why = { w: prep.cands.length === 1 ? 'one' : prep.must ? 'must' : 'deck', m: prep.must ? MUSTWHY : undefined }; return (why.k = weakFirst(g, me, sweepFirst(g, me, prep.fixed))); }
-  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)); if (!cands.length) cands.push(...prep.cands);
+  const cands = prep.cands.filter(k => !throwAway(g, me, k) && !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupTarget(g, me, k, prep.cands) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)); if (!cands.length) cands.push(...prep.cands);
   const f = prep.cands.length - cands.length;
   // a plain mistake (the levels' deliberate slips; nothing else belongs here)
   if (Math.random() < L.slip) {
@@ -2199,7 +2208,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
   /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
-  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)) : cands;
+  const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupTarget(g, me, k, prep.cands) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)) : cands;
   let scored = scoreAll(g, me, L, pool.length ? pool : cands);
   if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;

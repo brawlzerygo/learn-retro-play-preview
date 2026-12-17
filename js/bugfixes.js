@@ -6,6 +6,16 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Life Points'], group: 'Duels', bug: 'Life Points dropped before the damage number reached them, and online the bar fell before the attack played.', fix: 'They now count down as the damage slides in and finish with it.' },
+      { cards: ['Special Summons'], group: 'Online', bug: 'Online, each Special Summon waited about 4 seconds after the tap.', fix: 'It now happens at once.' },
+      { cards: ['Duel menu', 'Duel log', 'Graveyard view'], group: 'Duels', bug: 'The duel menu, report form, log and Graveyard view closed whenever the duel moved on.', fix: 'They stay open until you close them.' },
+      { cards: ['Jinzo - Returner'], group: 'The CPU', bug: 'The CPU aimed several Jinzo - Returner at the same Jinzo, so only one came back.', fix: 'Each one now takes a different Jinzo.' },
+      { cards: ['Magical Dimension'], group: 'Cards and rules', bug: 'Why? gave the wrong reason when Magical Dimension could not be used.', fix: 'It now names the real reason, like a card that stops DARK Special Summons, or no Spellcaster in hand.' },
+      { cards: ['Graveyard targets'], group: 'Duels', bug: 'With two copies of a card in the Graveyard, you could not tell which one an effect targeted.', fix: 'The targeted copy now glows and says Targeted.' },
+      { cards: ['Side Deck'], group: 'Screens', bug: 'On phones, every tap on the siding screen jumped the card list back to the top.', fix: 'The list now stays where you scrolled it.' },
+      { cards: ['Phase bar'], group: 'Duels', bug: 'A quick second tap on the phase bar could end the Battle Phase you had just entered.', fix: 'A second tap right after the first now does nothing.' },
+      { cards: ['Emotes'], group: 'Online', bug: 'The emote key E clashed with other keys and could not be changed.', fix: 'Emotes now has its own row in Duel keys, set to J.' },
+      { cards: ['Deck Builder'], group: 'Decks', bug: 'Sorting the Deck Builder by ATK or DEF did not change how your deck was shown.', fix: 'Your deck now shows in the order you pick.' },
       { cards: ['Gateway of the Six'], group: 'Screens', bug: 'On computers, a card with 3 or more choices showed only the first 2.', fix: 'Its choices now stack one above the other.' },
       { group: 'Duels', bug: 'Request a ruling, then A card I can\'t use, showed nothing for a card the game couldn\'t explain.', fix: 'Why? now always answers, and says when to send a report.' },
       { cards: ['Trap Dustshoot'], group: 'Duels', bug: 'When the opponent shuffled a card from your hand into your Deck, nothing said which card.', fix: 'A notice now names it.' },

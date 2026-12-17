@@ -51,6 +51,20 @@ const REVIEWER = /[?&]reviewer\b/.test(self.location.search);
 let RV = null, rvId = 0, rvFail = false, finishing = false, revGen = 0; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
+/* online replays (Rewatch, Zack's card 2026-12-16: "a rewatch option for online duels like the one for computer duels"): ME is the seat the
+   replay is watched from. Everything that decides what you may see reads ME, and with ME = 1 every message is flipped (flipSeat, as js/net.js
+   does for a live online duel) so the game still draws you at the bottom. HIDE: an online replay keeps the opponent's hand and Set cards hidden
+   unless the duel revealed them, in the board, the move list and the reveal panel. Computer replays keep ME = 0 and are unchanged. */
+let ME = 0, HIDE = false, OPPW = 'the computer';
+const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
+function flipSeat(o) { const f = x => { if (Array.isArray(x)) return x.map(f); if (!x || typeof x !== 'object') return x; const r = {};
+  for (const k in x) { const v = x[k];
+    if (PNUM.has(k) && (v === 0 || v === 1)) r[k] = 1 - v;
+    else if (k === 'p' && Array.isArray(v) && v.length === 2 && v[0] && typeof v[0] === 'object' && 'lp' in v[0]) r[k] = [f(v[1]), f(v[0])];
+    else if (k === 'lp' && Array.isArray(v) && v.length === 2 && typeof v[0] === 'number') r[k] = [v[1], v[0]];
+    else r[k] = f(v); }
+  return r; }; return f(o); }
+{ const post0 = self.postMessage.bind(self); self.postMessage = (m, t) => post0(ME === 1 && m && ['update', 'rpl', 'rmoves'].includes(m.type) ? flipSeat(m) : m, t); }
 /* The tutorial duel (1.92; Zack, 2026-12-07: "fully scripted... no room for error"; turn list by game-engine, notes/sessions/game-design/specs/
    tutorial-duel-final.md, checked by engine-ygo/tests/tutorial-duel.mjs): Starter Deck Pharaoh vs Starter Deck Big Brother from a preset board. Big Brother plays
    exactly his scripted steps; you're offered only your step's one option; every other window (a chance to respond, a yes/no) passes by itself.
@@ -117,13 +131,13 @@ function readiness(f) {
 
 /* ---------- what you may see ---------- */
 const pub = c => c && (c.zone === 'gy' || c.zone === 'ban' || ((c.zone === 'm' || c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set'));
-const mine = c => c && (c.zone === 'hand' || c.zone === 'extra' || ((c.zone === 'm' || c.zone === 'st' || c.zone === 'fz'))) && (c.zone === 'hand' || c.zone === 'extra' ? c.owner === 0 : c.ctrl === 0);
+const mine = c => c && (c.zone === 'hand' || c.zone === 'extra' || ((c.zone === 'm' || c.zone === 'st' || c.zone === 'fz'))) && (c.zone === 'hand' || c.zone === 'extra' ? c.owner === ME : c.ctrl === ME);
 const seen = c => pub(c) || mine(c);
 const cid = c => (typeof c.id === 'string' ? c.id : c.id);   // tokens have string ids like 'tok-sheep'
 function fieldCard(c) {
   if (!c) return null;
   const up = c.pos !== 'set', o = { u: c.u, pos: c.pos, up, ctrl: c.ctrl, owner: c.owner };
-  if (up || c.ctrl === 0) o.id = cid(c);
+  if (up || c.ctrl === ME) o.id = cid(c);
   // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
   if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
   if (c.eqAt) { const t = g.p[c.eqAt.p] && g.p[c.eqAt.p].m[c.eqAt.i]; if (t) o.eq = t.u; }   // the monster this Equip Spell is attached to (R-1707, 2026-12-13): public info
@@ -149,9 +163,9 @@ function view() {
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
-      hand: (pub => P.hand.map((c, k) => i === 0 || (rp && rp.reveal) || showCpu || (setup && setup.peek && setup.peek[0]) || pub[k] ? { u: c.u, id: cid(c), ...(i && pub[k] ? { pub: 1 } : {}) } : { u: c.u }))(i && E.handPublic ? E.handPublic(g, i) : []),   // The Eye of Truth keeps the computer's hand revealed (R-1718)
+      hand: (pub => P.hand.map((c, k) => i === ME || (rp && rp.reveal && !HIDE) || showCpu || (setup && setup.peek && setup.peek[0]) || pub[k] ? { u: c.u, id: cid(c), ...(i !== ME && pub[k] ? { pub: 1 } : {}) } : { u: c.u }))(i !== ME && E.handPublic ? E.handPublic(g, i) : []),   // The Eye of Truth keeps the computer's hand revealed (R-1718)
       deck: P.deck.length, ...(flip && P.deck.length ? { deckTop: cid(P.deck[P.deck.length - 1]) } : {}),
-      extra: i === 0 ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
+      extra: i === ME ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),
       m: P.m.map(fieldCard), st: P.st.map(fieldCard), fz: fieldCard(P.fz),
     })),
@@ -181,7 +195,7 @@ const hooks = {
     else if (t === 'phase') buf.push({ ...base, ph: ev.ph, tp: ev.tp });
     else if (t === 'set') buf.push({ ...base, u: ev.c && ev.c.u });
     else if (t === 'target') buf.push({ ...base, us: ev.cs.map(c => c.u), p: ev.p, link: ev.link });   // targets picked after the activation (Brain Control)
-    else if (t === 'look') { if (ev.p === 0) buf.push({ ...base, p: 0, ids: ev.cs.map(cid) }); }   // your own look at your hidden cards (Maharaghi's Deck top, R-1559): yours only, never the computer's
+    else if (t === 'look') { if (ev.p === ME) buf.push({ ...base, p: ME, ids: ev.cs.map(cid) }); }   // your own look at your hidden cards (Maharaghi's Deck top, R-1559): yours only, never the computer's
     else if (t === 'coin' || t === 'dice') buf.push({ ...base, res: ev.res, p: ev.p });   // R-1111: coin tosses and die rolls show on screen
     else if (t === 'nofind') buf.push({ ...base, p: ev.p, u: ev.u, name: ev.name, from: ev.from, ...(ev.why ? { why: ev.why } : {}) });   // a search that found nothing (2a): the computer's shows a note; never its Deck
   },
@@ -242,7 +256,11 @@ function moveText(h, keys) {
   const pr = h.prompt, k = keys[0], o = pr.opts.find(x => x.key === k); if (!o) return null;
   if (['pass', 'end', 'endbp', 'bp', 'n', 'no'].includes(k) && pr.type !== 'pick') return null;
   const all = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).filter(Boolean);
-  const nm = u => { const c = u != null ? all.find(x => x.u === u) : null; return c ? E.name(c) : ''; };
+  // an online replay names the other player's card only if it's out in the open once the move is made (moveList swaps the marker back)
+  const nm = u => { const c = u != null ? all.find(x => x.u === u) : null; if (!c) return '';
+    if (HIDE && (c.owner !== ME || c.pos === 'set')) return '\u0001' + u + '\u0002';
+    return E.name(c); };
+  if (HIDE && pr.p !== ME && /\bSet\b|face-down/i.test(String(o.label))) return { text: /monster/i.test(String(o.label)) ? 'Set a monster' : 'Set a card' };
   if (pr.type === 'pick') return { join: true, text: keys.map(x => { const q = pr.opts.find(y => y.key === x); return q ? (nm(q.u) || q.label) : ''; }).filter(Boolean).join(', ') };
   if (pr.type === 'yesno') { const q = String(pr.text || '').replace(/\?$/, '').trim(); return q && q.length < 80 ? { text: q } : { join: true, text: 'yes' }; }
   if (pr.type === 'choose') return { join: true, text: String(o.label) };
@@ -262,10 +280,12 @@ function moveList() {
     if (w && w.join && last && last.p === at.p && last.turn === at.turn) { last.text += (last.joined ? ', ' : ': ') + w.text; last.joined = true; last.to = i + 1; }
     else if (w && !w.join) out.push({ i, to: i + 1, ...at, text: w.text });
     try { E.act(h, keys, rp.pz[i] || undefined); } catch (e) { rpEnd = { broken: true }; return []; }
+    if (HIDE) for (const x of out.slice(-2)) if (x.text.includes('\u0001')) x.text = x.text.replace(/\u0001(\d+)\u0002/g, (_, u) => { const c = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).find(y => y && y.u === +u);
+      return c && (pub(c) || mine(c) && c.owner === ME) ? E.name(c) : 'a card'; });
     const L = out[out.length - 1]; if (L) { for (const p of [0, 1]) { const d = lp[p] - h.p[p].lp; if (d > 0) (L.dmg = L.dmg || []).push([p, d]); } L.to = Math.max(L.to, i + 1); }
   }
   rpEnd = { turn: h.turnNo, winner: h.winner, done: !h.prompt || h.winner != null, lp: [h.p[0].lp, h.p[1].lp] };
-  return out.map(x => ({ i: x.i, to: x.to, p: x.p, turn: x.turn, phase: x.phase, text: x.text + (x.dmg ? x.dmg.map(([p, d]) => ` · ${d} damage to ${p === 0 ? 'you' : 'the computer'}`).join('') : '') }));
+  return out.map(x => ({ i: x.i, to: x.to, p: x.p, turn: x.turn, phase: x.phase, text: x.text + (x.dmg ? x.dmg.map(([p, d]) => ` · ${d} damage to ${p === ME ? 'you' : OPPW}`).join('') : '') }));
 }
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
 function post() {
@@ -280,7 +300,7 @@ function post() {
   self.postMessage({ type: 'update', events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, ...(say != null ? { tutSay: say } : {}), log: newLog(), undo: !over && canUndo(), endWin: !over && !!endWinOk(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
-    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1].hand.map(nm), cpuSet: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
+    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: HIDE ? [] : g.p[1].hand.map(nm), cpuSet: HIDE ? [] : g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: HIDE ? [] : g.p[1].st.concat(g.p[1].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
       next: rp.i < rp.h.length && pr ? { p: pr.p, text: pr.text || pr.type, pick: rp.h[rp.i].map(k => { const o = pr.opts.find(x => x.key === k) || { label: k }; const c = o.u != null ? g.p.flatMap(P => [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.extra, ...P.ban]).find(x => x && x.u === o.u) : null; return o.label + (c && !o.label.includes(E.name(c)) ? ' ' + E.name(c) : ''); }).join(', ') } : null, over: !!over });
     return; }
   if (noReview) return;   // quick tests skip the post-match review
@@ -608,7 +628,8 @@ function handle(m) {
       if (finishing && g) { finishing = false; try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }
       revGen++;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
-      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
+      rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null;
+      ME = m.replay && m.replay.you === 1 ? 1 : 0; HIDE = !!(m.replay && m.replay.online); OPPW = HIDE ? ((m.replay.names || [])[1 - ME] || 'your opponent') : 'the computer'; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : []; told = Array.isArray(R.told) ? R.told.slice(-50) : [];
         g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}), ...twistCfg(setup) });
@@ -624,7 +645,7 @@ function handle(m) {
         g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, noShuffle: true, names: ['You', 'Big Brother'], lp: 4000, yv: 6, board: m.board });   // yv 6: the rules revision the test plays (engine-ygo/test.mjs)
         setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: 1, first: 0, board: m.board, lp: 4000, yv: 6, tutorial: true, ...(YGO ? { engine: 'ygo' } : {}) };
         g.hooks = hooks;
-        for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
+        for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === ME ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
         post(); runComputer(); return;
       }
       // the Standby Phase response window (2026-11-29); a saved duel replays with the setting it was played under (older duels had none)
@@ -640,13 +661,13 @@ function handle(m) {
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
       const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
       mullWait = !!(m.mull && !m.replay && !m.start && !tut); if (mullWait) setup.mull = 1;   // Mulligan power-up: hold the duel until you keep or redraw
-      if (!m.start) for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === 0 ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
+      if (!m.start) for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === ME ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
       post(); runComputer();
       if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
         // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up

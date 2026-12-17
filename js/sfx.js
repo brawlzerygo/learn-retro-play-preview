@@ -17,7 +17,11 @@ function ac() { if (ctx && ctx.state === 'closed') { ctx = null; mOut = null; } 
   if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; }
   /* never in the background: a sound played while the app is hidden (an online opponent's move) woke the suspended audio, and the music played with Chrome closed (a player's report R-1651, 2026-12-12) */
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }   // .catch: 'Closed before resume completed' (R-1702)
-export function setVolume(v) { vol = v; }
+let effectsRequested = false, effectsLoading = null, musicRequested = false;
+export function setVolume(v) {
+  vol = v;
+  if (effectsRequested && !effectsLoading && !muted && vol > 0) load();
+}
 // Per-type volumes (a player's ask, Dec 4): each sound belongs to one group; played volume = master x group
 const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dice: 'menu', wheel: 'menu', pack: 'menu', select: 'menu', open: 'menu', toggle: 'menu', back: 'menu', confirm: 'menu', levelup: 'menu',
   tribute: 'card', special: 'card', gy: 'card', negate: 'effect',
@@ -26,7 +30,15 @@ const GROUP_OF = { click: 'menu', nav: 'menu', hover: 'menu', error: 'menu', dic
 const gvol = { menu: 1, card: 1, effect: 1, battle: 1 };
 export function setGroupVolume(g, v) { if (g in gvol) gvol[g] = v; }
 const gv = name => gvol[GROUP_OF[name] || 'battle'];
-export function setMuted(m) { muted = !!m || TEST_SILENT; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
+export function setMuted(m) {
+  const wasMuted = muted;
+  muted = !!m || TEST_SILENT;
+  if (mOut) mOut.gain.value = muted ? 0 : mvol * .9;
+  if (wasMuted && !muted) {
+    if (effectsRequested) load();
+    resumeMusic();
+  }
+}
 export function isMuted() { return muted; }
 // Tabletop set for the duel (Zack, 2026-11-24, picked from four styles: real card sounds with a light touch of magic; tools/make_sfx_samples.mjs, the t_ files);
 // the menu click, screen change and hover are Tabletop too (Zack picked the A options, 2026-11-24: t_click, t_nav, t_hover);
@@ -73,10 +85,14 @@ let lastMenu = -1e9;
 // bump when a sound file changes, so browsers don't keep playing a saved copy of the old one
 const SFX_V = 11;   // 11: new addresses after the Gauntlet tracks first reached the preview half-deployed (2026-12-16)
 export async function load() {
+  effectsRequested = true;
+  if (muted || vol <= 0) return;
+  if (effectsLoading) return effectsLoading;
   const files = [...new Set(Object.values(MAP).map(m => m[0]))];
-  await Promise.all(files.map(async f => {
+  effectsLoading = Promise.all(files.map(async f => {
     try { const r = await fetch(`assets/sfx/${f}.mp3?v=${SFX_V}`); if (!r.ok) return; buf[f] = await ac().decodeAudioData(await r.arrayBuffer()); } catch (e) { /* the synthesized stand-in plays */ }
   }));
+  await effectsLoading;
 }
 // synthesized stand-ins: [type, start freq, end freq, length, gain]
 const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 950, .035, .14], hover: ['square', 2400, 2400, .012, .035], deal: ['noise', 0, 0, .06, .25], draw: ['noise', 0, 0, .09, .3],
@@ -163,6 +179,8 @@ function mprune() {
   for (const f of Object.keys(mbuf)) if (!keep.has(f)) delete mbuf[f];
 }
 export function loadMusic() {
+  musicRequested = true;
+  if (muted || mvol <= 0) return Promise.resolve();
   if (mLoading) return mLoading;
   // the first menu track first, so the first tap starts it at once; where the browser allows sound before a tap (returning Chrome
   // visitors, the installed app), it starts on its own (Zack, Dec 5: menu music "starts like right when the game opens")
@@ -206,6 +224,12 @@ function mchain(x) {
 // music('menu' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
 export function music(name, fade = 1) {
   mWant = name;
+  // A gesture or screen change can request a song before the startup preload.
+  // Keep the latest playlist but don't fetch it while the channel is silent.
+  if (muted || mvol <= 0) {
+    if (mCur && mCur.name !== name) mhush(0);
+    return;
+  }
   if (!tapped || !ctx || ctx.state !== 'running') return;   // before the first tap: unlock() starts it
   if (mCur && mCur.name === name) return;
   mnode();
@@ -221,7 +245,17 @@ export function music(name, fade = 1) {
   if (PL[name]) mchain(x);
 }
 export function musicNow() { return mWant; }
-export function setMusicVolume(v) { mvol = v; if (mOut) mOut.gain.value = muted ? 0 : mvol * .9; }
+function resumeMusic() {
+  if (muted || mvol <= 0) return;
+  if (musicRequested) loadMusic();
+  if (tapped && !document.hidden && mWant && PL[mWant] && !mCur) unlock();
+}
+export function setMusicVolume(v) {
+  const silent = mvol <= 0;
+  mvol = v;
+  if (mOut) mOut.gain.value = muted ? 0 : mvol * .9;
+  if (silent && v > 0) resumeMusic();
+}
 
 /* Welcome screen TV sounds (visual-design's round 7 room, Zack OK'd 2026-12-06): made here, no files. 'on' is a low thump and a burst of
    static as the TV switches on, played only when sound is already allowed (a first visit on the web has had no tap yet); 'click' is a

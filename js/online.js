@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=871&b=1797448815';
-import { xpRank } from './xp.js?v=871&b=1797448815';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=871&b=1797448815';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=872';
+import { xpRank } from './xp.js?v=872';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=872';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -426,7 +426,7 @@ function resultH(M) {
   const a = m.me || meSeat() || me(), b = m.them || themSeat() || { name: 'Opponent' };
   const body = `<div style="text-align:center"><div class="mono" style="font-size:${big ? 16 : 14}px;letter-spacing:.3em;color:#f5c33b;font-weight:700">${head}</div><div style="font:700 ${big ? 80 : 72}px/1 'Space Grotesk';color:#fff7ec;margin-top:6px">${m.bo3 ? `${mine} - ${theirs}` : head === 'YOU WIN' ? '1 - 0' : head === 'DRAW' ? '0 - 0' : '0 - 1'}</div>${endWhy(m, b) ? `<div style="font-size:${big ? 17 : 15}px;color:#fff7ec;margin-top:8px;font-weight:600">${endWhy(m, b)}</div>` : ''}${xpLine(m, big)}<div class="mono" style="font-size:12px;color:#d9c8b0;margin-top:6px;letter-spacing:.1em">${m.bo3 ? 'BEST OF THREE' : 'SINGLE DUEL'} · ${fmtUp(isFmt(m.fmt) ? m.fmt : 'goat')}${limMode() ? ' ' + limMode().toUpperCase() : ''}</div></div>
   <div class="pn"><div class="pb" style="padding:${big ? '18px 26px' : '12px 16px'}"><div style="display:flex;align-items:center;gap:12px">${frame(a, big ? 64 : 48)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(a)}</div><div class="tn ${tcls(a)}" style="font-size:12px;white-space:nowrap">${tname(a)}</div></div><b class="mono" style="font-size:${big ? 20 : 16}px;color:#b83a06">vs</b><div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700;font-size:${big ? 20 : 17}px">${nm(b)}</div><div class="tn ${tcls(b)}" style="font-size:12px;white-space:nowrap">${tname(b)}</div></div>${frame(b, big ? 64 : 48)}</div>
-  <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b></div>`).join('')}</div></div></div>
+  <div style="margin-top:10px">${m.duels.map((d, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #e2d6c2;font-size:16px"><span>Duel ${i + 1}</span><span class="mono" style="font-size:12px;color:#7a6250">${d.turn ? 'Turn ' + esc(d.turn) : ''}${d.xp > 0 ? ` · <b style="color:#b83a06">+${d.xp} XP</b>` : ''}</span><b class="mono" style="color:${d.won ? '#2f8a5a' : '#b83a06'};width:50px;text-align:right">${d.won ? 'Won' : d.won === false ? 'Lost' : 'Draw'}</b>${d.rid ? `<button type="button" data-a="rewatch" data-i="${i}" class="k" style="height:36px;padding:0 12px;margin-left:10px;font-size:13px">${lu('eye')}Watch</button>` : ''}</div>`).join('')}</div></div></div>
   ${limMode() && M ? limResH(big, b) : ''}<div style="display:flex;flex-direction:column;gap:12px">${limMode() ? limKeysH() : ON.room && ON.room.mm ? `<button type="button" data-a="mmagain" class="k o" style="height:54px;font-size:18px">${lu('refresh')}Find another match</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">Same format and deck, back in line</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="mmhome" class="k d" style="flex:1;height:50px">Online home</button></div>${repLink()}</div>` : `<button type="button" data-a="rematch" class="k o${ON.rematchSent ? ' off' : ''}${ON.rematchIn && !ON.rematchSent ? ' pulse' : ''}" style="height:54px;font-size:18px">${lu('refresh')}Rematch</button><div class="mono" style="text-align:center;font-size:11px;color:#d9c8b0;margin-top:-4px">${ON.rematchSent ? `Rematch ask sent to ${nm(b)}` : ON.rematchIn ? `<b style="color:#ffb27a">${nm(b)} wants a rematch. Tap Rematch to play again.</b>` : `Sends ${nm(b)} a rematch ask`}</div>
   <div style="display:flex;gap:12px"><button type="button" data-a="review" class="k" style="flex:1;height:50px">Review</button><button type="button" data-a="toroom" class="k d" style="flex:1;height:50px">Back to room</button></div>${repLink()}`}</div>`;
@@ -551,6 +551,7 @@ async function act(a, el) {
   if (a === 'leave') { const ok = !G.ask || await (isHost() ? G.ask('Close this room? ' + (waiting() ? 'The room code will stop working.' : 'Your friend will be sent back too.'), 'Close room') : G.ask('Leave this room?', 'Leave')); if (!ok) return false; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.invited.clear(); ON.scr = 'home'; paint(); return true; }
   if (a === 'rematch') { if (!N || ON.rematchSent) return; N.rematch(); ON.rematchSent = true; return paint(); }
   if (a === 'oreport') { if (API.reportPlayer) API.reportPlayer(); return; }
+  if (a === 'rewatch') { const d = ON.match && ON.match.duels[+el.dataset.i]; if (d && d.rid && self.lrWatchOnline) return self.lrWatchOnline(d.rid, d.seat, { from: 'online' }); return toast('This duel has no replay.'); }   // Rewatch (2026-12-16)
   if (a === 'review') { if (API.review) return API.review(ON.match); return toast('No review was saved for this match.'); }
   if (a === 'toroom') { ON.scr = 'room'; return paint(); }
   if (a === 'limtab') { ON.limTab = +el.dataset.i; return paint(); }
@@ -608,14 +609,14 @@ function hudH(M) {
   const ring = c.win > 0 ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
     : `<div class="ov winr" style="z-index:4;left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
   const bub = '', chips = '';   // the old quick-phrase bubble and chips: replaced by the emote wheel (Dec 13, emMount)
-  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div>
+  if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a" data-hlp="1">${lpB}</b></div>
   <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1">${nmLv(a, 14, 11)}<div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
   ${ring}${bub}`;   // quick phrases button off for now (Zack, 2026-12-10: "get rid of the little chat bubble, doesnt work dont need it right now"); phrases a player gets still show
   return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
-    <div style="flex:1;text-align:right;min-width:0">${nmLv(b, 20, 13, 1)}<div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpB}</b></div></div>${av(b, 74)}</div>
+    <div style="flex:1;text-align:right;min-width:0">${nmLv(b, 20, 13, 1)}<div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a" data-hlp="1">${lpB}</b></div></div>${av(b, 74)}</div>
   <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
-    <div style="flex:1;min-width:0">${nmLv(a, 20, 13)}<div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a">${lpA}</b>${myT}</div></div>
+    <div style="flex:1;min-width:0">${nmLv(a, 20, 13)}<div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a" data-hlp="0">${lpA}</b>${myT}</div></div>
     <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
   ${ring}${bub}`;
 }
@@ -708,7 +709,7 @@ function emKeyPaint() {
   if (w > 0) { const r = s / 2 - 4, c = 2 * Math.PI * r, f = Math.min(1, w / EMO_WIN);
     inner = `<svg class="em-ring" viewBox="0 0 ${s} ${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="#120c08" stroke-width="4"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="none" stroke="#ff7a2a" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/></svg><b class="em-cn">${Math.ceil(w / 1000)}</b>`; }
   else inner = emI('smile', m ? 22 : 26);
-  k.innerHTML = inner + (m ? '' : '<span class="em-kc">E</span>');
+  k.innerHTML = inner + (m ? '' : (() => { const t = API.keyTag ? API.keyTag() : 'E'; return t ? `<span class="em-kc">${t}</span>` : ''; })());
 }
 function emCoolTick() { clearInterval(EM.coolT); if (emWaitMs() <= 0) return emKeyPaint();
   EM.coolT = setInterval(() => { emKeyPaint(); if (EM.tip) emPaint(); if (emWaitMs() <= 0) { clearInterval(EM.coolT); EM.tip = 0; emPaint(); } }, 250); emKeyPaint(); }
@@ -777,7 +778,7 @@ function emHot(h) {   // light the slice under the pointer in place (redrawing t
 function emMount(host) {   // beside the HUD: the duel screen in a real duel, the demo's own layer under ?test
   emUnmount(); const duel = host || (emStage() && emStage().querySelector('#s-duel')); if (!duel) return;
   const el = document.createElement('div'); el.className = 'emx'; EM.el = el; duel.appendChild(el);
-  const k = document.createElement('button'); k.type = 'button'; k.id = 'tEmote'; k.title = 'Emotes (E)'; k.setAttribute('aria-label', 'Emotes'); EM.key = k;
+  const k = document.createElement('button'); k.type = 'button'; k.id = 'tEmote'; k.title = API.keyTag && API.keyTag() ? `Emotes (${API.keyTag()})` : 'Emotes'; k.setAttribute('aria-label', 'Emotes'); EM.key = k;
   if (MOB()) { k.className = 'gb ico em-key'; const ch = duel.querySelector('.tools #tChain'), tl = duel.querySelector('.tools'); if (ch) ch.after(k); else if (tl) tl.prepend(k); else { k.classList.add('em-loose'); duel.appendChild(k); } }
   else { k.className = 'em-key em-web'; duel.appendChild(k); const lab = document.createElement('div'); lab.className = 'em-lab'; lab.textContent = 'EMOTE'; lab.id = 'tEmoteLab'; duel.appendChild(lab); }
   k.addEventListener('click', e => { e.stopPropagation(); emToggle(); });
@@ -790,12 +791,12 @@ function emMount(host) {   // beside the HUD: the duel screen in a real duel, th
 }
 function emUnmount() { clearInterval(EM.coolT); clearTimeout(EM.tipT); EM.bubT.forEach(clearTimeout); EM.bub = [null, null]; EM.open = false; EM.tip = 0;
   if (EM.el) EM.el.remove(); if (EM.key) EM.key.remove(); document.getElementById('tEmoteLab')?.remove(); EM.el = EM.key = null; }
-// keys (web): E opens and closes, 1 to 8 send while the wheel is open, Esc closes it. Capture phase, so the duel's own keys (1 to 9 pick hand cards) wait while it's open.
+// keys (web): the Emotes key from Duel keys (default J) opens and closes, 1 to 8 send while the wheel is open, Esc closes it. Capture phase, so the duel's own keys (1 to 9 pick hand cards) wait while it's open.
 addEventListener('keydown', e => {
   if (!EM.el || !EM.el.isConnected || MOB() || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
   if (EM.open && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return emToggle(false); }
   if (EM.open && /^[1-8]$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return emSend(+e.key - 1); }
-  if ((e.key === 'e' || e.key === 'E') && !e.repeat && !document.querySelector('#layer .dlg')) { e.preventDefault(); e.stopImmediatePropagation(); emToggle(); }
+  if ((API.keyIs ? API.keyIs(e) : e.key === 'e' || e.key === 'E') && !e.repeat && !document.querySelector('#layer .dlg')) { e.preventDefault(); e.stopImmediatePropagation(); emToggle(); }
 }, true);
 export const onlineHud = {
   mount(stageEl) {
@@ -807,6 +808,7 @@ export const onlineHud = {
   unmount() { emUnmount(); clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
   players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
   lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
+  lpLive(i, v) { HUD.lp[i] = v; if (HUD.el) for (const b of HUD.el.querySelectorAll(`[data-hlp="${i}"]`)) b.textContent = v; },   // one frame of the Life Points count (game.js lpPaint), without redrawing the bars
   hand(a) { HUD.hand = a; hudPaint(); },            // [mine, theirs] (web bars)
   // seconds and room seats (onlineWire converts the room's message); the bars tick it down live between messages (Zack, 2026-12-10: "needs to be a live timer")
   clock(c) { if (!c) return;
@@ -891,7 +893,7 @@ function bindNet(N) {
   N.on('over', o => { ON.last = o; const m = ON.match || (ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() });
     const xc = o.xp && (o.xp.claimed || [])[0]; if (o.xp && self.lrXpGot) self.lrXpGot(o.xp);   // the level on the top bar and Profile catches up
     if (!(o.game && m.duels.length >= o.game))   // a reload between games gets that game's ending again with the board: count it once (R-1745)
-    m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null, xp: xc ? xc.xp : null, xpr: o.xp || null, rev: API.duelLog ? API.duelLog() : null });
+    m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null, xp: xc ? xc.xp : null, xpr: o.xp || null, rev: API.duelLog ? API.duelLog() : null, ...(o.rid ? { rid: o.rid, seat: o.seat } : {}) });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
       if (ON.room && ON.room.mm) return mmSide(d, k);   // a Quick match: the computer's match flow, never the room screen
@@ -981,7 +983,7 @@ async function demo(screen = 'home', variant = '') {
   if (screen === 'room' && (variant === 'sealed' || variant === 'draft')) {   // Sealed and Draft rooms, as in their mock-ups
     ON.room = { you: 0, code: 'K7Q4PM', host: S_ME, guest: S_FR, seats: variant === 'draft' ? [true, false] : [false, true], rules: { ...DEF_RULES, mode: variant, fmt: variant === 'draft' ? 'edison' : 'goat', pool: variant === 'draft' ? 'edison' : 'goat', packs: 'box' } }; ON.recent = []; }
   if (screen === 'join') ON.code = 'K7Q4';
-  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7 }, { won: false, turn: 9 }, { won: true, turn: 6 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
+  if (screen === 'result') ON.match = { duels: [{ won: true, turn: 7, rid: 'D-1005', seat: 1 }, { won: false, turn: 9, rid: 'D-1006', seat: 0 }, { won: true, turn: 6, rid: 'D-1007', seat: 1 }], fmt: isFmt(variant) ? variant : 'goat', bo3: true, me: S_ME, them: S_FR };
   if (screen === 'result' && variant === 'left') ON.match = { duels: [{ won: true, turn: 2, how: 'concede', xp: 75, xpr: { claimed: [{ xp: 75, lines: [{ k: 'OL', label: 'Opponent left', n: 50 }] }], level: 12, into: 310, need: 500 } }], fmt: 'goat', bo3: false, me: S_ME, them: S_FR };   // the opponent left before turn 4
   if (!DEMO.duel) { ON.scr = screen; section(); if (G.show) G.show('online'); return paint(); }
   // the duel screens: the mock-up's still of the real game behind the HUD, plus the board pieces the game itself draws (demo only)

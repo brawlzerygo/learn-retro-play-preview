@@ -8,6 +8,13 @@ const ease = { out: k => 1 - Math.pow(1 - k, 3), inOut: k => k < .5 ? 4 * k * k 
   quint: k => 1 - Math.pow(1 - k, 5), sine: k => -(Math.cos(Math.PI * k) - 1) / 2, in: k => k * k * k,
   back: k => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); } };
 
+// Only for effects that own both resources. Cards and zone planes share theirs.
+function releaseEffect(scene, mesh) {
+  scene.remove(mesh);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+}
+
 export class Table {
   constructor(canvas, cam, opts = {}) {
     this.cam = cam; this.speed = 1; this.tokenArt = opts.tokenArt || {}; this.tokenTile = opts.tokenTile || null; this.layout = opts.layout || null;   // a board's own zone layout (boards.js)
@@ -62,7 +69,9 @@ export class Table {
      when nothing moves and nothing shimmers, and any change wakes it (resume). After 8 s with no change and no mouse, key or touch input
      the duel goes calm: glows and lit zones hold their last picture and the duel screen's looping CSS (dust, lamp, hand glows) pauses
      where it is (html[data-lrcalm], css/site.css); the first input picks every one up again from where it stopped */
-    this.act = performance.now(); this.calm = false; this.tOff = 0;
+    this.act = performance.now(); this.calm = false;
+    this.idleDelay = this.phone ? 4000 : 8000;
+    this.glowTime = this.glowAt = this.act;
     this.onInput = () => { this.act = performance.now(); if (this.calm) { this.setCalm(false); this.resume(); } };
     for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, this.onInput, { passive: true, capture: true });
     /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
@@ -97,7 +106,7 @@ export class Table {
       // a sleeping loop still repaints once a second on computers (graphics drivers that drop the picture, 2026-12-03), and the duel goes calm
       if (this.asleep && !this.phone && now - (this.lastDraw || 0) > 1000 && !this.canvasHidden()) this.draw(now);
       if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
-      if (!this.calm && now - this.act > (this.phone ? 4000 : 8000) && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
+      if (!this.calm && now - this.act > this.idleDelay && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
     if (this.fitDpr) this.fitDpr();
     this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
   }
@@ -342,7 +351,7 @@ export class Table {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
     m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); m.userData.amp = amp; this.scene.add(m); this.glows.set(u, m);
   }
-  unglow(u) { const m = this.glows.get(u); if (m) { this.scene.remove(m); this.glows.delete(u); } }
+  unglow(u) { const m = this.glows.get(u); if (m) { releaseEffect(this.scene, m); this.glows.delete(u); } }
   unglowAll() { for (const u of [...this.glows.keys()]) this.unglow(u); }
   ringOn(u, color) {
     const c = this.cards.get(u); if (!c) return;
@@ -351,7 +360,7 @@ export class Table {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
     m.rotation.x = -Math.PI / 2; m.userData.follow = u; m.userData.t0 = performance.now(); this.scene.add(m); this.rings.push(m);
   }
-  ringsOff() { for (const m of this.rings) this.scene.remove(m); this.rings = []; }
+  ringsOff() { for (const m of this.rings) releaseEffect(this.scene, m); this.rings = []; }
 
   /* ---------- effects ---------- */
   burst(pos, color = 0xff9a50, size = 1) {
@@ -359,12 +368,12 @@ export class Table {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2; m.position.copy(pos); m.position.y = 0.03; if (!this.board) this.scene.add(m);   // a board reacts on its own floor instead of a ring (boards.js)
     const flash = new THREE.PointLight(color, 6 * size, 3.5); flash.position.copy(pos).add(new THREE.Vector3(0, 0.6, 0)); this.scene.add(flash);
-    this.tween(520, k => { const s = 1 + k * 9 * size; m.scale.set(s, s, s); m.material.opacity = 1 - k; flash.intensity = 6 * size * (1 - k); }).then(() => { this.scene.remove(m, flash); });
+    this.tween(520, k => { const s = 1 + k * 9 * size; m.scale.set(s, s, s); m.material.opacity = 1 - k; flash.intensity = 6 * size * (1 - k); }).then(() => { releaseEffect(this.scene, m); this.scene.remove(flash); });
   }
   pillar(pos, color = 0xffb070) { // a column of light for big summons
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.position.copy(pos); m.position.y = 1.6; this.scene.add(m);
-    this.tween(900, k => { m.material.opacity = Math.sin(Math.PI * k) * 0.45; m.scale.set(1 - k * .4, 1, 1 - k * .4); }).then(() => this.scene.remove(m));
+    this.tween(900, k => { m.material.opacity = Math.sin(Math.PI * k) * 0.45; m.scale.set(1 - k * .4, 1, 1 - k * .4); }).then(() => releaseEffect(this.scene, m));
   }
   async shatter(u) { // a destroyed card: a flash and it sinks away
     const c = this.cards.get(u); if (!c) return; const p = c.g.position.clone(); this.burst(p, 0xff5a3c, 0.8);
@@ -415,7 +424,8 @@ export class Table {
   }
   // the frame loop sleeps when nothing moves (see wake): this starts it again
   resume() { if (this.asleep && !this.dead) { this.asleep = false; requestAnimationFrame(this.loop); } }
-  setCalm(on) { const now = performance.now(); if (on === this.calm) return; this.calm = on; if (on) this.calmAt = now; else this.tOff += now - (this.calmAt || now);
+  setCalm(on) { if (on === this.calm) return; this.calm = on;
+    if (!on) this.glowAt = performance.now();
     try { if (on) document.documentElement.setAttribute('data-lrcalm', ''); else document.documentElement.removeAttribute('data-lrcalm'); } catch (e) {} }
   loop(t) {
     if (this.dead) return;
@@ -428,15 +438,24 @@ export class Table {
     if (!busy && !ambient) { this.asleep = true; return; }
     requestAnimationFrame(this.loop);
     // (the clock check comes before canvasHidden, whose offsetParent read can force a layout: once per shimmer frame, not every frame)
-    if (!busy && (now - (this.lastDraw || 0) < (this.phone ? 50 : 33) || this.canvasHidden())) return;
+    // Use the frame timestamp so small callback delays don't skip a shimmer frame.
+    if (!busy && (t + 0.5 < this.nextShimmer || this.canvasHidden())) return;
+    this.nextShimmer = t + 1000 / (this.phone ? 20 : 30);
     this.draw(now, busy);
   }
   draw(now, busy) {
     this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
-    const T = (now - this.tOff) / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
+    // Ease to rest over the last 400 ms. Desktop recovery redraws must repeat
+    // the exact same glow phase. Gameplay tweens and ring expiry use real time.
+    if (!this.calm) {
+      const rate = busy ? 1 : Math.max(0, Math.min(1, (this.act + this.idleDelay - now) / 400));
+      this.glowTime += Math.min(64, Math.max(0, now - this.glowAt)) * rate;
+      this.glowAt = now;
+    }
+    const T = this.glowTime / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
     for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
     for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
-      if (!c || k >= 1) { this.scene.remove(m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
+      if (!c || k >= 1) { releaseEffect(this.scene, m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
       m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }
     this.onFrame();

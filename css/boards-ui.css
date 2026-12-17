@@ -52,19 +52,19 @@
 
 /* ---------- Fiend: black basalt with lava glowing up from the lower edge ---------- */
 #stage[data-mat="fiend"]{
-  --k-ink:#ffece7;--k-mute:#d9aca4;--k-cap:#ff9a86;--k-acc:#ff3a2a;--k-acc2:#ff8a3a;--k-lp:#fff0ea;--k-pri-ink:#1c0503;--k-glow:rgba(255,58,42,.6);
+  --k-ink:#ffece7;--k-mute:#d9aca4;--k-cap:#ff9a86;--k-acc:#ff3a2a;--k-acc2:#ff8a3a;--k-lp:#fff0ea;--k-pri-ink:#100201;--k-glow:rgba(255,58,42,.6);
   --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#24100f,#110607);--k-bd:#5a1e1b;--k-phs:rgba(255,233,228,.55);--k-phs-past:rgba(255,233,228,.3);--k-keychip:#0c0405;
   --m-plate:radial-gradient(circle at 22% 30%,rgba(255,255,255,.04) 0 16%,transparent 40%),radial-gradient(circle at 74% 62%,rgba(0,0,0,.35) 0 18%,transparent 46%),radial-gradient(circle at 48% 18%,rgba(0,0,0,.25) 0 10%,transparent 28%),radial-gradient(70% 50% at 50% 125%,rgba(255,70,30,.38),transparent 70%),linear-gradient(180deg,#201112,#0d0607);
   --m-pn-sh:inset 0 0 0 1px #4a1c1a,inset 0 -3px 0 #ff3a2a,inset 0 -12px 16px -6px rgba(255,90,40,.55),0 10px 24px -8px rgba(255,58,42,.75),0 24px 50px rgba(0,0,0,.55);
   --m-key:radial-gradient(70% 60% at 50% 130%,rgba(255,70,30,.35),transparent 70%),radial-gradient(circle at 30% 30%,rgba(255,255,255,.04) 0 20%,transparent 45%),linear-gradient(180deg,#2a1415,#140809);
   --m-key-bd:#4a1c1a;--m-key-sh:inset 0 -2px 0 #ff3a2a,0 5px 0 #0c0405,0 6px 14px -4px rgba(255,58,42,.55);
-  --m-pri:linear-gradient(180deg,#ffb070,#ff5a32 50%,#e0281a);--m-pri-sh:inset 0 1px 0 rgba(255,220,190,.6),0 5px 0 #4a0806,0 0 22px rgba(255,58,42,.7);
+  --m-pri:linear-gradient(180deg,#ffb070,#ff5a32 50%,#e63020);--m-pri-sh:inset 0 1px 0 rgba(255,220,190,.6),0 5px 0 #4a0806,0 0 22px rgba(255,58,42,.7);
   --m-stripe:linear-gradient(90deg,#a01a10,#ff3a2a 18%,#ff8a3a 36%,#ffd27a 50%,#ff8a3a 64%,#ff3a2a 82%,#a01a10) top/100% 3px no-repeat;--m-stripe-h:3px;--m-stripe-fx:drop-shadow(0 0 6px rgba(255,80,40,.95));
   --m-num-fx:0 0 16px rgba(255,58,42,.65);--m-icon:url(../assets/icons/lorc_daemon-skull.svg);--m-icon-col:#ff4a30}
 
 /* ---------- Light: white marble clouded with grey, a gold double rim, gold keys; dark text throughout ---------- */
 #stage[data-mat="light"]{
-  --k-ink:#2a2010;--k-mute:#6a5838;--k-cap:#8a6420;--k-acc:#d99a1e;--k-acc2:#f2cf6a;--k-lp:#2e220a;--k-pri-ink:#2a1a04;--k-glow:rgba(224,168,48,.5);
+  --k-ink:#2a2010;--k-mute:#6a5838;--k-cap:#684810;--k-acc:#d99a1e;--k-acc2:#f2cf6a;--k-lp:#2e220a;--k-pri-ink:#2a1a04;--k-glow:rgba(224,168,48,.5);
   --k-slot:rgba(60,40,10,.14);--k-prompt:linear-gradient(180deg,#fbf8f0,#ece4d2);--k-bd:#c49a3e;--k-phs:rgba(60,44,18,.72);--k-phs-past:rgba(60,44,18,.42);--k-keychip:rgba(120,90,30,.12);
   --m-plate:radial-gradient(60% 45% at 18% 18%,rgba(255,255,255,.95),transparent 65%),radial-gradient(45% 35% at 82% 78%,rgba(190,175,150,.38),transparent 70%),radial-gradient(35% 22% at 58% 42%,rgba(175,165,150,.2),transparent 70%),radial-gradient(25% 18% at 30% 82%,rgba(185,170,145,.22),transparent 70%),linear-gradient(180deg,#faf6ee,#e8dfcc);
   --m-pn-sh:inset 0 0 0 1px #b8892e,inset 0 0 0 4px #f6f0e4,inset 0 0 0 5px rgba(196,150,50,.75),0 16px 34px rgba(80,60,20,.35);
@@ -76,13 +76,13 @@
 
 /* ---------- Dark: an ink void with violet haze and a glowing violet edge ---------- */
 #stage[data-mat="dark"]{
-  --k-ink:#f3ecff;--k-mute:#b9aad8;--k-cap:#c4a6ff;--k-acc:#9a5cff;--k-acc2:#d04dff;--k-lp:#f6f0ff;--k-pri-ink:#0e061c;--k-glow:rgba(154,92,255,.6);
+  --k-ink:#f3ecff;--k-mute:#b9aad8;--k-cap:#c4a6ff;--k-acc:#9a5cff;--k-acc2:#d04dff;--k-lp:#f6f0ff;--k-pri-ink:#070110;--k-glow:rgba(154,92,255,.6);
   --k-slot:rgba(255,255,255,.13);--k-prompt:linear-gradient(180deg,#120c1e,#07050c);--k-bd:#5a3e94;--k-phs:rgba(240,232,255,.55);--k-phs-past:rgba(240,232,255,.3);--k-keychip:#05030a;
   --m-plate:radial-gradient(80% 70% at 50% 45%,rgba(80,35,150,.28),transparent 70%),radial-gradient(40% 50% at 12% 90%,rgba(170,60,220,.14),transparent 70%),radial-gradient(35% 40% at 92% 8%,rgba(110,60,220,.14),transparent 70%),linear-gradient(180deg,#0d0915,#050309);
   --m-pn-sh:inset 0 0 0 1px rgba(170,120,255,.85),inset 0 0 22px rgba(154,92,255,.28),0 0 24px rgba(154,92,255,.4),0 24px 50px rgba(0,0,0,.6);
   --m-key:radial-gradient(70% 70% at 50% 40%,rgba(90,40,170,.3),transparent 70%),linear-gradient(180deg,#120c1e,#07050c);
   --m-key-bd:rgba(170,120,255,.7);--m-key-sh:inset 0 0 12px rgba(154,92,255,.25),0 5px 0 #040209,0 0 14px rgba(154,92,255,.3);
-  --m-pri:radial-gradient(80% 70% at 50% 0%,rgba(255,220,255,.4),transparent 60%),linear-gradient(180deg,#b884ff,#8a4dff);--m-pri-sh:inset 0 0 0 1px rgba(230,200,255,.5),0 5px 0 #2a0f5a,0 0 24px rgba(154,92,255,.7);
+  --m-pri:radial-gradient(80% 70% at 50% 0%,rgba(255,220,255,.4),transparent 60%),linear-gradient(180deg,#b884ff,#8f54ff);--m-pri-sh:inset 0 0 0 1px rgba(230,200,255,.5),0 5px 0 #2a0f5a,0 0 24px rgba(154,92,255,.7);
   --m-stripe:linear-gradient(90deg,transparent,#9a5cff 18%,#e080ff 50%,#9a5cff 82%,transparent) top/100% 2px no-repeat;--m-stripe-h:2px;--m-stripe-fx:drop-shadow(0 0 6px rgba(190,100,255,.95));
   --m-num-fx:0 0 18px rgba(154,92,255,.75);--m-icon:url(../assets/icons/lorc_evil-moon.svg);--m-icon-col:#a06cff}
 
@@ -96,6 +96,15 @@
 #stage#stage[data-mat] #s-duel#s-duel .gb .key{background:var(--k-keychip)!important;color:var(--k-ink)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
 #stage#stage[data-mat] #s-duel#s-duel .gb.pri .key{background:rgba(0,0,0,.16)!important;color:var(--k-pri-ink)!important;box-shadow:none}
 #stage#stage[data-mat] #s-duel#s-duel #tHint .left{color:var(--k-cap)}
+/* The muted response notice uses a themed panel, even on pale boards. */
+#stage[data-mat] #s-duel #muteChip .mct b{color:var(--k-ink)}
+#stage[data-mat] #s-duel #muteChip :is(.mci,.mct small){color:var(--k-cap)}
+/* Speed menu rows sit on the same board plate as the notice. */
+#stage[data-mat] #s-duel .spdmenu :is(.k,button small){color:var(--k-mute)}
+#stage[data-mat] #s-duel .spdmenu button{color:var(--k-ink)}
+#stage[data-mat] #s-duel .spdmenu button:is(:hover,.on){background:var(--m-key)}
+#stage[data-mat] #s-duel .spdmenu button.on{box-shadow:inset 3px 0 0 var(--k-acc)}
+#stage[data-mat] #s-duel .spdmenu button svg{color:var(--k-cap)}
 /* panels */
 #stage#stage[data-mat] #s-duel#s-duel .pn::before{background:var(--m-plate)!important;box-shadow:var(--m-pn-sh)!important}
 #stage#stage[data-mat] #s-duel#s-duel .pn::after{height:var(--m-stripe-h,7px)!important;background:var(--m-stripe)!important;filter:var(--m-stripe-fx,none)}
@@ -129,9 +138,9 @@
 #stage#stage[data-mat="light"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
 #stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}
 /* prompt bar */
-#stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important;text-wrap:balance}
 #stage#stage[data-mat] #s-duel#s-duel .prompt::before{background:var(--k-prompt)!important;box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 0 16px -4px var(--k-glow),0 12px 26px rgba(0,0,0,.45)!important}
-#stage#stage[data-mat] #s-duel#s-duel .prompt b{color:var(--k-acc)!important}
+#stage#stage[data-mat] #s-duel#s-duel .prompt b{color:var(--k-cap)!important}
 /* turn and phase slabs, phase track */
 #stage#stage[data-mat] #s-duel#s-duel :is(.dial,.turnm)::before{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
 #stage#stage[data-mat] #s-duel#s-duel .dial::after{box-shadow:0 0 0 2px var(--k-acc),0 0 20px 3px var(--k-glow)!important}
@@ -179,13 +188,13 @@
    bevel, the Monster Card Zone's amber for the primary key and the current phase. Bright like Light, so it takes Light's softer shadows,
    dark-sheet text and pick-list keys below ---------- */
 #stage[data-mat="paper"]{
-  --k-ink:#2b1a0c;--k-mute:#6b4a26;--k-cap:#8a4e14;--k-acc:#c27a2c;--k-acc2:#e0a54e;--k-lp:#2b1a0c;--k-pri-ink:#fff4e0;--k-glow:rgba(194,122,44,.45);
+  --k-ink:#2b1a0c;--k-mute:#402710;--k-cap:#412007;--k-acc:#c27a2c;--k-acc2:#e0a54e;--k-lp:#2b1a0c;--k-pri-ink:#201205;--k-glow:rgba(194,122,44,.45);
   --k-slot:rgba(70,40,10,.16);--k-prompt:radial-gradient(130% 140% at 50% 50%,transparent 55%,rgba(110,66,16,.32) 100%),linear-gradient(180deg,#e4c88e,#ceaa64);--k-bd:#8a6430;--k-phs:rgba(43,26,12,.78);--k-phs-past:rgba(43,26,12,.42);--k-keychip:rgba(90,55,15,.18);
   --m-plate:radial-gradient(120% 120% at 50% 50%,transparent 52%,rgba(100,58,14,.4) 100%),radial-gradient(40% 35% at 22% 28%,rgba(255,242,205,.4),transparent 70%),radial-gradient(34% 30% at 76% 72%,rgba(120,74,20,.2),transparent 70%),radial-gradient(24% 20% at 58% 22%,rgba(110,68,18,.14),transparent 70%),radial-gradient(28% 24% at 12% 80%,rgba(255,236,190,.22),transparent 70%),linear-gradient(160deg,#dcbb7a,#c9a45e 50%,#b98f4c);
   --m-pn-sh:inset 0 0 0 1px #8a6430,inset 0 1px 0 rgba(255,246,222,.55),inset 0 -2px 0 rgba(90,52,12,.35),0 16px 34px rgba(30,15,0,.45);
   --m-key:radial-gradient(130% 130% at 50% 50%,transparent 58%,rgba(100,58,14,.32) 100%),radial-gradient(60% 50% at 30% 10%,rgba(255,246,222,.45),transparent 70%),linear-gradient(180deg,#e6cb93,#cfac68 55%,#bf9654);
   --m-key-bd:#8a6430;--m-key-sh:inset 0 1px 0 rgba(255,248,228,.75),inset 0 -2px 0 rgba(110,70,20,.38),0 5px 0 #6e4a1e,0 8px 14px rgba(30,15,0,.35);
-  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,226,180,.55),transparent 60%),linear-gradient(180deg,#d98c3c,#c27a2c 55%,#9c5a1a);--m-pri-sh:inset 0 0 0 1px #8a4e14,0 5px 0 #5e3410,0 0 16px rgba(194,122,44,.45);
+  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,226,180,.55),transparent 60%),linear-gradient(180deg,#d98c3c,#ce8739 55%,#bf7732);--m-pri-sh:inset 0 0 0 1px #8a4e14,0 5px 0 #5e3410,0 0 16px rgba(194,122,44,.45);
   --m-stripe:linear-gradient(90deg,#8a5a24,#c27a2c 30%,#f0d39a 50%,#c27a2c 70%,#8a5a24) top/100% 4px no-repeat;--m-stripe-h:4px;
   --m-num-fx:0 1px 0 rgba(255,246,222,.7)}
 #stage#stage[data-mat="paper"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
@@ -293,7 +302,7 @@
 
 /* ---------- Wind: pale sky-stone with soft white wisps, a mint double rim; dark text like Light ---------- */
 #stage[data-mat="wind"]{
-  --k-ink:#16302c;--k-mute:#4e6a66;--k-cap:#1f7f58;--k-acc:#2fae78;--k-acc2:#8fd8b8;--k-lp:#12302a;--k-pri-ink:#062016;--k-glow:rgba(47,174,120,.4);
+  --k-ink:#16302c;--k-mute:#365651;--k-cap:#115839;--k-acc:#2fae78;--k-acc2:#8fd8b8;--k-lp:#12302a;--k-pri-ink:#062016;--k-glow:rgba(47,174,120,.4);
   --k-slot:rgba(20,50,45,.14);--k-prompt:linear-gradient(180deg,#eef3f2,#d7e0df);--k-bd:#7fa89a;--k-phs:rgba(22,48,44,.72);--k-phs-past:rgba(22,48,44,.42);--k-keychip:rgba(20,60,50,.1);
   --m-plate:linear-gradient(176deg,transparent 30%,rgba(255,255,255,.55) 31%,transparent 33%),linear-gradient(184deg,transparent 62%,rgba(255,255,255,.4) 63%,transparent 65%),radial-gradient(60% 45% at 20% 20%,rgba(255,255,255,.8),transparent 65%),radial-gradient(45% 35% at 85% 80%,rgba(150,172,172,.3),transparent 70%),linear-gradient(180deg,#e9efee,#ccd7d6);
   --m-pn-sh:inset 0 0 0 1px #6f9a8c,inset 0 0 0 4px #e6eceb,inset 0 0 0 5px rgba(47,174,120,.55),0 16px 34px rgba(30,50,50,.3);
@@ -317,7 +326,7 @@
 
 /* ---------- Fire: hammered forge iron with rivets, heat rising from the lower edge ---------- */
 #stage[data-mat="fire"]{
-  --k-ink:#fff0e6;--k-mute:#d4b8a8;--k-cap:#ffa060;--k-acc:#ff6a2a;--k-acc2:#ffb04a;--k-lp:#fff2e8;--k-pri-ink:#200a02;--k-glow:rgba(255,106,42,.55);
+  --k-ink:#fff0e6;--k-mute:#d4b8a8;--k-cap:#ffa060;--k-acc:#ff6a2a;--k-acc2:#ffb04a;--k-lp:#fff2e8;--k-pri-ink:#140600;--k-glow:rgba(255,106,42,.55);
   --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2a2422,#151110);--k-bd:#4e4440;--k-phs:rgba(255,240,230,.55);--k-phs-past:rgba(255,240,230,.3);--k-keychip:#0e0b0a;
   --m-plate:radial-gradient(circle at 10px 10px,#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) 10px,#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 10px calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 30% 40%,rgba(255,255,255,.035) 0 10%,transparent 22%),radial-gradient(circle at 64% 24%,rgba(0,0,0,.2) 0 9%,transparent 20%),radial-gradient(circle at 78% 66%,rgba(255,255,255,.03) 0 8%,transparent 18%),radial-gradient(70% 45% at 50% 125%,rgba(255,96,30,.3),transparent 70%),linear-gradient(180deg,#2c2624,#141110);
   --m-pn-sh:inset 0 0 0 1px #4e4440,inset 0 1px 0 rgba(255,240,230,.1),inset 0 -2px 0 #ff6a2a,inset 0 -10px 14px -8px rgba(255,110,40,.45),0 24px 50px rgba(0,0,0,.55);
@@ -359,7 +368,7 @@
   --m-pn-sh:inset 0 0 0 1px #9a7444,inset 0 0 0 3px #1c140f,inset 0 0 0 4px rgba(200,154,82,.45),0 24px 50px rgba(0,0,0,.55);
   --m-key:linear-gradient(180deg,#3e3026,#231a14);
   --m-key-bd:#9a7444;--m-key-sh:inset 0 1px 0 rgba(255,230,200,.16),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0d0907,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#e86a5a,#c8342c 55%,#a42620);--m-pri-sh:inset 0 1px 0 rgba(255,210,190,.45),0 5px 0 #4a0e0a,0 0 14px rgba(224,72,58,.35);
+  --m-pri:linear-gradient(180deg,#be3e34,#b62e26 55%,#a42620);--m-pri-sh:inset 0 1px 0 rgba(255,210,190,.45),0 5px 0 #4a0e0a,0 0 14px rgba(224,72,58,.35);
   --m-stripe:linear-gradient(90deg,#c89a52,#e0483a 12%,#c8342c 50%,#e0483a 88%,#c89a52) top/100% 3px no-repeat,linear-gradient(90deg,transparent,rgba(200,154,82,.6),transparent) 0 5px/100% 1px no-repeat;--m-stripe-h:6px;
   --m-num-fx:0 0 12px rgba(224,72,58,.4);--m-icon:url(../assets/icons/lorc_crossed-swords.svg);--m-icon-col:#e0583a}
 

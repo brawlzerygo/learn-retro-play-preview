@@ -4076,7 +4076,7 @@ html.skdark #stage #tuChip b{color:#ff8a52}
 /* Recent plays sits lower, right above your Life Points, so a tall card view above it doesn't run over it (Zack, 2026-12-07) */
 #stage:not(.m) #miniLog{bottom:160px}
 /* Life Points lost: the big number in the middle (Zack, 2026-12-07); in, a beat, then it slides toward whose Life Points they were and fades */
-#layer .lpdrop{position:absolute;left:50%;top:50%;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,-50%);animation:lpdrop 1.6s cubic-bezier(.2,.8,.2,1) both;text-align:center}
+#layer .lpdrop{position:absolute;left:50%;top:50%;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translate(-50%,-50%);animation:lpdrop var(--lpt,1.6s) cubic-bezier(.2,.8,.2,1) both;text-align:center}
 #layer .lpdrop b{font:800 150px/0.9 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#ff4d2e;-webkit-text-stroke:3px #1a0f0a;paint-order:stroke fill;text-shadow:0 6px 0 #1a0f0a,0 0 40px rgba(255,77,46,.55)}
 #layer .lpdrop span{font:700 18px/1 'Space Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#f3ead9;background:rgba(22,15,11,.85);padding:7px 14px;border-radius:7px}
 #layer .lpdrop i{font:700 13px/1 'Space Mono',monospace;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#ffb21f;background:rgba(22,15,11,.85);padding:5px 10px;border-radius:6px}
@@ -4630,6 +4630,11 @@ html[data-lrcalm] #stage .dial::before,html[data-lrcalm] #stage .dial.ready,html
 @keyframes actPulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.45);opacity:0}}
 @media (prefers-reduced-motion:reduce){#stage .ct.chn::after,#stage .banb.chn::after{animation:none;opacity:.9}}
 #stage.m .dl .acttag{font-size:9px;letter-spacing:0;padding:2px 3px;margin-top:5px}
+/* the targeted copy (Discord, 2026-12-16): orange when your effect targets it, blue when theirs does */
+#stage .dl.tgtd .card,#stage .dlg .pk.tgtd .card{outline:3px solid #ff7a30;outline-offset:2px;box-shadow:0 0 22px rgba(255,122,48,.75)}
+#stage .dl.tgtd[data-tgby="op"] .card,#stage .dlg .pk.tgtd[data-tgby="op"] .card{outline-color:#7fb8ff;box-shadow:0 0 22px rgba(127,184,255,.8)}
+#stage .dl.tgtd,#stage .dlg .pk.tgtd{color:var(--ink)}
+#stage .acttag.tgtag.me{background:#ff7a30}#stage .acttag.tgtag.op{background:#7fb8ff}
 
 /* side plans on the siding screen (Zack's queue card, 2026-12-11): Plans and Save plan beside Reset deck and Clear, and the plans list */
 #stage .sidescr .swbar .spb .spn{font:700 13px 'Space Mono',monospace;color:#16110e;background:#ff8a52;border-radius:9px;padding:0 6px;margin-left:6px}

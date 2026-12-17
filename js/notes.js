@@ -12,8 +12,11 @@ export const N1951 = { v: 195.1, date: 'Dec 15, 2026', popRev: 1,   // shown onc
     ['How to start.', 'Online, make a room, then set Mode to Sealed or Draft and send your friend the code.'],
     ['8 new boards.', 'Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast, each with its own animations. Pick one in Settings, Board.'],
   ], items: [
+    { t: 'Life Points now count down as the damage number slides into them.' },
+    { t: 'Sound off? The game now waits to load its music and sound effects until you turn sound on, so it starts lighter on phones.' },
     { t: 'Sealed with a friend: make a room and set Mode to Sealed. You both open your packs at the same time, build with a shared clock (or No timer), then duel. After the match you see each other\'s decks and every pull, and can rematch with new packs or the same decks.' },
     { t: 'Draft with a friend: set a room\'s Mode to Draft and pick any format\'s pool. Draft side by side from your own packs, or take turns picking from the same pack. Your drafted deck saves to My decks, tagged Draft.' },
+    { t: 'Online: when your opponent gives up or leaves, you still earn XP. Before turn 4 you get half a win (once a day per opponent); from turn 4 it counts as a win. The results screen says Opponent left.' },
     { t: '8 new duel boards: Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast. Pick one in Settings, Board. Every board now has its own animations for phases, summons, attacks and wins, drawn in that board\'s style. Want less flash? Settings, Board animations, Basic.' },
   ] };
 /* 1.94, a draft for Zack's OK (duel-simulator, 2026-12-12; Zack: "lets get prepped for 1.94, perfect circle and all its features on preview,

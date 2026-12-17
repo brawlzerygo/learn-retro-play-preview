@@ -125,7 +125,7 @@ export function makeNet(G) {
     if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
   }
   const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
-    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, xp: o.xp ? o.xp[s] || null : null }; };   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
+    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, xp: o.xp ? o.xp[s] || null : null, ...(o.rid ? { rid: o.rid, seat: s } : {}) }; };   // rid: the saved duel, for Watch replay (Rewatch, 2026-12-16)   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
 
   let MM = null;
   // the queue matched us: take the reserved seat, then deck and Ready (the room starts the duel once both are ready)
@@ -262,6 +262,10 @@ export class RoomHost {
     if (m.type === 'giveup') { if (!this.net.concede()) this.out({ type: 'update', events: [], view: null, prompt: null, over: { winner: 1, why: 'You left the duel' }, log: [], undo: false, online: true }); return; }
     if (m.type === 'undo' && m.back) { this.net.back(); return; }   // Cancel on a pick that can back out (the room takes the play back)
     if (m.type === 'hint') { this.out({ type: 'hint', none: true }); return; }
+    /* does this play ask for a cost first? The room has no such check and never answered, so every online Special Summon waited out the
+       game's 4-second limit before its zones lit, and a Synchro Summon waited again after its materials (a player's ask, Hotfix v832:
+       "special summons somehow always take a while after you click the button"). Answered at once with what the limit used to give */
+    if (m.type === 'costpeek') { this.out({ type: 'costpeek', id: m.id, cost: false }); return; }
     if (m.type === 'init' || m.type === 'start') return;
   }
 }

@@ -553,6 +553,18 @@ for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON
   const code = +m[1], d = code && ydata(code);
   const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
 }
+// the card stopping this hand card (by its hand position) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
+function spLockFor(g, p, seq) {
+  let out; try { out = probe(g, `local tp=${coreOf(g, p)}
+local c=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
+for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
+  if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
+    if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
+    if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
+  const m = (out || []).map(x => String(x).match(/^L\|(\d+)/)).find(Boolean); if (!m) return null;
+  const code = +m[1], d = code && ydata(code);
+  const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
+}
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
 const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
@@ -1479,6 +1491,14 @@ E.why = function (g, p, u, opts = {}) {
     { const hm = txt.match(/Special Summon (?:1|a|one) (Level (\d+) or lower )?(Normal )?(?:Monster|monster) from your hand/i);
       if (hm) { const lv = hm[2] ? +hm[2] : 99, nor = !!hm[3], fit = x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && (r.lv || 0) <= lv && (!nor || r.k === 'normal'); };
         if (!P.hand.some(fit)) { add('hand_needed', null, { lv: hm[2] ? lv : null, normal: nor }); return R; } } }
+    /* a card that Special Summons a monster of one Type from your hand (Magical Dimension: "Special Summon 1 Spellcaster from your hand"): with none
+       in hand, say so; when every one in hand is stopped by a lock (Koa'ki Meiru Drago and a DARK Dark Magician), name the lock. The rules check called
+       the player's own Skilled Dark Magician 'not the right kind of card' (a player's report R-1900, 2026-12-16). Guard in tests/why.mjs. */
+    { const rm = txt.match(/Special Summon (?:1|a|one) ([A-Z][A-Za-z]+(?:-[A-Z][A-Za-z]+)?)(?:-Type)?(?: monsters?)? from your hand/);
+      if (rm && !/^(?:Level|Normal|Monster|Effect)$/.test(rm[1])) { const race = rm[1], fit = P.hand.filter(x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && r.r === race; });
+        if (!fit.length) { add('hand_needed', null, { type: race }); return R; }
+        const locks = fit.map(x => spLockFor(g, p, P.hand.indexOf(x)));
+        if (locks.every(Boolean)) { add('hand_locked', null, { by: locks[0], type: race, cards: [...new Set(fit.map(x => (D(x) || {}).n))].join(', ') }); return R; } } }
     /* a card that reveals a Fusion Monster to Summon later (Future Fusion): when a face-up Koa'ki Meiru Drago stops every Fusion in your Extra Deck
        (no LIGHT or DARK Special Summons), name Drago, not the field cards as 'not the right kind' (a player's report, R-1862, 2026-12-15) */
     if (/reveal 1 Fusion Monster from your Extra Deck/i.test(txt)) { const fus = (P.extra || []).filter(x => (D(x) || {}).k === 'fusion');
