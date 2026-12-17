@@ -3,9 +3,9 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=875&b=1797474558';
-import { GX_POOL, gxCtx, gxDrop, gxChamp, gxLegend } from './xp.js?v=875&b=1797474558';
-import { own, has, list } from './owned.js?v=875&b=1797474558';
+import * as RUN from './gauntlet-run.js?v=876';
+import { GX_POOL, gxCtx, gxDrop, gxChamp, gxLegend } from './xp.js?v=876';
+import { own, has, list } from './owned.js?v=876';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
@@ -14,7 +14,7 @@ const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tet
 export const BOARD_ART = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_arena: 'nationals', gx_b_day: 'retrocity', gx_b_night: 'retrocity-night' };
 export const boardArt = (id, sz = '') => BOARD_ART[id] ? `assets/gauntlet-art/pkg/prev-${BOARD_ART[id]}${sz}.jpg` : '';
 const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' };
-const CHAMP_KEY = 'lrplay:gauntlet:champ';
+const CHAMP_KEY = () => RUN.profileKey('lrplay:gauntlet:champ');
 const KIND = { title: 'Title', board: 'Board', sleeve: 'Sleeve', style: 'Badge style', badge: 'Badge' };
 const ACT = { title: 'Wear title', board: 'Use this board', sleeve: 'Equip', style: 'Nice', badge: 'Nice' };
 
@@ -42,8 +42,8 @@ export function bossRewards(run, stop) {
 export function clearRewards(run) {
   return RUN.rollOnce(run, 'rw:clear', () => {
     const hc = run.mode === 'hardcore', out = [], f = run.fmt, d = drop(run, 'clear'); if (d) out.push(d);
-    let champ = {}; try { champ = JSON.parse(localStorage.getItem(CHAMP_KEY) || '{}'); } catch (e) {}
-    champ = gxChamp(champ, f, hc, Date.now()); try { localStorage.setItem(CHAMP_KEY, JSON.stringify(champ)); } catch (e) {}
+    let champ = {}; try { champ = JSON.parse(localStorage.getItem(CHAMP_KEY()) || '{}'); } catch (e) {}
+    champ = gxChamp(champ, f, hc, Date.now()); try { localStorage.setItem(CHAMP_KEY(), JSON.stringify(champ)); } catch (e) {}
     own('badge', 'gx_champ_' + f, 'gauntlet');
     out.push({ id: 'gx_champ_' + f, kind: 'badge', name: `${FMTN[f]} champion${hc ? ' (gold)' : ''}`, rar: hc ? 'l' : 'r', src: 'fixed', badge: 1, line: 'Your champion badge is on your profile.' });
     const t = id => { if (!has('title', id) && GX_POOL[id]) out.push(item(id, 'fixed', 'A title for clearing the run.')); };

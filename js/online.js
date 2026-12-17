@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=875&b=1797474558';
-import { xpRank } from './xp.js?v=875&b=1797474558';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=875&b=1797474558';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=876';
+import { xpRank } from './xp.js?v=876';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=876';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -99,7 +99,10 @@ const roomFmt0 = () => { const ls = k => { try { return localStorage.getItem(k);
   return [ON.deck && ON.deck.fmt, ls('lrplay:roomfmt'), sel].find(isFmt) || DEF_RULES.fmt; };
 const rulesOf = () => ({ ...DEF_RULES, ...((ON.room && ON.room.rules) || {}) });
 const RULE = k => RL().find(x => x[1] === k);
-const ruleShort = r => [RULE('fmt')[3](r.fmt), ...(r.nb ? ['No banlist'] : []), RULE('lp')[3](r.lp), RULE('match')[3](r.match), (r.clock || 5) + ':00'].join(' · ');
+// a Sealed or Draft room has no Format or Life Points rule in RL(), so RULE('fmt') was undefined and the room screen stopped (a player's report R-1889, 2026-12-16: couldn't scroll to change the mode on a phone)
+const ruleShort = r => { const D = k => RULES_DUEL.find(x => x[1] === k), at = (x, v) => x ? x[3](v) : null;
+  if (limMode()) return [at(RULE('mode'), r.mode), at(RULE('pool'), r.pool), at(D('match'), r.match), (r.clock || 5) + ':00'].filter(Boolean).join(' · ');
+  return [at(D('fmt'), r.fmt), ...(r.nb ? ['No banlist'] : []), at(D('lp'), r.lp), at(D('match'), r.match), (r.clock || 5) + ':00'].filter(Boolean).join(' · '); };
 const roomNb = () => !!rulesOf().nb;
 // the room's No banlist tag: on the code panel (what the host shares) and beside both players' decks, so nobody readies up without seeing it
 const nbTag = sty => roomNb() ? `<span class="nbtag" style="${sty || ''}">No banlist</span>` : '';

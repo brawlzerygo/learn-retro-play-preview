@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=875&b=1797474558';
+import { ICONS } from './icons.js?v=876';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -740,7 +740,7 @@ export class Board {
 
   /* ----- the floor around the mat (the world the board sits in) and the mat itself */
   world() {
-    const P = new Paper({ x0: -20, x1: 20, y0: -14, y1: 18 }, 40), g = P.g, id = this.id;
+    const P = new Paper({ x0: -20, x1: 20, y0: -14, y1: 18 }, this.phone ? 32 : 40), g = P.g, id = this.id;
     const bg = this.M.bg; g.fillStyle = bg; g.fillRect(0, 0, P.c.width, P.c.height);
     if (id === 'arena') {
       const rg = g.createRadialGradient(P.X(0), P.Y(0.4), 0, P.X(0), P.Y(0.4), P.U(9)); rg.addColorStop(0, 'rgba(46,56,86,.55)'); rg.addColorStop(1, 'rgba(46,56,86,0)'); g.fillStyle = rg; g.fillRect(0, 0, P.c.width, P.c.height);
@@ -785,7 +785,7 @@ export class Board {
     s.position.copy(B(0, 0, -0.064)); this.root.add(s); }
   }
   paintMat() {
-    const P = new Paper(MAT_R, this.T.lite ? 160 : this.phone ? 300 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;   // the light board paints the mat at about a third of the memory (devices that kept losing the board: players' reports, 2026-12-12)
+    const P = new Paper(MAT_R, this.T.lite ? 160 : this.phone ? 164 : this.T.V.dpr<=1.5 ? 232 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;   // the light board paints the mat at about a third of the memory (devices that kept losing the board: players' reports, 2026-12-12)
     if (this.M.theme && this.M.theme.paint) this.M.theme.paint(this, P, g, SW, SH); else if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
     const old = this.mat.material.map; this.mat.material.map = P.tex(this.T.renderer); this.mat.material.needsUpdate = true; if (old) old.dispose();
   }
@@ -1317,7 +1317,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797474558`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };

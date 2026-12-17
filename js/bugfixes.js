@@ -6,6 +6,13 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Card sleeves'], group: 'Duels', bug: "An opponent's face-down card on your side (equipped by Relinquished or Thousand-Eyes Restrict, or taken by Change of Heart) wore your sleeve.", fix: "Face-down cards now always show their owner's sleeve." },
+      { cards: ['Nightmare Wheel', 'Stealth Bird'], group: 'Goat', bug: 'A monster that turned itself face-down escaped Nightmare Wheel.', fix: 'The Wheel keeps its hold: no Flip Summon, 500 damage each Standby Phase.' },
+      { cards: ['Create room'], group: 'Online', bug: "On phones, a Sealed or Draft room's screen stopped and wouldn't scroll.", fix: 'It scrolls and shows the room rules.' },
+      { cards: ['Card panel'], group: 'Duels', bug: "Long card text ran past the bottom of the duel's card panel.", fix: 'Only the text scrolls now, inside the panel.' },
+      { cards: ['Duel taps'], group: 'Duels', bug: 'A tap made while an effect was resolving could answer a later question, passing on an optional effect.', fix: 'Each question waits for its own answer.' },
+      { cards: ['Friend rooms'], group: 'Online', bug: 'Setting up a Sealed or Draft friend room on a phone could freeze the room screen, so you could not scroll to change the mode.', fix: 'The room screen works for every mode now.' },
+      { cards: ['Card text'], group: 'Screens', bug: 'Scrolling a long card text in the duel let the end of the text run past its box.', fix: 'Only the text scrolls now, inside its box.' },
       { cards: ['Life Points'], group: 'Duels', bug: 'Life Points dropped before the damage number reached them, and online the bar fell before the attack played.', fix: 'They now count down as the damage slides in and finish with it.' },
       { cards: ['Special Summons'], group: 'Online', bug: 'Online, each Special Summon waited about 4 seconds after the tap.', fix: 'It now happens at once.' },
       { cards: ['Duel menu', 'Duel log', 'Graveyard view'], group: 'Duels', bug: 'The duel menu, report form, log and Graveyard view closed whenever the duel moved on.', fix: 'They stay open until you close them.' },

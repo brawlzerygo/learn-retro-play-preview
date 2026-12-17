@@ -65,8 +65,8 @@ export function makeNet(G) {
   function open(qs) {
     return new Promise((res, rej) => {
       const ws = new WebSocket(`${WS_API}/ws?${qs}`); let joined = false;
-      ws.onmessage = ev => { seenAt = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.t === 'joined') { joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
+      ws.onmessage = ev => { if (joined && N.ws !== ws) return; seenAt = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.t === 'joined') { N.synced = false; joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
           clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - seenAt > 25000) check(10000); }, 15000);   // only a quiet socket is pinged (lean on the Worker)
           if (dropAt) { dropAt = 0; emit('back', { seat: 0 }); }
           res(m); }
@@ -91,6 +91,7 @@ export function makeNet(G) {
       N.lobby = { rep: !!m.rep, sx: !!m.sx /* the room takes Extra Deck siding (R-1746) */, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game, lim: m.lim || null }; keep();
       return emit('lobby', N.lobby); }
     if (m.t === 'state' || m.t === 'update') {
+      if (m.t === 'state') N.synced = true;
       const first = m.t === 'state' && !N.last; N.last = m;
       if (first || (m.t === 'state' && !N.started)) { N.started = true; emit('start', { seat: s, view: flipSeat(m.view, s), game: N.lobby ? N.lobby.game : 1 }); }
       if (m.over) { N.started = false; emit('over', overOf(m.over)); }   // before the board gets it: the duel's end reads this result (how it ended, the score)
@@ -181,8 +182,12 @@ export function makeNet(G) {
     warm() { if (N.ws && N.ws.readyState === 1 && N.code && Date.now() - outAt > 8000) send({ t: 'here' }); },
     concede() { return send({ t: 'concede' }); },
     back() { send({ t: 'back' }); },
-    act(n, keys, pz) { return send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) }); },
-    sync() { send({ t: 'sync' }); },
+    readyForChoice() { return !!(N.synced && N.ws && N.ws.readyState === 1); },
+    act(n, keys, pz) { const sent = send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) });
+      if (!sent && N.ws) kick(); // resync through reconnect, never replay a failed answer
+      return sent;
+    },
+    sync() { if (send({ t: 'sync' })) N.synced = false; },
     async recent() { const F = G.friends; const d = F && F.recent ? await F.recent() : []; return d || []; },
     invite(uid) { return G.friends && G.friends.sendInvite ? G.friends.sendInvite(uid, N.code) : false; },
     /* Quick match (v1.94, notes/sessions/duel-simulator/mm-contract.md): its own socket to the queue; on a match both games join the room
@@ -233,6 +238,7 @@ export class RoomHost {
   removeEventListener() {}
   terminate() {}
   out(data) { const e = { data }; if (this.onmessage) this.onmessage(e); for (const fn of this.listeners) fn(e); }
+  accepts(pr) { return !!pr && pr === this.question && this.net.readyForChoice(); }
   feed(m) {
     const s = this.seat();
     // the rewind list: each answer's log lines, with the question number it answered (newest first, 12 kept)
@@ -242,6 +248,7 @@ export class RoomHost {
     if (m.t === 'state') this.plays = this.plays.filter(p => p.n < m.n);
     this.n = m.n;
     const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);
+    this.question = pr; // identical option keys can occur in consecutive windows, even after a rewind
     const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why } : null;
     const full = m.t === 'state';   // a full state (start, reconnect, sync, rewind) redraws the board from the view; replaying its events doubled the hand
     // the duel's first board: deal both opening hands from the Decks like a duel against the computer (startOnline sets dealNext on a fresh table;

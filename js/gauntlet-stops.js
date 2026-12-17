@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=875&b=1797474558';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=876';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -337,16 +337,22 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
    (Zack, 2026-12-16: "just make 2 curses on it, but then do like... a mid, like okay power up. So maybe just like a rare pick") ---------- */
 const SL = [['JACKPOT', 1, 'jack'], ['NIGHTMARE', 0, 'night'], ['+50', 1, 'c100'], ['+1000 LP', 0, 'opplp'], ['POWER-UP', 1, 'pu'], ['THIEF', 0, 'thief'],
   ['+30', 1, 'c60'], ['RARE PICK', 1, 'rp'], ['+50', 1, 'c100'], ['RARE PICK', 1, 'rp'], ['UR PICK', 1, 'sr'], ['DISCARD', 0, 'theydisc']];
-function wheelSvg(size, landed) { const r = size / 2, c = r, n = SL.length, a = 2 * Math.PI / n, rot = landed != null ? -landed * 360 / n : 0; let s = '';
-  SL.forEach(([t, g], i) => { const a0 = -Math.PI / 2 - a / 2 + i * a, a1 = a0 + a, x0 = c + r * Math.cos(a0), y0 = c + r * Math.sin(a0), x1 = c + r * Math.cos(a1), y1 = c + r * Math.sin(a1);
-    const col = g ? (i === 0 ? '#ffd21f' : i % 4 === 0 ? '#2f8a54' : '#e8a21a') : (i % 4 === 1 ? '#3b2350' : '#8a1f2a');
+// Clockwise slots reference the original outcome IDs so saved spins and odds stay intact.
+const wheelOrder = [0,1,7,2,3,4,6,5,9,8,11,10];
+const slotsFor = flag => SL.flatMap(([,good],i)=>good===flag?[i]:[]);
+const goodSlots=slotsFor(1), badSlots=slotsFor(0);
+function wheelSvg(size, landed) { const r = size / 2, c = r, n = SL.length, a = 2 * Math.PI / n, rot = landed != null ? -wheelOrder.indexOf(landed) * 360 / n : 0; let s = '';
+  wheelOrder.forEach((id, i) => {
+    const [name, g, key] = SL[id];
+    const t = OWN() && key === 'sr' ? '+50' : OWN() && key === 'rp' ? '+30' : name; const a0 = -Math.PI / 2 - a / 2 + i * a, a1 = a0 + a, x0 = c + r * Math.cos(a0), y0 = c + r * Math.sin(a0), x1 = c + r * Math.cos(a1), y1 = c + r * Math.sin(a1);
+    const col = g ? (i === 0 ? '#ffd21f' : id % 4 === 0 ? '#206940' : '#e8a21a') : (id % 4 === 1 ? '#3b2350' : '#8a1f2a');
     s += `<path d="M${c},${c} L${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1} Z" fill="${col}" stroke="#2a1d15" stroke-width="${size / 180}"/>`;
     const am = (a0 + a1) / 2, deg = am * 180 / Math.PI, flip = Math.cos(am + rot * Math.PI / 180) < 0, rx = c + r * .6 * Math.cos(am), ry = c + r * .6 * Math.sin(am);
-    s += `<text x="${rx}" y="${ry}" transform="rotate(${flip ? deg + 180 : deg} ${rx} ${ry})" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk" font-weight="700" font-size="${size / (PH() ? (t.length > 9 ? 19 : 15) : (t.length > 9 ? 27 : 22))}" fill="${g ? '#2a1d15' : '#fff7e8'}">${t}</text>`; });
+    s += `<text x="${rx}" y="${ry}" transform="rotate(${flip ? deg + 180 : deg} ${rx} ${ry})" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk" style="font-weight:500;stroke:none;fill:${g && col !== '#206940' ? '#251708' : '#fff7e8'}" font-size="${size / (t.length >= 9 ? 20 : t.length >= 7 ? 18 : 16)}">${t}</text>`; });
   return `<svg viewBox="-8 -8 ${size + 16} ${size + 16}" width="100%" height="100%"><circle cx="${c}" cy="${c}" r="${r + 6}" fill="#2a1d15"/><g transform="rotate(${rot} ${c} ${c})">${s}</g>${Array.from({ length: 24 }, (_, i) => { const b = i * Math.PI / 12; return `<circle cx="${c + (r + 1) * Math.cos(b)}" cy="${c + (r + 1) * Math.sin(b)}" r="${size / 90}" fill="${i % 2 ? '#ffd21f' : '#fff7e8'}"/>`; }).join('')}<circle cx="${c}" cy="${c}" r="${r * .16}" fill="#2a1d15" stroke="#ffd21f" stroke-width="${size / 90}"/><image href="${AART('wheel')}" x="${c - r * .13}" y="${c - r * .13}" width="${r * .26}" height="${r * .26}" clip-path="circle(50%)" preserveAspectRatio="xMidYMid slice"/></svg>`; }
 const ptr = `<svg class="ar-ptr" viewBox="0 0 44 52"><path d="M4 4h36L22 48z" fill="#ffd21f" stroke="#2a1d15" stroke-width="4" stroke-linejoin="round"/></svg>`;
 function spin() { if (V.busy || RUN.tickets < SPIN) return draw(); if (cur('wheel')) A().wheel++;
-  const res = R().rollOnce(RUN, ak('wheel'), () => { R().spend(RUN, SPIN); const goods = [0, 2, 4, 6, 8, 10], i = fate(goods, [1, 3, 5, 7, 9, 11]), k = SL[i][2], o = { i, k };
+  const res = R().rollOnce(RUN, ak('wheel'), () => { R().spend(RUN, SPIN); const i = fate(goodSlots, badSlots), k = SL[i][2], o = { i, k };
     if (k === 'jack') { o.coins = 125; } else if (k === 'c100') o.coins = 50; else if (k === 'c60') o.coins = 30; if (SL[i][1]) { RUN.tickets += SPIN; o.back = SPIN; }
     if (o.coins) R().addCoins(RUN, o.coins);
     if (k === 'pu') { o.pu = R().pick(Object.keys(PU())); R().addPowerup(RUN, o.pu); }
@@ -369,13 +375,13 @@ const wheelMsg = r => { const k = r.k;
   return ['Curse!', `<span class="ar-pill bad">${I('skull')}${R().CURSES[k].s}</span>${esc(R().CURSES[k].t)}`, `Ooh, a curse. ${curseSay(k)}`]; };
 SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'), landed = last ? last.i : null, m = r && wheelMsg(r), good = r && SL[r.i][1];
   const spinning = V.busy === 'wheel', poor = RUN.tickets < SPIN, pend = r && (r.k === 'sr' || r.k === 'rp') && !r.took;
-  const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Half the wheel is good, half is a nightmare. Spin?';
+  const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Eight rewards, four penalties. Spin?';
   const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-2520 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
   const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
   const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
   const rows = `<div class="ar-rows tight">${[['JACKPOT', '+125 Coins', 'aw', 'jack'], ['+50 Coins', 'two slices', 'aw', 'c100'], ['+30 Coins', '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Ultra Rare pick', '1 of 3', 'ap', 'sr'], ['Rare pick', '1 of 3, two slices', 'ap', 'rp']]
     .map(([a, b, c, k]) => `<div class="ar-row${r && r.k === k ? ' hit' : ''}"><span class="${c}">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}
-    ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x4', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
+    ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x2', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
   const info = (PH() ? (V.winfo ? rows : '') : `<div class="ar-cap">THE WHEEL · 8 GOOD, 4 BAD</div>${rows}`) + (PH() && !V.winfo ? '' : `<p class="ar-note">Curses: they start at <b>+1000 LP</b>, or some time in the duel you <b>discard a random card</b>. Curses show on the map until that duel ends.</p>`);
   const mid = PH() ? `<div class="ar-felt fwh ar-pwheel">${wh}</div>${res}` : `<div class="ar-felt fwh">${wh}${res}<div class="ar-gok">${goK}</div></div>`;
   return gameScr('wheel', say, mid, info, `${SPIN} Tickets a spin. No limit, spin as long as your Tickets last.`, '',
@@ -425,7 +431,7 @@ SCR.wiz = () => { const r = V.busy ? null : cur('wiz'), flipping = V.busy === 'w
   const stake = show ? `<div class="ar-stake"><div class="ar-card" data-z="${show}" style="background-image:url(${IMG(show)})"></div><div class="ar-lbl">${r && !flipping ? (r.won ? (r.done ? 'YOUR NEW CARD' : 'YOU WON') : 'IT TURNED TO DUST') : 'YOUR STAKE'}</div>${rtag(sr)}</div>` : '';
   const res = r && !flipping ? `<div class="ar-res${r.won ? '' : ' bad'}">${I(r.won ? 'sparkles' : 'skull')}<div><b>${r.side === 'h' ? 'Heads' : 'Tails'}. ${r.won ? 'You win!' : 'You lose.'}</b><div class="ar-sub">${r.won ? `<span class="ar-pill co">${I('coins')}+${WIZ_COINS}</span>Arcade Coins · now ${COINS()}` : `${esc(nm(r.id))} became ${esc(nm(r.in || r.id))}`}</div></div></div>`
     : `<div class="ar-res ghost" aria-hidden="true">${I('sparkles')}<div><b>Heads.</b><div class="ar-sub">Arcade Coins</div></div></div>`;   // holds the result's room so the stake strip never moves (Zack, 2026-12-13: "stake needs to always stick there")
-  const offer = pend ? `<div class="ar-lbl">PICK ITS GROWN-UP FORM</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm" data-z="${c.id}" style="background-image:url(${IMG(c.id)})">${c.any ? `<span class="ar-any">${I('layers')}Any deck</span>` : ''}</div>${rtag(c.r)}</div>`).join('')}<div class="ar-wof ar-wco${V.wp === 'c' ? ' on' : ''}" data-a="wpk:c"><div class="ar-card sm ar-cotile">${I('coins')}<b>+${WIZ_SKIP}</b><span>Coins</span></div><span class="ar-rar r-co">KEEP YOUR CARD</span></div></div>` : '';
+  const offer = pend ? `<div class="ar-lbl">${V.wp != null && V.wp !== 'c' ? 'TAP AGAIN TO READ' : 'PICK ITS GROWN-UP FORM'}</div><div class="ar-wpick">${wizOffer(r).map((c, i) => `<div class="ar-wof${V.wp === i ? ' on' : ''}" data-a="wpk:${i}"><div class="ar-card sm"${V.wp === i ? ` data-z="${c.id}"` : ''} style="background-image:url(${IMG(c.id)})">${c.any ? `<span class="ar-any">${I('layers')}Any deck</span>` : ''}</div>${rtag(c.r)}</div>`).join('')}<div class="ar-wof ar-wco${V.wp === 'c' ? ' on' : ''}" data-a="wpk:c"><div class="ar-card sm ar-cotile">${I('coins')}<b>+${WIZ_SKIP}</b><span>Coins</span></div><span class="ar-rar r-co">KEEP YOUR CARD</span></div></div>` : '';
   const picker = !pend ? `<div class="ar-lbh"><div class="ar-lbl">PICK YOUR STAKE</div><button class="ar-full"${flipping ? ' disabled' : ' data-a="wall"'}>${I('layers')}Full deck</button></div><div class="ar-strow"><button class="ar-arr" data-a="wsc:-1" aria-label="Earlier cards">${I('back')}</button><div class="ar-stakes">${list.map(x => `<div class="ar-card xs${x === String(id) ? ' on' : ''}"${flipping ? '' : ` data-a="wst:${x}"`} style="background-image:url(${IMG(x)})"></div>`).join('')}</div><button class="ar-arr r" data-a="wsc:1" aria-label="Later cards">${I('back')}</button></div>` : '';
   const full = V.wall && !pend && !flipping ? `<div class="ar-dl"><div class="ar-dlh"><h3>Pick your stake</h3><span>${list.length} cards you can stake</span><button class="ar-full" data-a="wall">${I('x')}Close</button></div><div class="ar-dlg">${list.map(x => `<div class="ar-dlc${x === String(id) ? ' on' : ''}" data-a="wpk2:${x}"><div class="ar-card" style="background-image:url(${IMG(x)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(x))}</div>`}${rtag(rarOf(x))}</div>`).join('')}</div></div>` : '';
   const hk = pend ? key(V.wp === 'c' ? `Take ${WIZ_SKIP} Coins` : 'Take this card', V.wp === 'c' ? 'coins' : 'check', 'o ar-go', 'wtake', V.wp == null) : `<div class="ar-ht">${key('Heads', '', 'o', 'flip:h', poor || flipping || !id)}${key('Tails', '', 'o', 'flip:t', poor || flipping || !id)}</div>`;
@@ -512,7 +518,7 @@ const packCards = () => R().rollOnce(RUN, packKey() + ':cards', () => { const us
 function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, Math.max(0, sideRoom())), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
   const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
     : `Your Side Deck has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). The rest go to your <b>Binder</b>, so you keep every card.`;
-  const done = key(left ? 'Keep all in Side Deck' : 'Done', 'check', 'o', 'packdone');
+  const done = key(left ? (fit===left?'Keep all in Side Deck':fit?'Keep in Side Deck + Binder':'Keep in Binder') : 'Done', 'check', 'o', 'packdone');
   return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
       <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
@@ -616,7 +622,14 @@ function leave() { const run = RUN, fin = ROADED && roadKind() === KIND; V = {};
 function cutCard(id) { if (RUN.deck.main.length <= R().MAIN) return false; if (!R().removeCard(RUN, id)) return false; R().toSide(RUN, id); return true; }   // a full Side Deck sends it to the Binder
 /* a new card goes into the Main Deck and the chosen card comes out: to the Side Deck (take and swap), or away for good (the Trader keeps it) */
 function swapIn(inId, outId, gone) { R().addCard(RUN, inId, outId); if (!gone) R().toSide(RUN, outId); }
-function onClick(e) { const z = e.target.closest('[data-z]'), t = e.target.closest('[data-a]'); if (!RUN) return;
+function onClick(e) {
+  if (!RUN || !e.target.isConnected) return;
+  // Store each synchronous purchase, roll or trade with its result.
+  const action=e.target.closest('[data-a]')?.dataset.a?.split(':')[0];
+  if (['leave','hback','sidedeck','back','pause'].includes(action)) return stopAction(e);
+  return R().batch(RUN,()=>stopAction(e));
+}
+function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.closest('[data-a]'); if (!RUN) return;
   const c = e.target.closest('[data-c]'); if (c) { const x = document.querySelector(c.dataset.c); if (x) x.click(); return; }   // the header's Full screen and Settings keys press the game's own, like every skin header
   if (!t || (z && t.contains(z) && !t.matches('.sb-of'))) { if (z) E.zoom(F(), z.dataset.z); return; }
   if (t.disabled) return; const [a, arg] = t.dataset.a.split(':'), n = +arg, PR = R().PRICES;
@@ -688,7 +701,7 @@ function kariTrade() { try { if (!K.kariOn() || K.seen('stop:trade')) return; K.
   setTimeout(() => K.say({ hole: document.querySelector('#s-gstop .sb-offers') || null, w: 640, lines: ['Trade a card swaps one of your cards for one of his three, and one of them is always a <b>Super Rare</b>. Rarer cards cost more: a Super Rare costs <b>' + TRCOST.SR + ' Tickets</b>, a Rare <b>' + TRCOST.R + '</b>.'], btns: [{ k: 'ok', t: 'Got it' }] }), 320); } catch (e) {} }
 /* a pack's cards that were not swapped in go to the Side Deck while it has room; this runs once per pack */
 function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
-  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) R().toSide(RUN, c.id); }); p.done = true; shopSt().open = false; keep(); }
+  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) (RUN.side.length<R().SIDE_MAX?RUN.side:RUN.binder).push(String(c.id)); }); p.done = true; shopSt().open = false; keep(); }
 
 export function openStop(kind, run, done, o) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
   AT = o && o.at != null ? o.at : null;   // o.at: go back into the stop at that road index (Zack, 2026-12-16: "they should still get the option to go back into the checkpoint")

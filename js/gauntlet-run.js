@@ -41,17 +41,77 @@ function rollTwists() {
 }
 export const STAGES = ['The Locals', 'Riverside Mall', 'Convention Center'];
 
-const KEY = f => `lrplay:gauntlet:${f}`;
-export function load(fmt) { try { const r = JSON.parse(localStorage.getItem(KEY(fmt)) || 'null'); if (r && r.v === 1 && !Array.isArray(r.binder)) r.binder = []; return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+// Runs are local. Keep the original guest keys and separate signed-in profiles.
+// A save loaded by one profile must never be written under another profile.
+let profileId=()=>'', warn=()=>{};
+export function configureStorage(profile,toast) {
+  profileId=profile || (()=>'');
+  warn=toast || (()=>{});
+}
+export function profileKey(base) {
+  const id=profileId();
+  return id ? base+':user:'+encodeURIComponent(id) : base;
+}
+const KEY=f=>profileKey('lrplay:gauntlet:'+f);
+const owners=new WeakMap(), pending=new Map(), batches=new WeakMap();
+export function load(fmt) {
+  const key=KEY(fmt);
+  try {
+    const r=JSON.parse(pending.get(key) || localStorage.getItem(key) || 'null');
+    if (!r || r.v!==1 || r.fmt!==fmt) return null;
+    if (!Array.isArray(r.binder)) r.binder=[];
+    owners.set(r,key);
+    return r;
+  } catch { return null; }
+}
+export function persist(run) {
+  const key=KEY(run.fmt);
+  if (owners.has(run) && owners.get(run)!==key) return false;
+  owners.set(run,key);
+  try {
+    localStorage.setItem(key,JSON.stringify(run));
+    pending.delete(key);
+    return true;
+  } catch { return false; }
+}
+// Nested synchronous updates, e.g. spending tickets and storing a pack, share
+// one write. UI transitions that load the next screen happen after the batch.
+export function batch(run,fn) {
+  if (batches.has(run)) return fn();
+  const tx={dirty:false};
+  batches.set(run,tx);
+  let result;
+  try { result=fn(); } finally { batches.delete(run); }
+  if (tx.dirty) save(run);
+  return result;
+}
+export function save(run) {
+  const tx=batches.get(run);
+  if(tx){tx.dirty=true;return run;}
+  if (!persist(run)) {
+    const key=KEY(run.fmt);
+    if (owners.get(run)!==key) {
+      warn('The active account changed. Reopen the game before continuing.');
+      return run;
+    }
+    const first=!pending.has(key);
+    pending.set(key,JSON.stringify(run));
+    if(first) warn('Run saved in this tab only. Free browser storage before closing.',8000);
+  }
+  return run;
+}
+export function clear(fmt) {
+  const key=KEY(fmt);
+  try { localStorage.removeItem(key); pending.delete(key); }
+  catch { warn('Could not remove this run from browser storage.'); }
+}
+
 /* forks (Zack, 2026-12-13): every fork is Card Shop or Arcade (Zack, 2026-12-13: "didnt we decide it would always be card shop and arcade? trading should be at the card shop for tickets").
    Cut a card is gone: removing a card is done in the Card Shop. */
 /* which side of the map the Card Shop sits on at each fork, rolled per run (Zack, 2026-12-13: "we can randomize which one is the left one each run") */
 function rollFlip() { const f = {}; ROAD.forEach((x, i) => { if (x.alt) f[i] = rint(2); }); return f; }
 export const flipped = (run, i) => !!(run && run.flip && run.flip[i]);
 export const forkOpts = x => x ? [x.s, x.alt, x.alt2].filter(Boolean) : [];
-export function save(run) { try { localStorage.setItem(KEY(run.fmt), JSON.stringify(run)); } catch (e) {} return run; }
-export function clear(fmt) { try { localStorage.removeItem(KEY(fmt)); } catch (e) {} }
-
 export function newRun(o) {
   return save({ v: 1, fmt: o.fmt, mode: o.mode === 'hardcore' ? 'hardcore' : 'casual', bo: +o.bo === 3 ? 3 : 1, level: o.level || 'beginner',
     theme: o.theme, start: ['quick', 'pure', 'starter', 'sealed', 'own'].includes(o.start) ? o.start : 'draft', heat: o.heat || 0, deck: { main: [], extra: [] }, side: [], binder: [],
@@ -65,7 +125,7 @@ export const pick = arr => arr[rint(arr.length)];
 export function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export const die = () => rint(6) + 1;
 export const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];   // a duel's shuffle seed (the engine needs one for replays and Undo)
-export function rollOnce(run, key, fn) { if (!(key in run.pend)) { run.pend[key] = fn(); save(run); } return run.pend[key]; }
+export function rollOnce(run, key, fn) { if (!(key in run.pend)) batch(run,()=>{ run.pend[key]=fn(); save(run); }); return run.pend[key]; }
 
 export function earn(run, n) { run.tickets += Math.round(n * (run.mode === 'hardcore' ? TICKETS.hardcore : 1)); save(run); return run.tickets; }
 export function spend(run, n) { if (run.tickets < n) return false; run.tickets -= n; save(run); return true; }

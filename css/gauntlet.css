@@ -743,7 +743,8 @@
 .g-gdev>span{font:700 11px/1 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffd21f;margin-right:4px}
 .g-gdev .g-k{flex:1;justify-content:center}
 .g-gdevmap{position:absolute;z-index:30;left:50%;top:84px;transform:translateX(-50%);padding:6px 12px;border:2px dashed #ffd21f;border-radius:8px;background:rgba(20,12,6,.88);color:#ffd21f;font:700 12px/1.2 'Space Mono',monospace;pointer-events:none;white-space:nowrap}
-#stage.m .g-gdevmap{top:58px;font-size:10px}
+#stage.m .g-gdevmap{top:124px;font-size:10px;padding:3px 7px;animation:gxPreviewHint 3s forwards}
+@keyframes gxPreviewHint{0%,75%{opacity:1}100%{opacity:0}}
 /* Your deck from the map: the picked side and deck cards */
 #stage#stage #s-gauntlet .g-deckg .g-cd.g-on{outline:4px solid #ff7a3d;outline-offset:2px;border-radius:6px}
 #stage#stage #s-gauntlet .g-ehint,#stage#stage #s-gauntlet .gx .g-sub.g-ehint{color:#f3ead9;text-shadow:0 1px 2px rgba(0,0,0,.75)}
@@ -897,3 +898,136 @@
 #stage#stage #s-gauntlet .gx .g-dbind>.g-dgrid{padding:6px 6px 14px;margin:-6px -6px 0}
 #stage#stage #s-gauntlet .gx .g-dbind .g-dgrid .g-cd.g-on{transform:none;box-shadow:none;outline:3px solid #ff5b1f;outline-offset:1px}
 #stage#stage.m #s-gauntlet .gx .g-dbind>.g-dgrid{padding:5px 5px 11px;margin:-5px -5px 0}
+
+/* Draft, district and reward layouts */
+#stage#stage #s-gauntlet .gx{
+ .g-opt.g-on{box-shadow:0 0 0 2px #ffbe49,0 4px 0 #391704;background-color:#ffefd5}
+ .g-opt.g-on .g-ck{background:#ed5517}
+ .g-dprog .g-big small,.g-rd .g-meta,.g-dpicks .g-dgoal{color:#684725}
+ .g-pbar i{background:linear-gradient(90deg,#ec4219,#ff9b1a)}
+ .g-forkhint{background:#231811f5;margin:0 auto 6px;color:#ffe9bc;font:700 13px 'Space Grotesk';width:fit-content;padding:5px 12px;border:1px solid #926033;border-radius:7px}
+ .g-fkgo [data-a="go:arcade"]{background:linear-gradient(#864eae,#562384);box-shadow:inset 0 2px #cca3eb,0 4px #210936;color:white}
+ .g-p3 .g-cd.g-on,.g-dpick .g-cd.g-on{filter:drop-shadow(0 0 6px #ffb73688)}
+ .g-p3 .g-cd,.g-dpick .g-cd{transition:transform .14s}
+ .g-k:active{transform:translateY(2px)}
+}
+#stage#stage.m #s-gauntlet .gx{
+ .g-rv .g-rays{width:900px;height:900px;margin:-450px 0 0 -450px}
+ .g-dprog{gap:7px;padding:11px 14px 9px}
+ .g-dprog .g-big{display:flex;width:100%;align-items:center;justify-content:space-between;font-size:21px}
+ .g-dprog .g-big small{letter-spacing:0;font-size:12px}
+ .g-dpicks{gap:5px;justify-content:space-between}
+ .g-dpicks .g-lbl,.g-dpicks i{display:none}
+ .g-dpicks .g-k{margin:0;height:38px;padding:0 7px}
+ .g-dpicks .g-dn small{display:block}
+ .g-rd{margin-top:10px}
+ .g-ms{scrollbar-width:thin;scrollbar-color:#ffac50 transparent}
+ .g-ms::-webkit-scrollbar{display:block;width:4px}
+ .g-ms::-webkit-scrollbar-thumb{background:#ffad4e;border-radius:5px}
+ .g-msec{margin-top:10px}
+ .g-msec>.g-cap{margin-bottom:6px}
+ .g-msec .g-opt:not(.g-fopt){padding:8px;min-height:52px}
+ .g-msec .g-opt .g-tag{margin-top:3px}
+ .g-msec .g-opt .g-ck{width:19px;height:19px;right:-4px;top:-5px}
+ .g-msec .g-fopt .g-ck{right:3px;top:3px}
+ .g-msec .g-note{font-size:13px;line-height:1.25}
+ .g-msec .g-fopt .g-art{height:68px}
+ .g-msec .g-ops .g-opt span{line-height:1.15}
+ .g-msec .g-ops .g-opt b{line-height:1.1}
+ .g-ms:has(.g-dprog){padding-top:0}
+}
+@media(max-height:710px){
+ #stage#stage.m #s-gauntlet .gx[data-screen="draft"]{
+ .g-p3{margin-top:10px;gap:6px}
+ .g-p3 .g-cd{max-width:86px;justify-self:center}
+ .g-p3 .g-cn{display:none}
+ .g-rd{padding:8px 10px}
+ .g-dprog{padding:7px 10px;gap:4px}
+ .g-dprog .g-pbar{height:7px}
+ .g-dpicks{padding:3px 5px}
+ }}
+@media(prefers-reduced-motion:reduce){#stage#stage #s-gauntlet .gx *{animation-duration:.001ms!important;transition:none!important}}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-ops .g-opt.g-on{box-shadow:0 0 0 1px #ffbd4f,0 2px 0 #431e0d}
+#stage#stage.m #s-gauntlet .gx .g-msec{margin-top:9px}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-note{margin-top:5px}
+#stage#stage.m #s-gauntlet .gx .g-msec .g-opt .g-tag{font-size:10px}
+.g-finishline{grid-column:1/-1;width:100%;padding:28px 22px;background:#281925;color:#fff0d2;border:2px solid #e59025;border-radius:12px}
+.g-finishline b{display:flex;gap:10px;align-items:center;color:#ffcd58;font:700 28px 'Space Grotesk'}
+.g-finishline span{display:block;margin-top:8px;font:500 20px 'Space Grotesk'}
+.g-finishline div{display:flex;gap:5px;margin-top:15px}.g-finishline i{background:#65515d;flex:1;height:9px;border-radius:3px}.g-finishline .g-cleared{background:#ff9837}.g-finishline .g-up{background:#ffdf76;box-shadow:0 0 6px orange}
+.m .g-finishline{padding:14px}.m .g-finishline b{font-size:18px}.m .g-finishline span{font-size:14px}
+/* Gauntlet district art and route. Motion only on screen entry. */
+#stage#stage #s-gauntlet .gx {
+ .g-rival{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:21px 14px;margin:-16px -14px 10px;color:#fff8ee;background:linear-gradient(90deg,#1c1110f5,#1c1110b0 58%,#1c111028),var(--venue) center/cover;border-bottom:3px solid #f6ae32}
+ .g-rival h2{font:700 25px/1.03 'Space Grotesk';letter-spacing:-.03em;margin:6px 0;color:#fff8ee}
+ .g-seal{display:flex;align-items:center;gap:5px;text-transform:uppercase;color:#ffd572;font:700 11px 'Space Mono'}
+ .g-seal svg{width:16px;height:16px}
+ .g-byline{font:500 14px/1.15 'Space Grotesk';color:#ffebd5}
+ .g-intro .g-who.g-rivalwide{background:linear-gradient(#1c11102b,#1c111088 36%,#1c1110 63%),var(--venue) center/cover;color:#fff8ea}
+ .g-intro .g-rivalwide .g-cap{color:#ffcf62}
+ .g-intro .g-rivalwide .g-ti{color:#f2debf}
+ .g-intro .g-rivalwide h1{color:white}
+ .g-stg{background:radial-gradient(ellipse at 50% 42%,#492e1c,#130c09 70%)}
+ .g-stg .g-stimg{max-height:44%;width:auto;max-width:90%;border-radius:15px;border:2px solid #e5ac5c;filter:none;object-fit:contain}
+ .g-stg.g-m .g-stimg{max-width:100%;max-height:32%;width:auto}
+ .g-stg.g-m .g-stcap{font-size:12px;letter-spacing:.09em;margin-bottom:12px}
+ .g-stg.g-m .g-stl{margin-top:10px;gap:0}
+ .g-stg.g-m .g-stl span{height:26px;font-size:13px}
+ .g-stg.g-m .g-stgo{margin-top:14px;gap:6px}
+ .g-stg.g-m .g-sttap{font-size:11px;color:#cbb299}
+ .g-routeMarks{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:22px;font:700 19px 'Space Grotesk';color:#c5b6a6}
+ .g-routeMarks span{display:flex;align-items:center;gap:7px}
+ .g-routeMarks b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;border:2px solid currentColor;font:700 14px 'Space Mono'}
+ .g-routeMarks .g-cleared{color:#86dfac}
+ .g-routeMarks .g-current{color:#ffca5e}
+ .g-routeMarks b svg{width:65%;height:65%}
+ .g-record{display:flex;align-items:center;justify-content:space-between;width:1252px;padding:13px 20px;background:#221813;border:2px solid #704725;border-radius:12px;margin-top:16px;color:#fff1db;font:500 17px 'Space Mono'}
+ .g-record .g-routeMarks{margin-top:0}
+ .g-end2{overflow-y:auto;justify-content:flex-start;gap:0;padding-bottom:8px}
+ .g-end2>*{flex-shrink:0}
+ .g-end2 .g-hero{height:336px}
+ .g-end2 .g-hero h1{top:112px;font-size:68px}
+ .g-end2 .g-hcap{top:80px}
+ .g-end2 .g-acts{padding-top:16px}
+ .g-end2 .g-ecards{margin-top:14px}
+ .g-compare{display:flex;gap:12px;align-items:center;color:#2a1c12;font:700 17px/1.12 'Space Grotesk'}
+ .g-compare img{width:42px;height:auto}
+ .g-compare small{display:block;font:700 12px 'Space Mono';text-transform:uppercase;color:#ac4212}
+ .g-compare svg{width:20px;flex:none}
+ .g-compare span{max-width:230px}
+ .g-hero.g-victory{border-color:#ffbd47}
+ @media(prefers-reduced-motion:no-preference){
+  &:not(.g-still) .g-rival .g-med,&:not(.g-still) .g-rivalwide .g-med{animation:districtIn .42s ease-out both}
+  .g-stg .g-routeMarks span,.g-victory .g-hb3 i{animation:stampIn .38s ease-out both}
+  .g-stg .g-routeMarks span:nth-child(2),.g-victory .g-hb3 i:nth-child(2){animation-delay:.16s}
+  .g-stg .g-routeMarks span:nth-child(3),.g-victory .g-hb3 i:nth-child(3){animation-delay:.32s}
+ }
+}
+#stage#stage.m #s-gauntlet .gx {
+ .g-routeMarks{font-size:13px;gap:12px}
+ .g-routeMarks span{gap:4px}
+ .g-routeMarks b{width:20px;height:20px;font-size:11px;border-width:1px}
+ .g-record{width:100%;flex-direction:column;gap:10px;font-size:11px;padding:12px 5px;margin-top:10px}
+ .g-compare{height:66px;padding:7px 14px;gap:7px;background:#241710;color:#fff3dd;border-top:2px solid #e99031;font-size:12px}
+ .g-compare img{width:32px}
+ .g-compare span{flex:1;overflow-wrap:anywhere}
+ .g-compare small{font-size:10px;color:#ffcb70}
+ .g-compare svg{width:16px}
+}
+@keyframes districtIn{from{transform:translateX(15px) scale(.88);opacity:.4}}
+@keyframes stampIn{0%{transform:scale(.75);opacity:0}68%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+
+#stage#stage #s-gauntlet .gx .g-draftfit{font:600 13px/1.35 'Space Grotesk';color:#754011;margin:0 0 6px;border-left:3px solid #e96522;padding-left:7px}
+#stage#stage.m #s-gauntlet .gx[data-screen="draft"] .g-mfoot .g-mb .g-k{
+  font-size:clamp(15px,4.6vw,19px);line-height:1.1;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:0 9px
+}
+@media(max-height:610px){
+ #stage#stage.m #s-gauntlet .gx[data-screen="draft"]{
+  .g-dprog .g-big{font-size:17px}
+  .g-dprog .g-big small{font-size:10px}
+  .g-p3 .g-cd{max-width:72px}
+  .g-rd b{font-size:16px}
+  .g-rd .g-meta{font-size:11px;margin:1px 0 3px}
+  .g-rd .g-draftfit{margin-bottom:3px}
+ }
+}

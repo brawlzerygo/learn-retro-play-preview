@@ -35,6 +35,10 @@ export class Table {
 
     // phones (Zack, 2026-11-25: the phone ran hot): no forced high-power GPU, a smaller shadow map, and frames only when something changes (loop)
     this.phone = !!opts.phone;
+    // Keep artwork sampling and CSS coordinates intact. Limit the phone
+    // framebuffer only. Large tablets use their existing view.
+    if (this.phone && !this.lite && !this.V.fw && this.V.w<600)
+      this.V.dpr=Math.min(this.V.dpr,1.5);
     // computers: a solid canvas that keeps its last picture. A see-through canvas drawn only when something changes showed blank strips
     // across the board in Chrome on some PCs, about once a second, with or without the zoom (a player's Discord report, 2026-12-04;
     // R-1127, R-1155). Every board draws its own floor over the whole frame, so nothing behind the canvas needs to show through.
@@ -60,7 +64,7 @@ export class Table {
     // light that matches the lamp-lit render: warm key from above, soft fill
     this.scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2a20, 1.55));
     const key = new THREE.DirectionalLight(0xffe2c2, 1.35); key.position.copy(B(0.6, -1.2, 7)); key.target.position.copy(B(0, 0, 0));
-    key.castShadow = true; key.shadow.mapSize.set(this.phone ? 1024 : 2048, this.phone ? 1024 : 2048); const sc = key.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 14;
+    key.castShadow = true; key.shadow.mapSize.set(this.phone ? 512 : 2048, this.phone ? 512 : 2048); const sc = key.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 14;
     key.shadow.radius = 5; key.shadow.bias = -0.0008; this.scene.add(key, key.target);
     // The transparent shadow catcher shares the occupied-zone lights' plane.
     // Test against solid cards, but never occlude the coplanar light textures.
@@ -69,16 +73,16 @@ export class Table {
 
     this.loader = new THREE.TextureLoader(); this.tex = new Map();
     // draw on demand: anything that changes the scene marks it dirty (adds, removes, a texture arriving, any table method that isn't a read)
-    this.hot = 0; this.wake = () => { const now = performance.now(); this.hot = now + 350; this.act = now; if (this.calm) this.setCalm(false); this.resume(); };
+    this.hot = 0; this.wake = () => { const now = performance.now(); this.dirty=true; this.hot=now; this.act = now; if (this.calm) this.setCalm(false); this.resume(); };
     /* idle duels draw nothing (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels). The frame loop stops asking for frames
-     when nothing moves and nothing shimmers, and any change wakes it (resume). After 8 s with no change and no mouse, key or touch input
+     when nothing moves and nothing shimmers, and any change wakes it (resume). After a short pause with no change, clicks, keys or touches
      the duel goes calm: glows and lit zones hold their last picture and the duel screen's looping CSS (dust, lamp, hand glows) pauses
-     where it is (html[data-lrcalm], css/site.css); the first input picks every one up again from where it stopped */
+     where it is (data-lrcalm, css/site.css); the first input picks every one up again from where it stopped */
     this.act = performance.now(); this.calm = false;
-    this.idleDelay = this.phone ? 4000 : 8000;
+    this.idleDelay = 2500;
     this.glowTime = this.glowAt = this.act;
     this.onInput = () => { this.act = performance.now(); if (this.calm) { this.setCalm(false); this.resume(); } };
-    for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, this.onInput, { passive: true, capture: true });
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, this.onInput, { passive: true, capture: true });
     /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
      the board that stayed until something moved): redraw at once when the context comes back, and once a second while idle on computers */
     // a context the browser never gives back (phones under memory pressure: the field turned all white, a player's report R-1138, 2026-12-04)
@@ -156,7 +160,7 @@ export class Table {
       if (!this.sleeveDown || this.sleeveDown.userData.id !== id) { const t = this.loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI;
         this.sleeveDown = new THREE.MeshLambertMaterial({ map: t }); this.sleeveDown.userData.id = id; }
       this.backDowns[k] = this.sleeveDown; }
-    for (const c of this.cards.values()) if (c.side === side) { c.m.material[3] = this.backDowns[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }
+    for (const c of this.cards.values()) if ((c.oside || c.side) === side) { c.m.material[3] = this.backDowns[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }   // by owner (I-1887)
     for (const p of this.piles.values()) if (p.m.userData.pile.side === side && p.top == null) p.m.material[2] = this.backMats[k];
   }
   makeCard(id, up, side) {
@@ -223,14 +227,16 @@ export class Table {
     const pos = this.slot(side, zone, i); pos.y = 0.012;
     let c = this.cards.get(u); const def = zone === 'm' && (o.pos === 'def' || (o.pos === 'set' && !o.fdAtk)); const rotY = this.pose(side, def);
     if (!c) {
-      const made = this.makeCard(o.id, false, side); c = { ...made, id: o.id, up: false, def, side, zone, i };
+      // a face-down card wears its OWNER's sleeve, not its controller's (I-1887, 2026-12-16): o.owner is the game seat (0 you, 1 the opponent)
+      const oside = o.owner === 0 ? 1 : o.owner === 1 ? -1 : side;
+      const made = this.makeCard(o.id, false, oside); c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
       this.cards.set(u, c); this.setFace(c, o.id);
       const from = o.from || pos.clone().add(new THREE.Vector3(0, 0.8, 0));
       c.g.position.copy(from); c.g.rotation.y = o.fromRotY != null ? o.fromRotY : rotY; c.m.rotation.z = o.fromUp ? 0 : Math.PI;
       if (o.fromUp == null) c.m.rotation.z = o.up ? 0 : Math.PI;
     }
     if (o.id != null) this.setFace(c, o.id);
-    if (c.side !== side) c.m.material[3] = this.backDowns[side === 1 ? 0 : 1];   // a card that changed sides wears its new owner's back
+    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backDowns[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
     Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
@@ -430,7 +436,7 @@ export class Table {
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
-  dispose() { this.dead = true; clearInterval(this.tick); for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.dead = true; clearInterval(this.tick); for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
   // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {
@@ -442,25 +448,27 @@ export class Table {
   resume() { if (this.asleep && !this.dead) { this.asleep = false; requestAnimationFrame(this.loop); } }
   setCalm(on) { if (on === this.calm) return; this.calm = on;
     if (!on) this.glowAt = performance.now();
-    try { if (on) document.documentElement.setAttribute('data-lrcalm', ''); else document.documentElement.removeAttribute('data-lrcalm'); } catch (e) {} }
+    const targets=on ? '#s-duel .fx-amb,#s-duel .hc,#s-duel .dial,#s-duel .ct,#s-duel .banb,#arrows,#s-duel .ticker' : '[data-lrcalm]';
+    for (const node of document.querySelectorAll(targets)) node.toggleAttribute('data-lrcalm',on); }
   loop(t) {
     if (this.dead) return;
     const now = performance.now(); this.lastFrame = now;
-    if (this.tweens.length) this.hot = Math.max(this.hot, now + 350);
+    if (this.tweens.length) this.dirty=true; // include the final pose when step removes a tween
     this.step(now);
     // nothing moving: skip the frame. Glows, rings and lit zones only shimmer, so they draw at 30 fps (20 on phones) without the shadow pass;
     // once calm they hold still, and with nothing to draw the loop stops asking for frames until something wakes it
-    const busy = now < this.hot || this.tweens.length, ambient = !this.calm && (this.glows.size || this.rings.length || this.zones.some(z => z.visible));
+    const busy = this.dirty || now < this.hot || this.tweens.length, ambient = !this.calm && (this.glows.size || this.rings.length || this.zones.some(z => z.visible));
     if (!busy && !ambient) { this.asleep = true; return; }
     requestAnimationFrame(this.loop);
     // (the clock check comes before canvasHidden, whose offsetParent read can force a layout: once per shimmer frame, not every frame)
     // Use the frame timestamp so small callback delays don't skip a shimmer frame.
     if (!busy && (t + 0.5 < this.nextShimmer || this.canvasHidden())) return;
     this.nextShimmer = t + 1000 / (this.phone ? 20 : 30);
+    this.dirty=false;
     this.draw(now, busy);
   }
   draw(now, busy) {
-    this.lastDraw = now; if (busy) this.renderer.shadowMap.needsUpdate = true;
+    this.lastDraw = now;
     // Ease to rest over the last 400 ms. Desktop recovery redraws must repeat
     // the exact same glow phase. Gameplay tweens and ring expiry use real time.
     if (!this.calm) {
@@ -482,6 +490,25 @@ export class Table {
     if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
       vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
     if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
+    // The lamp is fixed. A phase marker, floor effect or glow can move
+    // without changing the shadow of any card. Compare only visible casters.
+    const map=this.renderer.shadowMap;
+    if (busy && map.enabled) {
+      const poses=this.shadowPoses || (this.shadowPoses=new WeakMap());
+      let count=0;
+      const order=this.shadowOrder || (this.shadowOrder=[]);
+      this.scene.traverseVisible(obj=>{
+        if (!obj.castShadow || !obj.isMesh) return;
+        if(order[count]!==obj.id) map.needsUpdate=true;
+        order[count++]=obj.id;
+        obj.updateWorldMatrix(true,false);
+        const prev=poses.get(obj);
+        if (!prev) { poses.set(obj,obj.matrixWorld.clone()); map.needsUpdate=true; }
+        else if (!prev.equals(obj.matrixWorld)) { prev.copy(obj.matrixWorld); map.needsUpdate=true; }
+      });
+      if (count!==this.shadowCount) map.needsUpdate=true;
+      this.shadowCount=count;
+    }
     this.renderer.render(this.scene, cam);
   }
   // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds

@@ -134,6 +134,33 @@ const SHARED_LUA9 = `
 local eqop=Auxiliary.EquipOperation
 Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
 `;
+/* revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
+ "when this card is sent / destroyed / leaves" trigger activated by you, the player who controlled it, not its owner (a player's report
+ R-1920, 2026-12-17, Goat: the player's Amazoness Chain Master took Shining Angel from the computer's hand, it was destroyed in battle
+ and the computer summoned from its Deck; the period ruling is Change of Heart on Sangan: the controller searches). The core hands a
+ Graveyard trigger to the card's owner, so each such trigger gets a twin: a continuous effect on the same event raises a private event
+ with the previous controller as event player, and the twin (EFFECT_FLAG_EVENT_PLAYER) answers it; the original skips that case.
+ Guard ctrl-trigger.mjs. */
+const SHARED_LUA10 = `
+local LR_LEAVE={[EVENT_TO_GRAVE]=true,[EVENT_BATTLE_DESTROYED]=true,[EVENT_DESTROYED]=true,[EVENT_LEAVE_FIELD]=true,[EVENT_REMOVE]=true}
+local LR_N=0
+local function lrStolen(c) return c:IsPreviousLocation(LOCATION_ONFIELD) and c:GetPreviousControler()~=c:GetOwner() end
+local lrReg=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  local ty=e:GetType()
+  if e:GetOwner()==c and ty&EFFECT_TYPE_SINGLE~=0 and ty&(EFFECT_TYPE_TRIGGER_O|EFFECT_TYPE_TRIGGER_F)~=0 and LR_LEAVE[e:GetCode()] and not e:IsHasProperty(EFFECT_FLAG_EVENT_PLAYER) then
+    LR_N=LR_N+1 local ev=EVENT_CUSTOM+0x0C000000+LR_N local cond=e:GetCondition()
+    local t=e:Clone()
+    e:SetCondition(function(e2,tp,eg,ep,ev2,re,r,rp,...) if lrStolen(e2:GetHandler()) then return false end return not cond or cond(e2,tp,eg,ep,ev2,re,r,rp,...) end)
+    t:SetCode(ev) t:SetProperty(t:GetProperty()|EFFECT_FLAG_EVENT_PLAYER)
+    local raise=Effect.CreateEffect(c) raise:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS) raise:SetCode(e:GetCode())
+    raise:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+    raise:SetOperation(function(e2,tp,eg,ep,ev2,re,r,rp) local h=e2:GetHandler() if lrStolen(h) then Duel.RaiseSingleEvent(h,ev,re,r,rp,h:GetPreviousControler(),ev2) end end)
+    local r1=lrReg(c,e,...) lrReg(c,t,...) lrReg(c,raise,...) return r1
+  end
+  return lrReg(c,e,...)
+end
+`;
 const GOAT_LUA = `
 -- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
 -- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
@@ -262,6 +289,7 @@ E.newDuel = function (cfg) {
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
+  if (g.yv >= 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
@@ -702,6 +730,7 @@ function apply(g, m) {
       if (!GOATLIKE() && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
+      if (g.yv >= 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
       if (fz) { const P = g.p[seatOf(g, from.controller)]; if (fz === 'm' || fz === 'st') { const i = P[fz].indexOf(c); if (i >= 0) P[fz][i] = null; } else if (fz === 'fz') { if (P.fz === c) P.fz = null; } else { const i = P[fz].indexOf(c); if (i >= 0) P[fz].splice(i, 1); } }
       if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz; if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
@@ -751,6 +780,7 @@ function apply(g, m) {
       const wasSet = !!c && c.pos === 'set'; if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
       const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.at = g.history.length; /* the move that led to it: a judge's Go back rewinds to before it */ L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
       if (g.lastAct && c && g.lastAct.u === c.u && g.lastAct.p !== p) L.p = g.lastAct.p;   // the opponent used this player's card (Royal Oppression)
+      else if (!g.lastAct && c && g.yv >= 10 && c.leftAt === g.history.length && c.leftCtrl != null && c.leftCtrl !== p && (c.zone === 'gy' || c.zone === 'ban')) L.p = c.leftCtrl;   // a mandatory trigger of a monster the other player controlled when it left (Sangan, R-1920)
       g.lastAct = null;
       log(g, `${PN(g, L.p)} activated ${L.p !== p && c ? `${PN(g, p) === 'You' ? 'your' : PN(g, p) + "'s"} ` : ''}${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
@@ -947,7 +977,7 @@ function surface(g, m) {
       return ask(g, p, 'respond', text, out);
     }
     case 'SELECT_EFFECTYN': { g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority, used or not */ const c = by(g, m); const s = desc(m.code, m.description) || trigDesc(m.code); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
-      return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }]); }
+      return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, c ? { trigU: c.u } : {}); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
       const sys = { 30: "Your opponent's monsters changed. Attack again? (No ends this monster's attack for the turn.)", 31: 'Attack directly?' }[Number(m.description)];
@@ -1135,7 +1165,7 @@ E.act = function (g, keys, pz) {
   /* who chose to activate which card: a card either player may use (Royal Oppression) is activated by the player who answered, not its
      controller, and YGOPro's CHAINING message names only the controller (a player's report R-1359, 2026-12-08: "You activated Royal
      Oppression" each time the computer paid 800 LP to use the player's own copy) */
-  { const a = /^a:(\d+):/.exec(keys[0] || ''); g.lastAct = a ? { p: pr.p, u: +a[1] } : null; }
+  { const a = /^a:(\d+):/.exec(keys[0] || ''); g.lastAct = a ? { p: pr.p, u: +a[1] } : pr.type === 'yesno' && keys[0] === 'y' && pr.trigU ? { p: pr.p, u: pr.trigU } : null; }   // a trigger answered yes: the player asked activates it (R-1920: a stolen monster's trigger)
   g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {

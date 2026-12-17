@@ -1842,7 +1842,7 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #stage:not(.m) #s-title > .wip.wiptop .wipx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4}
 /* Deck Builder click legend (game-design's spec D, 2026-12-02; computers only): card list row under the kind tabs, icons on the Main Deck line */
 #stage:not(.m) #s-build #bPool{top:352px}
-#bLgnd{position:absolute;left:64px;top:318px;width:432px;height:26px;display:flex;align-items:center;justify-content:center;gap:18px;z-index:3}
+#bLgnd{position:absolute;left:64px;top:318px;width:432px;height:26px;display:flex;align-items:center;justify-content:center;gap:11px;z-index:3}
 #stage.m #bLgnd,#stage.touch #bLgnd,#s-build.listview #bLgnd{display:none}
 .lgi{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .lgi .lgm{width:17px;height:17px;flex:none;fill:none;stroke:#a89c8d;stroke-width:1.7}
@@ -4466,12 +4466,12 @@ html.sk:not(.skdark) body:not(:has(#s-duel.on)) #stage:not(.m) .ddone .gb.dtoss{
 #stage:not(.m) #dlist.dl2>.qfoot{flex:none;padding:12px 28px 18px;border-top:2px solid #4a3c31}
 
 /* Idle duels rest (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels). After 8 s with no play and no input the table marks the
-   page calm (html[data-lrcalm], js/table.js) and the duel's looping effects hold where they are; the first mouse move, key or tap resumes them
+   page calm (data-lrcalm, js/table.js) and the duel's looping effects hold where they are; the first click, key or tap resumes them
    from the same spot. Only infinite loops are listed here, so an entrance animation never freezes half-way. */
-html[data-lrcalm] #stage .fx-amb b,html[data-lrcalm] #stage .fx-amb .lampglow,html[data-lrcalm] #stage .hc.play,html[data-lrcalm] #stage .hc.pick,html[data-lrcalm] #stage .hc.play::after,html[data-lrcalm] #stage .hc.pick::after,html[data-lrcalm] #stage .hc .hshine b,html[data-lrcalm] #stage .dial::after,html[data-lrcalm] #stage .ct.act,html[data-lrcalm] #stage .banb.act,html[data-lrcalm] #stage #arrows .march{animation-play-state:paused!important}
+html #stage .fx-amb[data-lrcalm] b,html #stage .fx-amb[data-lrcalm] .lampglow,html #stage .hc[data-lrcalm].play,html #stage .hc[data-lrcalm].pick,html #stage .hc[data-lrcalm].play::after,html #stage .hc[data-lrcalm].pick::after,html #stage .hc[data-lrcalm] .hshine b,html #stage .dial[data-lrcalm]::after,html #stage .ct[data-lrcalm].act,html #stage .banb[data-lrcalm].act,html #stage #arrows[data-lrcalm] .march{animation-play-state:paused!important}
 /* more loops that kept running in a resting duel (a player's report R-1708, 2026-12-13: phones lost 30-40% battery an hour): the dial's spinning
    ring and ready pulse, the chain-pile ring and the ticker hold too. The computer's thinking dots keep moving so a long think never looks stuck. */
-html[data-lrcalm] #stage .dial::before,html[data-lrcalm] #stage .dial.ready,html[data-lrcalm] #stage .dial.ready::after,html[data-lrcalm] #stage .ct.chn::after,html[data-lrcalm] #stage .banb.chn::after,html[data-lrcalm] #stage .ticker .tk{animation-play-state:paused!important}
+html #stage .dial[data-lrcalm]::before,html #stage .dial[data-lrcalm].ready,html #stage .dial[data-lrcalm].ready::after,html #stage .ct[data-lrcalm].chn::after,html #stage .banb[data-lrcalm].chn::after,html #stage .ticker[data-lrcalm] .tk{animation-play-state:paused!important}
 /* the old dial pulse animated background and box-shadow every frame (a repaint each frame) under values pinned with !important above, so it never showed */
 #stage .dial.ready::before{animation:none}
 
@@ -4804,3 +4804,15 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 
 /* the review's "what you did" slot when you didn't play a card: a labeled tile, not a blank grey card (Zack, 2026-12-15: "Cards not showing") */
 #stage .review .revpair i.none{display:flex;align-items:center;justify-content:center;text-align:center;font:700 9px/1.2 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:#8a7766;border:1.5px solid #cbb8a3;background:#efe6da;box-shadow:none;padding:2px;font-style:normal}
+/* Add 1, Add 2, Add 3 in the card view, +1 +2 +3 in quick edit, and Clear at the top of the phone Deck sheet (in-game idea I-1916) */
+#stage #s-build #czoom .btns .zadd{grid-column:1/-1;display:flex;gap:10px;min-width:0}
+#stage #s-build #czoom .btns .zadd .gb{flex:1 1 0;min-width:0}
+#stage .qmenu .qit .qadds{display:flex;gap:6px;flex:none}
+#stage.m .qmenu .qit .qadds .gb{padding:0 9px;min-width:38px;justify-content:center}
+#stage .xv.dk3s .d3two.d3clr{grid-template-columns:1fr;margin-bottom:8px}
+/* Clear sits beside the deck's name, so a long name shortens to make room and Save stays inside the panel */
+#stage:not(.m) #s-build #bDhead .bdn{flex:0 1 auto;min-width:0}
+#stage:not(.m) #s-build #bDhead .bnm input{min-width:0;flex:0 1 auto}
+/* quick edit on phones: its sheet opens above the deck's Main/Side tabs (they covered the Side Deck search) and the footer (it hid Move to Side Deck) */
+#stage.m .dlist .qveil{z-index:40}
+#stage.m .dlist .qmenu{z-index:41}
