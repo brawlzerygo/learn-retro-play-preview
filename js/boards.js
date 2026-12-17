@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=874&b=1797474020';
+import { ICONS } from './icons.js?v=875';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -33,14 +33,15 @@ const ATTR = { DARK: 0x9b5de5, LIGHT: 0xffd86a, EARTH: 0xd0904c, WATER: 0x3aa8ff
    Zones always sit side by side in straight rows, every gap the same, piles on the same rows (Zack, 2026-11-26: "the boards card tiles
    need to always be next to each other exactly and not staggered"). A board changes the lane between the fields and where the piles go. */
 // Portrait fits five full Defense cards plus two side stacks in the live camera.
-const portraitGrid = { pitch: .900, tile: .884, pile: .52, pileWidth: .334, pileHeight: .50, gap: .016 };
+// Reserve a gutter inside the existing outer edge, even with a 60-card stack.
+const portraitGrid = { pitch: .900, tile: .884, pile: .46, pileWidth: .294, pileHeight: .45, gap: .016, gutter: .040 };
 const grid = (lane, piles, compact = false) => { const M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
   const layout = (z, i) => {
     const P = compact ? portraitGrid.pitch : PITCH;
     if (z === 'm') return [(i - 2) * P, M];
     if (z === 'st') return [(i - 2) * P, S];
     const [c, r] = piles[z], step = compact ? portraitGrid.pileWidth + portraitGrid.gap : PZW + GAP;
-    const edge = compact ? 2.5 * P : 2 * P + (ZW + GAP) / 2;
+    const edge = compact ? 2.5 * P + portraitGrid.gutter : 2 * P + (ZW + GAP) / 2;
     return [Math.sign(c) * (edge + (Math.abs(c) - 2.5) * step), row[r]];
   };
   if (compact) layout.metrics = portraitGrid;
@@ -1316,7 +1317,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797474020`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };

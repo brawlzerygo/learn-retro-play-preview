@@ -62,7 +62,9 @@ export class Table {
     const key = new THREE.DirectionalLight(0xffe2c2, 1.35); key.position.copy(B(0.6, -1.2, 7)); key.target.position.copy(B(0, 0, 0));
     key.castShadow = true; key.shadow.mapSize.set(this.phone ? 1024 : 2048, this.phone ? 1024 : 2048); const sc = key.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 14;
     key.shadow.radius = 5; key.shadow.bias = -0.0008; this.scene.add(key, key.target);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    // The transparent shadow catcher shares the occupied-zone lights' plane.
+    // Test against solid cards, but never occlude the coplanar light textures.
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = 0.001; ground.receiveShadow = true; this.scene.add(ground);
 
     this.loader = new THREE.TextureLoader(); this.tex = new Map();
