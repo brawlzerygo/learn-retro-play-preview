@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=873&b=1797472593';
+import { ICONS } from './icons.js?v=874';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -32,9 +32,21 @@ const ATTR = { DARK: 0x9b5de5, LIGHT: 0xffd86a, EARTH: 0xd0904c, WATER: 0x3aa8ff
 /* ---------------------------------------------------------------- layouts: (zone, i) -> [x, y] on your side
    Zones always sit side by side in straight rows, every gap the same, piles on the same rows (Zack, 2026-11-26: "the boards card tiles
    need to always be next to each other exactly and not staggered"). A board changes the lane between the fields and where the piles go. */
-const grid = (lane, piles) => { const M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
-  const px = c => Math.sign(c) * (2 * PITCH + ZW / 2 + GAP + PZW / 2 + (Math.abs(c) - 3) * (PZW + GAP));   // piles: the next column out, then one more
-  return (z, i) => { const P = PITCH; if (z === 'm') return [(i - 2) * P, M]; if (z === 'st') return [(i - 2) * P, S]; const [c, r] = piles[z]; return [px(c), row[r]]; }; };
+// Portrait fits five full Defense cards plus two side stacks in the live camera.
+const portraitGrid = { pitch: .900, tile: .884, pile: .52, pileWidth: .334, pileHeight: .50, gap: .016 };
+const grid = (lane, piles, compact = false) => { const M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
+  const layout = (z, i) => {
+    const P = compact ? portraitGrid.pitch : PITCH;
+    if (z === 'm') return [(i - 2) * P, M];
+    if (z === 'st') return [(i - 2) * P, S];
+    const [c, r] = piles[z], step = compact ? portraitGrid.pileWidth + portraitGrid.gap : PZW + GAP;
+    const edge = compact ? 2.5 * P : 2 * P + (ZW + GAP) / 2;
+    return [Math.sign(c) * (edge + (Math.abs(c) - 2.5) * step), row[r]];
+  };
+  if (compact) layout.metrics = portraitGrid;
+  else layout.portrait = grid(lane, piles, true);
+  return layout;
+};
 const LAYOUTS = {
   // Arena Lights: a narrow lane; Field and Extra on the left, GY and Deck on the right, Banished beside the GY (today's places)
   arc: grid(0.2, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
@@ -54,7 +66,10 @@ export const MATS = {
     light: { sky: 0xe8fff8, ground: 0x10181a, hemi: 1.55, key: 0xf4fffb, keyI: 1.3 }, under: 0.4 },
 };
 export const MAT_IDS = Object.keys(MATS);
-export const layoutOf = id => MATS[id] ? LAYOUTS[MATS[id].layout] : null;
+export function layoutOf(id, portrait = false) {
+  const layout = MATS[id] && LAYOUTS[MATS[id].layout];
+  return layout ? (portrait ? layout.portrait : layout) : null;
+}
 // ?mat=<id> wins (testing; ?mat=shop still shows the old Card Shop scene), then the saved setting, else Rewind
 // (Zack, 2026-11-26: "lets retire card shop"; anyone who had Card Shop saved gets Rewind)
 export function matChoice(saved) {
@@ -65,10 +80,11 @@ export function matChoice(saved) {
 
 // every zone of a layout, both sides, with its board position
 function zonesOf(L) {
+  const m = L.metrics;
   const out = [];
   for (const side of [1, -1]) {
-    for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) { const [x, y] = L(zone, i); out.push({ side, zone, i, x: x * side, y: y * side, w: ZW, h: ZH }); }
-    for (const zone of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(zone); out.push({ side, zone, i: 0, x: x * side, y: y * side, w: PZW, h: PZH, pile: zone !== 'fz' }); }
+    for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) { const [x, y] = L(zone, i); out.push({ side, zone, i, x: x * side, y: y * side, w: m ? m.tile : ZW, h: m ? m.tile : ZH }); }
+    for (const zone of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(zone); out.push({ side, zone, i: 0, x: x * side, y: y * side, w: m ? m.pileWidth : PZW, h: m ? m.pileHeight : PZH, pile: zone !== 'fz' }); }
   }
   return out;
 }
@@ -541,10 +557,10 @@ function smallCaps(g, s, x, y, px) {
 function paperSheet(b, k) {
   // square zones (2026-12-16): each panel is as wide as its own column, main zones PITCH and piles PZW + GAP, so the printed tiles
   // sit under the cards wherever the layout puts them
-  const L = b.L, pw = PITCH, pp = PZW + GAP, yM = L('m', 0)[1], yS = L('st', 0)[1], ph = yM - yS, mg = 0.07, mt = 0.13;
+  const L = b.L, m = L.metrics, pw = m ? m.pitch : PITCH, pp = m ? m.pileWidth + m.gap : PZW + GAP, yM = L('m', 0)[1], yS = L('st', 0)[1], ph = yM - yS, mg = 0.07, mt = 0.13;
   const panels = [];
   for (let i = 0; i < 5; i++) panels.push({ x: L('m', i)[0], y: yM, z: 'm', r: 0, w: pw, s: 1 }, { x: L('st', i)[0], y: yS, z: 'st', r: 1, w: pw, s: 1 });
-  for (const k of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(k); panels.push({ x, y, z: k, r: y === yM ? 0 : 1, w: pp, s: PS }); }
+  for (const k of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(k); panels.push({ x, y, z: k, r: y === yM ? 0 : 1, w: pp, s: b.T.PS }); }
   const xs0 = Math.min(...panels.map(p => p.x - p.w / 2)) - mg, x1 = Math.max(...panels.map(p => p.x + p.w / 2)) + mg, y0 = yS - ph / 2 - mg, y1 = yM + ph / 2 + mt, xb = L('ban')[0];
   const x0 = Math.min(xs0, xb - pp / 2 - mg * 0.6), xb1 = Math.max(x1, xb + pp / 2 + mg * 0.6);   // the Banished panel's own little sheet
   const W = Math.ceil((xb1 - x0) * k), H = Math.ceil((y1 - y0) * k);
@@ -557,7 +573,7 @@ function paperSheet(b, k) {
     piece(a0, b0, a1, b1); const lg = g.createLinearGradient(X(a0), Y(b1), X(a1), Y(b0)); lg.addColorStop(0, '#c9a45e'); lg.addColorStop(0.5, '#b99247'); lg.addColorStop(1, '#a98039'); g.fillStyle = lg; g.fill();
   }
   // the panels: parchment mottle, a darker vignette at each edge, then the zone tile
-  panels.push({ x: xb, y: yM, z: 'ban', r: 0, w: pp, s: PS });
+  panels.push({ x: xb, y: yM, z: 'ban', r: 0, w: pp, s: b.T.PS });
   for (const p of panels) {
     const px0 = X(p.x - p.w / 2), py0 = Y(p.y + ph / 2), PW = U(p.w), PH = U(ph);
     g.save(); g.beginPath(); g.rect(px0, py0, PW, PH); g.clip();
@@ -675,7 +691,7 @@ MATS.paper = { name: PAPER.name, desc: PAPER.desc, layout: 'paper', bg: PAPER.bg
 /* ---------------------------------------------------------------- the board */
 export class Board {
   constructor(T, id, o = {}) {
-    this.T = T; this.id = id; this.M = MATS[id]; this.L = LAYOUTS[this.M.layout]; this.phone = !!o.phone; this.rec = o.rec || (() => null); this.fmtOf = o.fmt || null;   // the duel's format (game.js), for the paper mat's Extra/Fusion Deck label
+    this.T = T; this.id = id; this.M = MATS[id]; this.L = T.layout || LAYOUTS[this.M.layout]; this.phone = !!o.phone; this.rec = o.rec || (() => null); this.fmtOf = o.fmt || null;   // the duel's format (game.js), for the paper mat's Extra/Fusion Deck label
     this.zones = zonesOf(this.L); this.wfx = []; this.events = []; this.lpv = { 1: 8000, '-1': 8000 }; this.tp = 0; this.ph = -1;
     this.root = new THREE.Group(); T.scene.add(this.root);
     this.lights(); this.world(); this.reactLayer(); this.underlights(); this.turnRims(); this.props(); this.hookTable();
@@ -1300,7 +1316,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797472593`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };

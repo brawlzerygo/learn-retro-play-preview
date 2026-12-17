@@ -26,7 +26,10 @@ export class Table {
     this.lite = !!opts.lite; if (this.lite) this.V.dpr = 1;
     const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
     this.GPAD = 0.16;   // how far the card glow reaches past the card
-    this.DEF_S = 1; this.PS = 0.62; this.SQZ = opts.phone ? 0.87 : 1.025;   // SQUARE ZONES MOCK-UP: Defense cards at full size, piles at 62%, the view zoomed in   // a Defense Position card's size on the table (full size where the zones are wide enough, boards.js wideZones)
+    this.DEF_S = 1;
+    const portrait = this.layout && this.layout.metrics;
+    this.PS = portrait ? portrait.pile : 0.62;
+    this.SQZ = portrait ? 1 : opts.phone ? 0.87 : 1.025;
     this.COLX = i => (i - 3) * (this.CW + this.G);
     this.ROW_M = -(this.MID / 2 + this.CH / 2); this.ROW_S = this.ROW_M - (this.CH + this.G);
 
@@ -398,7 +401,16 @@ export class Table {
         for (const u of this.prefer) { const c = this.cards.get(u); if (!c) continue; const q = this.project(c.g.position); const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = u; } }
         if (best != null && bd <= lim) return { u: best };
       }
-      const hit = this.ray.intersectObjects(objs, false)[0]; if (!hit) return null;
+      const hit = this.ray.intersectObjects(objs, false)[0];
+      if (!hit && this.layout && this.layout.metrics) {
+        // Extend only into empty space. A card or selectable zone always wins.
+        for (const { m, n } of this.piles.values()) {
+          if (!n || !m.visible || m.userData.pile.kind === 'ban') continue;
+          const q = this.project(m.position);
+          if (Math.abs(q.x - p.x) <= 18 && Math.abs(q.y - p.y) <= 20) return { pile: m.userData.pile };
+        }
+      }
+      if (!hit) return null;
       const o = hit.object; if (o.userData.zone) return { zone: o.userData.zone };
       if (o.userData.pile) return { pile: o.userData.pile };
       for (const [u, c] of this.cards) if (c.m === o) return { u };
