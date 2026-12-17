@@ -249,7 +249,7 @@
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k{width:100%;height:56px;font-size:20px}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k.g-half{flex:1}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k+.g-k{margin-left:10px}
-#stage#stage #s-gauntlet .gx [data-main-tabs]{height:72px;pointer-events:none}
+#stage#stage #s-gauntlet .gx [data-main-tabs]{height:58px;pointer-events:none}
 #stage#stage.m #s-gauntlet .gx .g-cap{font-size:12px;letter-spacing:.14em}
 #stage#stage #s-gauntlet .gx .g-msec{margin-top:16px}
 #stage#stage #s-gauntlet .gx .g-msec>.g-cap{display:flex;align-items:center;gap:8px;color:#ffb21f;margin-bottom:8px}
