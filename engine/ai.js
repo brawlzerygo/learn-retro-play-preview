@@ -2016,6 +2016,13 @@ AI.mustDo = (g, me, level = 'tournament') => { setupUnknown(); const c = candida
 function prepare(g, me, L) {
   setupUnknown(); HIDE_SEED = Math.floor(Math.random() * 2 ** 31); remember(g, me); noteLive(g, me);
   const pr = g.prompt, cands = candidates(g, pr);
+  // An optional selection with no targets still needs an answer. Never
+  // sample a random move from an empty array on the beginner levels.
+  if (!cands.length) cands.push(defaultAnswer(g, pr));
+  if (pr.type === 'idle' && cands.length > 1 && !g.p[1 - me].m.some(Boolean)) {
+    for (let i = cands.length - 1; i >= 0 && cands.length > 1; i--)
+      if (ownChaosBanish(g, me, cands[i])) cands.splice(i, 1);
+  }
   if (cands.length === 1) return { cands, fixed: cands[0] };
   const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
@@ -2139,6 +2146,13 @@ function dupFieldCard(g, me, k) {
   const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
   const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
   return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
+}
+// R-1957. These optional ignition effects can only hit our own monsters on an
+// empty opposing field. Do not filter battle triggers or mandatory target picks.
+function ownChaosBanish(g, me, k) {
+  if (!k || !/^a:/.test(k[0])) return false;
+  const c = findCard(g, +k[0].split(':')[1]);
+  return !!c && c.zone === 'm' && c.ctrl === me && CHAOS.has(E().name(c));
 }
 function throwAway(g, me, k) {
   if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;

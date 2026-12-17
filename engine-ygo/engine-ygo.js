@@ -1354,6 +1354,7 @@ each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_FLIP_SUMMON))
 if c:IsLocation(LOCATION_ONFIELD) and c:IsFaceup() then each('effects_negated',nil,c:IsHasEffect(EFFECT_DISABLE)) end
 local opt=0 local ok,list=pcall(function() return {c:GetCardEffect()} end)
 if ok then for _,e in ipairs(list) do local s,r=pcall(function() return e:CheckCountLimit(tp) end) if s and r==false then opt=1 end end end
+${E.name(c) === 'Scapegoat' ? "if Duel.GetActivityCount(tp,ACTIVITY_SUMMON)+Duel.GetActivityCount(tp,ACTIVITY_FLIPSUMMON)+Duel.GetActivityCount(tp,ACTIVITY_SPSUMMON)>0 then Debug.Message('A|summoned') end" : ''}
 Debug.Message('S|'..(c:IsStatus(STATUS_SUMMON_TURN) and 1 or 0)..'|'..(c:IsStatus(STATUS_FORM_CHANGED) and 1 or 0)..'|'..(c:IsLocation(LOCATION_MZONE) and c:GetAttackAnnouncedCount() or 0)..'|'..opt)
 for x in aux.Next(Duel.GetFieldGroup(tp,LOCATION_GRAVE,0)) do if x:IsMonster() and not x:IsCanBeSpecialSummoned(te,0,tp,false,false) then Debug.Message('R|'..x:GetSequence()) end end
 local all={} for q=0,1 do local gg=Duel.GetFieldGroup(q,LOCATION_ONFIELD,0) local y=gg:GetFirst() while y do all[#all+1]=y y=gg:GetNext() end end
@@ -1394,7 +1395,8 @@ E.why = function (g, p, u, opts = {}) {
       if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
       else W.push({ code: f[1], by }); }
     else if (f[0] === 'R') { const x = findAt(g, { controller: coreOf(g, p), location: LOC.GRAVE, sequence: +f[1] }); if (x) noSp.push(x); }
-    else if (f[0] === 'S') st = { summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
+    else if (f[0] === 'A' && f[1] === 'summoned') st.summoned = true;
+    else if (f[0] === 'S') st = { ...st, summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
     else if (f[0] === 'T') { const x = findAt(g, { controller: +f[1], location: +f[2], sequence: +f[3] }); if (x) T.push({ x, ok: f[4] === '1' }); } } } catch (e) { if (root.YGO_DEBUG) console.warn('why probe', e); }
   const lock = (code, fn) => { const l = W.filter(w => w.code === code && (!fn || fn(w))); const seen = new Set(); return l.filter(w => { const key = w.by ? w.by.u : '-'; if (seen.has(key)) return false; seen.add(key); return true; }); };
   const P = g.p[p], mine = P.m.filter(Boolean), freeM = P.m.filter(x => !x).length, freeST = P.st.filter(x => !x).length;
@@ -1464,6 +1466,11 @@ E.why = function (g, p, u, opts = {}) {
     if (k === 'spell' && c.zone === 'hand' && !myTurn) { add('not_your_turn'); return R; }
     if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
     if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    if (d.n === 'Scapegoat') {
+      if (freeM < 4) add('sheep_zones', null, { have: freeM });
+      if (st.summoned) add('sheep_summoned');
+      if (R.length) return R;
+    }
     if (st.opt) { add('once_per_turn'); return R; }
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
@@ -1625,9 +1632,31 @@ E.happened = function (g, id, me = 0) {
   for (const f of fxs) if (['summon', 'damage', 'recover', 'draw', 'pos'].includes(f.k)) kinds.add(f.k);
   const hitNames = fxs.map(f => f.c && f.c.n).filter(Boolean);
   let quote = null; for (const k of kinds) { quote = hpQuote(text, HP_VERB[k], hitNames); if (quote) break; }
-  if (quote) add('text', `${C} says: "${quote}"`, [r.c.u]);
+  // R-1942. The summon trigger and the targeted ignition are separate links.
+  // Describe the trigger's purpose even if Breaker left before resolution.
+  if (C === 'Breaker the Magical Warrior' && x.kind === 'summon' && x.self && x.how === 'normal') {
+    add('counter_trigger', 'This effect tries to place a Spell Counter on Breaker. It does not destroy a Spell or Trap. While Breaker holds the counter, it gains 300 ATK.', [r.c.u]);
+    res.covered = true;
+    res.after = 'Removing the counter to target a Spell or Trap is a separate activation.';
+    return res;
+  }
+  if (C === 'Breaker the Magical Warrior' && r.t?.length) {
+    add('counter_cost', 'Breaker spent a Spell Counter to target a Spell or Trap. This is separate from the effect that places the counter on Normal Summon.', [r.c.u]);
+  } else if (quote) add('text', `${C} says: "${quote}"`, [r.c.u]);
+  if (C === 'Nobleman of Crossout' && r.log.some(l => l.includes(' revealed '))) {
+    add('deck_check', 'Nobleman banished a Flip Effect Monster. Both players reveal their Decks to check for other copies. The banished monster did not flip face-up.', [r.c.u]);
+  }
   const snapAll = (r.snap || []).flatMap((S, p) => [...S.m.filter(Boolean).map(c => ({ ...c, zone: 'm' })), ...S.st.filter(Boolean).map(c => ({ ...c, zone: 'st' })), ...(S.fz ? [{ ...S.fz, zone: 'fz' }] : [])]);
   const was = u => snapAll.find(c => c.u === u);
+  // R-1953. Use this link's pre-resolution board, never the later board:
+  // if Call resolved first, removing it afterwards is a different outcome.
+  if (C === 'Call of the Haunted' && r.snap && r.t?.length && !fxs.length &&
+      !snapAll.some(c => c.u === r.c.u && c.zone === 'st' && c.pos !== 'set')) {
+    add('continuous_missing', 'Call of the Haunted must stay face-up to resolve. It was no longer face-up when its Chain Link resolved, so it could not Special Summon its target.', [r.c.u]);
+    res.covered = true;
+    res.after = 'Chain Links resolve in reverse order. Destroying a Continuous Trap can stop its effect without negating its activation.';
+    return res;
+  }
   let outcomes = 0;
   if (dest.length) {
     const names = dest.map(f => W.cn(was(f.c.u) || f.c)), us = dest.map(f => f.c.u), sides = new Set(dest.map(f => f.c.p)), n = dest.length;

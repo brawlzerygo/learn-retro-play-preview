@@ -91,7 +91,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const key = ready ? { t: PRK ? 'Use these decks' : 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-rpgo]') ? 'Duel' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
-    const sel = q('#deckList .dk.sel[data-deck]'), mys = q('#deckList .mysrow.on, #deckList .rprow.sel');
+    const sel = q('#deckList .dk.sel[data-deck]')||q('#deckList')?.preview, mys = q('#deckList .mysrow.on, #deckList .rprow.sel');
     const lvl = document.documentElement.hasAttribute('data-dkon') ? '' : txt(q('#mdFoot .lvls button.on'));   // online room: no computer, so no level key
     let html, state;
     if (m) {
@@ -100,7 +100,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
       const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
       state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
-      html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>
+      html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
         <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="height:56px;justify-content:center;font-size:19px">${esc(key.t)}</div></div>`;
     } else {
@@ -110,7 +110,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
       /* the mode badge under the title (Rapid Retro spec v3-badge; it went missing in the new look, put back 2026-12-06) */
       const mbE = q('#modeBadge'), mRap = !!(mbE && mbE.classList.contains('q')), mTx = txt(q('#modeBadge b'));
       const mb91 = mTx ? `<div class="mb91" style="display:inline-flex;align-items:center;gap:10px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:5px 12px 5px 6px;box-shadow:0 4px 0 #150d08;font:700 16px 'Space Grotesk'"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:${mRap ? '#e3a008' : '#f0500f'};color:#fff7ec;border:2px solid #2a1c12"><svg viewBox="0 0 24 24" width="16" height="16"><use href="#i-${mRap ? 'zap' : 'swords'}"/></svg></span>${esc(mTx)}</div>` : '';
-      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
+      const head = `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div style="display:flex;align-items:center;gap:18px"><div class="ttl">${esc(title)}</div>${mb91}<!--seats--></div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>`;
       if (ready) {
         state = JSON.stringify(['wr', mTx, title, acct, fs, you, cpu]);
@@ -120,7 +120,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
             <div style="position:absolute;z-index:2;left:30px;bottom:34px;display:flex;gap:12px">${x.list ? `<div class="k sm" data-c="${c} [data-list]">${ic('list')}See list</div>` : ''}<div class="k sm" data-c="${c} [data-chg]">Change deck</div></div>` }); };
         html = () => head + one(you, 0) + one(cpu, 1) + `<div class="vs">VS</div>`;
       } else {
-        const lab = live === cpu ? 'OPPONENT' : 'YOUR DECK', dkey = sel ? sel.dataset.deck : '', ids = sel ? deckIds(dkey).slice(0, 40) : [];
+        const lab = live === cpu ? 'OPPONENT' : 'YOUR DECK', dkey = sel ? sel.dataset.deck : '', ids = sel ? (q('#deckList').previewCards||deckIds(dkey)).slice(0, 40) : [];
         const rpo = !!(mys && mys.matches('[data-rprow]')), name = sel ? txt(sel.querySelector('.nm')) : mys ? txt(mys.querySelector('.nm')) : 'Pick a deck', tier = sel ? txt(sel.querySelector('.tags .tg')).toUpperCase() : '';
         const line = sel ? (txt(sel.querySelector('.vchip span')) ? txt(sel.querySelector('.vchip span')) + ' · ' : '') + txt(sel.querySelector('.pl')) : rpo ? mys.dataset.line : mys ? txt(mys.querySelector('.mute')) : 'Pick a tape from the shelf to see its cards here.';
         const art = sel ? sel.querySelector('.strip').getAttribute('style') : rpo ? '' : mys ? mys.querySelector('.strip').getAttribute('style') + ';background-size:cover;background-position:center' : '', canList = !!(lb && !lb.hidden && lb.querySelector('[data-list]'));
@@ -130,7 +130,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
           <div class="osd" style="left:22px;top:16px;font-size:17px">${lab}</div><div class="osd" style="right:22px;top:16px;font-size:17px;color:#ffb21f">${esc(tier)}</div>
           <div class="nm" style="position:absolute;left:24px;right:24px;top:52px;z-index:2;font-size:${name.length > 24 ? 28 : 38}px;font-weight:700">${esc(name)}</div>
           ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(img/${+id}.webp)"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic(rpo ? 'layers' : 'cards')}</div>`}
-          <div class="line">${esc(line)}${canList ? ` <u data-c="#lockBar [data-list]">See the full list</u>` : ''}</div>
+          <div class="line"><span>${esc(line)}</span>${canList ? ` <u data-c="#lockBar [data-list]">See the full list</u>` : ''}</div>
           <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="position:absolute;z-index:2;left:24px;right:24px;bottom:24px;height:58px;justify-content:center;font-size:20px">${esc(key.t)}</div>` });
       }
     }

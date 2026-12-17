@@ -1,10 +1,11 @@
+import {filterKey} from './rankSelect.js?v=839';
 /* The meta report: which decks players use against the computer and how they do (Ranks > Decks; Zack picked option A, the ranked list,
    2026-12-09: play/mockups/meta-report/index.html?s=A and &m=1). vs Computer only; vs Players waits for online duels (Soon).
    The numbers come from the report Worker's GET /meta (server/report-worker.js, table meta_counts): counters bumped when a duel is saved,
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
-import { PC_ON } from './formats.js?v=876&b=1797485601';   // Perfect Circle's deck reports open with 1.94
+import { PC_ON } from './formats.js?v=839';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set() };   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
@@ -134,14 +135,15 @@ function labels(V) {
 const wrBar = w => { const d = Math.min(14, Math.abs(w - 50)) / 14 * 50; return `<div class="mr-wr"><i class="${w >= 50 ? 'mr-up' : 'mr-dn'}" style="width:${d}%"></i></div>`; };
 const groupNote = `Custom decks count too: each one is grouped with the prebuilt deck it shares the most cards with. Builds that match none closely go in <b>Other</b>.`;
 function sliders(mob) {
-  const f = `<div class="mr-sl${mob ? ' mr-full' : ''}">${FMTS.map(k => `<button class="${MS.f === k ? 'mr-on' : ''}" data-mr="f" data-v="${k}"${mob ? ' style="padding:0 6px"' : ''}>${FMTN[k]}</button>`).join('')}</div>`;
-  const t = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="mr-on" data-mr="t" data-v="cpu">vs Computer</button><button data-mr="t" data-v="pvp" aria-disabled="true">vs Players <span class="mr-soon">Soon</span></button></div>`;
-  const r = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${MS.days === 7 ? 'mr-on' : ''}" data-mr="r" data-v="7">${mob ? '7 days' : 'Last 7 days'}</button><button class="${MS.days === 30 ? 'mr-on' : ''}" data-mr="r" data-v="30">${mob ? '30 days' : 'Last 30 days'}</button></div>`;
-  const w = `<div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${MS.who === 'me' ? 'mr-on' : ''}" data-mr="w" data-v="me">Me</button><button class="${MS.who === 'me' ? '' : 'mr-on'}" data-mr="w" data-v="all">All players</button></div>`;
-  return { f, t, r, w };
+  return {
+    f:filterKey('f','Format',MS.f,FMTS.map(k=>[k,k==='goat'?'GOAT':FMTN[k]])),
+    t:filterKey('t','Opponent','cpu',[['cpu','vs Computer'],['pvp','vs Players',true]]),
+    r:filterKey('r','Time range',MS.days,[[7,'Last 7 days'],[30,'Last 30 days']]),
+    w:filterKey('w','Show',MS.who,[['me','Me'],['all','All players']])
+  }
 }
-const lvSel = () => `<div class="mr-sel"><span>${MS.level === 'all' ? 'All levels' : (LVN.find(l => l[0] === MS.level) || [, 'All levels'])[1]}</span>${I.chev}<select data-mr="lv" aria-label="Computer level"><option value="all"${MS.level === 'all' ? ' selected' : ''}>All levels</option>${LVN.map(([k, n]) => `<option value="${k}"${MS.level === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
-const sortSel = () => `<div class="mr-sortk"><span class="mr-cap">Sorted by ${MS.sort === 'wr' ? 'win rate' : 'play share'}</span>${I.chev}<select data-mr="sort" aria-label="Sort by"><option value="share"${MS.sort === 'share' ? ' selected' : ''}>Play share</option><option value="wr"${MS.sort === 'wr' ? ' selected' : ''}>Win rate</option></select></div>`;
+const lvSel=()=>filterKey('lv','Computer level',MS.level,[['all','All levels'],...LVN]);
+const sortSel=()=>filterKey('sort','Sort by',MS.sort,[['share','Play share'],['wr','Win rate']]);
 const msg = (t, sub) => `<div class="mr-msg"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
 const stateMsg = V => V.state === 'loading' ? msg('Loading…') : V.state === 'err' ? msg(V.me ? 'Couldn’t load your duels.' : 'Couldn’t load the meta report.', 'Check your connection and try again.')
   : V.state === 'out' ? `<div class="mr-msg"><b>Sign in to see your deck stats</b><span>Your duels against the computer are saved to your account. Sign in and this shows the decks you play most and how you do with each.</span><button class="mr-k mr-ko" data-mr="signin">${SIGNIN}Sign in</button></div>`
@@ -191,7 +193,7 @@ function web(V) {
 function phone(V) {
   const s = sliders(true), ok = V.state === 'ok', L = labels(V);
   const top = `<div class="mr-pstr mr-stripes"></div>
-    <div class="mr-pctl">${s.w}<div class="mr-row"><div style="flex:1">${s.f}</div><div style="flex:1">${s.r}</div></div>${s.t}</div>
+    <div class="mr-pctl rankFilters">${s.w}${s.f}${s.t}${s.r}</div>
     <div class="mr-psum"><span>${ok || V.state === 'empty' ? L.psum : '&nbsp;'}</span><span>Practice not counted</span></div>`;
   if (!ok) return top + `<div class="mr-plist">${stateMsg(V)}<div class="mr-pnote">${I.grp}<div>${groupNote}</div></div></div>`;
   const mx = V.byShare[0].share, O = V.other;

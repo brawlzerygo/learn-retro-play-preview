@@ -175,7 +175,7 @@ export function makeNet(G) {
     answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
     report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats
     rematch() { send({ t: 'rematch' }); },
-    here() { send({ t: 'here' }); },   // still here, while siding
+    here() { return send({ t: 'here' }); },   // still here, while siding
     /* a tap or key in an online duel after 8 s of quiet wakes the room while the player is still choosing: a room asleep 10 s or more
        rebuilds the whole duel on the next message (up to 0.5 s late in a duel, more when the server starts cold), and players felt it as
        a 2 to 3 s wait before a Synchro's materials could be picked (R-1729, 2026-12-13). 'here' loads the room and gets no answer. */

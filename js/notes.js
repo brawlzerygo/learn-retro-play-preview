@@ -12,6 +12,7 @@ export const N1951 = { v: 195.1, date: 'Dec 15, 2026', popRev: 1,   // shown onc
     ['How to start.', 'Online, make a room, then set Mode to Sealed or Draft and send your friend the code.'],
     ['8 new boards.', 'Water, Wind, Earth, Fire, Zombie, Machine, Warrior and Beast, each with its own animations. Pick one in Settings, Board.'],
   ], items: [
+    { t: 'New Left hand key layout: Settings > Duel keys > Left hand puts every duel key on the left side.' },
     { t: 'Deck Builder: clear a whole deck in one tap, add 2 or 3 copies of a card at once, and save Sealed decks without starting a duel.' },
     { t: 'Smoother duels: less work for your phone while a duel is on screen.' },
     { t: 'Refreshed boards: square card zones, so Defense Position monsters show at full size, plus bigger cards on phones and clearer controls on every board.' },
@@ -150,7 +151,19 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  N192,
+  { v: 196, date: 'Dec 17, 2026', popTitle: 'The Gauntlet is open', pop: [
+    ['Ten duels, three stages.', 'Start at Locals and build your deck on the road to Nationals. Find the Gauntlet under Duel.'],
+    ['Quick Play.', 'Choose a deck on Home and jump into a CPU duel.'],
+    ['Build from Your Deck.', 'Search for cards, change the number of copies and drag cards into your own order.'],
+  ], items: [
+    { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
+    { t: 'Quick Play: pick your active deck, CPU opponent and difficulty from Home.', shot: '196/quick' },
+    { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
+    { t: 'Browse 219 GOAT lists, including builds adapted from GoatFormat.com.', noshot: 'Part of the Deck Builder update above.' },
+    { t: 'Missing a duel? Find saved CPU replays from the Duels tab of your profile.', shot: '196/replays' },
+    { t: 'Clearer mode labels, smoother menus and fixes for online siding, tablet layouts and CPU decisions.', noshot: 'Bug fixes and transitions.' },
+  ] },
+  N1951, N194, N1931, N193, N1921, N192,
   // pop lines can be [bold lead, rest]; every version pop-up ends with the Discord row (layout A, Zack 2026-12-05: "always keep that discord banner in update popups")
   { v: 191, date: 'Dec 6, 2026', popTitle: 'A whole new look, and a new way to duel', pop: [
     ['A whole new look.', 'Every menu, the Deck Builder and the duel screens are redrawn, on the web and on phones.'],

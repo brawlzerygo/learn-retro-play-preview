@@ -106,7 +106,7 @@
   }
   var now = new Date();
   var all = trios(Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5));
-  var today = all[all.length - 1];
+  self.bgForDay = day => trios(day).slice(-1)[0]; var today = all[all.length - 1];
   if (typeof window !== 'undefined') window.LR_MON_TODAY = today; // so the Buy tiles never repeat today's background monsters
 
   self.LR_BG_TODAY = today;

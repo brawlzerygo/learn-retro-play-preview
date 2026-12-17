@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=876&b=1797485601';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=876&b=1797485601';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=839';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=839';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -144,6 +144,14 @@ function merge(base, add, addWins) {
   const bo = new Map(); for (const m of [...(out['lrplay:bo3'] || []), ...(add['lrplay:bo3'] || [])]) { const k = m && (m.id || JSON.stringify(m)); if (k && !bo.has(k)) bo.set(k, m); }
   if (bo.size) out['lrplay:bo3'] = [...bo.values()];
   for (const k of ['lrplay:favs', 'lrplay:set', 'lrplay:sel']) if (add[k] || out[k]) out[k] = addWins ? { ...(out[k] || {}), ...(add[k] || {}) } : { ...(add[k] || {}), ...(out[k] || {}) };
+  // Explicit browser imports are additive. Keep replacement semantics for
+  // offline sync so removing a favorite still propagates to the account.
+  if (!addWins && add['lrplay:favs']) {
+    const fav = out['lrplay:favs'];
+    for (const [fmt, keys] of Object.entries(add['lrplay:favs'])) {
+      if (Array.isArray(keys) && Array.isArray(fav[fmt])) fav[fmt] = [...new Set([...fav[fmt], ...keys])];
+    }
+  }
   return out;
 }
 function apply(d) {
@@ -465,7 +473,7 @@ function renderProfile() {
   if (guest && !M && pfTab !== 'reports' && !G.H192) { G.show('title'); return; }
   // 1.92 (mockups/home-192): Stats and Settings live in Profile; a web guest's Profile is Stats, My reports and Settings
   if (G.H192 && G.cur() === 'profile' && ((pfTab === 'stats' && !M) || pfTab === 'settings')) pfTab = 'overview';   // back on Profile itself (bottom bar), never a Stats or Settings tab lit over Overview's content
-  if (G.H192 && guest && !M && !['stats', 'settings', 'reports'].includes(pfTab)) { pfTab = 'stats'; if (G.cur() !== 'stats') { G.show('stats'); return; } }
+  if (G.H192 && guest && !M && !['stats', 'duels', 'settings', 'reports'].includes(pfTab)) { pfTab = 'stats'; if (G.cur() !== 'stats') { G.show('stats'); return; } }
   if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
   const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
   const all = G.MATCHES(), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
@@ -487,8 +495,8 @@ function renderProfile() {
   const line = r => { const m = r.games ? r.games[0] : r, sc = r.games ? (m.mscore || [0, 0]) : null, res = r.games ? (sc[0] > sc[1] ? 'won' : sc[0] < sc[1] ? 'lost' : 'draw') : (m.result === 'win' ? 'won' : m.result === 'loss' ? 'lost' : 'draw');
     const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
     return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
-  const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : '<p class="amute">No duels yet. Play one and it shows up here.</p>';
-  const duelNote = `<p class="amute sm">${guest ? 'Make an account and your duels follow you to every device.' : 'Signed in, your last 30 duels follow you to every device.'}</p>`
+  const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : all.length ? '<p class="amute">No duels in this format. <button class="plink" data-f="all">Show all formats</button></p>' : '<p class="amute">No duel history in this browser yet.</p>';
+  const duelNote = `<p class="amute sm">Missing a duel? <button class="plink" type="button" data-a="findreplays">Find saved CPU replays</button></p>`
     + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
   const acct = `<div class="alist">
       ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
@@ -536,7 +544,7 @@ function renderProfile() {
     if (G.H192) html = `${card}${tabs}${pfTab === 'rewards' ? body : `<div class="ptab">${pfTab === 'account' ? `<div class="pacct">${acct}</div>` : body}</div>`}`;   // Rewards draws its own panels (the mock-up), no .ptab frame around them
     else html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${key('Stats', { ic: 'chart', d: 'stats', cls: 'wide pstatk' })}${tabs}<div class="ptab">${body}</div>`;
   } else {
-    const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ...(self.__lrColl ? [['friends', 'users', 'Friends']] : []), ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
+    const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ...(self.__lrColl ? [['friends', 'users', 'Friends']] : []), ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
       : (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
     // the frame of play/mockups/profile-titles ?s=rewardsweb&o=4 (Zack, 2026-12-09: "yes match the frame"): the "Profile" title and Home,
     // Ranks, Settings keys on top, the player card with its tabs on the left (400 px), the tab's page in the panel beside it
@@ -574,6 +582,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
     if (b.dataset.a === 'pfp') return pfpPicker();
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
+    if (b.dataset.a === 'findreplays') return G.findSavedReplays();
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
     if (b.dataset.a === 'pcard') { G.S && G.S.play && G.S.play('click'); return G.player && G.player.mine(); }   // your player card (js/player.js)
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }

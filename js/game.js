@@ -1,13 +1,14 @@
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=876&b=1797485601';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=876&b=1797485601';
-import * as S from './sfx.js?v=876&b=1797485601';
-import * as FX from './fx.js?v=876&b=1797485601';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=876&b=1797485601';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=876&b=1797485601';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +16,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=876&b=1797485601';
-import { paintMenuBg } from './menubg.js?v=876&b=1797485601';
-import { initAccount, account as ACCT } from './account.js?v=876&b=1797485601';
-import * as BFX from './boardfx.js?v=876&b=1797485601';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=876&b=1797485601';
-import { initFriends } from './friends.js?v=876&b=1797485601';
-import { initCollection } from './collection.js?v=876&b=1797485601';
-import { initKari } from './kari.js?v=876&b=1797485601';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=876&b=1797485601';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=876&b=1797485601';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=876&b=1797485601';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=876&b=1797485601';
-import { initOnline } from './online.js?v=876&b=1797485601';
-import { metaGroup } from './meta.js?v=876&b=1797485601';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=876&b=1797485601';
-import { initGauntlet } from './gauntlet.js?v=876&b=1797485601';
-import * as GRUN from './gauntlet-run.js?v=876&b=1797485601';
-import { initStops, openStop } from './gauntlet-stops.js?v=876&b=1797485601';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,7 +154,7 @@ function fit() {
     // the prompt strip: in the open band between the computer's hand and the board when there is one, else on the center line
     stage.style.setProperty('--cx', LG.cx + 'px');
     const top = v.oy + 237 * v.h / MV.h; if (!LAND && top - 112 >= 52) stage.style.setProperty('--py', Math.round(top - 26) + 'px'); else stage.style.removeProperty('--py'); stage.classList.toggle('mline', !LAND && top - 112 < 52); try { if (table) { table.setView(v); placeMid(); placeTrack(); if (D && D.view) buildStats(); } } catch (e) { /* the table isn't made yet */ } }
-  else scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  else {scale = Math.min(innerWidth / 1920, innerHeight / 1080);stage.style.setProperty('--room',Math.max(0,innerHeight/scale-1080)+'px')}
   // phones: the stage is pinned to the top-left of the real screen and fills it exactly, so the home-screen app (which runs under the status
   // bar, Zack, 2026-11-25: "pushed up and top is cut off, dead space at bottom") lines up the same as the browser; the safe-area insets
   // keep the bars clear of the notch and the home indicator
@@ -181,17 +182,19 @@ function tabletTurn() {
     location.reload();
   }, 450);
 }
-addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) pileCounts(); }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
+addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) { pileCounts(); const ml = document.getElementById('miniLog'); if (ml) fitMiniLog(ml); } }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
 if (TABLET) { const at = document.querySelector('#a2hs .a2tag'); if (at) at.textContent = 'Recommended'; const rt = document.querySelector('#rotate'); if (rt) { rt.querySelector('b').textContent = 'Turn your iPad upright'; rt.querySelector('span').textContent = 'Finish this run first to switch to the sideways layout, or turn back upright to keep going.'; } }
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
 for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
-// phones: the stage is pinned to the screen, so the window itself must never scroll. iOS can leave the installed app's window scrolled
+// Phones and tablets (including landscape with the web layout): the stage is pinned to the screen, so the window itself must never scroll. iOS can leave the installed app's window scrolled
 // after it was closed and reopened (Zack, 2026-11-30: "the top lines don't stick and the bottom of the page gets too high"), and coming
 // back from the background fires no pageshow: snap the window back to the top and measure again whenever the app is shown or focused
 // (not while typing: iOS scrolls the window on purpose to keep a text box above the keyboard; it is put back when the typing ends)
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
-function unscroll() { if (PHONE && !typing() && (scrollX || scrollY || (document.scrollingElement && document.scrollingElement.scrollTop))) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; } }
+// R-1954: fitting the stage again cannot correct a scrolled document. Leave browser zoom alone.
+const pinnedTouch = () => (PHONE || TABLET) && (!window.visualViewport || visualViewport.scale === 1);
+function unscroll() { if (pinnedTouch() && !typing() && (scrollX || scrollY || (document.scrollingElement && document.scrollingElement.scrollTop))) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; } }
 addEventListener('scroll', unscroll, { passive: true });
 const refit = () => { unscroll(); fit(); setTimeout(() => { unscroll(); fit(); }, 250); setTimeout(() => { unscroll(); fit(); }, 800); };
 /* screen watchdog (two players' reports, Dec 15, Windows Chrome and an Android phone: "anyone else browser went like this??", the game drawn
@@ -208,6 +211,8 @@ setInterval(() => {
   if (document.hidden || document.fullscreenElement || !innerWidth || !innerHeight) return;
   if (PHONE && !uprightNow()) return;   // sideways phones show the turn-upright note, nothing to fit
   const sized = innerWidth !== wdW || innerHeight !== wdH; if (!sized && !stageOff()) return;
+  if (!sized && (PHONE || TABLET) && (!pinnedTouch() || typing())) return;
+  unscroll();
   wdW = innerWidth; wdH = innerHeight; try { fit(); } catch (e) { return; }
   if (!sized && stageOff() && !wdLogged) { wdLogged = true; const r = stage.getBoundingClientRect(); crashNote({ what: 'screen size', msg: `win ${innerWidth}x${innerHeight}, stage ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, scale ${scale.toFixed(3)}, ${MOBILE ? 'phone' : 'web'}, tf ${stage.style.transform}` }); }
   const phoneNow = !FORCE_M && !/[?&](phone|desktop)\b/.test(location.search) && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 520 && Math.min(innerWidth, innerHeight) < 520;
@@ -229,10 +234,10 @@ document.addEventListener('focusout', () => setTimeout(unscrollStage, 120));
 // or the keyboard closes with the box still focused, put every box between that text box and the stage back
 let lastIn = null;
 document.addEventListener('focusin', e => { if (typing()) lastIn = e.target; });
-const unscrollIn = () => { if (!PHONE || !lastIn) return; for (let el = lastIn.parentElement; el && el !== stage.parentElement; el = el.parentElement) if (el.scrollTop && getComputedStyle(el).overflowY === 'hidden') el.scrollTop = 0; };
-document.addEventListener('focusout', () => setTimeout(unscrollIn, 120));
+const unscrollIn = () => { if (!pinnedTouch() || !lastIn || !stage.contains(lastIn)) return; for (let el = lastIn.parentElement; el && el !== stage.parentElement; el = el.parentElement) if (el.scrollTop && getComputedStyle(el).overflowY === 'hidden') el.scrollTop = 0; };
+document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) unscrollIn(); }, 120));
 // the keyboard closed (the window grew back): even with the box still focused, put the window and the stage back
-if (window.visualViewport) { let vh0 = visualViewport.height; visualViewport.addEventListener('resize', () => { const h = visualViewport.height; if (h > vh0 + 80) setTimeout(() => { unscrollIn(); if (PHONE) { scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; stage.scrollTop = 0; fit(); } }, 120); vh0 = h; }); }
+if (window.visualViewport) { let vh0 = visualViewport.height; visualViewport.addEventListener('resize', () => { const h = visualViewport.height; if (h > vh0 + 80) setTimeout(() => { if (pinnedTouch() && visualViewport.height >= h - 1) { unscrollIn(); scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; stage.scrollTop = 0; fit(); } }, 120); vh0 = h; }); }
 const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale + stage.scrollLeft, y: (e.clientY - r.top) / scale + stage.scrollTop }; };
 
 /* ---------- settings ---------- */
@@ -310,7 +315,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=876&b=1797485601`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -386,6 +391,7 @@ const fmtDesc = t => esc(t).split('\n').map(l => l.replace(/^(Off|Ask first|On|A
 // setting values start with a capital: On, Off, Ask first (Zack, 2026-11-29: "capitalize all the options in the settings menu")
 const capV = t => { t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); };
 function renderSettings() {
+  self.refreshHomePrefs?.();
   $('#setList').innerHTML = SETROWS.map((r, i) => { const v = SET[r.k] != null ? SET[r.k] : r.vals[0];
     const val = r.blocks ? `<span class="blocks">${r.vals.slice(1).map(x => `<i class="${x <= v ? 'f' : ''}"></i>`).join('')}</span><span class="vn">${v}</span>` : `<span class="vt">${capV(r.lab(v))}</span>`;
     return `${r.grp && (i === 0 || SETROWS[i - 1].grp !== r.grp) ? `<div class="vgrp">${r.grp}</div>` : ''}<div class="vrow ${i === setRow ? 'on' : ''}${r.sub ? ' vsub' : ''}" data-i="${i}"><span>${MOBILE && r.mname ? r.mname : r.name}${r.tip ? `<span class="vtip${tipOpen === i ? ' open' : ''}" tabindex="0" role="button" aria-expanded="${tipOpen === i}" aria-label="About this setting">i<span class="vtipbox">${fmtDesc(r.desc)}${r.link ? ` <a href="${r.link[0]}" target="_blank" rel="noopener">${r.link[1]}</a>` : ''}</span></span>` : ''}</span><span class="dots"></span>${r.k === 'table' ? `<span class="bthumb" data-prev="1" style="background-image:url(${prevImg(v, 1)})"></span><span class="val tval"><span class="vt">${capV(r.lab(v))}</span><span class="bchg" data-prev="1">Change</span></span></div>` : `<span class="val"><span class="arr" data-d="-1"><svg><use href="#i-tl"/></svg></span>${val}<span class="arr" data-d="1"><svg><use href="#i-tr"/></svg></span>${r.soon ? `<span class="soonv">${r.soon}</span>` : ''}</span></div>`}`; }).join('');
@@ -396,7 +402,8 @@ function renderSettings() {
 // the board preview (Zack, 2026-11-26: "a preview option in the settings so players can see a preview of the board"): a still of each table,
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
-const prevImg = (v, small) => `assets/scenes/prev-${v || 'rewind'}${MOBILE ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
+const previewBoards=new Set(['beast', 'caster', 'dark', 'dragon', 'earth', 'fiend', 'fire', 'light', 'machine', 'paper', 'rewind', 'rune', 'warrior', 'water', 'wind', 'zombie']);
+const prevImg = (v, small) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(MOBILE?'-phone':'-web')+'.jpg':`assets/scenes/prev-${v || 'rewind'}${MOBILE ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -457,7 +464,7 @@ function keysPicker() {
           <p class="khelp">${PK} also does:</p><div class="${spOn ? '' : 'kgdim'}">${SPW.map(sprow).join('')}</div></div>
         <div class="klbl">Key labels on cards</div><div class="klist"><div class="krow"><span>Show the keys</span><button class="gb sm kkey" data-show>${SHOW[SET.keyCaps || 'off']}<span class="shine"></span></button></div></div>
         ${glbl('More keys', 'fix')}<div class="klist kfixed kgbody${gdim('fix')}"><div class="krow"><span>Menu, or back out</span><span class="kfix">Esc</span></div>${KEYFIX.map(row).join('')}</div></div></div>
-      <p class="kmsg">${esc(msg || (MOVED.length ? `E, S and F pick zones, so ${MOVED.join(', ')}.` : ''))}</p><div class="btns"><button class="gb" data-reset>Reset to defaults<span class="shine"></span></button><button class="gb pri" data-x>Done<span class="shine"></span></button></div>`; };
+      <p class="kmsg">${esc(msg || (MOVED.length ? `E, S and F pick zones, so ${MOVED.join(', ')}.` : ''))}</p><div class="btns"><button class="gb" data-left title="Every duel key on the left half of the keyboard">Left hand<em class="ktag">New</em><span class="shine"></span></button><button class="gb" data-reset>Reset to defaults<span class="shine"></span></button><button class="gb pri" data-x>Done<span class="shine"></span></button></div>`; };
   const close = () => { document.removeEventListener('keydown', key, true); d.remove(); v.remove(); hintButton(); undoButton(); renderSettings(); keyLabels(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation();
     if (!wait) { if (e.key === 'Escape' || e.key === 'Enter') close(); return; }
@@ -472,39 +479,72 @@ function keysPicker() {
     if (e.target.closest('[data-space]')) { SET.spaceDo = SPDO(); SET.spaceAll = SET.spaceAll === 'off' ? false : 'off'; saveSet(); S.play('click'); draw(); return; }
     const sw = e.target.closest('[data-spw]'); if (sw) { if (SET.spaceAll === 'off') return; const w = sw.dataset.spw; SET.spaceDo = { ...SPDO(), [w]: !SPDO()[w] }; if (SET.spaceAll === true) SET.spaceAll = false; saveSet(); S.play('click'); draw(); return; }
     if (e.target.closest('[data-show]')) { const o = Object.keys(SHOW), c = SET.keyCaps || 'off'; SET.keyCaps = o[(o.indexOf(c) + 1) % o.length]; saveSet(); S.play('click'); draw(); return; }
+    /* Left hand layout (in-game report R-1940, Zack: "Yes, build it", 2026-12-17): one click puts every duel key on the left half of the keyboard,
+       so the right hand stays on the mouse: Space starts your turn and also Confirms, Attacks and says Yes; ` goes to the next phase. Cards keep
+       1-5, QWERT and ASDFG. Only those keys change; Reset to defaults undoes it */
+    if (e.target.closest('[data-left]')) { if (HKOFF()) return; SET.keys = { ...(SET.keys || {}), start: ' ', next: '`' }; SET.spaceDo = { ...SPDO(), atk: true, ok: true, yes: true }; SET.spaceAll = false; saveSet(); wait = null; msg = 'Left hand: Space starts your turn, confirms, attacks and says Yes. ` goes to the next phase.'; S.play('click'); draw(); return; }
     if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
 function boardPicker(start) {
   if ($('#bpick')) return;
   const r = SETROWS.find(x => x.k === 'table'), ids = r.vals; let f = start && ids.includes(start) ? start : matChoice(SET.table);   // start: open on that board (the new-board pop-up)
-  const d = document.createElement('div'); d.id = 'bpick'; d.className = 'bpick';
-  const tick = '<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
-  const draw = () => {
-    const using = matChoice(SET.table), inUse = f === using;
-    /* 1.92 phones: the Ranks top bar (cream Back key, centred title) and the new keys: orange Use, dark In use with a check (Zack, 2026-12-08: "these are our old buttons, need to update") */
-    const N = MOBILE && V192, btn = N ? `<div class="xv bp2f"><button class="xv-k ${inUse ? 'xv-d bp2in' : 'xv-o'}" data-use>${inUse ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>In use' : `Use ${esc(r.lab(f))}`}</button></div>`
-      : inUse ? `<button class="bpuse inuse" data-use><span>In use</span></button>` : `<button class="bpuse" data-use><span>Use ${esc(r.lab(f))}</span></button>`;
-    d.innerHTML = (N ? `<div class="xv bp2h"><div class="xv-phd"><button class="xv-back" data-x aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">Choose your table</div></div><p class="bp2s">Tap a board to see it. Use it when it looks right.</p></div>`
-      : `<button class="gb sm bpback" data-x><svg><use href="#i-tl"/></svg>Back<span class="shine"></span></button>
-      <h2 class="bptitle">Choose your table<small>${MOBILE ? 'Tap a board to see it. Use it when it looks right.' : 'Click a board to see it big, then use it. Your duels are played on it.'}</small></h2>`) + `
-      <div class="bphero"><div class="bpimg" style="background-image:url(${prevImg(f)})">${inUse ? '<div class="bptag">In use</div>' : ''}</div>
-        <div class="bpcap"><div><div class="bpnm">${esc(r.lab(f))}</div><div class="bpds">${esc(BOARD_INFO[f] || '')}</div></div>${MOBILE ? '' : btn}</div></div>
-      <div class="bpgal"><div class="bplbl"><span>All tables · ${ids.length}</span><span>${MOBILE ? 'Swipe for more' : 'Now: ' + esc(r.lab(using))}</span></div>
-        <div class="bpgrid">${ids.map(id => `<div class="bpt${id === f ? ' on' : ''}" data-b="${id}" style="background-image:url(${prevImg(id, 1)})">${id === using ? tick : ''}<b>${esc(r.lab(id))}</b></div>`).join('')}</div></div>
-      ${MOBILE ? btn : `<div class="bpkeys"><span><kbd>&#8592;&#8594;</kbd>Look through</span><span><kbd>Enter</kbd>Use this table</span><span><kbd>Esc</kbd>Back</span><span class="r">Changes take effect next duel</span></div>`}`;
-    const on = d.querySelector('.bpt.on'); if (on && MOBILE) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  };
-  const look = id => { if (!id || id === f) return; f = id; S.play('hover'); const sc = MOBILE && d.querySelector('.bpgrid') ? d.querySelector('.bpgrid').scrollLeft : 0; draw(); if (MOBILE) d.querySelector('.bpgrid').scrollLeft = sc; };
-  const use = () => { if (f === matChoice(SET.table)) { close(); return; } SET.table = f; saveSet(); if (table) rebuildTable(); S.play('select'); draw(); setTimeout(close, 420); };
-  const close = () => { if (!d.isConnected) return; d.classList.add('out'); document.removeEventListener('keydown', key, true); setTimeout(() => d.remove(), 170); renderSettings(); };
-  const key = e => { const k = e.key, i = ids.indexOf(f), cols = MOBILE ? 1 : 3;
-    if (k === 'Escape') close(); else if (k === 'Enter' || k === ' ') use();
-    else if (k === 'ArrowRight' || k === 'ArrowLeft') look(ids[(i + (k === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length]);
-    else if (k === 'ArrowDown' || k === 'ArrowUp') look(ids[Math.max(0, Math.min(ids.length - 1, i + (k === 'ArrowDown' ? cols : -cols)))]);
-    else return; e.preventDefault(); e.stopPropagation(); };
-  d.addEventListener('click', e => { if (e.target.closest('[data-x]')) return close(); if (e.target.closest('[data-use]')) return use(); const t = e.target.closest('[data-b]'); if (t) look(t.dataset.b); });
-  draw(); document.addEventListener('keydown', key, true); stage.appendChild(d); S.play('select');
+  const d=document.createElement('div')
+  d.id='bpick';d.className='galleryView';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Choose your table')
+  const original=document.activeElement
+  const source=id=>prevImg(id)
+  d.innerHTML=`<header><button data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Choose your table</h2></header>
+    <div class="tablePreview"><figure></figure><div aria-live="polite"><h3></h3><p></p></div></div>
+    <div class="tables">${ids.map(id=>`<button data-b="${id}"><img alt="" loading="lazy" src="${prevImg(id,1)}"><span>${esc(r.lab(id))}</span></button>`).join('')}</div>
+    <button data-use></button>`
+  const preview=d.querySelector('.tablePreview'),useButton=d.querySelector('[data-use]')
+  if(!MOBILE)preview.append(useButton)
+  const draw=()=>{
+    const current=matChoice(SET.table)
+    const img=new Image(),id=f
+    img.alt=r.lab(id)+' board'
+    img.onerror=()=>{img.onerror=null;img.src=prevImg(id)}
+    img.onload=()=>{if(id===f&&d.isConnected){preview.querySelector('figure').replaceChildren(img);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})}}
+    img.src=source(id)
+    preview.querySelector('h3').textContent=r.lab(f)
+    preview.querySelector('p').textContent=BOARD_INFO[f]||''
+    useButton.textContent=f===current?'In use · Done':'Use '+r.lab(f)
+    useButton.classList.toggle('current',f===current)
+    for(const b of d.querySelectorAll('[data-b]')){
+      const on=b.dataset.b===f
+      b.setAttribute('aria-pressed',on)
+      b.tabIndex=on?0:-1
+      b.querySelector('i')?.remove()
+      if(b.dataset.b===current)b.insertAdjacentHTML('beforeend','<i>In use</i>')
+      if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})
+    }
+  }
+  const look=id=>{if(!id||id===f)return;f=id;S.play('hover');draw()}
+  const close=()=>{
+   if(d.classList.contains('out'))return
+   document.removeEventListener('keydown',key,true)
+   d.classList.add('out');d.inert=true
+   setTimeout(()=>{d.remove();renderSettings();(original?.isConnected?original:$('#homePrefs .prefOpen'))?.focus({preventScroll:true})},175)
+  }
+  const use=()=>{if(f!==matChoice(SET.table)){SET.table=f;saveSet();if(table)rebuildTable();S.play('select')}close()}
+  const key=e=>{
+   e.stopImmediatePropagation()
+   const k=e.key
+   if(k==='Tab'){
+    const buttons=[...d.querySelectorAll('button')].filter(b=>b.tabIndex>=0)
+    buttons[(buttons.indexOf(document.activeElement)+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus()
+   }else if(k==='Escape')close()
+   else if(k==='Enter'||k===' '){if(document.activeElement?.matches('[data-x]'))close();else use()}
+   else if(k.startsWith('Arrow')){
+    const step=(k==='ArrowUp'||k==='ArrowDown')&&!MOBILE?3:1
+    look(ids[(ids.indexOf(f)+(/Up|Left/.test(k)?-step:step)+ids.length)%ids.length])
+    d.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+   }else return
+   e.preventDefault()
+  }
+  d.onclick=e=>{if(e.target.closest('[data-x]'))return close();if(e.target.closest('[data-use]'))return use();look(e.target.closest('[data-b]')?.dataset.b)}
+  stage.appendChild(d);draw();document.addEventListener('keydown',key,true);S.play('select')
+  d.querySelector('[aria-pressed=true]').focus({preventScroll:true})
 }
 function changeSetting(i, d) {
   const r = SETROWS[i]; const cur = SET[r.k] != null ? SET[r.k] : r.vals[0]; let j = r.vals.indexOf(cur); if (j < 0) j = 0;
@@ -593,7 +633,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=876&b=1797485601' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -650,15 +690,26 @@ const AUTO = new URLSearchParams(location.search).has('autoplay');
 // testing only: ?start=goat:tournament starts a duel at once (the simulator timing runs), with ?autoplay your seat plays itself
 { const st = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]start=(goat|pc|edison):(beginner|intermediate|advanced|tournament)\b/.exec(location.search); if (st) setTimeout(async () => { await readyP; SEL.fmt = st[1]; SEL.level = st[2]; if (/[?&]rapid\b/.test(location.search)) SEL.lp = 4000;   /* testing: Rapid Retro duels for the bugs pass (Zack, 2026-12-11) */ startDuel();
   if (AUTO && !/[?&]once\b/.test(location.search)) { let last = null; setInterval(() => { if (D && D.over && D !== last) { last = D; setTimeout(() => startDuel(), 4000); } }, 2000); } }, 300); }   // autoplay: a new duel 4 s after each one ends   // testing only: your seat plays itself with the hint engine
-/* No Space key on a Gauntlet run's own screens (Zack, 2026-12-15, card "Gauntlet: Space during a duel jumps to a loss screen"): a preview tester's
-   Space skipped screens and pressed whatever button had focus until a run ended on a loss. In the run's screens and its duels Space does nothing
-   (Pass keeps its other keys and buttons); Enter still works on the web. Registered first, on window in the capture phase, so it runs before
-   the Gauntlet's own skip and Continue handlers and before the browser presses a focused button. */
-addEventListener('keydown', e => { if (e.key !== ' ' && e.code !== 'Space') return; if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-  if (cur === 'gauntlet' || document.querySelector('#s-gstop.on, #s-gstop.active')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-  /* inside a Gauntlet duel Space passes again like any duel (Zack, 2026-12-15: "space to pass is fine"); only the browser's own press of a
-     focused button is stopped, the thing that ran a tester's run into a loss screen */
-  if (cur === 'duel' && D && D.gx) e.preventDefault(); }, true);
+/* Space belongs to the active duel prompt. Never let the browser press a
+   focused menu button on release, even when focus moves between screens. */
+function gauntletSpace(e) {
+  if (e.key !== ' ' && e.code !== 'Space' && e.key !== 'Spacebar') return;
+  if (e.target?.closest?.('input,textarea,select,[contenteditable]')) return;
+  const duel = cur === 'duel' && D && D.gx;
+  if (!duel && cur !== 'gauntlet' && !document.querySelector('#s-gstop.on, #s-gstop.active')) return;
+  e.preventDefault();
+  if (!duel || e.type === 'keyup' || e.repeat || e.isComposing) {
+    e.stopImmediatePropagation();
+    return;
+  }
+  // Allow rebinding Space, and keep explicit play confirmations on their own handler.
+  if (document.querySelector('#kpick')) return;
+  if (D.over || document.querySelector('#pauseMenu, #reportDlg, .askd:not([data-play-key])')) {
+    e.stopImmediatePropagation();
+  }
+}
+addEventListener('keydown', gauntletSpace, true);
+addEventListener('keyup', gauntletSpace, true);
 window.__lr = { get D() { return D; }, musicNow: () => S.musicNow(), moments: (d, c) => askMoments(d, c), rpPut: r => rpTx('readwrite', st => st.put(r)), openReport: () => openReport(), giveup: () => { W.postMessage({ type: 'giveup' }); if (!(D && D.online)) endDuel({ winner: 1, why: 'You gave up.' }); }, report: (d, g) => g ? reportForm({ kind: 'general', v: 0, screen: 'home' }, true) : reportForm(d, false, null), respond: pr => promptRespond(pr), prompt: pr => setPrompt(pr), pin: id => pinInspect(id), sheet: id => cardSheet(id), added: (id, w, who) => oppAdded(id, w, who), keys: () => keysPicker(), pile: (p, k) => pileView(p, k), nofind: pr => promptNoFind(pr), pickUI: pr => promptPick(pr), whyAdd: res => whyAddTo(document.querySelector(".amenu"), D.menu.u, res), tap: u => cardClick(u, document.querySelector(`#hand [data-u="${u}"]`)), get SET() { return SET; }, tut: () => startTutorial(), get SEL() { return SEL; }, start: () => startDuel(), show: x => show(x), get table() { return table; }, act: k => send(k), why: (u, r) => askWhy(u, r), ruling: { test: t => { RUL_TEST = t; if (D) { D.playsK = null; rulingSync(); } }, open: (id, o) => happenedOpen(id, o), menu: () => duelMenu('ruling'), first: () => reportFirst(), ask: (q, id) => rulingAsk(q, id) }, choose: o => choose(o), zone: (z, i) => placeInZone({ side: 1, zone: z, i }), redrawArrows: () => { arrowKey = null; drawArrows(); }, rewind: () => rewindPick(), sideTest: m => { MATCH = m; return sideScreen(); }, myDecks: f => myDecksDialog(f || 'goat'), fm: () => FM };   // act: testing, answer the open prompt with its keys
 Object.assign(window.__lr, { bAdd: (id, to) => addCard(id, to), bRemove: (id, from) => removeCard(id, from), bRec: id => rec(B.fmt, id) });   // the phone Deck Builder's quick + and - keys (skin, 2026-12-06)
 // one Back button, the same spot on every screen that has one (Zack, 2026-11-24)
@@ -687,7 +738,8 @@ if (V192) { const by = new Map(SETROWS.map(r => [r.k, r])), out = [];
   for (const [g, ks] of SETGROUPS) for (const k of ks) { const r = by.get(k); if (r) { r.grp = g; out.push(r); by.delete(k); } }
   for (const r of by.values()) { r.grp = 'Other'; out.push(r); }
   SETROWS.splice(0, SETROWS.length, ...out); }
-if (!(/[?&]gauntlet\b/.test(location.search) || /^(localhost|127\.0\.0\.1|preview-play\.learnretro\.com)$/.test(location.hostname))) { const i = SETROWS.findIndex(r => r.k === 'kari'); if (i >= 0) SETROWS.splice(i, 1); }   // no Gauntlet guide row on live until the Gauntlet ships (same test as GAUNTLET_ON; Zack, 2026-12-15)
+const GAUNTLET_ON = /[?&]gauntlet\b/.test(location.search) || /^(localhost|127\.0\.0\.1|preview-play\.learnretro\.com)$/.test(location.hostname);   /* on the preview and localhost, never live, until 1.96 ships (Zack, 2026-12-13; 2026-12-15: "still wanted to test it just not included in live push") */
+if (!GAUNTLET_ON) { const i = SETROWS.findIndex(r => r.k === 'kari'); if (i >= 0) SETROWS.splice(i, 1); }
 const BACK = { pick: 'title', friends: 'title', coll: 'title', practice: 'title', sealed: 'mode', random: 'mode', settings: 'title', mode: 'title', match: V191 ? 'mode' : 'format', format: 'mode', deck: 'match', stats: MOBILE ? 'profile' : 'title', build: 'title', draft: 'mode', profile: 'title', ranks: 'title' };
 // inside Draft, Sealed and Random and Jank, Back goes one step back before leaving the mode (Zack, 2026-11-25: "it should take you to the prev screen")
 function subBack() {
@@ -730,7 +782,7 @@ homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home], #s-online [data-home], #s-friends [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
 let setFrom = null;   // Settings opened from the Gauntlet goes back there, not home (Zack, 2026-12-15: "clicking settings from gauntlet map takes you back to home screen")
-function show(s) { if (s === 'settings') setFrom = cur === 'gauntlet' ? 'gauntlet' : null; if (!['sealed', 'draft', 'build'].includes(s)) LIM.act = false;   /* a friend room's Sealed or Draft run: only its own screens use the room saves */ if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s; e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !REDUCED && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo || LIM.go); gxSealGo = false; LIM.go = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = !LIM.go; if (!LIM.go && DR()) saveDR(null); LIM.go = false; renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if(s!=='deck'){$('.handoff')?.remove();$('#pickPop')?.remove()} if(cur==='build' && s!=='build')leaveLibrary(); if (s === 'settings') setFrom = cur === 'gauntlet' ? 'gauntlet' : null; if (!['sealed', 'draft', 'build'].includes(s)) LIM.act = false;   /* a friend room's Sealed or Draft run: only its own screens use the room saves */ if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends' && prevScr !== 'player') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s;if(on)e.classList.remove('leaving'); e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !matchMedia('(prefers-reduced-motion:reduce)').matches && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { deckQuery='';enteringPicker=true; PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo || LIM.go); gxSealGo = false; LIM.go = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = !LIM.go; if (!LIM.go && DR()) saveDR(null); LIM.go = false; renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -784,7 +836,7 @@ addEventListener('keydown', e => {
       e.preventDefault(); const ready = $('#s-deck').classList.contains(MOBILE ? 'mready-on' : 'ready'), lb = $('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
       if (ready) $('#duelGo') && $('#duelGo').click(); else if (lk && !lk.disabled && !lk.classList.contains('ghost')) lk.click(); }
     if (e.key === 'l' || e.key === 'L') $('#seeList') && $('#seeList').click(); }
-  else if (cur === 'settings') { if (e.key === 'Escape') show('title'); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { setRow = (setRow + (e.key === 'ArrowDown' ? 1 : -1) + SETROWS.length) % SETROWS.length; S.play('hover'); renderSettings(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') { if (SETROWS[setRow].open) SETROWS[setRow].open(); else if (e.key !== 'Enter') changeSetting(setRow, e.key === 'ArrowRight' ? 1 : -1); } }
+  else if (cur === 'settings') { if(document.getElementById('homePrefs')){if(e.key==='Escape')$('#gBack').click();else if(e.key==='ArrowDown'&&!e.target.closest('#homePrefs'))$('#homePrefs .prefTitle')?.focus();return} if (e.key === 'Escape') show('title'); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { setRow = (setRow + (e.key === 'ArrowDown' ? 1 : -1) + SETROWS.length) % SETROWS.length; S.play('hover'); renderSettings(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') { if (SETROWS[setRow].open) SETROWS[setRow].open(); else if (e.key !== 'Enter') changeSetting(setRow, e.key === 'ArrowRight' ? 1 : -1); } }
   else if (cur === 'stats') { if (e.key === 'Escape') show('title'); }
   else if (cur === 'draft') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $$('#draftBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
   else if (cur === 'build') { if (e.key === 'Escape' && closeCardZoom()) return; if (e.key === 'Escape') { if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur(); else goBack(); } }
@@ -829,10 +881,10 @@ if (!LEVELS.some(l => l[0] === SEL.level)) SEL.level = { easy: 'beginner', norma
    Goat first, to gather duel data (Zack, 2026-12-02: "Yes, go ahead"); Edison stays on the old levels for now */
 const NEWLV = { goat: 'new', edison: 'new' };   // Edison's new levels (Zack, 2026-12-03: "pass the new difficulty tuning levels to dual sim so we can get that out in the next push")
 const levelName = k => (LEVELS.find(l => l[0] === k) || LEVELS[1])[1];
-const readyDecks = f => READY ? allDecks(f).filter(d => deckInfo(f, d).ready).map(d => d.key) : [];
+const readyDecks = (f, catalog = READY && duelCatalog(f)) => READY ? catalog.filter(d => deckInfo(f, d).ready).map(d => d.key) : [];
 async function renderFormats() {
   await readyP;
-  for (const [f, id] of [['edison', '#edReady'], ['goat', '#gtReady'], ['pc', '#pcReady']]) { if (!$(id)) continue; const n = readyDecks(f).length, all = allDecks(f).length; /* both counts include your own decks */ const t = $(id); t.textContent = n === all ? `${n} decks ready` : `${n} of ${all} decks ready`; t.className = 'tg ' + (n ? 'hot' : ''); }
+  for (const [f, id] of [['edison', '#edReady'], ['goat', '#gtReady'], ['pc', '#pcReady']]) { if (!$(id)) continue; const catalog = duelCatalog(f), n = readyDecks(f, catalog).length, all = catalog.length; /* both counts include your own decks */ const t = $(id); t.textContent = n === all ? `${n} decks ready` : `${n} of ${all} decks ready`; t.className = 'tg ' + (n ? 'hot' : ''); }
   focusFmt(null);
 }
 // nothing is preselected: hovering (or arrow keys) highlights a format, clicking it (or Enter) goes to the deck screen
@@ -894,10 +946,15 @@ function wireDeckSearch() { const i = $('#dkQ'), x = $('#dkQx'); if (!i || i.dat
    "random deck always Frogs": the deck screen rolled once and every later duel and Rematch reused that pick) */
 /* every format picks its Mystery pool from its own tiers (R-1892, 2026-12-16: a Goat Jank deck drew a tournament list, because only Edison had the
    picker; Goat's Any stays every prebuilt tier) */
+let deckPage=0, deckQuery='', enteringPicker=false;
+const duelGroups=f=>f==='goat'?goatGroups:TIERS[f];
+function duelCatalog(f){
+ return f==='goat'?[...customDecks(f),...duelGoat]:allDecks(f);
+}
 const MYS_POOLS = ['any', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'A', 'B', 'C', 'D', 'T', 'fav', 'my'], MYS_PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
-const mysPre = f => f === 'goat' ? ['A', 'B', 'C', 'D', 'T'] : MYS_PREBUILT, MYS_TNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
+const mysPre = f => f === 'goat' ? goatGroups : MYS_PREBUILT, MYS_TNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
 const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MYS_POOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
-function mysteryPool(f, you, L = mpList(SEL.mpool), decks = allDecks(f), info = null) {
+function mysteryPool(f, you, L = mpList(SEL.mpool), decks = duelCatalog(f), info = null) {
   const pre = mysPre(f); if (L[0] !== 'any' && !L.some(t => pre.includes(t) || t === 'fav' || t === 'my')) L = ['any'];   // picks saved in another format count as Any here
   const inMp = d => L[0] === 'any' ? pre.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
   return decks.filter(d => (info ? info.get(d.key) : deckInfo(f, d)).ready && d.key !== you && inMp(d)).map(d => d.key);
@@ -905,26 +962,30 @@ function mysteryPool(f, you, L = mpList(SEL.mpool), decks = allDecks(f), info = 
 async function renderDecks() {
   wireDeckSearch();
   await readyP;
-  const f = SEL.fmt, decks = allDecks(f), info = new Map(decks.map(d => [d.key, deckInfo(f, d)]));
+  const f = SEL.fmt, decks = duelCatalog(f), info = new Map(decks.map(d => [d.key, deckInfo(f, d)]));
   const ok = decks.filter(d => info.get(d.key).ready).map(d => d.key); const s = SEL[f];
-  if (!PK.you && !LOCK.you && defDeck(f) && ok.includes(defDeck(f))) { s.you = defDeck(f); PK.you = true; }   // your default deck comes in picked
+  if(enteringPicker && !DKPR && ((SEL.homeChoice?.fmt===f && SEL.homeChoice.key===s.you)||(!SEL.homeChoice && !defDeck(f))) && ok.includes(s.you)) PK.you=true;
+  if (enteringPicker && !PK.you && !LOCK.you && !(SEL.homeChoice?.fmt===f && SEL.homeChoice.key===s.you) && defDeck(f) && ok.includes(defDeck(f))) { s.you = defDeck(f); PK.you = true; }   // your default deck comes in picked
+  enteringPicker=false;
   if (!ok.includes(s.you)) s.you = ok.find(k => !k.startsWith('my:')) || ok[0]; if (!ok.includes(s.cpu)) s.cpu = ok.filter(k => !k.startsWith('my:'))[1] || ok[0];
   if (MOBILE) pickingOpp = SEL.mtab === 'opp';
   else pickingOpp = LOCK.you && !LOCK.cpu ? true : !LOCK.you ? false : pickingOpp;   // web columns: yours first, then the computer's
   $('#deckTitle').textContent = pickingOpp ? "Computer's deck" : 'Your deck'; modeBadge();
   if (PICKFX) setTimeout(pickSteps, 0); $('#s-deck').classList.toggle('picking-opp', !!pickingOpp);
-  const tabs = ['all', 'fav', 'my', ...TIERS[f]];
+  const tabs = ['all', 'fav', 'my', ...duelGroups(f)];
   if (!tabs.includes(SEL.tier)) SEL.tier = 'all';   // a Goat tier (Tournament) picked before switching to Edison left the list empty
-  $('#tierTabs').innerHTML = tabs.map(t => `<button class="gb sm ${SEL.tier === t ? 'on' : ''}" data-tier="${t}">${t === 'all' ? 'All' : t === 'fav' ? 'Favorites' : t === 'my' ? 'My decks' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('');
-  $('#tierTabs').onclick = e => { const b = e.target.closest('[data-tier]'); if (b) { SEL.tier = b.dataset.tier; saveSel(); S.play('click'); renderDecks(); } };
   { let src = $('#tdSrc'); if (!src) { src = document.createElement('div'); src.id = 'tdSrc'; src.className = 'tdsrc'; $('#tierTabs').after(src); }
     src.innerHTML = srcCredit(f); src.hidden = !src.innerHTML; }
-  const tierIdx = d => d.tier === 'my' ? -1 : TIERS[f].indexOf(d.tier);
+  const tierIdx = d => d.tier === 'my' ? -1 : duelGroups(f).indexOf(d.tier);
   // search (a player's request, 2026-12-01: "looking for words in the title or even cards present in a deck"): a deck's name first, else a card
   // it runs; the row says which card matched. Works inside the chosen tab.
   const q = DKQ.trim().toLowerCase(), hits = new Map();
-  const match = d => { if (!q) return true; if (d.name.toLowerCase().includes(q)) return true;
-    for (const id of [...d.main, ...(d.extra || []), ...(d.side || [])]) { const r = rec(f, id); if (r && r.n.toLowerCase().includes(q)) { hits.set(d.key, r.n); return true; } } return false; };
+  const match=d=>{
+    if(!q||[d.name,d.originalName].some(n=>n?.toLowerCase().includes(q)))return true;
+    const hit=listMatch(f,d,q);
+    if(hit)hits.set(d.key,hit);
+    return !!hit;
+  };
   /* the duel picker keeps its own sort, apart from the Deck Builder's (a player's Discord ask, Dec 7: "manual in deck builder but recent in the
      duel selection"), and in 1.92 a folder pick under My decks, from the same folders as the Deck Builder (SEL.psort, SEL.pfold[f]) */
   const ord = deckOrder(f, SEL.psort || 'played');
@@ -947,8 +1008,22 @@ async function renderDecks() {
       const run = k => k === 'new' ? (S.play('click'), toast('Open the Deck Builder, then My decks, to make folders.')) : setF(k);
       return folderPick('Show folder', rows, fb, run); }; }
   else { src.classList.remove('pkbar'); src.onclick = null; }   // No banlist decks only in No Banlist mode, listed first there (spec, Dec 7)
-  const list = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
+  const matches = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || (f==='goat'&&!a.custom&&!b.custom?((a.rank??99)-(b.rank??99)||a.name.localeCompare(b.name)):0) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
   // Random pool (No Banlist spec, 2026-12-07): first in the opponent list after a Draft or Sealed deck and in No Banlist mode, picked by default
+  const query=JSON.stringify([f,pickingOpp,q,SEL.tier,pf,SEL.psort]);
+  if(query!==deckQuery){deckQuery=query;deckPage=0;$('#deckList').scrollTop=0}
+  const total=Math.max(1,Math.ceil(matches.length/listBatch));
+  deckPage=Math.min(deckPage,total-1);
+  const list=matches.slice(deckPage*listBatch,(deckPage+1)*listBatch);
+  const controls=$('#tierTabs');
+  controls.innerHTML=prefsKey('category','Deck category',SEL.tier,tabs.map(t=>[t,({all:'All decks',fav:'Favorites',my:'My decks'})[t]||TIERNAME[t]||t]))+
+    (total>1?`<div class="pageDeck"><button aria-label="Previous decks" data-turn="-1" ${deckPage?'':'disabled'}>‹</button><span aria-live="polite">${deckPage+1} / ${total}</span><button aria-label="Next decks" data-turn="1" ${deckPage+1<total?'':'disabled'}>›</button></div>`:'');
+  if(!controls.dataset.bound){
+   controls.dataset.bound='yes';
+   bindPrefs(controls,(_,value)=>{SEL.tier=value;saveSel();S.play('click');renderDecks()});
+   controls.onclick=e=>{const btn=e.target.closest('[data-turn]');if(!btn||btn.disabled)return;
+    deckPage+=Number(btn.dataset.turn);$('#deckList').scrollTop=0;S.play('click');renderDecks()};
+  }
   const RPA = rpAvail(f, deckByKey(f, s.you)); if (RPA && SEL.rpool == null) { SEL.rpool = true; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; }
   const RP = RPA && SEL.rpool === true && PK.cpu, MYS0 = !!SEL.mystery && PK.cpu && !RP;
   const MYS = MYS0 || RP;   // a mystery opponent (a player's request, 2026-12-01): hidden until the duel ends; the Random pool shows the same way
@@ -962,8 +1037,16 @@ async function renderDecks() {
   const MPOOLS = ['any', ...mysPre(f), 'fav', 'my'], MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks', ...MYS_TNAME };
   const mp = (L => L[0] === 'any' || L.some(t => MPOOLS.includes(t)) ? L.filter(t => MPOOLS.includes(t)) : ['any'])(mpList(SEL.mpool));   // only this format's picks light up
   const mysPool = (L = mp) => mysteryPool(f, s.you, L, decks, info);
-  $('#deckList').innerHTML = (list.length ? list : []).map(d => { const r = info.get(d.key); const k = posterId(f, d);
-    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${xlName(f)} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; }).join('')
+  const deckTile=d => { const r = info.get(d.key); const k = posterId(f, d);
+    return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${xlName(f)} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; };
+  const preview=PK[pickingOpp?'cpu':'you']&&sel&&decks.find(d=>d.key===sel);
+  const grid=$('#deckList');
+  grid.preview=null;
+  grid.previewCards=preview?.main;
+  if(preview&&!list.includes(preview)){
+    const holder=document.createElement('template');holder.innerHTML=deckTile(preview);grid.preview=holder.content.firstElementChild;
+  }
+  grid.innerHTML=list.map(deckTile).join('')
     || (q ? `<div class="mute" style="font-size:20px;padding:20px">No deck matches “${esc(DKQ.trim())}”${SEL.tier !== 'all' ? ' in this tab' : ''}.</div>` : '')
     || (SEL.tier === 'my' && pfOk ? `<div class="mute" style="font-size:20px;padding:20px">No decks in ${esc(pfn)} yet.</div>` : '')
     || (SEL.tier === 'my' ? '<div class="mute" style="font-size:20px;padding:20px">No decks of your own yet. Build one in the Deck Builder.</div>' : SEL.tier === 'fav' ? '<div class="mute" style="font-size:20px;padding:20px">No favorites yet. Tap the star on any deck to add it here.</div>' : '');
@@ -980,7 +1063,7 @@ async function renderDecks() {
     if (PK[side] && s[side] === el.dataset.deck && !(side === 'cpu' && (MYS0 || RP))) { PK[side] = false; LOCK[side] = false; pickPop(pickingOpp, dn, true); saveSel(); S.play('click'); renderDecks(); return; }
     if (pickingOpp) { s.cpu = el.dataset.deck; PK.cpu = true; LOCK.cpu = false; SEL.mystery = false; SEL.rpool = false; }
     else { s.you = el.dataset.deck; PK.you = true; LOCK.you = false; }
-    saveSel(); S.play('click'); renderDecks(); if (pickingOpp) $('#deckList').scrollTop = 0; };
+    pickPop(pickingOpp,dn); saveSel(); S.play('click'); renderDecks(); };
   // the Mystery deck row: first in the opponent's list (Zack, 2026-12-01, picked the row: one gold rounded outline); tapping it picks a
   // random deck, tapping it again unpicks it
   if (pickingOpp && !q) {
@@ -1144,7 +1227,7 @@ function lockBar(f, s, you, cpu, MYS, ready) {
     if (e.target.closest('[data-rpgo]')) { LOCK.cpu = true; saveSel(); renderDecks(); return $('#duelGo').click(); }   // the Random pool's Duel key: lock in and start
     if (DKPR && DKPR.one && !opp) { LOCK.you = true; S.play('summon'); saveSel(); return dkprDone(); }   // online room: only your deck to pick, locking it in returns to the room
     LOCK[side] = true; S.play('summon'); const other = opp ? 'you' : 'cpu';
-    if (!LOCK[other]) { if (!opp && PICKFX && MOBILE) setTimeout(() => oppHandoff(f, s.you, d.name), 0); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
+    if (!LOCK[other]) { if (!opp) oppHandoff(f,s.you,d.name); if (MOBILE) SEL.mtab = other === 'cpu' ? 'opp' : 'you'; pickingOpp = other === 'cpu'; }
     else pickPop(opp, mys ? mysNm() : d.name);
     saveSel(); renderDecks(); $('#deckList').scrollTop = 0; };
 }
@@ -1185,7 +1268,15 @@ function deckList(f, d, title, opts = {}) {
       <button class="dhk dx" id="dlClose" aria-label="Close" title="Close (Esc)">${dl2i('x')}</button></div>
     <div class="dwb">${body}<div class="dpeek" id="dlPeek"></div></div>${opts.qe ? qeFoot() : ''}`;
   stage.append(v, p);
+  if(cur==='build'&&d.source?.startsWith('https://www.goatformat.com/')){
+   const a=document.createElement('a');a.href=d.source;a.target='_blank';a.rel='noopener';a.className='gfSource';a.textContent='Source · GoatFormat.com ↗';
+   p.querySelector('.body').prepend(a);
+   if(d.note||d.adaptation){const n=document.createElement('p');n.className='gfWarning';n.textContent=d.note||d.adaptation;a.after(n)}
+  }
   if (opts.qe) p.classList.add('qedit');
+  if(cur==='build'&&opts.copy&&!opts.qe&&B.deck&&B.fmt===f&&p.querySelector('.dfoot,.dhero .dnt')){
+    const b=document.createElement('button');b.className='toolKey';b.textContent='Compare';b.onclick=()=>compareDeck(d);p.querySelector('.dfoot,.dhero .dnt').append(b)
+  }
   const bd = p.querySelector('.body');
   // the jump track: a tap scrolls to that part of the deck; scrolling lights the part in view
   const spy = () => { const secs = [...bd.querySelectorAll('[data-sec]')]; let on = secs[0] && secs[0].dataset.sec; const bottom = bd.scrollTop + bd.clientHeight >= bd.scrollHeight - 2;
@@ -1265,10 +1356,10 @@ function qeMenu(id, el) {
   m.onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const a = b.dataset.q;
     if (a === 'x') return qeClose();
     if (a === 'read') { qeClose(); return MOBILE ? cardSheet(id, QE.f) : null; }
-    if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') arr.splice(arr.indexOf(id), 1); else QE[z] = arr.filter(x => x !== id); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
+    if (a === 'minus' || a === 'rm') return qeChange(() => { const arr = QE[z]; if (a === 'minus') { const j = deckIdx(arr, id); if (j >= 0) arr.splice(j, 1); } else QE[z] = arr.filter(x => String(x) !== String(id)); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); });
     if (a === 'plus') return qeChange(() => { for (let i = Math.min(+b.dataset.n || 1, qeRoom(id, z)); i > 0; i--) { QE[z].push(id); QE.added.push(id); } });
-    if (a === 'toside') return qeChange(() => { QE[z].splice(QE[z].indexOf(id), 1); QE.side.push(id); });
-    if (a === 'tomain') return qeChange(() => { QE.side.splice(QE.side.indexOf(id), 1); QE[qeZone(id)].push(id); });
+    if (a === 'toside') return qeChange(() => { { const j = deckIdx(QE[z], id); if (j < 0) return; QE[z].splice(j, 1); QE.side.push(id); } });
+    if (a === 'tomain') return qeChange(() => { { const j = deckIdx(QE.side, id); if (j < 0) return; QE.side.splice(j, 1); QE[qeZone(id)].push(id); } });
     if (a === 'swap') return qeSwap(id); };
 }
 // the picker: same-kind cards that this format's decks play most, then the rest; a search filters every playable card
@@ -1292,7 +1383,7 @@ function qeSwap(id) {
   if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k);
   const inp = m.querySelector('.qsearch'); inp.oninput = () => { m.querySelector('.qlbl').textContent = inp.value.trim() ? 'Results' : 'Suggested'; draw(inp.value); }; draw(''); if (!MOBILE && m.dataset.k) qePlace(m, $('#dlist'), +m.dataset.l, +m.dataset.r, +m.dataset.t, +m.dataset.k); if (!TOUCH) inp.focus();
   m.onclick = e => { const b = e.target.closest('[data-q],[data-s]'); if (!b) return; if (b.dataset.q === 'x') return qeClose(); if (b.dataset.q === 'back') return qeMenu(id, $('#dlist .dl[data-id="' + id + '"]'));
-    if (b.dataset.s) { const nid = +b.dataset.s, z2 = z1 === 'side' ? 'side' : qeZone(nid); if (b.disabled || (adding && QE.side.length >= 15)) return; qeChange(() => { if (!adding) QE[z1].splice(QE[z1].indexOf(id), 1); const more = adding ? Math.min(+b.dataset.n || 1, qeRoom(nid, z2)) : 1; for (let j = 0; j < more; j++) QE[z2].push(nid); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); for (let j = 0; j < more; j++) QE.added.push(nid); }); S.play('summon'); } };
+    if (b.dataset.s) { const nid = +b.dataset.s, z2 = z1 === 'side' ? 'side' : qeZone(nid); if (b.disabled || (adding && QE.side.length >= 15)) return; qeChange(() => { if (!adding) { const j = deckIdx(QE[z1], id); if (j >= 0) QE[z1].splice(j, 1); } const more = adding ? Math.min(+b.dataset.n || 1, qeRoom(nid, z2)) : 1; for (let j = 0; j < more; j++) QE[z2].push(nid); const i = QE.added.indexOf(id); if (i >= 0) QE.added.splice(i, 1); for (let j = 0; j < more; j++) QE.added.push(nid); }); S.play('summon'); } };
 }
 
 /* ---------- card detail text, shared by every card list ---------- */
@@ -1504,7 +1595,7 @@ function howTo(f, xl) {
   return `<div class="pn howto" id="howto"><h4 class="disp">Build your deck</h4>
     ${tip(TOUCH ? 'Tap a card' : 'Point at a card', TOUCH ? 'to read it, then Add to deck.' : 'to read it in the card pane.')}
     ${MOBILE ? tip('Cards and Your deck', `are tabs at the ${DK3() ? 'bottom' : 'top'}. Tap a card in either to read it, then add or remove it.`) : TOUCH ? tip('Hold a card and drag it', 'here to add it. Hold one in your deck and drag it back to the left to remove it.') : tip('Drag a card', `here to add it. Drag one back to the cards on the left to remove it.`)}
-    ${TOUCH ? '' : tip('Click or right-click', 'a card on the left to add it to the Main Deck or the Side Deck. In your deck, click removes a copy and right-click moves it to or from the Side Deck.')}
+    ${TOUCH ? '' : tip('Click or right-click', 'a card on the left to add it to the Main Deck or the Side Deck. In your deck, click opens the copy controls and right-click moves it to or from the Side Deck.')}
     ${tip('Search and filter', `by name or card text, or show only Monsters, Spells, Traps or ${xl} cards.`)}
     ${tip('Deck rules', `40 to 60 cards in the Main Deck, up to 15 in the ${xl} Deck, 3 copies at most. Cards marked F, L or S are Forbidden, Limited (1) or Semi-Limited (2) on the ${fmtName(f)} banlist.`)}
     ${tip('Start from a deck', 'copies one of your own decks or a prebuilt one, so you can change it without touching the original.')}
@@ -1525,9 +1616,11 @@ function deckProblems(f, d) {
    deck read "Not legal online" until a reload (an Instagram player's report, 2026-12-13, after v795) */
 const scriptedSet = {}; function playable(f, id) { if (!READY) return false; if (!scriptedSet[f]) scriptedSet[f] = new Set(READY[f].scripted); return scriptedSet[f].has(String(id)); }
 // every deck for a format: your own first, then the prebuilt ones. key: the prebuilt name, or 'my:<id>'
+function customDecks(f) {
+  return MY().filter(d => d.fmt === f).map(d => ({ key: 'my:' + d.id, name: d.name, tier: 'my', main: d.main, extra: d.extra, side: d.side || [], custom: true, draft: d.draft, kind: d.kind, pool: d.pool, poster: d.poster, line: d.desc || d.note, desc: d.desc, folder: d.folder }));   // a description you wrote shows under the name in the deck lists
+}
 function allDecks(f) {
-  const mine = MY().filter(d => d.fmt === f).map(d => ({ key: 'my:' + d.id, name: d.name, tier: 'my', main: d.main, extra: d.extra, side: d.side || [], custom: true, draft: d.draft, kind: d.kind, pool: d.pool, poster: d.poster, line: d.desc || d.note, desc: d.desc, folder: d.folder }));   // a description you wrote shows under the name in the deck lists
-  return [...mine, ...FM[f].decks.map(d => withVer({ ...d, key: d.key || d.name }))];
+  return [...customDecks(f), ...FM[f].decks.map(d => withVer({ ...d, key: d.key || d.name }))];
 }
 /* Edison deck tiers (Zack, 2026-12-03: "go with A, spec it"; game-design's spec play/mockups/deck-tiers/BUILD_SPEC.md): a tournament deck has up
    to 3 versions (the best finish first); the one a player picks is remembered per deck in this browser and used everywhere (the row, the lock
@@ -1645,53 +1738,260 @@ const isCFav = (f, id) => (CFAVS()[f] || []).includes(String(id));
 function toggleCFav(f, id) { const a = CFAVS(), l = a[f] || [], k = String(id); a[f] = l.includes(k) ? l.filter(x => x !== k) : [...l, k]; try { localStorage.setItem(CFAVK, JSON.stringify(a)); } catch (e) {} return a[f].includes(k); }
 const STAR = on => `<svg class="star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 function deckInfo(f, d) {
-  if (!d.custom) { const r = READY[f].decks.find(x => x.name === d.name); return r || { ready: false, missing: [] }; }
+  if(f==='goat' && d.key?.startsWith('gf:') && importReady(d))return {ready:true,missing:[]};
+  if (!d.custom && !d.key?.startsWith('gf:')) { const r = READY[f].decks.find(x => x.name === (d.originalName||d.name)); return r || { ready: false, missing: [] }; }
   const missing = [...new Set([...d.main, ...d.extra].filter(id => !playable(f, id)).map(id => (rec(f, id) || {}).n || id))];
   // No banlist (spec, 2026-12-07): in No Banlist duels any deck is checked with 3 of every card; a deck built under No banlist only plays there
   const nbRun = SEL.rule === 'nobanlist', own = d.pool || d.draft;
   const probs = isNB(own) && !nbRun ? ['Built with No banlist. Play it in No Banlist mode.'] : deckProblems(f, nbRun && !own ? { ...d, pool: nbPool(f) } : d);
   return { ready: !missing.length && !probs.length, missing, problems: probs };
 }
-const deckByKey = (f, k) => allDecks(f).find(d => d.key === k);
+const deckByKey = (f, k) => duelCatalog(f).find(d => d.key === k);
 
 /* ---------- the builder screen ---------- */
 const B = { fmt: null, deck: null, q: '', type: 'all', dirty: false };
 function newDeck(f) { return { id: Date.now().toString(36), fmt: f, name: 'My new deck', main: [], extra: [], side: [] }; }
+const goatImports=[{"name":"Clown Control","main":["58268433","58268433","2326738","2326738","2326738","13215230","13215230","13215230","74131780","31560081","31560081","31560081","22609617","22609617","26202165","34853266","34853266","14087893","14087893","44763025","79571449","3136426","3136426","5318639","71044499","71044499","55144522","70828912","32807846","32807846","34646691","34646691","34646691","97077563","85742772","85742772","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/clown-control.html","key":"gf:clown-control:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Destiny Board","main":["24140059","24140059","24140059","31560081","31560081","26202165","23205979","23205979","23205979","53046408","53046408","79571449","61844784","61844784","61844784","44656491","44656491","44656491","55144522","94772232","94772232","31893528","31893528","30170981","30170981","67287533","67287533","72302403","70368879","70368879","94212438","94212438","94212438","83968380","83968380","83968380","44095762","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/destiny-board.html","key":"gf:destiny-board:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Direct Attack","main":["73431236","73431236","73431236","15960641","70307656","70307656","70307656","88975532","90810762","90810762","90810762","26202165","40619825","40619825","79571449","3136426","3136426","83746708","71044499","71044499","55144522","70828912","95515060","56747793","94192409","94192409","3027001","3027001","3027001","85742772","85742772","83555666","88279736","88279736","41420027","41420027","41420027","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/direct-attack.html","key":"gf:direct-attack:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Final Countdown","main":["34124316","33508719","22567609","22567609","22567609","26202165","23205979","23205979","23205979","11961740","11961740","11961740","95308449","95308449","95308449","79571449","3136426","3136426","55144522","72302403","70368879","70368879","2926176","2926176","2926176","3027001","3027001","3027001","85742772","85742772","62867251","62867251","41420027","41420027","41420027","35346968","35346968","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/final-countdown.html","key":"gf:final-countdown:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Last Warrior","main":["69015963","69015963","69015963","51632798","51632798","51632798","16589042","16589042","79571449","3136426","3136426","46411259","46411259","46411259","69279219","55144522","73915051","73915051","73915051","72302403","38992735","38992735","38992735","85742772","85742772","36261276","36261276","36261276","62867251","62867251","62867251","54704216","54704216","54704216","41420027","41420027","41420027","38275183","38275183","38275183"],"extra":[],"side":[],"source":"https://www.goatformat.com/last-warrior.html","key":"gf:last-warrior:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Lockdown Burn","main":["34124316","69579761","69579761","69579761","102380","102380","102380","33508719","26202165","8131171","23205979","23205979","23205979","3510565","3510565","3510565","79571449","3136426","3136426","44656491","44656491","44656491","55144522","72302403","38992735","38992735","38992735","36468556","85742772","85742772","62279055","44095762","54704216","54704216","54704216","83555666","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/lockdown-burn.html","key":"gf:lockdown-burn:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Bad Reaction Burn","main":["24140059","24140059","24140059","34124316","69579761","69579761","69579761","33508719","79571449","55144522","66719324","66719324","66719324","45986603","14087893","70368879","70368879","40633297","40633297","40633297","36468556","84970821","84970821","84970821","3027001","3027001","3027001","85742772","85742772","62279055","44095762","83555666","41420027","41420027","41420027","34694160","34694160","17078030","17078030","17078030","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/lockdown-burn.html","key":"gf:lockdown-burn:2","tier":"GoatFormat","category":"Lockdown","adaptation":"GOAT adjustment: Book of Moon replaces the third Upstart Goblin."},{"name":"Drain Burn","main":["65240384","65240384","65240384","34124316","74131780","33508719","26202165","79571449","55144522","32807846","32807846","72302403","36468556","3027001","3027001","3027001","85742772","85742772","24068492","24068492","24068492","54704216","54704216","54704216","29843091","29843091","29843091","83555666","27053506","27053506","27053506","82732705","82732705","82732705","41420027","41420027","41420027","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/lockdown-burn.html","key":"gf:lockdown-burn:3","tier":"GoatFormat","category":"Lockdown"},{"name":"Fire Princess Burn","main":["24140059","24140059","85802526","85802526","34124316","64752646","64752646","64752646","33508719","26202165","45985838","45985838","45985838","60806437","60806437","60806437","79323590","79323590","79571449","3136426","3136426","44656491","44656491","44656491","69279219","69279219","55144522","2926176","2926176","85742772","85742772","36261276","36261276","14318794","14318794","41420027","41420027","41420027","35346968","35346968"],"extra":[],"side":[],"source":"https://www.goatformat.com/lockdown-burn.html","key":"gf:lockdown-burn:4","tier":"GoatFormat","category":"Lockdown"},{"name":"Tax Burn","main":["34124316","69579761","69579761","69579761","9637706","9637706","9637706","33508719","26202165","24294108","24294108","79323590","79323590","79323590","47233801","47233801","47233801","79571449","3136426","3136426","44656491","44656491","55144522","82003859","82003859","82003859","38992735","38992735","38992735","36468556","84970821","84970821","84970821","85742772","85742772","62279055","83555666","27053506","27053506","27053506"],"extra":[],"side":[],"source":"https://www.goatformat.com/lockdown-burn.html","key":"gf:lockdown-burn:5","tier":"GoatFormat","category":"Lockdown"},{"name":"Deckout","main":["34124316","33508719","79106360","79106360","79106360","81843628","81843628","81843628","26202165","34853266","34853266","14087893","14087893","14087893","38699854","38699854","38699854","72892473","79571449","3136426","3136426","44656491","44656491","44656491","55144522","72302403","70368879","70368879","85742772","85742772","44095762","38411870","38411870","41420027","41420027","41420027","38275183","38275183","38275183","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/deckout.html","key":"gf:deckout:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Marron Deckout","main":["31560081","31560081","22567609","22567609","22567609","11548522","26202165","8131171","31786629","31786629","31786629","34853266","34853266","72892473","79571449","19613556","3136426","3136426","61844784","61844784","61844784","44656491","44656491","44656491","46411259","46411259","46411259","71044499","71044499","55144522","73915051","73915051","73915051","30606547","30606547","30606547","58851034","58851034","58851034","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/deckout.html","key":"gf:deckout:2","tier":"GoatFormat","category":"Lockdown"},{"name":"P.A.C.M.A.N.","main":["2326738","2326738","2326738","52323207","52323207","52323207","2694423","2694423","2694423","41872150","41872150","41872150","15383415","15383415","15383415","14087893","14087893","14087893","79571449","3136426","3136426","71044499","71044499","55144522","72302403","94192409","94192409","94192409","85742772","85742772","83555666","41420027","41420027","41420027","36361633","36361633","36361633","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/pacman.html","key":"gf:pacman:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Spatial Collapse","main":["34124316","11548522","77044671","77044671","77044671","23205979","23205979","23205979","79571449","90502999","90502999","90502999","35059553","35059553","35059553","3136426","3136426","55144522","70368879","70368879","3027001","3027001","3027001","85742772","85742772","29843091","29843091","29843091","41420027","41420027","41420027","20644748","20644748","20644748","17078030","17078030","17078030","76515293","76515293","76515293"],"extra":[],"side":[],"source":"https://www.goatformat.com/spatial-collapse.html","key":"gf:spatial-collapse:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Wall Stall","main":["65240384","65240384","65240384","34124316","30190809","30190809","30190809","24317029","24317029","24317029","33508719","26202165","31812496","31812496","31812496","79571449","55144522","36468556","37083210","37083210","37083210","3027001","3027001","3027001","22359980","22359980","22359980","29843091","29843091","29843091","83555666","41420027","41420027","41420027","92854392","92854392","92854392","59744639","59744639","59744639"],"extra":[],"side":[],"source":"https://www.goatformat.com/wall-stall.html","key":"gf:wall-stall:1","tier":"GoatFormat","category":"Lockdown"},{"name":"Cat Control","main":["71413901","9817927","9817927","77121851","77121851","7489323","14878871","14878871","14878871","26202165","8131171","6285791","6285791","6285791","33184167","34853266","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","70828912","73915051","73915051","73915051","45986603","44095762","83555666","41420027","41420027","41420027","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/cat-control.html","key":"gf:cat-control:1","tier":"GoatFormat","category":"Control"},{"name":"Chaos Control","main":["2134346","72989439","71413901","9596126","9596126","7572887","74713516","32362575","32362575","31560081","31560081","26202165","8131171","46363422","46363422","34853266","34853266","14087893","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","73915051","73915051","73915051","45986603","60082869","60082869","44095762","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-control.html","key":"gf:chaos-control:1","tier":"GoatFormat","category":"Control"},{"name":"Angel Chaos Control","main":["72989439","71413901","9596126","9596126","7572887","87621407","88240808","32362575","32362575","31560081","31560081","26202165","95956346","95956346","95956346","8131171","34853266","34853266","14087893","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","70828912","73915051","73915051","45986603","60082869","44095762","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-control.html","key":"gf:chaos-control:2","tier":"GoatFormat","category":"Control"},{"name":"Thunder Dragon Chaos Control","main":["2134346","72989439","71413901","9596126","9596126","74713516","74713516","87621407","87621407","31560081","31560081","26202165","8131171","31786629","31786629","31786629","33184167","34853266","34853266","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","73915051","73915051","45986603","60082869","44095762","4178474","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-control.html","key":"gf:chaos-control:3","tier":"GoatFormat","category":"Control"},{"name":"Chaos Turbo","main":["72989439","71413901","9596126","9596126","87621407","87621407","87621407","24317029","24317029","24317029","88240808","31560081","31560081","83011278","83011278","16226786","16226786","26202165","8131171","31786629","31786629","31786629","14087893","14087893","14087893","72892473","44763025","79571449","19613556","71044499","71044499","55144522","45986603","4178474","4178474","4178474","83555666","53582587","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-turbo.html","key":"gf:chaos-turbo:1","tier":"GoatFormat","category":"Control"},{"name":"Earth Control","main":["34124316","2326738","74131780","97017120","97017120","97017120","47606319","47606319","52323207","52323207","40659562","25773409","25773409","25773409","2694423","33508719","26202165","14087893","14087893","14087893","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","93747864","44095762","83555666","56120475","56120475","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/earth-control.html","key":"gf:earth-control:1","tier":"GoatFormat","category":"Control"},{"name":"Ectoplasmer Control","main":["18318842","18318842","72657739","72657739","72657739","4929256","4929256","4929256","31709826","31709826","31709826","26202165","8131171","33184167","57953380","57953380","57953380","44763025","97342942","97342942","97342942","79571449","71044499","71044499","55144522","70828912","45986603","68005187","68005187","68005187","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/ectoplasmer-control.html","key":"gf:ectoplasmer-control:1","tier":"GoatFormat","category":"Control"},{"name":"Flip Control","main":["72989439","71413901","87621407","87621407","87621407","28933734","28933734","28933734","31560081","31560081","31560081","26202165","34853266","34853266","34853266","14087893","14087893","14087893","44763025","79571449","5318639","71044499","71044499","55144522","45986603","94192409","94192409","94192409","44095762","60082869","83555666","56120475","56120475","56120475","41420027","41420027","41420027","35316708","35316708","35316708"],"extra":[],"side":[],"source":"https://www.goatformat.com/flip-control.html","key":"gf:flip-control:1","tier":"GoatFormat","category":"Control"},{"name":"Chaos Flip Control","main":["72989439","71413901","9596126","9596126","31560081","31560081","28933734","28933734","16226786","16226786","26202165","8131171","31786629","31786629","31786629","33184167","34853266","34853266","14087893","14087893","72892473","44763025","79571449","19613556","5318639","71044499","71044499","55144522","94192409","94192409","44095762","63356631","63356631","83555666","41420027","41420027","41420027","53582587","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/flip-control.html","key":"gf:flip-control:2","tier":"GoatFormat","category":"Control"},{"name":"Goat Control","main":["18036057","2134346","2134346","2134346","72989439","71413901","9596126","7572887","74713516","87621407","87621407","31560081","31560081","26202165","8131171","34853266","34853266","14087893","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","73915051","73915051","45986603","44095762","83555666","56120475","56120475","53582587","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:1","tier":"GoatFormat","category":"Control"},{"name":"Burn Goat Control","main":["18036057","18036057","72989439","71413901","69579761","69579761","32362575","32362575","31560081","31560081","31560081","16226786","16226786","26202165","8131171","33184167","34853266","34853266","14087893","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","55144522","73915051","73915051","73915051","72302403","38992735","38992735","38992735","44095762","83555666","38275183","38275183","38275183"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:2","tier":"GoatFormat","category":"Control"},{"name":"Emissary Goat Control","main":["18036057","18036057","72989439","71413901","75043725","75043725","75043725","31560081","31560081","26202165","8131171","33184167","34853266","13039848","27288416","84696266","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","70828912","73915051","73915051","45986603","97077563","60082869","60082869","44095762","83555666","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:3","tier":"GoatFormat","category":"Control"},{"name":"Horus Goat Control","main":["71413901","7572887","51632798","51632798","75830094","75830094","11224103","11224103","48229808","32362575","32362575","31560081","31560081","33508719","26202165","8131171","33184167","34853266","34853266","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","70828912","73915051","73915051","73915051","45986603","97077563","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:4","tier":"GoatFormat","category":"Control"},{"name":"Phoenix Goat Control","main":["9156135","9156135","9156135","2134346","2134346","71413901","74713516","87621407","87621407","98446407","31560081","31560081","45141844","45141844","61441708","26202165","8131171","34853266","34853266","31036355","31036355","44763025","79571449","19613556","46411259","46411259","46411259","5318639","71044499","71044499","55144522","70828912","73915051","73915051","73915051","45986603","97077563","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:5","tier":"GoatFormat","category":"Control"},{"name":"Warrior Goat Control","main":["72989439","39507162","71413901","70074904","7572887","76922029","74131780","77585513","32362575","31560081","31560081","26202165","64538655","8131171","33184167","34853266","34853266","14087893","14087893","44763025","79571449","19613556","46411259","46411259","5318639","71044499","71044499","55144522","70828912","32807846","32807846","73915051","73915051","45986603","97077563","60082869","44095762","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:6","tier":"GoatFormat","category":"Control"},{"name":"Zombie Goat Control","main":["2134346","72989439","39507162","71413901","7572887","32362575","31560081","31560081","33508719","77044671","77044671","77044671","26202165","8131171","23205979","33184167","34853266","53839837","2204140","14087893","14087893","31036355","31036355","44763025","79571449","19613556","46411259","46411259","5318639","71044499","71044499","55144522","73915051","73915051","45986603","97077563","44095762","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/goat-control.html","key":"gf:goat-control:7","tier":"GoatFormat","category":"Control"},{"name":"Guardian Control","main":["85489096","85489096","85489096","71413901","24317029","24317029","24317029","40659562","40659562","75209824","31560081","31560081","16226786","16226786","26202165","34853266","34853266","47879985","14087893","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","93747864","93747864","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/guardian-control.html","key":"gf:guardian-control:1","tier":"GoatFormat","category":"Control"},{"name":"Jam Control","main":["34124316","33508719","26202165","8131171","31036355","31036355","44763025","79571449","21770260","21770260","21770260","3136426","3136426","55144522","73915051","73915051","73915051","56830749","56830749","38992735","38992735","38992735","98069388","98069388","98069388","44095762","38411870","38411870","38411870","83555666","56120475","56120475","56120475","82732705","82732705","82732705","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/jam-control.html","key":"gf:jam-control:1","tier":"GoatFormat","category":"Control"},{"name":"Monarch","main":["9156135","9156135","9156135","72989439","71413901","7572887","31560081","31560081","4929256","4929256","45141844","26202165","8131171","26205777","33184167","51945556","51945556","14087893","14087893","87910978","87910978","44763025","79571449","19613556","46411259","46411259","71044499","71044499","55144522","70828912","73915051","73915051","45986603","97077563","44095762","83555666","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/monarch.html","key":"gf:monarch:1","tier":"GoatFormat","category":"Control"},{"name":"Necrovalley Monarch","main":["71413901","87621407","87621407","87621407","60229110","60229110","60229110","37101832","24317029","24317029","24317029","25773409","25773409","4929256","4929256","26202165","43586926","14087893","14087893","87910978","87910978","87910978","79571449","19613556","47355498","47355498","47355498","71044499","71044499","55144522","45986603","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","38275183"],"extra":[],"side":[],"source":"https://www.goatformat.com/monarch.html","key":"gf:monarch:2","tier":"GoatFormat","category":"Control"},{"name":"Soul Control","main":["71413901","74713516","74713516","87621407","87621407","87621407","31560081","31560081","4929256","4929256","4929256","26202165","8131171","26205777","26205777","26205777","14087893","14087893","14087893","44763025","79571449","19613556","46411259","46411259","46411259","71044499","71044499","55144522","73915051","73915051","73915051","45986603","68005187","68005187","68005187","44095762","83555666","56120475","56120475","56120475"],"extra":[],"side":[],"source":"https://www.goatformat.com/monarch.html","key":"gf:monarch:3","tier":"GoatFormat","category":"Control"},{"name":"Strike Ninja Monarch","main":["71413901","3773196","76922029","74131780","24317029","24317029","24317029","77585513","4929256","4929256","33508719","83011278","83011278","83011278","4335645","26202165","41006930","41006930","51945556","51945556","87910978","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","44095762","27174286","83555666","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/monarch.html","key":"gf:monarch:4","tier":"GoatFormat","category":"Control"},{"name":"Pixie Control","main":["72989439","71413901","9596126","9596126","7572887","88240808","88240808","33508719","83011278","83011278","4335645","35429292","35429292","35429292","26202165","95956346","95956346","95956346","8131171","31786629","31786629","31786629","33184167","7165085","44763025","79571449","55144522","70828912","45986603","97077563","60082869","60082869","77414722","44095762","63356631","63356631","63356631","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/pixie-control.html","key":"gf:pixie-control:1","tier":"GoatFormat","category":"Control"},{"name":"Relinquished Control","main":["72989439","71413901","31560081","31560081","95492061","95492061","95492061","26202165","23401839","8131171","57617178","33184167","34853266","34853266","34853266","64631466","64631466","41426869","41426869","14087893","44763025","79571449","19613556","46411259","46411259","46411259","71044499","71044499","55144522","73915051","73915051","73915051","45986603","44095762","83555666","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/relinquished-control.html","key":"gf:relinquished-control:1","tier":"GoatFormat","category":"Control"},{"name":"Relinquished Chaos","main":["72989439","9596126","9596126","31560081","31560081","95492061","95492061","95492061","28933734","28933734","16226786","16226786","26202165","23401839","23401839","31786629","31786629","31786629","34853266","34853266","64631466","41426869","41426869","72892473","44763025","79571449","19613556","55144522","45986603","94192409","94192409","44095762","63356631","63356631","4178474","4178474","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/relinquished-control.html","key":"gf:relinquished-control:2","tier":"GoatFormat","category":"Control"},{"name":"Spell Counter Control","main":["9156135","9156135","9156135","72989439","21051146","71413901","8034697","31560081","31560081","45141844","70791313","70791313","70791313","26202165","73752131","73752131","46363422","46363422","34853266","34853266","14087893","14087893","44763025","79571449","19613556","32062913","5318639","71044499","71044499","55144522","70828912","45986603","53112492","53112492","53112492","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/spell-counter-control.html","key":"gf:spell-counter-control:1","tier":"GoatFormat","category":"Control"},{"name":"Aitsu Koitsu","main":["18318842","18318842","71413901","74131780","69456283","69456283","15960641","57839750","57839750","57839750","88975532","26202165","8131171","33184167","60806437","60806437","60806437","48202661","48202661","48202661","31036355","31036355","44763025","79571449","19613556","85602018","85602018","85602018","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/aitsu-koitsu.html","key":"gf:aitsu-koitsu:1","tier":"GoatFormat","note":"The source ends with an unnamed 2\u00d7 entry. Only the 40 named cards are included.","category":"Aggro"},{"name":"Aggro Bomb","main":["37101832","37101832","37101832","24317029","24317029","24317029","9817927","9817927","9817927","79575620","22609617","22609617","22609617","15960641","15960641","15960641","26202165","33184167","34853266","34853266","14087893","14087893","14087893","79571449","19613556","83746708","69279219","69279219","69279219","71044499","71044499","55144522","70828912","56747793","94192409","94192409","94192409","62279055","83555666","59744639"],"extra":[],"side":[],"source":"https://www.goatformat.com/aggro-bomb.html","key":"gf:aggro-bomb:1","tier":"GoatFormat","category":"Aggro"},{"name":"Panda Burn","main":["71413901","34124316","69579761","69579761","69579761","74131780","97017120","97017120","97017120","9817927","9817927","9817927","79575620","33508719","26202165","33184167","14087893","14087893","79571449","19613556","3136426","3136426","71044499","71044499","55144522","70828912","45986603","97077563","36468556","24068492","24068492","24068492","62279055","29843091","29843091","29843091","83555666","27053506","27053506","27053506"],"extra":[],"side":[],"source":"https://www.goatformat.com/aggro-bomb.html","key":"gf:aggro-bomb:2","tier":"GoatFormat","category":"Aggro"},{"name":"Amazon","main":["91869203","47480070","47480070","47480070","94004268","94004268","94004268","10979723","10979723","71413901","7572887","74131780","97017120","97017120","79575620","26202165","81325903","44763025","98045062","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","73915051","73915051","45986603","67987611","67987611","67987611","97077563","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/amazon.html","key":"gf:amazon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Archfiend","main":["72989439","71413901","72192100","72192100","72192100","8581705","2460565","2460565","26202165","9603356","9603356","9603356","35975813","35975813","35975813","49881766","49881766","49881766","14087893","14087893","44763025","32919136","79571449","19613556","22046459","5318639","71044499","71044499","94585852","94585852","94585852","55144522","70828912","45986603","73628505","97077563","44095762","83555666","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/archfiend.html","key":"gf:archfiend:1","tier":"GoatFormat","category":"Aggro"},{"name":"Armed Dragon","main":["980973","980973","980973","46384672","46384672","46384672","73879377","71413901","84834865","39191307","39191307","39191307","26202165","8131171","31786629","31786629","31786629","33184167","43586926","87910978","87910978","72892473","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","81385346","81385346","97077563","44095762","83555666","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/armed-dragon.html","key":"gf:armed-dragon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Bazoo Return","main":["40133511","40133511","40133511","72989439","71413901","34124316","7572887","87621407","87621407","87621407","83986578","83986578","32362575","32362575","33508719","73752131","73752131","31786629","31786629","31786629","33184167","14087893","14087893","72892473","44763025","79571449","19613556","71044499","71044499","55144522","44095762","27174286","27174286","27174286","83555666","6733059","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/bazoo-return.html","key":"gf:bazoo-return:1","tier":"GoatFormat","category":"Aggro"},{"name":"Beastdown","main":["2134346","2134346","40133511","40133511","39168895","39168895","39168895","71413901","76909279","76909279","76909279","83986578","83986578","83986578","88975532","88975532","88975532","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","60082869","60082869","44095762","83555666","56120475","56120475","56120475","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/beastdown.html","key":"gf:beastdown:1","tier":"GoatFormat","category":"Aggro"},{"name":"Beatdown","main":["39168895","39168895","39168895","71413901","78658564","78658564","88240808","88240808","88240808","15960641","15960641","15960641","73752131","73752131","73752131","78636495","78636495","78636495","44763025","79571449","19613556","83746708","5318639","71044499","71044499","55144522","70828912","97169186","45986603","56747793","97077563","94192409","94192409","44095762","83555666","56120475","56120475","56120475","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/beatdown.html","key":"gf:beatdown:1","tier":"GoatFormat","category":"Aggro"},{"name":"Blue-Eyes White Dragon","main":["72989439","71413901","7572887","74131780","51632798","51632798","51632798","34627841","34627841","15960641","15960641","15960641","26202165","95956346","95956346","95956346","89631139","89631139","89631139","17655904","44763025","79571449","19613556","46411259","46411259","69279219","69279219","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","94192409","94192409","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/blue-eyes-white-dragon.html","key":"gf:blue-eyes-white-dragon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Buster Blader","main":["39507162","71413901","78193831","78193831","7572887","76922029","74131780","26202165","46363422","46363422","46363422","1525329","1525329","1525329","38479725","38479725","38479725","44763025","6390406","6390406","79571449","19613556","85602018","85602018","85602018","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","74701381","74701381","74701381","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/buster-blader.html","key":"gf:buster-blader:1","tier":"GoatFormat","category":"Aggro"},{"name":"Chaos Aggro","main":["2134346","72989439","39507162","39507162","71413901","9596126","9596126","7572887","87621407","87621407","87621407","73752131","73752131","73752131","46363422","46363422","46363422","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","97077563","60082869","60082869","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-aggro.html","key":"gf:chaos-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Drain Chaos","main":["72989439","71413901","9596126","9596126","7572887","95956346","95956346","95956346","73752131","73752131","73752131","46363422","46363422","46363422","88472456","88472456","88472456","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","97077563","60082869","60082869","44095762","83555666","56120475","56120475","56120475","82732705","82732705","82732705","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-aggro.html","key":"gf:chaos-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Chaos Recruiter","main":["2134346","2134346","72989439","71413901","9596126","9596126","9596126","7572887","31560081","31560081","83011278","83011278","4335645","4335645","26202165","95956346","95956346","95956346","34853266","34853266","14087893","14087893","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","45986603","60082869","60082869","44095762","83555666","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-recruiter.html","key":"gf:chaos-recruiter:1","tier":"GoatFormat","category":"Aggro"},{"name":"Chaos Return","main":["72989439","71413901","9596126","9596126","9596126","7572887","87621407","87621407","87621407","37101832","37101832","24317029","24317029","24317029","31560081","31560081","26202165","31786629","31786629","31786629","14087893","14087893","14087893","44763025","79571449","19613556","71044499","71044499","55144522","45986603","36468556","44095762","27174286","27174286","27174286","83555666","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/chaos-return.html","key":"gf:chaos-return:1","tier":"GoatFormat","category":"Aggro"},{"name":"Coin Toss","main":["25551951","25551951","25551951","71413901","7572887","84834865","84834865","94773007","94773007","26202165","64538655","64538655","64538655","95956346","95956346","95956346","71625222","43586926","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","36562627","36562627","36562627","45986603","97077563","60082869","60082869","21598948","21598948","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/coin-toss.html","key":"gf:coin-toss:1","tier":"GoatFormat","category":"Aggro"},{"name":"Creator","main":["72989439","71413901","7572887","74131780","88240808","88240808","88240808","30914564","30914564","26202165","8131171","61505339","61505339","61505339","97093037","97093037","97093037","31786629","31786629","31786629","57953380","57953380","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/creator.html","key":"gf:creator:1","tier":"GoatFormat","category":"Aggro"},{"name":"Dark Aggro","main":["71413901","63695531","63695531","88240808","88240808","88240808","22609617","83011278","83011278","83011278","4335645","88975532","88975532","88975532","26202165","73752131","73752131","73752131","44763025","79571449","19613556","18161786","18161786","18161786","5318639","71044499","71044499","55144522","70828912","45986603","97077563","35027493","44095762","83555666","56120475","56120475","56120475","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/dark-aggro.html","key":"gf:dark-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Dark Magician","main":["9156135","9156135","9156135","71413901","88240808","88240808","88240808","31560081","31560081","45141844","26202165","73752131","73752131","73752131","34853266","34853266","46986414","14087893","14087893","2314238","44763025","79571449","19613556","69279219","69279219","5318639","71044499","71044499","55144522","70828912","45986603","63391643","89997728","89997728","89997728","15259703","97077563","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/dark-magician.html","key":"gf:dark-magician:1","tier":"GoatFormat","category":"Aggro"},{"name":"Dice Re-Roll","main":["39168895","39168895","39168895","71413901","47606319","47606319","88240808","88240808","88240808","22567609","22567609","22567609","46303688","46303688","46303688","26202165","9603356","9603356","9603356","44763025","79571449","74137509","74137509","74137509","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","83241722","83241722","83241722","44095762","38299233","38299233","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/dice-re-roll.html","key":"gf:dice-re-roll:1","tier":"GoatFormat","category":"Aggro"},{"name":"Dragon Aggro","main":["71413901","30314994","30314994","30314994","39191307","39191307","39191307","15960641","15960641","15960641","26202165","31553716","31553716","31553716","43586926","11091375","11091375","11091375","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","97169186","97169186","45986603","81385346","81385346","81385346","97077563","44095762","83555666","56120475","56120475","56120475","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/dragon-aggro.html","key":"gf:dragon-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Drain Aggro","main":["39168895","39168895","39168895","71413901","74131780","51632798","51632798","51632798","73698349","73698349","78658564","78658564","78658564","88472456","88472456","88472456","44763025","79571449","5318639","71044499","71044499","17449108","55144522","70828912","32807846","32807846","45986603","97077563","3027001","3027001","52503575","52503575","44095762","83555666","82732705","82732705","82732705","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/drain-aggro.html","key":"gf:drain-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Earth Aggro","main":["71413901","70074904","70074904","70074904","7572887","74131780","97017120","97017120","97017120","47606319","47606319","47606319","78658564","78658564","78658564","79575620","47507260","76305638","76305638","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","97169186","97169186","45986603","97077563","60082869","60082869","44095762","83555666","53582587","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/earth-aggro.html","key":"gf:earth-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Element Aggro","main":["72989439","71413901","30314994","30314994","30314994","92755808","92755808","92755808","40410110","40410110","40410110","88240808","88240808","39191307","39191307","39191307","26202165","43586926","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","97169186","45986603","97077563","60082869","60082869","60082869","44095762","83555666","56120475","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/element-aggro.html","key":"gf:element-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Elemental HERO","main":["71413901","7572887","74131780","79109599","79109599","79109599","57839750","57839750","57839750","26202165","8131171","58932615","84327329","84327329","84327329","20721928","20721928","20721928","31036355","44763025","79571449","19613556","5318639","71044499","71044499","24094653","24094653","24094653","55144522","70828912","32807846","32807846","45986603","97077563","22020907","22020907","22020907","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/elemental-hero.html","key":"gf:elemental-hero:1","tier":"GoatFormat","category":"Aggro"},{"name":"Emissary Aggro","main":["18318842","18318842","71413901","75043725","75043725","75043725","74131780","88240808","88240808","4929256","4929256","26202165","8131171","33184167","43586926","84696266","84696266","84696266","90928333","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/emissary-aggro.html","key":"gf:emissary-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Chaos Emissary Aggro","main":["2134346","72989439","39507162","71413901","9596126","9596126","7572887","75043725","75043725","75043725","77585513","26202165","95956346","95956346","33184167","58696829","66672569","66672569","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","60082869","60082869","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/emissary-aggro.html","key":"gf:emissary-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Water Emissary Aggro","main":["18318842","18318842","71413901","75043725","75043725","75043725","4929256","4929256","4929256","57839750","57839750","57839750","26202165","8131171","33184167","51534754","75376965","75376965","75376965","72892473","44763025","79571449","19613556","71044499","71044499","55144522","70828912","96947648","96947648","96947648","45986603","97077563","44095762","63356631","63356631","63356631","83555666","53582587","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/emissary-aggro.html","key":"gf:emissary-aggro:3","tier":"GoatFormat","category":"Aggro"},{"name":"Fairy Aggro","main":["18036057","2134346","2134346","2134346","71413901","7572887","82108372","82108372","82108372","26202165","95956346","95956346","95956346","64734921","64734921","64734921","39552864","39552864","39552864","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","78986941","55144522","70828912","45986603","97077563","60082869","44095762","39019325","83555666","56120475","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/fairy-aggro.html","key":"gf:fairy-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Fiend Aggro","main":["71413901","31829185","31829185","53982768","95178994","95178994","95178994","73698349","73698349","73698349","16226786","16226786","26202165","78636495","78636495","78636495","33184167","88132637","49881766","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","77754944","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/fiend-aggro.html","key":"gf:fiend-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Fire Aggro","main":["71413901","30314994","51355346","51355346","39191307","39191307","39191307","26202165","45985838","45985838","45985838","13522325","13522325","13522325","60806437","60806437","60806437","67934141","31036355","31036355","44763025","79571449","19613556","19384334","19384334","19384334","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","56120475","56120475","56120475","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/fire-aggro.html","key":"gf:fire-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Fire Return","main":["71413901","41089128","41089128","41089128","19847532","19847532","19847532","39191307","39191307","39191307","26202165","13522325","13522325","13522325","43586926","60806437","60806437","60806437","87910978","87910978","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","60082869","44095762","27174286","27174286","83555666","56120475","56120475","56120475"],"extra":[],"side":[],"source":"https://www.goatformat.com/fire-aggro.html","key":"gf:fire-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Flute Dragon","main":["71413901","69015963","11224103","17985575","17985575","17985575","15960641","15960641","15960641","83011278","83011278","26202165","43586926","94568601","94568601","94568601","11091375","11091375","11091375","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","81385346","81385346","43973174","43973174","43973174","97077563","44095762","83555666","56120475","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/flute-dragon.html","key":"gf:flute-dragon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Gravekeeper","main":["71413901","25262697","25262697","25262697","37101832","37101832","37101832","63695531","63695531","63695531","24317029","24317029","24317029","34853266","34853266","14087893","14087893","14087893","44763025","79571449","69279219","69279219","5318639","47355498","47355498","47355498","71044499","71044499","55144522","73628505","73628505","94192409","94192409","60082869","44095762","83555666","30450531","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/gravekeeper.html","key":"gf:gravekeeper:1","tier":"GoatFormat","category":"Aggro"},{"name":"Monarch Gravekeeper","main":["71413901","60229110","60229110","60229110","37101832","37101832","37101832","63695531","63695531","63695531","24317029","24317029","24317029","26202165","26205777","26205777","26205777","44763025","79571449","5318639","47355498","47355498","47355498","71044499","71044499","55144522","45986603","94192409","94192409","94192409","83555666","30450531","30450531","30450531","41420027","41420027","41420027","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/gravekeeper.html","key":"gf:gravekeeper:2","tier":"GoatFormat","category":"Aggro"},{"name":"Hand Assault","main":["18318842","18318842","2134346","2134346","71413901","76922029","76922029","76922029","46820049","83011278","83011278","83011278","4335645","26202165","8131171","23205979","23205979","23205979","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","97169186","97169186","45986603","97077563","94192409","94192409","94192409","55773067","55773067","55773067","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/hand-assault.html","key":"gf:hand-assault:1","tier":"GoatFormat","category":"Aggro"},{"name":"Harpie","main":["45547649","45547649","45547649","71413901","84834865","84834865","84834865","91932350","91932350","91932350","12206212","12206212","82005435","26202165","73001017","73001017","73001017","43586926","44763025","90219263","90219263","90219263","79571449","75782277","75782277","75782277","19613556","5318639","71044499","71044499","55144522","70828912","45986603","12181376","97077563","44095762","83555666","56120475","56120475","56120475"],"extra":[],"side":[],"source":"https://www.goatformat.com/harpie.html","key":"gf:harpie:1","tier":"GoatFormat","category":"Aggro"},{"name":"Horus","main":["69015963","69015963","75830094","75830094","75830094","11224103","11224103","11224103","48229808","88240808","88240808","88240808","15960641","15960641","15960641","83011278","83011278","83011278","26202165","14087893","14087893","14087893","31036355","31036355","79571449","19613556","5318639","71044499","71044499","17449108","17449108","17449108","55144522","70828912","45986603","44095762","83555666","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/horus.html","key":"gf:horus:1","tier":"GoatFormat","category":"Aggro"},{"name":"Insect","main":["42364374","42364374","42364374","71413901","93107608","93107608","93107608","54652250","54652250","54652250","82482194","26185991","26185991","26202165","41872150","15383415","35052053","35052053","35052053","44763025","79571449","19613556","96965364","96965364","85602018","85602018","69279219","69279219","5318639","71044499","71044499","55144522","70828912","45986603","97077563","60082869","60082869","44095762","83555666","56120475"],"extra":[],"side":[],"source":"https://www.goatformat.com/insect.html","key":"gf:insect:1","tier":"GoatFormat","category":"Aggro"},{"name":"Light Aggro","main":["2134346","2134346","39507162","71413901","7572887","74131780","16556849","15960641","15960641","4041838","26202165","95956346","95956346","95956346","77527210","77527210","31786629","31786629","31786629","31036355","31036355","44763025","79571449","19613556","81777047","81777047","81777047","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","44095762","83555666","56120475","56120475","56120475"],"extra":[],"side":[],"source":"https://www.goatformat.com/light-aggro.html","key":"gf:light-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Light Return","main":["39507162","71413901","7572887","74131780","16556849","16556849","15960641","15960641","15960641","4041838","26202165","95956346","95956346","95956346","77527210","77527210","77527210","31786629","31786629","31786629","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","44095762","4178474","27174286","27174286","83555666","56120475","56120475","56120475","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/light-aggro.html","key":"gf:light-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Machine Aggro","main":["71413901","87621407","87621407","87621407","99050989","99050989","99050989","2851070","26202165","60806437","60806437","60806437","7359741","7359741","7359741","62651957","62651957","62651957","44763025","79571449","19613556","23171610","23171610","23171610","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/machine-aggro.html","key":"gf:machine-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Machine Aggro (variant)","main":["18318842","18318842","72989439","71413901","7572887","87621407","87621407","87621407","16226786","16226786","26202165","95956346","95956346","95956346","8131171","65622692","65622692","64500000","64500000","62651957","62651957","44763025","79571449","19613556","23171610","23171610","23171610","5318639","71044499","71044499","55144522","70828912","45986603","44095762","27174286","83555666","56120475","56120475","56120475","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/machine-aggro.html","key":"gf:machine-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Magnet Warrior","main":["71413901","74131780","97017120","97017120","97017120","26202165","75347539","75347539","75347539","99785935","99785935","99785935","39256679","39256679","39256679","11549357","11549357","11549357","90928333","90928333","90928333","44763025","79571449","19613556","5318639","71044499","55144522","70828912","45986603","44095762","83555666","20781762","20781762","20781762","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/magnet-warrior-aggro.html","key":"gf:magnet-warrior-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Manticore Aggro","main":["39168895","39168895","39168895","45547649","45547649","45547649","71413901","80316585","80316585","76909279","76909279","76909279","27927359","77121851","77121851","26202165","8131171","33184167","57953380","57953380","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","4178474","4178474","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/manticore-aggro.html","key":"gf:manticore-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Master Monk","main":["39168895","39168895","39168895","71413901","74131780","97017120","97017120","97017120","47606319","47606319","47606319","49814180","49814180","49814180","3810071","3810071","3810071","26202165","44763025","79571449","19613556","97570038","97570038","5318639","71044499","71044499","55144522","70828912","45986603","97077563","82452993","82452993","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/master-monk.html","key":"gf:master-monk:1","tier":"GoatFormat","category":"Aggro"},{"name":"Ninja Aggro","main":["72989439","71413901","7572887","76922029","74131780","4041838","4041838","4041838","26202165","41006930","41006930","41006930","1571945","88472456","42129512","42129512","42129512","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","44095762","70861343","70861343","70861343","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/ninja-aggro.html","key":"gf:ninja-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Paladin of White Dragon","main":["72989439","71413901","87621407","87621407","87621407","31560081","31560081","95492061","95492061","95492061","23401839","57617178","34853266","34853266","89631139","73398797","73398797","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","9786492","9786492","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/paladin-of-white-dragon.html","key":"gf:paladin-of-white-dragon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Plant Aggro","main":["18318842","18318842","71413901","45425051","45425051","45425051","62543393","62543393","62543393","40320754","40320754","40320754","57839750","57839750","57839750","26202165","8131171","33184167","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","96947648","45986603","97077563","44095762","4178474","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/plant-aggro.html","key":"gf:plant-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Red-Eyes Black Dragon","main":["36262024","36262024","71413901","69015963","51632798","51632798","51632798","88240808","88240808","15960641","15960641","15960641","83011278","83011278","83011278","4335645","26202165","74677422","74677422","74677422","44763025","79571449","19613556","52684508","46411259","46411259","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","56120475","56120475","56120475","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/red-eyes-black-dragon.html","key":"gf:red-eyes-black-dragon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Sacred Phoenix","main":["9156135","9156135","9156135","71413901","70074904","70074904","70074904","98446407","88240808","88240808","88240808","31560081","31560081","45141844","45141844","61441708","26202165","31036355","31036355","44763025","98045062","98045062","79571449","19613556","5318639","71044499","71044499","55144522","70828912","73915051","73915051","73915051","45986603","97077563","44095762","83555666","41420027","41420027","41420027","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/sacred-phoenix.html","key":"gf:sacred-phoenix:1","tier":"GoatFormat","category":"Aggro"},{"name":"Sealmaster","main":["72989439","71413901","7572887","76922029","75043725","75043725","75043725","15960641","15960641","15960641","83011278","83011278","83011278","26202165","58696829","2468169","2468169","2468169","84696266","44763025","79571449","19613556","55144522","70828912","45986603","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","71983925","71983925","71983925","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/sealmaster.html","key":"gf:sealmaster:1","tier":"GoatFormat","category":"Aggro"},{"name":"Silent Swordsman","main":["72989439","39507162","71413901","7572887","76922029","74131780","88240808","88240808","88240808","26202165","95956346","95956346","95956346","1995985","1995985","1995985","74388798","74388798","37267041","44763025","79571449","19613556","25290459","25290459","5318639","71044499","71044499","55144522","70828912","32807846","32807846","97169186","97169186","45986603","97077563","44095762","83555666","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/silent-swordsman.html","key":"gf:silent-swordsman:1","tier":"GoatFormat","category":"Aggro"},{"name":"Spell Canceller Aggro","main":["18318842","18318842","71413901","83986578","83986578","83986578","88240808","88240808","88240808","88975532","88975532","26202165","8131171","84636823","84636823","84636823","33184167","44763025","79571449","5318639","55144522","70828912","45986603","97077563","60082869","60082869","60082869","62867251","62867251","62867251","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/spell-canceller-aggro.html","key":"gf:spell-canceller-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Spirit","main":["2134346","2134346","2134346","71413901","48148828","7572887","22609617","22609617","22609617","26202165","8131171","40473581","40473581","40473581","33184167","34853266","34853266","34853266","44763025","79571449","19613556","46411259","46411259","71044499","71044499","55144522","73915051","73915051","45986603","29401950","62279055","44095762","83555666","56120475","56120475","56120475","53582587","4206964","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/spirit.html","key":"gf:spirit:1","tier":"GoatFormat","category":"Aggro"},{"name":"Strike Ninja","main":["71413901","87621407","87621407","87621407","74131780","24317029","24317029","24317029","83011278","83011278","83011278","4335645","26202165","41006930","41006930","41006930","34853266","34853266","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","32807846","32807846","45986603","44095762","27174286","27174286","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/strike-ninja.html","key":"gf:strike-ninja:1","tier":"GoatFormat","category":"Aggro"},{"name":"Toon","main":["53183600","71413901","24317029","24317029","24317029","22567609","22567609","22567609","26202165","42386471","42386471","42386471","91842653","91842653","91842653","44763025","79571449","61844784","61844784","61844784","46411259","46411259","5318639","71044499","55144522","73915051","73915051","73915051","45986603","89997728","89997728","89997728","15259703","15259703","15259703","44095762","83555666","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/toon.html","key":"gf:toon:1","tier":"GoatFormat","category":"Aggro"},{"name":"Ultimate Insect","main":["71413901","84834865","84834865","84834865","93107608","93107608","88240808","88240808","88240808","26185991","26202165","43586926","34088136","34088136","34088136","34830502","34830502","34830502","19877898","31036355","31036355","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","97077563","60082869","44095762","83555666","56120475","56120475","56120475","77754944","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/ultimate-insect.html","key":"gf:ultimate-insect:1","tier":"GoatFormat","category":"Aggro"},{"name":"Vanilla Aggro","main":["49881766","49881766","49881766","69140098","69140098","69140098","35052053","35052053","35052053","11091375","11091375","11091375","79182538","79182538","79182538","16587243","16587243","90928333","44763025","79571449","35762283","35762283","19613556","5318639","71044499","71044499","78986941","78986941","55144522","45986603","44095762","83555666","56120475","56120475","82732705","82732705","82732705","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/vanilla-aggro.html","key":"gf:vanilla-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Water Vanilla Aggro","main":["18318842","18318842","71413901","8131171","23771716","49003308","49003308","49003308","58831685","43793530","43793530","43793530","42071342","42071342","42071342","78060096","78060096","295517","295517","295517","90928333","90928333","90928333","44763025","79571449","19613556","5318639","71044499","55144522","70828912","45986603","73628505","44095762","83555666","82732705","82732705","82732705","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/vanilla-aggro.html","key":"gf:vanilla-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Warrior","main":["72989439","39507162","39507162","39507162","71413901","7572887","76922029","74131780","88240808","88240808","47507260","47507260","4041838","88472456","14087893","14087893","44763025","98045062","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:1","tier":"GoatFormat","category":"Aggro"},{"name":"Chaos Warrior","main":["72989439","39507162","39507162","39507162","71413901","9596126","7572887","76922029","74131780","88240808","88240808","88240808","47507260","4041838","73752131","33184167","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:2","tier":"GoatFormat","category":"Aggro"},{"name":"DNA Warrior","main":["24140059","24140059","79853073","79853073","79853073","74131780","38742075","38742075","22609617","22609617","22609617","47507260","26202165","1525329","1525329","1525329","44763025","79571449","3136426","3136426","5318639","71044499","71044499","55144522","32807846","32807846","45986603","74701381","74701381","74701381","60082869","60082869","60082869","85742772","85742772","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:3","tier":"GoatFormat","category":"Aggro"},{"name":"Gearfried Warrior","main":["18318842","18318842","71413901","7572887","76922029","76922029","74131780","423705","423705","423705","47507260","26202165","8131171","33184167","34853266","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","98239899","98239899","97077563","60082869","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:4","tier":"GoatFormat","category":"Aggro"},{"name":"Gearfried Wanghu","main":["2134346","2134346","39507162","39507162","71413901","7572887","423705","423705","423705","83986578","83986578","83986578","33184167","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","32807846","32807846","63789924","63789924","63789924","45986603","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027","53582587","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:5","tier":"GoatFormat","category":"Aggro"},{"name":"Meanae Warrior","main":["72989439","39507162","39507162","39507162","71413901","7572887","6967870","74153887","74153887","74153887","76922029","74131780","88240808","88240808","47507260","4041838","26202165","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","60082869","60082869","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","77754944","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:6","tier":"GoatFormat","category":"Aggro"},{"name":"Necrovalley Warrior","main":["39507162","71413901","7572887","76922029","74131780","25262697","63695531","24317029","24317029","24317029","88240808","88240808","88240808","47507260","33184167","44763025","79571449","19613556","5318639","47355498","47355498","47355498","71044499","71044499","55144522","32807846","32807846","45986603","60082869","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027","64697231","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:7","tier":"GoatFormat","category":"Aggro"},{"name":"Sanctity Warrior","main":["39507162","39507162","71413901","3773196","3773196","3773196","48092532","48092532","48092532","7572887","74131780","41006930","31786629","31786629","31786629","33184167","72892473","42664989","42664989","42664989","44763025","16435215","16435215","16435215","79571449","19613556","37520316","37520316","37520316","5318639","55144522","32807846","32807846","45986603","83555666","35316708","35316708","35316708","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:8","tier":"GoatFormat","category":"Aggro"},{"name":"Wanghu Warrior","main":["18318842","18318842","39507162","39507162","71413901","7572887","74131780","83986578","83986578","83986578","88240808","88240808","26202165","8131171","33184167","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","32807846","32807846","45986603","97077563","94192409","94192409","60082869","60082869","44095762","83555666","56120475","56120475","41420027","41420027","41420027","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/warrior.html","key":"gf:warrior:9","tier":"GoatFormat","category":"Aggro"},{"name":"Water Aggro","main":["18318842","18318842","71413901","62543393","62543393","62543393","37721209","24435369","24435369","24435369","57839750","57839750","57839750","31709826","26202165","8131171","33184167","51534754","295517","295517","295517","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45986603","73628505","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/water-aggro.html","key":"gf:water-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Manticore Water Aggro","main":["18318842","18318842","2134346","2134346","71413901","73431236","73431236","73431236","77121851","77121851","57839750","57839750","57839750","31709826","26202165","8131171","33184167","61127349","61127349","57953380","57953380","57953380","31036355","31036355","44763025","42703248","42703248","42703248","79571449","19613556","71044499","71044499","55144522","70828912","45986603","72302403","97077563","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/water-aggro.html","key":"gf:water-aggro:2","tier":"GoatFormat","category":"Aggro"},{"name":"Orca Water Aggro","main":["18318842","18318842","71413901","95614612","95614612","24435369","24435369","57839750","57839750","57839750","63120904","63120904","63120904","26202165","8131171","90337190","90337190","33184167","295517","295517","295517","44763025","79571449","19613556","5318639","55144522","70828912","96947648","96947648","45986603","73628505","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/water-aggro.html","key":"gf:water-aggro:3","tier":"GoatFormat","category":"Aggro"},{"name":"Wind Aggro","main":["71413901","84834865","84834865","84834865","12800777","91932350","82005435","26202165","73001017","73001017","73001017","78636495","78636495","78636495","31553716","31553716","31553716","43586926","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","45778932","45778932","45778932","45986603","97077563","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027","77754944"],"extra":[],"side":[],"source":"https://www.goatformat.com/wind-aggro.html","key":"gf:wind-aggro:1","tier":"GoatFormat","category":"Aggro"},{"name":"Zombie","main":["39168895","39168895","39168895","97017120","97017120","97017120","88240808","88240808","88240808","77044671","77044671","77044671","57281778","57281778","57281778","71413901","74131780","79575620","33184167","53839837","2204140","2204140","2204140","79759861","79759861","79759861","31036355","31036355","71044499","71044499","79571449","19613556","5318639","55144522","70828912","45986603","51452091","51452091","51452091","97077563"],"extra":[],"side":[],"source":"https://www.goatformat.com/zombie.html","key":"gf:zombie:1","tier":"GoatFormat","category":"Aggro"},{"name":"Card of Safe Return Zombie","main":["71413901","74131780","97017120","97017120","77044671","77044671","77044671","57281778","26202165","23205979","53839837","24530661","24530661","24530661","2204140","2204140","2204140","14087893","14087893","57953380","57953380","57953380","31036355","31036355","44763025","79571449","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666","41420027","41420027","41420027","92924317","92924317"],"extra":[],"side":[],"source":"https://www.goatformat.com/zombie.html","key":"gf:zombie:2","tier":"GoatFormat","category":"Aggro"},{"name":"Drain Zombie","main":["71413901","97017120","97017120","97017120","77044671","77044671","77044671","70821187","70821187","70821187","57281778","26202165","53839837","2204140","2204140","2204140","14087893","14087893","57953380","57953380","57953380","31036355","31036355","44763025","79571449","5318639","71044499","71044499","55144522","70828912","45986603","60082869","60082869","60082869","44095762","83555666","82732705","82732705","82732705","41420027","41420027","41420027","64697231","64697231"],"extra":[],"side":[],"source":"https://www.goatformat.com/zombie.html","key":"gf:zombie:3","tier":"GoatFormat","category":"Aggro"},{"name":"Skull Servant Zombie","main":["71413901","36021814","36021814","36021814","83011278","83011278","83011278","77044671","77044671","77044671","26202165","8131171","32274490","32274490","32274490","2204140","2204140","2204140","57953380","57953380","57953380","31036355","31036355","44763025","79571449","19613556","46411259","46411259","46411259","5318639","55144522","70828912","73915051","73915051","73915051","45986603","97077563","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/zombie.html","key":"gf:zombie:4","tier":"GoatFormat","category":"Aggro","adaptation":"GOAT adjustment: a third Book of Life brings the main deck to 40."},{"name":"Asura OTK","main":["2134346","2134346","2134346","71413901","34124316","74131780","97017120","97017120","97017120","9817927","9817927","73431236","73431236","73431236","33508719","26202165","61127349","61127349","61127349","31036355","42703248","42703248","42703248","79571449","19613556","83746708","5318639","55144522","70828912","56747793","24068492","24068492","24068492","62279055","44095762","29843091","29843091","29843091","83555666","59744639"],"extra":[],"side":[],"source":"https://www.goatformat.com/asura-otk.html","key":"gf:asura-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Banish Turbo","main":["61528025","61528025","61528025","40133511","40133511","40133511","71413901","47829960","47829960","47829960","70074904","70074904","70074904","7572887","74131780","36584821","36584821","36584821","26202165","61044390","97439308","97439308","97439308","44763025","95194279","79571449","19613556","5318639","71044499","71044499","17449108","17449108","17449108","55144522","32807846","32807846","45986603","5758500","5758500","5758500"],"extra":[],"side":[],"source":"https://www.goatformat.com/banish-turbo.html","key":"gf:banish-turbo:1","tier":"GoatFormat","category":"Combo"},{"name":"Ben Kei OTK","main":["84430950","84430950","84430950","34124316","7572887","74131780","73431236","73431236","73431236","31560081","31560081","33508719","83011278","83011278","26202165","40619825","40619825","61127349","61127349","42703248","42703248","42703248","79571449","19613556","3136426","3136426","83746708","71044499","71044499","55144522","70828912","32807846","32807846","45986603","56747793","97077563","85742772","85742772","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/ben-kei-otk.html","key":"gf:ben-kei-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Blasting the Ruins","main":["34124316","40737112","30914564","79875176","14087893","14087893","14087893","38699854","38699854","38699854","72892473","42703248","42703248","42703248","79571449","43040603","43040603","43040603","55144522","70828912","22589918","22589918","22589918","43434803","43434803","43434803","89997728","89997728","89997728","21466326","21466326","21466326","52417194","52417194","52417194","83968380","83968380","83968380","37576645","20781762","20781762","20781762","27053506","27053506","27053506"],"extra":[],"side":[],"source":"https://www.goatformat.com/blasting-the-ruins.html","key":"gf:blasting-the-ruins:1","tier":"GoatFormat","category":"Combo"},{"name":"Bugroth OTK","main":["64342551","64342551","64342551","34124316","87621407","87621407","87621407","30190809","30190809","30190809","33508719","57839750","57839750","57839750","26202165","51534754","295517","295517","295517","42703248","42703248","42703248","79571449","19613556","3136426","3136426","23171610","23171610","23171610","83746708","55144522","70828912","73628505","85742772","85742772","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/bugroth-otk.html","key":"gf:bugroth-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Burn","main":["65240384","65240384","65240384","34124316","87621407","87621407","87621407","69579761","69579761","69579761","95178994","95178994","95178994","33508719","16226786","16226786","26202165","14087893","14087893","14087893","79571449","55144522","36468556","93747864","93747864","93747864","83968380","83968380","24068492","24068492","24068492","62279055","44095762","29843091","29843091","29843091","83555666","27053506","27053506","27053506"],"extra":[],"side":[],"source":"https://www.goatformat.com/burn.html","key":"gf:burn:1","tier":"GoatFormat","category":"Combo"},{"name":"Speed Burn","main":["65240384","65240384","65240384","34124316","69579761","69579761","69579761","33508719","26202165","42664989","42664989","42664989","85562745","85562745","85562745","79571449","33767325","33767325","33767325","8842266","55144522","46918794","46918794","46918794","38992735","38992735","38992735","36468556","24068492","24068492","24068492","62279055","44095762","29843091","29843091","29843091","83555666","27053506","27053506","27053506"],"extra":[],"side":[],"source":"https://www.goatformat.com/burn.html","key":"gf:burn:2","tier":"GoatFormat","category":"Combo"},{"name":"Cyber-Stein OTK","main":["34124316","69015963","69015963","69015963","33508719","83011278","83011278","83011278","26202165","98045062","98045062","98045062","42703248","42703248","42703248","79571449","19613556","69162969","22046459","22046459","22046459","5318639","71044499","71044499","17449108","55144522","73915051","73915051","73915051","45986603","72302403","57182235","57182235","57182235","61166988","61166988","61166988","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/cyber-stein-otk.html","key":"gf:cyber-stein-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Dimension Fusion Turbo","main":["72989439","9596126","9596126","40737112","77585513","31786629","31786629","31786629","40133511","40133511","24317029","24317029","24317029","32362575","32362575","31560081","34124316","33508719","71413901","26202165","33184167","8131171","23557835","23557835","23557835","55144522","79571449","44763025","72892473","69162969","19613556","42703248","42703248","45986603","70828912","72302403","44095762","53582587","83555666","97077563"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:1","tier":"GoatFormat","category":"Combo"},{"name":"Dragon Dimension Fusion Turbo","main":["72989439","53183600","9596126","9596126","9596126","40737112","77585513","15960641","15960641","15960641","25236056","25236056","25236056","43586926","72892473","44763025","23557835","23557835","23557835","79571449","19613556","69162969","55144522","70828912","58577036","58577036","58577036","49398568","49398568","49398568","45986603","27770341","27770341","27770341","89997728","89997728","89997728","70368879","70368879","37576645"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:2","tier":"GoatFormat","category":"Combo"},{"name":"Earth Dimension Fusion Turbo","main":["40133511","40133511","40133511","35215622","71413901","16956455","16956455","74131780","97017120","97017120","97017120","47606319","47606319","47606319","79575620","47507260","22567609","22567609","22567609","26202165","14087893","14087893","14087893","31036355","31036355","44763025","23557835","23557835","23557835","79571449","19613556","69162969","5318639","55144522","32807846","32807846","45986603","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:3","tier":"GoatFormat","category":"Combo"},{"name":"Fire Dimension Fusion Turbo","main":["71413901","41089128","19847532","74823665","74823665","74823665","39191307","39191307","39191307","26202165","13522325","13522325","13522325","60806437","60806437","60806437","67934141","67934141","67934141","5464695","5464695","14087893","14087893","14087893","31036355","31036355","44763025","23557835","23557835","23557835","79571449","19613556","5318639","55144522","45986603","94192409","94192409","94192409","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:4","tier":"GoatFormat","category":"Combo"},{"name":"Light Dimension Fusion Turbo","main":["39507162","71413901","7572887","74131780","16556849","16556849","15960641","15960641","15960641","30914564","30914564","30914564","26202165","95956346","95956346","95956346","77527210","77527210","77527210","31786629","31786629","31786629","72892473","44763025","23557835","23557835","23557835","79571449","19613556","5318639","71044499","71044499","55144522","32807846","32807846","45986603","44095762","4178474","4178474","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:5","tier":"GoatFormat","category":"Combo"},{"name":"Machine Dimension Fusion Turbo","main":["40133511","40133511","40133511","72989439","71413901","9596126","34124316","87621407","87621407","87621407","83011278","83011278","83011278","26202165","31786629","31786629","31786629","33184167","62651957","62651957","62651957","23557835","23557835","23557835","42703248","42703248","42703248","79571449","19613556","69162969","23171610","23171610","23171610","5318639","55144522","70828912","45986603","72302403","83555666","44095762"],"extra":[],"side":[],"source":"https://www.goatformat.com/dimension-fusion-turbo.html","key":"gf:dimension-fusion-turbo:6","tier":"GoatFormat","category":"Combo"},{"name":"Doriado","main":["72989439","71413901","9596126","9596126","87621407","87621407","87621407","95492061","95492061","95492061","28933734","28933734","28933734","26202165","23401839","34853266","34853266","34853266","99414168","99414168","44763025","23965037","23965037","79571449","19613556","71044499","71044499","55144522","45986603","1781310","1781310","1781310","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/doriado.html","key":"gf:doriado:1","tier":"GoatFormat","category":"Combo"},{"name":"Empty Jar","main":["33508719","34124316","31786629","31786629","31786629","83011278","83011278","83011278","26202165","19613556","37520316","37520316","37520316","49140998","49140998","14087893","14087893","14087893","38699854","38699854","38699854","72892473","55144522","79571449","70828912","70368879","70368879","49398568","22589918","22589918","22589918","43434803","43434803","43434803","29228529","29228529","29228529","42703248","42703248","42703248"],"extra":[],"side":[],"source":"https://www.goatformat.com/empty-jar.html","key":"gf:empty-jar:1","tier":"GoatFormat","category":"Combo"},{"name":"Exodia","main":["74713516","74713516","74713516","1102515","1102515","1102515","87621407","87621407","87621407","75043725","75043725","75043725","33396948","26202165","31786629","31786629","31786629","7902349","44519536","70903634","8124921","14087893","14087893","79571449","74848038","74848038","55144522","70828912","70368879","70368879","36280194","97077563","83968380","83968380","83968380","44095762","83555666","56120475","56120475","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/exodia.html","key":"gf:exodia:1","tier":"GoatFormat","category":"Combo"},{"name":"Appropriate Exodia","main":["24140059","24140059","33396948","81863068","81863068","31560081","31560081","28933734","28933734","26202165","7902349","44519536","70903634","8124921","16435215","16435215","16435215","79571449","52817046","52817046","52817046","74848038","74848038","55144522","70368879","70368879","48539234","48539234","48539234","36280194","36280194","77561728","77561728","77561728","36361633","36361633","36361633","12607053","12607053","12607053"],"extra":[],"side":[],"source":"https://www.goatformat.com/exodia.html","key":"gf:exodia:2","tier":"GoatFormat","category":"Combo"},{"name":"Underdog Exodia","main":["33396948","49881766","49881766","49881766","48094997","48094997","48094997","13179332","13179332","13179332","35052053","35052053","35052053","7902349","44519536","11091375","11091375","11091375","58538870","58538870","58538870","70903634","8124921","15734813","15734813","15734813","79571449","35762283","35762283","35762283","55144522","22589918","22589918","22589918","83968380","83968380","83968380","82732705","82732705","82732705"],"extra":[],"side":[],"source":"https://www.goatformat.com/exodia.html","key":"gf:exodia:3","tier":"GoatFormat","category":"Combo"},{"name":"Fusion Gate Turbo","main":["72989439","78193831","78193831","78193831","79109599","79109599","79109599","52101615","52101615","52101615","15717011","15717011","15717011","31786629","31786629","31786629","46986414","46986414","46986414","72892473","23557835","23557835","23557835","6390406","6390406","6390406","33550694","33550694","33550694","79571449","24094653","55144522","73628505","73628505","73628505","70368879","70368879","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/fusion-gate-turbo.html","key":"gf:fusion-gate-turbo:1","tier":"GoatFormat","category":"Combo"},{"name":"Heavy Slump","main":["18318842","18318842","34124316","69579761","69579761","52323207","52323207","52323207","37101832","24317029","24317029","33508719","81306586","81306586","81306586","26202165","8131171","34853266","34853266","14087893","14087893","79323590","79323590","79323590","60682203","60682203","42703248","42703248","42703248","79571449","55144522","94192409","94192409","94192409","52417194","52417194","52417194","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/heavy-slump.html","key":"gf:heavy-slump:1","tier":"GoatFormat","category":"Combo"},{"name":"Chaos Slump","main":["72989439","9596126","9596126","9596126","34124316","87621407","87621407","87621407","31560081","31560081","33508719","83011278","83011278","83011278","26202165","31786629","31786629","31786629","14087893","14087893","14087893","38699854","38699854","38699854","72892473","42703248","42703248","42703248","79571449","19613556","55144522","45986603","70368879","70368879","52417194","52417194","52417194","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/heavy-slump.html","key":"gf:heavy-slump:2","tier":"GoatFormat","category":"Combo"},{"name":"Hino-Kagu-Tsuchi","main":["71413901","34124316","41089128","41089128","41089128","37101832","37101832","37101832","24317029","24317029","24317029","75745607","75745607","75745607","33508719","26202165","60806437","60806437","60806437","14087893","14087893","44763025","42703248","42703248","42703248","79571449","19613556","71044499","71044499","55144522","70828912","45986603","94192409","94192409","94192409","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/hino-kagu-tsuchi.html","key":"gf:hino-kagu-tsuchi:1","tier":"GoatFormat","category":"Combo"},{"name":"Huge Revolution","main":["34124316","75043725","75043725","75043725","33508719","26202165","13179332","13179332","13179332","86498013","86498013","86498013","58538870","58538870","58538870","12143771","12143771","12143771","85936485","85936485","85936485","30531525","30531525","79571449","3136426","3136426","83746708","55144522","70828912","32298781","56747793","97077563","85742772","85742772","65396880","65396880","65396880","30353551","30353551","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/huge-revolution.html","key":"gf:huge-revolution:1","tier":"GoatFormat","category":"Combo"},{"name":"Last Turn","main":["24140059","24140059","24140059","34124316","2326738","2326738","2326738","41855169","41855169","41855169","33508719","26202165","14087893","14087893","42703248","42703248","42703248","79571449","3136426","3136426","55144522","70368879","70368879","3027001","3027001","3027001","85742772","85742772","28566710","28566710","76848240","41420027","41420027","41420027","38275183","38275183","38275183","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/last-turn.html","key":"gf:last-turn:1","tier":"GoatFormat","category":"Combo"},{"name":"Library FTK","main":["34124316","70791313","70791313","70791313","31786629","31786629","31786629","49140998","49140998","49140998","22796548","22796548","22796548","65169794","72892473","62966332","62966332","62966332","42703248","42703248","42703248","79571449","3136426","3136426","55144522","70828912","22589918","22589918","22589918","5990062","29228529","29228529","29228529","89997728","89997728","89997728","15259703","15259703","70368879","70368879"],"extra":[],"side":[],"source":"https://www.goatformat.com/library-ftk.html","key":"gf:library-ftk:1","tier":"GoatFormat","category":"Combo"},{"name":"Machine OTK","main":["72989439","71413901","11384280","87621407","87621407","87621407","51632798","51632798","51632798","77585513","31560081","31560081","33508719","2851070","26202165","62651957","62651957","62651957","14087893","14087893","44763025","42703248","42703248","42703248","79571449","19613556","23171610","23171610","23171610","46411259","46411259","5318639","71044499","71044499","55144522","70828912","45986603","97077563","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/machine-otk.html","key":"gf:machine-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Maha Vailo","main":["18318842","18318842","71413901","42868711","42868711","42868711","73431236","73431236","73431236","93013676","93013676","93013676","88975532","88975532","88975532","26202165","8131171","40619825","40619825","40619825","61127349","44763025","79571449","19613556","83746708","5318639","71044499","71044499","55144522","70828912","45986603","56747793","44095762","83555666","41420027","41420027","41420027","38275183","38275183","38275183"],"extra":[],"side":[],"source":"https://www.goatformat.com/maha-vailo.html","key":"gf:maha-vailo:1","tier":"GoatFormat","category":"Combo"},{"name":"Mazera DeVille","main":["71413901","16956455","76922029","74131780","2460565","2460565","6133894","6133894","6133894","26202165","35975813","35975813","49881766","49881766","49881766","66073051","66073051","66073051","44763025","79571449","19613556","5318639","71044499","71044499","94585852","94585852","94585852","55144522","70828912","32807846","32807846","45986603","73628505","44095762","83555666","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/mazera-deville.html","key":"gf:mazera-deville:1","tier":"GoatFormat","category":"Combo"},{"name":"Mokey Mokey Smackdown","main":["75043725","75043725","75043725","33508719","26202165","95956346","95956346","95956346","64734921","64734921","64734921","58696829","27288416","27288416","27288416","39552864","39552864","39552864","90928333","90928333","44763025","79571449","19613556","3136426","3136426","1965724","1965724","1965724","55144522","70828912","97077563","21219755","21219755","85742772","85742772","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/mokey-mokey-smackdown.html","key":"gf:mokey-mokey-smackdown:1","tier":"GoatFormat","category":"Combo"},{"name":"Necromancer OTK","main":["9156135","9156135","9156135","72989439","1434352","1434352","1434352","34124316","74131780","97017120","97017120","97017120","98446407","32362575","32362575","32362575","15960641","15960641","15960641","33508719","83011278","83011278","83011278","16226786","16226786","45141844","88975532","77044671","77044671","77044671","57281778","61441708","26202165","30778711","23205979","34853266","34853266","34853266","42703248","44762290"],"extra":[],"side":[],"source":"https://www.goatformat.com/necromancer-otk.html","key":"gf:necromancer-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Neo-Daedalus","main":["18318842","18318842","40916023","40916023","40916023","34124316","37721209","37721209","37721209","57839750","57839750","57839750","10485110","10485110","10485110","31709826","26202165","8131171","33184167","295517","295517","295517","42703248","42703248","42703248","79571449","19613556","37231841","37231841","55144522","70828912","45986603","73628505","73628505","73628505","70368879","70368879","97077563","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/neo-daedalus.html","key":"gf:neo-daedalus:1","tier":"GoatFormat","category":"Combo"},{"name":"Ojama","main":["74131780","97017120","97017120","97017120","14878871","14878871","14878871","26202165","79335209","79335209","79335209","12482652","12482652","12482652","42941100","42941100","42941100","90928333","30531525","30531525","79571449","19613556","85602018","85602018","85602018","83746708","8251996","8251996","8251996","55144522","70828912","52097679","52097679","52097679","56747793","97077563","30353551","30353551","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/ojama.html","key":"gf:ojama:1","tier":"GoatFormat","category":"Combo"},{"name":"Pyramid of Light","main":["15013468","15013468","15013468","39168895","39168895","39168895","34124316","74131780","78658564","78658564","78658564","33508719","22567609","22567609","22567609","51402177","51402177","51402177","87997872","79571449","55144522","32807846","32807846","35149085","35149085","35149085","3027001","3027001","3027001","44095762","53569894","53569894","53569894","83555666","82732705","82732705","82732705","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/pyramid-of-light.html","key":"gf:pyramid-of-light:1","tier":"GoatFormat","category":"Combo"},{"name":"Reasoning Gate OTK","main":["72989439","25551951","9596126","9596126","40737112","77585513","8034697","30914564","30914564","30914564","87910978","72892473","23557835","23557835","23557835","42703248","42703248","42703248","79571449","19613556","69162969","46411259","46411259","46411259","43040603","43040603","43040603","74848038","55144522","70828912","58577036","58577036","58577036","73915051","73915051","73915051","45986603","97077563","36468556","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Cyber-Stein Reasoning Gate","main":["18036057","72989439","17597059","69015963","69015963","40737112","30914564","30914564","30914564","26202165","8131171","47453433","72892473","42703248","79571449","19613556","22046459","46411259","37520316","43040603","43040603","43040603","5318639","55144522","70828912","58577036","58577036","73915051","73915051","73915051","45986603","56747793","70368879","70368879","97077563","83968380","83968380","83968380","37576645","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:2","tier":"GoatFormat","category":"Combo"},{"name":"Dark Reasoning Gate","main":["25551951","40737112","77585513","8034697","25236056","25236056","41006930","87910978","87910978","23557835","23557835","23557835","42703248","79571449","19613556","69162969","46411259","46411259","43040603","43040603","43040603","5318639","55144522","70828912","58577036","58577036","58577036","32807846","73915051","73915051","73915051","45986603","5758500","79759861","70368879","70368879","97077563","60082869","4178474","4178474"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:3","tier":"GoatFormat","category":"Combo"},{"name":"Dragon Reasoning Gate","main":["69015963","51632798","51632798","51632798","11224103","11224103","11224103","48229808","77585513","94568601","94568601","94568601","72892473","42703248","42703248","42703248","79571449","19613556","69162969","46411259","46411259","46411259","43040603","43040603","43040603","74848038","71044499","71044499","55144522","70828912","58577036","58577036","58577036","73915051","73915051","73915051","45986603","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:4","tier":"GoatFormat","category":"Combo"},{"name":"Thunder Dragon Reasoning Gate","main":["72989439","9596126","9596126","9596126","40737112","77585513","30914564","30914564","30914564","31786629","31786629","31786629","79875176","72892473","23557835","23557835","23557835","42703248","42703248","42703248","79571449","19613556","43040603","43040603","43040603","74848038","71044499","55144522","70828912","58577036","58577036","58577036","22589918","22589918","45986603","4259068","89997728","89997728","89997728","70368879"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:5","tier":"GoatFormat","category":"Combo"},{"name":"Tribute Reasoning Gate","main":["18036057","18036057","18036057","25551951","53982768","77585513","8034697","65403020","14087893","14087893","87910978","87910978","87910978","79571449","19613556","46411259","46411259","46411259","43040603","43040603","43040603","5318639","71044499","71044499","17449108","17449108","55144522","70828912","58577036","58577036","58577036","73915051","73915051","73915051","45986603","97077563","60082869","44095762","83555666","53582587"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:6","tier":"GoatFormat","category":"Combo"},{"name":"Venus Reasoning Gate","main":["72989439","9596126","9596126","40737112","77585513","25236056","77527210","77527210","64734921","64734921","64734921","39552864","39552864","39552864","72892473","23557835","23557835","23557835","42703248","42703248","42703248","79571449","19613556","46411259","46411259","43040603","43040603","43040603","74848038","55144522","70828912","58577036","58577036","58577036","73915051","73915051","73915051","45986603","70368879","70368879"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:7","tier":"GoatFormat","category":"Combo"},{"name":"Water Reasoning Gate","main":["18318842","40916023","40916023","40916023","40737112","218704","218704","218704","37721209","37721209","37721209","295517","295517","295517","87910978","87910978","87910978","44763025","23557835","23557835","23557835","79571449","19613556","46411259","46411259","46411259","43040603","43040603","43040603","55144522","70828912","58577036","58577036","58577036","73915051","73915051","73915051","45986603","73628505","73628505"],"extra":[],"side":[],"source":"https://www.goatformat.com/reasoning-gate-otk.html","key":"gf:reasoning-gate-otk:8","tier":"GoatFormat","category":"Combo"},{"name":"Rescue Cat","main":["34124316","9637706","74131780","97017120","97017120","97017120","9817927","9817927","9817927","79575620","7489323","7489323","7489323","33508719","14878871","14878871","14878871","26202165","14087893","14087893","42703248","42703248","42703248","79571449","19613556","85602018","85602018","85602018","3136426","3136426","71044499","71044499","55144522","70828912","45986603","97077563","36468556","62279055","44095762","83555666"],"extra":[],"side":[],"source":"https://www.goatformat.com/rescue-cat.html","key":"gf:rescue-cat:1","tier":"GoatFormat","category":"Combo"},{"name":"Reversal Quiz OTK","main":["34124316","74713516","74713516","74713516","87621407","87621407","87621407","33508719","26202165","31786629","31786629","31786629","9373534","9373534","9373534","79571449","19613556","71044499","71044499","55144522","5990062","5990062","5990062","96677818","96677818","96677818","70368879","70368879","44095762","83555666","41420027","41420027","41420027","36361633","36361633","36361633","53582587","17078030","17078030","17078030"],"extra":[],"side":[],"source":"https://www.goatformat.com/reversal-quiz-otk.html","key":"gf:reversal-quiz-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Shield and Sword OTK","main":["65240384","65240384","65240384","34124316","69579761","69579761","30190809","30190809","30190809","37101832","37101832","37101832","24317029","24317029","24317029","40659562","40659562","33508719","26202165","14087893","14087893","42703248","42703248","42703248","79571449","19613556","55144522","52097679","52097679","52097679","45986603","29401950","29401950","36468556","93747864","93747864","44095762","83555666","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/shield--sword-otk.html","key":"gf:shield--sword-otk:1","tier":"GoatFormat","category":"Combo"},{"name":"Shinato","main":["72989439","71413901","31560081","31560081","31560081","95492061","95492061","95492061","26202165","23401839","23401839","57617178","57617178","34853266","34853266","34853266","86327225","86327225","86327225","49064413","47453433","47453433","14087893","14087893","14087893","44763025","79571449","19613556","5318639","71044499","71044499","55144522","70828912","60365591","60365591","60365591","45986603","51452091","51452091","51452091"],"extra":[],"side":[],"source":"https://www.goatformat.com/shinato.html","key":"gf:shinato:1","tier":"GoatFormat","category":"Combo"},{"name":"Spell Economics FTK","main":["34124316","40737112","33508719","79875176","14087893","14087893","14087893","38699854","38699854","38699854","72892473","23557835","23557835","23557835","42703248","42703248","42703248","79571449","34906152","34906152","43040603","43040603","43040603","55144522","70828912","58577036","58577036","58577036","5758500","4259068","4259068","4259068","29228529","29228529","29228529","89997728","89997728","89997728","70368879","70368879"],"extra":[],"side":[],"source":"https://www.goatformat.com/spell-economics-ftk.html","key":"gf:spell-economics-ftk:1","tier":"GoatFormat","category":"Combo"},{"name":"Zorc","main":["72989439","71413901","9596126","9596126","95492061","95492061","95492061","23401839","23401839","57617178","57617178","31786629","31786629","31786629","34853266","34853266","34853266","97642679","97642679","97642679","49064413","69035382","69035382","69035382","44763025","79571449","19613556","5318639","55144522","45986603","60082869","60082869","44095762","83555666","56120475","56120475","56120475","41420027","41420027","41420027"],"extra":[],"side":[],"source":"https://www.goatformat.com/zorc.html","key":"gf:zorc:1","tier":"GoatFormat","category":"Combo"}];
+const localGoatGroups={"Goat Control": ["Top Tier", "Goat Control", 0], "Thunder Dragon Chaos Control": ["Top Tier", "Thunder Dragon Chaos", 1], "Chaos Control": ["High Tier", "Chaos Control", 2], "Warrior": ["High Tier", "Anti-Meta Warriors", 3], "Reasoning Gate": ["High Tier", "Reasoning Gate Combo", 4], "Burn": ["Mid Tier", "Burn", 5], "Chaos Recruiter": ["Mid Tier", "Chaos Recruiter", 6], "Empty Jar": ["Mid Tier", "Empty Jar", 7], "Flip Control": ["Mid Tier", "Flip Control", 8], "Lockdown Burn": ["Lockdown", "Lockdown Burn", 10], "Drain Burn": ["Lockdown", "Drain Burn", 10], "Stall Burn": ["Lockdown", "Stall Burn", 10], "Chaos Turbo": ["Control", "Chaos Turbo", 10], "Relinquished": ["Control", "Relinquished", 10], "Stein Monarch": ["Control", "Stein Monarch", 10], "Tomato Monarch": ["Control", "Tomato Monarch", 10], "Monarch": ["Control", "Monarch", 10], "Soul Control": ["Control", "Soul Control", 10], "Tomato Control": ["Control", "Tomato Control", 10], "Chaos Monarch": ["Control", "Chaos Monarch", 10], "Clown Control": ["Control", "Clown Control", 10], "Chaos Warrior": ["Aggro", "Chaos Warrior", 10], "Zombie": ["Aggro", "Zombie", 10], "Panda Burn": ["Aggro", "Panda Burn", 10], "Chaos Return": ["Aggro", "Chaos Return", 10], "Chaos Warrior Turbo": ["Aggro", "Chaos Warrior Turbo", 10], "Earth Beat": ["Aggro", "Earth Beat", 10], "Flip Warrior": ["Aggro", "Flip Warrior", 10], "Tiger Stun": ["Aggro", "Tiger Stun", 10], "Gearfried": ["Aggro", "Gearfried", 10], "Bazoo Return": ["Aggro", "Bazoo Return", 10], "Gravekeeper": ["Aggro", "Gravekeeper", 10], "Mataza Rush": ["Aggro", "Mataza Rush", 10], "Drain Beat": ["Aggro", "Drain Beat", 10], "Warrior Control": ["Aggro", "Warrior Control", 10], "Chaos Zombie": ["Aggro", "Chaos Zombie", 10], "Stein Horus": ["Aggro", "Stein Horus", 10], "Zombie Turbo": ["Aggro", "Zombie Turbo", 10], "Emissary Beat": ["Aggro", "Emissary Beat", 10], "Water Return": ["Aggro", "Water Return", 10], "Cat OTK": ["Combo", "Cat OTK", 10], "Stein Gate Turbo": ["Combo", "Stein Gate Turbo", 10], "Cat Burn": ["Combo", "Cat Burn", 10], "Dimension Fusion Turbo": ["Combo", "Dimension Fusion Turbo", 10], "Economics FTK": ["Combo", "Economics FTK", 10], "Stein OTK": ["Combo", "Stein OTK", 10], "Library FTK": ["Combo", "Library FTK", 10], "Jar Burn": ["Combo", "Jar Burn", 10], "Heavy Slump": ["Combo", "Heavy Slump", 10], "Bazoo Burn": ["Combo", "Bazoo Burn", 10], "Last Turn": ["Combo", "Last Turn", 10], "Zorc Turbo": ["Combo", "Zorc Turbo", 10], "Ben Kei OTK": ["Combo", "Ben Kei OTK", 10]};
+const importChecks=new Map();
+function importReady(d){
+ if(!importChecks.has(d.key)){
+   if(!READY)return false;
+   importChecks.set(d.key,[...d.main,...d.extra,...(d.side||[])].every(id=>playable('goat',id))&&!deckProblems('goat',d).length);
+ }
+ return importChecks.get(d.key)
+}
+const goatGroups=['Top Tier','High Tier','Mid Tier','Lockdown','Control','Aggro','Combo'];
+const goatLists=[...FM.goat.decks.map(d=>{
+ const [category,title,rank]=localGoatGroups[d.name]||['Control',d.name,999];
+ return {...d,key:d.key||d.name,category,title,rank};
+ }),...goatImports];
+const duelGoat=goatLists.map(d=>({...d,originalName:d.name,name:d.title||d.name,tier:d.category}));
+MYS_POOLS.push(...goatGroups);
+for(const group of goatGroups)MYS_TNAME[group]=group;
+function groupHeading(d,prior){
+ return prior?.category===d.category?'':`<h3 class="groupTitle">${esc(d.category)}</h3>`;
+}
+const listBatch=20;
+const listCardCache=new WeakMap();
+function listMatch(f,d,q){
+ let names=listCardCache.get(d.main);
+ if(!names){
+  names=[...new Set([...d.main,...d.extra,...(d.side||[])])].map(id=>rec(f,id)?.n).filter(Boolean).map(name=>[name,name.toLowerCase()]);
+  listCardCache.set(d.main,names)
+ }
+ const needle=aliases[q]||q;
+ return names.find(x=>x[1].includes(needle))?.[0];
+}
+function listPager(){
+ return `<div class="listPager"><button data-step="-1" aria-label="Previous page"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span></span><button data-step="1" aria-label="Next page"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div>`
+}
+function nativeDeckTile(f,d,ok,tier){
+ const man=false,xl=xlName(f),fav=isFav(f,d.key),tag=()=>`<span class="tg tt0">${esc(tier)}</span>`;
+      const isDef = d.custom && defDeck(f) === d.key;
+      return `<div class="gdeck ${ok ? '' : 'off'}${isDef ? ' isdef' : ''}" data-k="${esc(d.key)}"><div class="gposter" data-a="pic" title="Change the deck picture" style="${posterBg(posterId(f, d))}">${isDef ? '<span class="gdef">Default</span>' : ''}<i class="gpic"><svg><use href="#i-pencil"/></svg></i></div>
+        <div class="gmeta">${man ? '<b class="ggrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}${tag(d)}<div class="gname">${esc(d.title||d.name)}</div>${d.custom && d.desc ? `<div class="gdesc" title="${esc(d.desc)}">${esc(d.desc)}</div>` : ''}${d.versions ? verChip(d, false) : ''}<div class="gsub" ${d.versions ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
+          <div class="gacts">${d.custom ? `<button class="wk sm" data-a="open">Open</button><button class="wk ic sm gpin${isDef ? ' on' : ''}" data-a="def" title="${isDef ? 'Your default deck: the Deck Builder and Choose your decks open on it. Click to unpin.' : 'Make this your default deck'}" aria-label="Default deck"><svg><use href="#i-pin"/></svg></button><button class="wk ic sm${d.folder ? ' on' : ''}" data-a="fold" title="${d.folder ? `In ${esc(d.folder)}. Move to folder` : 'Move to folder'}" aria-label="Move to folder"><svg><use href="#i-folder"/></svg></button><button class="wk ic sm" data-a="ren" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="wk ic sm${d.desc ? ' on' : ''}" data-a="desc" title="${d.desc ? 'Edit the description' : 'Add a description'}" aria-label="Description"><svg><use href="#i-info"/></svg></button><button class="wk ic sm" data-a="copy" title="Copy" aria-label="Copy"><svg><use href="#i-copy"/></svg></button><button class="wk ic sm" data-a="del" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>` : `<button class="wk sm" data-a="view">See list</button><button class="wk sm" data-a="build">Copy to build</button>`}</div></div>
+        ${d.versions ? `<button class="dinfo gin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="gstar ${fav ? 'on' : ''}" data-a="fav" aria-label="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${STAR(fav)}</button></div>`;
+}
+function listControls(el){
+ if(el.querySelector('.listTools'))return;
+ const select=(id,label)=>`<div class="listSelect">
+  <button id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}Options" aria-haspopup="listbox" aria-label="${label}">
+   ${id==='listFormat'?'<i class="formatDot"></i>':''}<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+  </button>
+  <div class="listOptions" role="listbox" aria-label="${label}" id="${id}Options" inert></div>
+ </div>`;
+ el.innerHTML=`<div class="listTools">
+    <label class="listQuery"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search by deck or card name" aria-label="Search by deck or card name" autocomplete="off" enterkeyhint="search"><button type="button" id="lQx" aria-label="Clear search" hidden>×</button></label>
+    ${select('listFormat','Format')}${select('listGroup','Category')}
+   </div>
+   <div class="listSummary"><span role="status"></span>${listPager()}<div class="listSource"></div></div>
+   <div class="listResults ${MOBILE?'lgrid':'ggrid'}"></div><div class="listGuard" hidden></div>`;
+ if(!MOBILE){
+  const shell=document.createElement('div');shell.className='gpanel';
+  shell.append(...el.children);el.append(shell)
+ }
+ const field=el.querySelector('#lQ'),fmt=el.querySelector('#listFormat'),group=el.querySelector('#listGroup'),guard=el.querySelector('.listGuard');
+ let pending=0,current=null,cursor=0,chars='',lastKey=0;
+ function close(){
+  if(!current)return;
+  current.setAttribute('aria-expanded','false');
+  current.removeAttribute('aria-activedescendant');
+  current.nextElementSibling.inert=true;
+  guard.hidden=true;current=null;chars='';
+  document.removeEventListener('pointerdown',outside,true);
+  document.removeEventListener('keydown',escape,true);
+  document.removeEventListener('focusin',outside,true);
+  window.removeEventListener('resize',close);
+  window.removeEventListener('blur',close);
+  window.removeEventListener('lr:show',close)
+ }
+ function outside(e){if(!e.target.closest('.listSelect,.listGuard'))close()}
+ function escape(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}}
+ function point(i){
+  const menu=current.nextElementSibling,rows=menu.children;
+  cursor=Math.max(0,Math.min(rows.length-1,i));
+  for(const row of rows)row.classList.toggle('pointed',row===rows[cursor]);
+  const active=rows[cursor];current.setAttribute('aria-activedescendant',active.id);
+  if(active.offsetTop<menu.scrollTop)menu.scrollTop=active.offsetTop;
+  else if(active.offsetTop+active.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=active.offsetTop+active.offsetHeight-menu.clientHeight+4;
+ }
+ function open(b){
+  close();current=b;
+  const menu=b.nextElementSibling;
+  menu.style.maxHeight=Math.max(80,Math.min(370,el.clientHeight-b.parentElement.offsetTop-b.offsetHeight-20))+'px';
+  menu.inert=false;guard.hidden=false;
+  b.setAttribute('aria-expanded','true');b.focus({preventScroll:true});
+  point([...menu.children].findIndex(row=>row.dataset.value===b.value));
+  document.addEventListener('pointerdown',outside,true);
+  document.addEventListener('keydown',escape,true);
+  document.addEventListener('focusin',outside,true);
+  window.addEventListener('resize',close);
+  window.addEventListener('blur',close);
+  window.addEventListener('lr:show',close)
+ }
+ guard.onclick=e=>{e.stopPropagation();close()};
+ function update(){
+  cancelAnimationFrame(pending);
+  renderLists();
+  const grid=el.querySelector('.listResults');
+  grid.scrollTop=0;
+  glide(grid,[{opacity:.76,translate:'0 5px'},{opacity:1,translate:'0 0'}],165)
+ }
+ function pick(row){
+  const b=current;if(!b||!row)return;
+  const value=row.dataset.value;close();b.focus({preventScroll:true});
+  if(value===b.value)return;
+  if(b===fmt){B.lfmt=value;B.ltier='all'}else B.ltier=value;
+  B.listPage=0;update()
+ }
+ for(const b of [fmt,group]){
+  const menu=b.nextElementSibling;
+  b.onclick=()=>current===b?close():open(b);
+  menu.onclick=e=>{if(current===b)pick(e.target.closest('[role=option]'))};
+  b.onkeydown=e=>{
+   if(e.key==='Tab'){close();return}
+   if(e.ctrlKey||e.altKey||e.metaKey)return;
+   const key=e.key;
+   if(!['Enter',' ','ArrowDown','ArrowUp','Home','End'].includes(key)&&key.length!==1)return;
+   e.preventDefault();e.stopPropagation();
+   if(key==='Enter'||key===' ')return current===b?pick(menu.children[cursor]):open(b);
+   if(current!==b)open(b);
+   if(key==='Home')return point(0);
+   if(key==='End')return point(menu.children.length-1);
+   if(key.startsWith('Arrow'))return point(cursor+(key==='ArrowDown'?1:-1));
+   const now=performance.now();chars=(now-lastKey<700?chars:'')+key.toLowerCase();lastKey=now;
+   const i=[...menu.children].findIndex(r=>r.textContent.trim().toLowerCase().startsWith(chars));if(i>=0)point(i)
+  }
+ }
+ field.oninput=()=>{
+  B.lq=field.value;B.listPage=0;
+  el.querySelector('#lQx').hidden=!B.lq;
+  cancelAnimationFrame(pending);
+  pending=requestAnimationFrame(()=>{if(B.view==='lists'){renderLists();el.querySelector('.listResults').scrollTop=0}})
+ };
+ el.querySelector('#lQx').onclick=e=>{e.preventDefault();field.value='';B.lq='';B.listPage=0;update();field.focus({preventScroll:true})};
+ el._closeLists=close
+}
+function syncListControls(el,f,tiers,total,page,pages){
+ listControls(el);
+ const field=el.querySelector('#lQ'),fmt=el.querySelector('#listFormat'),group=el.querySelector('#listGroup');
+ if(field.value!==(B.lq||''))field.value=B.lq||'';
+ el.querySelector('#lQx').hidden=!field.value;
+ const set=(b,keys,value,label)=>{
+  const menu=b.nextElementSibling;
+  if(b.value===value&&menu.dataset.format===f)return;
+  b.value=value;b.querySelector('span').textContent=label(value);
+  b.setAttribute('aria-label',(b===fmt?'Format, ':'Category, ')+label(value));
+  menu.dataset.format=f;
+  menu.innerHTML=keys.map((k,i)=>`<div role="option" data-value="${esc(k)}" id="${b.id}Opt${i}" aria-selected="${k===value}">${b===fmt?`<i class="formatDot" data-format="${k}"></i>`:''}${esc(label(k))}${k===value?'<svg viewBox="0 0 16 16"><path d="m2 8 4 4 8-8"/></svg>':''}</div>`).join('')
+ };
+ if(fmt.value!==f){
+  set(fmt,FMTS,f,x=>x==='goat'?'GOAT':fmtName(x));
+  fmt.querySelector('.formatDot').dataset.format=f;
+  el.querySelector('.listSource').innerHTML=f==='goat'?'<a href="https://www.goatformat.com/decks.html" target="_blank" rel="noopener">GoatFormat.com ↗</a>':srcCredit(f)||'';
+ }
+ set(group,['all',...tiers],B.ltier,t=>t==='all'?'All categories':TIERNAME[t]||t);
+ const range=total?`${page*listBatch+1}–${Math.min(total,(page+1)*listBatch)} of ${total}`:'0 decks';
+ el.querySelector('.listSummary [role=status]').textContent=pages>1?range:total+(total===1?' deck':' decks');
+ for(const p of el.querySelectorAll('.listPager')){
+  p.hidden=pages<=1;
+  p.querySelector('span').textContent=`${page+1} / ${pages}`;
+  p.firstElementChild.disabled=page===0;p.lastElementChild.disabled=page===pages-1;
+ }
+}
 function renderLists() {
-  const f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'); B.ltier = B.ltier || 'all';   // its own format choice, so the deck you are building is left alone
-  // the same search as the deck screen (Zack, 2026-12-01: "the deck search should also be in the decks tab"): name first, else a card it runs
-  const q = (B.lq || '').trim().toLowerCase(), hits = new Map();
-  const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only here (Zack, 2026-12-01: "the search should just be decks, not cards")
-  // best tier first (Zack, 2026-12-01: "why is tier c before tier b?"), the list's own order within a tier
-  const decks = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].first || 0) - (a[0].first || 0) || (b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
+  const f = B.lfmt || B.fmt, goat=f==='goat',tiers=goat?goatGroups:TIERS[f], catalog=goat?goatLists:FM[f].decks, el = $('#bListsPanel'); if(!tiers.includes(B.ltier))B.ltier='all';
+  el.classList.toggle('goatLists',goat);   // its own format choice, so the deck you are building is left alone
+  listControls(el);const q=(B.lq||'').trim().toLowerCase(),matches=[];
+  for(const [index,base] of catalog.entries()){
+    if(B.ltier!=='all'&&(goat?base.category:base.tier)!==B.ltier)continue;
+    const d=base.versions?withVer(base):base;
+    let hit='';
+    if(q&&!(d.title||'').toLowerCase().includes(q)&&!d.name.toLowerCase().includes(q)){
+      hit=listMatch(f,d,q);if(!hit)continue
+    }
+    matches.push({d,index,hit})
+  }
+  matches.sort(({d:a},{d:b})=>goat?tiers.indexOf(a.category)-tiers.indexOf(b.category)||
+      (a.rank??10)-(b.rank??10)||a.name.localeCompare(b.name) :
+      tiers.indexOf(a.tier)-tiers.indexOf(b.tier)||(b.first||0)-(a.first||0)||(b.share||0)-(a.share||0));
+  const pages=Math.max(1,Math.ceil(matches.length/listBatch)),page=B.listPage=Math.min(B.listPage||0,pages-1);
+  const decks=matches.slice(page*listBatch,(page+1)*listBatch).map(({d,index,hit})=>({...d,index,hit,key:d.key||d.name}));
   const xl = xlName(f);
-  el.innerHTML = `<div class="lhead"><div class="lsrow"><div class="dksearch lsearch"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search decks" autocomplete="off" enterkeyhint="search" value="${esc(B.lq || '')}"><button id="lQx" aria-label="Clear search" ${B.lq ? '' : 'hidden'}><svg><use href="#i-x"/></svg></button></div><div class="seg lfmt">${FMTS.map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-lf="${x}">${fmtName(x)}<span class="shine"></span></button>`).join('')}</div></div><div class="seg ltiers">${['all', ...tiers].map(t => `<button class="gb sm ${B.ltier === t ? 'pri' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}<span class="shine"></span></button>`).join('')}</div></div>
-    ${srcCredit(f) ? `<div class="tdsrc lsrc">${srcCredit(f)}</div>` : ''}
-    <div class="lgrid">${decks.length ? '' : `<p class="mute" style="font-size:20px;padding:20px">No deck matches “${esc((B.lq || '').trim())}”${B.ltier !== 'all' ? ' in this tier' : ''}.</p>`}${decks.map((d, i) => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready;
-      return `<div class="ldeck ${ok ? '' : 'off'}" data-i="${FM[f].decks.findIndex(x => (x.key || x.name) === d.key)}"><div class="lposter" style="${posterBg(posterId(f, d))}"></div>
-        <div class="lmeta"><div class="lname">${esc(d.name)}</div>${hits.has(d) ? `<div class="dkhit">Runs ${esc(hits.get(d))}</div>` : ''}${d.versions ? verChip(d, true) : `<div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div>`}</div>${d.versions ? `<button class="dinfo lin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))} ${d.tier === tiers[0] ? 'hot' : ''}">${esc(TIERNAME[d.tier] || d.tier)}</span></div>`; }).join('')}</div>`;
-  // typing redraws the list and puts the cursor back where it was
-  // the search sits in the Goat / Edison row (Zack, 2026-12-01: "to the left of the goat and edison tabs"); typing keeps the cursor
-  { const li = $('#lQ'); li.oninput = () => { B.lq = li.value; const pos = li.selectionStart; renderLists(); const n = $('#lQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} };
-    $('#lQx').onclick = e => { e.stopPropagation(); B.lq = ''; S.play('click'); renderLists(); $('#lQ').focus(); }; }
+  el.querySelector('.listResults').innerHTML = `${decks.length ? '' : `<p class="mute" style="font-size:20px;padding:20px">No deck matches “${esc((B.lq || '').trim())}”${B.ltier !== 'all' ? ' in this group' : ''}.</p>`}${decks.map((d, i) => { const ok = d.source ? importReady(d) : deckInfo(f,d).ready;
+      if(!MOBILE)return nativeDeckTile(f,d,ok,goat?d.category:TIERNAME[d.tier]||d.tier);
+      return `${goat?groupHeading(d,decks[i-1]):""}<div class="ldeck ${ok ? '' : 'off'}" data-i="${d.index}"><div class="lposter" style="${posterBg(posterId(f, d))}"></div>
+        <div class="lmeta"><div class="lname">${esc(d.title||d.name)}</div>${d.hit ? `<div class="dkhit">Runs ${esc(d.hit)}</div>` : ''}${d.versions ? verChip(d, true) : `<div class="lsub">${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}</div>`}</div>${d.versions ? `<button class="dinfo lin" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}${goat&&!d.note?'':`<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))} ${d.tier === tiers[0] ? 'hot' : ''}">${esc(d.note?'Check list':TIERNAME[d.tier] || d.tier)}</span>`}</div>`; }).join('')}`;
+  if(pages>1)el.querySelector('.listResults').insertAdjacentHTML('beforeend',listPager());
+  syncListControls(el,f,tiers,matches.length,page,pages);
   el.onclick = e => {
-    const t = e.target.closest('[data-lt]'); if (t) { B.ltier = t.dataset.lt; S.play('click'); renderLists(); return; }
-    const fm = e.target.closest('[data-lf]'); if (fm && fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderLists(); return; }
+    const step=e.target.closest('[data-step]');
+    if(step&&!step.disabled){
+      const dir=+step.dataset.step;
+      B.listPage=page+dir;renderLists();
+      const grid=el.querySelector('.listResults');grid.scrollTop=0;
+      if(e.detail===0){
+       const next=el.querySelector('.listSummary [data-step="'+dir+'"]:enabled')||el.querySelector('.listSummary [data-step]:enabled');
+       next?.focus({preventScroll:true})
+      }
+      glide(grid,[{translate:dir*14+'px 0',opacity:.74},{translate:'0 0',opacity:1}],180);
+      return
+    }
     const vb = e.target.closest('[data-ver]'), vd = vb && decks.find(x => x.key === vb.dataset.ver); if (vd && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderLists()); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(decks.find(x => x.key === ib.dataset.info), ib); return; }
-    const c = e.target.closest('[data-i]'); if (!c || tapAfterScroll()) return; const d0 = FM[f].decks[+c.dataset.i], d = d0 && withVer({ ...d0, key: d0.key || d0.name });
-    deckList(f, d, fmtName(f), { sep: ' · ', tier: TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); renderLists(); toast('Deck picture set.'); }), copy: async () => { if (B.dirty && !(await ask('Replace the deck you are building with a copy of this one?', 'Copy'))) return;
-      B.fmt = f; B.deck = { ...newDeck(f), name: 'My ' + d.name, main: [...d.main], extra: [...d.extra], side: [...(d.side || [])] }; B.dirty = true; setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); } });
+    if(!MOBILE){
+      const tile=e.target.closest('.gdeck');if(!tile)return;
+      const d=decks.find(x=>x.key===tile.dataset.k);if(!d)return;
+      const picked={...d,name:d.title||d.name},a=e.target.closest('[data-a]')?.dataset.a;
+      if(a==='fav'){toggleFav(f,d.key);renderDeckGrid();return}
+      const pic=()=>openPosterPick(f,d,id=>{setPoster(d.key,id);renderDeckGrid()});
+      if(a==='pic')return pic();
+      if(a==='build')return gridCopy(f,picked);
+      return deckList(f,picked,fmtName(f),{sep:' · ',tier:goat?d.category:TIERNAME[d.tier]||d.tier,pic,copy:()=>gridCopy(f,picked)})
+    }
+    const c = e.target.closest('[data-i]'); if (!c || tapAfterScroll()) return; const d0 = catalog[+c.dataset.i], d = d0 && withVer({ ...d0, name:d0.title||d0.name, key: d0.key || d0.name });
+    deckList(f, d, fmtName(f), { sep: ' · ', tier: goat?d.category:TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); renderLists(); toast('Deck picture set.'); }), copy: async () => { if (B.dirty && !(await ask('Replace the deck you are building with a copy of this one?', 'Copy'))) return;
+      B.fmt = f; B.deck = { ...newDeck(f), name: 'My ' + d.name, main: [...d.main], extra: [...d.extra], side: [...(d.side || [])] }; B.dirty = true; B.mtab='deck'; setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); } });
   };
 }
 // the Deck Builder's views: building (Cards and Your deck) or Deck lists
-function setBView(v) { B.view = v; $('#s-build').classList.toggle('listview', v !== 'build' && !!v); if (!MOBILE && v && v !== 'build') { renderDeckGrid(); return; } if (MOBILE && v !== 'lists' && B.mtab === 'lists') B.mtab = 'pool'; if (v === 'lists') renderLists(); }
+function setBView(v) { $('#bListsPanel')._closeLists?.();B.view = v; $('#s-build').classList.toggle('listview', v !== 'build' && !!v); if (!MOBILE && v && v !== 'build') { renderDeckGrid(); return; } if (MOBILE && v !== 'lists' && B.mtab === 'lists') B.mtab = 'pool'; if (v === 'lists') renderLists(); }
 function openBuilder() {
   if (B.sealed) { const x = SD(); if (!x) { B.sealed = null; } else { B.fmt = x.fmt; B.deck = x.deck; B.deck.pool = x.pool; B.sealed.own = sealedOwn(x); B.sealed.pool = x.pool; renderBuilder(); return; } }
   B.fmt = B.fmt || SEL.fmt; if (!B.deck || B.deck.fmt !== B.fmt) { const mine = MY().filter(d => d.fmt === B.fmt), dk = mine.find(d => 'my:' + d.id === defDeck(B.fmt)) || mine[0]; B.deck = dk ? JSON.parse(JSON.stringify(dk)) : newDeck(B.fmt); B.dirty = false; }
   renderBuilder();
 }
+function leaveLibrary(){
+  const sb=$('#s-build');
+  if(!sb.classList.contains('libraryMode'))return;
+  sb.querySelector('.embeddedDecks')?.remove();
+  sb.classList.remove('libraryMode');
+  sb.querySelectorAll('#mbTabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===(B.mtab||'pool')));
+}
 function renderBuilder() {
+  leaveLibrary();
   const f = B.fmt; 
   /* web (Zack, 2026-12-02): Goat / Edison and the card kinds are one continuous slider each, the kinds stretched to the grid's width */
   const KINDS = [['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', xlName(f)], ['fav', 'Favorites']];
@@ -1710,7 +2010,7 @@ function renderBuilder() {
   renderPool(); renderDeckSide();
   if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button><button data-mt="mine">My decks</button>`}`;   // My decks as its own tab (a player's idea I-1401, Dec 8: only reachable from the ⋯ menu before)
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
-    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; if (b.dataset.mt === 'mine') { S.play('click'); closeCardZoom(); myDecksDialog(B.fmt); return; } B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
+    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; if (b.dataset.mt === 'mine') { $('#bListsPanel')._closeLists?.();if(!$('.embeddedDecks')){closeCardZoom();myDecksDialog(B.fmt);}return; } leaveLibrary(); B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
   if (MOBILE) { let nf = $('#nbFloat'); const h = DK3() ? '' : nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
     requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
@@ -1756,7 +2056,7 @@ function dk3Draw() {
   const pill = `<span class="d3fmtp ${f}">${fmtUp(f)}${bNB() ? ' · NB' : ''}</span>`, dot = dk3Dot();
   const nm = $('#dk3n'), keepNm = nm && document.activeElement === nm;
   if (keepNm) { dk3Head(); } else h.innerHTML = `<div class="d3tb"><button class="d3hk" data-k="back" aria-label="Back">${dk3sv('back')}</button><div class="d3tt"><input class="xv-ttl" id="dk3n" value="${esc(d.name)}" maxlength="40" aria-label="Deck name" spellcheck="false"><div class="d3cp">${pill}<span id="dk3c">MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b></span></div></div><button class="d3hk d3sv${sv ? '' : ' d3un'}" id="dk3s" data-k="save" aria-label="${sv ? 'Saved' : 'Save'}">${dk3sv('check')}<span class="d3lb">${sv ? 'SAVED' : 'SAVE'}</span></button></div>
-    <div class="d3srow"><label class="d3sf">${dk3sv('search')}<input id="dk3q" placeholder="Search cards" value="${esc(B.q)}" autocomplete="off"></label><button class="d3ik" data-k="flt" aria-label="Filter and sort">${dk3sv('filter')}${dot ? `<span class="d3dot">${dot}</span>` : ''}</button><button class="d3ik d3d" data-k="more" aria-label="More">${dk3sv('more')}</button></div>`;
+    <div class="d3srow"><label class="d3sf">${dk3sv('search')}<input id="dk3q" placeholder="Search cards" value="${esc(B.q)}" autocomplete="off"></label><button class="d3ik" data-k="flt" aria-label="Filter and sort">${dk3sv('filter')}${dot ? `<span class="d3dot">${dot}</span>` : ''}</button></div>`;
   // the long-name fit from the old header: shrink the title instead of cutting it off
   const n2 = $('#dk3n'); if (n2 && !keepNm) requestAnimationFrame(() => { n2.style.removeProperty('font-size'); let fs = 21; while (n2.scrollWidth > n2.clientWidth + 1 && fs > 15) { fs -= 1; n2.style.setProperty('font-size', fs + 'px', 'important'); } });
   const t = $('#mbTabs'); if (t) t.querySelectorAll('[data-mt]').forEach(b => { if (b.dataset.mt === 'lists') b.textContent = 'Lists'; });
@@ -1777,7 +2077,7 @@ function dk3BuildFor() { const old = $('#dk3bfm'); if (old) { old.remove(); retu
   setTimeout(() => document.addEventListener('click', close, true)); }
 function dk3Sheet(html, wire) {
   S.play('click'); const v = document.createElement('div'); v.className = 'veil dk3v'; v.style.zIndex = 79; const p = document.createElement('div'); p.className = 'xv dk3s'; p.style.zIndex = 80;
-  stage.append(v, p); const done = () => { v.remove(); p.remove(); document.removeEventListener('keydown', key, true); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+  stage.append(v, p); lift(p); const done = () => { document.removeEventListener('keydown', key, true); lower(p,()=>{v.dataset.leaving=p.dataset.leaving='1';v.remove();p.remove()},v); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
   document.addEventListener('keydown', key, true); v.onclick = done; const draw = () => { p.innerHTML = `<div class="d3grab" aria-hidden="true"></div>${html()}`; }; draw();
   if (typeof sheetSwipe === 'function') sheetSwipe(p, done); wire(p, done, draw); return done;
 }
@@ -1788,11 +2088,12 @@ function dk3More() {
     return `<div class="d3sh"><h3>Deck</h3><button class="d3ik d3x" data-a="close" aria-label="Close">${dk3sv('x')}</button></div>
     <div class="d3two d3clr">${k('clr', 'eraser', 'Clear all cards', !(B.deck.main.length || B.deck.extra.length || (B.deck.side || []).length), 1)}</div>
     <div class="d3two">${k('undo', 'undo', 'Undo', !canUndo())}${k('redo', 'redo', 'Redo', !canRedo())}${k('hand', 'hand', 'Test hand')}${k('stats', 'chart', 'Stats')}${k('fav', 'star', 'Favorites')}${k('mine', 'folder', 'My decks')}</div>
-    <div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export a list')}</div>
+    <div class="d3sec">WORKBENCH</div><div class="d3two">${k('changes','list','Changes',!MY().some(x=>x.id===B.deck.id))}${k('history','undo','Revisions')}${k('plan','copy','Side practice')}${k('odds','chart','Hand odds')}</div><div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export text or .ydk')}</div>
     <button class="d3mi" data-a="dark" style="margin-top:8px">${dk3sv('moon')}Dark mode<span class="d3sw${dk ? ' d3on' : ''}"></span></button>
     <div class="d3two d3clr" style="margin-top:10px">${k('del', 'trash', 'Delete deck', 0, 1)}</div>`; },
   (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
     if (a === 'close') return done();
+    if(['changes','history','plan','odds'].includes(a)){done();return ({changes:()=>compareDeck(MY().find(x=>x.id===B.deck.id),'changes'),history:revisions,plan:sidePractice,odds:oddsTool})[a]()}
     if (a === 'undo' || a === 'redo') { S.play('click'); (a === 'undo' ? deckUndo : deckRedo)(); draw(); return; }
     if (a === 'dark') { dkToggle(); draw(); return; }
     done(); S.play('click');
@@ -1824,7 +2125,7 @@ function dk3Filter() {
    period text first). Ranks: 0 name starts with it, 1 name has it, 2 text only (shown with an "in text" hint), -1 no match */
 const TXIDX = {};
 function cardTxt(f, c) { const m = TXIDX[f] || (TXIDX[f] = new Map()); let t = m.get(c.id); if (t === undefined) { t = c.k === 'normal' ? '' : String(c.ps || c.tx || '').toLowerCase(); m.set(c.id, t); } return t; }
-function qRank(f, c, q) { const n = c.n.toLowerCase(); let k = n.startsWith(q) ? 0 : n.includes(q) ? 1 : -1;
+function qRank(f, c, q) { q=aliases[q]||q;const n = c.n.toLowerCase(); let k = n.startsWith(q) ? 0 : n.includes(q) ? 1 : -1;
   if (k !== 0) { const t = lgName(c.id); if (t) { const fq = lgFold(q); if (t.startsWith(fq)) k = 0; else if (k < 0 && t.includes(fq)) k = 1; } }   // the chosen language's name counts like the English one
   return k >= 0 ? k : cardTxt(f, c).includes(q) ? 2 : -1; }
 let TXHIT = new Set();
@@ -1900,6 +2201,8 @@ document.addEventListener('mousedown', e => { const p = $('#fltPanel'); if (!p |
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fltPanel')) { closeFilters(); e.stopPropagation(); } }, true);
 // a card's copy cap: the banlist, and in sealed the copies you pulled
 function cardCap(r) { return B.sealed ? Math.min(limitIn(B.sealed.pool, r), B.sealed.own.get(String(r.id)) || 0) : limitIn(B.deck && (B.deck.pool || B.deck.draft), r); }
+/* a deck may hold ids as text or as numbers, so removals match either (players couldn't remove cards on v834-v836, 2026-12-17) */
+function deckIdx(arr, id) { const k = String(id); for (let i = arr.length - 1; i >= 0; i--) if (String(arr[i]) === k) return i; return -1; }
 function inDeck(id) { return [...B.deck.main, ...B.deck.extra, ...(B.deck.side || [])].filter(x => String(x) === String(id)).length; }
 const inSide = id => (B.deck.side || []).filter(x => String(x) === String(id)).length;
 // phones: a tap that only stops a moving list (or lands right as it stops) isn't a pick (Zack, 2026-11-29: "when scrolling,
@@ -1966,12 +2269,81 @@ function requestPool() {
     if(cur==='build' && B.deck) renderPool();
   });
 }
+function openCardFinder(zone='main',replace=null){
+ const f=B.fmt,all=FM[f].cards.filter(c=>playable(f,c.id)&&!c.cl),favs=new Set(CFAVS()[f]||[]);
+ const d=sheet(replace?'Replace '+rec(f,replace).n:'Add card',`
+ <label><svg><use href="#i-search"/></svg><input type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search by card name or effect" aria-label="Search by card name or effect"></label>
+ <div class="cfTools"></div><div class="quickStrip"></div><div class="cfNote" role="status"></div><div class="cfList"></div>`);
+ d.id='cardFinder';
+ const field=d.querySelector('input'),list=d.querySelector('.cfList'),status=d.querySelector('.cfNote'),strip=d.querySelector('.quickStrip');
+ const top=$('#bDeck').scrollTop;
+ let kind='all',available=false,matches=[],limit=18,raf=0,query='';
+ const recent=()=>getLocal('recent-'+f);
+ const remember=()=>{if(query)putLocal('recent-'+f,[query,...recent().filter(x=>x!==query)].slice(0,4))};
+ function controls(){
+  d.querySelector('.cfTools').innerHTML=piles.map(z=>`<button data-to="${z}" aria-pressed="${z===zone}" ${replace&&z!==zone?'disabled':''}>${zoneTitle(z)} ${(B.deck[z]||[]).length}</button>`).join('');
+  strip.innerHTML=[['all','All'],...(zone==='extra'?[]:[['mon','Monsters'],['spell','Spells'],['trap','Traps']]),['fav','★'],['avail','Available']].map(([k,n])=>`<button data-kind="${k}" aria-label="${k==='fav'?'Favorites':n}" aria-pressed="${k==='avail'?available:kind===k}">${n}</button>`).join('')
+ }
+ function draw(){
+  controls();const pos=list.scrollTop;
+  const suggestions=!query&&recent().length?`<div class="quickStrip">Recent ${recent().map(q=>`<button data-recent="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'';
+  list.innerHTML=suggestions+(matches.slice(0,limit).map((c,i)=>{
+   const n=inDeck(c.id),cap=cardCap(c),here=countIn(B.deck[zone],c.id);
+   const reason=!cap?'Forbidden':n>=cap?'At limit':!replace&&(B.deck[zone]||[]).length>=(zone==='main'?60:15)?zoneTitle(zone)+' full':'';
+   return `<div class="cfRow" data-i="${i}"><button class="cfArt" aria-label="Inspect ${esc(c.n)}"><img loading="lazy" decoding="async" alt="" src="${thumbUrl(c.id)}"${thumbErr(c.id)}></button><div><strong>${esc(c.n)}</strong><small>${n}/${cap} in deck${reason?' · '+reason:''}</small></div>${!replace&&here?`<button class="minus" aria-label="Remove one">−</button>`:''}<button data-pick="${i}" aria-label="${replace?'Swap for':'Add'} ${esc(c.n)}" ${reason?'disabled':''}>${replace?'↔':'+'}</button></div>`
+  }).join('')||'<p>No matches. Try another filter or search.</p>')+(matches.length>limit?'<button class="cfMore">More cards</button>':'');
+  list.scrollTop=pos
+ }
+ function search(reset=true,message=''){
+  query=field.value.trim().toLowerCase();
+  const buckets=[[],[],[]],counts=new Map();
+  for(const z of piles)for(const id of B.deck[z]||[])counts.set(String(id),(counts.get(String(id))||0)+1);
+  for(const c of all){
+   const id=String(c.id),n=counts.get(id)||0;
+   if(id===replace||zone!=='side'&&!!isExtraK(c)!==(zone==='extra'))continue;
+   if(kind==='fav'?!favs.has(id):kind==='mon'?['spell','trap'].includes(c.k):kind!=='all'&&kind!==c.k)continue;
+   if(available&&(n>=cardCap(c)||!replace&&(B.deck[zone]||[]).length>=(zone==='main'?60:15)))continue;
+   const rank=query?qRank(f,c,query):n&&n<cardCap(c)?0:1;
+   if(rank>=0)buckets[rank].push(c)
+  }
+  matches=buckets.flat();if(reset){limit=18;list.scrollTop=0}
+  status.textContent=message||matches.length+(matches.length===1?' card · ':' cards · ')+fmtUp(f);draw()
+ }
+ field.oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>search())};
+ field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+ d.onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||b.matches('.cfDone'))return;
+  if(b.dataset.to){zone=b.dataset.to;kind='all';return search()}
+  if(b.dataset.kind){if(b.dataset.kind==='avail')available=!available;else kind=b.dataset.kind;return search()}
+  if(b.dataset.recent){field.value=b.dataset.recent;return search()}
+  if(b.matches('.cfMore')){limit+=18;return draw()}
+  const row=b.closest('.cfRow');if(!row||field.value.trim().toLowerCase()!==query)return;
+  const c=matches[+row.dataset.i],id=String(c.id);
+  if(b.matches('.cfArt'))return sheet(c.n,`<img class="bigArt" src="${artUrl(id)}"><p>${esc(c.ps||c.tx||'')}</p>`);
+  if(replace){
+   const next=JSON.parse(deckSnap()),i=next[zone].map(String).indexOf(replace);
+   if(i<0||inDeck(id)>=cardCap(c))return;
+   next[zone][i]=id;remember();swapPiles(next);d.dismiss();return
+  }
+  const minus=b.matches('.minus');remember();B.histT=0;
+  if(minus)removeCard(id,zone==='side'?'side':'main');else addCard(id,zone==='side'?'side':undefined);
+  search(false,(minus?'Removed ':'Added ')+c.n)
+ };
+ const vp=window.visualViewport;
+ function fitFinder(){d.style.height=Math.min(innerHeight*.81,vp?.height||innerHeight)+'px';d.style.bottom=(innerHeight-(vp?.height||innerHeight)-(vp?.offsetTop||0))+'px'}
+ vp?.addEventListener('resize',fitFinder);vp?.addEventListener('scroll',fitFinder);
+ d.onclose=()=>{if(d.dataset.refresh)requestPool();cancelAnimationFrame(raf);vp?.removeEventListener('resize',fitFinder);vp?.removeEventListener('scroll',fitFinder);$('#bDeck').scrollTop=top};
+ fitFinder();field.focus({preventScroll:true});search()
+}
+
 function renderPool() {
+  const finder=$('#cardFinder[open]');
+  if(finder){finder.dataset.refresh='yes';return}
   if(poolFrame){cancelAnimationFrame(poolFrame);poolFrame=0;}
   const counts=new Map();
   for(const pile of [B.deck.main,B.deck.extra,B.deck.side||[]])
     for(const id of pile){const k=String(id);counts.set(k,(counts.get(k)||0)+1);}
-  const all = poolCards(), per = POOL_PAGE(), pages = Math.max(1, Math.ceil(all.length / per)), key = [B.fmt, B.q, B.type, !!B.sealed, JSON.stringify(B.flt || {})].join('|');
+  const all = poolCards().filter(c=>(!DK3()||B.quickSide===B.deck||!!isExtraK(c)===(B.quickExtra===B.deck||B.type==='extra'))&&(!B.available||(counts.get(String(c.id))||0)<cardCap(c))), per = POOL_PAGE(), pages = Math.max(1, Math.ceil(all.length / per)), key = [B.fmt, B.q, B.type, !!B.sealed, JSON.stringify(B.flt || {})].join('|');
   const fresh = B.pgKey !== key; if (fresh) { B.pgKey = key; B.pg = 0; } B.pg = Math.min(B.pg || 0, pages - 1);
   const cs = all.slice(B.pg * per, B.pg * per + per);
   const pager = pages > 1 ? `<div class="ppager"><button class="gb sm" data-pg="-1" ${B.pg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg><span class="shine"></span></button><span><b>${B.pg + 1}</b> / ${pages}<i>${all.length} cards</i></span><button class="gb sm" data-pg="1" ${B.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>` : '';
@@ -1979,9 +2351,24 @@ function renderPool() {
   $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + (cs.length ? pager.replace('class="ppager"', 'class="ppager top"') : '') + cs.map(c => { const k = counts.get(String(c.id))||0, lim = cardCap(c), fv = cfv.has(String(c.id));
     return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${thumbUrl(c.id)}"${thumbErr(c.id)}>${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
+  if(DK3()){
+    const controls=document.createElement('div');
+    controls.className='easyTools poolTools';
+    const side=B.quickSide===B.deck;
+    const target=side?'side':B.quickExtra===B.deck||B.type==='extra'?'extra':'main';
+    controls.innerHTML=`<span>Add to</span>${['main','extra','side'].map(z=>`<button data-zone="${z}" aria-pressed="${z===target}" class="${z===target?'on':''}">${z==='extra'?xlName(B.fmt):z==='main'?'Main':'Side'} ${(B.deck[z]||[]).length}</button>`).join('')}<button data-undo ${canUndo()?'':'disabled'}><svg><use href="#i-undo"/></svg>Undo</button>`;
+    controls.onclick=e=>{
+      e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-undo'))return deckUndo();
+      B.quickSide=b.dataset.zone==='side'?B.deck:null;
+      B.quickExtra=b.dataset.zone==='extra'?B.deck:null;B.type='all';
+      B.pg=0;pool.scrollTop=0;renderPool();dk3Draw();
+    };
+    pool.prepend(controls);poolStrip(pool,controls,pages);
+  }
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const cf = e.target.closest('[data-cf]'); if (cf) { e.stopPropagation(); const id = cf.closest('[data-id]').dataset.id, on = toggleCFav(B.fmt, id); S.play('click'); if (B.type === 'fav') renderPool(); else { cf.classList.toggle('on', on); cf.innerHTML = STAR(on); cf.title = on ? 'Remove from favorite cards' : 'Favorite card'; } return; }
-    const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'add'); else addCard(t.dataset.id); } };   // tablets tap to read like phones (2026-12-02)   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
+    const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())addCard(t.dataset.id,B.quickSide===B.deck?'side':undefined);else if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'add'); else addCard(t.dataset.id); } };   // tablets tap to read like phones (2026-12-02)   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
   pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); else if (!B.sealed) addCard(t.dataset.id, 'side'); };   // computers: right click adds to the Side Deck (Zack, 2026-12-02)
 }
 function builderPeek(e) {
@@ -1994,10 +2381,10 @@ function builderPeek(e) {
 function histPush() { if (!B.deck) return; if (B.histFor !== B.deck) { B.histFor = B.deck; B.hist = []; } const now = performance.now(); if (now - (B.histT || 0) < 40) return; B.histT = now;
   B.hist.push(deckSnap()); if (B.hist.length > 200) B.hist.shift(); B.redo = []; }
 const canUndo = () => B.histFor === B.deck && B.hist && B.hist.length > 0;
-const deckSnap = () => JSON.stringify({ main: B.deck.main, extra: B.deck.extra, side: B.deck.side || [] });
+const deckSnap = () => JSON.stringify({ main: B.deck.main, extra: B.deck.extra, side: B.deck.side || [], manualZones:B.deck.manualZones });
 const canRedo = () => B.redoFor === B.deck && B.redo && B.redo.length > 0;
-function deckRedo() { if (!canRedo()) return; B.hist.push(deckSnap()); const x = JSON.parse(B.redo.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
-function deckUndo() { if (!canUndo()) return; if (B.redoFor !== B.deck) { B.redoFor = B.deck; B.redo = []; } B.redo.push(deckSnap()); const x = JSON.parse(B.hist.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
+function deckRedo() { if (!canRedo()) return; B.hist.push(deckSnap()); const x = JSON.parse(B.redo.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
+function deckUndo() { if (!canUndo()) return; if (B.redoFor !== B.deck) { B.redoFor = B.deck; B.redo = []; } B.redo.push(deckSnap()); const x = JSON.parse(B.hist.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
 addEventListener('keydown', e => { if (MOBILE || cur !== 'build' || (B.view && B.view !== 'build') || !(e.metaKey || e.ctrlKey)) return; const k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return; if (e.target.closest && e.target.closest('input, textarea')) return; e.preventDefault(); if (k === 'y' || e.shiftKey) deckRedo(); else deckUndo(); });
 // n: how many copies in one go (Add 1, 2 or 3, in-game idea I-1916), never past the limit or the deck's size; one undo step
 function addCard(id, to, n = 1) {
@@ -2022,13 +2409,13 @@ function moveSide(id, fromSide) {
   if (!fromSide && sd.length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; }
   if (fromSide && home === B.deck.main && home.length >= 60) { S.play('error'); toast('The Main Deck holds at most 60 cards.'); return; }
   if (fromSide && home === B.deck.extra && home.length >= 15) { S.play('error'); toast(`The ${xn} Deck holds at most 15 cards.`); return; }
-  const src = fromSide ? sd : home, i = src.lastIndexOf(String(id)); if (i < 0) return;
+  const src = fromSide ? sd : home, i = deckIdx(src, id); if (i < 0) return;
   histPush(); src.splice(i, 1); (fromSide ? home : sd).push(String(id)); B.dirty = true; if (!fromSide) B.lowTab = 'side';
   S.play('place', { gap: 30 }); renderPool(); renderDeckSide();
 }
 function removeCard(id, from) {
   histPush();
-  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = arr.lastIndexOf(String(id)); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
+  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = deckIdx(arr, id); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
 }
 // card width so n cards fit a W x H box (every copy shown, so the whole deck is on screen)
 function fitCards(n, W, H, gap = 5, ratio = 614 / 421) {
@@ -2040,7 +2427,8 @@ const typeOrder = (f, id) => { const r = rec(f, id); return !r ? 9 : isExtraK(r)
    (Zack started a Discord #suggestions ask, Dec 6: a Fusion sat among the Synchros) */
 const exKind = r => r.k === 'synchro' ? 0 : r.k === 'fusion' ? 1 : 2;
 const exCmp = (f, a, b) => { const A = rec(f, a) || {}, B2 = rec(f, b) || {}; return exKind(A) - exKind(B2) || (+B2.lv || 0) - (+A.lv || 0); };
-const sortDeck = (f, ids) => [...ids].sort((a, b) => typeOrder(f, a) - typeOrder(f, b) || (typeOrder(f, a) === 4 ? exCmp(f, a, b) : 0) || ((rec(f, a) || {}).n || '').localeCompare((rec(f, b) || {}).n || ''));
+const compareDeckCards = (f, a, b) => typeOrder(f, a) - typeOrder(f, b) || (typeOrder(f, a) === 4 ? exCmp(f, a, b) : 0) || ((rec(f, a) || {}).n || '').localeCompare((rec(f, b) || {}).n || '');
+const sortDeck = (f, ids) => [...ids].sort((a, b) => compareDeckCards(f, a, b));
 function renderDeckSide() {
   const f = B.fmt, d = B.deck, probs = deckProblems(f, d); if ($('#mbN')) $('#mbN').textContent = d.main.length;
   const nMon = d.main.filter(id => typeOrder(f, id) === 0).length, nSp = d.main.filter(id => typeOrder(f, id) === 2).length, nTr = d.main.filter(id => typeOrder(f, id) === 3).length;
@@ -2057,8 +2445,8 @@ function renderDeckSide() {
   // the roster (right half): every card of the Main Deck and the Extra (Fusion) Deck, sized to fit without scrolling
   /* the deck shows in the Sort you picked (Discord #bug-reports, 2026-12-16: "any order doesn't affect the deck": ATK and DEF sorted the list,
      then the view put it back by card kind) */
-  const viewSort = ids => BSORT === 'kind' ? sortDeck(f, ids) : [...ids].sort(deckCmp(f, BSORT));
-  const main = viewSort(d.main), extra = BSORT === 'kind' ? sortDeck(f, d.extra) : [...d.extra].sort(deckCmp(f, BSORT, true)), RW = 912, xl = xlName(f);
+  const viewSort = (ids,z="main") => d.manualZones?.includes(z) ? [...ids] : BSORT === 'kind' ? sortDeck(f, ids) : [...ids].sort(deckCmp(f, BSORT));
+  const main = viewSort(d.main), extra = d.manualZones?.includes('extra') ? [...d.extra] : BSORT === 'kind' ? sortDeck(f, d.extra) : [...d.extra].sort(deckCmp(f, BSORT, true)), RW = 912, xl = xlName(f);
   const eH = extra.length > 8 ? 250 : 190, mH = 874 - 28 - 70 - eH - 40;
   const fm = fitCards(Math.max(1, main.length), RW, mH), w = Math.min(fm.w, 120);
   const fe = fitCards(Math.max(1, extra.length), RW, eH - 30), we = Math.min(fe.w, w, 100);
@@ -2069,7 +2457,7 @@ function renderDeckSide() {
   const showHow = B.howto !== false && localStorage.getItem('lrplay:howto') !== 'off' || B.howto === true;
   /* rows of 10 (a player's request, 2026-12-01, Zack OK'd the mock-up): the Main Deck 10 to a row with the running count at the left,
      then the Extra (Fusion) Deck and the Side Deck as two tabs, each in rows of 10 with its 15 slots outlined */
-  const side = viewSort(d.side || []), low = B.lowTab === 'side' ? 'side' : 'extra';
+  const side = viewSort(d.side || [],"side"), low = B.lowTab === 'side' ? 'side' : 'extra';
   const tile10 = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" decoding="async" draggable="false" src="${thumbUrl(id)}"${thumbErr(id)}></div>`;
   const rows10 = (ids, z, slots) => { const n = Math.max(ids.length, slots || 0), rows = Math.max(1, Math.ceil(n / 10)); let h = '';
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
@@ -2078,14 +2466,29 @@ function renderDeckSide() {
   else if (DK3()) {
     /* Decks C, Your deck (Zack, 2026-12-08: "C and option 2", play/mockups/decks5/?s=C&tab=deck): Build for as one small menu key beside the
        legal line, smaller counts, the cards 8 across edge to edge with no 10/20/30 numbers */
-    const g8 = (ids, z) => `<div class="d3g">${ids.map(id => tile10(id, z)).join('')}</div>`, ok = !probs.length;
+    const g8 = (ids, z) => `<div class="d3g" data-zone="${z||"main"}">${ids.map(id => tile10(id, z)).join('')}</div>`, ok = !probs.length;
     $('#bDeck').innerHTML = `<div class="d3yd xv"><div class="d3bfr"><button class="d3dd" id="dk3bf" aria-label="Build for">Build for <span class="d3fmtp ${f}">${bNB() ? 'NO BANLIST' : fmtShort(f).toUpperCase()}</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="d3st ${ok ? '' : 'bad'}">${ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="Tour of this page">?</button></div>
-      <div class="d3s2">MAIN DECK ${main.length}<span>${nMon} Mon · ${nSp} Spell · ${nTr} Trap</span></div>
+      <div class="d3s2 mainTools">MAIN DECK ${main.length}<span><b data-kind="0">${nMon} Mon</b> · <b data-kind="2">${nSp} Spell</b> · <b data-kind="3">${nTr} Trap</b></span><button id="findAdd"><svg><use href="#i-plus"/></svg>Add card</button><button id="deckActions" aria-label="Deck options">${dk3sv('more')}</button></div>
       ${main.length ? g8(main) : `<div class="dropme"><b>No cards yet</b><span>${TAP()} + on a card in Cards to add it.</span></div>`}
       ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
-      <div class="d3s2 d3lt2"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl.toUpperCase()} DECK ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">SIDE DECK ${side.length}</button><span>Up to 15 each</span></div>
-      ${low === 'side' ? (side.length ? g8(side, 'side') : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck</span></div>`) : extra.length ? g8(extra) : `<div class="dropme sm"><b>No ${xl} Deck yet</b><span>Up to 15 cards</span></div>`}</div>`;
+      <div class="d3s2 d3lt2"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck ${side.length}</button><button id="lowAdd" aria-label="Add to ${low==='side'?'Side':xl} Deck">+ Add</button></div>
+      ${low === 'side' ? (side.length ? g8(side, 'side') : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck</span></div>`) : extra.length ? g8(extra,'extra') : `<div class="dropme sm"><b>No ${xl} Deck yet</b><span>Up to 15 cards</span></div>`}
+      <div class="easyTools editTools">
+        <button data-easy="new"><svg><use href="#i-plus"/></svg>New deck</button>
+        <button data-easy="test"><svg><use href="#i-hand"/></svg>Test hand</button>
+        <button data-easy="undo" ${canUndo()?'':'disabled'}><svg><use href="#i-undo"/></svg>Undo</button>
+      </div></div>`;
+    wireBuilderTools();
+    $('#deckActions').onclick=e=>{e.stopPropagation();dk3More()};
+    $('#findAdd').onclick=e=>{e.stopPropagation(); openCardFinder();};
+    $('#bDeck .easyTools').onclick=e=>{
+      const b=e.target.closest('[data-easy]');if(!b)return;
+      e.stopPropagation();
+      if(b.dataset.easy==='new')return startBlank(b,()=>{},'all');
+      if(b.dataset.easy==='test')return testHand();
+      deckUndo();
+    };
     $('#dk3bf').onclick = e => { e.stopPropagation(); dk3BuildFor(); };
   }
   else $('#bDeck').innerHTML = `${nbMode()}<div class="rhead"><div class="lbl">Your deck</div><button class="hq" id="htQ" title="How the Deck Builder works">?</button><div class="stat">${statLine}</div></div>
@@ -2108,7 +2511,7 @@ function renderDeckSide() {
   if (MOBILE && $('#bUndo')) $('#bUndo').onclick = deckUndo;
   if ($('#bTools')) $('#bTools').onclick = () => phoneMenu('Tools', [['sort', 'sort', 'Sort', BSORTS[BSORT][1]], ['hand', 'hand', 'Test hand', 'Draw 5 random cards from your Main Deck'], ['stats', 'chart', 'Stats', 'What your deck is made of, and opening odds']], a => ({ sort: () => sortPick(null), hand: testHand, stats: deckStats })[a]());
   if ($('#bMenu')) $('#bMenu').onclick = e => { e.stopPropagation(); $('#dkMenu') ? closeDkMenu() : openDkMenu(); };
-  $$('#bDeck [data-tool]').forEach(b => b.onclick = () => { S.play('click'); ({ sort: () => sortPick(b), hand: testHand, stats: deckStats })[b.dataset.tool](); });
+  $$('#bDeck [data-tool]').forEach(b => b.onclick = () => { S.play('click'); ({ add:()=>openCardFinder(),sort: () => sortPick(b), hand: testHand, stats: deckStats })[b.dataset.tool](); });
   if (B.sealed) sealedBar(); else {
   $('#bSave').onclick = saveDeck; $('#bNew').onclick = async () => { if (B.dirty && !(await ask('Start a new deck without saving this one?', 'New deck'))) return; B.deck = newDeck(f); B.dirty = false; S.play('click'); renderBuilder(); };
   $('#bDel').onclick = async () => { const all = MY(); if (!all.some(x => x.id === d.id)) { B.deck = newDeck(f); B.dirty = false; renderBuilder(); return; } if (!(await ask(`Delete "${d.name}"? This can't be undone.`, 'Delete'))) return; saveMY(all.filter(x => x.id !== d.id)); B.deck = null; S.play('destroy'); openBuilder(); };
@@ -2126,8 +2529,8 @@ function renderDeckSide() {
   $('#bCopy').onclick = () => startFromPicker(f);
   }
   const dk = $('#bDeck'); dk.onclick = e => { const lt = e.target.closest('[data-lt]'); if (lt) { if (B.lowTab !== lt.dataset.lt) { B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
-    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'remove', t.dataset.s); else removeCard(t.dataset.id, t.dataset.s === 'side' ? 'side' : 'main'); } };
-  dk.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id); else if (!TOUCH && !B.sealed) moveSide(t.dataset.id, t.dataset.s === 'side'); };
+    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())quickCard(t);else cardZoom(t.dataset.id,'remove',t.dataset.s); } };
+  dk.oncontextmenu = e => { e.preventDefault();if(e.target.closest(".d3g .x")){if(!$(".studySheet"))quickCard(e.target.closest(".x"));return;} const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id); else if (!TOUCH && !B.sealed) moveSide(t.dataset.id, t.dataset.s === 'side'); };
 }
 
 /* the web Deck Builder (Zack, 2026-12-02: mock-up C, round 4, borders C; play/mockups/builder-web/): three panels, card pool on the left
@@ -2170,8 +2573,8 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   let mg = ''; for (let k = 0; k < main.length; k++) mg += tileD(main[k]); if (main.length) for (let k = main.length; k < rows * 10; k++) mg += '<div class="x slot"></div>';
   const line = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
     return `<div class="dline${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dlrow">${g}</div></div>`; };
-  const readyLine = (B.sealed ? '' : `<span class="dtools"><button data-tool="sort" title="Sort the deck and the card search"><svg><use href="#i-sort"/></svg>Sort</button><button data-tool="hand" title="Draw a test hand"><svg><use href="#i-hand"/></svg>Test hand</button><button data-tool="stats" title="Deck stats and opening odds"><svg><use href="#i-chart"/></svg>Stats</button></span>`) + (B.sealed ? '' : ready);
-  dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck <b>· ${main.length}</b></span><span class="dlegend">${lgItem('L', '', 'Remove')}${B.sealed ? '' : lgItem('R', '', 'Move to/from Side')}</span>${readyLine}</div>
+  const readyLine = (B.sealed ? '' : `<span class="dtools"><button data-tool="add"><svg><use href="#i-plus"/></svg>Add card</button><button data-tool="sort" title="Sort the deck and the card search"><svg><use href="#i-sort"/></svg>Sort</button><button data-tool="hand" title="Draw a test hand"><svg><use href="#i-hand"/></svg>Test hand</button><button data-tool="stats" title="Deck stats and opening odds"><svg><use href="#i-chart"/></svg>Stats</button></span>`) + (B.sealed ? '' : ready);
+  dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck <b>· ${main.length}</b></span><span class="dlegend">${lgItem('L', '', 'Edit copies')}${B.sealed ? '' : lgItem('R', '', 'Move to/from Side')}</span>${readyLine}</div>
     <div class="dmain2${main.length ? ' framed' : ''}" data-zone="main" style="height:${BOX}px">${main.length ? `<div class="dgm2">${mg}</div>` : (B.sealed ? `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>` : emptyStart())}</div>
     ${line(extra, '', xl + ' Deck', 'extra')}${B.sealed ? '' : line(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
@@ -2251,7 +2654,7 @@ function mdAgo(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) ret
 function mdWhen(d) { const u = ((SEL.used || {})[d.fmt] || {})[d.key]; if (u) return 'played ' + mdAgo(u); const r = MYR().find(x => x.id === d.id); return r && r.updated ? 'edited ' + mdAgo(r.updated) : ''; }
 function mdCrumb(s, plain) { if (s === 'all') return 'All decks'; const r = mdRootOf(s), fo = mdFoldOf(s), sep = plain ? ' › ' : ' <span>›</span> ';
   return [mdName(r), ...(fo ? fPath(r, fo) : [])].map(esc).join(sep); }
-const MDDOT = c => `<span class="mddot" style="background:${c}"></span>`;
+const MDDOT = c => `<span class="mddot" style="--dot-color:${c};background:${c}"></span>`;
 const fChev = (r, n, shut, cls) => `<b class="${cls}${shut ? '' : ' open'}" data-ftog="${esc(r + ':' + n)}" title="${shut ? 'Show' : 'Hide'} its folders" aria-label="${shut ? 'Show' : 'Hide'} the folders in ${esc(n)}" aria-expanded="${!shut}"><svg><use href="#i-chev"/></svg></b>`;
 const fTog = b => { const k = b.dataset.ftog, i = k.indexOf(':'), r = k.slice(0, i), n = k.slice(i + 1); setShut(r, n, !fShut(r, n)); S.play('click'); };
 const mdCap = () => { const o = !SET.fshutAll; return `<button class="mdcap mdcapb" data-foldall title="${o ? 'Hide the folder list' : 'Show every folder'}" aria-expanded="${o}"><b class="mdchev${o ? ' open' : ''}"><svg><use href="#i-chev"/></svg></b>Folders</button>`; };
@@ -2265,7 +2668,7 @@ function mdRail(all, s, phone) {
   const all1 = !!SET.fshutAll, so = mdFoldOf(s);   // all1: the whole list is folded down to the open folder
   const root = r => { const hasK = fKids(r, null).length, open = all1 ? !!so : phone ? sr === r : !!wo[r], sel = 'fmt:' + r, few = all1 || !open;
     const tree = () => fRows(r, sr === r ? so : null, few).map(({ n, dep, kids, shut }) => { const k = `fold:${r}:${n}`, sub = fTree(r, n), chev = kids && !few;
-      return `<button class="mdfi mdsub ${chev ? 'haskids' : ''} ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}${chev ? fChev(r, n, shut, 'mdchev') : ''}</button>`; }).join('');
+      return `<button class="mdfi mdsub ${chev ? 'haskids' : ''} ${s === k ? 'on' : ''}" data-s="${esc(k)}" data-drop="${esc(k)}" data-r="${r}" data-fn="${esc(n)}" style="--dep:${dep}">${grip}${fold}<span class="mdfl">${esc(n)}</span><i>${all.filter(d => d.root === r && sub.includes(d.folder)).length}</i>${s === k || phone ? '<b class="mdfm" data-fmenu title="More for this folder" aria-label="More for this folder"><svg><use href="#i-dots"/></svg></b>' : ''}${chev ? fChev(r, n, shut, 'mdchev') : ''}</button>`; }).join('');
     return `<button class="mdfi mdfmt ${open && phone ? 'open' : phone ? 'shut' : ''} ${s === sel ? 'on' : ''}" data-s="${sel}" data-drop="${sel}" data-root="${r}">${phone ? '' : '<b class="mdgr mdrg" aria-hidden="true"><svg><use href="#i-grip"/></svg></b>'}${MDDOT(MDF[r][1])}<span class="mdfl">${mdName(r)}</span><i>${all.filter(d => d.root === r).length}</i>${!phone && hasK && !all1 ? `<b class="mdchev${open ? ' open' : ''}" data-tog="${r}" title="${open ? 'Hide' : 'Show'} its folders" aria-label="${open ? 'Hide' : 'Show'} its folders" aria-expanded="${open}"><svg><use href="#i-chev"/></svg></b>` : ''}</button>${tree()}`; };
   return `${phone ? '' : mdCap()}<button class="mdfi ${s === 'all' ? 'on' : ''}" data-s="all"><svg><use href="#i-grid"/></svg><span class="mdfl">All decks</span><i>${all.length}</i></button>
     ${MDROOTS().filter(r => !all1 || r === sr).map(root).join('')}${all1 ? '' : '<div class="mdsep"></div><button class="mdfi mdnew" data-new><svg><use href="#i-folder-plus"/></svg><span class="mdfl">New folder</span></button>'}`; }
@@ -2461,26 +2864,46 @@ function mdDragRoot(pane, src, e, redraw) { const x0 = e.clientX, y0 = e.clientY
    "screen STILL flickers when changing folders in my decks"). Never use scrollIntoView on a phone screen; scroll the one list that should move. */
 function mdShowList(p, fi) { if (!fi.classList.contains('mdsub')) return; const sc = p.querySelector('.mdsc'), l = p.querySelector('.mdlab'); if (!sc || !l) return;
   const a = sc.getBoundingClientRect(), b = l.getBoundingClientRect(); if (b.top + 120 > a.bottom) sc.scrollTo({ top: sc.scrollTop + b.top - a.top - 8, behavior: 'smooth' }); }
+// Use the game's existing sheets, folder actions and builder.
+function startBlank(anchor, close, selection) {
+  const root = mdRootOf(selection), folder = mdFoldOf(selection);
+  const inside = folder && FMTS.includes(root);
+  const rows = FMTS.map(fmt=>[fmt,MDDOT(MDF[fmt][1]),fmtName(fmt)]);
+  if (inside) rows.unshift(['here','folder','In '+esc(folder)+' · '+mdName(root)],'-');
+  mdPop('New deck',rows,anchor,async key=>{
+    if(B.dirty && !await ask('Start a new deck without saving this one?', 'New deck'))return;
+    const fmt = key==='here'?root:key;
+    close();
+    B.fmt=fmt; B.deck=newDeck(fmt);
+    if(key==='here') B.deck.folder=folder;
+    B.dirty=false; B.mtab='pool'; B.lowTab='extra'; B.q=''; B.flt={}; B.type='all'; B.pg=0;
+    setBView('build');renderBuilder();
+    toast(key==='here'?'New deck in '+folder:'New '+fmtName(fmt)+' deck');
+  });
+}
 function myDecksDialog(f) {
   if (!V192) return myDecksDialogOld(f);
+  const embedded=cur==='build' && DK3();
+  if(embedded && $('.embeddedDecks'))return;
   S.play('click'); B.md = B.md || {}; if (!B.md.sel) B.md.sel = 'fmt:' + f; let q = '', srch = false;
   const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 59; const p = document.createElement('div'); p.className = 'pn mydecks mdphone'; p.style.zIndex = 60;
   const artC = new Map(), park = document.createElement('div'); park.className = 'mdpark'; park.setAttribute('aria-hidden', 'true');
   for (const d of mdDecks()) { const a = document.createElement('div'); a.className = 'mdart'; a.setAttribute('style', posterBg(posterId(d.fmt, d))); artC.set(d.key + '|' + a.getAttribute('style'), a); park.appendChild(a); }
   const paint = () => { const s = mdSel(), all = mdDecks(), ql = q.trim().toLowerCase(), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !ql && !!r1 && r1 !== 'nb';
-    const inS = mdMatch(s, true), list = mdSort(all.filter(d => (ql ? true : inS(d)) && (!ql || d.name.toLowerCase().includes(ql))));
+    const inS = mdMatch(s, true), list = mdSort(all.filter(d => (ql ? true : inS(d)) && (!ql || d.name.toLowerCase().includes(ql)||runsCard(d.fmt,d,ql))));
     const lab = ql ? `Matching “${esc(q.trim())}”` : r1 && !mdFoldOf(s) ? `${mdName(r1)} · not in a folder` : mdCrumb(s, true);
     const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
-    const head = `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
+    const head = embedded ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search my decks" aria-label="Search my decks" autocomplete="off" value="${esc(q)}"></div></div>` : `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
       <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk" data-mt="lists">Lists</button><button class="mk on" data-mt="mine">My decks</button></div>
       ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}`;
     /* a folder tap redraws only the list; every deck's picture is one element made once (all of them painted off screen when the panel opens) and
        reused in every folder, so a folder tap never loads a picture and phones don't flash (Zack, 2026-12-08: "screen still flickers on my decks folders screen") */
-    const body = `${ql ? '' : `${mdCap()}<div class="mdfl2">${mdRail(all, s, true)}</div>`}
+    const body = `<div class="easyTools mineTools"><button class="wk pri" data-blank><svg><use href="#i-plus"/></svg>New deck</button><button class="wk" data-new><svg><use href="#i-folder-plus"/></svg>New folder</button><button data-manage>Manage</button></div>
+      ${ql ? '' : `${mdCap()}<div class="mdfl2" ${embedded&&SET.fshutAll?"hidden":""}>${mdRail(all, s, true)}</div>`}
       <div class="mdlab"><span class="mdcap">${lab}</span><button class="mdsortb" data-sort>${so[2]}<svg><use href="#i-chev"/></svg></button></div>
       <div class="mdl2">${list.length ? list.map(d => { const ok = mdReady(d), isDef = defDeck(d.fmt) === d.key, fav = isFav(d.fmt, d.key);
         return `<div class="mdpr ${ok ? '' : 'off'}" data-k="${esc(d.key)}" data-f="${d.fmt}">${man ? '<b class="mdgrip" data-grip aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}<div class="mdart" style="${posterBg(posterId(d.fmt, d))}"></div>
-          <div class="mdtx"><h3>${fav ? `<span class="mdfav">${STAR(true)}</span>` : ''}${esc(d.name)}</h3><p>${s === 'all' || r1 === 'nb' || ql ? `${mdName(d.fmt)} · ` : ''}${d.main.length} cards · ${ok ? '<b class="rdy">Ready</b>' : '<b class="nrd">Not ready</b>'}${isDef ? ' · Default' : ''}</p></div>
+          <div class="mdtx"><h3>${d.id===B.deck?.id?'<span class="editing">EDITING · </span>':''}${fav ? `<span class="mdfav">${STAR(true)}</span>` : ''}${esc(d.name)}</h3><p>${s === 'all' || r1 === 'nb' || ql ? `${mdName(d.fmt)} · ` : ''}${d.main.length} cards · ${ok ? '<b class="rdy">Ready</b>' : '<b class="nrd">Not ready</b>'}${isDef ? ' · Default' : ''}</p><button class="folderLink" data-move aria-label="Move ${esc(d.name)} to folder"><svg><use href="#i-folder"/></svg><span>${esc(d.folder||'Move to folder')}</span><svg><use href="#i-chev"/></svg></button></div>
           <button class="wk sm pri" data-a="open">Open</button><button class="wk ic sm" data-a="more" aria-label="More"><svg><use href="#i-dots"/></svg></button></div>`; }).join('')
         : `<p class="mdempty">${ql ? `No deck matches “${esc(q.trim())}”.` : !all.length ? 'No saved decks yet. Build one and tap Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Use ⋯ on a deck to move it here.` : 'No decks here yet.'}</p>`}</div>`;
     if (sc && p._mdhead === head) sc.innerHTML = body; else { p.innerHTML = `${head}<div class="mdsc">${body}</div>`; p._mdhead = head; }
@@ -2488,7 +2911,21 @@ function myDecksDialog(f) {
     p.appendChild(park);
     p.querySelector('.mdsc').scrollTop = top; if (man) wireGrip(p.querySelector('.mdl2'), '.mdpr', r => r.dataset.k.slice(3), r1, paint);
     const qi = p.querySelector('#mdQ'); if (qi) { qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; paint(); const n = p.querySelector('#mdQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }; } };
-  paint(); stage.append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close;
+  let close;
+  if(embedded){
+    const sb=$('#s-build');
+    p.className='mdphone embeddedDecks';
+    p.style.zIndex='4';
+    sb.classList.add('libraryMode');
+    sb.querySelectorAll('#mbTabs [data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt==='mine'));
+    sb.appendChild(p);
+    close=leaveLibrary;
+  }else{
+    stage.append(v,p);
+    close=()=>{v.remove();p.remove()};
+    v.onclick=close;
+  }
+  paint();
   const hold = c => c.dataset.r ? mdFolderMenu(c.dataset.r, c.dataset.fn, c, paint) : mdRootMenu(c.dataset.root, c, paint);
   let lp = null, held = 0, moved = 0, t0 = null;
   p.addEventListener('touchstart', e => { const c = e.target.closest('.mdfi.mdsub, .mdfi.mdfmt'); held = 0; moved = 0; t0 = e.touches[0] ? [e.touches[0].clientX, e.touches[0].clientY] : null; clearTimeout(lp); if (c) lp = setTimeout(() => { held = 1; hold(c); }, 500); }, { passive: true });
@@ -2499,10 +2936,58 @@ function myDecksDialog(f) {
     const mt = e.target.closest('.mdtabs [data-mt]'); if (mt) { if (mt.dataset.mt === 'mine') return; close(); const tb = $(`#mbTabs [data-mt="${mt.dataset.mt}"]`); if (tb) tb.click(); return; }
     if (e.target.closest('[data-q]')) { srch = !srch; if (!srch) q = ''; paint(); const qi = p.querySelector('#mdQ'); if (qi) qi.focus(); return; }
     if (e.target.closest('[data-fmenu]')) { const c = e.target.closest('.mdfi'); return mdFolderMenu(c.dataset.r, c.dataset.fn, c, paint); }
+    if(embedded&&e.target.closest('[data-foldall],.mdfi[data-s]')){
+      const keyboard=e.detail===0&&document.activeElement===e.target.closest('button');
+      const row=e.target.closest('.mdfi'), prev=mdSel(), r=mdRootOf(prev), name=mdFoldOf(prev);
+      p.querySelector('.closing')?.remove();
+      const rail=p.querySelector('.mdfl2'), h=rail.offsetHeight;
+      const positions=new Map([...rail.querySelectorAll('[data-s]')].map(x=>[x.dataset.s,x.offsetTop]));
+      if(!row)mdFoldAll();
+      else{
+        const {s:key,root,r:fmt,fn}=row.dataset;
+        let next=key;
+        if(root&&root===r)next='all';
+        if(fn){
+          const parent=fParent(fmt,fn), children=row.querySelector('[data-ftog]');
+          if(e.target.closest('[data-ftog]')){
+            fTog(children);
+            next=r===fmt&&name&&fPath(fmt,name).includes(fn)?key:prev;
+          }else if(key===prev || (r===fmt&&name&&fPath(fmt,name).includes(fn))){
+            if(children)setShut(fmt,fn,true);
+            next=parent?'fold:'+fmt+':'+parent:'fmt:'+fmt;
+          }else if(children)setShut(fmt,fn,false);
+        }
+        B.md.sel=next;S.play('click');
+      }
+      paint();
+      const box=p.querySelector('.mdfl2'), rows=[...box.querySelectorAll('[data-s]')];
+      const focus=row?rows.find(x=>x.dataset.s===row.dataset.s):p.querySelector('[data-foldall]');
+      if(keyboard)focus?.focus({preventScroll:true});
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&box.animate){
+        const opts={duration:190,easing:'cubic-bezier(.2,.7,.3,1)'};
+        const after=box.offsetHeight;
+        if(box.hidden&&h){
+          rail.inert=true;rail.classList.add('closing');box.before(rail);
+          const close=rail.animate([{height:h+'px',opacity:1},{height:'0px',opacity:0}],opts);
+          close.onfinish=()=>rail.remove();
+        }else if(h!==after)box.animate([{height:h+'px'},{height:after+'px'}],opts);
+        for(const x of rows){
+          const old=positions.get(x.dataset.s), delta=old==null?-6:old-x.offsetTop;
+          if(delta)x.animate([{transform:'translateY('+delta+'px)',opacity:old==null?0:1},{transform:'none',opacity:1}],opts);
+        }
+        if(prev!==mdSel())p.querySelector('.mdl2').animate([{opacity:.4},{opacity:1}],opts);
+      }
+      return;
+    }
     if (e.target.closest('[data-foldall]')) { mdFoldAll(); return paint(); }
     const ft = e.target.closest('[data-ftog]'); if (ft) { fTog(ft); return paint(); }
     const fi = e.target.closest('.mdfi[data-s]'); if (fi) { B.md.sel = fi.dataset.s; S.play('click'); paint(); mdShowList(p, fi); return; }
+    if(e.target.closest('[data-manage]'))return manageDecks(paint);
+    const blank=e.target.closest('[data-blank]');
+    if(blank)return startBlank(blank,close,mdSel());
     if (e.target.closest('[data-new]')) return mdNewFolder(e.target.closest('[data-new]'), paint);
+    const move=e.target.closest('[data-move]');
+    if(move){const row=move.closest('.mdpr');return openMoveFolder(row.dataset.f,row.dataset.k.slice(3),move,paint)}
     const sb = e.target.closest('[data-sort]'); if (sb) return mdSortPop(sb, !!mdRootOf(mdSel()) && mdRootOf(mdSel()) !== 'nb', paint);
     if (e.target.closest('[data-grip]')) return;
     const row = e.target.closest('.mdpr'), b = e.target.closest('[data-a]'); if (!row) return;
@@ -2514,23 +2999,24 @@ function myDecksDialog(f) {
    tile. One scrolling list, no pages (Zack, 2026-12-03: "get rid of the pages in the deck lists in the deck builder... the better experience
    would just be people scrolling"): three rows fill the panel, the rest scroll; off-screen tiles skip drawing (content-visibility). */
 function renderDeckGrid() {
+  if(B.view==='lists')return renderLists();
   if (B.view === 'mine' && V192) return renderMyDecks();
   const v = B.view, f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'), xl = xlName(f); B.ltier = B.ltier || 'all';
   const q = (B.lq || '').trim().toLowerCase(), match = d => !q || d.name.toLowerCase().includes(q);
   let list;
   if (v === 'lists') list = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].first || 0) - (a[0].first || 0) || (b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
   else if (v === 'mine') { const ord = deckOrder(f), fc = curFold(f); list = allDecks(f).filter(d => d.custom && match(d) && inFold(d, fc)).sort((a, b) => ord(a.key, b.key)); }
-  else { const ord = deckOrder(f); list = allDecks(f).filter(d => isFav(f, d.key) && match(d)).sort((a, b) => ord(a.key, b.key)); }
+  else { const ord = deckOrder(f); list = allDecks(f).concat(f==='goat'?goatImports:[]).filter(d => isFav(f, d.key) && match(d)).sort((a, b) => ord(a.key, b.key)); }
   const fc = v === 'mine' ? curFold(f) : null, gk = [v, f, B.ltier, q, fc].join('|'), oldGrid = el.querySelector('.ggrid'), keepTop = B.gKey === gk && oldGrid ? oldGrid.scrollTop : 0; B.gKey = gk;
   const shown = list, man = v === 'mine' && SEL.dsort === 'manual' && !q;   // Manual: tiles get a grip to drag (not while searching)
   const title = { lists: 'Deck lists', mine: 'My decks', favs: 'Favorites' }[v];
   const empty = q ? `No deck matches “${esc(q)}”.` : v === 'mine' ? (fc ? `No decks in ${esc(fc)} yet. Use the folder button on a deck to move it here.` : 'No saved decks yet. Build one and press Save.') : v === 'favs' ? 'No favorites yet. Tap the star on any deck to add it here.' : 'No decks in this tier.';
-  const tag = d => d.custom ? `<span class="tg tt5">${esc(isNB(d.pool) ? 'No banlist' : d.kind || 'My deck')}</span>` : `<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))}">${esc(TIERNAME[d.tier] || d.tier)}</span>`;
+  const tag = d => d.source ? `<span class="tg tt0">${esc(d.category)}</span>` : d.custom ? `<span class="tg tt5">${esc(isNB(d.pool) ? 'No banlist' : d.kind || 'My deck')}</span>` : `<span class="tg tt${Math.max(0, tiers.indexOf(d.tier))}">${esc(TIERNAME[d.tier] || d.tier)}</span>`;
   el.innerHTML = `<div class="gpanel"><div class="ghead"><div class="gt"><div class="kick">${fmtName(f)}</div><div class="gtn">${title}</div></div>
       <div class="dksearch gsearch"><svg><use href="#i-search"/></svg><input id="gQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(B.lq || '')}"></div>
       <div class="sl cr gfmt">${FMTS.map(x => `<button class="${x === f ? 'on' : ''}" data-lf="${x}">${fmtName(x)}</button>`).join('')}</div>
       ${v === 'lists' ? `<div class="sl gtiers">${['all', ...tiers].map(t => `<button class="${B.ltier === t ? 'on' : ''}" data-lt="${t}">${t === 'all' ? 'All' : (TIERNAME[t] || t)}</button>`).join('')}</div>` : v === 'mine' ? `<div class="sp"></div><div class="gsortw"><span class="cap">Sort</span><div class="sl gtiers gsort">${DSORTS.map(([k, n]) => `<button class="${(SEL.dsort || 'played') === k ? 'on' : ''}" data-gs="${k}">${n}</button>`).join('')}</div></div>` : '<div class="sp"></div>'}</div>
-    ${v === 'mine' ? `<div class="gfoldrow">${folderChips(f)}</div>` : ''}<div class="ggrid">${shown.length ? shown.map(d => { const kc = keyCards(f, d), ok = deckInfo(f, d).ready || (isNB(d.pool) && !deckInfo(f, d).missing.length && !deckProblems(f, d).length), fav = isFav(f, d.key);
+    ${v === 'mine' ? `<div class="gfoldrow">${folderChips(f)}</div>` : ''}<div class="ggrid">${shown.length ? shown.map(d => { const kc = keyCards(f, d), ok = d.source?importReady(d):deckInfo(f, d).ready || (isNB(d.pool) && !deckInfo(f, d).missing.length && !deckProblems(f, d).length), fav = isFav(f, d.key);
       const isDef = d.custom && defDeck(f) === d.key;
       return `<div class="gdeck ${ok ? '' : 'off'}${isDef ? ' isdef' : ''}" data-k="${esc(d.key)}"><div class="gposter" data-a="pic" title="Change the deck picture" style="${posterBg(posterId(f, d))}">${isDef ? '<span class="gdef">Default</span>' : ''}<i class="gpic"><svg><use href="#i-pencil"/></svg></i></div>
         <div class="gmeta">${man ? '<b class="ggrip" data-grip title="Drag to move" aria-label="Drag to move"><svg><use href="#i-menu"/></svg></b>' : ''}${tag(d)}<div class="gname">${esc(d.name)}</div>${d.custom && d.desc ? `<div class="gdesc" title="${esc(d.desc)}">${esc(d.desc)}</div>` : ''}${d.versions ? verChip(d, false) : ''}<div class="gsub" ${d.versions ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} ${xl}` : ''}${d.side && d.side.length ? ` · ${d.side.length} Side` : ''}</div>
@@ -2549,11 +3035,11 @@ function renderDeckGrid() {
     const fm = e.target.closest('[data-lf]'); if (fm) { if (fm.dataset.lf !== f) { B.lfmt = fm.dataset.lf; B.ltier = 'all'; S.play('click'); renderDeckGrid(); } return; }
     const vb = e.target.closest('[data-ver]'), vd = vb && allDecks(f).find(x => x.key === vb.dataset.ver); if (vd && vd.versions && vd.versions.length) { e.stopPropagation(); S.play('click'); openVersions(vd, vb, () => renderDeckGrid()); return; }
     const ib = e.target.closest('[data-info]'); if (ib) { e.stopPropagation(); S.play('click'); openInfo(allDecks(f).find(x => x.key === ib.dataset.info), ib); return; }
-    const card = e.target.closest('[data-k]'); if (!card) return; const d = allDecks(f).find(x => x.key === card.dataset.k) || FM[f].decks.find(x => x.name === card.dataset.k); if (!d) return;
+    const card = e.target.closest('[data-k]'); if (!card) return; const d = allDecks(f).find(x => x.key === card.dataset.k) || (f==='goat'&&goatImports.find(x=>x.key===card.dataset.k)) || FM[f].decks.find(x => x.name === card.dataset.k); if (!d) return;
     const a = (e.target.closest('[data-a]') || {}).dataset?.a || (d.custom ? 'open' : 'view');
     if (a === 'fav') { const on = toggleFav(f, d.key || d.name); S.play('click'); toast(on ? `${d.name} added to Favorites.` : `${d.name} removed from Favorites.`); renderDeckGrid(); return; }
     if (a === 'pic') return openPosterPick(f, d, id => { if (d.custom) { const all = MY(), m = all.find(x => 'my:' + x.id === d.key); if (!m) return; if (id) m.poster = +id; else delete m.poster; saveMY(all); if (B.deck && B.deck.id === m.id) { if (id) B.deck.poster = +id; else delete B.deck.poster; } } else setPoster(d.key, id); toast('Deck picture set.'); renderDeckGrid(); });
-    if (a === 'view') { deckList(f, d, fmtName(f), { sep: ' · ', tier: TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); toast('Deck picture set.'); renderDeckGrid(); }), copy: () => gridCopy(f, d) }); return; }
+    if (a === 'view') { deckList(f, d, fmtName(f), { sep: ' · ', tier: d.category || TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); toast('Deck picture set.'); renderDeckGrid(); }), copy: () => gridCopy(f, d) }); return; }
     if (a === 'build') return gridCopy(f, d);
     const all = MY(), mine = d.custom ? all.find(x => 'my:' + x.id === d.key) : null; if (!mine) return;
     if (a === 'open') { if (!(await mmGate(f, mine.name))) return; if (B.dirty && B.deck && B.deck.id !== mine.id && !(await ask('Open this deck without saving the one you are building?', 'Open'))) return; B.fmt = f; B.deck = JSON.parse(JSON.stringify(mine)); B.dirty = false; S.play('click'); if (MOBILE) B.mtab = 'deck'; setBView('build'); renderBuilder(); return; }
@@ -2575,28 +3061,41 @@ const SOFT = 0.3;
 function cardZoom(id, mode, zone, quiet) {
   closeCardZoom(); const r = rec(B.fmt, id); if (!r) return; if (!quiet) S.play('click', { gain: SOFT });
   const z = document.createElement('div'); z.className = 'pn czoom ' + (mode === 'add' ? 'left' : 'right'); z.id = 'czoom';
+  const isSide=zone==='side', stack=()=>isSide?(B.deck.side||[]):isExtraK(r)?B.deck.extra:B.deck.main;
+  const localCount=()=>countIn(stack(),id);
   const paint = () => { const k = inDeck(id), lim = cardCap(r), full = mode === 'add' ? k >= lim : k <= 0, sideFull = (B.deck.side || []).length >= 15;
     const side = B.sealed ? '' : mode === 'add' ? `<button class="gb" data-z="side" ${full || sideFull ? 'disabled' : ''}>Add to Side Deck<span class="shine"></span></button>`
-      : zone === 'side' ? `<button class="gb" data-z="tomain">Move to deck<span class="shine"></span></button>` : `<button class="gb" data-z="toside" ${sideFull ? 'disabled' : ''}>Move to Side Deck<span class="shine"></span></button>`;
+      : zone === 'side' ? `<button class="gb" data-z="tomain" ${!localCount()||(isExtraK(r)?B.deck.extra.length>=15:B.deck.main.length>=60)?'disabled':''}>Move to deck<span class="shine"></span></button>` : `<button class="gb" data-z="toside" ${!localCount()||sideFull ? 'disabled' : ''}>Move to Side Deck<span class="shine"></span></button>`;
     z.innerHTML = `${MOBILE ? '<div class="grab" aria-hidden="true"></div>' : ''}<img class="zc" alt="" src="${artUrl(id)}"><div class="zi"><h3 class="disp">${cNameH(r, id)}${B.sealed ? '' : `<button class="zfav${isCFav(B.fmt, id) ? ' on' : ''}" data-z="fav" aria-label="Favorite card" title="${isCFav(B.fmt, id) ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(isCFav(B.fmt, id))}</button>`}</h3><div class="meta">${esc(cardMeta(r, !MOBILE))}</div>${MOBILE ? '' : statRow(r)}
       ${cTextH(B.fmt, r, id)}
       <div class="cnt">${lim === 0 ? 'Forbidden under this banlist' : `In your deck: <b>${k}</b> of ${lim}${inSide(id) ? ` (${inSide(id)} in the Side Deck)` : ''}${r.b ? ` (${r.b === 'L' ? 'Limited' : 'Semi-Limited'})` : ''}`}</div>
       <div class="btns">${(() => { const sd = mode !== 'add' && zone === 'side', part = sd ? (B.deck.side || []) : isExtraK(r) ? B.deck.extra : B.deck.main, room = Math.min(lim - k, (sd || isExtraK(r) ? 15 : 60) - part.length);
         return mode === 'add' ? addKeys('go', Math.min(3, lim), room, 'Add to deck')
-          : addKeys('copy', Math.min(3, lim) - 1, room, `Add a copy${sd ? ' to Side' : ''}`) + `<button class="gb" data-z="go" ${full ? 'disabled' : ''}>${zone === 'side' ? 'Remove from Side' : 'Remove from deck'}<span class="shine"></span></button>`; })()}${side}
+          : `<div class="copyStep" role="group" aria-label="Copies in ${sd?'Side':isExtraK(r)?xlName(B.fmt):'Main'} Deck">
+            <button type="button" data-z="less" aria-label="Remove one copy" ${localCount()?'':'disabled'}>−</button>
+            <span aria-live="polite">${localCount()} in ${sd?'Side':isExtraK(r)?xlName(B.fmt):'Main'}</span>
+            <button type="button" data-z="copy" aria-label="Add one copy" ${room>0?'':'disabled'}>+</button>
+          </div>`; })()}${side}
       <button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`; };
   paint();
   // phones: the card and text scroll in .zs and the buttons stay in their own row at the bottom (Zack, 2026-11-29)
   const wrap = () => { if (!MOBILE) return; const zs = document.createElement('div'); zs.className = 'zs'; const btns = z.querySelector('.btns'); [...z.children].filter(c => !c.classList.contains('grab')).forEach(c => zs.appendChild(c)); z.appendChild(zs); if (btns) z.appendChild(btns); };
   wrap();
-  z.dataset.id = id; $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom); else markReading(id);
+  if(!quiet && !MOBILE && mode!=='add')z.dataset.pinned='1'; z.dataset.stack=mode==='add'?'pool':isSide?'side':'deck'; z.dataset.id = id; $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom); else markReading(id);
   z.onclick = e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; const a = b.dataset.z; if (a === 'x') return closeCardZoom();
-    if (a === 'fav') { const on = toggleCFav(B.fmt, id); S.play('click'); toast(on ? `${r.n} added to favorite cards.` : `${r.n} removed from favorite cards.`); paint(); renderPool(); return; }
+    if (a === 'fav') { const on = toggleCFav(B.fmt, id); S.play('click'); toast(on ? `${r.n} added to favorite cards.` : `${r.n} removed from favorite cards.`); paint(); wrap(); renderPool(); return; }
     /* a card already in your deck: add more copies right from it, no trip back to the pool (Zack, 2026-12-16); the sheet stays open so you can tap it again */
-    if (a === 'copy') { addCard(id, zone === 'side' ? 'side' : undefined, +b.dataset.n || 1); paint(); wrap(); if (!MOBILE) markReading(id); return; }
-    if (a === 'side') addCard(id, 'side');
-    else if (a === 'toside') { if ((B.deck.side || []).length < 15) { removeCard(id, 'main'); addCard(id, 'side'); } }
-    else if (a === 'tomain') { removeCard(id, 'side'); addCard(id); }
+    if(a==='copy'||a==='less'){
+      const sc=z.querySelector('.zs')?.scrollTop||0;
+      if(a==='less'){if(localCount())removeCard(id,isSide?'side':'main')}
+      else addCard(id,isSide?'side':undefined,1)
+      paint();wrap();
+      if(!MOBILE)markReading(id);else z.querySelector('.zs').scrollTop=sc;
+      z.querySelector('[data-z="'+a+'"]:not(:disabled)')?.focus({preventScroll:true});
+      return
+    }
+    if (a==='side')addCard(id,'side');
+    else if(a==='toside'||a==='tomain'){moveSide(id,a==='tomain');closeCardZoom();return}
     else if (mode === 'add') addCard(id, undefined, +b.dataset.n || 1); else removeCard(id, zone === 'side' ? 'side' : 'main'); if (MOBILE) closeCardZoom(); else { paint(); markReading(id); } };  // one add or remove, then back to the list (Zack, 2026-11-24)
 }
 // phones: a sheet with a grab bar slides down to close (Zack, 2026-11-29: "the line at the top that allows it to be slid
@@ -2613,7 +3112,7 @@ function webClose(el, close) {
 }
 function phoneSheet(el, close) {
   webClose(el, close);
-  if (!MOBILE || !el) return; el.classList.add('psheet');
+  if (!MOBILE || !el) return; el.classList.add('psheet');if(cur!=='duel')lift(el);
   if (!el.querySelector(':scope > .grab')) el.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');
   sheetSwipe(el, close);
 }
@@ -2709,7 +3208,8 @@ let hpAnchor = null, hpHide = null;
 function hoverPop(t, now) {
   if (MOBILE || TOUCH || !t || !t.dataset.id) return; clearTimeout(hpHide);
   const id = t.dataset.id, r = rec(B.fmt, id); if (!r) return; const inPool = !!t.closest('#bPool');
-  if (now || !$('#czoom') || $('#czoom').dataset.id !== id) cardZoom(id, inPool ? 'add' : 'remove', inPool ? undefined : t.dataset.s, true);
+  if(!now&&$('#czoom')?.dataset.pinned)return;
+  if (now || !$('#czoom') || $('#czoom').dataset.id !== id || $('#czoom').dataset.stack!==(inPool?'pool':t.dataset.s==='side'?'side':'deck')) cardZoom(id, inPool ? 'add' : 'remove', inPool ? undefined : t.dataset.s, true);
   return;   // pointing only fills the card pane; the copy-counter pop-up is gone (Zack OK'd game-design's click spec, 2026-12-02, play/mockups/click-legend/)
   const sr = stage.getBoundingClientRect(), b = t.getBoundingClientRect();
   // which side it opens on follows the card's column (Zack, 2026-12-02: "placement... based on where the card is in the layout"): cards in
@@ -2761,21 +3261,45 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
 })();
 /* drag and drop in the Deck Builder (Zack, 2026-11-24: "support drag and dropping for both adding and removing, which skips the enlarge and add steps"):
    drag a card from the pool onto your deck to add it, or from your deck onto the pool to remove it. Bound once; the panes keep their elements. */
+let moveMark=null;
+function highlightMove(src,to){
+ if(moveMark===to)return;
+ moveMark?.classList.remove('lrDrop');moveMark=null;
+ if(to&&to!==src&&src.closest('[data-zone]')===to.closest('[data-zone]')){
+  moveMark=to;to.classList.add('lrDrop');
+ }
+}
+function reorderCopy(src,to){
+ const box=src.closest('[data-zone]');
+ if(!box||!box.isConnected||!to||src===to||to.closest('[data-zone]')!==box)return;
+ const zone=box.dataset.zone, cards=[...box.querySelectorAll('.x[data-id]')], a=cards.indexOf(src),b=cards.indexOf(to);
+ if(a<0||b<0||cards.length!==B.deck[zone]?.length)return;
+ const byId=new Map(B.deck[zone].map(id=>[String(id),id]));
+ const ids=cards.map(x=>byId.get(x.dataset.id));
+ if(ids.includes(undefined))return;
+ ids.splice(b,0,ids.splice(a,1)[0]);
+ if(ids.every((id,i)=>String(id)===cards[i].dataset.id))return;
+ B.histT=0;histPush();B.histT=0;B.deck[zone]=ids;
+ B.deck.manualZones=[...new Set([...(B.deck.manualZones||[]),zone])];
+ B.dirty=true;renderDeckSide();renderPool();S.play('set',{gap:30});
+}
 (function builderDrag() {
   const pool = $('#bPool'), deck = $('#bDeck'); let drag = null, hot = null;
   const zoneOk = (zone, id) => { const r = rec(B.fmt, id), ex = isExtraK(r); return zone === 'side' ? !B.sealed : zone === 'extra' ? ex : zone === 'main' ? !ex : false; };
   const label = z => z === 'side' ? 'Side Deck' : z === 'extra' ? (xlName(B.fmt)) + ' Deck' : 'Main Deck';
   const setHot = z => { if (hot === z) return; hot = z; $$('#bDeck [data-zone]').forEach(el => { el.classList.toggle('hot', el.dataset.zone === z); const l = el.querySelector(':scope > .dzl'); if (l) l.remove(); if (el.dataset.zone === z) el.insertAdjacentHTML('beforeend', `<div class="dzl">${drag.from === 'pool' ? 'Add to' : 'Move to'} ${label(z)}</div>`); }); };
-  const start = (from) => e => { const t = e.target.closest('[data-id]'); if (!t) return; closeCardZoom(); closeAddMenu(); closePop(); drag = { id: t.dataset.id, from, src: from === 'deck' ? (t.closest('[data-zone]') || {}).dataset?.zone : null };
+  const start = (from) => e => { const t = e.target.closest('[data-id]'); if (!t) return; closeCardZoom(); closeAddMenu(); closePop(); drag = { node:t, id: t.dataset.id, from, src: from === 'deck' ? (t.closest('[data-zone]') || {}).dataset?.zone : null };
     e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id); const img = t.querySelector('img'); if (img) e.dataTransfer.setDragImage(img, img.width / 2, img.height / 2);
     t.classList.add('dragging'); if (from === 'deck') pool.classList.add('droppable');
-    $$('#bDeck [data-zone]').forEach(el => el.classList.toggle('nogo', !zoneOk(el.dataset.zone, drag.id) || el.dataset.zone === drag.src)); };
-  const end = e => { const t = e.target.closest && e.target.closest('[data-id]'); if (t) t.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over');
+    $$('#bDeck [data-zone]').forEach(el => el.classList.toggle('nogo', !zoneOk(el.dataset.zone, drag.id))); };
+  const end = e => { highlightMove(null,null); const t = drag?.node; if (t) t.classList.remove('dragging'); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over');
     $$('#bDeck [data-zone]').forEach(el => { el.classList.remove('hot', 'nogo'); const l = el.querySelector(':scope > .dzl'); if (l) l.remove(); }); drag = null; hot = null; };
   deck.addEventListener('dragover', e => { if (!drag) return; const z = (e.target.closest && e.target.closest('[data-zone]') || {}).dataset?.zone;
-    if (!z || !zoneOk(z, drag.id) || z === drag.src) { setHot(null); return; } e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setHot(z); });
-  deck.addEventListener('dragleave', e => { if (!deck.contains(e.relatedTarget)) setHot(null); });
-  deck.addEventListener('drop', e => { if (!drag) return; const z = (e.target.closest && e.target.closest('[data-zone]') || {}).dataset?.zone; if (!z || !zoneOk(z, drag.id) || z === drag.src) return; e.preventDefault();
+    if(z&&z===drag.src){setHot(null);highlightMove(drag.node,e.target.closest('.x[data-id]'));e.preventDefault();e.dataTransfer.dropEffect='move';return}
+    highlightMove(null,null);if (!z || !zoneOk(z, drag.id)) { setHot(null); return; } e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setHot(z); });
+  deck.addEventListener('dragleave', e => { if (!deck.contains(e.relatedTarget)){setHot(null);highlightMove(null,null)} });
+  deck.addEventListener('drop', e => { if (!drag) return; const z = (e.target.closest && e.target.closest('[data-zone]') || {}).dataset?.zone; if(z&&z===drag.src){e.preventDefault();const node=drag.node;end(e);return reorderCopy(node,e.target.closest('.x[data-id]'))}
+    if (!z || !zoneOk(z, drag.id)) return; e.preventDefault();
     const id = drag.id, from = drag.from, src = drag.src; end(e);
     if (from === 'pool') return addCard(id, z === 'side' ? 'side' : undefined);
     if (z === 'side') { if ((B.deck.side || []).length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } removeCard(id, 'main'); addCard(id, 'side'); }
@@ -2802,7 +3326,7 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
   const block = e => { if (drag) e.preventDefault(); };   // only while dragging: otherwise scrolling never waits on us (Zack, 2026-11-29: "scrolling is choppy")
   const unbind = () => { if (!tg) return; tg.removeEventListener('touchmove', move); tg.removeEventListener('touchmove', block); tg.removeEventListener('touchend', end); tg.removeEventListener('touchcancel', cancel); tg = null; };
   const cancel = () => { if (hold) clearTimeout(hold.t); hold = null; unbind(); document.removeEventListener('touchmove', block);
-    if (drag) drag.src.classList.remove('dragging'); drag = null;
+    highlightMove(null,null);if (drag) drag.src.classList.remove('dragging'); drag = null;
     stage.querySelectorAll('.bdrag').forEach(x => x.remove()); pool.classList.remove('droppable', 'over'); deck.classList.remove('droppable', 'over');
     document.querySelectorAll('#bPool .dragging, #bDeck .dragging').forEach(x => x.classList.remove('dragging')); };
   const startHold = from => e => {
@@ -2811,6 +3335,7 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
     tg = e.target; tg.addEventListener('touchmove', move, { passive: true }); tg.addEventListener('touchend', end, { passive: false }); tg.addEventListener('touchcancel', cancel);
     const p0 = e.touches[0], h = { x: p0.clientX, y: p0.clientY }; hold = h; h.t = setTimeout(() => {
       if (hold !== h || cur !== 'build' || document.hidden) return cancel(); hold = null;
+      if(from==='deck')swipe=null;
       closeCardZoom(); const g = document.createElement('div'); g.className = 'tdrag bdrag'; g.style.backgroundImage = `url(${artUrl(t.dataset.id)})`;
       const s = toStage({ clientX: h.x, clientY: h.y }); g.style.left = s.x + 'px'; g.style.top = s.y + 'px'; stage.appendChild(g);
       drag = { id: t.dataset.id, from, g, src: t, side: t.dataset.s === 'side' }; t.classList.add('dragging'); (from === 'pool' ? deck : pool).classList.add('droppable');
@@ -2821,10 +3346,16 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
     if (!hold && !drag) return; const p = e.touches[0]; if (!p) return;
     if (!drag) { if (Math.hypot(p.clientX - hold.x, p.clientY - hold.y) > 10) cancel(); return; }
     const s = toStage(p); drag.g.style.left = s.x + 'px'; drag.g.style.top = s.y + 'px';
+    if(drag.from==='deck')highlightMove(drag.src,document.elementFromPoint(p.clientX,p.clientY)?.closest('#bDeck .x[data-id]'));
     const target = drag.from === 'pool' ? deck : pool; target.classList.toggle('over', paneAt(p.clientX, p.clientY) === target);
   }
   function end(e) {
     if (!drag) return cancel(); const p = e.changedTouches[0], d = drag, over = p && paneAt(p.clientX, p.clientY); cancel(); if (!p) return;
+    if(d.from==='deck'){
+      const to=document.elementFromPoint(p.clientX,p.clientY)?.closest('#bDeck .x[data-id]');
+      if(to){touchStopped=true;if(e.cancelable)e.preventDefault();
+        if(to===d.src&&to.closest('.d3g'))quickCard(to);else reorderCopy(d.src,to);return}
+    }
     const toSide = (() => { const el = document.elementFromPoint(p.clientX, p.clientY); return !!(el && el.closest('.sidez')); })();
     if (d.from === 'pool' && over === deck) addCard(d.id, toSide ? 'side' : null); else if (d.from === 'deck' && over === pool) removeCard(d.id, d.side ? 'side' : 'main');
     e.preventDefault();
@@ -2838,7 +3369,7 @@ function clickPop(t) { if (MOBILE || TOUCH) return; if ($('#hpop') && hpAnchor &
   addEventListener('pagehide', cancel); addEventListener('blur', cancel);
   addEventListener('lr:show', e => { if (e.detail !== 'build') cancel(); });
   // a long press would also bring up the browser's own menu or a right-click: neither belongs here
-  for (const el of [pool, deck]) el.addEventListener('contextmenu', e => { if (TOUCH) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  for (const el of [pool, deck]) el.addEventListener('contextmenu', e => { if (TOUCH && !e.target.closest('.d3g .x')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 })();
 
 /* Add to home screen, phones only (Zack, 2026-11-25: "on mobile only is it possible to add a one click 'add to home screen' button?").
@@ -3051,13 +3582,19 @@ function dkAction(a) {
 function deckPicture() { const d = B.deck; if (!d.main.length && !d.extra.length) { toast('Add cards first, then pick one as the picture.'); return; }
   openPosterPick(B.fmt, { ...d, custom: true }, id => { if (id) d.poster = +id; else delete d.poster; B.dirty = true; renderBuilder(); toast('Picture set. Save to keep it.'); }); }
 function openDkMenu() {
-  if (MOBILE) return phoneMenu('Deck', [['clr', 'eraser', 'Clear all cards'], '-', ['fav', 'star', 'Favorites'], ['mine', 'cards', 'My decks'], '-', ['new', 'plus', 'New deck'], ['copy', 'list', 'Start from a deck'], ['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['desc', 'info', 'Description'], ['pic', 'image', 'Deck picture'], '-', ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export a list'], '-', ['del', 'trash', 'Delete deck', '', 1]], dkAction);
+  if (MOBILE) return phoneMenu('Deck', [['clr', 'eraser', 'Clear all cards'], '-', ['fav', 'star', 'Favorites'], ['mine', 'cards', 'My decks'], '-', ['new', 'plus', 'New deck'], ['copy', 'list', 'Start from a deck'], ['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['desc', 'info', 'Description'], ['pic', 'image', 'Deck picture'], '-', ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export text or .ydk'], '-', ['del', 'trash', 'Delete deck', '', 1]], dkAction);
   closeDkMenu(); const b = $('#bMenu'); if (!b) return; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
   const it = (a, i, l, k, red) => `<button data-a="${a}" class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
   const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkmenu';
-  m.innerHTML = it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export a list') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
+  m.innerHTML = it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
   $('#s-build').appendChild(m); m.style.left = ((r.right - sr.left) / scale - m.offsetWidth) + 'px'; m.style.top = ((r.bottom - sr.top) / scale + 8) + 'px';
-  m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDkMenu(); S.play('click'); dkAction(x.dataset.a); };
+  m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDkMenu(); S.play('click');
+    const a=x.dataset.a;
+    if(a==='changes'){const saved=MY().find(d=>d.id===B.deck.id);return saved?compareDeck(saved,'changes'):toast('Save a deck first to compare changes.')}
+    if(a==='history')return revisions();
+    if(a==='plan')return sidePractice();
+    if(a==='odds')return oddsTool();
+    dkAction(a); };
 }
 document.addEventListener('mousedown', e => { if ($('#dkMenu') && !(e.target.closest && e.target.closest('#dkMenu, #bMenu'))) closeDkMenu(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dkMenu')) { closeDkMenu(); e.stopPropagation(); } }, true);
@@ -3087,7 +3624,7 @@ function deckSort(mode = BSORT) {
   const cmp = (a, b) => { const x = R(a), y = R(b); return grp(x) - grp(y) || (grp(x) === 1 ? (st ? byStat(x, y) : (+y.lv || 0) - (+x.lv || 0)) : 0) || String(x.n).localeCompare(String(y.n)); };
   const before = deckSnap(); const main = [...d.main].sort(cmp), extra = [...d.extra].sort((a, b) => st ? byStat(R(a), R(b)) || String(R(a).n).localeCompare(String(R(b).n)) : kx(R(a)) - kx(R(b)) || (+R(b).lv || 0) - (+R(a).lv || 0) || String(R(a).n).localeCompare(String(R(b).n))), side = [...(d.side || [])].sort(cmp);
   if (JSON.stringify({ main, extra, side }) === before) return toast('Already sorted.');
-  histPush(); d.main = main; d.extra = extra; d.side = side; B.dirty = true; S.play('set', { gap: 30 }); renderDeckSide(); toast(`Sorted: ${st ? `monsters by ${st.toUpperCase()}, highest first, then Spells and Traps` : 'monsters by Level, then Spells, then Traps'}.`);
+  histPush(); delete d.manualZones; d.main = main; d.extra = extra; d.side = side; B.dirty = true; S.play('set', { gap: 30 }); renderDeckSide(); toast(`Sorted: ${st ? `monsters by ${st.toUpperCase()}, highest first, then Spells and Traps` : 'monsters by Level, then Spells, then Traps'}.`);
 }
 // the Sort key opens its choices; picking one sorts the deck and the card search
 function sortPick(anchor, poolOnly) {
@@ -3100,7 +3637,8 @@ function testHand() {
   const d = B.deck; if (d.main.length < 5) return toast('Add at least 5 cards to the Main Deck first.');
   let pile = [], hand = []; const deal = () => { pile = [...d.main]; for (let i = pile.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pile[i], pile[j]] = [pile[j], pile[i]]; } hand = pile.splice(0, 5); };
   deal(); const { p, done } = toolDlg('Test hand', '', `<button class="tbtn" data-a="draw"><svg><use href="#i-plus"/></svg>Draw 1 more</button><button class="tbtn" data-a="new"><svg><use href="#i-hand"/></svg>New hand</button><button class="tbtn pri" data-a="duel"><svg><use href="#i-play"/></svg>Duel with this hand</button>`, 'thand');
-  const draw = () => { p.querySelector('.tdb').innerHTML = `<div class="thc">${hand.map(id => `<img alt="" src="${artUrl(id)}">`).join('')}</div><div class="thn">${hand.length} in hand · ${pile.length} left in your deck</div>`; p.querySelector('[data-a=draw]').disabled = !pile.length || hand.length >= 10; };
+  const draw = () => { p.querySelector('.tdb').innerHTML = `<div class="thc">${hand.map(id => `<img alt="" src="${artUrl(id)}">`).join('')}</div><div class="thn">${hand.length} in hand · ${pile.length} left in your deck</div><button class="toolKey" data-store>Save hand</button>`; p.querySelector('[data-a=draw]').disabled = !pile.length || hand.length >= 10; };
+  p.addEventListener('click',e=>{const b=e.target.closest('[data-store]');if(!b)return;const k='hands-'+B.deck.id;putLocal(k,[[...hand],...getLocal(k)].slice(0,12));b.textContent='Saved in Hand odds';b.disabled=true});
   // Duel with this hand (Practice, 1.90): the hand shown goes into a Test hands duel against any deck, not counted
   draw(); p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'duel') { done(); return testHandsPick({ fmt: B.fmt, hand: [...hand], handDeck: { name: d.name || 'Your deck', main: [...d.main], extra: [...d.extra] }, first: 0 }); } S.play(b.dataset.a === 'new' ? 'draw' : 'draw'); if (b.dataset.a === 'new') deal(); else if (pile.length) hand.push(pile.shift()); draw(); });
 }
@@ -3125,7 +3663,7 @@ function exportDeck() {
   const f = B.fmt, d = B.deck, R = id => rec(f, id) || {}, xl = xlName(f);
   const part = (t, arr) => { if (!arr.length) return ''; const m = new Map(); arr.forEach(id => m.set(String(id), (m.get(String(id)) || 0) + 1)); return `${t} (${arr.length})\n` + [...m].map(([id, k]) => `${k} ${R(id).n || id}`).join('\n') + '\n'; };
   const txt = [part('Main Deck', d.main), part(xl + ' Deck', d.extra), part('Side Deck', d.side || [])].filter(Boolean).join('\n').trim();
-  const { p } = toolDlg('Export a list', `<p class="tnote">Copy the list to share it, or download a .ydk file for other duel simulators.</p><textarea class="tta" readonly>${esc(txt)}</textarea>`, `<button class="tbtn" data-a="ydk"><svg><use href="#i-download"/></svg>Download .ydk</button><button class="tbtn pri" data-a="copy"><svg><use href="#i-copy"/></svg>Copy list</button>`);
+  const { p } = toolDlg('Export text or .ydk', `<p class="tnote">Copy the list to share it, or download a .ydk file for other duel simulators.</p><textarea class="tta" readonly>${esc(txt)}</textarea>`, `<button class="tbtn" data-a="ydk"><svg><use href="#i-download"/></svg>Download .ydk</button><button class="tbtn pri" data-a="copy"><svg><use href="#i-copy"/></svg>Copy list</button>`);
   p.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(txt); toast('List copied.'); } catch { p.querySelector('textarea').select(); document.execCommand('copy'); toast('List copied.'); } }
     else { const y = `#created by Learn Retro\n#main\n${d.main.join('\n')}\n#extra\n${d.extra.join('\n')}\n!side\n${(d.side || []).join('\n')}\n`; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([y], { type: 'text/plain' })); a.download = (d.name || 'deck').replace(/[^\w -]+/g, '').trim() + '.ydk'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); } });
@@ -3335,7 +3873,7 @@ function tutChip() {
   const off = !V192 || (!MOBILE && localStorage.getItem('lrplay:tuchip') === 'x');
   if (off) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'tuChip'; c.className = 'tuchip' + (MOBILE ? ' m' : ''); c.setAttribute('role', 'button'); c.tabIndex = 0;
-    c.innerHTML = MOBILE ? `<svg class="ic"><use href="#i-cap"/></svg>` : `<svg class="ic"><use href="#i-cap"/></svg><span>New to Yu-Gi-Oh!, or been a while? <b>Try the tutorial</b></span><svg class="ar"><use href="#i-next"/></svg><button class="tux" aria-label="Hide this"><svg><use href="#i-x"/></svg></button>`;
+    c.innerHTML = MOBILE ? `<svg class="ic"><use href="#i-cap"/></svg>` : `<svg class="ic"><use href="#i-cap"/></svg><span><b>Try the tutorial</b></span><svg class="ar"><use href="#i-next"/></svg><button class="tux" aria-label="Hide this"><svg><use href="#i-x"/></svg></button>`;
     if (MOBILE) c.setAttribute('aria-label', 'Tutorial duel');
     c.addEventListener('click', e => { S.play('click');
       if (e.target.closest('.tux')) { localStorage.setItem('lrplay:tuchip', 'x'); c.remove(); return; }
@@ -3602,7 +4140,7 @@ async function saveDeck() {
   // a deck's first save asks for its name (Zack, 2026-11-24: "when clicking save for the first time on a deck, we should prompt them to name it")
   if (!MY().some(x => x.id === d.id)) { const r = await nameDeckDlg(d.fmt || B.fmt, d.name === 'My new deck' ? '' : d.name, d.folder || (FOLD[d.fmt || B.fmt] && FOLD[d.fmt || B.fmt] !== '~nb' ? FOLD[d.fmt || B.fmt] : '')); if (r == null) return; if (!r.name.trim()) { toast('Give your deck a name to save it.'); S.play('error'); return; } d.name = r.name.trim().slice(0, 40);
     if (r.folder) { const fl = FOLDERS(d.fmt || B.fmt); if (!fl.includes(r.folder)) saveFolders(d.fmt || B.fmt, [...fl, r.folder]); d.folder = r.folder; } else delete d.folder; }
-  d.name = (d.name || '').trim() || 'My deck'; d.updated = Date.now(); const prev = MY().find(x => x.id === d.id); if (prev) { d.was = prev.was; if (prev.ord != null) d.ord = prev.ord; else delete d.ord; deckRenamed(d, prev.name); }
+  d.name = (d.name || '').trim() || 'My deck'; d.updated = Date.now(); const prev = MY().find(x => x.id === d.id); if (prev) { recordRevision(prev,d); d.was = prev.was; if (prev.ord != null) d.ord = prev.ord; else delete d.ord; deckRenamed(d, prev.name); }
   const all = MY().filter(x => x.id !== d.id); all.unshift(JSON.parse(JSON.stringify(d))); saveMY(all); B.dirty = false; S.play('summon');
   toast(deckProblems(d.fmt, d).length ? `Saved "${d.name}". Fix the problems listed before dueling with it.` : `Saved "${d.name}". Pick it under My decks before a duel.`); renderDeckSide(); saveNotice();
 }
@@ -3614,7 +4152,7 @@ function ask(text, yes = 'Yes', no = 'Cancel', space = null) {
     p.classList.add('askd'); p.innerHTML = `<h3 class="askq">${esc(q)}</h3>${more ? `<p class="askm">${esc(more)}</p>` : ''}<div class="btns"><button class="gb" data-n>${esc(no)}<span class="shine"></span></button><button class="gb pri" data-y>${esc(yes)}<span class="shine"></span></button></div>`;
     // Confirm plays: the Pass key says yes when its Activate (or Confirm) switch is on (Duel keys, Hotfix v732)
     const sk = e => { if (!p.isConnected) return document.removeEventListener('keydown', sk, true); if (space && SPACE(e, space)) { e.preventDefault(); e.stopImmediatePropagation(); S.play('confirm'); done(true); } };
-    if (space) document.addEventListener('keydown', sk, true);
+    if (space) { p.dataset.playKey = space; document.addEventListener('keydown', sk, true); }
     stage.append(v, p); const done = r => { document.removeEventListener('keydown', sk, true); v.remove(); p.remove(); res(r); };
     v.onclick = () => done(false); p.onclick = e => { if (e.target.closest('[data-y]')) { S.play('confirm'); done(true); } else if (e.target.closest('[data-n]')) { S.play('back'); done(false); } };
   });
@@ -3814,6 +4352,10 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   // a Mystery opponent is rolled fresh for every new duel and Rematch (games 2 and 3 of a match keep theirs)
   let cpuMys = null; if (!rp && !PRX && !TUT && !RPOOL && SEL.mystery && !(again && again.match)) { const o = mysteryPool(f, youDeck.key || s.you); if (o.length) { const k = o[Math.floor(Math.random() * o.length)]; cpuMys = deckByKey(f, k); if (cpuMys) s.cpu = k; } }
   const cpuDeck = RPOOL ? rpDeck(f, youDeck) : cpuMys || cpuDeck0;
+  if(!rp&&!again&&!RPOOL)try{
+    localStorage.setItem('lrplay:opponent:'+f,JSON.stringify({key:cpuMys?null:s.cpu}))
+    localStorage.setItem('lrplay:homeCpu',JSON.stringify({f,you:s.you,cpu:s.cpu,level:LVL,lp:modeLP(),bo3:!!SEL.bo3,mystery:!!cpuMys,mpool:SEL.mpool,rule:SEL.rule}))
+  }catch{}
   const RULE = rp ? rp.rule || null : PRX ? (PRX.nb || (PRX.mg && MATCH && MATCH.pr && MATCH.pr.x && MATCH.pr.x.nb) ? 'nobanlist' : null) : TUT ? null : SEL.rule === 'nobanlist' || isNB(youDeck.pool || youDeck.draft) || (cpuDeck.rpool && isNB(cpuDeck.rpool)) ? 'nobanlist' : null;
   const mys0 = PRX ? !!(PRX.test && PRX.test.mys) : TUT ? false : !rp && !!SEL.mystery && !RPOOL && !(again && again.match); show('load'); $('#loadTxt').textContent = 'Shuffling…'; $('#loadSub').textContent = `${youDeck.name} vs ${mys0 ? 'a mystery deck' : cpuDeck.name} · ${fmtName(f)} · ${levelName(LVL)}${GX ? ` · ${GX.label}` : ''}${MATCH && MATCH !== 'new' ? ` · Game ${MATCH.game}` : SEL.bo3 && !again && !rp ? ' · Best of three' : ''}`;
   if (TUT) $('#loadSub').textContent = 'Pharaoh vs Big Brother · Tutorial · 4000 Life Points';
@@ -3878,7 +4420,17 @@ const RESUME_K = 'lrplay:resume';   // { kind: 'duel', ... } today; a best-of-3 
 const CACHE_V = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || null;   // the ?v= build, stamped on the save with the version players see
 function saveResume(r) { if (D && D.gx) { D.gxRes = r; return; }   /* a Gauntlet duel keeps its latest position for Pause run (Zack, 2026-12-15), not the home screen's resume */ try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'duel', at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, match: MATCH || null, hintsUsed: D.hintsUsed || 0, turn: r.turn || D.turn || 0, xpt: D.xpt || null, data: r })); } catch (x) { /* storage full: no resume */ } }
 function clearResume() { try { localStorage.removeItem(RESUME_K); } catch (x) {} }
-function readResume() { try { const r = JSON.parse(localStorage.getItem(RESUME_K) || 'null'); if (!r || !(r.kind === 'duel' && r.data || r.kind === 'side' && r.match) || Date.now() - r.at > 864e5 || r.v !== NOTES[0].v) { if (r) clearResume(); return null; } return r; } catch (x) { clearResume(); return null; } }
+function readResume() {
+  try {
+    const r = JSON.parse(localStorage.getItem(RESUME_K) || 'null');
+    if (!r) return null;
+    // 1.96 retains the 1.95.1 worker history and best-of-three save formats.
+    const compatible = r.v === NOTES[0].v || (NOTES[0].v === 196 && r.v === 195.1);
+    const valid = r.fmt && r.you && r.cpu && (r.kind === 'duel' && r.data?.setup && Array.isArray(r.data.history) || r.kind === 'side' && r.match);
+    if (!valid || !Number.isFinite(r.at) || Date.now() - r.at > 864e5) { clearResume(); return null; }
+    return compatible ? r : null;
+  } catch { return null; }
+}
 async function resumeDuel(r) {
   const f = r.fmt, youDeck = r.you, cpuDeck = r.cpu;
   GXMAT = r.gx && r.gx.mat || null; if (table && TABLEMAT !== (GXMAT || matChoice(SET.table))) await rebuildTable();   // a paused Gauntlet duel goes back on its stage's board
@@ -4017,6 +4569,7 @@ function onlineWire() {
     askRewind: ({ i, reason }) => { const p = (OG.plays() || [])[i]; if (p) NET.askRewind(p.n, reason); },
     answerRewind: yes => NET.answerRewind(yes),
     rematch: () => NET.rematch(),
+    here: () => NET.here(),   // forward the siding screen's presence to the room
     recent: async () => { const F = ACCTG.friends; try { const d = F && F.state ? F.state.data : null; return ((d && d.recent) || []).map(r => ({ uid: r.id || r.uid, name: r.username || r.name, level: r.level, played: r.at ? 'Played ' + new Date(r.at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '' })); } catch (e) { return []; } },
     first: go => NET.first(go),
     mmCounts: f => NET.mmCounts(f), mmFind: o => NET.mmFind(o), mmCancel: () => NET.mmCancel(true), mmAccept: () => NET.mmAccept(), mmDecline: () => NET.mmDecline(),   // Quick match (1.94)
@@ -4167,11 +4720,66 @@ async function rpFetchRemote(d) { const acct = G_ACCT(); if (!acct) return null;
   try { const tok = await acct.token(); const x = await fetch(acct.API + '/duels/one', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ id: d.id, pid }) });
     return x.ok ? (await x.json()).data : null; } catch (e) { return null; } }
 // open a saved replay: from Results, Stats or the Profile duel rows; a duel with no replay in this browser is looked up in your saved duels
+// Explicit lookup for players with no local history row. Never import results into stats.
+async function findSavedReplays() {
+  const dlg = sheet('Saved CPU replays', '<div class="savedReplayList" role="status">Checking for saved duels…</div>');
+  const list = dlg.querySelector('.savedReplayList'), acct = G_ACCT();
+  const uid = acct?.uid(), pid = localStorage.getItem('lrplay:pid');
+  const active = () => dlg.open && !dlg.classList.contains('out') && uid === acct?.uid() && pid === localStorage.getItem('lrplay:pid');
+  const controller = new AbortController();
+  dlg.addEventListener('close', () => controller.abort(), {once:true});
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const token = await acct?.token();
+    if (!active()) return;
+    if (!acct || (uid && !token)) throw Error('Account unavailable');
+    if (!token && !pid) { list.textContent = 'Sign in or try the browser where you played.'; return; }
+    const res = await fetch(acct.API + '/duels/mine', { method:'POST', signal:controller.signal,
+      headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})},
+      body:JSON.stringify({pid}) });
+    if (!res.ok) throw Error('Lookup failed');
+    const {duels} = await res.json();
+    if (!active()) return;
+    if (!Array.isArray(duels)) throw Error('Invalid history');
+    if (!duels.length) { list.textContent = 'No saved CPU replays found. Check the account and browser where you played.'; return; }
+    list.replaceChildren();
+    let shown = 0;
+    const more = document.createElement('button');
+    more.className = 'toolKey'; more.textContent = 'Show more';
+    const append = () => {
+      more.remove();
+      for (const d of duels.slice(shown, shown + 20)) {
+        const row = document.createElement('div'); row.className = 'manageRow';
+        const label = document.createElement('span');
+        label.textContent = d.you + ' vs ' + d.cpu;
+        const meta = document.createElement('small');
+        meta.textContent = [d.format, new Date(d.created).toLocaleString(), d.result].filter(Boolean).join(' · ');
+        const btn = document.createElement('button'); btn.className = 'toolKey hot'; btn.textContent = 'Watch';
+        btn.onclick = async () => {
+          if (!active() || list.inert) return;
+          list.inert = true; btn.textContent = 'Loading…';
+          const data = await rpFetchRemote(d);
+          if (!active()) return;
+          list.inert = false; btn.textContent = 'Watch';
+          if (!data) { meta.textContent = 'Unable to load. Try again.'; return; }
+          dlg.dismiss();
+          playReplay(data,{from:'profile',meta:{...d,id:null,remote:d.id,at:Date.parse(d.created),fmt:d.format}});
+        };
+        label.append(meta); row.append(label,btn); list.append(row);
+      }
+      shown += 20;
+      if (shown < duels.length) list.append(more);
+    };
+    more.onclick = append; append();
+  } catch {
+    if (active()) list.textContent = 'Couldn’t check saved replays. Check your connection and try again.';
+  } finally { clearTimeout(timer); }
+}
 async function watchReplay(id, from) {
   let r = await rpGet(id);
   if (!r) { const m = MATCHES().find(x => x.id === id); await rpRemote(); const d = rpMatchRemote(m);
     if (d) { toast('Loading the replay…', 1500); const data = await rpFetchRemote(d); if (data) return playReplay(data, { from, meta: { id: null, you: m.you, cpu: m.cpu, fmt: m.fmt, level: m.level, result: m.result, at: m.at, turns: m.turns, remote: d.id } }); } }
-  if (!r) { S.play('error'); return toast(MATCHES().some(m => m.id === id && m.at < RP_SINCE) ? 'This duel was played before replays existed.' : 'This replay isn’t saved on this device. Replays stay in the browser that played them.', 5000); }
+  if (!r) { S.play('error'); return toast(MATCHES().some(m => m.id === id && m.at < RP_SINCE) ? 'This duel was played before replays existed.' : 'Couldn’t open this replay. Check your connection or try the browser where you played.', 5000); }
   playReplay(r.data, { from, meta: r });
 }
 /* Rewatch an online duel (Zack's card, 2026-12-16): rid is the room's saved duel (D-number), seat the side you played. The saved record is
@@ -4488,6 +5096,15 @@ function minTab(el, edge, label) {
   const w = setInterval(() => { if (!el.isConnected) { clearInterval(w); t.remove(); } }, 400);
   $('#s-duel').appendChild(t);
 }
+/* Recent plays stops short of your Extra Deck: the square zones (Hotfix v833) moved the pile left, under the box (a player's report, 2026-12-17) */
+function fitMiniLog(b) {
+  try { if (!table || !table.slot || !table.project) return;
+    let ex = null; for (const s of [1, -1]) { const v = table.slot(s, 'extra'), hw = (table.CW || 0) / 2, hh = (table.CH || 0) / 2;
+      const ps = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].map(([dx, dz]) => { const q = v.clone(); q.x += dx; q.z += dz; return table.project(q); });
+      const r = { l: Math.min(...ps.map(p => p.x)), t: Math.min(...ps.map(p => p.y)) }; if (!ex || r.t > ex.t) ex = r; }
+    const room = Math.floor(ex.l - b.offsetLeft - 16); b.style.width = room < 400 ? Math.max(220, room) + 'px' : '';
+  } catch (e) { b.style.width = ''; }
+}
 function miniLog() {
   // the X folds it down to its header and the header opens it again, saved across reloads (a player's Discord report, 2026-12-04: the X hid it
   // for good and they couldn't find the menu button); false is the old "hidden" setting and now means folded too
@@ -4497,6 +5114,7 @@ function miniLog() {
   const rows = (D.log || []).map((l, i) => ({ l, i })).filter(({ l }) => !/^—/.test(l) && l.trim() && !/entered the (Draw|Standby|Main) Phase/.test(l)).slice(-5), lines = rows.map(x => x.l);   // last 5 actions (Zack's hotfix pick, Dec 4); phase steps that need no answer are left out; Battle and End stay if (!lines.length) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'miniLog'; b.className = 'pn'; $('#s-duel').appendChild(b);
     b.onclick = e => { if (e.target.closest('.mlh')) { const f = SET.minilog === false || SET.minilog === 'min'; SET.minilog = f ? true : 'min'; saveSet(); S.play('click'); b.dataset.k = ''; miniLog(); muteChip(); } else if (e.target.closest('.mlwhy')) happenedOpen(+e.target.closest('.mlwhy').dataset.why); else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
+  fitMiniLog(b);
   const k = (folded ? 'min|' : '') + rows.map(x => x.l + (at.has(x.i) ? '\t' + at.get(x.i).id : '')).join('\n'); if (b.dataset.k === k) return; b.dataset.k = k; b.classList.toggle('min', folded);
   b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" title="${folded ? 'Show' : 'Minimize'} recent plays" aria-expanded="${!folded}"><svg><use href="#i-${folded ? 'tr' : 'tl'}"/></svg></button></div>${folded ? '' : rows.map(({ l, i: li }, i) => at.has(li) ? `<div class="mll wrow${i === lines.length - 1 ? ' new' : ''}"><span>${esc(l.replace(/\.$/, ''))}</span>${whyKey(at.get(li).id)}</div>` : `<div class="mll${i === lines.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
   { const ip = $('#inspect'); if (ip && !ip.classList.contains('hidden')) fitInspect(ip); }   // a log that opened or grew keeps the card panel above it
@@ -5539,7 +6157,18 @@ function inspect(id) {
   el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
-  fitInspect(el);
+  dodgePiles(el); fitInspect(el);
+}
+/* the card panel never covers a pile (Discord, 2026-12-17: "the opponents banish pile is hidden by the card pop ups"; a player's report R-1917): when
+   a Deck, Extra, GY or Banished pile sits beside it, the panel narrows to end short of the pile, so its card and its Ban count stay visible and clickable */
+function dodgePiles(el) {
+  if (MOBILE || !el) return; el.style.width = ''; const st = $('#stage'); if (!st || !st.offsetWidth) return;
+  const z = st.getBoundingClientRect().width / st.offsetWidth, a = el.getBoundingClientRect(); let right = Infinity;
+  for (const t of Object.values(pileEls)) { if (!t || t.hidden || !t.isConnected) continue; const r = t.getBoundingClientRect(); if (!r.width) continue;
+    const cx = r.left + r.width / 2, half = 75 * z, tall = 175 * z;   // a pile card is about 110 x 160 on the 1920 stage; its count tag sits on its rim
+    if (r.bottom + tall < a.top || r.top - tall > a.bottom || cx + half < a.left || cx - half > a.right) continue;
+    right = Math.min(right, cx - half); }
+  if (right < a.right) el.style.width = Math.max(240, Math.min(340, (right - a.left) / z - 4)) + 'px';
 }
 /* the card panel stops above the duel log (Zack, 2026-12-10: "monster overlaps here", a long card on a touch screen ran over the log):
    its text box shortens and scrolls instead */
@@ -6113,6 +6742,8 @@ function whyWords(w, res) {
     case 'search_timing': return { t: `${me} can only be activated right after your opponent adds a card from their Deck to their hand${n.draw ? ' (a draw counts)' : ''}. The game asks you then.` };
     case 'attack_timing': return { t: `${me} can only be activated when ${n.opp ? 'your opponent\'s' : 'a'} monster declares an attack. ${n.opp ? 'Wait for their attack, and the game asks you then.' : 'The game asks you when an attack is declared.'}` };
     case 'spell_speed': return { t: 'Its Spell Speed is too low to add to this chain.' };
+    case 'sheep_summoned': return { t: 'You already Summoned a monster this turn. Scapegoat cannot be activated in a turn when you Normal, Flip or Special Summon another monster.' };
+    case 'sheep_zones': return { t: `Scapegoat needs 4 open Monster Zones for the Sheep Tokens. You have ${n.have} open.` };
     case 'zones_full': return { t: n.zone === 'spelltrap' ? 'All 5 of your Spell & Trap Zones are full.' : 'All 5 of your Monster Zones are full.' };
     case 'tributes_needed': return { t: `${me}${n.lv ? ` is Level ${n.lv} right now and` : r && r.lv ? ` is Level ${r.lv} and` : ''} needs ${plural(n.need, 'Tribute')}. You have ${plural(n.have || 0, 'monster')} you can Tribute.` };
     case 'cost_cant_pay': return { t: n.what === 'lp' ? `It costs ${n.need} Life Points and you have ${n.have}.` : n.what === 'discard' ? `It needs ${plural(n.need, 'card')} to discard and you have ${n.have}.` : n.what === 'to_gy' ? `${B} banishes every card sent to the Graveyard, so ${me} can't be sent there to pay its cost.` : n.what === 'monster' ? `Its cost sends ${n.need === 1 ? 'a' : n.need} face-up ${n.race} monster${n.need === 1 ? '' : 's'} you control to the Graveyard with it, and you control ${n.have || 'none'}.` : 'You can\'t pay its cost right now.', ...(n.what === 'to_gy' && by ? { by } : {}) };
@@ -6616,7 +7247,8 @@ function choiceInput(e) {
   if (!e.isTrusted || cur !== 'duel' || !D || RP || D.over) return;
   const pr = D.prompt;
   const stamp = e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp;
-  const ready = !!pr && !D.busy && (!D.online || W.accepts(pr)) && (!stamp || stamp >= D.promptAt);
+  const synced = !!pr && !D.busy && (!D.online || W.accepts(pr));
+  const ready = synced && (!stamp || stamp >= D.promptAt);
   if (e.type === 'pointerdown') {
     duelPress = ready ? pr : null;
     return;
@@ -6630,6 +7262,10 @@ function choiceInput(e) {
     // A keyboard or assistive activation has detail zero and no pointerdown.
     if (ready && (!e.detail || duelPress === pr)) return;
   }
+  // Report only a category and a count. Never record keys, coordinates or card names.
+  D.blockedChoices = (D.blockedChoices || 0) + 1;
+  D.lastBlock = D.busy ? 'busy' : !synced ? 'sync' :
+    stamp && stamp < D.promptAt ? 'stale' : e.repeat ? 'repeat' : 'changed prompt';
   e.preventDefault();
   e.stopImmediatePropagation();
 }
@@ -6662,6 +7298,7 @@ $('#dial').onclick = e => {
   $('#layer').appendChild(m);
 };
 function duelKey(e) {
+  if (D?.gx && (e.key === ' ' || e.code === 'Space') && e.target?.closest?.('input,textarea,select,[contenteditable]')) return;
   // Enter or Esc on the end-of-duel bar presses its main key: Side Deck in the middle of a match, else See results (a player's report, 2026-12-02: Enter after game 1 ended the match)
   if (D && D.over && $('#postBar') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); const k = $('#postBar .gb.pri'); return k ? k.click() : goResults(); }
   const pr = D && D.prompt;
@@ -6679,7 +7316,7 @@ function duelKey(e) {
   if (pr.type === 'choose' && SPACE(e, 'pos') && !$('.askd')) { const o = pr.opts.find(x => x.label === 'Attack Position'); if (o) { e.preventDefault(); return send([o.key]); } }
   if (pr.type === 'idle' && keyIs(e, 'next')) { const k = nextPhaseKey(); if (k) { e.preventDefault(); return send([k]); } }
   if (pr.type === 'idle' && keyIs(e, 'mp2') && D.phase === 'main1' && phJump('main2')) return e.preventDefault();   // jump to a phase (I-1369)
-  if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? 'endbp' : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
+  if (pr.type === 'idle') { const k = keyIs(e, 'bp') ? 'bp' : keyIs(e, 'end') ? (pr.opts.some(o => o.key === 'endbp') ? (D.phGo = { t: 'end', turn: D.turn }, 'endbp') : 'end') : keyIs(e, 'mp2') && D.phase === 'battle' ? 'endbp' : null; if (k && pr.opts.some(o => o.key === k)) return send([k]); }
   if (D.menu && (keyIs(e, 'attack') || SPACE(e, 'atk'))) { const o = D.menu.os.find(x => x.kind === 'atk'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && SPACE(e, 'act')) { const o = D.menu.os.find(x => x.kind === 'act'); if (o) { e.preventDefault(); return choose(o); } }
   if (D.menu && /^[1-9]$/.test(e.key)) { const o = D.menu.os[+e.key - 1]; if (o) return choose(o); }
@@ -6764,6 +7401,7 @@ function pauseGate() { return PAUSED ? new Promise(r => { pauseWake = r; }) : nu
    view (an animation that never finished), and by hand from the duel menu (Fix a frozen screen). Reports carry what the screen was doing. */
 function screenState() { if (!D) return null; const el = document.elementFromPoint(innerWidth / 2, innerHeight * 0.6);
   return { busy: !!D.busy, stuck: D.busy && D.beat ? Math.round((Date.now() - D.beat) / 1000) : 0, q: D.q ? D.q.length : 0, ev: D.lastEv || '', prompt: D.prompt ? D.prompt.type : '', paused: !!PAUSED,
+    choices: D.prompt?.opts?.length || 0, blocked: D.blockedChoices || 0, lastBlock: D.lastBlock || '',
     veils: document.querySelectorAll('.veil').length, top: el ? (el.id || el.className || el.tagName).toString().slice(0, 40) : '', table: !!table, fixed: D.fixes || 0, hidden: document.hidden }; }
 async function fixScreen(auto) {
   // an online duel has no saved copy here: ask the room for the whole board again (it redraws from that); it used to say it couldn't redraw (Zack, 2026-12-10: "ALL BUTTONS NEED TO BE CLICKABLE AND WORK")
@@ -6922,7 +7560,31 @@ homeCards();
 
 /* the website's daily monsters behind the menus (css/site.css, js/bg-monsters.js) */
 // three faded monsters, random and cycled per visit (Zack, 2026-12-08) from the website's pools; the website itself keeps its daily three
-const BG_NOW = (() => { const P = self.LR_MON_POOLS; if (!P || !self.LR_CYC) return self.LR_BG_TODAY || [];
+// Custom properties resolve relative to the stylesheet that consumes them.
+const menuArt = id => 'url(' + new URL('assets/art/' + Number(id) + '.webp', document.baseURI).href + ')';
+let dailyFaces=[], lastDay, dailyTimer;
+function rotateFaces(){
+ const now=new Date(), day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
+ clearTimeout(dailyTimer);
+ dailyTimer=setTimeout(rotateFaces,Math.max(500,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100));
+ if(day===lastDay)return;
+ if(lastDay!=null){
+  self.LR_BG_TODAY=self.LR_MON_TODAY=self.bgForDay(day);
+  $$('.menubg').forEach(bg=>bg.querySelectorAll('.rwm img').forEach((img,i)=>{
+   const next=img.cloneNode();next.src=self.LR_BG_TODAY[i];img.replaceWith(next);
+  }));
+ }
+ lastDay=day;
+ const ids=[...new Set(Object.values(self.LR_MON_POOLS).flat())].filter(hasCrop);
+ const start=(day*9)%ids.length;
+ dailyFaces=ids.slice(start).concat(ids.slice(0,start)).filter(id=>!self.LR_BG_TODAY.includes('img/'+id+'.webp')).slice(0,5);
+ const art=i=>menuArt(dailyFaces[i]);
+ $('#hp .mainpic')?.style.setProperty('--face',art(0));
+ $$('#hp .dest').forEach((e,i)=>e.style.setProperty('--image',art(i+1)));
+}
+rotateFaces();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rotateFaces()});
+const BG_NOW = (() => { if(self.LR_BG_TODAY?.length)return self.LR_BG_TODAY; const P = self.LR_MON_POOLS; if (!P || !self.LR_CYC) return self.LR_BG_TODAY || [];
   const pool = [...new Set([...(P.edison || []), ...(P.goat || [])])].map(id => 'img/' + id + '.webp'); return self.LR_CYC('bg', pool, 3); })();
 for (const bg of $$('.menubg')) BG_NOW.forEach((src, i) => { const m = document.createElement('div'); m.className = 'rwm rwm' + i; const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onerror = () => m.remove(); im.src = src; m.appendChild(im); bg.appendChild(m); });
 
@@ -6987,6 +7649,8 @@ const rpSignLine = () => ACCTG.reports && ACCTG.signedIn && !ACCTG.signedIn() &&
 const rpSent = () => { if (!ACCTG.reports) return ''; setTimeout(() => ACCTG.reports.load(true), 800); return ' Our answer shows up in Profile, Reports.'; };
 function reportForm(data, general, pre, saved) {   // saved: a replay row to report (Report a problem in a replay), picked as the duel
   if ((!general && !D) || $('#reportDlg')) return;
+  // Capture the board before our own dialog covers it and opens the keyboard.
+  const boardState = general ? null : screenState();
   const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
   const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report repdlg'; dl.id = 'reportDlg';
   const cards = general ? [] : seenCards();
@@ -7145,7 +7809,7 @@ function reportForm(data, general, pre, saved) {   // saved: a replay row to rep
       // an engine error saves the duel's setup (decks, seed) in its crash note: send that as a duel report we can replay from the start (R-1549, Dec 11)
       : general && crash && crash.what === 'engine error' && crash.setup && Array.isArray(crash.setup.decks) ? { ...crash.setup, engine: 'ygo', v: CACHE_V, history: [], pzs: [], text: (text + '\n[crash note] ' + crashLine(crash) + (crash.step ? ' at ' + crash.step : '')).slice(0, 600), card: '', cat, crash: { ...crash, setup: undefined }, device: devName(), scr: scrInfo(), pid: playerId(), fromCrash: true } : null;
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: screenState(), pid: playerId() }) });
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: boardState, pid: playerId() }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
       if (crash) try { localStorage.removeItem(CRASH_K); } catch (x) {}
       dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}.${rpSent()}</p>
@@ -7309,8 +7973,9 @@ function oppHandoff(f, key, name) {
     b.innerHTML = `<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><i>Your deck: ${esc(name)}</i><b>Now pick the computer's deck</b></span>`;
     $('#tierTabs').insertAdjacentElement('beforebegin', b); setTimeout(() => b.classList.add('out'), 2600); setTimeout(() => b.remove(), 3000);
   }
-  if (PICKFX === 'b') {
-    const v = document.createElement('div'); v.className = 'handoff';
+  if (PICKFX === 'b' || !MOBILE) {
+    $('#pickPop')?.remove();$('.handoff')?.remove();
+    const v = document.createElement('div'); v.className = 'handoff';v.setAttribute('role','status');v.setAttribute('aria-live','polite');
     v.innerHTML = `<div class="ho-card"><div class="ho-art" style="background-image:url(${art})"></div><small>Your deck</small><b>${esc(name)}</b><div class="ho-lock"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Locked in</div></div><div class="ho-next"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Now pick the computer's deck</div>`;
     stage.appendChild(v); setTimeout(() => v.classList.add('out'), 1500); setTimeout(() => v.remove(), 1900);
   }
@@ -7705,6 +8370,37 @@ const modeLP = () => V191 && SEL.lp === 4000 ? 4000 : 8000;
 const curMode = () => RMODES[modeLP() === 4000 ? 1 : 0];
 const ico = (id, c = 'lpi') => `<svg class="${c}"><use href="#${id}"/></svg>`;
 // Play as (Zack picked R2, 2026-12-06): Draft, Sealed and Random & Jank pick the mode on their first screen; the pick is shared with Duel modes
+function modeSummary(mode){
+ const lp=modeLP()===4000?'Rapid':'Standard'
+ const rules=mode==='random'?'':banOf(mode)==='nb'?'No banlist':'Format banlist'
+ const detail=[levelName(SEL.level),rules].filter(Boolean).join(' · ')
+ return `<button class="modeEdit" data-config="${mode}" aria-haspopup="dialog"><span><b>${lp} Retro</b><small>${esc(detail)}</small></span><strong>Edit <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></strong></button>`
+}
+function modeTop(mode,description){
+ if(!MOBILE)return '<p class="dintro">'+description+'</p>'+playAs()+(mode==='random'?'':banRow(mode))
+ const caption=mode==='draft'?'Pick 1 of 3 cards. Trim your Main Deck to '+DRAFT_MAIN+'.':mode==='sealed'?'Open packs and build a deck of at least 40 cards.':'Pick a format for a random deck or a themed pile.'
+ return `<div class="modeTop" data-help="${esc(description)}">${modeSummary(mode)}<p>${caption}</p></div>`
+}
+document.addEventListener('click',e=>{
+ const trigger=e.target.closest('.modeEdit')
+ if(!trigger)return
+ const m=trigger.dataset.config,desc=trigger.closest('.modeTop').dataset.help
+ const opts=(key,list,current)=>`<div class="qpLevels">${list.map(([id,n])=>`<button data-${key}="${id}" aria-pressed="${current===id}">${n}</button>`).join('')}</div>`
+ const d=sheet('Duel settings',`<div class="qpSetup"><h4>Play as</h4>${opts('lp',[[8000,'Standard · 8000 LP'],[4000,'Rapid · 4000 LP']],modeLP())}<h4>Computer level</h4>${opts('lvl',LEVELS,SEL.level)}${m==='random'?'':'<h4>Banlist</h4>'+opts('ban',[['std','Format banlist'],['nb','No banlist']],banOf(m))}<p>${esc(desc)}</p></div>`)
+ d.classList.add('qpPanel','modePanel')
+ d.querySelector('.qpSetup').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.dataset.lp)setMode(+b.dataset.lp)
+  if(b.dataset.lvl)SEL.level=b.dataset.lvl
+  if(b.dataset.ban)SEL.ban={...(SEL.ban||{}),[m]:b.dataset.ban}
+  saveSel()
+  for(const k of b.parentElement.children)k.setAttribute('aria-pressed',String(b===k))
+  const template=document.createElement('template');template.innerHTML=modeSummary(m)
+  for(const el of document.querySelectorAll('[data-config="'+m+'"]'))el.innerHTML=template.content.firstChild.innerHTML
+ }
+})
+
 function playAs() {
   if (!V191) return lvRow();
   const cur = modeLP();
@@ -7731,6 +8427,8 @@ const RFMTS = [
   { k: 'edison', name: 'Edison', art: 44508094, col: '#c2410c', era: 'April 2010', line: 'Synchros, Blackwings, Frogs and Plants.' },
 ].filter(f => FMTS.includes(f.k));   // Perfect Circle only once it ships (PC_ON)
 const RMT = { single: { name: 'Single duel', icon: 'i-swords', short: 'One duel, win and done.' }, bo3: { name: 'Best of three', icon: 'i-trophy', short: 'First to 2 wins, with siding.' } };
+// No Banlist uses the last selected LP total. Identify the active rule on both steps (R-1964).
+const matchModeLabel = m => (SEL.rule === 'nobanlist' ? 'No Banlist' : m.name) + ' · ' + m.k + ' LP';
 function renderMatchPick() {
   $('#lpOpt').innerHTML = ''; if (!V191) SEL.lp = 8000;
   const scr = $('#s-match'); scr.classList.toggle('nfs', V191); $('#matchRow').hidden = V191;
@@ -7741,12 +8439,12 @@ function renderMatchPick() {
   scr.querySelector('.crumbs').innerHTML = ['Mode', 'Match', 'Decks', 'Duel'].map((x, i) => `<span${i === 1 ? ' class="on"' : ''}>${x}</span>`).join('<i></i>');
   const m = curMode(), q = m.k === 4000; scr.classList.toggle('q-on', q);
   if (!chip) { chip = document.createElement('div'); chip.id = 'modeChip'; scr.querySelector('.htitle').after(chip); }
-  chip.className = 'nfchip' + (q ? ' q' : ''); chip.innerHTML = `<span class="nc-ic">${ico(m.icon)}</span><span class="nc-t"><small>Mode</small><b>${m.name} · ${m.k} LP</b></span><button class="nc-chg" data-chg>Change</button>`;
+  chip.className = 'nfchip' + (q ? ' q' : ''); chip.innerHTML = `<span class="nc-ic">${ico(m.icon)}</span><span class="nc-t"><small>Mode</small><b>${matchModeLabel(m)}</b></span><button class="nc-chg" data-chg>Change</button>`;
   if (!box) { box = document.createElement('div'); box.id = 'matchAlt'; box.className = 'nf'; $('#matchRow').after(box); }
   const last = SEL.combo || {}, n = 1;
   readyP.then(() => {
     let i = 0;
-    box.innerHTML = `<div class="gg">${RFMTS.map(f => { const rd = readyDecks(f.k).length, all = allDecks(f.k).length;
+    box.innerHTML = `<div class="gg">${RFMTS.map(f => { const catalog = duelCatalog(f.k), rd = readyDecks(f.k, catalog).length, all = catalog.length;
       const key = k => { const on = last.f === f.k && last.m === k; i++; return `<button class="gg-k${on ? ' last' : ''}" data-f="${f.k}" data-m="${k}"${PHONE ? '' : ` title="Press ${i}"`}><span class="gg-ki">${ico(RMT[k].icon)}</span><span class="gg-kt"><b>${RMT[k].name}</b><small>${RMT[k].short}</small></span>${on ? `<span class="gg-lc">${ico('i-check')}</span>` : ''}</button>`; };
       return `<div class="gg-t" style="--fc:${f.col}">${tileBg(f.art)}<span class="gg-rdy">${rd === all ? `${rd} decks ready` : `${rd} of ${all} decks ready`}</span>
         <div class="gg-b"><b class="gg-n">${f.name}</b><span class="gg-e">Yu-Gi-Oh! as of ${f.era}. ${f.line}</span><div class="gg-keys">${key('single')}${key('bo3')}</div></div></div>`; }).join('')}</div>`; });
@@ -7767,7 +8465,7 @@ function modeBadge() {
   { const c = $('#s-deck .crumbs span'); if (c) c.textContent = 'Match'; }
   const m = curMode(), q = m.k === 4000;
   if (!b) { b = document.createElement('span'); b.id = 'modeBadge'; }
-  b.className = 'mbadge' + (q ? ' q' : '') + (MOBILE ? ' m' : ''); b.innerHTML = `${ico(m.icon)}<b>${MOBILE ? m.name : m.name + ' · ' + m.k + ' LP'}</b>${MOBILE ? `<span>${m.k} LP</span>` : ''}`;
+  b.className = 'mbadge' + (q ? ' q' : '') + (MOBILE ? ' m' : ''); b.innerHTML = `${ico(m.icon)}<b>${MOBILE ? m.name : matchModeLabel(m)}</b>${MOBILE ? `<span>${m.k} LP</span>` : ''}`;
   const t = $('#deckTitle'); if (MOBILE) { if (t.nextElementSibling !== b) t.after(b); } else if (b.parentNode !== t) t.appendChild(b); else t.appendChild(b);
 }
 function pickMatch(k) { SEL.bo3 = k === 'bo3'; saveSel(); S.unlock(); show('deck'); }
@@ -7848,6 +8546,25 @@ function sdHint(f, deck, side, selM, selS, xOk) {
 const sdCount = (f, deck, ML, selM) => deck.length > ML && selM.some(i => i >= ML) ? `out of Main/${xlName(f)}` : 'out of Main';
 // between games: the computer sides (AI.side in the duel host), then you side and the loser picks who goes first
 let sideTok = 0;
+// R-1946 / R-1948. Order the display once per pile, keeping the original indices for
+// plans, inspection and swaps. A swapped card stays in its slot until the next siding break.
+function sidingRows(f, deck, side, selection) {
+  const orders = new Map();
+  return (ids, z, slots, off = 0) => {
+    if (!orders.has(ids)) orders.set(ids, ids.map((_, i) => i).sort((a, b) => compareDeckCards(f, ids[a], ids[b]) || a - b));
+    const order = orders.get(ids), { pairs, selM, selS } = selection(), main = z === 'm';
+    const n = Math.max(ids.length, slots), out = [];
+    for (let i = 0; i < Math.max(10, Math.ceil(n / 10) * 10); i++) {
+      if (i % 10 === 0) out.push(`<span class="rn">${i + 10}</span>`);
+      if (i >= ids.length) { out.push(i >= n ? '<div class="x gap"></div>' : '<div class="x slot"></div>'); continue; }
+      const j = order[i] + off, pr = pairs.find(q => q[main ? 0 : 1] === j), on = (main ? selM : selS).includes(j);
+      const shown = pr ? (main ? side[pr[1]] : deck[pr[0]]) : ids[order[i]];
+      const tip = pr ? ` title="${main ? 'Swapped in from your Side Deck' : 'Swapped out of your deck'}. ${TOUCH ? 'Tap' : 'Click'} to swap it back."` : '';
+      out.push(`<div class="x${pr ? (main ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${j}"${tip}><img alt="" src="${artUrl(shown)}"></div>`);
+    }
+    return `<div class="r10">${out.join('')}</div>`;
+  };
+}
 async function sideScreen() {
   /* one siding screen at a time, and never over a duel that's already going (a player's report R-1525, 2026-12-10: game 2 started, then the
      siding screen came back over it, and starting again gave a 10-card hand). The computer's siding reply can take up to 4 seconds, so a
@@ -7869,13 +8586,7 @@ async function sideScreen() {
   const youPick = M.lastW !== 0, old = $('#sideScr'); if (old) old.remove();
   const p = document.createElement('div'); p.className = 'pn sidescr'; p.id = 'sideScr'; stage.appendChild(p);
   let firstPick = youPick ? 0 : 1;
-  const rows = (ids, z, slots, off = 0) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
-      if (i >= n) { out.push('<div class="x gap"></div>'); continue; } if (i >= ids.length) { out.push('<div class="x slot"></div>'); continue; }
-      /* a swapped card moves to the other deck on screen, into the spot of the card it replaced (a player's ask, 2026-12-03: "maybe actually
-         swap the cards in and out of the main deck visually"); tap it to swap it back */
-      const j = i + off, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === j), on = (z === 'm' ? selM : selS).includes(j), shown = pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : ids[i];
-      out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${j}"${pr ? ` title="${z === 'm' ? 'Swapped in from your Side Deck' : 'Swapped out of your Main Deck'}. ${TOUCH ? 'Tap' : 'Click'} to swap it back."` : ''}><img alt="" src="${artUrl(shown)}"></div>`); } }
-    return `<div class="r10">${out.join('')}</div>`; };
+  const rows = sidingRows(f, deck, side, () => ({ pairs, selM, selS }));
   const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
     const lostTxt = M.lastW === 0 ? 'The computer lost the last game, so it picks: it goes first.' : M.lastW === 1 ? `You lost game ${M.game - 1}, so you pick` : 'That game was a draw, so you pick';
     const keep = [p.scrollTop, ...[...p.querySelectorAll('.sb, .col')].map(e => e.scrollTop)];   // a tap redraws the screen: keep where the lists were scrolled (Discord, 2026-12-16: on phones each tap jumped the cards back to the top)
@@ -8233,7 +8944,7 @@ function draftPick(id) {
 }
 function renderDraftPools() { dPick = false;
   $('#draftTitle').textContent = 'Draft';
-  $('#draftBody').innerHTML = `<p class="dintro">Pick 1 of 3 cards, ${DRAFT_PICKS} times: ${DRAFT_MAIN_PICKS} for the Main Deck and ${DRAFT_EXTRA} for the Extra or Fusion Deck, then cut the Main Deck to your best ${DRAFT_MAIN}. Every pool rotates each Monday, so its cards change week to week. Every card is rated Common to Ultra Rare by how strong it is, and each pick shows three of the same rating. Your deck saves to My decks, ready to duel.</p>${playAs()}${banRow('draft')}
+  $('#draftBody').innerHTML = `${modeTop('draft',`Pick 1 of 3 cards, ${DRAFT_PICKS} times: ${DRAFT_MAIN_PICKS} for the Main Deck and ${DRAFT_EXTRA} for the Extra or Fusion Deck, then cut the Main Deck to your best ${DRAFT_MAIN}. Every pool rotates each Monday, so its cards change week to week. Every card is rated Common to Ultra Rare by how strong it is, and each pick shows three of the same rating. Your deck saves to My decks, ready to duel.`)}
     <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-dpool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span>
       <div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
   $('#draftBody').classList.remove('hascont');
@@ -8294,7 +9005,6 @@ function renderDraftDone(x) {
 /* ---------- DUEL MODES (Zack, 2026-11-25: "Duel opens modes"): every way to start a match, in one place ---------- */
 /* the Gauntlet (v1.96): off for players until its release; ?gauntlet turns it on for testing */
 let GXUI = null;
-const GAUNTLET_ON = /[?&]gauntlet\b/.test(location.search) || /^(localhost|127\.0\.0\.1|preview-play\.learnretro\.com)$/.test(location.hostname);   /* on the preview and localhost, never live, until 1.96 ships (Zack, 2026-12-13; 2026-12-15: "still wanted to test it just not included in live push") */
 self.__lrGx = GAUNTLET_ON;
 const MODES = [
   { k: 'standard', go: 'format', name: 'Standard', art: 72989439, blurb: 'Goat or Edison with a tier deck or one you built. The classic duel.' },
@@ -8368,7 +9078,7 @@ function renderRandom(anim) {
   readyP.then(() => {
     const el = $('#rndBody'), f = RND.f; $('#s-random').dataset.step = !f ? 'fmt' : RND.deck ? 'done' : 'theme';
     if (!f) { $('#rndTitle').textContent = 'Random & Jank';
-      el.innerHTML = `<p class="dintro">A legal 40-card deck built at random from every playable card in the format, or a jank pile with a theme. Pick a format first.</p>${playAs()}
+      el.innerHTML = `${modeTop('random',`A legal 40-card deck built at random from every playable card in the format, or a jank pile with a theme. Pick a format first.`)}
         <div class="fmt-row drow">${[['goat', 'Goat', 73915051, 'Summer 2005 cards and banlist.'], ...(PC_ON ? [['pc', 'Perfect Circle', 47297616, 'September 2007 cards and banlist. Fusions in the Fusion Deck.']] : []), ['edison', 'Edison', 44508094, 'April 2010 cards and banlist. Synchros in the Extra Deck.']].map(([k, n, a, b], i) => `<div class="fmt" data-go2="${k}">${tileBg(a)}<span class="tg hot">${i + 1}</span><div class="txt"><h3 class="disp">${n}</h3><p>${b}</p></div></div>`).join('')}</div>`;
       el.onclick = e => { const t = e.target.closest('[data-go2]'); if (!t) return; S.play('click'); RND = { f: t.dataset.go2, themes: rollThemes(t.dataset.go2), deck: null }; renderRandom(true); }; return; }
     if (!RND.deck) { $('#rndTitle').textContent = 'Pick a deck';
@@ -8715,7 +9425,7 @@ function renderSealed(anim) {
   readyP.then(() => {
     const x = SD(), el = $('#sealBody'); $('#sRestartTop').hidden = !x || sMenu; limTopKey('#sRestartTop'); $('#s-sealed').dataset.step = !x || sMenu ? 'pools' : x.opened < GXPK() ? 'open' : 'pulls';
     if (!x || sMenu) { sPick = false; $('#sealTitle').textContent = 'Sealed';
-      el.innerHTML = `<p class="dintro">Pick a pool, then open a booster box or mix your own ${GXPK()} packs, and build a deck of at least 40 cards from what you pull.</p>${playAs()}${banRow('sealed')}
+      el.innerHTML = `${modeTop('sealed',`Pick a pool, then open a booster box or mix your own ${GXPK()} packs, and build a deck of at least 40 cards from what you pull.`)}
         <div class="dgroups">${[...new Set(Object.values(DPOOLS).filter(P => !P.hidden).map(P => P.group))].map(g => `<div class="dgrp"><div class="ph">${esc(g)}</div><div class="fmt-row drow">${Object.entries(DPOOLS).filter(([, P]) => P.group === g && !P.hidden).map(([k, P]) => `<div class="fmt" data-spool="${k}">${tileBg(P.art)}<span class="tg ${P.tag === 'Learn Retro mix' ? 'hot' : ''}">${esc(P.tag)}</span><div class="txt"><h3 class="disp">${esc(P.name)}</h3><p>${esc(P.blurb)}</p></div></div>`).join('')}</div></div>`).join('')}</div>`;
       el.classList.remove('hascont');
       el.onclick = async e => { if (e.target.closest('[data-cont]')) { sMenu = false; S.play('click'); return renderSealed(true); } if (e.target.closest('[data-cont-toss]')) return sealedRestart();
@@ -8806,19 +9516,24 @@ function dealPulls(row, pkR, n) {
 function packHTML(P, pt, anim, n) { return `<div class="pack ${anim && !REDUCED ? 'in' : ''}" id="sPack">${packFace(P, pt, n)}</div>`; }
 function packFace(P, pt, n, small) {
   const kind = pt.k === 'core' ? 'Core pack' : pt.sub, name = pt.k === 'core' ? P.name : pt.name;
-  return `<div class="cfp" style="--pc:${pt.col}"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-crimp t"></div><div class="cf-tear">Tear here</div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<b>Retro</b></div>
-    <div class="cf-win">${pt.art ? `<div class="art" style="background-image:url(${artSrc(pt.art, small)})"></div>` : '<div class="art mys">?</div>'}<i class="rv tl"></i><i class="rv tr"></i><i class="rv bl"></i><i class="rv br"></i></div><div class="cf-seal">LR</div>
-    <div class="cf-burst">${n || '?'}<br>cards</div><div class="cf-plate"><h3>${esc(name)}</h3><div>${esc(kind)} · ${esc(P.name)}</div></div>
-    <div class="cf-foot"><span>${pt.art && pt.k !== 'mystery' ? packCode(P, pt) : 'LR-????'}</span><span>${esc(P.name)}</span></div><div class="cf-crimp b"></div></div>`;
+  return `<div class="cfp" style="--pc:${pt.col}"><div class="cf-crimp t"></div>
+    ${wrapPrint(pt.art,small,name,kind,pt.art&&pt.k!=='mystery'?packCode(P,pt):'LR-????',(n||'?')+' cards')}
+    <div class="cf-crimp b"></div></div>`;
+}
+function wrapPrint(id,small,title,kind,series,amount){
+ return `<div class="wrapPrint">
+  <div class="printArt" style="${id?'background-image:url('+artSrc(id,small)+')':''}">${id?'':'?'}</div>
+  <strong><img src="assets/logo-t4.png" alt="">Learn<span>Retro</span></strong>
+  <section><small>${esc(kind)}</small><b style="font-size:${title.length>18?26:32}px">${esc(title)}</b></section>
+  <footer><span>${esc(series)}</span><span>${esc(amount)}</span></footer>
+ </div>`;
 }
 function boxHTML(P, anim, b) { return `<div class="bbox ${anim && !REDUCED ? 'in' : ''}" id="sBox">${boxFace(P, b)}</div>`; }
 function boxFace(P, b, small) {
   b = b || { name: 'Booster box', art: P.art, col: '#ff6a1f' };
   const cards = b.cards ? `${GXPK()} packs · ${b.cards} cards` : `${GXPK()} packs`;
   return `<div class="cfb" style="--pc:${b.col}"><div class="bx-shadow"></div><div class="bx-top"><i></i><b><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<em>Retro</em></b></div><div class="bx-side"><span>Booster box · ${GXPK()} packs</span></div>
-    <div class="bx-front"><div class="cf-brush"></div><div class="cf-band"></div><div class="cf-win">${b.art ? `<div class="art" style="background-image:url(${artSrc(b.art, small)})"></div>` : '<div class="art mys">?</div>'}<i class="rv tl"></i><i class="rv tr"></i><i class="rv bl"></i><i class="rv br"></i></div><div class="cf-seal">LR</div>
-      <div class="bx-lid"></div><div class="cf-logo"><img class="cf-mark" src="assets/logo-t4.png" alt="">Learn<b>Retro</b></div><div class="bx-label${b.name.replace(/ box$/, '').length > 9 ? ' long' : ''}">${esc(b.name).replace(/ box$/, '<br>box')}</div>
-      <div class="cf-plate"><h3>${esc(P.name)}</h3><div>${cards}</div></div><div class="cf-burst">10<br>packs</div></div></div>`;
+    <div class="bx-front">${wrapPrint(b.art,small,P.name,b.name,'LR • SEALED',cards)}</div></div>`;
 }
 // a box up close (Zack, 2026-11-25: "if you click on it, it enlarges it and gives you a description, and then an addtl option to pick 'select'"):
 // the box, its specialty, exactly what is inside, and Open this box. Close, Esc or Back returns to the pack page with nothing started.
@@ -9088,7 +9803,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797485601 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -9271,7 +9986,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
 })();
 
 /* Profiles (js/account.js): sign in, the profile page and the account's saved copy of decks, settings and duels */
-const ACCTG = { H192, statsInto, statsPark, stFmt: (k) => { if (k) { stFmt = k; renderStats(); } return stFmt; }, stBoxes, pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, goResults, S, MOBILE, PHONE, stage, MATCHES, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
+const ACCTG = { H192, statsInto, statsPark, stFmt: (k) => { if (k) { stFmt = k; renderStats(); } return stFmt; }, stBoxes, pfp: { style: pfpStyle, monsters: pfpMonsters, crop: id => TILE_ART.has(+id) ? 1 : 0 }, esc, ask, toast, phoneSheet, show, goResults, S, MOBILE, PHONE, stage, MATCHES, findSavedReplays, levelName, cur: () => cur, watchReplay: id => watchReplay(id, 'profile'),
   ideaForm, reportForm: () => reportForm({ kind: 'general', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home' }, true) };
 ACCTG.meta = { url: REPORT_URL, posterBg, posterId, TIERS, TIERNAME };   // the meta report (js/meta.js): deck pictures and tier names
 initAccount(ACCTG); if (RANKS_ON) initRanks(ACCTG); else stage.classList.add('noranks');
@@ -9329,7 +10044,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
      their deck view where they can view their decks that they've created or their folders and select any of the decks") */
   OA.pickDeck = (f, cur, nb) => new Promise(res => {   // nb: the room or search is No banlist, so the deck screen lists No banlist decks too
     const ok = d => d && !onlineProblem(f, d, nb), rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
-    const L = allDecks(f), now = cur && ((cur.key && L.find(d => d.key === cur.key && ok(d))) || L.find(d => d.name === cur.name && ok(d))), stand = now || L.find(ok);
+    const L = duelCatalog(f), now = cur && ((cur.key && L.find(d => d.key === cur.key && ok(d))) || L.find(d => d.name === cur.name && ok(d))), stand = now || L.find(ok);
     if (!stand) { toast('No playable decks in this format yet.'); return res(null); }
     document.documentElement.dataset.dkon = '1'; const off = () => { delete document.documentElement.dataset.dkon; SEL.rule = rule0; };
     dkprOpen(f, now ? now.key : null, stand.key, 'you', r => { off(); const d = r.you && deckByKey(f, r.you); res(d ? onlineDeck(f, d, nb) : null); }, () => { off(); res(null); });
@@ -9351,21 +10066,18 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
     const spo = { k: spKey(f, src), main: deck, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => askText('Name this side plan', '', 'vs Blackwing') };   // side plans: the player names them online
     const old = $('#sideScr'); if (old) old.remove();
     const p = document.createElement('div'); p.className = 'pn sidescr onside'; p.id = 'sideScr'; stage.appendChild(p);
-    const rows = (ids, z, slots, off = 0) => { const n = Math.max(ids.length, slots), out = []; for (let r = 0; r < Math.max(1, Math.ceil(n / 10)); r++) { out.push(`<span class="rn">${(r + 1) * 10}</span>`); for (let i = r * 10; i < r * 10 + 10; i++) {
-        if (i >= n) { out.push('<div class="x gap"></div>'); continue; } if (i >= ids.length) { out.push('<div class="x slot"></div>'); continue; }
-        const j = i + off, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === j), on = (z === 'm' ? selM : selS).includes(j), shown = pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : ids[i];
-        out.push(`<div class="x${pr ? (z === 'm' ? ' sin' : ' sout') : ''}${on ? ' on' : ''}" data-z="${z}" data-i="${j}"><img alt="" src="${artUrl(shown)}"></div>`); } }
-      return `<div class="r10">${out.join('')}</div>`; };
+    const rows = sidingRows(f, deck, side, () => ({ pairs, selM, selS }));
     const done = v => { document.removeEventListener('keydown', onKey, true); spClose(); p.remove(); res(v); };
     const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), ok = !!pu, pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
       const keep = [p.scrollTop, ...[...p.querySelectorAll('.sb, .col')].map(e => e.scrollTop)];   // a tap redraws the screen: keep where the lists were scrolled (Discord, 2026-12-16: on phones each tap jumped the cards back to the top)
+      const ob = p.querySelector('[data-sdbig]'), big = ob ? [ob.innerHTML, ob.className] : null;   // the big siding clock comes back empty on a redraw and :empty hides it, so the cards jumped up and back down on every click until the clock refilled (Discord, 2026-12-17: "Side deck shifting... broken again")
       p.innerHTML = `<div class="sh"><h2 class="disp">Game ${info.game} · Side your deck</h2><div class="sc"><b>You ${info.score[0]}</b> – <b>${info.score[1]}</b> ${esc(info.them || 'Opponent')}</div><div class="sdbig" data-sdbig></div>
         <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.${xOk && extra.length ? ` ${xlName(f)} Deck cards swap with ${xlName(f)} Deck monsters from your Side Deck.` : ''}` : 'This deck has no Side Deck, so it stays as it is for this match.'}</p></div>
         ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> ${sdCount(f, deck, ML, selM)} <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${sdHint(f, deck, side, selM, selS, xOk)}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + pu.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
         <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span><i>${pm ? `${pm} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}${deck.length > ML ? `<div class="dsec"><span class="dsl">${xlName(f)} Deck · ${extra.length}</span><i>${px ? `${px} swapped in` : ''}</i></div>${rows(extra, 'm', extra.length, ML)}` : ''}</div>
         ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
         ${info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
-        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; { const els = [p, ...p.querySelectorAll('.sb, .col')]; keep.forEach((t, i) => { if (els[i] && t) els[i].scrollTop = t; }); } };
+        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; { const nb = big && p.querySelector('[data-sdbig]'); if (nb) { nb.innerHTML = big[0]; nb.className = big[1]; } } { const els = [p, ...p.querySelectorAll('.sb, .col')]; keep.forEach((t, i) => { if (els[i] && t) els[i].scrollTop = t; }); } };
     const onKey = e => { if (!p.isConnected) return document.removeEventListener('keydown', onKey, true);
       if (spOpen()) { if (e.key === 'Escape' && $('#spMenu')) { e.preventDefault(); e.stopPropagation(); spClose(); } return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return info.mm ? undefined : done(null); }
@@ -9847,4 +10559,637 @@ function prPvPhone(P) {
   S.play('click'); stage.classList.add('prpvm'); prPvKey = null; prPvStart(P);
   let x = $('#prEyeX'); if (!x) { x = document.createElement('button'); x.id = 'prEyeX'; x.className = 'gb pri'; x.innerHTML = '<svg><use href="#i-list"/></svg>Setup<span class="shine"></span>'; $('#s-practice').appendChild(x); }
   x.onclick = () => { S.play('click'); stage.classList.remove('prpvm'); x.remove(); if (D && D.preview) D = null; };
+}
+
+// Route the existing plus button only. Card inspection and the other add actions stay untouched.
+window.addEventListener('click',e=>{
+ if(cur!=='build'||!DK3()||B.quickSide!==B.deck)return;
+ const b=e.target.closest?.('#bPool .skadd');
+ if(!b)return;
+ e.preventDefault();e.stopImmediatePropagation();addCard(b.closest('[data-id]').dataset.id,'side');
+},true);
+const aliases=Object.assign(Object.create(null),{mst:'mystical space typhoon',bls:'black luster soldier',dmoC:'dark magician of chaos',dmoc:'dark magician of chaos',ter:'thousand-eyes restrict',pog:'pot of greed',rof:'ring of destruction',rota:'reinforcement of the army',bom:'book of moon',tt:'torrential tribute'});
+function runsCard(f,d,q,hits){
+ const c=[...d.main,...d.extra,...(d.side||[])].map(id=>rec(f,id)).find(c=>c&&c.n.toLowerCase().includes(aliases[q]||q));
+ if(c)hits?.set(d,c.n);return !!c
+}
+function wireBuilderTools(){
+ wireEdits();
+ const el=$('#s-build');
+ if(!$('#inspectDesk')){
+  el.insertAdjacentHTML('beforeend','<aside id="inspectDesk"></aside>');
+  const preview=id=>{
+   const c=rec(B.fmt,id);if(!c)return;
+   const a=$('#inspectDesk');if(a.dataset.current===String(id))return;
+   a.dataset.current=id;
+   a.innerHTML=`<div class="kicker">Card details</div><img src="${artUrl(id)}" alt=""><h3>${esc(c.n)}</h3><p>${esc(c.ps||c.tx||cardTxt(B.fmt,c))}</p><button class="toolKey">Inspect card</button>`;
+   a.querySelector('button').onclick=()=>cardZoom(id,'add')
+  };
+  el.addEventListener('mouseover',e=>{const node=e.target.closest('#bDeck .x,#bPool .pc');if(node&&innerWidth>=1000)preview(node.dataset.id)});
+  el._preview=preview;
+  matchMedia('(min-width:1000px)').addEventListener('change',e=>{if(e.matches&&cur==='build')preview(B.deck.main[0]||FM[B.fmt].cards[0].id)});
+ }
+ if(el._previewDeck!==B.deck){
+  el._previewDeck=B.deck;
+  if(innerWidth>=1000)el._preview(B.deck.main[0]||FM[B.fmt].cards[0].id)
+ }
+ $('#lowAdd').onclick=e=>{e.stopPropagation();openCardFinder(B.lowTab||'extra')};
+}
+const reduced=matchMedia('(prefers-reduced-motion:reduce)'),activeMotion=new WeakMap();
+function glide(el,frames,ms=235,done){
+ if(!el)return;
+ activeMotion.get(el)?.cancel();
+ if(reduced.matches||!el.animate){done?.();return}
+ const a=el.animate(frames,{duration:ms,easing:'cubic-bezier(.22,.73,.24,1)'});
+ activeMotion.set(el,a);a.onfinish=()=>{activeMotion.delete(el);done?.()}
+}
+function lift(el){glide(el,[{translate:'0 64px',opacity:.28},{translate:'0 0',opacity:1}],260)}
+function lower(el,finish,veil){
+ if(el.dataset.leaving||reduced.matches)return finish();
+ if(el.dataset.exiting)return;
+ el.dataset.exiting='yes';el.inert=true;
+ if(veil)glide(veil,[{opacity:1},{opacity:0}],185);
+ glide(el,[{translate:getComputedStyle(el).translate,opacity:getComputedStyle(el).opacity},{translate:'0 88px',opacity:0}],195,finish)
+}
+function slide(el,dir){if(el&&dir)glide(el,[{translate:dir*28+'px 0',opacity:.65},{translate:'0 0',opacity:1}],230)}
+const navOrder=['title','build','pick','mode','online','ranks','profile','settings'];
+let lastPage=cur;
+addEventListener('lr:show',e=>{
+ const s=e.detail,prior=lastPage;lastPage=s;
+ if(document.documentElement.classList.contains('hybrid')||!MOBILE||[s,prior].some(x=>['duel','load'].includes(x))||prior===s)return;
+ slide($('#s-'+s),Math.sign(navOrder.indexOf(s)-navOrder.indexOf(prior))||1)
+});
+const tabGroup=()=>cur==='ranks'?'#rkBody [data-rksw]':cur==='profile'?'#pfBody .pfxt [data-t]':cur==='build'?'#mbTabs [data-mt]':'';
+document.addEventListener('click',e=>{
+ const group=tabGroup();if(!group)return;
+ const t=e.target.closest(group);if(!t)return;
+ const tabs=$$(group),i=tabs.findIndex(x=>x.matches('.on,.xv-o,.mr-on')),j=tabs.indexOf(t);
+ if(i===j)return;
+ const dir=Math.sign(j-i),mt=t.dataset.mt;
+ requestAnimationFrame(()=>{
+  if(mt&&innerWidth>=1000&&i<2&&j<2){(mt==='pool'?$('#dk3q'):$('#findAdd'))?.focus({preventScroll:true});return}
+  slide(mt?$({pool:'#bPool',deck:'#bDeck',mine:'.embeddedDecks',lists:'#bListsPanel'}[mt]):cur==='ranks'?$('#rkBody .mr-sw + *'):$('#pfBody .pfxt + *'),dir)
+ })
+},true);
+// Let keyboard and pointer input use the same builder in the wide builder.
+document.addEventListener('keydown',e=>{
+ if(!MOBILE||innerWidth<1000||cur!=='build'||document.querySelector('dialog[open],.dk3s,.dlg,#czoom')||e.target.closest('input,select,textarea,[contenteditable]'))return;
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?deckRedo():deckUndo()}
+ if(e.key==='/'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();const input=$('.embeddedDecks #mdQ')||($('#s-build.listview')?$('#lQ'):$('#dk3q'));input?.focus()}
+});
+let swipe;
+stage.addEventListener('touchstart',e=>{
+ swipe=null;
+ if(!MOBILE||!tabGroup()||e.touches.length!==1||!e.target.closest('#s-build,#pfBody,#rkBody')||e.target.closest('input,textarea,select,.listSelect,.listGuard,.cfList,.quickStrip,.mdgrip,[data-grip],.ltiers'))return;
+ swipe=[e.touches[0].clientX,e.touches[0].clientY,performance.now(),cur]
+},{passive:true});
+stage.addEventListener('touchcancel',()=>swipe=null);
+stage.addEventListener('touchend',e=>{
+ if(!swipe)return;const [x,y,t,s]=swipe;swipe=null;
+ if(s!==cur||performance.now()-t>520||document.querySelector('dialog[open],.dk3s,.bdrag'))return;
+ const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+ if(Math.abs(dx)<68||Math.abs(dx)<Math.abs(dy)*2)return;
+ const tabs=$$(tabGroup()),next=tabs[tabs.findIndex(b=>b.matches('.on,.xv-o,.mr-on'))-Math.sign(dx)];
+ if(next){if(e.cancelable)e.preventDefault();next.click()}
+},{passive:false});
+function sheet(title,body){
+ const d=document.createElement('dialog');d.className='studySheet';d.setAttribute('aria-label',title);
+ d.innerHTML=`<section><header><strong>${esc(title)}</strong><button class="toolKey hot cfDone">Done</button></header>${body}</section>`;
+ document.body.append(d);
+ const finish=()=>{d.close();d.remove()};
+ d.dismiss=()=>lower(d,finish);
+ d.addEventListener('cancel',e=>{e.preventDefault();d.dismiss()});
+ d.addEventListener('keydown',e=>e.stopPropagation());
+ let onBackdrop=false;
+ d.addEventListener('pointerdown',e=>{onBackdrop=e.target===d});
+ d.addEventListener('click',e=>{if(e.target===d&&onBackdrop||e.target.closest('.cfDone'))d.dismiss();onBackdrop=false});
+ sheetSwipe(d,d.dismiss);d.showModal();lift(d);return d
+}
+function swapPiles(next){
+ B.histT=0;histPush();for(const k of ['main','extra','side'])B.deck[k]=[...(next[k]||[])].map(String);
+ B.dirty=true;renderDeckSide();renderPool()
+}
+const piles=['main','extra','side'],zoneTitle=z=>z==='extra'?xlName(B.fmt):z==='main'?'Main':'Side';
+const countIn=(arr,id)=>(arr||[]).filter(x=>String(x)===String(id)).length;
+function quickCard(t){
+ const id=t.dataset.id,c=rec(B.fmt,id),zone=t.dataset.s==='side'?'side':isExtraK(c)?'extra':'main';
+ const d=sheet(c.n,`<div class="actionCard"><img src="${artUrl(id)}" alt=""><div>${['Inspect','Replace','Add copy','Move to '+(zone==='side'?isExtraK(c)?xlName(B.fmt):'Main':'Side'),'Remove copy'].map((a,i)=>`<button class="toolKey" data-action="${i}" ${i===2&&inDeck(id)>=cardCap(c)?'disabled':''}>${a}</button>`).join('')}</div></div>`);
+ d.onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;d.dismiss();
+ [()=>cardZoom(id,'remove',t.dataset.s),()=>openCardFinder(zone,id),()=>addCard(id,zone==='side'?'side':undefined),()=>moveSide(id,zone==='side'),()=>removeCard(id,zone==='side'?'side':'main')][+b.dataset.action]()}
+}
+function getLocal(k){try{return JSON.parse(localStorage.getItem('lrplay:builder:'+k)||'[]')}catch{return []}}
+function putLocal(k,v){try{localStorage.setItem('lrplay:builder:'+k,JSON.stringify(v))}catch{toast('No local space to save this change.')}}
+function recordRevision(old,d){
+ if(piles.some(z=>String(old[z])!==String(d[z])))putLocal('versions-'+d.id,[old,...getLocal('versions-'+d.id)].slice(0,12))
+}
+function diff(a,b,f=B.fmt){
+ return piles.map(z=>{
+ const aa=(a[z]||[]).map(String),bb=(b[z]||[]).map(String);
+ const rows=[...new Set([...aa,...bb])].map(id=>{
+ const n=countIn(bb,id)-countIn(aa,id);
+ return n?`<div class="delta"><img src="${thumbUrl(id)}"><span>${esc(rec(f,id)?.n||rec(a.fmt||B.fmt,id)?.n||id)}</span><b class="${n>0?'up':'down'}">${n>0?'+':''}${n}</b></div>`:''
+ }).join('');
+ return rows?`<h4>${zoneTitle(z)} · ${aa.length} → ${bb.length}</h4>${rows}`:''
+ }).join('')||'<p>Same cards in every section.</p>'
+}
+function compareDeck(other,mode='compare'){
+ const changes=mode==='changes';
+ const d=sheet(changes?'Since last save':mode==='restore'?'Review revision':'Compare decks',`<p>${esc(changes?other.name:B.deck.name)} → ${esc(changes?'Current edits':other.name)}</p>${mode!=='compare'?'<button class="toolKey" data-revert>'+(changes?'Revert card edits':'Restore to editor')+'</button>':''}${changes?diff(other,B.deck):diff(B.deck,other)}`);
+ d.onclick=e=>{if(e.target.closest('[data-revert]')){swapPiles(other);d.dismiss()}}
+}
+function revisions(){
+ const versions=getLocal('versions-'+B.deck.id);
+ const d=sheet('Saved revisions',versions.map((v,i)=>`<button class="toolKey wideKey" data-v="${i}">${esc(v.name)} · ${v.updated?new Date(v.updated).toLocaleString():'Earlier save'}</button>`).join('')||'<p>Save an edited deck to keep a copy of its previous version on this device.</p>');
+ d.onclick=e=>{if(e.target.dataset.v!=null)compareDeck(versions[e.target.dataset.v],'restore')}
+}
+function manageDecks(refresh){
+ const decks=mdDecks(),d=sheet('Manage decks',`<p>Select decks to move or compare. Use the star to pin a favorite.</p>${decks.map((x,i)=>`<div class="manageRow"><label><input type="checkbox" value="${i}"> ${esc(x.name)}<br><small>${esc(mdName(x.root))} · ${esc(x.folder||'Unfiled')}</small></label><button class="toolKey" data-fav="${i}" aria-label="Pin favorite">${isFav(x.fmt,x.key)?'★':'☆'}</button></div>`).join('')}<div class="foot"></div>`);
+ const selection=()=>[...d.querySelectorAll('input:checked')].map(i=>decks[+i.value]);
+ d.onchange=()=>{
+ const l=selection(),same=l.length&&l.every(x=>x.root===l[0].root);if(!l.length)return d.querySelector('.foot').replaceChildren();
+ d.querySelector('.foot').innerHTML=(same?`<select aria-label="Folder"><option value="">Unfiled</option>${FOLDERS(l[0].root).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="toolKey" data-do="move">Move ${l.length}</button>`:'Choose decks of one format.')+(same&&l.length<=2?`<button class="toolKey" data-do="compare">${l.length===1?'Compare to editor':'Compare decks'}</button>`:'')
+ };
+ d.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fav!=null){const x=decks[b.dataset.fav];toggleFav(x.fmt,x.key);b.textContent=isFav(x.fmt,x.key)?'★':'☆';refresh()}
+ const l=selection();if(!l.length)return;
+ if(b.dataset.do==='move'){for(const x of l)moveToFolder(x.id,d.querySelector('select').value||null);refresh();d.dismiss()}
+ if(b.dataset.do==='compare'){const a=l.length===2?l[0]:B.deck,b=l[l.length-1];sheet('Compare decks',`<p>${esc(a.name)} → ${esc(b.name)}</p>${diff(a,b,b.fmt)}`)}
+ }
+}
+function poolStrip(pool,controls,pages){
+ const bar=document.createElement('div');bar.className='quickStrip';
+ const filters=fltG();
+ bar.innerHTML=[['all','All'],...(B.quickExtra===B.deck||B.type==='extra'&&B.quickSide!==B.deck?[]:[['mon','Monsters'],['spell','Spells'],['trap','Traps']]),...(B.quickSide===B.deck?[['extra',xlName(B.fmt)]]:[]),['fav','★'],['avail','Available']].map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k==='avail'?!!B.available:B.type===k}">${n}</button>`).join('')+
+ Object.entries(filters).filter(([k,v])=>Array.isArray(v)?v.length:v!=null&&v!=='').map(([k,v])=>`<button data-clear="${esc(k)}">${esc(({atk0:'Min ATK',atk1:'Max ATK',def0:'Min DEF',def1:'Max DEF',lv:'Level',lim:'Limit'})[k]||'')} ${esc(String(v))} ×</button>`).join('');
+ bar.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.clear)delete filters[b.dataset.clear];else if(b.dataset.filter==='avail')B.available=!B.available;else B.type=b.dataset.filter;
+ B.pg=0;pool.scrollTop=0;renderPool();dk3Draw()};
+ controls.after(bar);
+ for(const a of pool.querySelectorAll('.ppager span>b')){
+ const field=document.createElement('input');field.className='jumpPage';field.type='number';field.inputMode='numeric';field.min=1;field.max=pages;field.value=B.pg+1;field.setAttribute('aria-label','Jump to page');
+ field.onfocus=()=>field.select();field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+ field.onchange=()=>{B.pg=Math.min(pages,Math.max(1,Math.round(+field.value)||1))-1;renderPool();pool.scrollTop=0};a.replaceWith(field)
+ }
+}
+function wireEdits(){
+ const badges=$('#bDeck .d3st');badges.setAttribute('role','button');badges.tabIndex=0;
+ badges.onclick=()=>{
+ const issues=deckProblems(B.fmt,B.deck);
+ for(const t of $$('#bDeck .x'))t.classList.toggle('lit',inDeck(t.dataset.id)>cardCap(rec(B.fmt,t.dataset.id)));
+ sheet('Deck check',issues.length?issues.map(s=>'<p>'+esc(s)+'</p>').join(''):'<p>Legal and ready to duel.</p>')
+ };
+ badges.onkeydown=e=>{if(e.key==='Enter')badges.click()};
+ for(const k of $$('#bDeck [data-kind]'))k.onclick=()=>{
+ const on=k.classList.toggle('litKind');
+ for(const b of $$('#bDeck [data-kind]'))if(b!==k)b.classList.remove('litKind');
+ for(const x of $$('#bDeck .x'))x.classList.toggle('lit',on&&typeOrder(B.fmt,x.dataset.id)===+k.dataset.kind)
+ }
+ for(const x of $$('#bDeck .x')){
+ x.title=rec(B.fmt,x.dataset.id)?.n||'';
+ x.onpointerenter=e=>{if(e.pointerType==='mouse')for(const b of $$('#bDeck .x'))b.classList.toggle('sameCopy',b.dataset.id===x.dataset.id)};
+ x.onpointerleave=e=>{if(e.pointerType==='mouse')for(const b of $$('#bDeck .sameCopy'))b.classList.remove('sameCopy')}
+ }
+}
+function oddsTool(){
+ const main=B.deck.main.map(String),ids=[...new Set(main)],f=B.fmt;
+ if(main.length<5)return toast('Add at least five cards first.');
+ const options=ids.map(id=>`<option value="${id}">${esc(rec(f,id).n)} ×${countIn(main,id)}</option>`).join('');
+ const saved=getLocal('hands-'+B.deck.id);
+ const d=sheet('Opening hands',`<h4>Chance to open both cards</h4><div class="foot"><select aria-label="First card">${options}</select><select aria-label="Second card"><option value="">Only the first card</option>${options}</select></div><p class="prob"></p><h4>Saved hands</h4>${saved.map(hand=>`<div class="savedHand">${hand.map(id=>`<img src="${thumbUrl(id)}" title="${esc(rec(f,id)?.n||'')}">`).join('')}</div>`).join('')||'Save a sample from Test hand.'}`);
+ const calc=()=>{
+ const [a,b]=[...d.querySelectorAll('select')].map(s=>s.value),N=main.length,A=countIn(main,a),C=countIn(main,b);
+ const prob=n=>{
+ const none=(k,h=n,total=N)=>{let p=1;for(let i=0;i<h;i++)p*=Math.max(0,total-k-i)/(total-i);return p};
+ const p=!b?1-none(A):a!==b?1-none(A)-none(C)+none(A+C):1-none(A)-n*A/N*none(A-1,n-1,N-1);
+ return (Math.max(0,p)*100).toFixed(1)+'%'
+ };
+ d.querySelector('.prob').textContent='5 cards · '+prob(5)+(N>=6?'     /     6 cards · '+prob(6):'')+(a===b?' (two copies)':'')
+ };d.onchange=calc;calc()
+}
+function sidePractice(){
+ const base=JSON.parse(deckSnap()),f=B.fmt,key='plans-'+B.deck.id;
+ if(!base.side.length)return toast('Add Side Deck cards to practice swaps.');
+ const d=sheet('Side practice',`<h4>Matchup</h4><select aria-label="Matchup">${FM[f].decks.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select><p>Choose one card out and one in. Your deck stays unchanged.</p><div class="plans"></div>`);
+ const target=d.querySelector('select'),pane=d.querySelector('.plans');
+ let temp,out;
+ const opponent=()=>FM[f].decks[target.value].name;
+ function load(){const plan=getLocal(key).find(p=>p.name===opponent()&&p.base===deckSnap());temp=JSON.parse(JSON.stringify(plan?.deck||base));out=null;draw(plan?'Saved plan loaded':'')}
+ function draw(msg=''){
+  pane.innerHTML=`<div class="foot"><button class="toolKey hot" data-save>Save plan</button><button class="toolKey" data-reset>Reset</button><small>${msg}</small></div>`+piles.map(z=>`<h4>${zoneTitle(z)} · ${temp[z].length}</h4><div class="planGrid">${temp[z].map((id,i)=>`<button data-zone="${z}" data-index="${i}" aria-label="${esc(rec(f,id).n)}" aria-pressed="${out?.z===z&&out.i===i}" ${z==='side'&&(!out||!!isExtraK(rec(f,id))!==(out.z==='extra'))?'disabled':''}><img src="${thumbUrl(id)}"></button>`).join('')}</div>`).join('')+diff(base,temp)
+ }
+ pane.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-reset')){out=null;temp=JSON.parse(JSON.stringify(base));return draw()}
+  if(b.hasAttribute('data-save')){putLocal(key,[{name:opponent(),base:deckSnap(),deck:temp},...getLocal(key).filter(p=>p.name!==opponent())]);return draw('Saved')}
+  const z=b.dataset.zone,i=+b.dataset.index;
+  if(z!=='side')out={z,i};else if(out){const a=temp[out.z];[a[out.i],temp.side[i]]=[temp.side[i],a[out.i]];out=null}
+  draw()
+ };target.onchange=load;load()
+}
+
+{
+document.documentElement.classList.add('hybrid')
+// CPU shortcuts share the normal start path, including the engine's Mystery roll.
+function previousCpu(){
+ if(readResume() || matchNext())return null
+ let last
+ try{last=JSON.parse(localStorage.getItem('lrplay:homeCpu'))}catch{}
+ if(!last && MATCHES().length){
+  const f=SEL.fmt
+  last={f,you:SEL[f].you,cpu:SEL[f].cpu,mystery:!!SEL.mystery,level:SEL.level,lp:modeLP(),bo3:!!SEL.bo3,mpool:SEL.mpool}
+ }
+ if(!last||!FMTS.includes(last.f)||!LEVELS.some(([k])=>k===last.level))return null
+ return last
+}
+let quickBusy=false
+function runCpu(opt,dialog){
+ if(quickBusy||cur!=='title')return
+ if(readResume()||matchNext()){dialog?.dismiss();toast('Resume or finish your current match first.');return}
+ const {f,you,cpu,mystery,level,lp,bo3,mpool}=opt
+ const prior=SEL.rule
+ SEL.rule=opt.rule||null
+ const mine=deckByKey(f,you),opp=deckByKey(f,cpu)
+ const choice=mystery?mysteryPool(f,you,mpList(mpool)):null
+ if(!mine||!deckInfo(f,mine).ready||(mystery?!choice.length:!opp||!deckInfo(f,opp).ready)){
+  SEL.rule=prior;dialog?.dismiss();toast('That matchup is no longer available. Pick a new deck.');return
+ }
+ quickBusy=true;S.unlock();S.play('click')
+ Object.assign(SEL,{fmt:f,level,mystery,lp,bo3,rpool:false,mpool,homeChoice:{fmt:f,key:you}})
+ Object.assign(SEL[f],{you,cpu:mystery?choice[0]:cpu})
+ saveSel();dialog?.dismiss()
+ startDuel().finally(()=>{quickBusy=false})
+}
+function showQuick(){
+ const active=homeDeck()
+ if(!active||cur!=='title'||quickBusy)return
+ if(readResume()||matchNext()){toast('Resume or finish your current match first.');return}
+ const {d,f}=active
+ let level=SEL.level||'intermediate',lp=8000
+ const panel=sheet('Quick Play',`<div class="qpSetup">
+ <div class="qpDeck"><img alt="" src="assets/art/${imageFor(f,d)}.webp"><div><small>${esc(title(f))} · ACTIVE DECK</small><strong>${esc(d.name)}</strong></div></div>
+ <div class="qpOpponent">
+ <h4>Opponent’s deck</h4>
+ <button class="qpChoice" aria-expanded="false" aria-controls="oppMenu"><span></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <div id="oppMenu" inert><input type="search" aria-label="Search opponent decks" placeholder="Search ${esc(title(f))} decks" autocomplete="off"><div class="qpList"></div></div>
+ </div>
+ <h4>Computer level</h4><div class="qpLevels">${LEVELS.map(([k,n])=>`<button data-lvl="${k}" aria-pressed="${k===level}">${esc(n)}</button>`).join('')}</div>
+ <h4>Single duel</h4><div class="qpLife"><button data-lp="8000" aria-pressed="true">Standard · 8000 LP</button><button data-lp="4000" aria-pressed="false">Rapid · 4000 LP</button></div>
+ <button class="qpStart">Start duel <span>▶</span></button></div>`)
+ panel.classList.add('qpPanel')
+ panel.querySelector('.cfDone').textContent='Cancel'
+ const opponent=opponentMenu(panel,f)
+ panel.querySelector('.qpSetup').onclick=e=>{
+  if(e.target.closest('.qpOpponent'))return
+  const b=e.target.closest('button');if(!b)return
+  if(b.matches('.qpStart'))return runCpu({f,you:d.key,level,lp,cpu:opponent(),mystery:!opponent(),mpool:['any'],bo3:false},panel)
+  if(b.dataset.lvl)level=b.dataset.lvl;else lp=Number(b.dataset.lp)
+  for(const el of b.parentElement.children)el.setAttribute('aria-pressed',String(el===b))
+ }
+}
+function shortcuts(hp){
+ const resume=!!readResume()||matchNext()
+ const quick=hp.querySelector('.quickCPU'),again=hp.querySelector('.againCPU')
+ quick.hidden=!!resume;quick.onclick=showQuick
+ const last=previousCpu()
+ again.hidden=!last
+ if(last){
+  const mine=deckByKey(last.f,last.you),opp=last.mystery?'Mystery deck':deckByKey(last.f,last.cpu)?.name
+  again.hidden=!mine||!opp
+  again.title=(mine?.name||'')+' vs. '+opp+' · '+levelName(last.level)
+  again.setAttribute('aria-label','Continue '+again.title)
+  again.onclick=()=>runCpu(last)
+ }
+}
+function opponentMenu(panel,f){
+ const box=panel.querySelector('.qpOpponent'),toggle=box.querySelector('.qpChoice')
+ const menu=box.querySelector('#oppMenu'),input=menu.querySelector('input'),list=menu.querySelector('.qpList')
+ const last=previousCpu()
+ let key=last?.f===f&&!last.mystery?last.cpu:null
+ try{const saved=JSON.parse(localStorage.getItem('lrplay:opponent:'+f));if(saved)key=saved.key}catch{}
+ const decks=duelCatalog(f).filter(d=>deckInfo(f,d).ready&& !isNB(d.pool||d.draft))
+ const choices=[{name:'Mystery deck',key:null},...decks.sort(deckOrder(f))]
+ let chosen=choices.find(d=>d.key===key)||choices[0]
+ const label=()=>{toggle.firstElementChild.textContent=chosen.name;toggle.title=chosen.name;toggle.setAttribute('aria-label','Opponent’s deck, '+chosen.name)}
+ label()
+ let results=[],shown=0
+ function more(){
+  const frag=document.createDocumentFragment()
+  list.querySelector('.moreOpp')?.remove()
+  for(const d of results.slice(shown,shown+20)){
+   const btn=document.createElement('button')
+   btn.dataset.index=shown++
+   btn.setAttribute('aria-pressed',String(d===chosen))
+   btn.textContent=d.name
+   if(d.custom||d.tier){
+    const tag=document.createElement('small');tag.textContent=d.custom?'My decks':d.tier;btn.append(tag)
+   }
+   frag.append(btn)
+  }
+  if(results.length>shown){
+   const next=document.createElement('button');next.className='moreOpp';next.textContent='Show more';frag.append(next)
+  }
+  list.append(frag)
+ }
+ function filter(){
+  const q=input.value.trim().toLowerCase()
+  results=choices.filter(d=>d.name.toLowerCase().includes(q))
+  if(!q&&chosen.key){results.splice(results.indexOf(chosen),1);results.splice(1,0,chosen)}
+  shown=0;list.replaceChildren();more();list.scrollTop=0
+  if(!results.length)list.innerHTML='<p role="status">No decks found</p>'
+ }
+ function setOpen(open,focus=true){
+  if(open===!menu.inert)return
+  toggle.setAttribute('aria-expanded',String(open))
+  if(open){input.value='';filter()}
+  menu.inert=!open
+  if(open){
+   if(!MOBILE)input.focus({preventScroll:true})
+   else toggle.scrollIntoView({block:'nearest'})
+  }else if(focus)toggle.focus({preventScroll:true})
+ }
+ toggle.onclick=()=>setOpen(menu.inert)
+ input.oninput=filter
+ list.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  if(b.classList.contains('moreOpp')){const first=shown;more();list.children[first]?.focus();return}
+  chosen=results[+b.dataset.index]
+  try{localStorage.setItem('lrplay:opponent:'+f,JSON.stringify({key:chosen.key}))}catch{}
+  label();setOpen(false)
+ }
+ panel.addEventListener('keydown',e=>{
+  if(menu.inert)return
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return}
+  if(e.key==='Enter'&&e.target===input&&!e.isComposing){e.preventDefault();list.querySelector('[data-index]')?.click()}
+  if(['ArrowDown','ArrowUp'].includes(e.key)&&box.contains(e.target)){
+   e.preventDefault()
+   const buttons=[input,...list.querySelectorAll('button')],i=buttons.indexOf(e.target)
+   buttons[Math.max(0,Math.min(buttons.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus()
+  }
+ },true)
+ panel.addEventListener('click',e=>{
+  if(!menu.inert&&!box.contains(e.target)&&!e.target.closest('.cfDone')){
+   e.preventDefault();e.stopImmediatePropagation();setOpen(false)
+  }
+ },true)
+ panel.addEventListener('focusin',e=>{if(!box.contains(e.target)&&!menu.inert&&e.target.matches(':focus-visible'))setOpen(false,false)})
+ return ()=>chosen.key
+}
+
+let closePicker=null
+const currentFormat=()=>FMTS.includes(SEL.fmt)?SEL.fmt:'goat'
+function homeDeck(){
+ const f=currentFormat(),decks=duelCatalog(f)
+ const key=SEL.homeChoice?.fmt===f?SEL[f].you:defDeck(f)||SEL[f].you
+ const valid=d=>d&&deckInfo(f,d).ready
+ const first=decks.find(d=>d.key===key)
+ const d=valid(first)?first:decks.find(valid)
+ return d&&{f,d}
+}
+const title=f=>f==='goat'?'GOAT':fmtName(f)
+const imageFor=(f,d)=>d.name==='Goat Control'&&!d.poster&&d.main.some(id=>+id===72989439)?72989439:[posterId(f,d),...keyCards(f,d),...d.main].find(id=>hasCrop(id))||72989439
+function updateHand(){
+ const hp=$('#hp'),active=READY&&homeDeck()
+ if(!hp||!active)return
+ const {d,f}=active, art=imageFor(f,d)
+ stage.style.setProperty("--duel-cover",menuArt(art))
+ const ids=[...new Set([art,...keyCards(f,d),...d.main].map(String).filter(id=>d.main.some(x=>String(x)===id)))]
+ const cards=ids.length>=3?[ids[1],ids[2],ids[0]]:ids
+ hp.querySelector('.mainpic').style.setProperty('--face',menuArt(dailyFaces[0]))
+ hp.querySelector('.handArt').innerHTML=cards.map((id,i)=>'<img alt="" class="c'+i+'" src="img/'+Number(id)+'.webp">').join('')
+ hp.querySelector('.deckName').textContent=d.name
+ hp.querySelector('.format').textContent=fmtShort(f).toUpperCase()
+ shortcuts(hp)
+ hp.querySelector('.loadout').title=d.name+' · Change deck'
+}
+function picker(){
+ if(closePicker||!READY)return
+ const active=homeDeck()
+ if(!active)return
+ const favorites=FAVS()
+ const decks=FMTS.flatMap(f=>duelCatalog(f).filter(d=>deckInfo(f,d).ready).map(d=>({f,d,favorite:favorites[f]?.includes(d.key)??false})))
+ const isActive=({d,f})=>active.f===f&&active.d.key===d.key
+ decks.sort((a,b)=>Number(b.favorite)-Number(a.favorite)||Number(isActive(b))-Number(isActive(a))||Number(b.d.custom)-Number(a.d.custom)||((SEL.used?.[b.f]?.[b.d.key]||0)-(SEL.used?.[a.f]?.[a.d.key]||0))||Number(b.f===active.f)-Number(a.f===active.f))
+ const layer=document.createElement('div');layer.id='homeSwitch';layer.className=MOBILE?'mob':'wide'
+ layer.innerHTML=`<div class="dimming"></div><div class="switcher" role="dialog" aria-modal="true" aria-label="Choose a deck"><div class="grip"></div><div class="switchhead">Choose a deck <button aria-label="Close" class="closeHome">×</button></div><input type="search" aria-label="Search decks" placeholder="Search decks or formats" class="findDeck"><div class="optionsHome"></div><button class="manage">Manage my decks →</button></div>`
+ stage.append(layer)
+ const input=layer.querySelector('input'),list=layer.querySelector('.optionsHome'),origin=$('#hp .loadout')
+ let filtered,n
+ function heading(text,star=false){
+ const h=document.createElement('h3');h.className='deckHeading'+(star?' starred':'');h.textContent=text;list.append(h)
+ }
+ function more(){
+ const end=Math.min(n+16,filtered.length)
+ for(;n<end;n++){
+ const {d,f,favorite}=filtered[n], row=document.createElement('button')
+ if(!favorite&&(!n||filtered[n-1].favorite))heading(n?'Other decks':'Playable decks')
+ row.className='deckOption';row.dataset.deck=n;row.setAttribute('aria-pressed',isActive(filtered[n]))
+ row.innerHTML=`<img alt="" loading="lazy" src="assets/art/${imageFor(f,d)}.webp"><div>${esc(d.name)}<small>${favorite?'<span class="favMark" aria-label="Favorite">★</span>':''}${esc(title(f))} · ${d.custom?'Saved':'List'} · ${d.main.length} main</small></div>${isActive(filtered[n])?'<svg class="pickMark" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4 4 8-9"/></svg>':''}`
+ list.append(row)
+ }
+ }
+ input.oninput=()=>{const term=input.value.trim().toLowerCase();filtered=decks.filter(({d,f})=>(d.name+' '+title(f)+' '+f).toLowerCase().includes(term));n=0;list.scrollTop=0;list.replaceChildren()
+ if(filtered[0]?.favorite||!term){
+   heading('★ Favorites',true)
+   if(!filtered[0]?.favorite){
+     const hint=document.createElement('div');hint.className='noStars'
+     hint.textContent='Star a deck in Decks to see it here.';list.append(hint)
+   }
+ }
+ if(!filtered.length)list.append('No playable decks found')
+ more()}
+ input.oninput();list.onscroll=()=>{if(list.scrollHeight-list.scrollTop-list.clientHeight<130)more()}
+ function keys(e){
+ if(e.key==='Escape'){e.preventDefault();closePicker();return}
+ if(e.key==='Tab'){const els=layer.querySelectorAll('button,input'),a=els[0],b=els[els.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus()}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus()}}
+ e.stopPropagation()
+ }
+ window.addEventListener('keydown',keys,true)
+ closePicker=()=>{
+ closePicker=null;window.removeEventListener('keydown',keys,true);layer.classList.add('leaving');layer.inert=true
+ setTimeout(()=>layer.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:190)
+ origin?.focus({preventScroll:true})
+ }
+ layer.onclick=e=>{
+ if(!closePicker)return
+ if(e.target.closest('.closeHome,.dimming'))return closePicker()
+ if(e.target.closest('.manage')){closePicker();$('#s-title .wtile[data-go=build]').click();requestAnimationFrame(()=>$(MOBILE?'#mbTabs [data-mt=mine]':'#bView [data-bv=mine]')?.click());return}
+ const b=e.target.closest('[data-deck]');if(!b)return
+ const {f,d}=filtered[+b.dataset.deck]
+ SEL.fmt=f;SEL[f].you=d.key;SEL.homeChoice={fmt:f,key:d.key};saveSel();S.play('click');updateHand();closePicker()
+ }
+ if(!MOBILE)input.focus();else {layer.tabIndex=-1;layer.focus({preventScroll:true})}
+}
+self.drawHybrid=r=>{
+ if(!r||r.querySelector('#hp'))return;syncCommunity()
+ const m=MOBILE, block=document.createElement('div')
+ block.id='hp';block.className='Gallery '+(m?'mob':'wide')
+ const nav=[['build','Decks','Build and browse',44508094],['ranks','Ranks','Leaderboards',27346636],['practice','Practice','Set up a board',7391448],['goColl','Collection','Binders and rewards',65192027]]
+ const me=self.lrMe?.()||{},pct=Math.min(100,100*(me.into||0)/(me.need||1))
+ const resume=!!r.querySelector('.tv [data-c="#mHero .hrnew"]')
+ const shortcut=nav.map(([key,name,sub],i)=>{
+ const id=dailyFaces[i+1]
+ const el=r.querySelector('.case[data-c*="'+key+'"]')
+ return `<button class="dest" data-c="${esc(el?.dataset.c||'#goColl')}" style="--image:${menuArt(id)}"><span class="tileart"></span><span class="linktext">${el?.querySelector('svg')?.outerHTML||''}<span>${name}<small>${sub}</small></span></span></button>`
+ }).join('')
+ if(m){const foot=r.querySelector('.shelf')?.nextElementSibling;if(foot){foot.style.top='600px';foot.style.gap='12px'}}
+ block.innerHTML=`<button class="identity" ${m?'data-lvm':'data-c="#s-title .hk.acctk"'}><img src="assets/art/38033121.webp" alt=""><span class="info"><span class="uname">${esc(me.name||'Guest')}<b>LV ${me.level||1}</b></span><span class="meter" style="background:linear-gradient(90deg,#ff7525 ${pct}%,#594236 ${pct}%)"></span><span class="points">${me.into||0} / ${me.need||1} XP</span></span><span class="rank">${me.rank?'#'+esc(String(me.rank)):'Profile'} ⌄</span></button>
+ <div class="hero"><div class="mainpic" aria-hidden="true"></div><div class="copy"><div class="tag">◀◀ &nbsp; PLAYER 01</div><div class="big">DUEL</div><div class="hsub">Online, computer<br>or Gauntlet</div><button class="cta" data-c=".mplay">${resume?'Resume':'Play now'} <span>▶</span></button><button class="quickCPU" hidden>Quick Play</button><button class="againCPU" hidden>▶ Continue</button>${resume?'<button class="newRun" data-c="#mHero .hrnew">New duel</button><button class="newRun" data-c="#mHero .hrx">Discard save</button>':''}</div>
+ <button class="loadout" aria-haspopup="dialog"><span class="handArt"></span><span class="selectedDeck"><span class="tag">ACTIVE DECK</span><span class="deckName">Loading…</span></span><span class="format"></span><span class="down">⌄</span></button></div><div class="homeTiles">${shortcut}</div>`
+ if(me.pic){const avatar=document.createElement("span");avatar.className="portrait";avatar.style.cssText=me.pic;block.querySelector(".identity img").replaceWith(avatar)}
+ block.querySelector(".dest").addEventListener("click",()=>{if(m)B.mtab="deck"})
+ if(!m){
+  const actions=document.createElement('div');actions.className='homeActions'
+  const play=block.querySelector('.cta')
+  play.before(actions);actions.append(play,block.querySelector('.quickCPU'))
+  actions.after(block.querySelector('.loadout'))
+ }
+ block.querySelector('.loadout').onclick=picker
+ r.append(block);updateHand()
+}
+self.drawHybrid($('#four'));readyP.then(updateHand)
+addEventListener('lr:show',e=>{closePicker?.();if(e.detail==='title')requestAnimationFrame(updateHand)})
+self.styleDuelMenu=(root,step)=>{
+ root.classList.add('hdMenu')
+ const options={
+ '#pkCpu':['Computer','Four difficulty levels','Play a single duel or a match at your own pace.','Standard · Rapid · Draft · Sealed'],
+ '#pkOn':['Online','Player vs. player','Find a match or invite a friend to a private room.','Matchmaking · Private rooms'],
+ '#pkGx':['Gauntlet','10 duels · 3 bosses','Build a deck and win cards on the road through Retro City.','Solo run · Rewards']
+ }
+ for(const card of root.querySelectorAll('.case')){
+ const c=card.dataset.c||'',txt=card.querySelector('.ov91')
+ if(!txt)continue
+ if(c){
+ card.tabIndex=0;card.setAttribute('role','button')
+ card.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)card.click()}}
+ }
+ if(options[c]){
+ const [title,label,description,detail]=options[c]
+ const icon=txt.querySelector('svg')?.outerHTML||''
+ const live=c==='#pkOn'&&Number.isFinite(self.__lrOnCount)?self.__lrOnCount.toLocaleString()+' online':label
+ txt.innerHTML=`<div class="hdLabel">${icon}${live}</div><div class="hdTitle">${title}</div><div class="hdDetail">${description}</div>`
+ const arrow=document.createElement('span');arrow.className='hdArrow';arrow.innerHTML='<svg aria-hidden="true"><use href="#i-next"/></svg>' ;card.append(arrow)
+ }
+ if(step==='match'){
+ const format=txt.querySelector('[data-c]')?.dataset.c.match(/data-f="([^"]+)"/)?.[1]
+ if(format===SEL.homeChoice?.fmt){
+ const active=homeDeck()
+ if(active&&active.f===format){
+ const desc=txt.children[1];desc.textContent='Active deck · '+active.d.name
+ desc.classList.add('hdActive')
+ }
+ }
+ }
+ }
+}
+
+// Mount Home's actual controls whichever script initializes first.
+function syncCommunity(){
+ if(MOBILE)return
+ const src=$('#four')
+ if(!src?.querySelector(':scope > .fbot'))return
+ let bar=$('#skFoot')
+ if(!bar){
+   bar=document.createElement('div')
+   bar.id='skFoot';bar.className='skh'
+   bar.addEventListener('click',e=>{
+     const action=e.target.closest('[data-c]')
+     if(action)document.querySelector(action.dataset.c)?.click()
+   })
+   stage.appendChild(bar)
+ }
+ bar.replaceChildren(...src.querySelectorAll(':scope > :is(.fcon,.flbl,.feq,.fact,.fbot)'))
+ bar.classList.add('fullCommunity')
+}
+syncCommunity()
+const prefs=document.createElement('div')
+prefs.id='homePrefs'
+const sections=[
+ ['Board & visuals',65192027,['table','bfx','handSize','cutins','bzoom','intro']],
+ ['Cards & controls',44508094,['keys','keyCaps','readKeys','hoverAct','zonePick','confirmPlay','undo','whyMore']],
+ ['Duel flow',72989439,['speed','startWait','cpuOk','autoPass','ask_sum','ask_atk','ask_eff']],
+ ['Help & language',38033121,['lang','hintLimit','kari','tutorial','tours','share','blocked']],
+ ['Sound',7391448,['muted','music','vol','vMenu','vCard','vEffect','vBattle']],
+]
+const extras=SETROWS.filter(r=>!sections.some(g=>g[2].includes(r.k)))
+if(extras.length)sections.push(['Other',27346636,extras.map(r=>r.k)])
+const groups=sections.map(([name,id,keys])=>({name,id,rows:keys.map(k=>SETROWS.findIndex(r=>r.k===k)).filter(i=>i>=0)})).filter(g=>g.rows.length)
+let group=0,shownRows=[],started=false
+const caption={speed:'How fast cards move and the computer plays.',table:'Choose the artwork for your duel board.',autoPass:'Skip repeated prompts after you pass.',startWait:'Wait for your input before drawing.',cpuOk:'Review each computer play before continuing.',keys:'Customize your keyboard shortcuts.',muted:'Turn all game audio on or off.',vol:'Adjust all sound effects together.',lang:'Choose the language for card names and effects.',handSize:'Adjust the size of cards in your hand.',share:'Choose whether duels are linked to your profile.',intro:'Show the intro when the game opens.'}
+const getValue=r=>SET[r.k]??r.vals[0]
+const getIndex=r=>Math.max(0,r.vals.indexOf(getValue(r)))
+function action(i){
+ const r=SETROWS[i],v=getValue(r),at=getIndex(r),label=esc(r.name)
+ if(r.open)return `<button class="prefOpen" data-open="${i}" aria-label="${label}">${r.k==='table'?'<img src="'+prevImg(v,1)+'" alt="">':''}${esc(capV(r.lab(v)))} <span>›</span></button>`
+ if(r.blocks)return `<label class="volume"><input aria-label="${label}" data-volume="${i}" type="range" step="1" min="0" max="${r.vals.length-1}" value="${at}"><output>${v}%</output></label>`
+ const options=r.vals.map((x,j)=>[String(j),capV(r.lab(x))])
+ if(options.length===2&&options.every(x=>/^(on|off)$/i.test(x[1]))){
+ const on=options[at][1]==='On'
+ return `<button class="prefToggle" data-toggle="${i}" role="switch" aria-checked="${on}" aria-label="${label}"><span>${on?'On':'Off'}</span><i></i></button>`
+ }
+ return prefsKey(String(i),r.name,String(at),options)
+}
+function showGroup(n,reset=true){
+ group=n
+ const g=groups[n],term=prefs.querySelector('input[type=search]').value.trim().toLowerCase()
+ const nav=prefs.querySelector('.prefNav')
+ nav.innerHTML=MOBILE?prefsKey('section','Category',String(n),groups.map((x,j)=>[String(j),x.name])):groups.map((x,j)=>`<button data-section="${j}" style="--art:${menuArt(x.id)}" aria-pressed="${j===n&&!term}">${x.name}</button>`).join('')
+ if(MOBILE)nav.style.setProperty('--art',menuArt(g.id))
+ shownRows=term?groups.flatMap(x=>x.rows.filter(i=>[x.name,SETROWS[i].name,SETROWS[i].k,['share','blocked'].includes(SETROWS[i].k)?'privacy':'',SETROWS[i].desc,SETROWS[i].short,caption[SETROWS[i].k]].join(' ').toLowerCase().includes(term))):g.rows
+ const list=prefs.querySelector('.prefList')
+ const scroll=reset?0:list.scrollTop
+ list.innerHTML=shownRows.map(i=>{
+  const r=SETROWS[i]
+  const details=fmtDesc(r.desc)+(r.link?' <a target="_blank" rel="noopener" href="'+esc(r.link[0])+'">'+esc(r.link[1])+'</a>':'')
+  return `<div class="prefItem" data-row="${i}"><div class="prefLine"><button class="prefTitle" data-info="${i}" aria-expanded="false">${esc(r.name)} <span>ⓘ</span>${caption[r.k]||r.short?'<small>'+esc(caption[r.k]||r.short)+'</small>':''}</button><div class="prefValue">${action(i)}</div></div><div class="prefNote" hidden>${details}</div></div>`
+ }).join('')||'<div class="noPrefs">No matching settings. Try “sound” or “speed”.</div>'
+ list.scrollTop=scroll
+ if(reset&&!term&&!reduced.matches)list.animate([{opacity:.5},{opacity:1}],{duration:145})
+}
+function commitPref(i,next){
+ const r=SETROWS[i],delta=next-getIndex(r)
+ if(!delta)return
+ setRow=i
+ changeSetting(i,delta)
+}
+function updatePref(i){
+ const box=prefs.querySelector('[data-row="'+i+'"] .prefValue')
+ if(!box)return
+ const slider=box.querySelector('input')
+ if(slider){slider.value=getIndex(SETROWS[i]);slider.nextElementSibling.textContent=getValue(SETROWS[i])+'%';return}
+ const focus=box.contains(document.activeElement)
+ box.innerHTML=action(i)
+ if(focus)box.querySelector('button')?.focus({preventScroll:true})
+}
+function startPrefs(){
+ if(started){showGroup(group,false);return}
+ started=true
+ prefs.innerHTML='<div class="prefNav"></div><div class="prefPanel"><input type="search" placeholder="Search all settings" aria-label="Search all settings"><div class="prefList"></div></div>'
+ $('#s-settings').append(prefs)
+ const search=prefs.querySelector('input')
+ function select(n){search.value='';showGroup(n);S.play('click')}
+ search.oninput=()=>showGroup(group)
+ prefs.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  const a=b.dataset
+  if(a.section!=null){select(+a.section);prefs.querySelector('[data-section="'+a.section+'"]').focus({preventScroll:true})}
+  if(a.open!=null){setRow=+a.open;SETROWS[setRow].open()}
+  if(a.toggle!=null)commitPref(+a.toggle,1-getIndex(SETROWS[+a.toggle]))
+  if(a.info!=null){const note=b.closest('.prefItem').querySelector('.prefNote');note.hidden=!note.hidden;b.setAttribute('aria-expanded',String(!note.hidden))}
+ }
+ prefs.addEventListener('input',e=>{if(e.target.dataset.volume!=null) e.target.nextElementSibling.textContent=SETROWS[+e.target.dataset.volume].vals[+e.target.value]+'%'})
+ prefs.addEventListener('change',e=>{if(e.target.dataset.volume!=null)commitPref(+e.target.dataset.volume,+e.target.value)})
+ bindPrefs(prefs,(k,v)=>k==='section'?select(+v):commitPref(+k,+v))
+ prefs.onkeydown=e=>{
+ if(e.key==='Escape'){if(search.value){search.value='';showGroup(group)}else $('#gBack').click();e.stopPropagation();return}
+ if(e.target===search||e.target.type==='range')return
+ const row=e.target.closest('.prefItem')
+ if(row&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const next=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;next?.querySelector('button')?.focus()}
+ if(row&&['ArrowLeft','ArrowRight'].includes(e.key)){const i=+row.dataset.row,r=SETROWS[i];if(!r.open){e.preventDefault();commitPref(i,Math.min(r.vals.length-1,Math.max(0,getIndex(r)+(e.key==='ArrowLeft'?-1:1))))}}
+ }
+ showGroup(group)
+}
+self.refreshHomePrefs=()=>{if(started&&cur==='settings')updatePref(setRow)}
+addEventListener('lr:show',e=>{if(e.detail==='settings')startPrefs()})
+
 }

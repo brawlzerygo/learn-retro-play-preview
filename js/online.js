@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=876&b=1797485601';
-import { xpRank } from './xp.js?v=876&b=1797485601';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=876&b=1797485601';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=839';
+import { xpRank } from './xp.js?v=839';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=839';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -839,31 +839,47 @@ const sideOn = () => !!ON.side;
 function sidePaint() {
   let el = document.getElementById('sideBar');
   // the siding screen's own clock (two players' reports R-1699, R-1701, 2026-12-13: the floating bar sits under that screen, so they saw no countdown)
-  const sc = document.querySelectorAll('[data-sdclk]');
-  if (sc.length) { const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0];
-    const t = !sideOn() ? '' : mine ? `Game starts by ${mmss(l)}` : !SIDE.done[0] && id <= 30 ? `Still there? ${mmss(id)} before you forfeit` : `${mmss(l)} left to side`;
-    sc.forEach(e => { e.textContent = t; e.classList.toggle('warn', !mine && id <= 30); }); }
-  // the big clock at the top of the siding screen (a player's ask, Dec 15: "make the side board 3 minute timer larger and more obvious. It's small and almost off screen")
-  document.querySelectorAll('[data-sdbig]').forEach(e => { if (!sideOn()) { e.innerHTML = ''; return; } const n = Date.now(), l = Math.max(0, Math.ceil((SIDE.at - n) / 1000)), id = Math.max(0, Math.ceil((SIDE.idleAt - n) / 1000)), mine = SIDE.done[0], away = !mine && id <= 30;
-    e.innerHTML = `<b>${mmss(away ? id : l)}</b><span>${mine ? 'until the next game starts' : away ? 'Still there? Tap anywhere' : 'left to side'}</span>`; e.classList.toggle('warn', !mine && (l <= 30 || away)); });
+  const now = Date.now(), seconds = deadline => Math.max(0, Math.ceil((deadline - now) / 1000));
+  const left = seconds(SIDE.at), idle = seconds(SIDE.idleAt), [me, opp] = SIDE.done;
+  // Both clocks and the floating bar must agree on which deadline comes first.
+  const warn = sideOn() && !me && SIDE.idleAt < SIDE.at && idle <= 30;
+  const text = !sideOn() ? '' : me ? `Game starts by ${mmss(left)}`
+    : warn ? `Still there? ${mmss(idle)} before you forfeit` : `${mmss(left)} left to side`;
+  document.querySelectorAll('[data-sdclk]').forEach(e => {
+    e.textContent = text;
+    e.classList.toggle('warn', warn);
+  });
+  document.querySelectorAll('[data-sdbig]').forEach(e => {
+    const label = me ? 'until the next game starts' : warn ? 'Still there? Tap anywhere' : 'left to side';
+    const html = sideOn() ? `<b>${mmss(warn ? idle : left)}</b><span>${label}</span>` : '';
+    if (e.innerHTML !== html) e.innerHTML = html;
+    e.classList.toggle('warn', sideOn() && !me && (left <= 30 || warn));
+  });
   const stg = G.stage || document.getElementById('stage'), show = sideOn() && !inDuel(); if (stg && !ON.mm) stg.classList.toggle('mmbar', show);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = mmHost('sideBar'); }
-  const M = MOB(), now = Date.now(), left = Math.max(0, Math.ceil((SIDE.at - now) / 1000)), idle = Math.max(0, Math.ceil((SIDE.idleAt - now) / 1000));
-  const me = SIDE.done[0], opp = SIDE.done[1], warn = !me && idle <= 30;
+  const M = MOB();
   const txt = me ? (opp ? 'Both ready' : 'Waiting on your opponent') : warn ? `Still there? ${mmss(idle)} before you forfeit` : `Siding · ${mmss(left)} left`;
   const sub = opp ? 'Opponent is done siding' : 'Opponent is still siding';
   el.innerHTML = pfx(`<div class="sbar sidebar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:50%;transform:translateX(-50%);top:18px;width:440px'}${warn ? ';border-color:#e5484d' : ''}"><div style="flex:1;min-width:0;text-align:center"><div style="font-weight:700;font-size:${M ? 15 : 17}px">${txt}</div><div class="mono" style="font-size:${M ? 11 : 12}px;color:${opp ? '#7fd8a4' : '#d9c8b0'}">${me ? `Game starts by ${mmss(left)}` : sub}</div></div></div>`);
 }
-function sideStart(m) { ON.side = true; const now = Date.now(); SIDE.at = now + (m.left || 0); SIDE.idleAt = now + (m.idle || 0); SIDE.done = m.done || [false, false];
+function sideStart(m) { const first = !sideOn(); ON.side = true; const now = Date.now(); SIDE.at = now + (m.left || 0); SIDE.idleAt = now + (m.idle || 0); SIDE.done = m.done || [false, false];
+  if (first) { SIDE.lastAct = -Infinity; sideHere(0, true); }
   if (!SIDE.t) SIDE.t = setInterval(() => { if (!sideOn()) { clearInterval(SIDE.t); SIDE.t = null; return; } sideHere(); sidePaint(); }, 1000); sidePaint(); }
 /* reading and thinking count as being here: while the siding screen is open and in front, tell the room every 20 s, so only the 3-minute clock
    ends siding, never the 90-second no-taps rule (a player's ask, Dec 15: "if we need all three don't punish us by a forfeit 90 seconds in").
    A hidden tab or a closed screen sends nothing, so someone who walked away is still caught. */
-function sideHere() { const now = Date.now(); if (SIDE.done[0] || now - SIDE.lastAct < 20000 || document.visibilityState !== 'visible' || !document.getElementById('sideScr')) return; SIDE.lastAct = now; const N = net(); if (N && N.here) N.here(); }
+function sideHere(interval = 20000, activity = false) {
+  if (!sideOn() || SIDE.done[0] || document.visibilityState !== 'visible') return;
+  if (!activity && !document.getElementById('sideScr')) return;
+  const now = Date.now();
+  if (now - SIDE.lastAct < interval) return;
+  const N = net();
+  if (N && N.here && N.here() !== false) SIDE.lastAct = now;
+}
 function sideStop() { ON.side = false; if (SIDE.t) { clearInterval(SIDE.t); SIDE.t = null; } sidePaint(); }
-// any tap, key or scroll while siding tells the room you're still there (at most every 10 s)
-for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { if (!sideOn()) return; const now = Date.now(); if (now - SIDE.lastAct < 10000) return; SIDE.lastAct = now; const N = net(); if (N && N.here) N.here(); }, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => sideHere(10000, true), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => sideHere(0));
 function bindNet(N) {
   if (!N || bound === N) return; bound = N;
   N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
@@ -880,7 +896,7 @@ function bindNet(N) {
     if (ON.scr === 'room' || ON.scr === 'join' || ON.scr === 'home') { if (ON.scr !== 'room' && onScreen()) return onlineShow('room'); paint(); } });
   // your friend tapped Rematch: say so on the result screen; it never showed, so each side waited on the other (2026-12-10 online pass)
   N.on('rematch', r => { if (r && r.seat === 1) { ON.rematchIn = true; if (onScreen()) paint(); if (!ON.rematchSent) toast(nm(themSeat() || { name: 'Your opponent' }) + ' wants a rematch.'); } });
-  N.on('siding', m => { if (!sideOn() && N.here) N.here(); sideStart(m); });   // the first 'here' tells the room this copy keeps it posted
+  N.on('siding', sideStart);   // the first 'here' tells the room this copy keeps it posted
   // the match ended between games: someone ran out of siding time, went idle while siding or left (2026-12-12)
   N.on('emote', p => onlineHud.emoteIn(p.seat, p.id));
   N.on('emoteWait', w => onlineHud.emoteWait(w.ms));

@@ -139,7 +139,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>`;
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
     // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
-    tune(d); if (self.supRe) self.supRe(d);
+    if(self.drawHybrid){d.id='four';self.drawHybrid(d)}else tune(d); if (self.supRe) self.supRe(d);
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
   // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
@@ -205,7 +205,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const title = s.querySelector(':scope > .htitle')?.textContent || '';
     /* Random & Jank: its intro and Play as keys sit on a dark panel above the tiles, like Draft and Sealed (skin audit r3, 2026-12-06) */
     const rin = id === 's-random' ? s.querySelector('#rndBody > .dintro') : null, rpa = id === 's-random' ? s.querySelector('#rndBody > .r2row') : null;
-    const intro = rin || rpa ? `<div class="skintro">${rin ? `<p class="dintro">${esc(rin.textContent.trim())}</p>` : ''}${rpa ? rpa.outerHTML.replace(/data-pa="(\d+)"/g, `data-c='#rndBody .r2k[data-pa="$1"]'`) : ''}</div>` : '';
+    const compact = m && id==='s-random' && s.querySelector('#rndBody > .modeTop');
+    const intro = compact ? '<div class="skintro slim">'+compact.outerHTML+'</div>' : rin || rpa ? `<div class="skintro">${rin ? `<p class="dintro">${esc(rin.textContent.trim())}</p>` : ''}${rpa ? rpa.outerHTML.replace(/data-pa="(\d+)"/g, `data-c='#rndBody .r2k[data-pa="$1"]'`) : ''}</div>` : '';
     const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, intro, !!skFr()]);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
@@ -214,8 +215,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - ih - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620) - ih, fz = m ? 20 : n > 3 ? 28 : 40;
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><div class="col">${intro}${cases}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
+    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div class="col">${intro}${cases}</div>`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
         <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
@@ -260,9 +261,10 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, tw, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
       right = chip;
     }
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
+    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>${body}`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
+    self.styleDuelMenu?.(d,id.slice(2));
   }
   /* The Duel step (Zack, 2026-12-11, option A of mockups/duel-split/): Duel and Play now open two big tiles, Computer (today's Pick a mode)
      and Online (today's Online screen). Drawn like Pick a mode, from the approved mock-up's markup. */
@@ -273,7 +275,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const m = M(), H0 = m && d ? d.clientHeight : 0, H = m ? H0 || 640 : 0, acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const fm = ((m && (self.__lrFmts || []).length > 2 ? self.__lrFmtsShort : self.__lrFmts) || ['Goat', 'Edison']).map(x => x.toUpperCase())   /* phones: GOAT, PC OR EDISON keeps it on one line */, fl = fm.length > 1 ? fm.slice(0, -1).join(', ') + ' OR ' + fm[fm.length - 1] : fm[0];
     const n = +(self.__lrOnCount || 0), last = (() => { try { const l = localStorage.getItem('lrplay:lastduel'); return l === 'online' || (l === 'gauntlet' && self.__lrGx) ? l : 'cpu'; } catch (e) { return 'cpu'; } })();
-    const gx = !!self.__lrGx, state = JSON.stringify([m, H, acct, fs, !!skFr(), fl, n, last, gx]);
+    const gx = !!self.__lrGx, state = JSON.stringify([m, H, acct, fs, !!skFr(), fl, self.__lrOnCount ?? null, last, gx]);
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
     if (d.dataset.state === state) return; d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
     const badge = (col, svg, z) => `<span style="flex:none;display:grid;place-items:center;width:${z}px;height:${z}px;border-radius:${m ? 7 : 9}px;background:${col};color:#fff7ec;border:2px solid #2a1c12;text-shadow:none">${svg.replace('<svg', `<svg width="${Math.round(z * .6)}" height="${Math.round(z * .6)}"`)}</span>`;
@@ -286,11 +288,12 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const cpu = over(m, w, h, 'url(assets/art/44508094.webp)', '#f0500f', `${head('#f0500f', PC, 'Computer')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ff8a4d;margin-top:${m ? 4 : 10}px">4 LEVELS · ${esc(fl)}</div>${short ? '' : line('Play the computer at your level, any time. Every mode you know is here.')}${chips(PICK_CHIPS.cpu)}`, { c: '#pkCpu', gh: 66, pos: '50% 22%', pill: last === 'cpu' ? 'LAST USED' : '' });
     const on = over(m, w, h, 'url(assets/art/72989439.webp)', '#2f6fb0', `${head('#2f6fb0', GL, 'Online')}${n > 0 ? `<div style="margin-top:${m ? 4 : 10}px"><span class="pkLive">${n.toLocaleString('en-US')} ONLINE NOW</span></div>` : ''}${short ? '' : line('Duel real players. A quick match with anyone in your format, or a private room with a friend.')}${chips(PICK_CHIPS.on)}`, { c: '#pkOn', gh: 66, pos: '50% 18%', pill: last === 'online' ? 'LAST USED' : '' });
     const TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trophy"/></svg>';
-    const gxt = gx ? over(m, w, h, 'url(assets/art/18036057.webp)', '#c98a1b', `${head('#c98a1b', TR, 'Gauntlet')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ffc04d;margin-top:${m ? 4 : 10}px">10 DUELS · 3 BOSSES</div>${short ? '' : line('Start with a starter deck, beat 10 duelists across Retro City and win cards, boards and sleeves on the way.')}${short || m ? '' : chips(['Win cards', 'Boss boards', 'Own leaderboard'])}`, { c: '#pkGx', gh: 66, isNew: true, pill: last === 'gauntlet' ? 'LAST USED' : '' }) : '';
+    const gxt = gx ? over(m, w, h, 'url(assets/art/67284908.webp)', '#c98a1b', `${head('#c98a1b', TR, 'Gauntlet')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ffc04d;margin-top:${m ? 4 : 10}px">10 DUELS · 3 BOSSES</div>${short ? '' : line('Start with a starter deck, beat 10 duelists across Retro City and win cards, boards and sleeves on the way.')}${short || m ? '' : chips(['Win cards', 'Boss boards', 'Own leaderboard'])}`, { c: '#pkGx', gh: 66, isNew: true, pill: last === 'gauntlet' ? 'LAST USED' : '' }) : '';
     const body = m ? `<div class="col" style="gap:14px">${cpu}${on}${gxt}</div>` : `<div class="body" style="top:160px"><div class="srow" style="justify-content:center;gap:${gx ? 30 : 36}px">${cpu}${on}${gxt}</div></div>`;
-    d.innerHTML = m ? `<div class="mh">Duel</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f"><span class="skhome" data-home title="Back to the home screen">HOME</span> · DUEL</div><div class="ttl">Duel</div></div>
+    d.innerHTML = m ? `<div class="mh">Duel</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>${body}`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f"><span class="skhome" data-home title="Back to the home screen">HOME</span> · DUEL</div><div class="ttl">Duel</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
+    self.styleDuelMenu?.(d,"pick");
     if (m && !H0) requestAnimationFrame(() => { d.dataset.state = ''; drawPick(); });   // phones: the tiles split the overlay's own height, measured once it's on screen
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } try { drawPick(); } catch (e) { console.warn('skin pick', e); } };
@@ -312,8 +315,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
-    d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
+    d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };

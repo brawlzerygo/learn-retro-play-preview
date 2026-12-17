@@ -16,8 +16,8 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const title = (s.querySelector(':scope > .htitle')?.textContent || '').trim().replace(/\bStats\b/, 'stats');
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    return { key: [title, acct, fs].join('|'), html: m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
+    return { key: [title, acct, fs].join('|'), html: m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>`
+      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div class="mz-hr" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>` };
   }
   // one overlay per screen, redrawn only when what it shows changes
@@ -37,7 +37,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   /* ---------- Settings: the rows play on the TV, the chosen row's description sits on a cream sheet ---------- */
   function settings() {
     const s = document.getElementById('s-settings'), L = s && s.querySelector('#setList'); if (!L || !L.children.length) return;
-    const m = M(), h = head(s, m);
+    const m = M(), h = head(s, m); if(s.id==="s-settings" && document.documentElement.classList.contains("hybrid")){layer(s,"flat"+h.key,()=>h.html);return;}
     /* phones: fit the TV and its description sheet between the header and the tab bar, whatever the safe areas (skin audit r2, 2026-12-06) */
     let H = s.clientHeight || 844; if (m) { const sr = s.getBoundingClientRect(), tb = document.querySelector('#mTabs'), ly = s.querySelector(':scope > .mz');
       const bot = tb && tb.offsetParent ? tb.getBoundingClientRect().top - sr.top : sr.height - 68, top = ly ? ly.offsetTop : 0; H = Math.round(bot - top + 58); }
@@ -80,7 +80,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   }
 
   /* ---------- Ranks and Profile: only the header is drawn; css/skin-misc.css restyles the real card, boxes and rows ---------- */
-  const plain = id => () => { const s = document.getElementById(id); if (!s || !s.classList.contains('on')) return; const m = M(), h = head(s, m); layer(s, [m, h.key].join('~'), () => h.html); };
+  const plain = id => () => { const s = document.getElementById(id); if (!s || !s.classList.contains('on')) return; const m = M(), h = head(s, m); if(s.id==="s-settings" && document.documentElement.classList.contains("hybrid")){layer(s,"flat"+h.key,()=>h.html);return;} layer(s, [m, h.key].join('~'), () => h.html); };
 
   /* ---------- Duel menu: the mock-up's small line under the keys (turn and phase, read from the board) ---------- */
   function pause() {

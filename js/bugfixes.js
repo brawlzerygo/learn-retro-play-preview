@@ -5,7 +5,20 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 196, date: 'Dec 17, 2026', items: [
+      { cards: ['No Banlist'], group: 'Screens', bug: 'The next screen could show Standard Retro after you picked No Banlist.', fix: 'The match and deck screens show the active rules and the correct number of ready decks.' },
+      { cards: ['Favorites'], group: 'Decks', bug: 'Importing browser data could leave out favorites in a format you already used.', fix: 'Imports combine both sets of favorites.' },
+      { cards: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'], group: 'Computer', bug: 'The CPU could banish its own monster when you had no monsters.', fix: 'The CPU saves the effect when your field has no monster to banish.' },
+      { cards: ['Side Deck'], group: 'Decks', bug: 'Cards could appear mixed together between games.', fix: 'Siding opens in Deck Builder order and keeps swaps in place until the next game.' },
+      { cards: ['Tablet layout'], group: 'Phone layouts', bug: 'The screen could stay shifted up after typing on a sideways tablet.', fix: 'The game puts the screen back in place when the keyboard closes.' },
+      { cards: ['Side Deck'], group: 'Online', bug: 'The side-deck clock could warn you about forfeiting while you were still choosing cards.', fix: 'Keeping the siding screen open in front now tells the room you are active. The three-minute limit still applies.' },
+      { cards: ['Scapegoat', 'Breaker the Magical Warrior', 'Nobleman of Crossout', 'Call of the Haunted'], group: 'Rules check', bug: 'Rules check left out some activation requirements and chain outcomes.', fix: 'It explains the zones and summons Scapegoat needs, how Breaker uses its counter, why both Decks were revealed and why Call must stay face-up.' },
+      { cards: ['Friends'], group: 'Screens', bug: 'After closing a player card from Friends, Back went to the card again instead of Home.', fix: 'Back now returns to the screen you opened Friends from.' },
+      { cards: ['Side Deck'], group: 'Online', bug: 'On the online siding screen, every click made the cards jump up and back down.', fix: 'The cards now stay still while you side.' },
+  ] },
   { v: 195.1, date: 'Dec 15, 2026', items: [
+      { cards: ['Deck Builder'], group: 'Decks', bug: "Removing a card, or moving it to the Side Deck, did nothing in some decks (it made a copy instead of moving it).", fix: 'Remove and Move to Side Deck work in every deck again.' },
+      { cards: ['Recent plays'], group: 'Duels', bug: 'On computers, the Recent plays box could cover your Extra Deck after the board refresh.', fix: 'It now stops short of your Extra Deck.' },
       { cards: ['Card sleeves'], group: 'Duels', bug: "An opponent's face-down card on your side (equipped by Relinquished or Thousand-Eyes Restrict, or taken by Change of Heart) wore your sleeve.", fix: "Face-down cards now always show their owner's sleeve." },
       { cards: ['Nightmare Wheel', 'Stealth Bird'], group: 'Goat', bug: 'A monster that turned itself face-down escaped Nightmare Wheel.', fix: 'The Wheel keeps its hold: no Flip Summon, 500 damage each Standby Phase.' },
       { cards: ['Create room'], group: 'Online', bug: "On phones, a Sealed or Draft room's screen stopped and wouldn't scroll.", fix: 'It scrolls and shows the room rules.' },
@@ -13,6 +26,8 @@ export const BUGFIXES = [
       { cards: ['Duel taps'], group: 'Duels', bug: 'A tap made while an effect was resolving could answer a later question, passing on an optional effect.', fix: 'Each question waits for its own answer.' },
       { cards: ['Friend rooms'], group: 'Online', bug: 'Setting up a Sealed or Draft friend room on a phone could freeze the room screen, so you could not scroll to change the mode.', fix: 'The room screen works for every mode now.' },
       { cards: ['Card text'], group: 'Screens', bug: 'Scrolling a long card text in the duel let the end of the text run past its box.', fix: 'Only the text scrolls now, inside its box.' },
+      { cards: ['Banished pile', 'Card panel'], group: 'Duels', bug: "The card info panel could cover the opponent's Banished pile.", fix: 'The panel now stops short of the pile, and the Banished pile sits closer to the Graveyard.' },
+      { cards: ['Duel keys'], group: 'Duels', bug: 'The End Phase key (X) in the Battle Phase only went to Main Phase 2.', fix: 'It now goes to the End Phase, like the phase bar.' },
       { cards: ['Life Points'], group: 'Duels', bug: 'Life Points dropped before the damage number reached them, and online the bar fell before the attack played.', fix: 'They now count down as the damage slides in and finish with it.' },
       { cards: ['Special Summons'], group: 'Online', bug: 'Online, each Special Summon waited about 4 seconds after the tap.', fix: 'It now happens at once.' },
       { cards: ['Duel menu', 'Duel log', 'Graveyard view'], group: 'Duels', bug: 'The duel menu, report form, log and Graveyard view closed whenever the duel moved on.', fix: 'They stay open until you close them.' },
@@ -24,9 +39,9 @@ export const BUGFIXES = [
       { cards: ['Emotes'], group: 'Online', bug: 'The emote key E clashed with other keys and could not be changed.', fix: 'Emotes now has its own row in Duel keys, set to J.' },
       { cards: ['Deck Builder'], group: 'Decks', bug: 'Sorting the Deck Builder by ATK or DEF did not change how your deck was shown.', fix: 'Your deck now shows in the order you pick.' },
       { cards: ['Gateway of the Six'], group: 'Screens', bug: 'On computers, a card with 3 or more choices showed only the first 2.', fix: 'Its choices now stack one above the other.' },
-      { group: 'Duels', bug: 'Request a ruling, then A card I can\'t use, showed nothing for a card the game couldn\'t explain.', fix: 'Why? now always answers, and says when to send a report.' },
+      { cards: ['Request a ruling'], group: 'Duels', bug: 'Request a ruling, then A card I can\'t use, showed nothing for a card the game couldn\'t explain.', fix: 'Why? now always answers, and says when to send a report.' },
       { cards: ['Trap Dustshoot'], group: 'Duels', bug: 'When the opponent shuffled a card from your hand into your Deck, nothing said which card.', fix: 'A notice now names it.' },
-      { group: 'Decks', bug: 'In Goat, a Mystery opponent could be a tournament deck even against a casual deck.', fix: 'Goat and Perfect Circle can now pick which tiers the Mystery deck comes from.' },
+      { cards: ['Mystery deck'], group: 'Decks', bug: 'In Goat, a Mystery opponent could be a tournament deck even against a casual deck.', fix: 'Goat and Perfect Circle can now pick which tiers the Mystery deck comes from.' },
       { cards: ['Next phase button'], group: 'Duels', bug: 'A tap on End turn or the next phase right after the button changed sometimes did nothing.', fix: 'The first tap always works; only a quick second tap is ignored, so a double tap never skips a phase.' },
       { cards: ['Home screen'], group: 'Screens', bug: 'The Collection tile always showed the same card.', fix: 'It shows a new monster on each visit, like the other tiles.' },
       { cards: ['Drastic Drop Off'], group: 'Cards and rules', bug: 'With Chain set to Auto, the game skipped Drastic Drop Off right after the CPU drew.', fix: 'You are now asked right after the draw.' },

@@ -175,7 +175,7 @@ export class Table {
   /* ---------- where things are ---------- */
   slot(side, zone, i) {
     const s = side, C = this.COLX, M = this.ROW_M, S = this.ROW_S;
-    const at = this.layout ? this.layout(zone, i) : { m: [C(i + 1), M], st: [C(i + 1), S], fz: [C(0), M], extra: [C(0), S], gy: [C(6), M], deck: [C(6), S], ban: [C(6) + this.CW + this.G + 0.2, M] }[zone];
+    const at = this.layout ? this.layout(zone, i) : { m: [C(i + 1), M], st: [C(i + 1), S], fz: [C(0), M], extra: [C(0), S], gy: [C(6), M], deck: [C(6), S], ban: [C(6) + this.CW + this.G + 0.08, M] }[zone];   // Banished a little closer to the GY (Zack, 2026-12-17: less overlap with the card panel); was + 0.2
     return B(at[0] * s, at[1] * s, 0.006);
   }
   pileTop(side, kind) { const p = this.piles.get(side + ':' + kind); const v = this.slot(side, kind); v.y = (p ? p.h : 0) + 0.008; return v; }
