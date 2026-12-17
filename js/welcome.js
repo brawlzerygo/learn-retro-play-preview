@@ -40,7 +40,7 @@ export function welcome(o) {
   const el = document.createElement('div'); el.id = 'welcome'; el.className = (o.mobile ? 'wm' : '') + (night ? ' wn' : '');
   el.innerHTML = `<div class="wframe"><div class="wstage"><img class="wroom" alt=""><div class="wscr"><canvas width="640" height="640"></canvas><i class="wglass"></i></div><i class="wclock"></i><i class="walarm"></i><i class="wled"></i><i class="wglow"></i></div>
     <div class="wvig"></div><button class="wkey" type="button"><span><b></b>${o.touch ? 'Tap' : 'Click'} anywhere to duel</span></button><div class="wver">${o.ver || ''}</div><button class="wfull" type="button" hidden><svg><use href="#i-full"/></svg>Full screen</button><div class="wintro"></div><div class="wout"></div>
-    <div class="wload"><div class="wlt"><b>◀◀ REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div></div>`;
+    <div class="wload"><div class="wlt"><b><svg class="uiIcon ui-rewind" aria-hidden="true"><use href="#i-rewind"/></svg> REW</b><i>SP</i></div><div class="wlc"><img src="assets/logo-t4.png" alt=""><div class="wyr"></div><div class="wls">REWINDING</div><div class="wbar"><u></u></div></div><div class="wlb">LEARN RETRO</div></div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), wframe = $('.wframe'), stage = $('.wstage'), room = $('.wroom'), scr = $('.wscr'), cv = $('canvas'), cx = cv.getContext('2d'), key = $('.wkey'), ver = $('.wver'), intro = $('.wintro'), out = $('.wout'), clock = $('.wclock'), alarm = $('.walarm'), load = $('.wload'), yr = $('.wyr'), bar = $('.wbar u'), rew = $('.wlt b'), led = $('.wled'), glow = $('.wglow');
   let G = null, view = { s: 1, ox: 0, oy: 0 }, C = [0, 0], zoomTo = 3;
@@ -59,7 +59,7 @@ export function welcome(o) {
   function layout() {
     frameBox();
     const port = innerHeight > innerWidth, g = port ? GEO.phone : GEO.web, name = (port ? 'phone-' : 'web-') + (night ? 'night' : 'morning');
-    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=10&b=1797550004`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
+    if (G !== g) { G = g; room.src = `assets/welcome/${name}.webp?v=10`; stage.style.width = g.w + 'px'; stage.style.height = g.h + 'px'; scr.style.transform = quad(g.screen);
       const [cx0, cy0, cx1, cy1] = g.clock; Object.assign(clock.style, { left: cx0 - 2 + 'px', top: cy0 - 2 + 'px', width: cx1 - cx0 + 4 + 'px', height: cy1 - cy0 + 4 + 'px', lineHeight: cy1 - cy0 + 4 + 'px', fontSize: (cy1 - cy0) * .82 + 'px' });
       if (g.alarm) { alarm.style.display = ''; alarm.style.transform = quad(g.alarm).replace(/matrix3d\(([^)]+)\)/, (m, v) => { const a = v.split(',').map(Number); for (const k of [0, 1, 3]) a[k] *= 640 / 128; for (const k of [4, 5, 7]) a[k] *= 640 / 56; return `matrix3d(${a.join(',')})`; }); } else alarm.style.display = 'none';
       const [lx, ly, lr] = g.led; Object.assign(led.style, { left: lx - lr * 2 + 'px', top: ly - lr * 2 + 'px', width: lr * 4 + 'px', height: lr * 4 + 'px' });
@@ -90,7 +90,9 @@ export function welcome(o) {
     const vg = cx.createRadialGradient(320, 320, 200, 320, 320, 460); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); cx.fillStyle = vg; cx.fillRect(0, 0, 640, 640);
     if (!anim || t > 1.3) { const sec = anim ? Math.floor(t - 1.3) : 0, cnt = `SP 0:${String(sec / 60 | 0).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
       cx.font = "700 36px 'Space Mono', monospace"; cx.lineWidth = 6; cx.strokeStyle = '#000'; cx.fillStyle = '#f3ead9'; cx.textAlign = 'left';
-      if (t % 1.4 < .85 || !anim) { cx.strokeText('PLAY ▶', 40, 70); cx.fillText('PLAY ▶', 40, 70); }
+      if (t % 1.4 < .85 || !anim) { cx.strokeText('PLAY', 40, 70); cx.fillText('PLAY', 40, 70);
+        const x = 54 + cx.measureText('PLAY').width;
+        cx.beginPath(); cx.moveTo(x, 44); cx.lineTo(x+21, 57); cx.lineTo(x, 70); cx.closePath(); cx.stroke(); cx.fill(); }
       cx.textAlign = 'right'; cx.strokeText(cnt, 600, 70); cx.fillText(cnt, 600, 70); cx.textAlign = 'left'; cx.font = "700 28px 'Space Mono', monospace"; cx.strokeText('LEARN RETRO YU-GI-OH!', 40, 600); cx.fillText('LEARN RETRO YU-GI-OH!', 40, 600); }
     if (ck != null) { if (ck < .32) snow(.9); const w = clamp((ck - .22) / .5); if (w > 0) { cx.fillStyle = `rgba(255,255,255,${w})`; cx.fillRect(0, 0, 640, 640); } }
     return 1;

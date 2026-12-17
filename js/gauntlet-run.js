@@ -3,7 +3,7 @@
    (sim-builder: Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card). Plain data, saved after every change, one run per format.
 
    Run = {
-     v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced',
+     v: 1, fmt: 'goat'|'pc'|'edison', mode: 'casual'|'hardcore', bo: 1|3, level: 'beginner'|'intermediate'|'advanced'|'tournament',
      theme: '<theme key>', start: 'draft'|'quick'|'pure'|'starter'|'sealed', heat: 0,
      deck: { main: [id...], extra: [id...] },      // always 40 Main once the start is built
      side: [id...],                                // the swap pile, up to 10
@@ -23,6 +23,13 @@ export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
 // A reward stop with alt is a fork (Zack, 2026-12-13: "they have to choose between one or the other"): s and alt stand side by side,
 // the player takes one (run.pick[stop]) and here() reports that one. Every fork is Card Shop or Arcade; trading is the Card Shop's Trade a card (Zack, 2026-12-13).
+export const LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
+// Heat and Hardcore affect deck strength independently of the selected AI.
+export function levelOf(run, stop) {
+  const base = Math.max(0, LEVELS.indexOf(run.level));
+  return LEVELS[Math.min(LEVELS.length - 1, base + (ROAD[stop].boss ? 1 : 0))];
+}
+
 export const ROAD = [
   { stage: 0, d: 0, n: 1 }, { stage: 0, s: 'shop', alt: 'arcade' }, { stage: 0, d: 1, n: 2 }, { stage: 0, d: 2, n: 3, boss: true },
   { stage: 1, d: 3, n: 4 }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 5, n: 5 }, { stage: 1, d: 6, n: 6, twist: 'oppLp' }, { stage: 1, s: 'shop', alt: 'arcade' }, { stage: 1, d: 7, n: 7, boss: true },

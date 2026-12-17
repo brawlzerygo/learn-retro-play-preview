@@ -32,7 +32,12 @@ const PAINT = {
     // the VHS screen: faint scan lines, one tracking band, the counter in the corner
     g.fillStyle = 'rgba(0,0,0,.16)'; for (let yy = 0; yy < h; yy += 4 * s) g.fillRect(0, yy, w, 1.4 * s);
     const ty = h * 0.78; g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(0, ty, w, 10 * s); g.fillStyle = 'rgba(255,60,60,.05)'; g.fillRect(6 * s, ty + 3 * s, w, 3 * s); g.fillStyle = 'rgba(60,200,255,.05)'; g.fillRect(-6 * s, ty + 6 * s, w, 3 * s);
-    g.font = `700 ${34 * s}px "VT323", monospace`; g.fillStyle = 'rgba(255,255,255,.22)'; g.textAlign = 'right'; g.fillText('◀◀ REW   SP 0:20:10', w - 64 * s, h - (w > h ? 150 : 260) * s);
+    g.font = `700 ${34 * s}px "VT323", monospace`; g.fillStyle = 'rgba(255,255,255,.22)'; g.textAlign = 'right'; const tape = 'REW   SP 0:20:10', right = w - 64 * s, tapeY = h - (w > h ? 150 : 260) * s;
+    g.fillText(tape, right, tapeY);
+    const end = right - g.measureText(tape).width - 9 * s;
+    g.beginPath();
+    for (let i = 0; i < 2; i++) { const x = end - i * 15 * s; g.moveTo(x, tapeY - 21*s); g.lineTo(x - 15*s, tapeY - 11*s); g.lineTo(x, tapeY - s); g.closePath(); }
+    g.fill();
   },
   // Pharaoh's Vault: a gold-lit tomb chamber. A great engraved sun disc, carved friezes, light shafts and drifting dust.
   vault(g, w, h, R, s) {

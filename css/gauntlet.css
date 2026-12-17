@@ -249,12 +249,7 @@
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k{width:100%;height:56px;font-size:20px}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k.g-half{flex:1}
 #stage#stage #s-gauntlet .gx .g-mfoot .g-mb .g-k+.g-k{margin-left:10px}
-#stage#stage #s-gauntlet .gx .g-tabs{display:flex;height:64px;background:linear-gradient(#8b4a24,#6e3a1c);border-top:3px solid #2a1c12}
-#stage#stage #s-gauntlet .gx .g-tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#f1d9b8;font:700 13px 'Space Mono';letter-spacing:.02em;text-transform:uppercase}
-#stage#stage #s-gauntlet .gx .g-tabs div .g-gi{width:22px;height:22px}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on{color:#ffb21f}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on .g-ic{width:40px;height:40px;border-radius:50%;background:var(--or);border:2px solid #2a1c12;display:flex;align-items:center;justify-content:center;color:#fff7ec;margin-top:-16px;box-shadow:0 0 0 3px #ff9a5c}
-#stage#stage #s-gauntlet .gx .g-tabs div.g-on .g-ic .g-gi{width:20px;height:20px}
+#stage#stage #s-gauntlet .gx [data-main-tabs]{height:72px;pointer-events:none}
 #stage#stage.m #s-gauntlet .gx .g-cap{font-size:12px;letter-spacing:.14em}
 #stage#stage #s-gauntlet .gx .g-msec{margin-top:16px}
 #stage#stage #s-gauntlet .gx .g-msec>.g-cap{display:flex;align-items:center;gap:8px;color:#ffb21f;margin-bottom:8px}
@@ -678,8 +673,10 @@
 #stage#stage.m #s-gauntlet .gx .g-rv .g-rvitem.g-sv{width:200px}
 /* the game's stage sets the size: the layer fills the screen */
 #stage#stage #s-gauntlet .gx{position:absolute;inset:0;width:auto;height:auto;z-index:5}
-/* the Gauntlet draws its own header keys, phone tab bar and Back key (the mock-up's), so the game's own hide on this screen */
-#stage[data-scr="gauntlet"] #mTabs,#stage[data-scr="gauntlet"] #gBack,#stage[data-scr="gauntlet"] > .acctk.cnr,#stage[data-scr="gauntlet"] > #pfHr,#stage[data-scr="gauntlet"] .gbackbar{display:none!important}
+/* Reserve room for the shared phone bar and its raised Duel button. */
+#stage.m[data-scr="gauntlet"].gx-main-tabs #mTabs{display:flex!important}
+#stage.m[data-scr="gauntlet"].gx-main-tabs:has(#s-gstop) #mTabs{display:none!important}
+#stage[data-scr="gauntlet"] #gBack,#stage[data-scr="gauntlet"] > .acctk.cnr,#stage[data-scr="gauntlet"] > #pfHr,#stage[data-scr="gauntlet"] .gbackbar{display:none!important}
 #s-gauntlet .gx [data-a],#s-gauntlet .gx [data-tab]{cursor:pointer}
 /* a reward fork (Zack, 2026-12-13): two options, pick one */
 #stage#stage #s-gauntlet .gx .g-gn-o.g-fk{cursor:pointer}

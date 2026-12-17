@@ -585,3 +585,20 @@ html.hybrid #four #hp.wide .copy button.loadout{position:relative;inset:auto;box
 .qpPanel .qpSetup:has(.qpChoice[aria-expanded=true]) > :is(h4,.qpLevels,.qpLife,.qpStart){visibility:hidden}
 .qpPanel #oppMenu .qpList{max-height:184px}
 #oppMenu .qpList button{min-height:44px}
+
+/* Sprite glyphs follow the text colour and cannot become system emoji on iOS. */
+svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
+ display:inline-block;width:1em;height:1em;vertical-align:-.14em;flex:none;color:inherit;pointer-events:none
+}
+#hp .cta svg.ui-play,#hp .againCPU svg.ui-play,.qpStart svg.ui-play{width:.9em;height:.9em;vertical-align:-.1em}
+#hp .tag svg.ui-rewind{width:1.6em;height:1.6em;vertical-align:-.38em;margin-right:.2em}
+#hp .down{padding-bottom:0}
+#hp .down svg.ui-chev{width:18px;height:18px}
+#hp .rank svg.ui-chev{width:1.25em;height:1.25em;vertical-align:-.24em}
+#homeSwitch.mob :is(.grip,.switchhead){touch-action:none;user-select:none;-webkit-user-select:none}
+#homeSwitch.mob .switcher.dragging{animation:none}
+#homeSwitch.mob.leaving .switcher{animation:none;transition:transform .19s ease-in;transform:translateY(105%)}
+@media(prefers-reduced-motion:reduce){#homeSwitch.mob.leaving .switcher{transition:none}}
+#cardFinder svg.ui-swap{width:20px;height:20px}
+#homeSwitch svg.ui-star,.quickStrip [aria-pressed=true] svg.ui-star,.manageRow [aria-pressed=true] svg.ui-star{color:#ffc478;--star-fill:currentColor}
+#stage .xv .xv-fr .xv-stars svg{height:1em;width:1em;--star-fill:currentColor;vertical-align:middle}
