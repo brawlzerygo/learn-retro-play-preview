@@ -15,6 +15,34 @@ function releaseEffect(scene, mesh) {
   mesh.material.dispose();
 }
 
+// Keep BoxGeometry's normals and winding. All edges share one material,
+// so submit them together. Slots 2 and 3 stay compatible with flips and FX.
+export function cardGeometry(width, height, depth, pile = false) {
+  const geo = new THREE.BoxGeometry(width, height, depth);
+  const index = geo.index.array, original = index.slice();
+  const groups = geo.groups.slice();
+  // Rotate only the underside UVs so the pile and face-down cards can
+  // use the same texture (including custom sleeves) without a second upload.
+  if (!pile) {
+    const uv = geo.attributes.uv;
+    const bottom = groups[3];
+    for (const i of new Set(original.subarray(bottom.start, bottom.start + bottom.count)))
+      uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i));
+  }
+  geo.clearGroups();
+  let cursor = 0;
+  for (const face of (pile ? [0, 1, 4, 5, 3, 2] : [0, 1, 4, 5, 2, 3])) {
+    const { start, count } = groups[face];
+    index.set(original.subarray(start, start + count), cursor);
+    cursor += count;
+  }
+  const edges = pile ? 30 : 24;
+  geo.addGroup(0, edges, 0);
+  geo.addGroup(edges, 6, 2);
+  if (!pile) geo.addGroup(edges + 6, 6, 3);
+  return geo;
+}
+
 export class Table {
   constructor(canvas, cam, opts = {}) {
     this.cam = cam; this.speed = 1; this.tokenArt = opts.tokenArt || {}; this.tokenTile = opts.tokenTile || null; this.layout = opts.layout || null;   // a board's own zone layout (boards.js)
@@ -94,12 +122,11 @@ export class Table {
     // canvasHidden runs every idle frame: if it woke the table, one lit glow kept it drawing at 60 fps with shadows (2026-11-26 audit)
     const READS = new Set(['constructor', 'url', 'slot', 'pileTop', 'screenToWorld', 'ndc', 'project', 'cardScreen', 'where', 'has', 'loop', 'step', 'wait', 'bindPointer', 'dispose', 'canvasHidden', 'pose', 'resume', 'setCalm', 'draw']);
     for (const k of Object.getOwnPropertyNames(Table.prototype)) if (!READS.has(k) && typeof this[k] === 'function') { const f = this[k]; this[k] = function (...a) { this.wake(); return f.apply(this, a); }; }
-    this.cardGeo = new THREE.BoxGeometry(this.CW, 0.008, this.CH);
+    this.cardGeo = cardGeometry(this.CW, 0.008, this.CH);
+    this.pileGeo = cardGeometry(this.CW, 1, this.CH, true);
     this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
     this.backMat = this.faceMat('back');   // pile tops
-    // a card turned face-down shows its underside, whose texture runs the other way: turn it 180° so the back reads upright
-    { const t = this.loader.load(this.url('back')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI; this.backDown = new THREE.MeshLambertMaterial({ map: t }); }
-    this.backMats = [this.backMat, this.backMat]; this.backDowns = [this.backDown, this.backDown];   // per side: your sleeve (1.95, js/owned.js) or the normal back
+    this.backMats = [this.backMat, this.backMat];
     this.cards = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
     this.piles = new Map();       // 'side:kind' -> {m, n, top}
     this.zones = [];              // highlight planes
@@ -111,11 +138,24 @@ export class Table {
     this.onHover = () => {}; this.onClick = () => {}; this.onFrame = () => {};
     this.buildZones();
     this.loop = this.loop.bind(this); this.asleep = false; requestAnimationFrame(this.loop);
-    this.lastFrame = performance.now(); this.tick = setInterval(() => { const now = performance.now(); if (now - this.lastFrame > 250) this.step(now);
+    this.lastFrame = performance.now();
+    // The fallback clock keeps tweens advancing when frames stall. Once the
+    // table sleeps, only desktop needs a timer for driver recovery.
+    this.watch = () => {
+      if (this.dead) return;
+      const now = performance.now();
+      if (this.tweens.length && now - this.lastFrame > 250) this.step(now);
       // a sleeping loop still repaints once a second on computers (graphics drivers that drop the picture, 2026-12-03), and the duel goes calm
-      if (this.asleep && !this.phone && now - (this.lastDraw || 0) > 1000 && !this.canvasHidden()) this.draw(now);
+      if (this.asleep && !this.phone && now - (this.lastDraw || 0) >= 999 && !this.canvasHidden()) this.draw(now);
       if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
-      if (!this.calm && now - this.act > this.idleDelay && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
+      if (!this.calm && now - this.act > this.idleDelay && now >= this.hot && !this.tweens.length) this.setCalm(true);
+      if (this.asleep && this.calm && !this.sleepClock) {
+        clearInterval(this.tick);
+        this.sleepClock = true;
+        this.tick = this.phone ? null : setInterval(this.watch, 1000);
+      }
+    };
+    this.tick = setInterval(this.watch, 100);
     if (this.fitDpr) this.fitDpr();
     this.zoomView(1);
     this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
@@ -151,22 +191,18 @@ export class Table {
      a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
      is cleared; a card that comes back loads again from the browser's cache. */
   pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
-    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !String(id).startsWith('sleeve:')) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !this.backMats.includes(m)) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
   /* your sleeve (1.95; Zack, 2026-12-12: picked in Collection > Sleeves, "your card back in duels"): side 0's face-down cards, Deck and
      Extra Deck show it; the opponent keeps the normal back. url null puts the normal back back. */
   setSleeve(url, side = 1) { const k = side === 1 ? 0 : 1;   // table sides: 1 is you, -1 the opponent
-    if (!url || url === 'img/back.webp') { this.backMats[k] = this.backMat; this.backDowns[k] = this.backDown; }
-    else { const id = 'sleeve:' + url; this.backMats[k] = this.faceMat(id);
-      if (!this.sleeveDown || this.sleeveDown.userData.id !== id) { const t = this.loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy(); t.center.set(0.5, 0.5); t.rotation = Math.PI;
-        this.sleeveDown = new THREE.MeshLambertMaterial({ map: t }); this.sleeveDown.userData.id = id; }
-      this.backDowns[k] = this.sleeveDown; }
-    for (const c of this.cards.values()) if ((c.oside || c.side) === side) { c.m.material[3] = this.backDowns[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }   // by owner (I-1887)
+    this.backMats[k] = !url || url === 'img/back.webp' ? this.backMat : this.faceMat('sleeve:' + url);
+    for (const c of this.cards.values()) if ((c.oside || c.side) === side) { c.m.material[3] = this.backMats[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }   // by owner (I-1887)
     for (const p of this.piles.values()) if (p.m.userData.pile.side === side && p.top == null) p.m.material[2] = this.backMats[k];
   }
   makeCard(id, up, side) {
     const face = id != null ? this.faceMat(id) : (this.backMats ? this.backMats[side === 1 ? 0 : 1] : this.backMat);
     // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z
-    const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face, this.backDowns ? this.backDowns[side === 1 ? 0 : 1] : this.backDown, this.edgeMat, this.edgeMat]);
+    const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face, this.backMats[side === 1 ? 0 : 1]]);
     m.castShadow = true; m.rotation.z = up ? 0 : Math.PI;
     const g = new THREE.Group(); g.add(m); this.scene.add(g); return { g, m };
   }
@@ -236,7 +272,7 @@ export class Table {
       if (o.fromUp == null) c.m.rotation.z = o.up ? 0 : Math.PI;
     }
     if (o.id != null) this.setFace(c, o.id);
-    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backDowns[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
+    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backMats[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
     Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
@@ -311,7 +347,7 @@ export class Table {
   setPile(side, kind, n, topId) {
     const k = side + ':' + kind; let p = this.piles.get(k);
     if (!p) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(this.CW, 1, this.CH), [this.edgeMat, this.edgeMat, this.backMats[side === 1 ? 0 : 1], this.edgeMat, this.edgeMat, this.edgeMat]);
+      const m = new THREE.Mesh(this.pileGeo, [this.edgeMat, this.edgeMat, this.backMats[side === 1 ? 0 : 1]]);
       m.scale.x = m.scale.z = this.PS; m.castShadow = true; m.rotation.y = side === 1 ? 0 : Math.PI; m.userData.pile = { side, kind }; this.scene.add(m); p = { m, n: -1, top: undefined, h: 0 }; this.piles.set(k, p);
     }
     const h = n ? Math.max(0.006, n * 0.0036) : 0;
@@ -432,7 +468,7 @@ export class Table {
   }
 
   // tweens advance here; a fallback clock calls it too when the browser stops sending frames (a background tab or window)
-  step(now) { for (const tw of [...this.tweens]) { const k = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(tw.e(k)); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(tw), 1); tw.res(); } } }
+  step(now) { if (!this.tweens.length) return; for (const tw of [...this.tweens]) { const k = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(tw.e(k)); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(tw), 1); tw.res(); } } }
   // offsetParent can force a layout, so the answer is kept for half a second
   canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
   // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
@@ -445,7 +481,16 @@ export class Table {
     this.camera.updateMatrixWorld(); this.wake();
   }
   // the frame loop sleeps when nothing moves (see wake): this starts it again
-  resume() { if (this.asleep && !this.dead) { this.asleep = false; requestAnimationFrame(this.loop); } }
+  resume() {
+    if (!this.asleep || this.dead) return;
+    if (this.sleepClock) {
+      clearInterval(this.tick);
+      this.sleepClock = false;
+      this.tick = setInterval(this.watch, 100);
+    }
+    this.asleep = false;
+    requestAnimationFrame(this.loop);
+  }
   setCalm(on) { if (on === this.calm) return; this.calm = on;
     if (!on) this.glowAt = performance.now();
     const targets=on ? '#s-duel .fx-amb,#s-duel .hc,#s-duel .dial,#s-duel .ct,#s-duel .banb,#arrows,#s-duel .ticker' : '[data-lrcalm]';
@@ -478,7 +523,7 @@ export class Table {
     }
     const T = this.glowTime / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
     for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
-    for (const m of [...this.rings]) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
+    for (const m of this.rings.length ? [...this.rings] : this.rings) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
       if (!c || k >= 1) { releaseEffect(this.scene, m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
       m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
       m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }

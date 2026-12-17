@@ -17,15 +17,20 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
 // Learn Retro Play: the refreshed look's background (visual-design, 2026-12-06). Loaded only with css/skin.css (see index.html).
 // Swaps each menu's faded monsters for the "TV tube" background: the same monsters, as art, behind scanlines.
 (function () {
-  const build = () => document.querySelectorAll('.menubg').forEach(m => {
+  const build = m => {
     const ids = [...m.querySelectorAll('.rwm img')].map(i => (i.getAttribute('src') || '').match(/(\d+)\.webp/)?.[1]).filter(Boolean).slice(0, 3);
     const old = m.querySelector('.xbg'); if (old && old.dataset.ids === ids.join()) return; if (old) old.remove();
     const d = document.createElement('div'); d.className = 'xbg' + (document.documentElement.classList.contains('m') ? ' mm' : '');
     d.dataset.ids = ids.join(); d.innerHTML = ids.map((a, i) => `<div class="fm fm${i}" style="background-image:url(assets/art/${a}.webp)"></div>`).join('') + '<div class="ov"></div><div class="vg"></div>';
     m.prepend(d);
+  };
+  // The menu containers are part of index.html. Only their picture lists
+  // change at startup or midnight. Card and HUD changes are unrelated.
+  const init = () => document.querySelectorAll('.menubg').forEach(m => {
+    build(m);
+    new MutationObserver(() => build(m)).observe(m, { childList: true, subtree: true });
   });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
-  new MutationObserver(build).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
 // HOME, built from the mock-up (mockups/ui-revamp homeA). The real home stays underneath and keeps every job: each piece drawn here
@@ -271,7 +276,9 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const PICK_CHIPS = { cpu: ['Standard', 'Rapid', 'Draft', 'Sealed', 'Random & Jank', 'No Banlist'], on: [['Matchmaking'], ['Duel a friend'], ['Ranked · soon', 1]] };
   function drawPick() {
     const s = document.getElementById('s-pick'); if (!s) return; let d = s.querySelector(':scope > .skp');
-    if (!s.classList.contains('on') && !d) return;
+    // Hidden phone pickers measure zero. Retrying there rebuilt every tile
+    // on every frame, including during duels. lr:show refreshes on return.
+    if (!s.classList.contains('on')) return;
     const m = M(), H0 = m && d ? d.clientHeight : 0, H = m ? H0 || 640 : 0, acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const fm = ((m && (self.__lrFmts || []).length > 2 ? self.__lrFmtsShort : self.__lrFmts) || ['Goat', 'Edison']).map(x => x.toUpperCase())   /* phones: GOAT, PC OR EDISON keeps it on one line */, fl = fm.length > 1 ? fm.slice(0, -1).join(', ') + ' OR ' + fm[fm.length - 1] : fm[0];
     const n = +(self.__lrOnCount || 0), last = (() => { try { const l = localStorage.getItem('lrplay:lastduel'); return l === 'online' || (l === 'gauntlet' && self.__lrGx) ? l : 'cpu'; } catch (e) { return 'cpu'; } })();
@@ -294,7 +301,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f"><span class="skhome" data-home title="Back to the home screen">HOME</span> · DUEL</div><div class="ttl">Duel</div></div>
         <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
     self.styleDuelMenu?.(d,"pick");
-    if (m && !H0) requestAnimationFrame(() => { d.dataset.state = ''; drawPick(); });   // phones: the tiles split the overlay's own height, measured once it's on screen
+    if (m && !H0) requestAnimationFrame(() => { if (s.classList.contains('on') && d.clientHeight) drawPick(); });   // phones: the tiles split the overlay's own height, measured once it's on screen
   }
   const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } try { drawPick(); } catch (e) { console.warn('skin pick', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
