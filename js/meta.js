@@ -1,11 +1,11 @@
-import {filterKey} from './rankSelect.js?v=839';
+import {filterKey} from './rankSelect.js?v=839&b=1797551280';
 /* The meta report: which decks players use against the computer and how they do (Ranks > Decks; Zack picked option A, the ranked list,
    2026-12-09: play/mockups/meta-report/index.html?s=A and &m=1). vs Computer only; vs Players waits for online duels (Soon).
    The numbers come from the report Worker's GET /meta (server/report-worker.js, table meta_counts): counters bumped when a duel is saved,
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
-import { PC_ON } from './formats.js?v=839';   // Perfect Circle's deck reports open with 1.94
+import { PC_ON } from './formats.js?v=839&b=1797551280';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set() };   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
