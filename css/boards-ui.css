@@ -393,3 +393,40 @@
 #stage#stage[data-mat="wind"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
 #stage#stage[data-mat="wind"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
 #stage#stage[data-mat="wind"] #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}
+
+#stage#stage[data-mat]{--shine:color-mix(in srgb,var(--k-acc2) 68%,white);--haze:color-mix(in srgb,var(--shine) 55%,transparent)}
+#stage#stage[data-mat=water]{--shine:#6effe3;--k-acc:#70e9ff;--m-pri:linear-gradient(#95fff3,#36c8df);--m-pri-sh:inset 0 1px #d4ffff,0 3px #0a6076,0 6px 12px #01142166}
+#stage#stage[data-mat=fire]{--shine:#ffce65}
+#stage#stage[data-mat=rune]{--shine:#90ffe9}
+#stage#stage[data-mat] #s-duel#s-duel #hand .hc.play:not(.pick){--g1:var(--shine);--g2:#fff;--gs:var(--haze)}
+#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::before{border:0!important;inset:-1px!important;box-shadow:inset 0 1.6px 1px white,inset 1px 0 var(--shine),0 -2px 7px var(--haze)!important;background:linear-gradient(164deg,var(--haze),transparent 21%)!important}
+#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::after{inset:0!important;box-shadow:-3px -5px 13px var(--haze),0 -2px 5px var(--shine)!important;animation:none!important;will-change:auto!important}
+#stage#stage[data-mat] #s-duel #hand .hc.play.up::after{box-shadow:0 -7px 20px var(--shine),0 0 3px 2px white!important}
+#stage#stage[data-mat] #s-duel#s-duel #amenu.mpop{border-radius:18px!important;background:var(--k-prompt)!important;box-shadow:0 0 0 1px var(--k-acc),0 9px 28px #0008!important}
+#stage#stage[data-mat] #s-duel#s-duel .gb::before{border-radius:14px!important;background:var(--m-key)!important;border-color:var(--m-key-bd)!important;box-shadow:var(--m-key-sh)!important}
+#stage#stage[data-mat] #s-duel#s-duel .gb.pri::before{background:var(--m-pri)!important;box-shadow:var(--m-pri-sh)!important}
+#stage#stage[data-mat] #s-duel #ov .ct.lbl{background:var(--k-prompt)!important;border-radius:12px!important;box-shadow:0 0 0 1px var(--k-bd),0 2px 5px #0008!important;color:var(--k-ink)!important}
+#stage#stage[data-mat] #s-duel #ov .ct.lbl i{color:var(--k-cap)!important;opacity:1!important;}
+#stage#stage[data-mat] #s-duel#s-duel .lp.pn{border-radius:18px!important}
+#stage#stage[data-mat] #s-duel #ov .ct.lbl:is(.inl,.inr){translate:-50% -50%!important;margin:0!important;}
+#stage#stage[data-mat]:not(.m) #s-duel #phNext{left:calc(50% + 44px)}
+/* Keep the notice to the left of the compact Fusion pile on the square layout. */
+#stage:not(.m) #s-duel #muteChip{width:320px}
+#stage:not(.m) #s-duel #muteChip .gb.sm{min-width:0;padding-inline:10px;letter-spacing:0}
+#stage:not(.m) #s-duel #muteChip .mrw{gap:7px}
+/* Square layout: labels use the table's projected anchors on either side. */
+#stage#stage #s-duel #ov .ct.pile-num,
+#stage#stage #s-duel #ov .ct.banct{translate:-50% -50%!important;margin:0!important;justify-content:center;padding:0 6px;min-width:27px;height:23px;font:700 16px/1 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:0}
+#stage#stage.m #s-duel #ov .ct.pile-num,
+#stage#stage.m #s-duel #ov .ct.banct{height:13px;min-width:15px;padding:0 3px;font-size:10px}
+#stage#stage.m #s-duel #ov .ct.banct{font-size:8px;padding:0 1px}
+#stage#stage #s-duel #ov .st{translate:-50% -50%;border-radius:5px}
+#stage#stage.m #s-duel #ov .st{display:inline-flex;align-items:baseline;justify-content:center;flex-direction:row;white-space:nowrap;padding:1px 2px 2px;border-radius:3px;box-shadow:inset 0 -1px var(--k-acc),0 1px 2px #0005!important}
+#stage#stage.m #s-duel #ov .st i{display:inline;margin:0}
+#stage#stage.m #s-duel #ov .st.tight-stats{padding-inline:1px}
+#stage#stage.m #s-duel #ov .st.tight-stats i{margin:0;width:1px;overflow:hidden;color:transparent!important;background:var(--k-mute);align-self:center;height:.76em}
+#stage#stage.m #s-duel #ov .st.one .dv{color:var(--k-ink)}
+#stage#stage.m #s-duel #ov .st .as{position:absolute;bottom:100%;padding:1px 2px;background:var(--k-prompt);color:var(--k-ink)}
+#stage#stage.m #phTrack .pht .phs{display:inline-flex;align-items:center;justify-content:center;height:15px;padding:1px 4px 0;line-height:1;box-sizing:border-box}
+#stage#stage.m #phTrack .pht .phs.go::after{inset:-15px 0}
+#stage#stage.m #phTrack .pht{gap:2px}

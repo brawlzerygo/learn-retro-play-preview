@@ -11,12 +11,15 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=872&b=1797470594';
+import { ICONS } from './icons.js?v=873';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
 const CW = 0.6, CH = 0.875, ZH = CH + 0.08;
-let ZW = CW + 0.08, PITCH = 0.76;
+// SQUARE ZONES MOCK-UP (Zack, 2026-12-16): Monster and Spell/Trap zones are squares as wide as a card is tall, so a Defense card lies at
+// full size; the piles (Field, Extra, GY, Deck, Banished) are PS of a card, in the same rows with the same gap
+const GAP = 0.06; let ZW = CH + 0.08, PITCH = ZW + GAP;
+export const PS = 0.62; const PZW = PS * CW + 0.08, PZH = PS * CH + 0.08;
 // wide zones on desktop (Zack, 2026-12-01: "make the card tiles slightly wider, like the reference, so defense position monsters still appear at
 // regular size"): every zone is as wide as a card lying sideways, the columns spread to match and the mat grows to hold them
 let WIDE = false;
@@ -30,7 +33,8 @@ const ATTR = { DARK: 0x9b5de5, LIGHT: 0xffd86a, EARTH: 0xd0904c, WATER: 0x3aa8ff
    Zones always sit side by side in straight rows, every gap the same, piles on the same rows (Zack, 2026-11-26: "the boards card tiles
    need to always be next to each other exactly and not staggered"). A board changes the lane between the fields and where the piles go. */
 const grid = (lane, piles) => { const M = -(lane + CH / 2), S = M - (CH + 0.1), row = { M, S };
-  return (z, i) => { const P = PITCH; if (z === 'm') return [(i - 2) * P, M]; if (z === 'st') return [(i - 2) * P, S]; const [c, r] = piles[z]; return [c * P, row[r]]; }; };
+  const px = c => Math.sign(c) * (2 * PITCH + ZW / 2 + GAP + PZW / 2 + (Math.abs(c) - 3) * (PZW + GAP));   // piles: the next column out, then one more
+  return (z, i) => { const P = PITCH; if (z === 'm') return [(i - 2) * P, M]; if (z === 'st') return [(i - 2) * P, S]; const [c, r] = piles[z]; return [px(c), row[r]]; }; };
 const LAYOUTS = {
   // Arena Lights: a narrow lane; Field and Extra on the left, GY and Deck on the right, Banished beside the GY (today's places)
   arc: grid(0.2, { fz: [-3, 'M'], extra: [-3, 'S'], gy: [3, 'M'], deck: [3, 'S'], ban: [4, 'M'] }),
@@ -63,15 +67,15 @@ export function matChoice(saved) {
 function zonesOf(L) {
   const out = [];
   for (const side of [1, -1]) {
-    for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) { const [x, y] = L(zone, i); out.push({ side, zone, i, x: x * side, y: y * side }); }
-    for (const zone of ['fz', 'extra', 'gy', 'deck', 'ban']) { const [x, y] = L(zone); out.push({ side, zone, i: 0, x: x * side, y: y * side, pile: zone !== 'fz' }); }
+    for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) { const [x, y] = L(zone, i); out.push({ side, zone, i, x: x * side, y: y * side, w: ZW, h: ZH }); }
+    for (const zone of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(zone); out.push({ side, zone, i: 0, x: x * side, y: y * side, w: PZW, h: PZH, pile: zone !== 'fz' }); }
   }
   return out;
 }
 const PILE_LABEL = { fz: 'FIELD', extra: 'EXTRA', gy: 'GY', deck: 'DECK', ban: 'BANISHED' };
 
 /* ---------------------------------------------------------------- canvas painting */
-const MAT_R = { x0: -4.4, x1: 4.4, y0: -3.0, y1: 3.0 };   // the painted mat's area in board units
+const MAT_R = { x0: -4.6, x1: 4.6, y0: -3.0, y1: 3.0 };   // the painted mat's area in board units
 class Paper {
   constructor(r, S) { Object.assign(this, r, { S }); this.c = document.createElement('canvas'); this.c.width = Math.round((r.x1 - r.x0) * S); this.c.height = Math.round((r.y1 - r.y0) * S); this.g = this.c.getContext('2d'); }
   X(x) { return (x - this.x0) * this.S; } Y(y) { return (this.y1 - y) * this.S; } U(u) { return u * this.S; }
@@ -535,24 +539,27 @@ function smallCaps(g, s, x, y, px) {
 }
 // one sheet in your side's frame, as its own canvas (k px per board unit); returns the canvas and where its corner sits on the board
 function paperSheet(b, k) {
-  const L = b.L, pw = PITCH, yM = L('m', 0)[1], yS = L('st', 0)[1], ph = yM - yS, mg = 0.07, mt = 0.13;
-  const xs0 = -3.5 * pw - mg, x1 = 3.5 * pw + mg, y0 = yS - ph / 2 - mg, y1 = yM + ph / 2 + mt, xb = L('ban')[0];
-  const x0 = Math.min(xs0, xb - pw / 2 - mg * 0.6), xb1 = Math.max(x1, xb + pw / 2 + mg * 0.6);   // the Banished panel's own little sheet
+  // square zones (2026-12-16): each panel is as wide as its own column, main zones PITCH and piles PZW + GAP, so the printed tiles
+  // sit under the cards wherever the layout puts them
+  const L = b.L, pw = PITCH, pp = PZW + GAP, yM = L('m', 0)[1], yS = L('st', 0)[1], ph = yM - yS, mg = 0.07, mt = 0.13;
+  const panels = [];
+  for (let i = 0; i < 5; i++) panels.push({ x: L('m', i)[0], y: yM, z: 'm', r: 0, w: pw, s: 1 }, { x: L('st', i)[0], y: yS, z: 'st', r: 1, w: pw, s: 1 });
+  for (const k of ['fz', 'extra', 'gy', 'deck']) { const [x, y] = L(k); panels.push({ x, y, z: k, r: y === yM ? 0 : 1, w: pp, s: PS }); }
+  const xs0 = Math.min(...panels.map(p => p.x - p.w / 2)) - mg, x1 = Math.max(...panels.map(p => p.x + p.w / 2)) + mg, y0 = yS - ph / 2 - mg, y1 = yM + ph / 2 + mt, xb = L('ban')[0];
+  const x0 = Math.min(xs0, xb - pp / 2 - mg * 0.6), xb1 = Math.max(x1, xb + pp / 2 + mg * 0.6);   // the Banished panel's own little sheet
   const W = Math.ceil((xb1 - x0) * k), H = Math.ceil((y1 - y0) * k);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const X = x => (x - x0) * k, Y = y => (y1 - y) * k, U = u => u * k, R = rnd(31), fusion = ['goat', 'pc'].includes(b._pf = paperFmt(b));   // Goat and Perfect Circle have a Fusion Deck
   const piece = (ax0, ay0, ax1, ay1) => { g.beginPath(); g.rect(X(ax0), Y(ay1), U(ax1 - ax0), U(ay1 - ay0)); };
   // the paper itself: the main sheet and the Banished piece, a gold-tan parchment
-  const sheets = [[xs0, y0, x1, y1], [xb - pw / 2 - mg * 0.6 + (xb < 0 ? 0 : mg * 0.6), yM - ph / 2 - mg * 0.6, xb + pw / 2 + mg * 0.6 - (xb < 0 ? mg * 0.6 : 0), yM + ph / 2 + mg * 0.6]];
+  const sheets = [[xs0, y0, x1, y1], [xb - pp / 2 - mg * 0.6 + (xb < 0 ? 0 : mg * 0.6), yM - ph / 2 - mg * 0.6, xb + pp / 2 + mg * 0.6 - (xb < 0 ? mg * 0.6 : 0), yM + ph / 2 + mg * 0.6]];
   for (const [a0, b0, a1, b1] of sheets) {
     piece(a0, b0, a1, b1); const lg = g.createLinearGradient(X(a0), Y(b1), X(a1), Y(b0)); lg.addColorStop(0, '#c9a45e'); lg.addColorStop(0.5, '#b99247'); lg.addColorStop(1, '#a98039'); g.fillStyle = lg; g.fill();
   }
   // the panels: parchment mottle, a darker vignette at each edge, then the zone tile
-  const panels = [];
-  for (let i = -3; i <= 3; i++) panels.push({ x: i * pw, y: yM, z: i === -3 ? 'fz' : i === 3 ? 'gy' : 'm', r: 0 }, { x: i * pw, y: yS, z: i === -3 ? 'extra' : i === 3 ? 'deck' : 'st', r: 1 });
-  panels.push({ x: xb, y: yM, z: 'ban', r: 0 });
+  panels.push({ x: xb, y: yM, z: 'ban', r: 0, w: pp, s: PS });
   for (const p of panels) {
-    const px0 = X(p.x - pw / 2), py0 = Y(p.y + ph / 2), PW = U(pw), PH = U(ph);
+    const px0 = X(p.x - p.w / 2), py0 = Y(p.y + ph / 2), PW = U(p.w), PH = U(ph);
     g.save(); g.beginPath(); g.rect(px0, py0, PW, PH); g.clip();
     // mottled parchment
     for (let n = 0; n < 26; n++) { const bx = px0 + R() * PW, by = py0 + R() * PH, br = U(0.04 + R() * 0.16), rg = g.createRadialGradient(bx, by, 0, bx, by, br); rg.addColorStop(0, R() < 0.5 ? 'rgba(255,236,170,.22)' : 'rgba(110,70,20,.18)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(bx - br, by - br, br * 2, br * 2); }
@@ -560,9 +567,9 @@ function paperSheet(b, k) {
     // darker vignette toward the panel's edges
     g.save(); g.translate(px0 + PW / 2, py0 + PH / 2); g.scale(PW / PH, 1); const vg = g.createRadialGradient(0, 0, PH * 0.28, 0, 0, PH * 0.74); vg.addColorStop(0, 'rgba(90,50,10,0)'); vg.addColorStop(1, 'rgba(70,36,8,.62)'); g.fillStyle = vg; g.fillRect(-PH, -PH, PH * 2, PH * 2); g.restore();
     // each panel lies at its own slight angle to the light (the folds), a touch lighter or darker
-    g.fillStyle = (p.x / pw + (p.r ? 1 : 0)) % 2 ? 'rgba(255,245,220,.05)' : 'rgba(40,20,0,.05)'; g.fillRect(px0, py0, PW, PH);
+    g.fillStyle = (Math.round(p.x / pw) + (p.r ? 1 : 0)) % 2 ? 'rgba(255,245,220,.05)' : 'rgba(40,20,0,.05)'; g.fillRect(px0, py0, PW, PH);
     // the tile: card-sized, a bevelled border in the zone's color, a soft radial fill with faint ripples, the zone's name in white small caps
-    const Z = PAPER_ZONE[p.z], tw = U(0.575), th = U(0.815), tx = px0 + (PW - tw) / 2, ty = py0 + (PH - th) / 2, bw = U(0.034);
+    const Z = PAPER_ZONE[p.z], tw = U(0.575 * p.s), th = U(0.815 * p.s), tx = px0 + (PW - tw) / 2, ty = py0 + (PH - th) / 2, bw = U(0.034);
     g.shadowColor = 'rgba(40,20,0,.55)'; g.shadowBlur = U(0.02); g.shadowOffsetY = U(0.006);
     g.fillStyle = Z.edge; g.beginPath(); g.roundRect(tx, ty, tw, th, U(0.012)); g.fill(); g.shadowColor = 'transparent';
     const eg = g.createLinearGradient(tx, ty, tx + tw, ty + th); eg.addColorStop(0, 'rgba(255,255,255,.35)'); eg.addColorStop(0.5, 'rgba(255,255,255,0)'); eg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = eg; g.fill();
@@ -585,7 +592,7 @@ function paperSheet(b, k) {
     const ev = g.createRadialGradient(cx, cy, ih * 0.3, cx, cy, ih * 0.7); ev.addColorStop(0, 'rgba(0,0,0,0)'); ev.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = ev; g.fillRect(ix, iy, iw, ih);
     g.restore();
     g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = U(0.006); g.strokeRect(ix, iy, iw, ih);
-    const lab = Z.lab || [fusion ? 'Fusion Deck' : 'Extra Deck', 'Zone'], px = U(0.088), lh = px * 1.05;
+    const lab = Z.lab || [fusion ? 'Fusion Deck' : 'Extra Deck', 'Zone'], px = U(0.088 * Math.max(0.75, p.s)), lh = px * 1.05;
     g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = U(0.012); g.shadowOffsetY = U(0.005);
     lab.forEach((s, j) => smallCaps(g, s, cx, cy + (j - (lab.length - 1) / 2) * lh, px)); g.shadowColor = 'transparent'; g.shadowOffsetY = 0;
     g.restore();
@@ -599,7 +606,9 @@ function paperSheet(b, k) {
     g.fillStyle = gr; if (vert) g.fillRect(mx - w, Y(by), w * 2, Y(ay) - Y(by)); else g.fillRect(X(ax), my - w, X(bx) - X(ax), w * 2);
     g.strokeStyle = valley ? 'rgba(45,22,0,.5)' : 'rgba(255,250,235,.4)'; g.lineWidth = Math.max(1, U(0.004)); g.beginPath(); g.moveTo(X(ax), Y(ay)); g.lineTo(X(bx), Y(by)); g.stroke(); void n;
   };
-  for (let i = -2; i <= 3; i++) fold((i - 0.5) * pw, y0, (i - 0.5) * pw, y1, true, i % 2 === 0);
+  // a fold between every pair of neighbouring columns on the main sheet
+  const cols = [...new Set(panels.filter(p => p.z !== 'ban').map(p => p.x))].sort((a, q) => a - q);
+  cols.slice(1).forEach((x, j) => { const a = panels.find(p => p.x === cols[j]); fold(cols[j] + a.w / 2, y0, cols[j] + a.w / 2, y1, true, j % 2 === 1); });
   fold(x0, (yM + yS) / 2, x1, (yM + yS) / 2, false, true);
   // uneven paper: broad soft swells of light and shade, a slight lift at the corners, a faint glossy sheen across it
   g.save(); g.beginPath(); for (const [a0, b0, a1, b1] of sheets) g.rect(X(a0), Y(b1), U(a1 - a0), U(b1 - b0)); g.clip();
@@ -767,7 +776,7 @@ export class Board {
   setScore(sc) { const k = JSON.stringify(sc || null); if (k === this._sk) return; this._sk = k; this.score = sc || null; if (this.id === 'rewind' && !this.M.theme) this.paintMat(); }
   pileLabels(P, g, color) {
     g.fillStyle = color;
-    for (const z of this.zones) if (z.zone in PILE_LABEL) { const s = z.side, ly = z.y - s * (ZH / 2 + 0.1); P.text(PILE_LABEL[z.zone], z.x, ly, 0.1, s === 1 ? 0 : Math.PI); }
+    for (const z of this.zones) if (z.zone in PILE_LABEL) { const s = z.side, ly = z.y - s * (z.h / 2 + 0.1); P.text(PILE_LABEL[z.zone], z.x, ly, 0.1, s === 1 ? 0 : Math.PI); }
   }
   paintArena(P, g, SW, SH) {
     // the court: black glass with a fine dot grid, your near edge orange, theirs blue
@@ -787,11 +796,11 @@ export class Board {
     // zones: framed glass tiles; monster zones carry a slanted bar in the owner's color at their near edge
     for (const z of this.zones) {
       const s = z.side, col = s === 1 ? YOU : THEM;
-      P.rr(z.x, z.y, ZW, ZH, 0.05); g.fillStyle = z.pile ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.04)'; g.fill();
+      P.rr(z.x, z.y, z.w, z.h, 0.05); g.fillStyle = z.pile ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.04)'; g.fill();
       g.lineWidth = P.U(0.012); g.strokeStyle = z.pile ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.34)'; if (z.pile) g.setLineDash([P.U(0.05), P.U(0.04)]); g.stroke(); g.setLineDash([]);
-      P.rr(z.x, z.y, ZW - 0.07, ZH - 0.07, 0.035); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
-      if (z.zone === 'm') { g.save(); g.translate(P.X(z.x), P.Y(z.y - s * (ZH / 2 - 0.05))); g.transform(1, 0, -0.35, 1, 0, 0); g.fillStyle = rgba(col, 0.75); g.fillRect(-P.U(0.11), -P.U(0.014), P.U(0.22), P.U(0.028)); g.restore(); }
-      if (z.zone === 'st') { g.fillStyle = 'rgba(255,255,255,.18)'; for (const dx of [-0.06, 0, 0.06]) g.fillRect(P.X(z.x + dx) - 3, P.Y(z.y - s * (ZH / 2 - 0.05)) - 3, 6, 6); }
+      P.rr(z.x, z.y, z.w - 0.07, z.h - 0.07, 0.035); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
+      if (z.zone === 'm') { g.save(); g.translate(P.X(z.x), P.Y(z.y - s * (z.h / 2 - 0.05))); g.transform(1, 0, -0.35, 1, 0, 0); g.fillStyle = rgba(col, 0.75); g.fillRect(-P.U(0.11), -P.U(0.014), P.U(0.22), P.U(0.028)); g.restore(); }
+      if (z.zone === 'st') { g.fillStyle = 'rgba(255,255,255,.18)'; for (const dx of [-0.06, 0, 0.06]) g.fillRect(P.X(z.x + dx) - 3, P.Y(z.y - s * (z.h / 2 - 0.05)) - 3, 6, 6); }
     }
     this.pileLabels(P, g, 'rgba(255,255,255,.55)');
   }
@@ -825,8 +834,8 @@ export class Board {
     // zones: cream outlines with a label tab at one corner, like a tape label
     for (const z of this.zones) {
       const s = z.side, col = s === 1 ? 0xff5b1f : THEM;
-      P.rr(z.x, z.y, ZW, ZH, 0.03); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill(); g.lineWidth = P.U(0.012); g.strokeStyle = z.pile ? 'rgba(239,227,207,.3)' : 'rgba(239,227,207,.55)'; g.stroke();
-      const tx = z.x - s * (ZW / 2 - 0.09), ty = z.y - s * (ZH / 2 - 0.05); P.rr(tx, ty, 0.12, 0.05, 0.01); g.fillStyle = z.pile ? 'rgba(239,227,207,.35)' : rgba(col, 0.85); g.fill();
+      P.rr(z.x, z.y, z.w, z.h, 0.03); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill(); g.lineWidth = P.U(0.012); g.strokeStyle = z.pile ? 'rgba(239,227,207,.3)' : 'rgba(239,227,207,.55)'; g.stroke();
+      const tx = z.x - s * (z.w / 2 - 0.09), ty = z.y - s * (z.h / 2 - 0.05); P.rr(tx, ty, 0.12, 0.05, 0.01); g.fillStyle = z.pile ? 'rgba(239,227,207,.35)' : rgba(col, 0.85); g.fill();
       if (z.zone === 'st') { g.strokeStyle = 'rgba(239,227,207,.18)'; P.line([[z.x - 0.2, z.y], [z.x + 0.2, z.y]], 0.01); }
     }
     this.pileLabels(P, g, 'rgba(239,227,207,.6)');
@@ -839,10 +848,10 @@ export class Board {
     P.line([[-3.9, 0], [3.9, 0]], lw * 1.3);
     for (const z of this.zones) {
       const s = z.side;
-      if (z.zone === 'm') { P.line([[z.x, z.y + s * ZH / 2], [z.x, 0]], lw); }
-      if (z.zone === 'st') { P.line([[z.x, z.y + s * ZH / 2], [z.x, z.y + s * (ZH / 2 + 0.13)]], lw); }
-      if (['gy', 'ban', 'fz'].includes(z.zone)) P.line([[z.x, z.y + s * ZH / 2], [z.x, 0]], lw * 0.8);
-      if (['deck', 'extra'].includes(z.zone)) P.line([[z.x, z.y + s * ZH / 2], [z.x, z.y + s * (ZH / 2 + 0.13)]], lw * 0.8);
+      if (z.zone === 'm') { P.line([[z.x, z.y + s * z.h / 2], [z.x, 0]], lw); }
+      if (z.zone === 'st') { P.line([[z.x, z.y + s * z.h / 2], [z.x, z.y + s * (z.h / 2 + 0.13)]], lw); }
+      if (['gy', 'ban', 'fz'].includes(z.zone)) P.line([[z.x, z.y + s * z.h / 2], [z.x, 0]], lw * 0.8);
+      if (['deck', 'extra'].includes(z.zone)) P.line([[z.x, z.y + s * z.h / 2], [z.x, z.y + s * (z.h / 2 + 0.13)]], lw * 0.8);
     }
     // a groove round each side's zones
     for (const s of [1, -1]) { const zs = this.zones.filter(z => z.side === s), ys = zs.map(z => z.y), xs = zs.map(z => z.x); const y0 = Math.min(...ys) - ZH / 2 - 0.1, y1 = Math.max(...ys) + ZH / 2 + 0.1, x0 = Math.min(...xs) - ZW / 2 - 0.1, x1 = Math.max(...xs) + ZW / 2 + 0.1; P.rr((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.2); g.lineWidth = P.U(lw * 0.8); g.stroke(); }
@@ -862,9 +871,9 @@ export class Board {
     this.runeNet(P, g, 'groove', 0.35); g.restore();
     // zones: recessed stone with a light lower edge and a dark upper edge, and a faint carved rune
     for (const z of this.zones) {
-      P.rr(z.x, z.y, ZW, ZH, 0.06); g.fillStyle = 'rgba(0,0,0,.32)'; g.fill();
-      g.lineWidth = P.U(0.016); g.strokeStyle = 'rgba(0,0,0,.6)'; P.rr(z.x - 0.008, z.y + 0.008, ZW, ZH, 0.06); g.stroke();
-      g.strokeStyle = z.pile ? 'rgba(170,230,215,.18)' : 'rgba(170,230,215,.3)'; P.rr(z.x + 0.006, z.y - 0.006, ZW, ZH, 0.06); g.stroke();
+      P.rr(z.x, z.y, z.w, z.h, 0.06); g.fillStyle = 'rgba(0,0,0,.32)'; g.fill();
+      g.lineWidth = P.U(0.016); g.strokeStyle = 'rgba(0,0,0,.6)'; P.rr(z.x - 0.008, z.y + 0.008, z.w, z.h, 0.06); g.stroke();
+      g.strokeStyle = z.pile ? 'rgba(170,230,215,.18)' : 'rgba(170,230,215,.3)'; P.rr(z.x + 0.006, z.y - 0.006, z.w, z.h, 0.06); g.stroke();
       if (!z.pile) { g.strokeStyle = 'rgba(54,224,192,.16)'; this.runeGlyph(P, g, z, 0.018); }
     }
     this.pileLabels(P, g, 'rgba(170,230,215,.5)');
@@ -894,8 +903,8 @@ export class Board {
     g.restore();
     g.lineWidth = P.U(0.06); g.strokeStyle = T.bright ? 'rgba(90,70,40,.5)' : 'rgba(255,255,255,.08)'; P.rr(0, 0, SW - 0.06, SH - 0.06, 0.28); g.stroke();
     for (const z of this.zones) {
-      if (T.shadow) { P.rr(z.x + 0.03, z.y - 0.03, ZW, ZH, 0.05); g.fillStyle = 'rgba(22,17,14,.35)'; g.fill(); }
-      P.rr(z.x, z.y, ZW, ZH, 0.05); g.fillStyle = T.zoneFill; g.fill(); g.lineWidth = P.U(T.zoneW || 0.014); g.strokeStyle = z.pile ? T.pileLine : T.zoneLine; g.stroke();
+      if (T.shadow) { P.rr(z.x + 0.03, z.y - 0.03, z.w, z.h, 0.05); g.fillStyle = 'rgba(22,17,14,.35)'; g.fill(); }
+      P.rr(z.x, z.y, z.w, z.h, 0.05); g.fillStyle = T.zoneFill; g.fill(); g.lineWidth = P.U(T.zoneW || 0.014); g.strokeStyle = z.pile ? T.pileLine : T.zoneLine; g.stroke();
       if (!z.pile) { g.strokeStyle = T.glyphInk; themeGlyph(P, g, z, 0.018, T.icons); }
     }
     this.pileLabels(P, g, T.label);
@@ -1143,18 +1152,18 @@ function sTable(A, cx, cy, w, h, cloth, R, o = {}) {
 // the zones, crisp at full size: a dark bay, a line in the board's ink, corner ticks on Monster Zones
 function stageZones(b, P, g, o) {
   for (const z of b.zones) {
-    P.rr(z.x + 0.025, z.y - 0.03, ZW, ZH, 0.03); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
-    P.rr(z.x, z.y, ZW, ZH, 0.03); g.fillStyle = z.zone === 'st' ? o.fillST || o.fill : o.fill; g.fill(); g.lineWidth = P.U(0.022); g.strokeStyle = z.pile || z.zone === 'fz' ? o.pile : o.line; g.stroke();
-    if (z.zone === 'm') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.018); const q = 0.13, hx = ZW / 2 - 0.07, hy = ZH / 2 - 0.07; for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) P.line([[z.x + sx * hx, z.y + sy * (hy - q)], [z.x + sx * hx, z.y + sy * hy], [z.x + sx * (hx - q), z.y + sy * hy]], 0.018); }
-    if (z.zone === 'st') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.014); P.rr(z.x, z.y, ZW - 0.2, ZH - 0.2, 0.02); g.stroke(); }
+    P.rr(z.x + 0.025, z.y - 0.03, z.w, z.h, 0.03); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
+    P.rr(z.x, z.y, z.w, z.h, 0.03); g.fillStyle = z.zone === 'st' ? o.fillST || o.fill : o.fill; g.fill(); g.lineWidth = P.U(0.022); g.strokeStyle = z.pile || z.zone === 'fz' ? o.pile : o.line; g.stroke();
+    if (z.zone === 'm') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.018); const q = 0.13, hx = z.w / 2 - 0.07, hy = z.h / 2 - 0.07; for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) P.line([[z.x + sx * hx, z.y + sy * (hy - q)], [z.x + sx * hx, z.y + sy * hy], [z.x + sx * (hx - q), z.y + sy * hy]], 0.018); }
+    if (z.zone === 'st') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.014); P.rr(z.x, z.y, z.w - 0.2, z.h - 0.2, 0.02); g.stroke(); }
   }
   b.pileLabels(P, g, o.label);
 }
 function stageMask(b) {
   const P = new Paper(MAT_R, 150), g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = '#900000'; g.lineWidth = 3; for (const z of b.zones) { P.rr(z.x, z.y, ZW, ZH, 0.03); g.stroke(); }
+  g.strokeStyle = '#900000'; g.lineWidth = 3; for (const z of b.zones) { P.rr(z.x, z.y, z.w, z.h, 0.03); g.stroke(); }
   g.strokeStyle = '#700000'; P.line([[-3.9, 0], [3.9, 0]], 0.03); P.rr(0, 0, 7.7, 4.9, 0.05); g.lineWidth = 3; g.stroke();
-  g.fillStyle = '#000060'; for (const z of b.zones) { P.rr(z.x, z.y, ZW - 0.1, ZH - 0.1, 0.02); g.fill(); }
+  g.fillStyle = '#000060'; for (const z of b.zones) { P.rr(z.x, z.y, z.w - 0.1, z.h - 0.1, 0.02); g.fill(); }
   const t = new THREE.CanvasTexture(P.c); t.colorSpace = THREE.NoColorSpace; return t;
 }
 const TW = 158, TH = 102;   // the feature table's top in art pixels (7.9 x 5.1 board units)
@@ -1291,7 +1300,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797470594`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };

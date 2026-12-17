@@ -26,7 +26,7 @@ export class Table {
     this.lite = !!opts.lite; if (this.lite) this.V.dpr = 1;
     const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
     this.GPAD = 0.16;   // how far the card glow reaches past the card
-    this.DEF_S = opts.defS || 0.8;   // a Defense Position card's size on the table (full size where the zones are wide enough, boards.js wideZones)
+    this.DEF_S = 1; this.PS = 0.62; this.SQZ = opts.phone ? 0.87 : 1.025;   // SQUARE ZONES MOCK-UP: Defense cards at full size, piles at 62%, the view zoomed in   // a Defense Position card's size on the table (full size where the zones are wide enough, boards.js wideZones)
     this.COLX = i => (i - 3) * (this.CW + this.G);
     this.ROW_M = -(this.MID / 2 + this.CH / 2); this.ROW_S = this.ROW_M - (this.CH + this.G);
 
@@ -108,6 +108,7 @@ export class Table {
       if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
       if (!this.calm && now - this.act > this.idleDelay && now >= this.hot && !this.tweens.length) this.setCalm(true); }, 100);
     if (this.fitDpr) this.fitDpr();
+    this.zoomView(1);
     this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
   }
 
@@ -175,7 +176,7 @@ export class Table {
   }
   ndc(x, y) { const V = this.V; this.ptr.set((x - V.ox) / V.w * 2 - 1, -((y - V.oy) / V.h) * 2 + 1); }
   project(v) { const p = v.clone().project(this.camera), V = this.V; return { x: V.ox + (p.x + 1) / 2 * V.w, y: V.oy + (1 - p.y) / 2 * V.h }; }
-  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o); if (resize) this.renderer.setSize(this.V.w, this.V.h, false); }   // the same shape, so the camera stays
+  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o); if (resize) this.renderer.setSize(this.V.w, this.V.h, false); this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
   cardScreen(u, edge = 0) { const c = this.cards.get(u); if (!c) return null; const v = c.g.position.clone(); if (edge) v.add(new THREE.Vector3(0, 0, edge * (c.def ? this.CW : this.CH) / 2)); return this.project(v); }
 
   /* ---------- tweens ---------- */
@@ -225,7 +226,7 @@ export class Table {
     }
     if (o.id != null) this.setFace(c, o.id);
     if (c.side !== side) c.m.material[3] = this.backDowns[side === 1 ? 0 : 1];   // a card that changed sides wears its new owner's back
-    Object.assign(c, { def, side, zone, i, up: !!o.up, base: def ? this.DEF_S : 1 });
+    Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
   }
@@ -300,7 +301,7 @@ export class Table {
     const k = side + ':' + kind; let p = this.piles.get(k);
     if (!p) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(this.CW, 1, this.CH), [this.edgeMat, this.edgeMat, this.backMats[side === 1 ? 0 : 1], this.edgeMat, this.edgeMat, this.edgeMat]);
-      m.castShadow = true; m.rotation.y = side === 1 ? 0 : Math.PI; m.userData.pile = { side, kind }; this.scene.add(m); p = { m, n: -1, top: undefined, h: 0 }; this.piles.set(k, p);
+      m.scale.x = m.scale.z = this.PS; m.castShadow = true; m.rotation.y = side === 1 ? 0 : Math.PI; m.userData.pile = { side, kind }; this.scene.add(m); p = { m, n: -1, top: undefined, h: 0 }; this.piles.set(k, p);
     }
     const h = n ? Math.max(0.006, n * 0.0036) : 0;
     p.m.visible = n > 0; p.m.scale.y = Math.max(h, 0.0001); const pos = this.slot(side, kind); p.m.position.set(pos.x, h / 2 + 0.002, pos.z); p.h = h;
@@ -311,9 +312,10 @@ export class Table {
   /* ---------- highlights ---------- */
   buildZones() {
     this.GPAD = this.GPAD || 0.16;
-    const geo = new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD);
+    const geo = new THREE.PlaneGeometry(this.CH + 2 * this.GPAD, this.CH + 2 * this.GPAD);
     for (const side of [1, -1]) for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) {
-      const mat = this.glowMat(0xff7a30, 0.2);
+      const mat = this.glowMat(0x72ffe1, 0.2);
+      mat.uniforms.uHalf.value.x = this.CH / 2;
       const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.copy(this.slot(side, zone, i)); m.position.y = 0.004;
       m.userData.zone = { side, zone, i }; m.visible = false; this.scene.add(m); this.zones.push(m);
     }
@@ -418,7 +420,7 @@ export class Table {
   // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {
-    const W = this.V.w, H = this.V.h;
+    this.zv = z; z *= this.SQZ; const W = this.V.w, H = this.V.h;
     if (z === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2, a * (H - h), w, h); }
     this.camera.updateMatrixWorld(); this.wake();
   }

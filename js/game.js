@@ -1,13 +1,13 @@
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=872&b=1797470594';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=872&b=1797470594';
-import * as S from './sfx.js?v=872&b=1797470594';
-import * as FX from './fx.js?v=872&b=1797470594';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=872&b=1797470594';
+import { Table } from './table.js?v=873';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=873';
+import * as S from './sfx.js?v=873';
+import * as FX from './fx.js?v=873';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=873';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=872&b=1797470594';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=873';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -15,24 +15,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=872&b=1797470594';
-import { paintMenuBg } from './menubg.js?v=872&b=1797470594';
-import { initAccount, account as ACCT } from './account.js?v=872&b=1797470594';
-import * as BFX from './boardfx.js?v=872&b=1797470594';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=872&b=1797470594';
-import { initFriends } from './friends.js?v=872&b=1797470594';
-import { initCollection } from './collection.js?v=872&b=1797470594';
-import { initKari } from './kari.js?v=872&b=1797470594';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=872&b=1797470594';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=872&b=1797470594';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=872&b=1797470594';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=872&b=1797470594';
-import { initOnline } from './online.js?v=872&b=1797470594';
-import { metaGroup } from './meta.js?v=872&b=1797470594';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=872&b=1797470594';
-import { initGauntlet } from './gauntlet.js?v=872&b=1797470594';
-import * as GRUN from './gauntlet-run.js?v=872&b=1797470594';
-import { initStops, openStop } from './gauntlet-stops.js?v=872&b=1797470594';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=873';
+import { paintMenuBg } from './menubg.js?v=873';
+import { initAccount, account as ACCT } from './account.js?v=873';
+import * as BFX from './boardfx.js?v=873';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=873';
+import { initFriends } from './friends.js?v=873';
+import { initCollection } from './collection.js?v=873';
+import { initKari } from './kari.js?v=873';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=873';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=873';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=873';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=873';
+import { initOnline } from './online.js?v=873';
+import { metaGroup } from './meta.js?v=873';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=873';
+import { initGauntlet } from './gauntlet.js?v=873';
+import * as GRUN from './gauntlet-run.js?v=873';
+import { initStops, openStop } from './gauntlet-stops.js?v=873';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,7 +151,7 @@ function fit() {
     const v = mview(); for (const k of ['w', 'h', 'ox', 'oy']) stage.style.setProperty('--g' + k, v[k] + 'px');
     // the prompt strip: in the open band between the computer's hand and the board when there is one, else on the center line
     stage.style.setProperty('--cx', LG.cx + 'px');
-    const top = v.oy + 237 * v.h / MV.h; if (!LAND && top - 112 >= 52) stage.style.setProperty('--py', Math.round(top - 26) + 'px'); else stage.style.removeProperty('--py'); stage.classList.toggle('mline', !LAND && top - 112 < 52); try { if (table) { table.setView(v); placeMid(); placeTrack(); } } catch (e) { /* the table isn't made yet */ } }
+    const top = v.oy + 237 * v.h / MV.h; if (!LAND && top - 112 >= 52) stage.style.setProperty('--py', Math.round(top - 26) + 'px'); else stage.style.removeProperty('--py'); stage.classList.toggle('mline', !LAND && top - 112 < 52); try { if (table) { table.setView(v); placeMid(); placeTrack(); if (D && D.view) buildStats(); } } catch (e) { /* the table isn't made yet */ } }
   else scale = Math.min(innerWidth / 1920, innerHeight / 1080);
   // phones: the stage is pinned to the top-left of the real screen and fills it exactly, so the home-screen app (which runs under the status
   // bar, Zack, 2026-11-25: "pushed up and top is cut off, dead space at bottom") lines up the same as the browser; the safe-area insets
@@ -309,7 +309,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=872&b=1797470594`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=873`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -592,7 +592,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=872&b=1797470594' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=873' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -4572,7 +4572,7 @@ async function anim(ev) {
 // the hand card flies over the table to its zone: from its own spot, growing or shrinking to the zone's size, turning for Defense
 // Position, showing its face or back as it will land; then the table card appears in the same place
 function stageBox(r) { const sr = stage.getBoundingClientRect(); return { x: (r.left - sr.left) / scale, y: (r.top - sr.top) / scale, w: r.width / scale, h: r.height / scale }; }
-function pileBox(sd, kind) { const c = table.pileTop(sd, kind), q = table.project(c), e = table.project(c.clone().setX(c.x + table.CW / 2)); const w = Math.abs(e.x - q.x) * 2; return { cx: q.x, cy: q.y, w }; }
+function pileBox(sd, kind) { const c = table.pileTop(sd, kind), q = table.project(c), e = table.project(c.clone().setX(c.x + table.CW / 2)); const w = Math.abs(e.x - q.x) * 2 * table.PS; return { cx: q.x, cy: q.y, w }; }
 // a flat card flying over everything: from a box (stage pixels) to a centre point and width, turning by rot, its picture changing halfway
 // flying cards (Zack, 2026-11-25: "make sure the gameplay is extremely smooth when cards are in the hands, being played"): both pictures are
 // loaded before the card moves, so nothing pops in mid-flight, and a card that changes sides turns over in 3D on the way rather than
@@ -5147,7 +5147,7 @@ function placeTrack() {
   const t = $('#phTrack'); if (!t || !table) return; const V = table.camera.position.constructor, X = x => table.project(new V(x, 0, 0));
   // an online best of three's score sits in the same spot (onlineChip), so it gets the same room (a player's Discord report, 2026-12-12: "PvP... the phases cover the game win points")
   const scoreOn = (MATCH && MATCH !== 'new' && D && D.match) || !!(D && D.online && table.board && table.board.score),
-    inner = scoreOn ? 0.8 : MOBILE ? 0.5 : 0.42, o = MOBILE ? 1.84 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels; 0.8 in a match so the current phase never touches the score (a player's Discord report, 2026-12-07: M1 sat on it)
+    inner = scoreOn ? 0.8 : MOBILE ? 0.44 : 0.42, o = MOBILE ? 2.18 : 2.02, y = X(0).y;   // phones: clear of the pile labels at the reel   // between the dial (and the match score beside it) and the reels; 0.8 in a match so the current phase never touches the score (a player's Discord report, 2026-12-07: M1 sat on it)
   const [a, b, c, d] = [X(-o), X(-inner), X(inner), X(o)].map(p => p.x);
   Object.assign(t.querySelector('.l').style, { left: a.toFixed(0) + 'px', width: (b - a).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
   Object.assign(t.querySelector('.r').style, { left: c.toFixed(0) + 'px', width: (d - c).toFixed(0) + 'px', top: y.toFixed(0) + 'px' });
@@ -5328,6 +5328,12 @@ addEventListener('resize', () => { arrowKey = null; if (D && D.arrows && D.arrow
 // ATK/DEF badges under monsters, counts on piles
 const badges = new Map();
 function buildStats() {
+  // Use the narrower projected row. No DOM reads or sizing work in frameOverlay.
+  let available = Infinity;
+  if (MOBILE) for (const side of [-1, 1]) {
+    const x = i => table.project(table.slot(side, 'm', i)).x;
+    available = Math.min(available, Math.abs(x(1) - x(0)) - 4);
+  }
   const want = new Map(); if (D.view) D.view.p.forEach(P => P.m.forEach(c => { if (c && c.up && c.atk != null) want.set(c.u, c); }));
   for (const [u, el] of badges) if (!want.has(u)) { el.remove(); badges.delete(u); }
   for (const [u, c] of want) {
@@ -5336,6 +5342,15 @@ function buildStats() {
     // short phones (375x553, Zack 2026-12-03: "go with b"): one number, ATK in Attack Position, DEF in Defense Position; larger screens keep both
     // a Defense Position monster whose ATK an effect changed shows both numbers: Equipped Scapegoat tokens all read 0 and couldn't be told apart (R-1561, Dec 11)
     const dpos = c.pos === 'def', one = MOBILE && stage.classList.contains('mline') && !(dpos && batk != null && +c.atk !== batk);
+    // On narrow boards let the row use a little side gutter instead of squeezing the digits.
+    const tight = MOBILE && !one && available < 56;
+    el.classList.toggle('tight-stats', tight);
+    const slot = tight && table.cards.get(u);
+    const spread = Math.max(0, 51 - available);
+    // The opponent's graveyard is immediately left of this row. Keep the
+    // leftmost badge anchored and distribute spare space toward the field slot.
+    const col = slot ? (slot.i - 2) * slot.side : 0;
+    el.style.marginLeft = slot ? ((col + (slot.side < 0 ? 2 : 0)) * spread) + 'px' : '';
     // effects negated right now (Skill Drain, Fiendish Chain, a Vayu Synchro...; the engine's flag, game-engine Dec 4): a crossed-out bolt on the plate
     el.innerHTML = (c.nameAs ? `<em class="as">as ${esc(c.nameAs)}</em>` : '') + (c.negated ? `<span class="ngm" title="Effects negated${c.negBy ? ' by ' + esc(c.negBy) : ''}"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M4.7 15.3 15.3 4.7"/></svg></span>` : '') + (one ? (dpos ? `<span class="dv">${c.def}</span>` : `<b>${c.atk}</b>`) : `<b>${c.atk}</b><i>/</i>${c.def}`); el.classList.toggle('one', one); el.classList.toggle('up', batk != null && c.atk > batk); el.classList.toggle('down', batk != null && c.atk < batk);
   }
@@ -5389,8 +5404,8 @@ function skipBadges() {
     el.hidden = !n; if (!n) continue;
     el.innerHTML = MOBILE ? `<i>Skip</i>${n}` : `<i>Skip</i>${n} Draw${n > 1 ? 's' : ''}`;   // phones: the Deck sits at the screen edge, so the badge is short
     el.title = `Reckless Greed: ${pi === 0 ? 'you skip your' : 'the computer skips its'} next ${n > 1 ? n + ' Draw Phases' : 'Draw Phase'}.`;
-    // on the Deck card's outer edge (the one away from the middle line), so it never sits on the Deck count tag
-    const top = table.pileTop(s, 'deck'), c = top.clone(); c.z += s * table.CH * 0.36; const q = table.project(c);
+    // away from the numeric deck count
+    const top = table.pileTop(s, 'deck'), c = top.clone(); c.z += table.CH * table.PS * .48; const q = table.project(c);
     el.style.left = q.x + 'px'; el.style.top = q.y + 'px'; el.classList.toggle('op', s < 0);
     // kept 6 px inside the screen
     const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;
@@ -5407,50 +5422,45 @@ function pileCounts() {
     if (!el) { el = document.createElement('div'); el.className = 'ct'; $('#ov').appendChild(el); pileEls[key] = el; }
     if (!el.isConnected) $('#ov').appendChild(el);
     const n = pl ? pl.n : 0, lab = { deck: 'Deck', gy: 'GY', ban: 'Ban', extra: xlName(D.fmt) }[k];
-    el.innerHTML = `<i>${lab}</i>${n}`; el.classList.toggle('zero', !n); el.classList.toggle('lbl', !(MOBILE && k === 'ban'));
-    // phones: the banished pile's column is past the screen edge, so its count turned into an unlabeled sliver (a player's report R-1076,
-    // 2026-12-01). It becomes a labeled tag on the Graveyard pile's inner corner that opens the banished cards
-    // a board can place the tags itself (the paper mat, 2026-12-10): centered on the pile's foot edge, clear of names, art and each other
-    const bt = table.board && table.board.tagAt && table.board.tagAt(s, k, MOBILE);
-    el.style.translate = bt ? '-50% -50%' : ''; el.style.margin = bt ? '0' : ''; el.style.display = '';
-    if (bt) { const q = table.project(bt); el.style.left = q.x + 'px'; el.style.top = q.y + 'px'; el.classList.remove('inl', 'inr'); el.classList.toggle('op', s < 0); el.classList.toggle('me', s > 0);
-      // phones: one tag for both piles ("GY 2 · Ban 1"); tapping the Graveyard opens its view, which has the Banished tab
-      if (MOBILE && k === 'ban') { el.hidden = true; el.style.display = 'none'; }
-      else { if (MOBILE && k === 'gy') { const bn = (D.piles[s + ':ban'] || {}).n || 0; if (bn) el.innerHTML = `<i>GY</i>${n}<i>&nbsp;·&nbsp;Ban</i>${bn}`; el.hidden = !n && !bn; } else el.hidden = !n && k !== 'deck'; }
-      if (!el.hidden) { const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;   // 12 px inside the screen
-        if (l < 12) el.style.left = (q.x + 12 - l) + 'px'; else if (rt > W - 12) el.style.left = (q.x - (rt - (W - 12))) + 'px'; }
-      continue; }
-    if (MOBILE && k === 'ban') {
-      if (!el.classList.contains('banct')) { el.classList.add('banct'); el.onclick = e => { e.stopPropagation(); S.play('click'); pileView(s === 1 ? 0 : 1, 'ban'); }; }
-      // it sits ON the Graveyard card, centered at its outer edge, short ("Ban 2"): beside the pile it reached over the nearest Monster
-      // zone and covered a monster while picking targets (a player's report R-1148, 2026-12-04, Lava Golem's Tributes)
-      el.innerHTML = `<i>Ban</i>${n}`; el.hidden = !n;
-      const g0 = table.pileTop(s, 'gy').clone(); g0.z += s * table.CH * 0.36; const q = table.project(g0);
-      el.style.left = q.x + 'px'; el.style.top = q.y + 'px';
-      if (!el.hidden) { const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;
-        if (l < 4) el.style.left = (q.x + 4 - l) + 'px'; else if (rt > W - 4) el.style.left = (q.x - (rt - (W - 4))) + 'px'; }
-      continue;
+    // The square-board art already names each pile. Project its actual rim,
+    // including the stack height, without measuring the DOM during play.
+    if (k === 'ban') {
+      el.hidden = !n;
+      if (!n) continue;
+      el.className = 'ct banct';
+      el.textContent = 'Ban ' + n;
+      el.onclick = e => { e.stopPropagation(); S.play('click'); pileView(s === 1 ? 0 : 1, 'ban'); };
+    } else {
+      el.hidden = !n && k !== 'deck';
+      if (el.hidden) continue;
+      el.className = 'ct lbl pile-num';
+      el.textContent = String(n);
     }
-    /* duel batch 2a (game-design, 2026-12-02): the count sits at a fixed inner corner of its zone, the bottom corner nearest the board's
-       middle, inside the card's lower frame (never over its art), labeled "Deck 40", "GY 2" */
-    const top = table.pileTop(s, k), inner = top.x > 0 ? -1 : 1, corner = top.clone(); corner.x += inner * table.CW / 2; corner.z += s < 0 ? table.CH / 2 : -table.CH / 2; const pt = table.project(corner);   // the corner nearest the center line: the bottom one on the computer's side, the top one on yours
-    el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px'; el.classList.toggle('inl', inner > 0); el.classList.toggle('inr', inner < 0); el.classList.toggle('op', s < 0); el.classList.toggle('me', s > 0);
-    el.hidden = !n && k !== 'deck';   // game-design (2026-12-02): an empty Graveyard, banished pile or Fusion/Extra Deck shows no tag; the Deck always does
-    // every tag stays at least 6 px inside the screen (a phone's left Fusion tag ran off the edge)
-    if (!el.hidden) { const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), W = sr.width / scale, l = (r.left - sr.left) / scale, rt = (r.right - sr.left) / scale;
-      const wMax = Math.max(r.width / scale, MOBILE ? 48 : 96), x0 = inner > 0 ? pt.x - wMax : pt.x;   // "inl" tags reach left from the corner, "inr" ones reach right   // the widest the tag gets once its font loads
-      if (l < 12) el.style.left = (pt.x + 12 - l) + 'px'; else if (x0 + wMax > W - 12) el.style.left = (pt.x - (x0 + wMax - (W - 12))) + 'px'; }   // 12 px from the screen edges (Zack's fit rule, 2026-12-03)
+    const title = (s > 0 ? 'Your ' : 'Opponent’s ') + (k === 'gy' ? 'Graveyard' : lab) + ' · ' + n;
+    el.title = title;
+    el.setAttribute('aria-label', title);
+    el.dataset.pile = key;
+    const top = table.pileTop(s, k === 'ban' ? 'gy' : k);
+    top.z += (k === 'ban' ? 1 : -1) * table.CH * table.PS * .48;
+    const pt = table.project(top);
+    el.style.left = pt.x + 'px';
+    el.style.top = pt.y + 'px';
   }
 }
 function frameOverlay() {
   if (!D) return; if (D.arrows && D.arrows.length) drawArrows();
-  const mline = MOBILE && stage.classList.contains('mline');
-  // short phones (zones about 26 px apart): neighbors' stat plates are staggered, inside the top edge in even zones and inside the bottom edge
-  // in odd ones, so they never touch (Zack's fit rule, 2026-12-03)
-  // phones: the computer's plates sit inside its cards' top edge, over the (upside-down) text box, off the art and clear of the phase
-  // track (Zack, 2026-12-03 and Dec 5). Class oppt, not 'up': .st.up colors a raised ATK green
-  const midY = MOBILE ? table.project(new (table.camera.position.constructor)(0, 0, 0)).y : 0;
-  for (const [u, el] of badges) { const c = table.cards.get(u), top = false; el.classList.toggle('stt', !!top); let p = table.cardScreen(u, top ? -1 : 1); const opp = !!(MOBILE && p && p.y < midY); if (opp) p = table.cardScreen(u, -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; el.classList.toggle('oppt', opp); } else el.style.display = 'none'; }
+  // One baseline between each monster row and its own back row.
+  // The shorter edge of a sideways card now leaves space for both stats.
+  for (const [u, el] of badges) {
+    const c = table.cards.get(u);
+    if (!c) { el.style.display = 'none'; continue; }
+    const v = c.g.position.clone();
+    v.z += (MOBILE ? c.side : 1) * table.CH * .48;
+    const p = table.project(v);
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.display = '';
+  }
   placeTargetTags();
   for (const [u, el] of tagEls) { const p = table.cardScreen(u, el.classList.contains('mid') ? 0 : -1); if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.display = ''; } else el.style.display = 'none'; }
 }
@@ -5604,7 +5614,7 @@ function promptIdle(pr) {
     const ob = Math.max(bot($('#lpOp')), ...[...document.querySelectorAll('#ohand > *')].map(bot), 56);
     rib.innerHTML = pileH; rib.classList.add('pin'); rib.style.top = Math.round(ob + 13) + 'px'; }
   $$('#hand .hc').forEach(c => c.classList.toggle('play', by.has(+c.dataset.u)));
-  for (const u of by.keys()) if (table.has(u)) table.glow(u, battle ? 0xff5030 : 0xff7a30);
+  for (const u of by.keys()) if (table.has(u)) table.glow(u, battle ? 0xff5030 : (TABLEMAT==='fire'?0xffc459:0x74ffe1));
   if (pr.opts.some(o => o.kind === 'phase')) $('#dial').classList.add('ready'); nextBtn();
   if (D.pendingU != null && D.pendingSet === D.pendingU) { const u = D.pendingU, so = (by.get(u) || []).find(o => o.kind === 'setst'); D.pendingSet = null; if (so) { D.pendingU = null; choose(so); } }   // R-1476: the Set picked in the summon window
   if (D.pendingU != null) { const u = D.pendingU; D.pendingU = null; const os = by.get(u); if (os) { const el = $(`#hand [data-u="${u}"]`); if (el) openMenu(u, os, el); else if (table.has(u)) openMenu(u, os, null, table.cardScreen(u, -1)); } }
@@ -8969,7 +8979,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797470594 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
