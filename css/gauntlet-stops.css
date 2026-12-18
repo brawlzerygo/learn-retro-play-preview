@@ -1027,3 +1027,11 @@ html.m #stage .sbx .sb-servs.n6 { grid-template-columns:repeat(2,minmax(0,1fr)) 
 #stage #dlist.dl2.hasBinder .dseg button{min-width:0;gap:4px;font-size:13px}
 #stage.m #dlist.dl2.hasBinder .dseg button{height:40px;flex-direction:column;gap:0;line-height:1.1}
 #stage.m #dlist.dl2.hasBinder .dseg button i{font-size:11px}
+/* Center the lobby between its own toolbar and exit, with normal scrolling
+   if the safe area or a longer translation needs more room. */
+html.m #stage .arx .ar-lobby{display:flex;flex-direction:column;justify-content:center;min-height:100%;gap:12px}
+html.m #stage .arx .ar-lobby .ar-phost{margin:0}
+html.m #stage .arx .sb-ps:has(.ar-lobby){padding:8px 12px 12px;container-type:size}
+@supports (height:1cqh){
+  html.m #stage .arx .ar-lobby .ar-cv{max-height:clamp(78px,calc(50cqh - 130px),124px)}
+}

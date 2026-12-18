@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=839&b=1797575310';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=839';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -286,7 +286,7 @@ SCR.arcade = () => {
   const say = PH() ? 'Welcome! Bet Tickets, win Coins, spend them at the Prize Counter.' : 'Welcome to my Arcade! Bet Tickets, win Arcade Coins, spend them at the Prize Counter.';
   const how = `<div class="ar-how"><div>${I('ticket')}<b>Tickets</b><span>from your duels</span></div>${I('chev')}<div>${I('dice')}<b>Play a machine</b><span>about a coin flip</span></div>${I('chev')}<div class="co">${I('coins')}<b>Arcade Coins</b><span>if you win</span></div>${I('chev')}<div>${I('gift')}<b>Prize Counter</b><span>Power cards and power-ups</span></div></div>`;
   return { title: 'Arcade', crumb: 'ARCADE', cls: 'arx',
-    main: PH() ? `${hostPh(say)}${cabs()}` : `<div class="ar-top"><div class="ar-gh"><h2 class="big">Pick a machine</h2></div>${bal()}</div><div class="ar-body two">${hostWeb(say)}<div>${cabs()}${how}</div></div><div class="sb-foot"><span>No limits. Play as long as your Tickets last. Lives are never on the line here.</span><div class="sb-acts">${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
+    main: PH() ? `<div class="ar-lobby">${hostPh(say)}${cabs()}</div>` : `<div class="ar-top"><div class="ar-gh"><h2 class="big">Pick a machine</h2></div>${bal()}</div><div class="ar-body two">${hostWeb(say)}<div>${cabs()}${how}</div></div><div class="sb-foot"><span>No limits. Play as long as your Tickets last. Lives are never on the line here.</span><div class="sb-acts">${key('Leave the arcade', 'leave', '', 'leave')}</div></div>`,
     side: arcSide(), go: key('Leave the arcade', 'leave', '', 'leave') };
 };
 
@@ -579,7 +579,7 @@ function view() {
   return (SCR[KIND] || SCR.shop)(); }
 
 /* ---------- drawing ---------- */
-function css() { if (CSS) return; CSS = true; const v = new URL(import.meta.url).search;
+export function prepareStopStyles() { if (CSS) return; CSS = true; const v = new URL(import.meta.url).search;
   if (!document.querySelector('link[data-gstops]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/gauntlet-stops.css' + v; l.dataset.gstops = '1'; document.head.appendChild(l); } }
 function draw() { const v = view(), stage = document.getElementById('stage'); let sec = document.getElementById('s-gstop');
   const fresh = !sec;
@@ -709,7 +709,7 @@ function kariTrade() { try { if (!K.kariOn() || K.seen('stop:trade')) return; K.
 function finishPack(binderOnly = false) { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
   const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) (!binderOnly && RUN.side.length < R().SIDE_MAX ? RUN.side : RUN.binder).push(String(c.id)); }); p.done = true; shopSt().open = false; keep(); }
 
-export function openStop(kind, run, done, o) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
+export function openStop(kind, run, done, o) { if (!E || !run) return null; prepareStopStyles(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
   AT = o && o.at != null ? o.at : null;   // o.at: go back into the stop at that road index (Zack, 2026-12-16: "they should still get the option to go back into the checkpoint")
   const rk = AT != null ? '' : roadKind(); KIND = STOP_KINDS.includes(kind) ? norm(kind) : rk || 'shop'; ROADED = AT == null && KIND === rk;
   if (KIND === 'shop' && !(run.start === 'own')) { const f = freeSt(); if (f.at == null) { f.at = SI(); keep(); }   // the run's first Card Shop carries the free pack

@@ -748,10 +748,9 @@
 #stage#stage #s-gauntlet .g-sidev{margin-top:10px;justify-content:center}
 /* map progress after a win: the beaten stop stamps, the road rolls up, the next stop pops in */
 #s-gauntlet .g-beat{transform-box:fill-box;transform-origin:center;animation:gBeat .7s cubic-bezier(.2,1.6,.4,1) both}
-#s-gauntlet .g-wait{opacity:.35}
 #s-gauntlet .g-arrive{transform-box:fill-box;transform-origin:center;animation:gArrive .8s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes gBeat{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes gArrive{0%{opacity:.35;transform:scale(.7)}60%{opacity:1;transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes gArrive{0%{transform:scale(.96)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 /* the drop case shows a crown (boss) or trophy (run end), so it isn't an empty box (Zack, 2026-12-13) */
 #s-gauntlet .g-rvcase{display:flex;align-items:center;justify-content:center}
 #s-gauntlet .g-rvcrown{position:relative;z-index:2;width:46%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,rgba(255,197,74,.28),rgba(255,197,74,0) 70%);animation:rvCrown 2.4s ease-in-out infinite}
@@ -1041,5 +1040,9 @@
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-scroll{padding-bottom:0}
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3col::after{content:"";display:block;height:150px;flex:none;background:url(../assets/gauntlet-art/locals-edge-phone.png) center/100% 100% no-repeat;image-rendering:pixelated}
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mshade.g-bot{height:145px;background:linear-gradient(transparent,#100b0873)}
-#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go{bottom:calc(var(--mtb,58px) + 9px)}
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go .g-k{height:44px;font-size:17px}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go{bottom:calc(var(--mtb,58px) + 19px - var(--sab,10px))}
+#stage#stage.m #s-gauntlet .gx .g-mapActions{display:flex;align-items:center;gap:10px}
+#stage#stage.m #s-gauntlet .gx .g-mapActions .g-fkgo{width:100%}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back{width:auto;flex:none;gap:5px;font-size:14px;padding:0 10px}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back+.g-k{flex:1;min-width:0;padding:0 5px;gap:6px;font-size:16px;white-space:normal;line-height:1.08;text-align:center}
