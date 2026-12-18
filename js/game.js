@@ -1,14 +1,15 @@
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797553636';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797553636';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797553636';
-import * as S from './sfx.js?v=839&b=1797553636';
-import * as FX from './fx.js?v=839&b=1797553636';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797553636';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797553636';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -16,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797553636';
-import { paintMenuBg } from './menubg.js?v=839&b=1797553636';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797553636';
-import * as BFX from './boardfx.js?v=839&b=1797553636';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797553636';
-import { initFriends } from './friends.js?v=839&b=1797553636';
-import { initCollection } from './collection.js?v=839&b=1797553636';
-import { initKari } from './kari.js?v=839&b=1797553636';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797553636';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797553636';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797553636';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797553636';
-import { initOnline } from './online.js?v=839&b=1797553636';
-import { metaGroup } from './meta.js?v=839&b=1797553636';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797553636';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797553636';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797553636';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797553636';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -324,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797553636`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -382,6 +383,7 @@ const SETROWS = [
   ...(TOUCH ? [] : [{ k: 'readKeys', name: 'Card view arrow keys', short: 'The left and right arrow keys read the next card in the card view.', vals: [true, false], lab: v => v ? 'on' : 'off', desc: 'On: while a card is open in the card view, the left and right arrow keys read the card before or after it. A key you set yourself in Duel keys always comes first.\nOff: the arrow keys never move the card view. Its arrow buttons still work.' }]),
   ...(TOUCH ? [] : [{ k: 'keys', name: 'Duel keys', open: () => keysPicker(), vals: [{}], lab: v => v && Object.keys(v).length ? 'custom' : 'default', desc: 'Pick your own keys for actions, the phases, your hand cards (1 to 9) and your zones (Q W E R T, A S D F G).' }]),
   { k: 'lang', name: 'Language', vals: LANGS.map(x => x[0]), lab: v => (LANGS.find(x => x[0] === v) || LANGS[0])[1], desc: 'The language card names and card text are shown in. Card pictures stay in English, and every card you open has an EN button to read it in English. Menus and buttons stay in English for now.' },
+  { k:'playerGuides', name:'Player guides', open:()=>openGuides(), vals:[0], lab:()=> 'Explore', desc:'Take the Home or Deck Builder tour, or swipe through feature guides.' },
   { k: 'tours', name: 'Screen tours', open: () => tourReplay(), vals: [0], lab: () => 'Show again', desc: 'The quick guided tour of each screen shows the first time you open it. Show them all again from here.' },
   /* Friends (1.93): the players you blocked, with Unblock (spec: online rooms and friends, section 3) */
   { k: 'blocked', name: 'Blocked players', open: () => ACCTG.friends && ACCTG.friends.blockedOpen(), vals: [0], lab: () => 'Manage', desc: "Players you blocked can't send you friend requests or room invites. Open the list to unblock someone." },
@@ -643,7 +645,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797553636' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -796,7 +798,7 @@ homeCrumbs();
 // the refreshed look draws its own step trail (.skh), so its HOME is a link too (a player's Discord report, 2026-12-06: Home stopped working in 1.91)
 document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [data-home], .skh [data-home], #s-online [data-home], #s-friends [data-home]')) return; S.unlock(); if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; show('title'); });
 let setFrom = null;   // Settings opened from the Gauntlet goes back there, not home (Zack, 2026-12-15: "clicking settings from gauntlet map takes you back to home screen")
-function show(s) { if(s!=='deck'){$('.handoff')?.remove();$('#pickPop')?.remove()} if(cur==='build' && s!=='build')leaveLibrary(); if (s === 'settings') setFrom = cur === 'gauntlet' ? 'gauntlet' : null; if (!['sealed', 'draft', 'build'].includes(s)) LIM.act = false;   /* a friend room's Sealed or Draft run: only its own screens use the room saves */ if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online', 'gauntlet'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends' && prevScr !== 'player') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s;if(on)e.classList.remove('leaving'); e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !matchMedia('(prefers-reduced-motion:reduce)').matches && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { deckQuery='';enteringPicker=true; PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo || LIM.go); gxSealGo = false; LIM.go = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = !LIM.go; if (!LIM.go && DR()) saveDR(null); LIM.go = false; renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
+function show(s) { if(s!=='deck'){$('.handoff')?.remove();$('#pickPop')?.remove()} if(cur==='build' && s!=='build')leaveLibrary(); if (s === 'settings') setFrom = cur === 'gauntlet' ? 'gauntlet' : null; if (!['sealed', 'draft', 'build'].includes(s)) LIM.act = false;   /* a friend room's Sealed or Draft run: only its own screens use the room saves */ if (s === 'pick' && !(window.__lrOnline && V1931_ON)) s = 'mode';   /* the Duel step needs Online; without it Duel opens Pick a mode as before */ if (s !== 'profile') self.__pfFrom = null;   /* Profile opened from Ranks' See all goes Back to Ranks (Zack, 2026-12-09) */ if (H192 && MOBILE && s === 'stats') { ACCT.pfOpen('stats'); s = 'profile'; }   if (H192 && !MOBILE && s === 'stats' && cur !== 'profile' && cur !== 'stats') { ACCT.pfOpen('stats'); show('profile'); if (cur === 'stats') return; }   /* computers: Stats is drawn over Profile's page, so opened from Ranks or the account menu it had no Back key, title or top buttons (a player's Discord report, Dec 12) */   /* phones: Stats is a tab inside Profile's own page, not a screen drawn under a copy of Profile (Zack, 2026-12-08) */ if (DKPR && cur === 'deck' && s !== 'deck') { const X = DKPR; DKPR = null; X.restore(); if (!X.ok && s === 'match') { show(X.ret || 'practice'); X.back(); return; } } if (s !== 'build' && typeof deckTour === 'function' && document.getElementById('tourTip')) deckTour(null); if (typeof closeDkMenu === 'function') closeDkMenu(); if (s !== 'build' && typeof closeFilters === 'function') closeFilters(); if (TABLET) setTimeout(tabletTurn, 0); if (s !== 'duel' && s !== 'load' && typeof duelLive === 'function') duelLive(false); if (s !== 'duel' && s !== 'load' && W0) { if (D && D.online) { D = null; if (OG.hud) OG.hud.unmount(); } onlineOff(); } if (UPD_ON) setTimeout(updBanner, 0); if (s !== 'random' && typeof rollStop === 'function') rollStop(); const prevScr = cur; if (s !== cur) S.play('nav'); if (s !== cur) closeDeckList(); if (s !== 'build') closeCardZoom(); cur = s; stage.dataset.scr = s; $$('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s || (b.dataset.tab === 'pick' && ['mode', 'online', 'gauntlet'].includes(s))));   /* Duel stays lit on its Computer and Online steps (option A mock-up) */ if (s === 'online' && ACCTG.online && ['pick', 'title'].includes(prevScr)) ACCTG.online.backTo = prevScr; if (s === 'friends' && ACCTG.friends && prevScr && prevScr !== 'friends' && prevScr !== 'player') ACCTG.friends.backTo = prevScr;   /* Friends' Back returns where you came from: Home's Friends tile, Online, Profile (Zack, 2026-12-11: "after clicking back it doesnt take me home") */ if (s === 'pick' && ACCTG.online && ACCTG.online.askCount) ACCTG.online.askCount(); closeSheet(); $('#gBack').classList.toggle('on', !!BACK[s]); const pfSwap = H192 && ['profile', 'stats'].includes(prevScr) && ['profile', 'stats'].includes(s) && prevScr !== s;   /* Profile's Stats tab is its own screen: swap it in place, no screen fade, so the two never draw on top of each other (Zack, 2026-12-08: "stats are overlaying") */ $$('.screen').forEach(e => { const on = e.id === 's-' + s;if(on)e.classList.remove('leaving'); e.classList.toggle('noin', on && pfSwap); if (!on && e.classList.contains('on') && !matchMedia('(prefers-reduced-motion:reduce)').matches && !pfSwap) { e.classList.add('leaving'); setTimeout(() => e.classList.remove('leaving'), 260); } e.classList.toggle('on', on); }); if (s === 'deck') { if (prevScr !== 'deck') { deckQuery='';enteringPicker=true; PK = { you: false, cpu: false }; LOCK = { you: false, cpu: false }; pickingOpp = false; SEL.mtab = 'you'; SEL.rpool = null; if (DKPR) DKPR.init(); } renderDecks(); } if (s === 'format') renderFormats(); if (s === 'mode') renderModes(); if (s === 'match') renderMatchPick(); if (s === 'random') { RND = { f: null }; SEL.rule = null; renderRandom(true); } if (s === 'build') { if (!B.enterSealed && B.sealed) { B.sealed = null; B.deck = null; } BACK.build = B.sealed ? 'sealed' : 'title'; $('#gBack').classList.add('on'); B.enterSealed = false; B.howto = undefined; readyP.then(openBuilder).then(() => { if (!MOBILE && !TOUCH && !B.sealed && !navigator.webdriver && !/[?&](notour|demo|test)\b/.test(location.search) && !localStorage.getItem('lrplay:tour')) setTimeout(() => { if (cur === 'build' && !B.sealed && !localStorage.getItem('lrplay:tour') && !$('.dlg,.veil,dialog[open],#dkMenu') && (!B.view || B.view === 'build')) deckTour(0); }, 700); }); } if (s !== 'sealed' && s !== 'build') gxSealPick = false; if (s === 'sealed') { if (prevScr !== 'build') gxSealPick = false; sMenu = !((prevScr === 'build' && B.sealed) || gxSealGo || LIM.go); gxSealGo = false; LIM.go = false; if (sMenu && SD()) saveSD(null); renderSealed(true); } /* OK hides the how-to only until the next visit */ if (s === 'stats') renderStats(); if (s === 'practice' && prevScr !== 'practice') renderPractice(); if (s === 'gauntlet' && GXUI) GXUI.open(); if (s === 'draft') { dSel = null; dMenu = !LIM.go; if (!LIM.go && DR()) saveDR(null); LIM.go = false; renderDraft(true); } if (s === 'settings') renderSettings(); if (s === 'title') updateTicker(); if (H192) pf192(s); const gbb = $('.gbackbar'); if (gbb) gbb.hidden = ['build', 'stats', 'duel', 'gauntlet'].includes(s) || (s === 'settings' && !MOBILE);  if (typeof placeConsent === 'function') setTimeout(placeConsent, 0); setTimeout(armBack, 0); dispatchEvent(new CustomEvent('lr:show', { detail: s })); if (window.__fsUpd) window.__fsUpd(); [60, 450].forEach(t => setTimeout(() => { try { fitText(); } catch (x) {} }, t)); }
 /* 1.92 (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192): Stats and Settings are Profile's Stats and Settings. They stay their own screens
    (every key, row and table works as before); on computers Profile sits under them as the frame (its header, keys and menu, the pane left
    for them), on phones Profile's header, card and tabs sit on top of them */
@@ -2419,21 +2421,7 @@ function renderPool() {
   $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + (cs.length ? pager.replace('class="ppager"', 'class="ppager top"') : '') + cs.map(c => { const k = counts.get(String(c.id))||0, lim = cardCap(c), fv = cfv.has(String(c.id));
     return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${thumbUrl(c.id)}"${thumbErr(c.id)}>${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
-  if(DK3()){
-    const controls=document.createElement('div');
-    controls.className='easyTools poolTools';
-    const side=B.quickSide===B.deck;
-    const target=side?'side':B.quickExtra===B.deck||B.type==='extra'?'extra':'main';
-    controls.innerHTML=`<span>Add to</span>${['main','extra','side'].map(z=>`<button data-zone="${z}" aria-pressed="${z===target}" class="${z===target?'on':''}">${z==='extra'?xlName(B.fmt):z==='main'?'Main':'Side'} ${(B.deck[z]||[]).length}</button>`).join('')}<button data-undo ${canUndo()?'':'disabled'}><svg><use href="#i-undo"/></svg>Undo</button>`;
-    controls.onclick=e=>{
-      e.stopPropagation();const b=e.target.closest('button');if(!b)return;
-      if(b.hasAttribute('data-undo'))return deckUndo();
-      B.quickSide=b.dataset.zone==='side'?B.deck:null;
-      B.quickExtra=b.dataset.zone==='extra'?B.deck:null;B.type='all';
-      B.pg=0;pool.scrollTop=0;renderPool();dk3Draw();
-    };
-    pool.prepend(controls);poolStrip(pool,controls,pages);
-  }
+  if(DK3())poolStrip(pool,pages,all.length);
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const cf = e.target.closest('[data-cf]'); if (cf) { e.stopPropagation(); const id = cf.closest('[data-id]').dataset.id, on = toggleCFav(B.fmt, id); S.play('click'); if (B.type === 'fav') renderPool(); else { cf.classList.toggle('on', on); cf.innerHTML = STAR(on); cf.title = on ? 'Remove from favorite cards' : 'Favorite card'; } return; }
     const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())addCard(t.dataset.id,B.quickSide===B.deck?'side':undefined);else if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'add'); else addCard(t.dataset.id); } };   // tablets tap to read like phones (2026-12-02)   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
@@ -2566,7 +2554,7 @@ function renderDeckSide() {
     <div class="ltabs"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button><span>Up to 15 each</span></div>
     <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck${TOUCH ? '' : ', or drag it here'}</span></div>`) : rows10(extra, '', 15)}</div>`;
   if (MOBILE) dk3Head();
-  if ($('#htQ')) $('#htQ').onclick = () => { S.play('click'); if (DK3()) return dk3Tour(0); B.howto = true; renderDeckSide(); };
+  if ($('#htQ')) $('#htQ').onclick = () => { S.play('click'); if (DK3()) return deckTour(); B.howto = true; renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
   $('#bName').oninput = e => { d.name = e.target.value; B.dirty = true; $('#bSave').textContent = 'Save'; const st = $('#bSt'); if (st) { st.className = 'bst un'; st.textContent = 'Unsaved changes'; } };
   // phones: a long deck name shrinks to fit the title instead of being cut off (a long name showed as "MY GOAT CONTRO", 2026-12-02)
@@ -3694,12 +3682,13 @@ function openDkMenu() {
   closeDkMenu(); const b = $('#bMenu'); if (!b) return; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
   const it = (a, i, l, k, red) => `<button data-a="${a}" class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
   const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkmenu';
-  m.innerHTML = it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + it('consider','list','Considering') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
+  m.innerHTML = it('guide','info','Deck Builder tour') + it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + it('consider','list','Considering') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
   $('#s-build').appendChild(m); m.style.left = ((r.right - sr.left) / scale - m.offsetWidth) + 'px'; m.style.top = ((r.bottom - sr.top) / scale + 8) + 'px';
   m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDkMenu(); S.play('click');
     const a=x.dataset.a;
     if(a==='changes'){const saved=MY().find(d=>d.id===B.deck.id);return saved?compareDeck(saved,'changes'):toast('Save a deck first to compare changes.')}
     if(a==='consider')return considering();
+    if(a==='guide')return deckTour();
     if(a==='history')return revisions();
     if(a==='plan')return sidePractice();
     if(a==='odds')return oddsTool();
@@ -3826,33 +3815,32 @@ function emptyStart() {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#bDeck [data-es]'); if (!b) return; S.play('click'); const a = b.dataset.es;
   if (a === 'copy') $('#bCopy').click(); else if (a === 'imp') importDeck(); else if (a === 'tour') deckTour(0);
   else { const q = $('#bQ'); if (q) q.focus(); const p = $('#s-build .bp1'); if (p) { p.classList.remove('espulse'); void p.offsetWidth; p.classList.add('espulse'); } } });
-/* the Deck Builder tour (Zack, 2026-12-02: "a quick little interactive tutorial on the deck builder, just highlighting where everything is...
-   the first thing... the deck dropdown"): five steps, each spotlighting one part with a note; Next, Skip tour, Esc. Runs once on a first
-   visit to the web Deck Builder (lrplay:tour), and again from "Take the 30-second tour". */
-const TOUR = [
-  ['#bMenu', 'Start here', 'The Deck menu starts a new deck, copies a prebuilt one, imports a list and saves copies. Most players start with <b>Start from a deck</b>.'],
-  ['#s-build .bp1', 'The card list', 'Every card in this format. Search by name, filter by type, Attribute, Level and more, and switch between Goat and Edison at the top.'],
-  ['#s-build .bp2', 'Your deck', 'Your Main Deck on top, then the Fusion (Extra) and Side Decks. Drag cards in, or click a card in the list to add it.'],
-  ['#s-build .bp3', 'Read any card', 'Point at a card, in the list or in your deck, and it shows here, full size, with its text.'],
-  ['#bSave', 'Save it', 'Save keeps your deck in My decks, ready to pick before a duel. Undo and Redo sit just to its left.']];
-function deckTour(i) {
-  const old = $('#tourHole'); if (old) old.remove(); const ot = $('#tourTip'); if (ot) ot.remove(); closeDkMenu(); closePop();
-  if (i == null || i >= TOUR.length) { localStorage.setItem('lrplay:tour', '1'); return; }
-  const [sel, h, txt] = TOUR[i], el = $(sel); if (!el) return deckTour(i + 1);
-  const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 8, X = v => (v - sr.left) / scale, Y = v => (v - sr.top) / scale;
-  const box = { l: X(r.left) - pad, t: Y(r.top) - pad, w: r.width / scale + pad * 2, h: r.height / scale + pad * 2 };
-  const hole = document.createElement('div'); hole.id = 'tourHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
-  const tip = document.createElement('div'); tip.id = 'tourTip'; tip.className = 'tourtip';
-  tip.innerHTML = `<div class="ttk">Step ${i + 1} of ${TOUR.length}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${i === TOUR.length - 1 ? '' : 'Skip tour'}</button><button class="go" data-t="next">${i === TOUR.length - 1 ? 'Done' : 'Next'}</button></div>`;
-  $('#s-build').append(hole, tip);
-  // the note sits below the spotlight when there's room, otherwise beside it, always on screen
-  const tw = 420, th = tip.offsetHeight || 200; let left = box.l + box.w / 2 - tw / 2, top = box.t + box.h + 16, side = 'b';
-  if (top + th > 1060) { top = Math.max(120, box.t + box.h / 2 - th / 2); if (box.l + box.w + 16 + tw < 1900) { left = box.l + box.w + 16; side = 'r'; } else { left = box.l - 16 - tw; side = 'l'; } }
-  left = Math.max(20, Math.min(1900 - tw, left)); tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.dataset.side = side;
-  tip.style.setProperty('--ax', Math.max(20, Math.min(tw - 20, box.l + box.w / 2 - left)) + 'px'); tip.style.setProperty('--ay', Math.max(20, Math.min(th - 20, box.t + box.h / 2 - top)) + 'px');
-  tip.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); deckTour(b.dataset.t === 'next' ? i + 1 : null); };
+function openGuides(start='hub'){
+  stClear();
+  playerGuides({
+    mobile:MOBILE,screen:()=>cur,reduced:()=>REDUCED,
+    tab:()=>B.mtab||'pool',
+    switchTab:tab=>document.querySelector('#mbTabs [data-mt="'+tab+'"]')?.click(),
+    seen:s=>{
+      stDone(s);
+      if(s==='title')stDone('onlinemoved');
+      if(s==='build')try{localStorage.setItem('lrplay:tour','1')}catch{}
+    },
+    navigate:s=>{
+      if(s==='build'){
+        B.mtab='deck';B.view='build';
+      }
+      show(s);
+      readyP.then(()=>setTimeout(()=>{
+        if(cur===s&&!$('.dlg,.veil,dialog[open]')&&!(s==='build'&&B.sealed))openGuides(s==='title'?'home':'build');
+      },380));
+    }
+  },start);
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tourTip')) { e.stopPropagation(); deckTour(null); } }, true);
+function deckTour(){
+  if(cur!=='build'||B.sealed)return;
+  closeDkMenu();closePop();openGuides('build');
+}
 /* First-time screen tours (Zack, 2026-12-07: "a guided screen tutorial tour (similar to deck builder) when they open the game for the first
    time, on every screen"; approved mock-up play/mockups/screen-tours/A-spotlight-tours.jpg, "just needs to say 'new to learn retro'"):
    the first visit to Home, Duel modes, Practice and Ranks spotlights each part with a note (Next, Skip tour, Esc). Home opens with a
@@ -3884,26 +3872,8 @@ const ST_STEPS = {
   ranks: () => [
     [STQ('.screen.on .xv-bk'), 'Badges', `Win in special ways to unlock badges. ${MOBILE ? 'Tap' : 'Click'} one to see how to earn it.`],
     [STQ('.screen.on .xv-sel').map(e => e.closest('.xv-pn') || e), 'Leaderboard', 'See who earned the most XP this week or of all time. Your XP and level sit at the top.']] };
-/* the phone Deck Builder tour (Zack, 2026-12-08: "convert the question mark tab on your deck list to be a quick button layout tutorial on where
-   to find everything on that page"; "is there one anyway? for first time someone opens the game"): the ? key replays it, and the first visit to
-   Decks on a phone shows it once (lrplay:tours, key build). Each step opens the tab its part lives on, then spotlights it. */
-const DK3_TOUR = [
-  ['pool', '#dk3 .d3tt', 'Your deck', 'Its name sits at the top: tap it to rename. Under it are the format and how many cards are in your Main and Fusion Deck.'],
-  ['pool', '#dk3s', 'Save', 'Saves the deck to My decks, ready to pick before a duel.'],
-  ['pool', '#mbTabs', 'Three tabs', '<b>Cards</b> has every card to add. <b>Your deck</b> shows your list. <b>Lists</b> has prebuilt and saved decks to start from.'],
-  ['pool', '#dk3 .d3srow', 'Search and tools', 'Search any card by name. The sliders key filters and sorts: card type, Forbidden and Limited, Level and more. The <b>⋯</b> key has Undo, Redo, Test hand, Stats, New deck, Import and Dark mode.'],
-  ['pool', '#bPool .pc', 'Add cards', 'Tap <b>+</b> to add a copy. Tap the card itself to read it.'],
-  ['deck', '.d3yd .d3bfr', 'Build for', (PC_ON ? 'Pick Goat, Perfect Circle, Edison or No banlist.' : 'Pick Goat, Edison or No banlist.') + ' Beside it you see if the deck is legal, or the first thing to fix.'],
-  ['deck', '.d3yd .d3g, .d3yd .dropme', 'Main Deck', 'Your Main Deck, 40 to 60 cards. Tap a card to read it, remove it or move it to the Side Deck.'],
-  ['deck', '.d3lt2', 'Fusion and Side Decks', 'Your Fusion (Extra) and Side Decks open here. Tap <b>?</b> any time to see this tour again.']];
-function dk3Tour(i = 0) {
-  if (!DK3() || cur !== 'build') return; if (i >= DK3_TOUR.length) return screenTour('build', null);
-  const [tab, sel, h, txt] = DK3_TOUR[i], go = () => { const els = STQ(sel).slice(0, 1); if (!els.length) return dk3Tour(i + 1);
-    const list = [[els, h, txt]]; list.step = [i + 1, DK3_TOUR.length]; list.next = more => more ? dk3Tour(i + 1) : screenTour('build', null); screenTour('build', 0, list); };
-  if ((B.mtab || 'pool') !== tab) { stClear(); const b = $(`#mbTabs [data-mt=${tab}]`); if (b) b.click(); setTimeout(go, 350); } else go();
-}
 const stSeen = () => { try { return JSON.parse(localStorage.getItem('lrplay:tours')) || {}; } catch (e) { return {}; } };
-const stDone = s => { const o = stSeen(); o[s] = 1; localStorage.setItem('lrplay:tours', JSON.stringify(o)); };
+const stDone = s => { try { const o = stSeen(); o[s] = 1; localStorage.setItem('lrplay:tours', JSON.stringify(o)); } catch {} };
 function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
 function screenTour(s, i, list) {
   stClear(); if (cur !== s) return;
@@ -3917,7 +3887,7 @@ function screenTour(s, i, list) {
     const p = document.createElement('div'); p.id = 'stTip'; p.className = 'tourtip stw'; p.dataset.side = 'n'; const W = stage.offsetWidth, tw = Math.min(520, W - 32);
     p.style.cssText = `width:${tw}px;left:${(W - tw) / 2}px;top:${stage.offsetHeight / 2 - 150}px`;
     p.innerHTML = `<div class="ttk">Welcome</div><div class="tth">New to Learn Retro?</div><div class="ttx">Take a quick tour of the home screen. It shows where to start a duel, build decks, practice and track your rank. You can replay it any time from Settings.</div><div class="ttf"><span></span><button data-t="skip">Skip</button><button class="go" data-t="next">Take the tour</button></div>`;
-    p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); screenTour(s, b.dataset.t === 'next' ? 0 : null, list); };
+    p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); if(s==='title'&&$('#hp')&&b.dataset.t==='next')return openGuides('home');screenTour(s, b.dataset.t === 'next' ? 0 : null, list); };
     stage.append(v, p); return; }
   list = list || ST_STEPS[s]().filter(x => x[0].length);
   if (i >= list.length) return screenTour(s, null);
@@ -3951,12 +3921,15 @@ function screenTour(s, i, list) {
 }
 // starts a moment after the screen opens, once nothing else is up (the welcome intro, a pop-up, a sheet); tests and replays never see it
 function stMaybe(s, tries = 0) {
-  if (s === 'title' && window.__lrOnline && V1931_ON && stSeen().title && !stSeen().onlinemoved && V192 && cur === 'title' && !$('#stTip') && !navigator.webdriver) {   // the one-time "Online moved" tip
+  if ($('#lrGuide') || /[?&](replay|board|demo|notour)\b/.test(location.search))return;
+  if ($('dialog[open],.cfdlg')) { if (cur===s&&tries<40)setTimeout(()=>stMaybe(s,tries+1),1500); return; }
+  if (s === 'title' && !$('#hp') && window.__lrOnline && V1931_ON && stSeen().title && !stSeen().onlinemoved && V192 && cur === 'title' && !$('#stTip') && !navigator.webdriver) {   // the one-time "Online moved" tip
     if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
     return onlineMovedTip(); }
   if (!V192 || cur !== s || !(ST_STEPS[s] || (s === 'build' && DK3())) || stSeen()[s] || $('#stTip') || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
   if ($('#welcome') || $('.veil') || $('.dlg') || $('#tourTip') || $('#tutStart')) { if (tries < 40) setTimeout(() => stMaybe(s, tries + 1), 1500); return; }
-  if (s === 'build') return dk3Tour(0);
+  if (s === 'build' && !$('.dk3s,.embeddedDecks,#cardFinder')) return deckTour();
+  if(s==='build')return;
   screenTour(s, s === 'title' ? -1 : 0);
 }
 addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail), 900); });
@@ -9966,7 +9939,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797553636 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10092,7 +10065,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
   // since 1.90 the version pop-up carries the Discord row itself (layout A, Zack 2026-12-05: "always keep that discord banner in update popups"),
   // so it no longer waits on the Discord pop-up, and showing it marks that one seen
   const tryShow = () => {
-    if (cur !== 'title' || D || document.querySelector('.cfdlg')) return setTimeout(tryShow, 1000);
+    if (cur !== 'title' || D || document.querySelector('.cfdlg,dialog[open],#stTip,.veil,.dlg,#welcome')) return setTimeout(tryShow, 1000);
     try { localStorage.setItem(K, ID); localStorage.setItem('lrplay:discord', '1'); } catch (e) {}
     const lines = (N.pop || N.items.slice(0, 3).map(ntText));
     const li = l => Array.isArray(l) ? `<b>${esc(l[0])}</b> ${esc(l[1])}` : esc(l);
@@ -10101,10 +10074,10 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
     // button, just create a profile"); a player already signed in gets See what's new instead
     // In case you missed it (1.92 on; duel-simulator's release plan, Zack 2026-12-08): the previous version's two headliners under the new lines,
     // above the Discord row, one short line each so the pop-up stays short on phones (Zack, 2026-12-08). A version can name its own with icymi: [[title, text], ...]; [] turns it off.
-    const icyL = N.icymi || (N.v >= 192 && NOTES[1] && NOTES[1].pop ? NOTES[1].pop.slice(0, 2) : []);
+    const icyL = N.v===196 ? [] : N.icymi || (N.v >= 192 && NOTES[1] && NOTES[1].pop ? NOTES[1].pop.slice(0, 2) : []);
     const icy = icyL.length ? `<div class="annicy"><p class="annicyh">In case you missed it · ${esc(verLabel(NOTES[1] ? NOTES[1].v : N.v))}</p><ul class="annlist annicyl">${icyL.map(l => `<li>${esc(Array.isArray(l) ? l[0].replace(/[.:]$/, '') : l)}</li>`).join('')}</ul></div>` : '';
     const cta = N.popCta === 'profile' && ACCTG.signUp && !ACCTG.signedIn();
-    infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${icy}${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
+    infoPanel(N.popTitle || `Version ${verLabel(N.v).slice(1)} is live!`, `${N.popLead ? `<p class="dcp">${esc(N.popLead)}</p>` : ''}<ul class="annlist">${lines.map(l => `<li>${li(l)}</li>`).join('')}</ul>${N.v===196?'<button class="gb pri guideInvite" data-guides>Explore the new layout &amp; features</button>':icy}${dcRow}<p class="annfoot">${N.popFoot ? esc(N.popFoot) : 'Thanks for every report and request. They shape each update.'}</p>`,
       cta ? `<button class="gb" data-annup>${ACCTG.userIc || ''}Create a profile<span class="shine"></span></button><button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`
         : `<button class="gb" data-annwn><svg><use href="#i-list"/></svg>${MOBILE ? 'What\'s new' : 'See what\'s new'}<span class="shine"></span></button>`);
     { const d = [...document.querySelectorAll('.cfdlg')].pop(); if (d) { d.classList.add('dcdlg', 'anndlg');
@@ -10112,6 +10085,7 @@ if (new URLSearchParams(location.search).has('menuart')) stage.classList.add('me
       // now "Version 1.xx is live!" (Zack, 2026-12-08: "change to 1.92 is live instead of here")
       const h = d.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', `<div class="annkick">Version ${verLabel(N.v).slice(1)} is live!</div>`); } }
     const close = () => { const y = document.querySelector('.cfdlg [data-y]'); if (y) y.click(); };
+    document.querySelector('[data-guides]')?.addEventListener('click',()=>{close();setTimeout(()=>{if(cur==='title')openGuides()},220)});
     const b = document.querySelector('[data-annwn]'); if (b) b.addEventListener('click', () => { close(); setTimeout(releaseNotes, 200); });
     const u = document.querySelector('[data-annup]'); if (u) { const d = u.closest('.cfdlg'); d.classList.add('annup', 'dcdlg'); u.classList.add('pri'); const c = d.querySelector('button.pri[data-y]'); if (c) c.classList.remove('pri');
       u.addEventListener('click', () => { close(); setTimeout(() => ACCTG.signUp(), 200); }); }
@@ -10915,19 +10889,65 @@ function manageDecks(refresh){
  if(b.dataset.do==='compare'){const a=l.length===2?l[0]:B.deck,b=l[l.length-1];sheet('Compare decks',`<p>${esc(a.name)} → ${esc(b.name)}</p>${diff(a,b,b.fmt)}`)}
  }
 }
-function poolStrip(pool,controls,pages){
- const bar=document.createElement('div');bar.className='quickStrip';
+function poolStrip(pool,pages,total){
+ const side=B.quickSide===B.deck;
+ const zone=side?'side':B.quickExtra===B.deck||B.type==='extra'?'extra':'main';
+ const zones=['main','extra','side'].map(z=>[z,zoneTitle(z)+' '+(B.deck[z]||[]).length]);
+ const types=[['all',zone==='extra'?'All cards':'All types'],...(zone==='extra'?[]:[['mon','Monsters'],['spell','Spells'],['trap','Traps']]),...(side?[['extra',xlName(B.fmt)]]:[]),['fav','Favorites']];
+ const row=document.createElement('div');
+ row.className='poolDest';
+ row.innerHTML=prefsKey('zone','Add to',zone,zones)+prefsKey('type','Card type',zone==='extra'&&B.type!=='fav'?'all':B.type,types)+
+  `<button data-undo aria-label="Undo" title="Undo" ${canUndo()?'':'disabled'}>${uiIcon('undo')}</button>`;
+ row.firstElementChild.insertAdjacentHTML('afterbegin','<small>Add to</small>');
+ function refresh(){
+  B.pg=0;pool.scrollTop=0;renderPool();dk3Draw();
+ }
+ bindPrefs(row,(key,value)=>{
+  if(key==='zone'){
+   B.quickSide=value==='side'?B.deck:null;
+   B.quickExtra=value==='extra'?B.deck:null;
+   B.type='all';
+  }else{
+   if(zone==='extra')B.quickExtra=B.deck;
+   B.type=value;
+  }
+  refresh();
+  pool.querySelector('[data-filter-key="'+key+'"]')?.focus({preventScroll:true});
+ });
+ row.querySelector('[data-undo]').onclick=()=>deckUndo();
+ const tools=document.createElement('div');
+ tools.className='poolMeta';
+ tools.innerHTML=`<button data-filter="fav" aria-label="Favorites" aria-pressed="${B.type==='fav'}">${uiIcon('star')}</button>
+  <button data-filter="avail" aria-label="Available copies only" aria-pressed="${!!B.available}">Available</button>
+  <span role="status">${total} ${total===1?'card':'cards'}</span>`;
+ const top=pool.querySelector('.ppager.top');
+ if(top){
+  top.className='poolPages';top.querySelector('i').remove();
+  for(const b of top.querySelectorAll('button')){b.className='';b.querySelector('.shine')?.remove()}
+  tools.append(top);
+ }
+ tools.onclick=e=>{
+  const b=e.target.closest('[data-filter]');if(!b)return;
+  if(b.dataset.filter==='avail')B.available=!B.available;
+  else{
+   if(zone==='extra')B.quickExtra=B.deck;
+   B.type=B.type==='fav'?'all':'fav';
+  }
+  refresh();
+ };
+ pool.prepend(row,tools);
  const filters=fltG();
- bar.innerHTML=[['all','All'],...(B.quickExtra===B.deck||B.type==='extra'&&B.quickSide!==B.deck?[]:[['mon','Monsters'],['spell','Spells'],['trap','Traps']]),...(B.quickSide===B.deck?[['extra',xlName(B.fmt)]]:[]),['fav',uiIcon('star')],['avail','Available']].map(([k,n])=>`<button data-filter="${k}" ${k==='fav'?'aria-label="Favorites"':''} aria-pressed="${k==='avail'?!!B.available:B.type===k}">${n}</button>`).join('')+
- Object.entries(filters).filter(([k,v])=>Array.isArray(v)?v.length:v!=null&&v!=='').map(([k,v])=>`<button data-clear="${esc(k)}">${esc(({atk0:'Min ATK',atk1:'Max ATK',def0:'Min DEF',def1:'Max DEF',lv:'Level',lim:'Limit'})[k]||'')} ${esc(String(v))} ×</button>`).join('');
- bar.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
- if(b.dataset.clear)delete filters[b.dataset.clear];else if(b.dataset.filter==='avail')B.available=!B.available;else B.type=b.dataset.filter;
- B.pg=0;pool.scrollTop=0;renderPool();dk3Draw()};
- controls.after(bar);
- for(const a of pool.querySelectorAll('.ppager span>b')){
- const field=document.createElement('input');field.className='jumpPage';field.type='number';field.inputMode='numeric';field.min=1;field.max=pages;field.value=B.pg+1;field.setAttribute('aria-label','Jump to page');
- field.onfocus=()=>field.select();field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
- field.onchange=()=>{B.pg=Math.min(pages,Math.max(1,Math.round(+field.value)||1))-1;renderPool();pool.scrollTop=0};a.replaceWith(field)
+ const active=Object.entries(filters).filter(([k,v])=>Array.isArray(v)?v.length:v!=null&&v!=='');
+ if(active.length){
+  const bar=document.createElement('div');bar.className='quickStrip';
+  bar.innerHTML=active.map(([k,v])=>`<button data-clear="${esc(k)}">${esc(({atk0:'Min ATK',atk1:'Max ATK',def0:'Min DEF',def1:'Max DEF',lv:'Level',lim:'Limit'})[k]||'')} ${esc(String(v))} ×</button>`).join('');
+  bar.onclick=e=>{const b=e.target.closest('[data-clear]');if(b){delete filters[b.dataset.clear];refresh()}};
+  tools.after(bar);
+ }
+ for(const a of pool.querySelectorAll('.ppager span>b,.poolPages span>b')){
+  const field=document.createElement('input');field.className='jumpPage';field.type='number';field.inputMode='numeric';field.min=1;field.max=pages;field.value=B.pg+1;field.setAttribute('aria-label','Jump to page');
+  field.onfocus=()=>field.select();field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+  field.onchange=()=>{B.pg=Math.min(pages,Math.max(1,Math.round(+field.value)||1))-1;renderPool();pool.scrollTop=0};a.replaceWith(field)
  }
 }
 function wireEdits(){
@@ -11307,7 +11327,7 @@ const sections=[
  ['Board & visuals',65192027,['table','reduceMotion','bfx','handSize','cutins','bzoom','intro']],
  ['Cards & controls',44508094,['keys','keyCaps','readKeys','hoverAct','zonePick','confirmPlay','undo','whyMore']],
  ['Duel flow',72989439,['speed','startWait','cpuOk','autoPass','ask_sum','ask_atk','ask_eff']],
- ['Help & language',38033121,['lang','hintLimit','kari','tutorial','tours','share','blocked']],
+ ['Help & language',38033121,['lang','hintLimit','kari','tutorial','playerGuides','tours','share','blocked']],
  ['Sound',7391448,['muted','music','vol','vMenu','vCard','vEffect','vBattle']],
 ]
 const extras=SETROWS.filter(r=>!sections.some(g=>g[2].includes(r.k)))

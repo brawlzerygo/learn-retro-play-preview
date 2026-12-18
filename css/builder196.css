@@ -14,10 +14,6 @@ html.sk #stage.m [data-c="#a2hs"]>span:first-child{color:#ff8b4f!important;backg
 #stage.m #bDeck .d3lt2 button{min-height:35px;font:700 11px 'Space Mono',monospace}
 #stage.m #bDeck .d3lt2 span{font-size:10px;letter-spacing:0}
 #stage.m .editTools{margin:9px 0 6px}
-#stage.m .poolTools{grid-column:1/-1;margin:3px 0 0;gap:5px}
-#stage.m .poolTools span{font:700 11px 'Space Mono',monospace;color:#d8c4a9;letter-spacing:.1px;text-transform:uppercase;margin-right:3px}
-#stage.m .poolTools button{flex:none;min-height:35px;padding:0 12px}
-#stage.m .poolTools [data-undo]{margin-left:auto}
 #stage.m #bPool .ppager.top{padding:1px 0;height:42px;min-height:42px;margin:0}
 #stage.m .mdphone .mineTools{margin:10px 0 16px}
 #stage.m .mdphone .mineTools button{font-size:15px;height:43px}
@@ -32,9 +28,6 @@ html.sk #stage.m [data-c="#a2hs"]>span:first-child{color:#ff8b4f!important;backg
 #stage.m .mdphone .mdpr .folderLink svg{width:14px;height:14px;flex:none}
 #stage.m .mdphone .mdpr .folderLink svg:last-child{width:10px}
 #stage.m .mdphone .mdpr p{color:#c2ae96}
-#stage.m #s-build.dk3 .poolTools{position:sticky;top:0;z-index:5;padding:5px 0 6px;margin:0;background:#100c0a;box-shadow:0 1px #503925}
-#stage.m #s-build.dk3 .poolTools [data-zone=side].on{color:#211109;background:#ff793d}
-#stage.m #s-build.dk3 .poolTools [data-undo]{margin-right:7px}
 html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs,
 html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel{overflow:visible!important}
 html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel{gap:3px!important}
@@ -139,10 +132,10 @@ html.m.sk #stage.m #s-build.dk3 #bPool .pc>.skadd:before{content:'';position:abs
 #stage.m #s-build .embeddedDecks .mdfl2 .mdfi.mdsub:not(.haskids).on::after{display:block;transform:rotate(90deg)}
 #stage.m #s-build .embeddedDecks .mdfi:focus-visible{outline:2px solid #ffa76b;outline-offset:-2px}
 #inspectDesk{display:none}
-html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .mainTools #deckActions,#bDeck .d3lt2 button,#bDeck .editTools button,#dk3bf,.poolTools button),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks :is(.mineTools button,.mdpr .wk),.toolKey,#cardFinder :is(.cfDone,.cfTools button){
+html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .mainTools #deckActions,#bDeck .d3lt2 button,#bDeck .editTools button,#dk3bf),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks :is(.mineTools button,.mdpr .wk),.toolKey,#cardFinder :is(.cfDone,.cfTools button){
  background:linear-gradient(#39291f,#291d16)!important;color:#f5e6ce!important;border:1px solid #594232!important;box-shadow:inset 0 1px #fff1,0 2px #090605!important;font:700 13px 'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;border-radius:8px!important;min-height:35px!important;height:35px!important;padding:0 10px!important;cursor:pointer;box-sizing:border-box
 }
-html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .d3lt2 button.on,.poolTools button.on),#cardFinder .cfTools button[aria-pressed=true]{background:#432111!important;color:#ffa26b!important;border-color:#a94f25!important}
+html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .d3lt2 button.on),#cardFinder .cfTools button[aria-pressed=true]{background:#432111!important;color:#ffa26b!important;border-color:#a94f25!important}
 html.m.sk body #stage.m #s-build.dk3 #bDeck .mainTools #deckActions{width:35px!important;padding:0!important}
 html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2 #lowAdd{flex:none}
 html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2 button{padding:0 5px!important;font-size:12px!important}
@@ -512,3 +505,64 @@ html.calmDuel #s-duel :is(.fx-amb,.dial,.hc,.banb,.ct){animation-play-state:paus
 #stage.m .rpend .btns .gb{flex:1 0 auto}
 #stage.m .rpend .btns [data-e=report]{flex-basis:100%}
 .studySheet{font-family:'Space Grotesk',sans-serif}
+
+/* Version guide, native modal above the scaled game stage. */
+.anndlg .guideInvite{width:100%;margin:4px 0 12px;min-height:44px;font-size:16px}
+#lrGuide{margin:auto;--warm:#ff9759;box-sizing:border-box;border:0;background:transparent;color:#fff6e9;padding:0;width:min(440px,94vw);max-width:none;max-height:none;overflow:visible;font:16px/1.38 'Space Grotesk',sans-serif}
+#lrGuide::backdrop{background:rgb(8 5 3 / 76%)}
+#lrGuide *{box-sizing:border-box}
+#lrGuide section{width:100%;padding:18px;background:linear-gradient(155deg,#321f14,#1b120d 65%);border:1px solid #795034;border-radius:19px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#875638 transparent;box-shadow:0 10px 28px #0006;animation:guideIn .18s ease-out}
+#lrGuide h2{font:700 24px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.5px;margin:6px 0 12px;outline:0}
+#lrGuide p{font-size:15px;color:#f1dcc7;margin:10px 0 14px}
+#lrGuide button{cursor:pointer;color:inherit;background:#39261b;border:1px solid #725038;border-radius:11px;padding:9px 15px;min-height:44px;font:700 15px/1.25 'Space Grotesk',sans-serif;touch-action:manipulation}
+#lrGuide button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+#lrGuide button:not(:disabled):hover{border-color:var(--warm)}
+#lrGuide button:active{filter:brightness(.88)}
+#lrGuide button.primary{background:linear-gradient(#ff8035,#eb5010);border-color:#ffae71;color:#fff}
+#lrGuide button.choice{display:block;width:100%;text-align:left;margin:8px 0 0}
+#lrGuide button small{display:block;font:500 14px/1.4 'Space Grotesk',sans-serif;color:#ead4c1;margin-top:3px}
+#lrGuide button.primary small{color:white}
+#lrGuide .guideTop,#lrGuide .guideLinks,#lrGuide footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#lrGuide .guideTop b{font:700 12px 'Space Mono',monospace;color:var(--warm);letter-spacing:1px}
+#lrGuide .guideTop button,#lrGuide .guideLinks button{color:#ffd1aa;background:none;border-color:transparent;padding:6px 3px}
+#lrGuide footer{margin-top:12px}
+#lrGuide footer button{flex:1}
+#lrGuide .guideHint{font-size:13px;margin-bottom:0;color:#ddbc9f}
+#lrGuide.library section{display:flex;flex-direction:column}
+#lrGuide .guideList{min-height:0;overflow:auto;scrollbar-color:#875638 transparent;scrollbar-width:thin;padding:3px}
+#lrGuide.media{width:min(460px,95vw)}
+#lrGuide.media.wide{width:min(880px,95vw)}
+#lrGuide.media section{display:grid;grid-template-rows:auto auto minmax(138px,1fr) auto auto auto;height:92vh;height:92dvh;touch-action:pan-y pinch-zoom}
+#lrGuide .example{display:grid;place-items:center;min-height:0;min-width:0;grid-template:100% / 100%;background:#110b08;border-radius:12px;overflow:hidden}
+#lrGuide .example>*{grid-area:1/1}
+#lrGuide .example img,#lrGuide .example canvas{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#lrGuide.media p,#lrGuide.media footer{margin:6px 0 0}
+#lrGuide.tour{position:fixed;inset:0;margin:0;width:100%;height:100%;overflow:hidden;touch-action:pan-y pinch-zoom}
+#lrGuide.tour::backdrop{background:transparent}
+#lrGuide .guideRim{position:absolute;border-radius:12px;box-shadow:0 0 0 2px #ff893f,0 0 0 200vmax #090501bd;pointer-events:none}
+#lrGuide.tour section{position:absolute;z-index:1;width:min(366px,94vw);padding:12px 16px}
+@keyframes guideIn{from{opacity:0;transform:translateY(5px)}}
+@media(max-height:740px){#lrGuide section{padding:10px 14px}#lrGuide h2{font-size:21px;margin:0 0 7px}#lrGuide p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#lrGuide section{animation:none}}
+#lrGuide.calm section{animation:none}
+
+/* Cards tab. The destination stays visible as the card grid scrolls. */
+#bPool :is(.poolDest,.poolMeta){grid-column:1/-1;min-width:0;display:flex;align-items:center;gap:6px}
+#bPool .poolDest{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr) 40px;position:sticky;top:0;z-index:5;background:#100c0a;padding:4px 0}
+#bPool :is(.poolDest,.poolMeta) button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:38px;padding:0 9px;border-radius:9px;border:1px solid #5a402e;color:#f7e8d6;background:linear-gradient(#36251b,#281b14);font:700 13px 'Space Grotesk',sans-serif;cursor:pointer;white-space:nowrap}
+#bPool .poolDest button.rankSelect{justify-content:space-between}
+#bPool .poolDest button small{font-size:12px;font-weight:500;color:#dac4ae}
+#bPool .poolDest button span{flex:1;text-align:left}
+#bPool .poolDest button:first-child span{color:#ffa262}
+#bPool :is(.poolDest,.poolMeta) svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:transform .16s}
+#bPool .poolDest .rankSelect svg{color:#ffab73}
+#bPool .poolDest [aria-expanded=true] svg{transform:rotate(180deg)}
+#bPool :is(.poolDest,.poolMeta) button:disabled{opacity:.43;cursor:default}
+#bPool :is(.poolDest,.poolMeta) :is([aria-pressed=true],[aria-expanded=true],button:focus-visible){border-color:#ff8740;color:#ffae73;background:#492211}
+#bPool .poolMeta [aria-pressed=true] svg{fill:currentColor}
+#bPool .poolMeta{padding:0 0 7px;border-bottom:1px solid #443023;font:700 12px 'Space Mono',monospace;color:#e7d6be}
+#bPool .poolMeta [role=status]{flex:1;text-align:center;font-size:11px;color:#c7b59f}
+#bPool .poolPages{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#bPool .poolMeta button{height:35px;padding:0 8px;font-size:12px}
+#bPool .poolMeta .jumpPage{width:34px;height:34px;font-size:13px}
+#bPool .poolMeta .poolPages button{width:35px}

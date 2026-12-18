@@ -1,0 +1,200 @@
+// Only the visible example owns an image. No timers or media downloads on Home.
+const clips = [
+ ['find','Search & Considering','Open Add card. Try “Pot of Gred”, then open the artwork and choose Consider for this deck. Ideas stay on this device and don’t count toward your deck.'],
+ ['deck','Edit copies & restore a save','On web, right-click to remove one copy. Shift + right-click moves it to the Side Deck. Open Deck → Revisions to compare a previous save before restoring it.'],
+ ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick an opponent, level and Life Points before starting a computer duel.'],
+ ['gauntlet','Start a Gauntlet run','Open Duel → Gauntlet. Choose your format, difficulty and Theme draft. Review the theme’s core cards, then choose one card at a time to round out your deck.'],
+ ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
+ ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
+ ['pile','Read a pile','Open your Graveyard or Fusion / Extra Deck. Point to cards on web to compare them. On a phone, open one and swipe through the pile.'],
+ ['notes','Count cards & take notes','In a computer duel, select your deck for alphabetical counts. Open the duel menu for Match notes. Only you see them. They clear when you leave the match or reload.'],
+ ['siding','Notes between games','Select Notes beside Side your deck to check what you wrote during the match. You can add reminders for the next game, too.'],
+ ['timer','Check a countdown','Look for turns left on cards like Swords of Revealing Light. Open the card for the full countdown.'],
+ ['replay','Watch both hands','In a computer replay on mobile, tap the eye to reveal the other hand. Tap again to hide it. Online replays keep hidden cards private.'],
+ ['friend','Add a friend','After an online match, select Add friend under the players. Review incoming requests in Friends. This example uses a test account.'],
+ ['xp','Track your progress','After a duel, check how much XP is left until your next level and when your next rank unlocks.'],
+ ['motion','Reduce motion','Open Settings → Board & visuals → Reduce motion to limit flashes, camera shake and battle zoom.']
+];
+const home = [
+ ['#hp .identity','Your profile','Open your avatar to check your level, XP and profile.'],
+ ['#hp .loadout','Pick your active deck','Open the deck name to switch decks. Favorites appear first.'],
+ ['#hp .cta','Start a duel','Play now opens Computer, Online and Gauntlet. If a game is saved, use Resume or choose New duel.'],
+ ['#hp .quickCPU','Quick Play','Choose an opponent and difficulty for a computer duel with your active deck. Continue repeats your last setup when available.'],
+ ['#hp .dest:first-child','Deck Builder','Open Decks to edit your active list, browse deck lists or organize your saved decks.'],
+ ['#hp .dest:nth-child(2)','Ranks','Find the leaderboard and popular decks here. Use the dropdowns to narrow the results.'],
+ ['#hp .dest:nth-child(4)','Collection','View the cards you’ve collected. You can replay these guides in Settings → Help & language.']
+];
+const phone = [
+ ['#mbTabs','Four tabs','Browse Cards, edit Your deck, explore Lists or organize folders in My decks.'],
+ ['#dk3q','Find a card','Search by name or card text. Small typos are OK. Use the filters beside search to narrow the pool. Tap + to add a copy.','pool'],
+ ['.poolDest','Choose where cards go','Set Add to before tapping +. Use the second menu for card types. The star shows favorites and Available hides cards at their copy limit.','pool'],
+ ['#findAdd','Add without leaving','Tap Add card to search right here. Pick Main, Fusion or Extra, or Side. Tap the artwork to read a card or save it to Considering.','deck'],
+ ['#deckActions','Deck options moved here','Open the three dots for New deck, Duplicate, Rename and Import. Look under Workbench for Considering and Revisions.','deck'],
+ ['.d3yd .d3g[data-zone=main] .x, .d3yd .dropme, .mainTools','Arrange your deck','Drag cards into order. Tap a card to change its copy count or move it to the Side Deck.','deck'],
+ ['#dk3s','Save your deck','Save changes to My decks. Revisions lets you compare previous saves and bring one back into the editor.','deck']
+];
+const desktop = [
+ ['#bView','Find your decks','Build edits your list. Browse Deck lists for a starting point or manage folders in My decks.'],
+ ['#bQ','Search the card pool','Search by name or card text, even with a small typo. Use the nearby filters to narrow the pool.'],
+ ['#bDeck [data-tool="add"]','Add from the deck','Open Add card and choose a destination. Click the artwork to read a card or put it in Considering without changing your list.'],
+ ['#bDeck .pc, #bDeck [data-id], #bDeck .dropme','Edit copies','Drag to reorder. Right-click removes one copy. Shift + right-click moves a card to or from the Side Deck. Undo reverses an edit.'],
+ ['#bMenu','Deck tools','Open Deck for New deck, Duplicate, Rename and Import. Considering keeps ideas separate. Revisions compares earlier saves.'],
+ ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']
+];
+const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;
+function find(selector){
+ for(const query of selector.split(',')){
+  const visible=[...document.querySelectorAll(query)].find(el=>el.getBoundingClientRect().width>0);
+  if(visible)return visible;
+ }
+}
+export function playerGuides(api,start='hub'){
+ if(document.getElementById('lrGuide'))return;
+ const d=document.createElement('dialog');
+ d.id='lrGuide';d.setAttribute('aria-labelledby','guideTitle');
+ document.body.append(d);
+ let mode,index=0,change=0,origin,watch,frame,swipe,restore,paused=false;
+ const stop=()=>{
+  swipe=null;
+  change++;cancelAnimationFrame(frame);watch?.disconnect();
+  const img=d.querySelector('img');if(img){img.onload=img.onerror=null;img.removeAttribute('src')}
+  d.replaceChildren();
+ };
+ const leave=()=>{
+  stop();d.close();d.remove();
+  window.removeEventListener('lr:show',leave);
+  window.removeEventListener('resize',resize);
+  window.removeEventListener('keydown',keyboard,true);
+  if(restore)restore();
+ };
+ const head=(label,title)=>`<div class="guideTop"><b>${label}</b>${key('exit','Close')}</div><h2 id="guideTitle" tabindex="-1">${title}</h2>`;
+ function render(content,kind){
+  d.className=kind+(api.reduced()?" calm":"");
+  d.innerHTML='<section>'+content+'</section>';
+  if(!d.open)d.showModal();
+  d.querySelector('h2').focus({preventScroll:true});
+ }
+ function hub(){
+  stop();mode='hub';
+  if(restore){restore();restore=null}
+  render(head('LEARN RETRO  /  1.96','What’s new?')+
+   '<p>Take a tour on your own screen or watch a feature in action.</p>'+
+   key('home','Home tour <small>Active deck, Quick Play and more</small>','choice primary')+
+   key('build','Deck Builder tour <small>Search, deck tools and saved versions</small>','choice')+
+   key('library','Feature guides <small>Swipe through '+clips.length+' examples</small>','choice')+
+   '<p class="guideHint">Find these again in Settings → Help &amp; language.</p>','hub');
+ }
+ function library(){
+  stop();mode='library';
+  render(head('1.96  /  PLAYER TOOLS','Feature guides')+'<div class="guideList">'+clips.map(([,title],i)=>key(i,title,'choice')).join('')+'</div><footer>'+key('hub','All tours')+'</footer>','library');
+ }
+ function media(i){
+  stop();mode='media';index=i;
+  const [id,title,copy]=clips[i],still=id==='xp';
+  const wide=id==='pile'||id==='deck';
+  render(head('FEATURE '+(i+1)+' / '+clips.length,title)+
+   '<div class="example"><span>Loading…</span></div><p>'+copy+'</p>'+
+   '<div class="guideLinks">'+key('library','All guides')+(still?'':key('pause','Pause'))+'</div>'+
+   '<footer>'+key('prev',i?'Previous':'Back')+key('next',i===clips.length-1?'Done':'Next','primary')+'</footer>','media'+(wide?' wide':''));
+  const box=d.querySelector('.example'),toggle=d.querySelector('[data-guide=pause]');
+  function load(){
+   const img=new Image();img.alt=title;img.decoding='async';
+   box.innerHTML='<span>Loading…</span>';box.append(img);
+   img.onload=()=>{box.querySelector('span')?.remove();if(toggle)toggle.disabled=false};
+   img.onerror=()=>{box.innerHTML=key('retry','Retry preview');if(toggle)toggle.disabled=true};
+   if(toggle){toggle.disabled=true;toggle.textContent='Pause'}
+   img.src='assets/gallery/guides196/'+id+(still?'.png':'.gif');
+  }
+  if(!still&&(api.reduced()||paused||navigator.connection?.saveData)){
+   box.innerHTML='<span>Animation off</span>';toggle.textContent='Play';
+  }else load();
+  if(toggle)toggle.onclick=()=>{
+   const img=box.querySelector('img');paused=!!img;
+   if(!img)return load();
+   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+   c.getContext('2d').drawImage(img,0,0);img.replaceWith(c);img.removeAttribute('src');toggle.textContent='Replay';
+  };
+ }
+ let steps=[],place;
+ function resize(){if(mode==='tour'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>place?.())}}
+ function step(i,dir=1){
+  stop();mode='tour';index=i;place=null;
+  if(!steps[i])return leave();
+  const [sel,title,text,tab]=steps[i],ticket=change;
+  const changed=tab&&tab!==api.tab();
+  if(changed){
+   // Keep the backdrop in place while the actual tab changes underneath it.
+   d.className='waiting';api.switchTab(tab);
+  }
+  const draw=()=>{
+   if(ticket!==change)return;
+   const target=find(sel);
+   if(!target)return step(i+dir,dir);
+   if(target.getBoundingClientRect().top<0||target.getBoundingClientRect().bottom>innerHeight)
+    target.scrollIntoView({block:'center',behavior:'instant'});
+   render(head(origin+'  /  '+(i+1)+' of '+steps.length,title)+'<p>'+text+'</p>'+(i===steps.length-1?key('hub','Explore more guides','choice'):'')+'<footer>'+key('prev',i?'Back':'Skip tour')+key('next',i===steps.length-1?'Done':'Next','primary')+'</footer>','tour');
+   const rim=document.createElement('div');rim.className='guideRim';d.append(rim);
+   const card=d.querySelector('section');
+   place=()=>{
+    const r=target.getBoundingClientRect(),w=innerWidth,h=innerHeight;
+    const width=card.offsetWidth,height=card.offsetHeight;
+    const clamp=(x,limit)=>Math.max(10,Math.min(limit-10,x));
+    let x=r.left+(r.width-width)/2,y=r.bottom+15;
+    if(y+height>h-10){
+     if(r.top>=height+25)y=r.top-height-15;
+     else if(Math.max(r.left,w-r.right)>width+25){x=r.left>width+25?r.left-width-15:r.right+15;y=r.top}
+     else y=r.top+r.height/2<h/2?h-height-10:10;
+    }
+    Object.assign(rim.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
+    Object.assign(card.style,{left:clamp(x,w-width)+'px',top:clamp(y,h-height)+'px'});
+   };
+   place();
+   if(window.ResizeObserver){watch=new ResizeObserver(resize);watch.observe(target);watch.observe(card)}
+  };
+  if(changed)setTimeout(draw,api.reduced()?20:320);else frame=requestAnimationFrame(draw);
+ }
+ function tour(which){
+  const deck=which==='build';
+  if(api.screen()!==which){
+   leave();api.navigate(which);return;
+  }
+  api.seen(which);origin=deck?'DECK BUILDER':'HOME';
+  const tab=api.tab();
+  if(deck&&api.mobile&&['deck','pool','lists'].includes(tab))restore=()=>{if(api.screen()==='build'&&tab!==api.tab())api.switchTab(tab)};
+  steps=(deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
+  step(0);
+ }
+ function go(action){
+  if(action==='exit')return leave();
+  if(action==='hub')return hub();
+  if(action==='library')return library();
+  if(action==='home'||action==='build')return tour(action==='home'?'title':'build');
+  if(action==='retry')return media(index);
+  if(/^\d+$/.test(action))return media(Number(action));
+  if(action!=='next'&&action!=='prev')return;
+  const dir=action==='next'?1:-1,n=index+dir;
+  if(mode==='tour')return step(n,dir);
+  if(mode==='media')return clips[n]?media(n):n<0?library():leave();
+ }
+ function keyboard(e){
+  if(!d.open)return;
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();mode==='media'?library():leave()}
+  else if(['tour','media'].includes(mode)&&['ArrowRight','ArrowLeft'].includes(e.key)){
+   e.preventDefault();if(!e.repeat)go(e.key==='ArrowRight'?'next':'prev');
+  }
+ }
+ d.onclick=e=>{const b=e.target.closest('[data-guide]');if(b)go(b.dataset.guide)};
+ d.oncancel=e=>{e.preventDefault();leave()};
+ d.addEventListener('touchstart',e=>{swipe=e.touches.length===1&&!e.target.closest('button')?e.touches[0]:null},{passive:true});
+ d.addEventListener('touchcancel',()=>{swipe=null});
+ d.addEventListener('touchend',e=>{
+  if(!swipe||!['media','tour'].includes(mode))return;
+  const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY;swipe=null;
+  if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.6){if(e.cancelable)e.preventDefault();go(dx<0?'next':'prev')}
+ },{passive:false});
+ window.addEventListener('keydown',keyboard,true);
+ window.addEventListener('resize',resize);
+ window.addEventListener('lr:show',leave);
+ go(start);
+}
