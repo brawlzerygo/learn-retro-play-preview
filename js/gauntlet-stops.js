@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=839&b=1797572227';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=839';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -516,16 +516,18 @@ const packSt = () => st(packKey(), { in: [] });
 const packCards = () => R().rollOnce(RUN, packKey() + ':cards', () => { const used = new Set(), foil = R().rint(6) === 0 ? 'UR' : 'SR';
   return ['C', 'C', 'C', 'R', foil].map(r => pull(r, used)).filter(Boolean); });
 function packScr() { const cards = packCards(), p = packSt(), left = cards.filter((c, i) => !p.in.includes(i)).length, fit = Math.min(left, Math.max(0, sideRoom())), paid = !shopSt().freeOpen, core = `${E.fmtName(F())} Core`;
-  const note = !left ? 'Every card went into your deck.' : fit === left ? `Cards you don't swap in go to your Side Deck: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
+  const note = !left ? 'Every card went into your deck.' : fit === left ? `Keep the remaining cards in your Binder or Side Deck: <b>${RUN.side.length} → ${RUN.side.length + fit} of ${R().SIDE_MAX}</b>. Swap them in at any shop.`
     : `Your Side Deck has room for <b>${fit} of these ${left}</b> (${RUN.side.length} of ${R().SIDE_MAX} used). The rest go to your <b>Binder</b>, so you keep every card.`;
-  const done = key(left ? (fit===left?'Keep all in Side Deck':fit?'Keep in Side Deck + Binder':'Keep in Binder') : 'Done', 'check', 'o', 'packdone');
+  const saveAll = fit > 0 ? key('Save to Binder', 'deck', 'sm', 'packbinder') : '';
+  const done = key(left ? (fit===left?'Side Deck':fit?'Side + Binder':'Keep in Binder') : 'Done', 'check', 'o', 'packdone');
+  const actions = saveAll ? `<div class="sb-packchoices">${saveAll}${done}</div>` : done;
   return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
       <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
         <div class="sb-pulls">${cards.map((c, i) => `<div class="sb-pull ${RAR[c.r][1]}">${cd(c.id)}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}</div>${p.in.includes(i) ? `<button class="k sm dis" disabled>${I('check')}In your deck</button>` : `<button class="k sm" data-a="swapin:${i}">${I('swap')}Swap in</button>`}</div>`).join('')}</div></div>
       <div class="sb-note">${I('deck')}<span>${note}</span></div>
-      ${PH() ? '' : `<div class="sb-foot"><span>Swap in takes you to the cut step for that card.</span>${done}</div>`}`,
-    side: runPanel(), go: done }; }
+      ${PH() ? '' : `<div class="sb-foot"><span>Swap in takes you to the cut step for that card.</span>${actions}</div>`}`,
+    side: runPanel(), go: actions }; }
 /* ---- the pack opening (Zack, 2026-12-13: "need a fun opening animation for packs in card shop"): the pack drops in and wobbles, tap it (or wait)
    and the top tears off, five cards slide out face down and flip one by one; the foil card shakes, glows and flips last with a burst (gold for an
    Ultra Rare). Tap anywhere after to see the pack screen; Skip any time. Once per pack (packSt().fx), off under reduced motion. Transform and opacity only. ---- */
@@ -577,7 +579,7 @@ function view() {
   return (SCR[KIND] || SCR.shop)(); }
 
 /* ---------- drawing ---------- */
-function css() { if (CSS) return; CSS = true; const v = (import.meta.url.match(/\?v=[\w.]+/) || [''])[0];
+function css() { if (CSS) return; CSS = true; const v = new URL(import.meta.url).search;
   if (!document.querySelector('link[data-gstops]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/gauntlet-stops.css' + v; l.dataset.gstops = '1'; document.head.appendChild(l); } }
 function draw() { const v = view(), stage = document.getElementById('stage'); let sec = document.getElementById('s-gstop');
   const fresh = !sec;
@@ -639,7 +641,11 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
     if (b) { b.click(); return; } if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
   /* the Map key counts the visit the same as Leave (Zack, 2026-12-15: "if you click back out of Card Shop or Arcade, the top left one... it won't count that you were in there") */
   if (a === 'map') { if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
-  if (a === 'deck') return E.seeDeck(RUN);
+  if (a === 'deck') {
+    const here = RUN;
+    const editable = KIND === 'shop' && (!V.step || V.step === 'main' || V.step === 'pack');
+    return E.seeDeck(here, editable ? () => { if (RUN === here) close(false, 'edit'); } : null);
+  }
   if (a === 'sidedeck') { if (!RUN.side.length) return; return close(false, 'edit'); }   // the run's deck editor swaps Side Deck cards; Back returns here
   if (a === 'rest') { const rs = restSt(), max = RUN.mode === 'hardcore' ? 1 : 3; if (rs.used || RUN.lives >= max) return; rs.used = true; RUN.lives++; keep(); return draw(); }
   if (a === 'leave') { if (KIND === 'shop' && !OWN()) finishPack(); return leave(); }
@@ -659,8 +665,8 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
   if (a === 'buypack') { const free = freeNow(); if (!free && !R().spend(RUN, PR.pack)) return draw(); if (free) freeSt().used = true;
     const s = shopSt(); s.packs = (s.packs || 0) + 1; s.open = true; s.freeOpen = free; keep(); go('pack'); return packFx(); }
   /* packs */
-  if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your Side Deck.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
-  if (a === 'packdone') { finishPack(); return go('main'); }
+  if (a === 'swapin') { return go('swap', { pick: n, swap: { title: 'Your pack', crumb: 'CARD SHOP', head: () => `<div class="sb-ph"><span class="sb-pic">${I('pack')}</span><div><b>Swap it in</b><span>The card you take out goes to your ${sideRoom() > 0 ? 'Side Deck' : 'Binder'}.</span></div></div>`, get: packCards()[n].id, giveCap: 'You cut', ok: 'Confirm swap', verb: 'take out' } }); }
+  if (a === 'packdone' || a === 'packbinder') { if (V.step !== 'pack') return; finishPack(a === 'packbinder'); return go('main'); }
   /* Scout */
   if (a === 'scout') { const o = oppAt(nextIdx()); if (!o) return draw(); if (!scoutSeen(o)) { if (!R().spend(RUN, PR.scout)) return draw(); st(`scout:${o.i}`, { seen: false }).seen = true; keep(); } return go('scout'); }
   if (a === 'scoutsee') return go('scout');
@@ -700,8 +706,8 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
 function kariTrade() { try { if (!K.kariOn() || K.seen('stop:trade')) return; K.mark('stop:trade');
   setTimeout(() => K.say({ hole: document.querySelector('#s-gstop .sb-offers') || null, w: 640, lines: ['Trade a card swaps one of your cards for one of his three, and one of them is always a <b>Super Rare</b>. Rarer cards cost more: a Super Rare costs <b>' + TRCOST.SR + ' Tickets</b>, a Rare <b>' + TRCOST.R + '</b>.'], btns: [{ k: 'ok', t: 'Got it' }] }), 320); } catch (e) {} }
 /* a pack's cards that were not swapped in go to the Side Deck while it has room; this runs once per pack */
-function finishPack() { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
-  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) (RUN.side.length<R().SIDE_MAX?RUN.side:RUN.binder).push(String(c.id)); }); p.done = true; shopSt().open = false; keep(); }
+function finishPack(binderOnly = false) { const k = 'st:' + packKey(); if (!(k in RUN.pend) && !((packKey() + ':cards') in RUN.pend)) return; const p = packSt(); if (p.done) return;
+  const cards = RUN.pend[packKey() + ':cards'] || []; cards.forEach((c, i) => { if (!p.in.includes(i)) (!binderOnly && RUN.side.length < R().SIDE_MAX ? RUN.side : RUN.binder).push(String(c.id)); }); p.done = true; shopSt().open = false; keep(); }
 
 export function openStop(kind, run, done, o) { if (!E || !run) return null; css(); RUN = run; DONE = typeof done === 'function' ? done : null; V = {};
   AT = o && o.at != null ? o.at : null;   // o.at: go back into the stop at that road index (Zack, 2026-12-16: "they should still get the option to go back into the checkpoint")

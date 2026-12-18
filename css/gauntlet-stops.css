@@ -65,7 +65,11 @@ html.m #stage .skh.sbx.pmx{overflow:hidden!important}
 #stage .sbx .gwin .gi{width:34px;height:34px;color:#ffd21f;flex:none}
 #stage .sbx html.m .gwin .gi{width:26px;height:26px}
 #stage .skh.sbx{position:absolute!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important}
-html.m #stage .skh.sbx{bottom:var(--mtb,74px)!important}
+/* Stops hide the map tabs. The outer screen already applies the safe insets. */
+html.m.sk #stage.m #s-gstop .skh.sbx{bottom:0!important}
+#stage #s-gstop .sb-packchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
+#stage#stage #s-gstop .sbx .sb-packchoices .k{height:54px;font-size:16px;padding:0 12px;justify-content:center;gap:6px}
+html.m #stage#stage #s-gstop .sbx .sb-packchoices .k{font-size:15px;padding:0 4px;white-space:normal;line-height:1.12}
 #stage .sbx .gsp) b{color:#fff7ec!important}
 #stage .sbx .r6rule .gi{width:16px;height:16px;padding:2px;border-radius:50%;background:#d9432f;color:#fff7ec;stroke:#fff7ec;box-sizing:border-box}
 #stage .sbx .gstrip.r6strip .gsm{border-left:0;padding-left:4px}
@@ -1020,3 +1024,6 @@ html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child {
 html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child .sb-svt small { display:block; font-size:11px }
 html.m #stage .sbx .sb-servs.n5 .sb-serv:last-child .sb-pkw { min-width:30% }
 html.m #stage .sbx .sb-servs.n6 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#stage #dlist.dl2.hasBinder .dseg button{min-width:0;gap:4px;font-size:13px}
+#stage.m #dlist.dl2.hasBinder .dseg button{height:40px;flex-direction:column;gap:0;line-height:1.1}
+#stage.m #dlist.dl2.hasBinder .dseg button i{font-size:11px}

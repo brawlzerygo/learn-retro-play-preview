@@ -1028,3 +1028,11 @@
   .g-rd .g-draftfit{margin-bottom:3px}
  }
 }
+
+/* Between-duel reward destinations. */
+#stage#stage #s-gauntlet .gx .g-savechoices{display:grid;gap:10px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek{margin:0;font-size:14px;padding:0 5px;gap:5px;justify-content:center;height:44px}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek b{font-size:11px;margin:0}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek:only-child{grid-column:1/-1}
+#stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek svg{width:16px;height:16px}
