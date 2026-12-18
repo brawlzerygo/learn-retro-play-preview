@@ -152,12 +152,13 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 196, date: 'Dec 17, 2026', popTitle: 'The Gauntlet is open', pop: [
-    ['Ten duels, three stages.', 'Start at Locals and build your deck on the road to Nationals. Find the Gauntlet under Duel.'],
-    ['Quick Play.', 'Choose a deck on Home and jump into a CPU duel.'],
-    ['Build from Your Deck.', 'Search for cards, change the number of copies and drag cards into your own order.'],
+    ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
+    ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
+    ['Quick Play.', 'Start a CPU duel from Home.'],
+    ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
     { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
-    { t: 'Quick Play: pick your active deck, CPU opponent and difficulty from Home.', shot: '196/quick' },
+    { t: 'Explore the redesigned Home, Duel and Settings screens. Use Quick Play on Home to pick your deck, CPU opponent and difficulty.', shot: '196/quick' },
     { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
     { t: 'Hold a card to add copies or save an idea in Considering. Compare saved decks, check hand odds and practice siding.', noshot: 'Animated examples in Feature guides and Deck Builder picture above.' },
     { t: 'New to the layout? Replay the Deck Builder tour or browse the feature guides. Reduce motion is in Board & visuals.', noshot: 'Navigation help for the features shown here.' },
