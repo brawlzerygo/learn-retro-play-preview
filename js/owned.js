@@ -11,7 +11,9 @@ export const SLEEVES = { 'blue-eyes': 'Blue-Eyes', 'dark-magician': 'Dark Magici
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1797578012` : 'img/back.webp';
+export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1` : 'img/back.webp';
+// Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
+const catalogOnly = item => item?.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet';
 const k = (kind, id) => kind + ':' + id;
 let S = null;
 const stock = s => { for (const id of Object.keys(SLEEVES)) if (!s.items[k('sleeve', id)]) s.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 }; return s; };
@@ -42,7 +44,7 @@ export function mergeOwned(a, b) {
   const out = { v: 1, items: {} }, worn = (d, kind) => Object.values(d.items).some(x => x.kind === kind && x.eq);
   for (const side of [a, b]) for (const [key, x] of Object.entries(side.items)) {
     const o = out.items[key];
-    if (!o || (x.at || 0) < (o.at || 0)) out.items[key] = { kind: x.kind, id: x.id, src: x.src, at: x.at };
+    if (!o || (catalogOnly(o) !== catalogOnly(x) ? catalogOnly(o) : (x.at || 0) < (o.at || 0))) out.items[key] = { kind: x.kind, id: x.id, src: x.src, at: x.at };
   }
   const ea = a.eqAt || 0, eb = b.eqAt || 0;
   for (const kind of KINDS) {
@@ -59,9 +61,9 @@ export const ownedCopy = () => JSON.parse(JSON.stringify(load()));
 export function replaceOwned(d) { S = stock(cleanOwned(d)); save(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} dispatchEvent(new CustomEvent('lr:owned')); };
 /* add an item (returns true when it is new); an item already owned keeps its first source and date */
-export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)); if (S.items[key]) return false; S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
-export const has = (kind, id) => !!load().items[k(kind, String(id))];
-export const list = kind => Object.values(load().items).filter(x => !kind || x.kind === kind).sort((a, b) => (b.at || 0) - (a.at || 0));
+export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)); if (has(kind, id) || catalogOnly({ kind, id, src })) return false; S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
+export const has = (kind, id) => { const item = load().items[k(kind, String(id))]; return !!item && !catalogOnly(item); };
+export const list = kind => Object.values(load().items).filter(x => !catalogOnly(x) && (!kind || x.kind === kind)).sort((a, b) => (b.at || 0) - (a.at || 0));
 export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq); return x ? x.id : null; };
 /* wear one item of a kind (null takes it off: for sleeves that is the normal card back) */
 export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; let ch = false;

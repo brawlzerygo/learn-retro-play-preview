@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=839&b=1797578012';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=839';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -315,7 +315,7 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
   const hit = i => r && DROWS[i][0].includes(d), six = r && d === 6 && !r.six;
   const say = V.busy ? 'Here it goes...' : !r ? (V.bet ? 'Pick a bet, then roll. Half my faces lose.' : `You need ${BETS[0]} Tickets to roll.`)
     : d === 1 ? `A 1. I keep the bet, and a curse: ${curseSay(r.curse)}` : d <= 3 ? `A ${d}. The house keeps your bet.`
-    : d === 4 ? 'A 4! Your Tickets back, plus some Coins.' : d === 5 ? 'A 5! Your Tickets back, plus Coins to match.' : six ? 'A 6! Your Tickets back, plus Coins or a Ultra Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Ultra Rare.' : 'A 6! Your Tickets back, and a pile of Coins.';
+    : d === 4 ? 'A 4! Your Tickets back, plus some Coins.' : d === 5 ? 'A 5! Your Tickets back, plus Coins to match.' : six ? 'A 6! Your Tickets back, plus Coins or an Ultra Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Ultra Rare.' : 'A 6! Your Tickets back, and a pile of Coins.';
   const resT = !r ? '' : d === 1 ? 'Rolled 1. Lost, and a curse.' : d <= 3 ? `Rolled ${d}. Bet lost.` : d === 4 ? 'Rolled 4. You win!' : d === 5 ? 'Rolled 5. Big win!' : 'Rolled 6. Jackpot roll!';
   const resS = !r ? '' : d === 1 ? `<span class="ar-pill bad">${I('skull')}Curse</span>${esc(CURSE(r.curse).t)}` : d <= 3 ? `<span class="ar-pill bad">−${r.bet}</span>Tickets · now ${RUN.tickets}`
     : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Ultra Rare</span>${r.took ? (r.tookId != null ? `${esc(nm(r.tookId))} is in your deck` : 'in your deck') : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;

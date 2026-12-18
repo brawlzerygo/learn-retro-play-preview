@@ -3,7 +3,7 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=839&b=1797578012';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=839';
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -161,9 +161,9 @@ function data() {
   const B = G.collBoards ? G.collBoards() : { ids: [], lab: x => x };
   const ranks = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]], reached = ranks.filter(([, from]) => lvl >= from);
   // everything reads from the owned store (js/owned.js): boards, badges and titles are mirrored in from where the game already keeps them
-  mirror('board', B.ids.map(id => [id, 0]), 'stock'); const at = x => Date.parse(x || 0) || 0;
+  mirror('board', (B.stock || B.ids).map(id => [id, 0]), 'stock'); const at = x => Date.parse(x || 0) || 0;
   mirror('badge', I.got.map(([id, t]) => [id, at(t)]), 'achievement'); mirror('title', I.got.map(([id, t]) => [id, at(t)]), 'achievement');
-  const own = { sleeve: ownList('sleeve'), board: ownList('board'), title: ownList('title'), badge: ownList('badge') };
+  const own = { sleeve: ownList('sleeve'), board: B.unlocked || ownList('board'), title: ownList('title'), badge: ownList('badge') };
   const n = own.badge.length, top = I.got[0] ? I.got[0][0] : 'rookie';
   return { I, me, B, ranks, reached, n, top, own, sl: equipped('sleeve'), items: own.sleeve.length + own.board.length + own.title.length + own.badge.length + reached.length };
 }

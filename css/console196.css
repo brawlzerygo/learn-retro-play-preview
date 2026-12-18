@@ -448,8 +448,8 @@ html.hybrid #stage .galleryView{position:absolute;inset:0;z-index:120;display:gr
 .tablePreview p{margin:8px 0 0;color:#dfcdb9;font:500 21px/1.4 'Space Grotesk'}
 .galleryView [data-use]{height:62px;background:#fa621c;color:white;border:0;flex:none;font-size:23px}
 .galleryView [data-use].current{background:#32251b;color:#ffd8ae}
-.galleryView .tables{display:grid;min-height:0;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start;padding:3px 10px 6px 3px;scrollbar-width:thin;scrollbar-color:#7e5c46 transparent;overscroll-behavior:contain}
-.galleryView .tables button{display:block;position:relative;overflow:hidden;width:100%;height:auto;aspect-ratio:1.3;border:2px solid #503524}
+.galleryView .tables{display:grid;min-height:0;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:18px;align-content:start;padding:5px 12px 8px 5px;scrollbar-width:thin;scrollbar-color:#7e5c46 transparent;overscroll-behavior:contain}
+.galleryView .tables button{display:block;position:relative;overflow:hidden;width:100%;height:auto;aspect-ratio:1.5;align-self:start;border:2px solid #503524}
 .galleryView .tables button[aria-pressed=true]{border-color:#ff782e}
 .galleryView .tables img{width:100%;height:100%;object-fit:cover}
 .galleryView .tables span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#100906ee 50%);text-align:left;padding:42px 12px 10px}
@@ -515,7 +515,7 @@ html.hybrid #stage:not(.m) .hdMenu .body>.srow{margin-bottom:0!important;min-hei
 html.hybrid #stage:not(.m) .hdMenu .body>.srow>.case{height:100%!important;min-height:0}
 html.hybrid #stage:not(.m) .hdMenu .body>.srow>.case .art{background-size:cover!important}
 html.hybrid #four #hp.wide .mainpic{background-size:cover;background-position:center,center,62% 18%}
-html.m #stage[data-scr=title] #four .tnlogo{translate:0 6px}
+html.m #stage[data-scr=title] #four .tnlogo{display:none}
 #bDeck .x.lrDrop{outline:2px solid #ff8c42!important;outline-offset:-2px;z-index:4}
 #bDeck .x.dragging{opacity:.47!important}
 #bDeck .x{-webkit-touch-callout:none}
@@ -605,3 +605,24 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #cardFinder svg.ui-swap{width:20px;height:20px}
 #homeSwitch svg.ui-star,.quickStrip [aria-pressed=true] svg.ui-star,.manageRow [aria-pressed=true] svg.ui-star{color:#ffc478;--star-fill:currentColor}
 #stage .xv .xv-fr .xv-stars svg{height:1em;width:1em;--star-fill:currentColor;vertical-align:middle}
+
+/* Gallery tiles keep their intrinsic height when the catalog needs to scroll. */
+.galleryView .tables img{display:block}
+.galleryView .tables i.locked{display:flex;gap:4px;align-items:center;color:#fff1dc;border-color:#927456;background:#20150ff5}
+.galleryView .tables i.locked svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2}
+.galleryView [data-use]:disabled{background:#32251b;color:#ead6be;cursor:default}
+.m .galleryView .tables button{flex-basis:122px}
+.m .galleryView .tables span{white-space:normal;line-height:1.1}
+#four .tnrow [data-frk]{margin-left:auto;translate:0 6px}
+#four #hp.mob .identity{left:15px;max-width:none}
+/* Friends uses the last 50px including the outer gutter. Leave 24px between targets. */
+#four #hp.mob.withFriends .identity{right:74px}
+#four #hp .uname{gap:5px;align-items:baseline}
+#four #hp .uname>span{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#four #hp .uname>b,#four #hp .identity img{flex:none}
+#four #hp.mob .uname{align-items:center;justify-content:flex-start}
+#four #hp.mob .uname b{margin-left:auto}
+#four #hp.mob .uname svg{width:14px;height:14px;color:#e9c9a5}
+#four #hp.mob .identity[aria-expanded=true] .uname svg{transform:rotate(180deg)}
+#four #hp.mob .hero .copy>.tag svg{display:none}
+#four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}

@@ -151,7 +151,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 196, date: 'Dec 17, 2026', popTitle: 'The Gauntlet is open', pop: [
+  { v: 196, date: 'Dec 18, 2026', popTitle: 'The Gauntlet is open', pop: [
     ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
     ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
     ['Quick Play.', 'Start a CPU duel from Home.'],
