@@ -360,3 +360,9 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage.m .onx .o-dsty small{font-size:12px;line-height:1.25;margin-top:1px}
 #stage.m .onx .o-dsty{padding:6px 12px}
 #stage.m .onx .o-dsi{width:36px;height:36px}
+
+/* Allow the result column to scroll instead of compressing the score and duel log. */
+#stage .onx .o-res > * { flex-shrink:0 }
+#stage .onx .o-res { padding-bottom:12px }
+#stage .onx .o-versus > div { overflow-wrap:anywhere }
+#stage .onx .o-versus .o-tn { overflow:hidden;text-overflow:ellipsis }

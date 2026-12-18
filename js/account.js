@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=841&b=1797608193';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=841&b=1797608193';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=843';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=843';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -169,14 +169,24 @@ const setItem = Storage.prototype.setItem, removeItem = Storage.prototype.remove
 Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
 Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
 /* marked even before the profile has loaded: a deck saved then was left unmarked, and the account's copy overwrote it when it loaded (R-1526, Dec 11) */
-function dirty() { const s = st(); if (!s.uid) return; if (!s.dirty) setSt({ ...s, dirty: 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+function dirty() { const s = st(); if (!s.uid) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
 async function push(tries = 0, leaving) {
   const s = st(); if (!s.uid || !profile || !auth || !auth.currentUser) return;
   clearTimeout(pushT);
   const r = await api('/save', 'PUT', { data: collect(), rev }, leaving).catch(() => null);
   if (!r) return;   // offline: still marked dirty, written next time
-  if (r.status === 200) { rev = r.rev; setSt({ ...st(), rev, dirty: 0 }); return; }
-  if (r.status === 409 && tries < 3) { const g = await api('/save'); rev = g.rev || 0; apply(merge(g.data, collect(), true)); return push(tries + 1); }
+  // A previous PUT can complete after a second edit or even after signing out.
+  const now = st();
+  if (now.uid !== s.uid || auth?.currentUser?.uid !== s.uid) return;
+  if (r.status === 200) {
+    if (r.rev < now.rev) return;
+    rev = r.rev;
+    setSt({ ...now, rev, dirty: now.edit === s.edit ? 0 : now.dirty });
+    return;
+  }
+  if (r.status === 409 && tries < 3) { const g = await api('/save');
+    if (g.status !== 200 || st().uid !== s.uid || auth?.currentUser?.uid !== s.uid) return;
+    rev = g.rev || 0; apply(merge(g.data, collect(), true)); return push(tries + 1); }
 }
 /* a save made just before the tab closed was sent with a plain request the browser cancels on close, so other devices never got it (R-1526,
    Dec 11): send it with keepalive, and when the page is hidden too (phones and tab switches often never fire pagehide) */
@@ -220,7 +230,10 @@ async function afterSignIn(u) {
   profile = me.profile; rpLoad(true); const r = await loadSave(true); ownedSync(); return r;
 }
 async function loadSave(first) {
-  const s = st(), g = await api('/save'); if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
+  // Read dirty after the GET so edits made while loading are included.
+  const owner = user.uid, g = await api('/save'), s = st();
+  if (user?.uid !== owner || !profile) return;
+  if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
   // asked once per profile, not per login: a deleted and remade profile keeps its Firebase login, and must be asked again (Zack, 2026-12-03)
   const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid, ak = uid + ':' + (profile.created || '');
   const newHere = s.uid !== uid;
@@ -231,9 +244,9 @@ async function loadSave(first) {
     asked[ak] = 1; put(ASKED, JSON.stringify(asked));
     if (await importStep(local)) { data = merge(data, local, false); changed = true; }
   }
-  setSt({ uid, name: profile.username, rev, dirty: 0 });
   if (s.uid === uid && s.dirty) { data = merge(data, local, true); changed = true; }   // changes this device made offline
   if (data && Array.isArray(data['lrplay:decks'])) { const dd = dedupeDecks(data['lrplay:decks']); if (dd.length !== data['lrplay:decks'].length) { data = { ...data, 'lrplay:decks': dd }; changed = true; } }
+  setSt({ uid, name: profile.username, rev, dirty: changed ? 1 : 0, edit: newHere ? 0 : s.edit });
   const before = JSON.stringify(collect());
   apply(data || {});
   if (changed) { await push(); }

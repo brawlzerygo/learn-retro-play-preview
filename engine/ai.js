@@ -1517,9 +1517,30 @@ function switchLethal(g, me, cands) {
  beats in battle is attacked, at every level: the most valuable one, by the weakest attacker that beats it. Not a monster that can't be
  destroyed by battle or that punishes being attacked (Marshmallon, Spirit Reaper). Guard AI67. */
 const NOFREE = /cannot be destroyed by battle|is not destroyed as a result of battle|is attacked|when this card is targeted for an attack|battle damage .{0,40}is inflicted to (?:its|the) (?:controller|attacker)/i;
+// R-1985. Forced battle choices bypass scored ties. Use only public positions.
+function attackChoice(g, opts) {
+  const first = opts[0];
+  if (!(g.yv >= 11) || !first || first.t == null) return first;
+  const blind = opts.filter(o => {
+    const t = findCard(g, o.t);
+    return o.u === first.u && t && t.pos === 'set' && !known(t);
+  });
+  return blind.length > 1 && blind.includes(first) ? blind[Math.floor(Math.random()*blind.length)] : first;
+}
+function clearsDefense(a, t) {
+  if (!a || !t || a.negated) return false;
+  const n = E().name(a);
+  return t.pos === 'def' && n === 'Ninja Grandmaster Sasuke' ||
+    t.pos === 'set' && /^Mystic Swordsman LV[246]$/.test(n);
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
+  if (g.yv >= 11) {
+    const clear = attackChoice(g, pr.opts.filter(o => o.kind === 'atk' && o.t != null &&
+      cands.some(k => k[0] === o.key) && clearsDefense(findCard(g,o.u),findCard(g,o.t))));
+    if (clear) return [clear.key];
+  }
   const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
     .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !NOFREE.test(cardText(E().data(t))))
     .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
@@ -1580,6 +1601,7 @@ function habits(g, me, L, best, scored) {
 function freeOnBoard(g, me) {
   const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
+  if (g.yv >= 11 && g.p[me].m.some(a => a && a.pos === 'atk' && g.p[op].m.some(t => clearsDefense(a,t)))) return true;
   const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !NOFREE.test(cardText(E().data(t))));
   return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t)));
 }
@@ -1906,7 +1928,7 @@ function mustDo(g, me, cands, L) {
     if (ns.length && (E().atk(g, ns[0][1]) || 0) >= 1000) { MUSTWHY = 'press'; return ns[0][0]; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const pa = pressAttackers(g, me).sort((a, b) => (E().atk(g, b) || 0) - (E().atk(g, a) || 0)); // AI61
-    for (const c of pa) { const o = pr.opts.find(o => o.kind === 'atk' && o.u === c.u); if (o && cands.some(k => k[0] === o.key)) { MUSTWHY = 'press'; return [o.key]; } } }
+    for (const c of pa) { const o = attackChoice(g, pr.opts.filter(o => o.kind === 'atk' && o.u === c.u && cands.some(k => k[0] === o.key))); if (o) { MUSTWHY = 'press'; return [o.key]; } } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = battleLethal(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI66: lethal attacks in the winning order
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = freeAttack(g, me, cands); if (k) { MUSTWHY = 'press'; return k; } } // AI67: free attacks
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && intoBackrow(g, me) && !behind(g, me)) { // R2b: usually attack

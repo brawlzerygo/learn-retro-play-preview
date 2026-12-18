@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=841&b=1797608193';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=841&b=1797608193';
+import {playerGuides} from './playerGuides.js?v=843';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=843';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=841&b=1797608193';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=841&b=1797608193';
-import * as S from './sfx.js?v=841&b=1797608193';
-import * as FX from './fx.js?v=841&b=1797608193';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=841&b=1797608193';
+import { Table } from './table.js?v=843';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=843';
+import * as S from './sfx.js?v=843';
+import * as FX from './fx.js?v=843';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=843';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=841&b=1797608193';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=843';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=841&b=1797608193';
-import { paintMenuBg } from './menubg.js?v=841&b=1797608193';
-import { initAccount, account as ACCT } from './account.js?v=841&b=1797608193';
-import * as BFX from './boardfx.js?v=841&b=1797608193';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=841&b=1797608193';
-import { initFriends } from './friends.js?v=841&b=1797608193';
-import { initCollection } from './collection.js?v=841&b=1797608193';
-import { initKari } from './kari.js?v=841&b=1797608193';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=841&b=1797608193';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=841&b=1797608193';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=841&b=1797608193';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=841&b=1797608193';
-import { initOnline } from './online.js?v=841&b=1797608193';
-import { metaGroup } from './meta.js?v=841&b=1797608193';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=841&b=1797608193';
-import { initGauntlet } from './gauntlet.js?v=841&b=1797608193';
-import * as GRUN from './gauntlet-run.js?v=841&b=1797608193';
-import { initStops, openStop } from './gauntlet-stops.js?v=841&b=1797608193';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=843';
+import { paintMenuBg } from './menubg.js?v=843';
+import { initAccount, account as ACCT } from './account.js?v=843';
+import * as BFX from './boardfx.js?v=843';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=843';
+import { initFriends } from './friends.js?v=843';
+import { initCollection } from './collection.js?v=843';
+import { initKari } from './kari.js?v=843';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=843';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=843';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=843';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=843';
+import { initOnline } from './online.js?v=843';
+import { metaGroup } from './meta.js?v=843';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=843';
+import { initGauntlet } from './gauntlet.js?v=843';
+import * as GRUN from './gauntlet-run.js?v=843';
+import { initStops, openStop } from './gauntlet-stops.js?v=843';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=841&b=1797608193`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=843`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -676,7 +676,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=841&b=1797608193' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=843' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -7070,6 +7070,9 @@ function whyWords(w, res) {
     case 'fusion_locked': return { t: `${esc(n.by)} is face-up, so no one can Special Summon LIGHT or DARK monsters, and every Fusion Monster in your Extra Deck is LIGHT or DARK. So it can't be activated.` };
     case 'turn_count': return { t: `It only moves the turn count forward for a card that counts turns (${n.cards}). None of those is in play, so it can't be activated.` };
     case 'hand_needed': return { t: `It also Special Summons ${n.type ? `a ${esc(n.type)}` : `${n.lv ? `a Level ${n.lv} or lower ` : 'a '}${n.normal ? 'Normal Monster' : 'monster'}`} from your hand, and you don't have one, so it can't be activated.` };
+    case 'flute_lord': return { t: 'Lord of D. must be face-up on the field to activate the Flute.' };
+    case 'ddr_target': return { t: 'D.D.R. needs one of your face-up banished monsters to bring back.' };
+    case 'summon_blocked': return { t: `${esc(n.by)} prevents you from Special Summoning ${esc(n.cards)}.` };
     case 'hand_locked': return { t: `It Special Summons a ${esc(n.type)} from your hand, but ${esc(n.by)} stops ${esc(n.cards)} from being Special Summoned, so it can't be activated.` };
     case 'gy_needed': return { t: `It needs ${plural(n.need, 'monster')} in your Graveyard. You have ${n.have}.` };
     case 'opp_gy_needed': return { t: `It needs a monster in your opponent's Graveyard to target, and there isn't one.` };
@@ -7095,6 +7098,9 @@ function whyWords(w, res) {
     case 'no_ss_lightdark': return { t: `${B} stops LIGHT and DARK monsters from being Special Summoned.`, by };
     case 'no_normal_summon': return { t: `${B} stops Normal Summons.`, by };
     case 'no_banish': return { t: `${B} stops cards from being banished.`, by };
+    case 'search_blocked': return { t: `${B} stops both players from adding cards from the Deck to the hand except by drawing. ${me} searches the Deck.`, by };
+    case 'hero_signal_window': return { t: `Activate ${me} when a monster you control is destroyed by battle and sent to the Graveyard. A direct attack doesn't count.` };
+    case 'servant_cost': return { t: `Gravekeeper's Servant requires the top card of your Deck to go to the Graveyard before you can attack. With ${B} active, you can't guarantee that payment, so there's no attack prompt.`, by };
     case 'no_draw': return { t: `${B} stops you from drawing cards right now, so a card that draws can't be activated.`, by };
     case 'no_pos_change': return { t: `${B} stops monsters from changing their position.`, by };
     case 'effects_negated': return { t: `${B} negates ${me}'s effects.`, by };
@@ -7119,7 +7125,9 @@ function whySteps(res) {
     add(x); }
   return out;
 }
-function whyTitle(res) { const L = whyLocked(res).map(a => a.act), v = [...new Set(L.map(a => WHY_VERB[a]))];
+function whyTitle(res) {
+  if (res.attackCost) return "Why can't I declare an attack?";
+  const L = whyLocked(res).map(a => a.act), v = [...new Set(L.map(a => WHY_VERB[a]))];
   const verb = L.includes('ns') && L.includes('set') && v.length === 2 ? 'summon or Set' : v.length === 1 ? v[0] : 'use';
   return `Why can't I ${verb} ${esc(res.n)}?`; }
 const whyLockBtns = res => whyLocked(res).filter((a, i, l) => l.findIndex(x => WHY_LAB[x.act] === WHY_LAB[a.act]) === i).map(a => `<button class="gb sm wide lockd" data-lock="${a.act}" aria-disabled="true" title="Locked right now">${LOCK_SVG}<span class="lbl">${esc(WHY_LAB[a.act] || 'Use')}</span><span class="shine"></span></button>`).join('')
@@ -7147,6 +7155,9 @@ function whyAddTo(m, u, res, place) { if (res) res.mixed = true; if (!res || !wh
 function whyClose() { const p = $('#whyPanel'); if (!p) return false; p.remove(); stage.classList.remove('whyon'); const v = $('#whyVeil'); if (v) v.remove(); $$('.whytag').forEach(t => t.remove()); if (D && D.whyRing != null) { table.unglow(D.whyRing); D.whyRing = null; } stage.classList.remove('whapon'); if (D && D.whyRings) { for (const u of D.whyRings) table.unglow(u); D.whyRings = null; } return true; }
 // the Rules check's closing line, shared by the Why panel and Report a problem's rules check (option A, Dec 6)
 function whyAfter(res, steps) {
+  if (whyLocked(res).some(a => a.why.some(w => w.code === 'servant_cost'))) {
+    return { after: "The top card goes to the Graveyard automatically when you declare a legal attack. You don't discard from your hand.", stopBy: steps.find(x => x.by) || null };
+  }
   const stopBy = steps.find(x => x.by) || null;
   // a lock left by a card that's gone (Blizzard Dragon in the Graveyard) lasts on its own: no "once it leaves the field" (Discord report, 2026-12-05)
   const gone = stopBy && stopBy.by && stopBy.by.zone && !['m', 'st', 'fz'].includes(stopBy.by.zone);
@@ -8028,7 +8039,10 @@ function reportForm(data, general, pre, saved) {   // saved: a replay row to rep
     lab.textContent = mode === 'write' && pin ? 'What should have happened?' : mode === 'write' && said ? 'What did you expect instead?' : 'What went wrong?';
     cb.dataset.r = mode === 'write' && (said || pin) ? 'back2' : 'cancel'; cb.querySelector('.lbl').textContent = mode === 'write' && (said || pin) ? 'Back' : 'Cancel';
     if (mode === 'write' && !PHONE) setTimeout(() => ta.focus(), 60); };
-  const uOf = id => { if (!D) return null; const h = D.disp.p[0].hand.find(x => +x.id === id); if (h) return h.u; for (const [u, c] of table.cards || []) if (c && +c.id === id) return u; return null; };
+  const uOf = id => { if (!D) return null; const h = D.disp.p[0].hand.find(x => +x.id === id); if (h) return h.u;
+    const grave = D.view?.p[0].gy.find(x => +x.id === id);
+    if (grave && rec(D.fmt, id)?.n === 'Plaguespreader Zombie') return grave.u;
+    for (const [u, c] of table.cards || []) if (c && +c.id === id) return u; return null; };
   const rulesOf = async id => { if (fmt !== 'edison') return []; try { const r = await fetch(`data/rulings/edison/${id}.json?v=${CACHE_V || 0}`); if (!r.ok) return []; const j = await r.json(); return [...(j.ru || []), ...(j.rb || [])]; } catch (x) { return []; } };
   const rulesHTML = (id, list, open) => { const r = rec(fmt, id) || {}, kind = r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'synchro' ? 'Synchro Monster' : r.k === 'fusion' ? 'Fusion Monster' : 'Monster';
     return `<div class="rcrul${open ? ' open' : ''}"><button class="rcrulh" type="button" data-rc="rules"><svg viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg><b>Card text and rulings</b>${list.length ? `<small>${plural(list.length, 'ruling')}</small>` : ''}<svg class="chev"><use href="#i-chev"/></svg></button>
@@ -10170,7 +10184,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797608193 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

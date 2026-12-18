@@ -1044,3 +1044,6 @@ html.m #stage .arx .sb-ps:has(.ar-lobby){padding:8px 12px 12px;container-type:si
 /* Keep the exit outside the game's scrollport, including the tall wheel results. */
 #stage:not(.m) .arx .ar-body{overflow:auto;grid-auto-rows:minmax(min-content,1fr);padding-bottom:16px;scrollbar-width:thin;scrollbar-color:#79583e transparent}
 #stage:not(.m) .arx .sb-foot{position:static;flex:none}
+#stage .arx .ar-pus [data-a="uinfo:core"]{grid-column:1/-1}
+#stage .arx .ar-pus .ar-pulabel span{display:block;font-size:16px;line-height:1.15}
+html.m #stage .arx .ar-pus .ar-pulabel span{font-size:11px}

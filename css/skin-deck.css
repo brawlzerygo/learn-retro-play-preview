@@ -408,3 +408,6 @@ html.m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{content:'';positio
 html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{background:#1c140f;border-color:#4a3c31}
 /* (Zack, 2026-12-15: "why are the buttons bleeding off the card"): the tile is its own inset card, a full frame with a gap from the screen
    edges; a dark ring around it fills the gaps so the scrolling review never shows around the card */
+
+/* Use the same center as the coin panel (408 + 986 / 2). */
+html.sk #stage:not(.m) #s-load.skd2 .tossbox { left:901px;top:710px }

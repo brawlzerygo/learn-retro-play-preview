@@ -583,10 +583,10 @@ for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON
   const code = +m[1], d = code && ydata(code);
   const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
 }
-// the card stopping this hand card (by its hand position) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
-function spLockFor(g, p, seq) {
+// the card stopping this card (by its zone and sequence) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
+function spLockFor(g, p, seq, location = LOC.HAND) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
-local c=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
+local c=Duel.GetFieldGroup(tp,${location},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
 for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
@@ -1371,6 +1371,14 @@ const NUM = w => ({ one: 1, a: 1, two: 2 })[String(w).toLowerCase()] || +w || 1;
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
+  // Rules Check can be opened from either the attacking monster or the opponent's Servant.
+  const active = (x, name) => x && x.pos !== 'set' && !x.negated && D(x)?.n === name;
+  const servant = g.p[1-p].st.find(x => active(x, "Gravekeeper's Servant"));
+  const redirect = servant && g.p.flatMap(side => side.st).find(x =>
+    active(x, 'Macro Cosmos') || active(x, 'Dimensional Fissure'));
+  const source = x => ({ u: x.u, n: nameFor(x, p), p: x.ctrl, zone: x.zone });
+  if (redirect && c === servant) return { u, n: D(c).n, zone: c.zone, attackCost: true,
+    acts: [{ act: 'atk', ok: false, why: [{code:'servant_cost', by:source(redirect)}] }] };
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
@@ -1381,6 +1389,7 @@ E.why = function (g, p, u, opts = {}) {
   if (unionHand) kinds = kinds.filter(a => a !== 'sp');
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
+  if (c.zone === 'gy' && d.n === 'Plaguespreader Zombie') kinds = ['act'];
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
   if (c.zone === 'm') { if (c.pos === 'set') kinds = ['flip', ...kinds.filter(a => a !== 'pos' && a !== 'act')]; if (d.k === 'synchro' || /fusion|ritual/.test(d.k)) { /* same as other monsters */ } }
   const offered = new Set(pr && pr.p === p ? pr.opts.filter(o => o.u === u).map(o => o.kind === 'syn' ? 'syn' : o.kind) : []);
@@ -1456,6 +1465,7 @@ E.why = function (g, p, u, opts = {}) {
       if (!myTurn) { add('not_your_turn'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
       if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
+      if (redirect) add('servant_cost', source(redirect));
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
@@ -1471,6 +1481,22 @@ E.why = function (g, p, u, opts = {}) {
     if (k === 'spell' && c.zone === 'hand' && !myTurn) { add('not_your_turn'); return R; }
     if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
     if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    // R-1991–3. Explain an unavailable activation using the actual summon candidates.
+    if (d.n === 'The Flute of Summoning Dragon') {
+      if (!g.p.some(q => q.m.some(x => x && x.pos !== 'set' && E.name(x) === 'Lord of D.'))) {
+        add('flute_lord'); return R;
+      }
+      if (!P.hand.some(x => D(x)?.r === 'Dragon')) { add('hand_needed', null, { type:'Dragon' }); return R; }
+    }
+    if (d.n === 'D.D.R. - Different Dimension Reincarnation' || (c.zone === 'gy' && d.n === 'Plaguespreader Zombie')) {
+      const self = c.zone === 'gy';
+      const targets = self ? [c] : P.ban.filter(x => x.pos !== 'set' && D(x)?.k && !['spell','trap'].includes(D(x).k));
+      if (!targets.length) { add('ddr_target'); return R; }
+      const locks = targets.map(x => self ? spLockFor(g,p,P.gy.indexOf(x),LOC.GRAVE) : spLockFor(g,p,P.ban.indexOf(x),LOC.REMOVED));
+      if (locks[0] && locks.every(name => name === locks[0])) {
+        add('summon_blocked', null, { by:locks[0], cards:[...new Set(targets.map(x => E.name(x)))].join(', ') }); return R;
+      }
+    }
     if (d.n === 'Scapegoat') {
       if (freeM < 4) add('sheep_zones', null, { have: freeM });
       if (st.summoned) add('sheep_summoned');
@@ -1498,7 +1524,12 @@ E.why = function (g, p, u, opts = {}) {
     // R-1845, Dec 15: "Michizure doesn't work"; their Jinzo went to Dark Hole, which left no monster to destroy)
     if (c.zone !== 'm' && /when (?:a|your|1 of your) monsters? (?:you control )?(?:is|are) sent from the field to the (?:GY|Graveyard)/i.test(txt)) { add('sent_timing', null, { dest: /destroy 1 monster/i.test(txt) }); return R; }
     if (/when your opponent adds a card[^.;]*from their deck to their hand/i.test(txt)) { add('search_timing', null, { draw: /including drawing/i.test(txt) }); return R; }   // Drastic Drop Off outside a search (a player's report R-1831, Dec 15)
-  if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
+    if (d.n === 'Hero Signal' && g.phase !== 'battle') { add('hero_signal_window'); return R; }
+    if (d.n === 'E - Emergency Call' || d.n === 'Reinforcement of the Army') {
+      const rai = g.p.flatMap(side => side.m).find(x => active(x, 'Thunder King Rai-Oh'));
+      if (rai) { add('search_blocked', source(rai)); return R; }
+    }
+    if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
       add('attack_timing', null, { opp: /opponent'?s? monster declares an attack/i.test(txt) }); return R; }
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
     // Book of Life under Kycoo listed the opponent's field monsters as 'not the right kind')

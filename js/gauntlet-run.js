@@ -157,9 +157,9 @@ export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(i
    run.curses: curses on the NEXT duel only (cleared when that duel ends), from CURSES. A curse can stack once per kind.
    run.power: card ids that skip the banlist (bought at the Prize Counter or aged from an Ultra Rare by the Time Wizard).
    run.streak: the Arcade streak guard, + wins / - losses in a row across every Arcade game. */
-export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all duel", c: 75, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 60, i: 'layers' },
-  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 75, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 40, i: 'heart' },
-  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 30, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 50, i: 'magnet' } };
+export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand throughout the match", c: 75, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 60, i: 'layers' },
+  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 75, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start each game with 1000 extra LP', c: 40, i: 'heart' },
+  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 30, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Double Tickets on your next two wins', c: 50, i: 'magnet' } };
 export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
   me4: { t: 'You open with 4', s: '4 cards' }, theydisc: { t: 'Random discard', s: 'Lose a random card' },
   theypeek: { t: 'Random discard', s: 'Lose a random card' } };   // theypeek is the old Peek curse, kept so a run that rolled it still loads; it now plays as the discard (Zack, 2026-12-16)
@@ -204,4 +204,40 @@ export function edisonExtra(run, { playable, LIMIT, rec }) {
   if (tuner) run.binder.push('60410769');
   run.extraKit = { count: added.length, tuner };
   return true;
+}
+
+// Additive run fields keep pre-upgrade saves playable. Count a best-of-three
+// once. A paused duel uses its existing fx and never spends a second copy.
+export const MATCHES = { peek: 1, head: 2, short: 1, lp: 3, mull: 3, magnet: 2 };
+export const UPGRADES = {
+  shop: ['Frequent Shopper', 'Save 15% on Card Shop purchases.', 'store'],
+  lucky: ['Lucky Streak', 'Earn 20% more Arcade Coins.', 'coins'],
+  collector: ['Collector', 'Choose from one more card after each win.', 'deck'],
+  specialist: ['Deck Specialist', 'Get an extra Deck fit option after each win.', 'layers'],
+  chance: ['Second Chance', 'Recover one life on elimination, once per run.', 'heart'],
+  extra: ['Extra Credit', 'Get a matching Extra Deck card at each boss before the final.', 'star']
+};
+export const hasUpgrade = (run,k) => !!run.upgrades?.includes(k);
+export const price = (run,n) => hasUpgrade(run,'shop') ? Math.round(n * .85) : n;
+export const coinAward = (run,n) => hasUpgrade(run,'lucky') && n > 0 ? Math.round(n * 1.2) : n;
+export const remaining = (run,k) => run.active?.[k] || (k === 'magnet' && run.magnet ? 1 : 0);
+export function equip(run,keys) {
+  const active = run.active ||= {};
+  if (run.magnet && !active.magnet) active.magnet = 1;
+  for (const k of new Set(keys)) {
+    if (!POWERUPS[k] || active[k] || !(run.bag?.[k] > 0)) continue;
+    if (!--run.bag[k]) delete run.bag[k];
+    active[k] = MATCHES[k];
+  }
+  run.magnet = !!active.magnet;
+  delete run.use;
+  return Object.keys(active);
+}
+export function finishMatch(run,won) {
+  if (run.magnet && !run.active?.magnet) (run.active ||= {}).magnet = 1;
+  for (const k of Object.keys(run.active || {})) {
+    if (k === 'magnet' && !won) continue;
+    if (--run.active[k] <= 0) delete run.active[k];
+  }
+  run.magnet = !!run.active?.magnet;
 }
