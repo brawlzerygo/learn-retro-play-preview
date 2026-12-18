@@ -934,7 +934,7 @@ function surface(g, m) {
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
         const trigStep = m.spe_count === 0x7f;
         /* the trigger's own card named: two triggers off one summon (Black Rose Dragon and The White Stone of Legend) asked "The White Stone of
-           Legend was activated. Use your triggered effect too?", and a player passed without seeing it was Black Rose Dragon (Naki, Discord,
+           Legend was activated. Use your triggered effect too?", and a player passed without seeing it was Black Rose Dragon (Discord,
            2026-12-13, online). One card waiting is named; several keep the general words. */
         const tOwn = trigStep ? [...new Set(m.selects.map(l => by(g, l)).filter(Boolean).map(c => nameFor(c, p)))] : [], tName = tOwn.length === 1 ? tOwn[0] : null;
         const trigIn = !m.forced && (trigStep || m.selects.some(isTrigSel));   // an optional trigger is waiting (a phase trigger comes in the open window)
