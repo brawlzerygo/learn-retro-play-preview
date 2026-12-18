@@ -193,6 +193,12 @@ html.m.sk body #stage.m #s-build.dk3 #bDeck .mainTools #findAdd svg{width:14px;h
 .wideKey{width:100%;margin:4px 0}
 #cardFinder[open]{animation:none}
 #cardFinder section{gap:9px;padding-top:0}
+#cardFinder .cfBody{display:flex;flex-direction:column;flex:1;gap:9px;min-height:0}
+html.m #cardFinder{bottom:auto;overflow:clip;overflow-anchor:none}
+html.m #cardFinder header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.m #cardFinder.cfShort section{padding-bottom:5px}
+html.m #cardFinder.cfShort .cfBody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#966746 transparent}
+html.m #cardFinder.cfShort .cfList{flex:none;overflow:visible}
 #cardFinder header{padding:12px 0 0}
 #cardFinder .cfTools button{flex:1;padding:0 5px!important}
 #cardFinder .cfRow button.cfArt{margin:0;background:none!important;border:0;height:auto;box-shadow:none}

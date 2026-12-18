@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=839&b=1797574718';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797574718';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797574718';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797574718';
-import * as S from './sfx.js?v=839&b=1797574718';
-import * as FX from './fx.js?v=839&b=1797574718';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797574718';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797574718';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797574718';
-import { paintMenuBg } from './menubg.js?v=839&b=1797574718';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797574718';
-import * as BFX from './boardfx.js?v=839&b=1797574718';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797574718';
-import { initFriends } from './friends.js?v=839&b=1797574718';
-import { initCollection } from './collection.js?v=839&b=1797574718';
-import { initKari } from './kari.js?v=839&b=1797574718';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797574718';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797574718';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797574718';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797574718';
-import { initOnline } from './online.js?v=839&b=1797574718';
-import { metaGroup } from './meta.js?v=839&b=1797574718';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797574718';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797574718';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797574718';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797574718';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797574718`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -645,7 +645,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797574718' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -2383,7 +2383,7 @@ function openCardFinder(zone='main',replace=null,slot=-1){
  const f=B.fmt,all=FM[f].cards.filter(c=>playable(f,c.id)&&!c.cl),favs=new Set(CFAVS()[f]||[]);
  const d=sheet(replace?'Replace '+rec(f,replace).n:'Add card',`
  <label><svg><use href="#i-search"/></svg><input type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search by card name or effect" aria-label="Search by card name or effect"></label>
- <div class="cfTools"></div><div class="quickStrip"></div><div class="cfNote" role="status"></div><div class="cfList"></div>`);
+ <div class="cfBody"><div class="cfTools"></div><div class="quickStrip"></div><div class="cfNote" role="status"></div><div class="cfList"></div></div>`);
  d.id='cardFinder';
  const field=d.querySelector('input'),list=d.querySelector('.cfList'),status=d.querySelector('.cfNote'),strip=d.querySelector('.quickStrip');
  const top=$('#bDeck').scrollTop;
@@ -2416,7 +2416,7 @@ function openCardFinder(zone='main',replace=null,slot=-1){
    const rank=query?qRank(f,c,query):n&&n<cardCap(c)?0:1;
    if(rank>=0)buckets[rank].push(c)
   }
-  matches=buckets.flat();if(reset){limit=18;list.scrollTop=0}
+  matches=buckets.flat();if(reset){limit=18;list.scrollTop=0;list.parentElement.scrollTop=0}
   status.textContent=message||matches.length+(matches.length===1?' card · ':' cards · ')+fmtUp(f);draw()
  }
  field.oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>search())};
@@ -2443,10 +2443,32 @@ function openCardFinder(zone='main',replace=null,slot=-1){
   if(minus)removeCard(id,zone==='side'?'side':'main');else addCard(id,zone==='side'?'side':undefined);
   search(false,(minus?'Removed ':'Added ')+c.n)
  };
+ // Anchor search before focus. The keyboard may pan the visual viewport (iOS)
+ // or resize the layout viewport (Android). Only the space below search changes.
  const vp=window.visualViewport;
- function fitFinder(){d.style.height=Math.min(innerHeight*.81,vp?.height||innerHeight)+'px';d.style.bottom=(innerHeight-(vp?.height||innerHeight)-(vp?.offsetTop||0))+'px'}
- vp?.addEventListener('resize',fitFinder);vp?.addEventListener('scroll',fitFinder);
- d.onclose=()=>{rememberTerm(f,field.value);if(d.dataset.refresh)requestPool();cancelAnimationFrame(raf);vp?.removeEventListener('resize',fitFinder);vp?.removeEventListener('scroll',fitFinder);$('#bDeck').scrollTop=top};
+ let width=innerWidth,base=innerHeight,fitFrame=0;
+ function fitFinder(){
+  fitFrame=0;
+  if(!d.open)return;
+  const height=vp?.height||innerHeight;
+  if(!MOBILE){d.style.height=Math.min(innerHeight*.81,height)+'px';return}
+  if(width!==innerWidth){width=innerWidth;base=innerHeight}
+  const gap=Math.round(Math.min(base*.19,Math.max(base*.06,base-660)));
+  const room=Math.max(0,Math.floor(height)-gap);
+  d.style.top=((vp?.offsetTop||0)+gap)+'px';
+  d.style.height=room+'px';
+  d.classList.toggle('cfShort',room<320);
+ }
+ function scheduleFit(){if(!fitFrame)fitFrame=requestAnimationFrame(fitFinder)}
+ vp?.addEventListener('resize',scheduleFit);vp?.addEventListener('scroll',scheduleFit);
+ window.addEventListener('resize',scheduleFit);
+ d.onclose=()=>{
+  rememberTerm(f,field.value);if(d.dataset.refresh)requestPool();
+  cancelAnimationFrame(raf);cancelAnimationFrame(fitFrame);
+  vp?.removeEventListener('resize',scheduleFit);vp?.removeEventListener('scroll',scheduleFit);
+  window.removeEventListener('resize',scheduleFit);
+  $('#bDeck').scrollTop=top
+ };
  fitFinder();field.focus({preventScroll:true});search()
 }
 
@@ -7655,6 +7677,9 @@ function duelNotes(owner){
 }
 const memoOwner=()=>D?.online?ACCTG.online?.state?.match||D:MATCH&&!MATCH.done?MATCH:D;
 addEventListener('lr:show',()=>document.querySelectorAll('.duelUtility').forEach(d=>d.dismiss()));
+function askRunPause() {
+  return ask('Pause this run? Your progress will be saved. Open Gauntlet later to pick up where you left off.', 'Pause run', 'Keep playing');
+}
 function duelMenu(start) {
   if ($('#pauseMenu')) return closeDuelMenu();
   if ($('#amenu')) closeMenu();   // a card's action menu sat over the Esc menu (a player's report, 2026-12-06)
@@ -7716,7 +7741,14 @@ function duelMenu(start) {
       endDuel({ winner: 1, why: 'You gave up.' }); return; }
     /* Pause run (Zack, 2026-12-15: "add an ability to pause a run that you can pick up later"): the duel's position is kept with the run and picks up on the
        same turn when the run is continued (rebuilt from its seed and moves, as Undo does); closing the app without pausing still counts as a loss */
-    if (a === 'gpause') { const gx = D.gx; if (!D.gxRes) { closeDuelMenu(); return toast('Make your first play, then you can pause.'); }
+    if (a === 'gpause') {
+      if (!live || !D.gx?.pause || dl.style.visibility === 'hidden') return;
+      const currentDuel = D, gx = D.gx; if (!D.gxRes) { closeDuelMenu(); return toast('Make your first play, then you can pause.'); }
+      dl.style.visibility = 'hidden';
+      const pause = await askRunPause();
+      dl.style.visibility = '';
+      if (D !== currentDuel || D.over || !dl.isConnected) return;
+      if (!pause) return closeDuelMenu();
       const snap = { at: Date.now(), v: NOTES[0].v, cv: CACHE_V, fmt: D.fmt, you: D.youDeck, cpu: D.cpuDeck, first: D.first, hintsUsed: D.hintsUsed || 0, data: D.gxRes };
       if (!gx.pause(snap)) return toast('Could not save. Keep this duel open, free some browser storage and try again.');
       closeDuelMenu(); W.postMessage({ type: 'giveup' }); duelLive(false); D = null;
@@ -10041,7 +10073,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797574718 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10233,7 +10265,7 @@ ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
-GXUI = initGauntlet({ profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
+GXUI = initGauntlet({ askRunPause, profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
   useBoard: rid => { const v = GX_BOARDS[rid]; if (!v) return; SET.table = v; saveSet(); toast(`Your duels now use the ${BOARD_INFO[v] ? SETROWS.find(x => x.k === 'table').lab(v).replace(/\u00a0/g, ' ') : 'new'} board.`); },
   gauntletBack: (run, back) => { const b = run.back; if (!b) return null; const el = openStop(b.kind, run, back, { at: b.at }); if (el) S.music(/arcade/.test(String(b.kind)) ? 'garcade' : 'gshop'); return el; },   // back into the stop just left (2026-12-16)
   gauntletStop: (run, back) => { const k = (GRUN.here(run) || {}).s, el = openStop(k, run, back); if (el) S.music(/arcade/.test(String(k)) ? 'garcade' : 'gshop'); return el; } });   // the Gauntlet (v1.96)

@@ -1037,3 +1037,9 @@
 #stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek:only-child{grid-column:1/-1}
 #stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek svg{width:16px;height:16px}
 #stage#stage #s-gauntlet .gx .g-dhd button.g-extraLink{background:#422c1c;color:#fff3dc;min-height:34px;padding:0 9px;cursor:pointer}
+/* Fill the scroll clearance below Locals without changing the road's stop coordinates. */
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-scroll{padding-bottom:0}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-r3col::after{content:"";display:block;height:150px;flex:none;background:url(../assets/gauntlet-art/locals-edge-phone.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mshade.g-bot{height:145px;background:linear-gradient(transparent,#100b0873)}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go{bottom:calc(var(--mtb,58px) + 9px)}
+#stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-pm-go .g-k{height:44px;font-size:17px}
