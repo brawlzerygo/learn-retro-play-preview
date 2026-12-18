@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 196, date: 'Dec 17, 2026', items: [
+      { cards: ['Card reader'], group: 'Screens', bug: 'On web, a card preview could cause an error after leaving a duel.', fix: 'Late card previews are ignored once the duel closes.' },
       { cards: ['No Banlist'], group: 'Screens', bug: 'The next screen could show Standard Retro after you picked No Banlist.', fix: 'The match and deck screens show the active rules and the correct number of ready decks.' },
       { cards: ['Favorites'], group: 'Decks', bug: 'Importing browser data could leave out favorites in a format you already used.', fix: 'Imports combine both sets of favorites.' },
       { cards: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'], group: 'Computer', bug: 'The CPU could banish its own monster when you had no monsters.', fix: 'The CPU saves the effect when your field has no monster to banish.' },

@@ -7,7 +7,7 @@ const clips = [
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
  ['shortlist','Hold to add or consider','Hold a card or its + in the pool. Choose a legal quantity for your deck or Side Deck, or save the idea to Considering. Find that grid next to Fusion or Extra and Side on your phone.'],
  ['replace','Replace one copy','Open a card in your deck and choose Replace. Search for a legal replacement in the same section. The deck size stays the same.'],
- ['compare','Compare saved decks','Open the three dots on Your deck or the Deck menu on web. Choose Compare decks and select two lists in this format. Plus and minus show changes from the first to the second.'],
+ ['compare','Compare saved decks','On your phone, open the three dots in Your deck, then History & comparison. On web, open Deck. Choose Compare decks and pick two lists in this format. Plus and minus show changes from the first to the second.'],
  ['undo','Undo an edit','After removing, moving or replacing a card, tap Undo in the message. The deck toolbar also keeps an Undo button. Below 40, the count shows how many more cards you need.'],
  ['recent','Return to a search','Tap an empty search field to revisit a recent search in this format. Clear removes the history from this browser. Swipe across pool cards to change pages.'],
  ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
@@ -34,7 +34,7 @@ const phone = [
  ['#dk3q','Find a card','Search by name or card text. Small typos are OK. Use the filters beside search to narrow the pool. Tap + for one copy. Hold for quantities or Considering.','pool'],
  ['.poolDest','Choose where cards go','Set Add to before tapping +. Use the second menu for card types. The star shows favorites and Available hides cards at their copy limit.','pool'],
  ['#findAdd','Add without leaving','Tap Add card to search right here. Pick Main, Fusion or Extra, or Side. Tap the artwork to read a card or save it to Considering.','deck'],
- ['#deckActions','Deck options moved here','Open the three dots for New deck, Duplicate, Rename and Import. Compare saved decks or check Revisions in Workbench.','deck'],
+ ['#deckActions','Deck options moved here','Tap Manage deck to rename or duplicate. Import from Library & sharing. Open History & comparison for revisions and saved deck comparisons.','deck'],
  ['.d3yd .d3g[data-zone=main] .x, .d3yd .dropme, .mainTools','Arrange your deck','Drag to reorder. Tap a card to replace it, adjust copies or move it to Side.','deck'],
  ['#bDeck [data-ideas]','Considering','Open your shortlist beside Side. Tap + to search for ideas. They stay separate from your playable cards.','deck'],
  ['#dk3s','Save your deck','Save changes to My decks. Revisions lets you compare previous saves and bring one back into the editor.','deck']

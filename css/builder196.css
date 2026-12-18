@@ -602,3 +602,29 @@ html.hybrid #stage.m #s-build #czoom .btns:has(.swapCard) .copyStep{grid-column:
 html.hybrid #stage.m #s-build #czoom .btns:has(.swapCard) .copyStep span{min-width:70px}
 html.hybrid #stage.m #s-build #czoom .btns .swapCard{margin:0;padding:0 10px!important;font-size:14px!important;min-width:80px}
 .studySheet .ideaTiles:not(:empty){margin:12px 0}
+
+/* Your deck actions, phone */
+#stage .xv.dk3s .deckHub .d3sh{justify-content:flex-start}
+#stage .deckHub .d3x{margin-left:auto}
+#stage .xv.dk3s .deckHub .d3two{margin:12px 0}
+#stage .xv.dk3s .deckHub .d3two button{justify-content:center}
+#stage .xv.dk3s .deckHub .d3mi{height:52px;text-align:left;border-color:currentColor;border-color:color-mix(in srgb,currentColor 13%,transparent)}
+#stage .xv.dk3s .deckHub .d3mi:active{background:#f5822220}
+#stage .xv.dk3s .deckHub .d3mi:disabled{opacity:.48}
+#stage .xv.dk3s .deckHub .d3mi small{display:block;font:500 12px 'Space Grotesk';margin-top:2px;color:inherit;opacity:.76}
+#stage .xv.dk3s .deckHub .d3mi:has(i){height:60px}
+#stage .deckHub .d3mi i{height:8px;width:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 6px 0 auto;opacity:.7}
+#stage .xv.dk3s .deckHub [data-a=back]{height:44px;width:40px;border:none}
+#stage .deckHub [data-a=back] i{transform:rotate(225deg);margin:0 6px}
+#stage .deckHub .hubHistory{display:flex}
+#stage .xv.dk3s .deckHub .hubHistory button{height:44px;justify-content:center}
+#stage .xv.dk3s .deckHub :is([data-a=clr],[data-a=del]){color:#b83215!important}
+.skdark #stage .xv.dk3s .deckHub :is([data-a=clr],[data-a=del]){color:#ff9276!important}
+@media(prefers-reduced-motion:no-preference){
+#stage .deckHub .hubPane{animation:deckHubSlide .2s ease-out}
+#stage .deckHub .hubPane.reverse{--offset:-12px}
+@keyframes deckHubSlide{from{transform:translateX(var(--offset,12px));opacity:.35}}
+}
+.skdark #stage .xv.dk3s:has(.deckHub){background:#21150f!important;color:#f7ecda!important}
+.skdark #stage .xv.dk3s .deckHub :is(h3,.d3mi:not([data-a=clr],[data-a=del])){color:#f7ecda!important}
+#stage .deckHub .hubPane{min-height:0;overflow:clip;padding-bottom:3px}

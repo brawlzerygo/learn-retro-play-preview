@@ -159,6 +159,8 @@ export const NOTES = [
     { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
     { t: 'Quick Play: pick your active deck, CPU opponent and difficulty from Home.', shot: '196/quick' },
     { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
+    { t: 'Hold a card to add copies or save an idea in Considering. Compare saved decks, check hand odds and practice siding.', noshot: 'Animated examples in Feature guides and Deck Builder picture above.' },
+    { t: 'New to the layout? Replay the Deck Builder tour or browse the feature guides. Reduce motion is in Board & visuals.', noshot: 'Navigation help for the features shown here.' },
     { t: 'Browse 219 GOAT lists, including builds adapted from GoatFormat.com.', noshot: 'Part of the Deck Builder update above.' },
     { t: 'Missing a duel? Find saved CPU replays from the Duels tab of your profile.', shot: '196/replays' },
     { t: 'Clearer mode labels, smoother menus and fixes for online siding, tablet layouts and CPU decisions.', noshot: 'Bug fixes and transitions.' },
