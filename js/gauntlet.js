@@ -3,14 +3,14 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=843&b=1797621593';
-import * as RW from './gauntlet-rewards.js?v=843&b=1797621593';
-import { xpLevel } from './xp.js?v=843&b=1797621593';
-import * as K from './kari.js?v=843&b=1797621593';
-import { prepareStopStyles } from './gauntlet-stops.js?v=843&b=1797621593';
-import { travel } from './gauntlet-travel.js?v=843&b=1797621593';
-import { STARTERS } from './gauntlet-starters.js?v=843&b=1797621593';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=843&b=1797621593';
+import * as RUN from './gauntlet-run.js?v=843&b=1797627437';
+import * as RW from './gauntlet-rewards.js?v=843&b=1797627437';
+import { xpLevel } from './xp.js?v=843&b=1797627437';
+import * as K from './kari.js?v=843&b=1797627437';
+import { prepareStopStyles } from './gauntlet-stops.js?v=843&b=1797627437';
+import { travel } from './gauntlet-travel.js?v=843&b=1797627437';
+import { STARTERS } from './gauntlet-starters.js?v=843&b=1797627437';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=843&b=1797627437';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -527,7 +527,7 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && !run.drafted && !(run.stop > 0) && !Object.keys(run.done || {}).length && run.deck.main.length < DN(run);   /* run.drafted: after cutting 48 to 40 the deck is under DN again, and every reload sent the player back into the draft (2026-12-15 playtest) */
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=843&b=1797621593)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=843&b=1797627437)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
 const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''} title="${esc(NM(f, id))}">${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'fit' ? `<span class="flag any">${I('layers')}Deck fit</span>` : k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
@@ -832,6 +832,54 @@ function perksScr(run) {
   return rewardPage(run,'Run upgrade',`<div class="cap">Slot ${(run.upgrades||[]).length+1} of 2</div><h2>Choose one for this run</h2><div class="perks">${rows}</div>`,
     `<button class="k o" data-a="claimperk" ${keys.includes(key)?'':'disabled'}>Choose upgrade</button>`);
 }
+// Generate all three rounds once. Reserve the five package cards and use distinct
+// offers so a later pick can never exceed a copy limit because of an earlier one.
+function supportRounds(run,pack) {
+  const f=run.fmt, theme=themeByName(f,pack.title)||themeList(f)[0], use=useOf(f);
+  const owned=new Map(), seen=new Set(pack.ids.map(String));
+  for(const id of [...run.deck.main,...run.side,...run.binder,...run.deck.extra].map(String))
+    owned.set(id,(owned.get(id)||0)+1);
+  const eligible=r=>r && !r.cl && r.k!=='token' && !isRit(r) && !G.isExtraK(r) &&
+    !seen.has(String(r.id)) && (owned.get(String(r.id))||0)<limOf(run,r) && G.playable(f,r.id);
+  const {mons,sup,gen,firm}=themeParts(f,theme);
+  const rank=r=>(theme[3](r)?100:0)+(firm.has(String(r.id))?30:0)+Math.min(20,use.get(String(r.id))||0);
+  const sorted=pool=>RUN.shuffle(pool.filter(eligible)).sort((a,b)=>rank(b)-rank(a));
+  const units=sorted(mons), support=sorted(sup), flex=sorted(gen);
+  const take=(...pools)=>{
+    for(const pool of pools) {
+      const r=pool.find(c=>!seen.has(String(c.id)));
+      if(r){const id=String(r.id);seen.add(id);return id;}
+    }
+  };
+  const rounds=[];
+  for(let i=0;i<3;i++) {
+    const row=[take(units,support,flex),take(support,flex,units),take(i===1?units:support,units,flex)];
+    if(row.some(id=>!id))return null;
+    rounds.push(RUN.shuffle(row));
+  }
+  return rounds;
+}
+function supportScr(run) {
+  const {title,rounds,picks}=run.redraft.draft;
+  const n=picks.length, row=rounds[n], selected=row[V.pick];
+  const cards=row.map((id,i)=>`<button class="prizecard ${V.pick===i?'chosen':''}" aria-pressed="${V.pick===i}" data-a="support:${n}:${i}"><img alt="${esc(NM(run.fmt,id))}" src="${IMG(id)}"></button>`).join('');
+  return rewardPage(run,'Core Redraft',`<div class="cap">Locals · Pick ${n+1} of 3</div>
+    <h2>${esc(title)}</h2><p>Choose one card to join your core.</p>
+    <div class="prizecards">${cards}</div>
+    ${selected?cardDetail(run.fmt,selected):'<small>Tap a card to read it.</small>'}`,
+    `<button class="k o" data-a="confirmsupport:${n}" ${selected?'':'disabled'}>${n===2?'Take all eight cards':'Confirm pick'}</button>`);
+}
+function grantCore(run,free,title,ids) {
+  if(free?run.freeCore:!run.coreCredit)return;
+  if(free)run.freeCore=true; else run.coreCredit--;
+  const main=[];
+  for(const id of ids) (G.isExtraK(rec(run.fmt,id))?run.deck.extra:main).push(id);
+  run.binder.unshift(...main);
+  run.coreAdded={free,title,ids,count:main.length};
+  delete run.redraft;
+  RUN.save(run);
+  return go('coreadded',{inspect:null});
+}
 function coreScr(run) {
   const packs=run.redraft.packs, selected=V.core;
   const rows=packs.map(({title,ids,pivot},i)=>`<div class="package ${i===selected?'chosen':''}">
@@ -839,12 +887,30 @@ function coreScr(run) {
     <div class="corecards">${ids.map((id,j)=>`<button data-a="core:${i}:${j}"><img alt="${esc(NM(run.fmt,id))}" src="${IMG(id)}"></button>`).join('')}</div>
     ${selected===i && V.inspect!=null?cardDetail(run.fmt,ids[V.inspect]):''}</div>`).join('');
   return rewardPage(run,'Core Redraft',`<div class="cap">${run.redraft.free?'Locals reward · Free':'Arcade reward'}</div>
-    <p>Choose five cards together. Tap a card to read it. Main Deck cards go to your Binder, Fusions and Synchros to your Extra Deck.</p>
-    <div class="packages">${rows}</div>`,`<button class="k o" data-a="claimcore" ${packs[selected]?'':'disabled'}>Take five cards</button>`);
+    <p>${run.redraft.free?'Choose a five-card core, then draft three more cards.':'Choose five cards together.'} Tap a card to read it. Main Deck cards go to your Binder, Fusions and Synchros to your Extra Deck.</p>
+    <div class="packages">${rows}</div>`,`<button class="k o" data-a="claimcore" ${packs[selected]?'':'disabled'}>${run.redraft.free?'Draft three more':'Take five cards'}</button>`);
 }
 function cardDetail(f,id) {
   const r=rec(f,id);
   return `<div class="detail"><b>${esc(NM(f,id))}</b><small>${esc(kindLine(r))}</small>${esc(r.tx||'')}</div>`;
+}
+// A claimed package is a separate checkpoint. Reloading can never grant it twice.
+function coreAddedScr(run) {
+  const {title,ids,count}=run.coreAdded;
+  const extra=ids.length-count;
+  const cards=ids.map((id,i)=>`<button data-a="inspectcore:${i}"><img alt="${esc(NM(run.fmt,id))}" src="${IMG(id)}"></button>`).join('');
+  return rewardPage(run,'Cards added',`<div class="cap">Core Redraft</div>
+    <h2>${esc(title)}</h2><div class="corecards">${cards}</div>
+    <p>${count} added to your Binder${extra?' · '+extra+' added to your Extra Deck':''}</p>
+    ${V.inspect==null?'<small>Edit your deck to swap in the new cards now.</small>':cardDetail(run.fmt,ids[V.inspect])}`,
+    '<button class="k half" data-a="corecontinue">Continue</button><button class="k half o" data-a="coreedit">Edit deck</button>');
+}
+function closeCore(run) {
+  const free=run.coreAdded.free;
+  delete run.coreAdded;
+  RUN.save(run);
+  V.eback=null;
+  return free?finishBonus(run):go('map');
 }
 function startCore(run,free) {
   if (!run.redraft) {
@@ -853,6 +919,7 @@ function startCore(run,free) {
     run.redraft={free,packs};
     RUN.save(run);
   }
+  if(run.redraft.draft) { go('support',{pick:null}); return true; }
   go('core',{core:null,inspect:null});
   return true;
 }
@@ -904,14 +971,23 @@ function bonusAct(run,k,x,y) {
     }
     const pack=run.redraft.packs[V.core];
     if(k!=='claimcore'||!pack)return;
-    const free=run.redraft.free;
-    if(free?run.freeCore:!run.coreCredit)return;
-    if(free)run.freeCore=true; else run.coreCredit--;
-    for(const id of pack.ids) (G.isExtraK(rec(run.fmt,id))?run.deck.extra:run.binder).push(id);
-    delete run.redraft;
+    if(!run.redraft.free)return grantCore(run,false,pack.title,pack.ids);
+    const rounds=supportRounds(run,pack);
+    if(!rounds)return G.toast('Card pool is still loading. Try again in a moment.');
+    run.redraft.draft={title:pack.title,ids:pack.ids,rounds,picks:[]};
     RUN.save(run);
-    G.toast(pack.title+' added. Edit your deck to swap cards from the Binder.');
-    return free?finishBonus(run):go('map');
+    return go('support',{pick:null});
+  }
+  if(V.scr==='support' && run.redraft?.draft) {
+    const {title,ids,rounds,picks}=run.redraft.draft;
+    const n=picks.length, row=rounds[n];
+    if(+x!==n || !row)return;
+    if(k==='support' && row[+y]) { V.pick=+y; return draw(); }
+    if(k!=='confirmsupport'||!row[V.pick])return;
+    picks.push(row[V.pick]);
+    if(picks.length===rounds.length)return grantCore(run,true,title,ids.concat(picks));
+    RUN.save(run);
+    return go('support',{pick:null});
   }
   if(V.scr!=='prize'||run.took?.[run.stop])return;
   const offers=run.pend['prize:'+run.stop]||[];
@@ -980,12 +1056,13 @@ function editScr(run) {
   const kd = id => { const r = rec(f, id) || {}; return mon(r) ? 0 : r.k === 'spell' ? 1 : 2; }, idx = deck.map((id, i) => i).sort((a, b) => { const A = rec(f, deck[a]) || {}, B = rec(f, deck[b]) || {};
     return kd(deck[a]) - kd(deck[b]) || (B.lv || 0) - (A.lv || 0) || String(A.n || '').localeCompare(String(B.n || '')); });
   const cutting = V.eback === 'cutdone', over = deck.length - RUN.MAIN, n = deck.length;
-  const cols = ph ? (n <= 40 ? 8 : n <= 50 ? 10 : 12) : (n <= 42 ? 14 : n <= 48 ? 16 : 20);
+  const cols = ph ? (n <= 40 ? 8 : n <= 50 ? 10 : 12) : (run.coreAdded ? 20 : n <= 42 ? 14 : n <= 48 ? 16 : 20);
   const tag = t => `<span class="dtag">${t}</span>`;
   const grid = idx.map(i => cardH(f, deck[i], { on: i === em, a: 'emsel:' + i, flag: i === em ? tag(cutting ? 'CUT' : 'OUT') : '' })).join('');
   const sCols = ph ? 8 : 15, slots = Math.max(sCols, Math.ceil(side.length / sCols) * sCols);
   const sideG = side.map((id, i) => cardH(f, id, { on: i === es, a: 'esel:' + i, flag: i === es ? tag('IN') : '' })).join('') + '<div class="dslot"></div>'.repeat(Math.max(0, Math.min(slots, RUN.SIDE_MAX) - side.length));
-  const bindG = bind.map((id, i) => cardH(f, id, { on: i === eb, a: 'ebsel:' + i, flag: i === eb ? tag('MOVE') : '' })).join('') + (bind.length ? '' : `<div class="dbempty">${ph ? 'Store spare cards here between duels. No limit.' : 'Save rewards here or move cards from your Side Deck. No limit.'}</div>`);
+  const fresh=run.coreAdded?.count||0;
+  const bindG = bind.map((id, i) => cardH(f, id, { on: i === eb, a: 'ebsel:' + i, flag: i === eb ? tag('MOVE') : i<fresh ? tag('NEW') : '' })).join('') + (bind.length ? '' : `<div class="dbempty">${ph ? 'Store spare cards here between duels. No limit.' : 'Save rewards here or move cards from your Side Deck. No limit.'}</div>`);
   const mini = id => `<img class="dmini" src="${IMG(id)}" alt="">`;
   const k = (t, a, o = 1, on = true) => `<div class="k${o ? ' o' : ''}${on ? '' : ' dis'}" data-a="${on ? a : ''}">${t}</div>`;
   const canOut = deck.length > RUN.MAIN, canAdd = deck.length < DECK_MAX, sRoom = side.length < RUN.SIDE_MAX, outTo = sRoom ? 'Side' : 'Binder';
@@ -997,6 +1074,7 @@ function editScr(run) {
   else if (es >= 0) bar = `${mini(sId)}<span class="dtx">${ph ? 'Tap the deck card it replaces.' : `Tap the deck card <b>${esc(NM(f, sId))}</b> replaces, or add it.`}</span>${ph ? '' : k('Clear', 'eclear', 0)}${k(ph ? 'To Binder' : 'Move to Binder', 'esbind', 0)}${k(canAdd ? (ph ? 'Add' : 'Add to deck') : 'Deck is full', 'eadd', 1, canAdd)}`;
   else if (em >= 0) bar = `${mini(mId)}<span class="dtx">${cutting ? (over > 0 ? `Cut <b>${esc(NM(f, mId))}</b> to your Side Deck?` : 'Your 40 are set.') : ph ? 'Tap a Side card to swap in.' : `Tap a Side Deck card to swap in for <b>${esc(NM(f, mId))}</b>, or move it out.`}</span>${ph ? '' : k('Clear', 'eclear', 0)}${k(cutting ? 'Cut it' : ph ? 'To ' + outTo : `Move to ${sRoom ? 'Side Deck' : 'Binder'}`, 'eout', 1, canOut)}`;
   else if (cutting) bar = `<span class="dtx">${over > 0 ? `You drafted ${n}. Tap or drag cards to your Side Deck: <b>${over} to go</b>.` : 'Your 40 are set.'}</span>${k(over > 0 ? `Cut ${over} more` : 'Start the run', 'edone', 1, over <= 0)}`;
+  else if(fresh) bar = `<span class="dtx">Tap a NEW card to add it or swap it for a deck card.</span>${k('Done','edone')}`;
   else bar = `<span class="dtx">${ph ? 'Tap a deck card and a Side card to swap them, or drag one onto the other.' : '<b>Tap</b> a deck card and a Side Deck card to swap them, or <b>drag</b> one onto the other.'}</span>${k('Done', 'edone')}`;
   const extraBtn = f === 'edison' && run.deck.extra.length ? `<button type="button" class="chip extraLink" data-a="viewextra">Extra ${run.deck.extra.length} ›</button>` : '';
   const chips = ph && extraBtn ? `<span class="chip">${cnt.m} Mon · ${cnt.s} Spell · ${cnt.t} Trap</span>${extraBtn}` : ph ? `<span class="chip">${cnt.m} Mon</span><span class="chip">${cnt.s} Spell</span><span class="chip">${cnt.t} Trap</span>`
@@ -1004,7 +1082,7 @@ function editScr(run) {
   const panel = `<div class="dsw${ph ? ' dph' : ''}"><div class="dhd"><div class="dmt">${ph ? 'Main' : 'Main Deck'} · ${n}</div>${ph ? '<i></i>' : ''}${chips}${ph ? '' : `<i></i><span class="dlb">${cutting ? 'Tap or drag to cut' : 'Tap or drag to swap'}</span>`}</div>
     <div class="dgrid" data-dz="main" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${grid}</div>
     <div class="dside" data-dz="side"><div class="dlb"><b>Side Deck</b> · ${side.length} of ${RUN.SIDE_MAX}${ph ? '' : `<span>Prizes, shop cards and cuts land here</span>`}</div><div class="dgrid" style="grid-template-columns:repeat(${sCols},minmax(0,1fr))">${sideG}</div></div>
-    ${cutting ? '' : `<div class="dside dbind" data-dz="binder"><div class="dlb"><b>Binder</b> · ${bind.length} ${bind.length === 1 ? 'card' : 'cards'}${ph ? '' : '<span>No limit. Only your Side Deck can be used to side in a match</span>'}</div><div class="dgrid" style="grid-template-columns:repeat(${sCols},minmax(0,1fr))">${bindG}</div></div>`}
+    ${cutting ? '' : `<div class="dside dbind" data-dz="binder"><div class="dlb"><b>Binder</b> · ${fresh?fresh+' new · ':''}${bind.length} ${bind.length === 1 ? 'card' : 'cards'}${ph ? '' : '<span>No limit. Only your Side Deck can be used to side in a match</span>'}</div><div class="dgrid" style="grid-template-columns:repeat(${sCols},minmax(0,1fr))">${bindG}</div></div>`}
     <div class="dbar">${bar}</div></div>`;
   if (ph) return phone(bgCity(1), cutting ? 'Cut to 40' : 'Your deck', panel, '', { backA: cutting ? 'home' : 'edone', noFoot: 1 });
   return `${bgCity(1)}${head(cutting ? 'Cut to 40' : 'Your deck', ['Gauntlet', fmtN(f)], cutting ? { backA: 'home', run: runbar(run) } : { back: V.eback ? 'Back' : 'Back to map', backA: 'edone', run: runbar(run) })}${panel}`;
@@ -1064,7 +1142,7 @@ function stageScr(run) {
   const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${(sx => sx.length > 1 ? `${sx.length} stops: ${sx[0]}` : sx[0] || '')(stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]))}</span>${(n => n ? `<span>${I('zap')}${n} Twist duel${n === 1 ? '' : 's'}</span>` : '')(RUN.ROAD.map((x, j) => x.stage === i && x.d != null && RUN.twistOf(run, j) ? 1 : 0).reduce((a, b) => a + b, 0))}<span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}</div>` : `<div class="k o big" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `${['Locals','Regionals'][i-1]} cleared · ${wonCount(run)}/10 wins` : run.extraKit ? `+${run.extraKit.count} Extra Deck cards${run.extraKit.tuner ? ' · Tuner in Binder' : ''}` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797621593" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797627437" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -1127,7 +1205,7 @@ async function loadMap() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch('assets/gauntlet-art/map.json?v=843&b=1797621593', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
+      const res = await fetch('assets/gauntlet-art/map.json?v=843&b=1797627437', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
       if (!res.ok) throw Error('Map unavailable');
       const data = await res.json();
       if (!data.phone?.stages || !data.web?.stages) throw Error('Missing road');
@@ -1224,13 +1302,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=843&b=1797621593" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=843&b=1797627437" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=843&b=1797621593" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=843&b=1797627437" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -1282,11 +1360,11 @@ function forkBld(S, run, W) {
       const k = kinds[side] === 'arcade' ? 'arcade' : kinds[side] === 'shop' || kinds[side] === 'pack' ? 'shop' : null; if (!sp || !k) return;
       const w = ph ? 80 : 96, h = ph ? 64 : 124, L = side ? sp.L : Math.floor(sp.L + sp.w) - w, T = sp.T + sp.h - h;
       const action = j===run.stop && (!run.pick?.[j] || run.pick[j]===kinds[side]) ? 'go:'+kinds[side] : DEV ? 'devjump:'+j : '';
-      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=843&b=1797621593" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
+      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=843&b=1797627437" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
   /* the new buildings are 16 px wider than the old stores; where that edge reaches a neighbour (Locals' farmhouse and red house, a Regionals lamp post),
      those few pixels of the map are drawn again on top so the neighbour stays in front, as it was (found by comparing every spot, 2026-12-16) */
   const FRONT = { 'stage1-web.png': [[428, 403, 4, 124], [864, 503, 6, 24]], 'stage2-web.png': [[428, 864, 2, 5]] };
-  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=843&b=1797621593" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
+  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=843&b=1797627437" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
   return out.join('');
 }
 let MSN = 0;
@@ -1347,7 +1425,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=843&b=1797621593" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=843&b=1797627437" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -1640,10 +1718,13 @@ function draw() {
   if(V.kscr==='map')leaveRoad();
   const run = V.fmt ? RUN.load(V.fmt) : null; OWNR = !!(run && run.start === 'own');
   if (G.cur() === 'gauntlet' && !document.getElementById('s-gstop')) G.S.music(gxMusic(run));
-  const R = { core: () => coreScr(run), perks: () => perksScr(run), stage: () => stageScr(run), reveal: revealScr, setup: setupScr, theme: themeScr, starter: starterScr, draft: () => draftScr(run), map: () => mapScr(run), edit: () => editScr(run), intro: () => introScr(run), prize: () => prizeScr(run), swap: () => swapScr(run), end: () => endScr(run) };
+  const R = { support: () => supportScr(run), coreadded: () => coreAddedScr(run), core: () => coreScr(run), perks: () => perksScr(run), stage: () => stageScr(run), reveal: revealScr, setup: setupScr, theme: themeScr, starter: starterScr, draft: () => draftScr(run), map: () => mapScr(run), edit: () => editScr(run), intro: () => introScr(run), prize: () => prizeScr(run), swap: () => swapScr(run), end: () => endScr(run) };
   /* a redraw of the same screen (picking a prize card, a card to cut, a bet) keeps everything where it is: same scroll, no slide-in replay.
      Only moving to another screen animates (Zack, 2026-12-13: "after you select the card, it needs to stay in the same spot and then move forward") */
-  const still = V.scr === V.kscr && V.kstg === V.stg && V.scr !== 'map' && V.scr !== 'reveal';
+  // Preserve scroll while inspecting, but show the next set from its heading.
+  const round=run?.redraft?.draft?.picks.length;
+  const still = (V.scr!=='support'||V.round===round) && V.scr === V.kscr && V.kstg === V.stg && V.scr !== 'map' && V.scr !== 'reveal';
+  V.round=round;
   const scrollSel='.g-sgrid,.g-ms,.g-all,.g-deckgs,.g-deckg,.g-dgrid,.g-eside,.g-rd,[style*="overflow"]';
   const keep=still?[host,...host.querySelectorAll(scrollSel)].map(e=>e.scrollTop):[];
   try { renderScreen(host, gcls((R[V.scr] || setupScr)())); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
@@ -1695,6 +1776,9 @@ function resume(fmt) {
   if (pz) { G.toast(`Paused run: picking duel ${RUN.ROAD[run.paused.stop].n} back up.`); return duel(run, pz); }
   if (run.inDuel != null) { run.match=null; V.game=null; run.inDuel = null; delete run.paused; dropPaused(fmt); delete run.fx; RUN.clearCurses(run); lose(run, 'left'); return; }
   if (run.match?.stop===run.stop) V.game=run.match.w+run.match.l+1;
+  if(run.coreAdded) return run.coreAdded.editing
+    ? go('edit',{es:null,em:null,eb:null,eback:'coreadded'})
+    : go('coreadded',{inspect:null});
   if(run.redraft) return startCore(run,run.redraft.free);
   if (run.cut) return go('edit', { es: null, em: null, eb: null, eback: 'cutdone' });
   if (drafting(run)) return go('draft', { dsel: null });
@@ -1884,7 +1968,17 @@ function act(a) {
     return after(run.fmt,k==='devwin',{turns:5,hints:0});
   }
   if (k === 'devjump' && DEV && run) return devJump(run, +x);
-  if (['psel','take','perk','claimperk','core','claimcore'].includes(k)) return bonusAct(run,k,x,y);
+  if (V.scr==='coreadded' && run?.coreAdded) {
+    if(k==='inspectcore' && run.coreAdded.ids[+x]) { V.inspect=+x; return draw(); }
+    if(k==='corecontinue') return closeCore(run);
+    if(k==='coreedit') {
+      run.coreAdded.editing=true;
+      RUN.save(run);
+      return go('edit',{es:null,em:null,eb:null,eback:'coreadded'});
+    }
+    return;
+  }
+  if (['psel','take','perk','claimperk','core','claimcore','support','confirmsupport'].includes(k)) return bonusAct(run,k,x,y);
   if (k === 'rwall') { V.rwall = 1; return draw(); }   // every reward of the run (Zack, 2026-12-15: "it says plus more, but you can't actually see them all")
   if (k === 'prizeback') { delete run.pend.take; RUN.save(run); return go('prize'); }
   if (k === 'cut') { V.cut = +x; return draw(); }
@@ -1923,14 +2017,22 @@ function act(a) {
   if (k === 'eclear') { V.es = V.em = V.eb = null; return draw(); }
   /* the Binder's moves (Zack, 2026-12-16): Binder card in for a deck card (the deck card goes to the Side Deck, or the Binder when it's full),
      Binder and Side swap places, a Binder card moves to the Side Deck or straight into the deck, a Side card moves to the Binder */
-  if (k === 'ebswap') { const b = run.binder, m = run.deck.main, bi = V.eb, mi = V.em; if (b[bi] == null || m[mi] == null) return; const inId = b.splice(bi, 1)[0], out = m[mi]; m[mi] = String(inId); RUN.toSide(run, out); V.es = V.em = V.eb = null; G.toast('Swapped.'); return draw(); }
-  if (k === 'ebsswap') { const b = run.binder, sd = run.side; if (b[V.eb] == null || sd[V.es] == null) return; [b[V.eb], sd[V.es]] = [sd[V.es], b[V.eb]]; RUN.save(run); V.es = V.em = V.eb = null; G.toast('Swapped.'); return draw(); }
-  if (k === 'ebside') { if (run.side.length >= RUN.SIDE_MAX || run.binder[V.eb] == null) return; run.side.push(run.binder.splice(V.eb, 1)[0]); RUN.save(run); V.es = V.em = V.eb = null; return draw(); }
-  if (k === 'ebadd') { if (run.deck.main.length >= DECK_MAX || run.binder[V.eb] == null) return; run.deck.main.push(String(run.binder.splice(V.eb, 1)[0])); RUN.save(run); V.es = V.em = V.eb = null; return draw(); }
+  // Fresh cards occupy a contiguous prefix until moved. Keep older copies unmarked.
+  const takeBinder = i => {
+    if (i < run.coreAdded?.count) run.coreAdded.count--;
+    return run.binder.splice(i,1)[0];
+  };
+  if (k === 'ebswap') { const b = run.binder, m = run.deck.main, bi = V.eb, mi = V.em; if (b[bi] == null || m[mi] == null) return; const inId = takeBinder(bi), out = m[mi]; m[mi] = String(inId); RUN.toSide(run, out); V.es = V.em = V.eb = null; G.toast('Swapped.'); return draw(); }
+  if (k === 'ebsswap') { const b = run.binder, sd = run.side; if (b[V.eb] == null || sd[V.es] == null) return; if (V.eb < run.coreAdded?.count) {
+      const out=sd[V.es]; sd[V.es]=takeBinder(V.eb); b.push(out);
+    } else [b[V.eb], sd[V.es]] = [sd[V.es], b[V.eb]]; RUN.save(run); V.es = V.em = V.eb = null; G.toast('Swapped.'); return draw(); }
+  if (k === 'ebside') { if (run.side.length >= RUN.SIDE_MAX || run.binder[V.eb] == null) return; run.side.push(takeBinder(V.eb)); RUN.save(run); V.es = V.em = V.eb = null; return draw(); }
+  if (k === 'ebadd') { if (run.deck.main.length >= DECK_MAX || run.binder[V.eb] == null) return; run.deck.main.push(String(takeBinder(V.eb))); RUN.save(run); V.es = V.em = V.eb = null; return draw(); }
   if (k === 'esbind') { if (run.side[V.es] == null) return; RUN.toBinder(run, run.side.splice(V.es, 1)[0]); V.es = V.em = V.eb = null; return draw(); }
   if (k === 'eswap') { RUN.swapSide(run, run.side[V.es], run.deck.main[V.em]); V.es = V.em = V.eb = null; G.toast('Swapped.'); return draw(); }
   if (k === 'eadd') { if (run.deck.main.length >= DECK_MAX) return; const id = run.side.splice(V.es, 1)[0]; run.deck.main.push(String(id)); RUN.save(run); V.es = V.em = V.eb = null; return draw(); }
   if (k === 'eout' || k === 'ebout') { const id = run.deck.main[V.em]; if(id==null || run.deck.main.length <= RUN.MAIN)return; RUN.batch(run,()=>{ if (RUN.removeCard(run, id)) (k === 'ebout' ? RUN.toBinder : RUN.toSide)(run, id); }); V.es = V.em = V.eb = null; return draw(); }   // to the Side Deck, or the Binder when it's full
+  if (k === 'edone' && V.scr==='edit' && run.coreAdded) return closeCore(run);
   if (k === 'edone' && V.eback === 'cutdone') { if (run.deck.main.length > RUN.MAIN) return G.toast && G.toast(`Cut ${run.deck.main.length - RUN.MAIN} more to get to 40.`); V.eback = null; run.cut = 0; run.drafted = 1; RUN.edisonExtra(run, G); RUN.save(run); return go('stage', { stg: 0 }); }
   if (k === 'edone' && V.eback === 'stop') { V.eback = null; go('map'); return G.gauntletStop && G.gauntletStop(run, (r, fin, then) => then === 'edit' ? go('edit', { es: null, em: null, eb: null, eback: 'stop' }) : go('map')); }   // back to the Between duels stop
   if (k === 'edone') { const b = V.eback; V.eback = null; return b ? go(b, { cut: null }) : go('map'); }

@@ -1113,3 +1113,19 @@
 #stage#stage.m #s-gauntlet .gx .g-gdev{flex-wrap:nowrap}
 #stage#stage.m #s-gauntlet .gx .g-gdev .g-k{min-width:0;flex:1;height:42px;font-size:14px;gap:4px;padding:0 6px}
 #stage#stage.m #s-gauntlet .gx .g-gdev .g-k svg{width:15px}
+
+/* Core Redraft confirmation uses the normal reward tray on both layouts. */
+#s-gauntlet [data-screen="coreadded"] .g-bonusfoot{display:flex;gap:18px;width:700px}
+#s-gauntlet [data-screen="coreadded"] .g-corecards{margin:22px 0}
+#stage.m #s-gauntlet [data-screen="coreadded"] .g-corecards{margin:14px 0}
+#stage#stage.m #s-gauntlet [data-screen="coreadded"] .g-mfoot .g-k{padding:0 6px;font-size:17px}
+#stage#stage.m #s-gauntlet .gx[data-screen="coreadded"] .g-ms{display:flex;flex-direction:column;overflow-y:auto}
+#stage.m #s-gauntlet [data-screen="coreadded"] .g-bonus{margin:auto 0}
+#s-gauntlet [data-screen="coreadded"] .g-bonusbox{inset-inline:20%}
+#s-gauntlet [data-screen="coreadded"] .g-corecards button{max-width:158px}
+#s-gauntlet [data-screen="support"] .g-prizecards{margin:18px auto}
+#s-gauntlet [data-screen="support"] .g-prizecard{flex:1}
+#s-gauntlet [data-screen="support"] .g-bonusfoot .g-k{white-space:nowrap}
+#stage.m #s-gauntlet [data-screen="coreadded"] .g-corecards:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#stage.m #s-gauntlet [data-screen="coreadded"] .g-corecards button{width:100%;max-width:76px;justify-self:center}
+#stage#stage #s-gauntlet .gx:is([data-screen="support"],[data-screen="core"]) .g-k:disabled{opacity:.55;cursor:default}
