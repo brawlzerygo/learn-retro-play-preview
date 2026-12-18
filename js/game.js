@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=839&b=1797580784';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797580784';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797580784';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797580784';
-import * as S from './sfx.js?v=839&b=1797580784';
-import * as FX from './fx.js?v=839&b=1797580784';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797580784';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797580784';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797580784';
-import { paintMenuBg } from './menubg.js?v=839&b=1797580784';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797580784';
-import * as BFX from './boardfx.js?v=839&b=1797580784';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797580784';
-import { initFriends } from './friends.js?v=839&b=1797580784';
-import { initCollection } from './collection.js?v=839&b=1797580784';
-import { initKari } from './kari.js?v=839&b=1797580784';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797580784';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797580784';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797580784';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797580784';
-import { initOnline } from './online.js?v=839&b=1797580784';
-import { metaGroup } from './meta.js?v=839&b=1797580784';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797580784';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797580784';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797580784';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797580784';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797580784`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -423,7 +423,7 @@ function renderSettings() {
 // the board preview (Zack, 2026-11-26: "a preview option in the settings so players can see a preview of the board"): a still of each table,
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
-const previewBoards=new Set(['beast', 'caster', 'dark', 'dragon', 'earth', 'fiend', 'fire', 'light', 'machine', 'paper', 'rewind', 'rune', 'warrior', 'water', 'wind', 'zombie']);
+const previewBoards=new Set([...stockTables, ...tableRewards.keys()]);
 const prevImg = (v, small) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(MOBILE?'-phone':'-web')+'.jpg':`assets/scenes/prev-${v || 'rewind'}${MOBILE ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
@@ -507,6 +507,13 @@ function keysPicker() {
     if (e.target.closest('[data-reset]')) { delete SET.keys; delete SET.kgOff; delete SET.spaceDo; SET.spaceAll = false; saveSet(); wait = null; msg = 'Back to the default keys.'; S.play('click'); draw(); return; } if (e.target.closest('[data-x]')) close(); };
   v.onclick = close; draw(); document.addEventListener('keydown', key, true); stage.append(v, d); S.play('select');
 }
+const tableGoals = {
+  locals: 'Beat the Locals boss',
+  regionals: 'Beat the Regionals boss',
+  nationals: 'Beat the Nationals boss',
+  retrocity: 'Clear a run',
+  retrocitynight: 'Clear a Hardcore run'
+};
 function boardPicker(start) {
   if ($('#bpick')) return;
   const r = SETROWS.find(x => x.k === 'table'), ids = tableCatalog(); let f = start && ids.includes(start) ? start : selectedTable(); if (!ids.includes(f)) f = 'rewind';   // start: open on that board (the new-board pop-up)
@@ -524,12 +531,14 @@ function boardPicker(start) {
     const current=selectedTable()
     const img=new Image(),id=f
     img.alt=r.lab(id)+' board'
-    img.onerror=()=>{img.onerror=null;img.src=prevImg(id)}
+    img.onerror=()=>{img.onerror=null;img.src=prevImg(id,1)}
     img.onload=()=>{if(id===f&&d.isConnected){preview.querySelector('figure').replaceChildren(img);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})}}
     img.src=source(id)
     preview.querySelector('h3').textContent=r.lab(f)
-    preview.querySelector('p').textContent=BOARD_INFO[f]||''
     useButton.disabled=!tableUnlocked(f)
+    preview.querySelector('p').textContent=useButton.disabled
+      ? `${tableGoals[f]} in Gauntlet with a starter or drafted deck.`
+      : BOARD_INFO[f]||''
     useButton.textContent=useButton.disabled?'Locked · Gauntlet':f===current?'In use · Done':'Use '+r.lab(f)
     useButton.classList.toggle('current',f===current)
     for(const b of d.querySelectorAll('[data-b]')){
@@ -537,7 +546,16 @@ function boardPicker(start) {
       b.setAttribute('aria-pressed',on)
       b.tabIndex=on?0:-1
       b.querySelector('i')?.remove()
-      if(!tableUnlocked(b.dataset.b))b.insertAdjacentHTML('beforeend','<i class="locked"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Locked</i>')
+      const locked=!tableUnlocked(b.dataset.b)
+      b.classList.toggle('isLocked',locked)
+      const label=b.querySelector('span')
+      if(locked && !label.querySelector('small')){
+        const goal=document.createElement('small')
+        goal.textContent=tableGoals[b.dataset.b]
+        label.append(goal)
+      }
+      if(!locked)label.querySelector('small')?.remove()
+      if(locked)b.insertAdjacentHTML('beforeend','<i class="locked"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Locked</i>')
       else if(b.dataset.b===current)b.insertAdjacentHTML('beforeend','<i>In use</i>')
       if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})
     }
@@ -656,7 +674,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797580784' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -10091,7 +10109,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797580784 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

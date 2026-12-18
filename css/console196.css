@@ -608,10 +608,15 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 
 /* Gallery tiles keep their intrinsic height when the catalog needs to scroll. */
 .galleryView .tables img{display:block}
+.galleryView .tables .isLocked img{filter:grayscale(1) brightness(.62)}
+.galleryView .tables .isLocked span{background:linear-gradient(transparent,#100d0bf5 42%);color:#f2ece4}
+.galleryView .tables .isLocked small{display:block;margin-top:4px;font:500 15px/1.2 'Space Grotesk';color:#ddd4ca}
+.m .galleryView .tables .isLocked small{font-size:11px;margin-top:3px}
+.m .galleryView .tables .isLocked span{padding-top:19px}
 .galleryView .tables i.locked{display:flex;gap:4px;align-items:center;color:#fff1dc;border-color:#927456;background:#20150ff5}
 .galleryView .tables i.locked svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2}
 .galleryView [data-use]:disabled{background:#32251b;color:#ead6be;cursor:default}
-.m .galleryView .tables button{flex-basis:122px}
+.m .galleryView .tables button{flex-basis:144px}
 .m .galleryView .tables span{white-space:normal;line-height:1.1}
 #four .tnrow [data-frk]{margin-left:auto;translate:0 6px}
 #four #hp.mob .identity{left:15px;max-width:none}
