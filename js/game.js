@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=839&b=1797554908';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797554908';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797554908';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797554908';
-import * as S from './sfx.js?v=839&b=1797554908';
-import * as FX from './fx.js?v=839&b=1797554908';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797554908';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797554908';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797554908';
-import { paintMenuBg } from './menubg.js?v=839&b=1797554908';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797554908';
-import * as BFX from './boardfx.js?v=839&b=1797554908';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797554908';
-import { initFriends } from './friends.js?v=839&b=1797554908';
-import { initCollection } from './collection.js?v=839&b=1797554908';
-import { initKari } from './kari.js?v=839&b=1797554908';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797554908';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797554908';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797554908';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797554908';
-import { initOnline } from './online.js?v=839&b=1797554908';
-import { metaGroup } from './meta.js?v=839&b=1797554908';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797554908';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797554908';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797554908';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797554908';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797554908`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -645,7 +645,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797554908' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -2046,6 +2046,7 @@ function renderBuilder() {
     <div class="seg" id="bType">${[['all', 'All'], ['mon', 'Monsters'], ['spell', 'Spells'], ['trap', 'Traps'], ['extra', xlName(f)], ['fav', STAR(B.type === 'fav')]].map(([k, l]) => `<button class="gb sm ${B.type === k ? 'pri' : ''}" data-t="${k}">${l}<span class="shine"></span></button>`).join('')}</div>
     <div class="seg fmtb" id="bFmt" ${B.sealed ? 'style="display:none"' : ''}>${FMTS.map(x => `<button class="gb sm ${x === f ? 'pri' : ''}" data-f="${x}">${fmtName(x)}<span class="shine"></span></button>`).join('')}</div>`;
   $('#bFmt').onclick = async e => { const b = e.target.closest('[data-f]'); if (!b || b.dataset.f === f) return; if (B.dirty && !(await ask('Leave this deck without saving?', 'Leave'))) return; B.fmt = b.dataset.f; B.deck = null; B.flt = {}; closeFilters(); S.play('click'); openBuilder(); };
+  if(!MOBILE)wirePoolSearch($('#bQ'));
   $('#bQ').oninput = e => { B.q = e.target.value; requestPool(); };
   $('#bFilt').onclick = () => { S.play('click'); $('#fltPanel') ? closeFilters() : openFilters(); };
   if ($('#bSrt')) $('#bSrt').onclick = () => { S.play('click'); sortPick($('#bSrt'), true); };   // the card pool's own Sort, beside Filters (Zack, Dec 4)
@@ -2053,11 +2054,11 @@ function renderBuilder() {
   renderPool(); renderDeckSide();
   if (MOBILE) { const t = $('#mbTabs'); t.innerHTML = `<button class="${!B.mtab || B.mtab === 'pool' ? 'on' : ''}" data-mt="pool">Cards</button><button class="${B.mtab === 'deck' ? 'on' : ''}" data-mt="deck">Your deck <b id="mbN">${B.deck.main.length}</b></button>${B.sealed ? '' : `<button class="${B.mtab === 'lists' ? 'on' : ''}" data-mt="lists">Deck lists</button><button data-mt="mine">My decks</button>`}`;   // My decks as its own tab (a player's idea I-1401, Dec 8: only reachable from the ⋯ menu before)
     $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); stage.style.setProperty('--bt', ($('#bBoard').offsetHeight + 10) + 'px');
-    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; if (b.dataset.mt === 'mine') { $('#bListsPanel')._closeLists?.();if(!$('.embeddedDecks')){closeCardZoom();myDecksDialog(B.fmt);}return; } leaveLibrary(); B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); }; }
+    t.onclick = e => { const b = e.target.closest('[data-mt]'); if (!b) return; keepPool(); if (b.dataset.mt === 'mine') { $('#bListsPanel')._closeLists?.();if(!$('.embeddedDecks')){closeCardZoom();myDecksDialog(B.fmt);}return; } leaveLibrary(); B.mtab = b.dataset.mt; S.play('click'); closeCardZoom(); t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#s-build').classList.toggle('deckview', B.mtab === 'deck'); setBView(B.mtab === 'lists' ? 'lists' : 'build'); if(B.mtab==='pool')resumePool(); }; }
   // phones: the No banlist switch floats at the bottom right of the Cards tab, above the tab bar (v2 mock-up phone-1)
   if (MOBILE) { let nf = $('#nbFloat'); const h = DK3() ? '' : nbTog(); if (!h) { if (nf) nf.remove(); } else { if (!nf) { nf = document.createElement('div'); nf.id = 'nbFloat'; nf.className = 'nbfloat'; $('#s-build').appendChild(nf); } nf.innerHTML = h; nf.onclick = e => { if (e.target.closest('[data-nbsw]')) nbSwitch(); };
     requestAnimationFrame(() => { const sb = $('#s-build'), tb = $('#mTabs'); if (!nf.isConnected || !sb || !tb) return; const r = sb.getBoundingClientRect(), k = r.height / (sb.offsetHeight || 1) || 1; nf.style.bottom = Math.max(12, (r.bottom - tb.getBoundingClientRect().top) / k + 12) + 'px'; }); } }
-  if (MOBILE) dk3Draw();
+  if (MOBILE) {dk3Draw();wirePoolSearch($('#dk3q'))}
   if (B.view && B.view !== 'build') setBView(B.view);
   /* the deck grid's class follows the view: Sealed's Build your deck (B.view = 'build') kept the grid on screen when My decks was the last view,
      so the player landed on My decks and couldn't build (R-1340, 2026-12-07) */
@@ -2083,6 +2084,7 @@ const DK3I = { back: '<path d="M15 5l-7 7 7 7"/>', more: '<circle cx="5" cy="12"
 const dk3sv = k => `<svg viewBox="0 0 24 24">${DK3I[k]}</svg>`;
 const dk3Dot = () => fltCount() + (B.type && B.type !== 'all' ? 1 : 0) + (BSORT !== 'kind' ? 1 : 0);
 function dk3Draw() {
+  closeRecents();
   const sb = $('#s-build'); let bg = $('#dk3bg'), h = $('#dk3');
   if (!DK3()) { sb.classList.remove('dk3'); stage.classList.remove('dk3'); const mt0 = $('#mbTabs'); if (mt0) delete mt0.dataset.float; if (bg) bg.remove(); if (h) h.remove();
     // the board row was hidden under the Deck Builder's own header when its height was measured, so a Sealed deck's tabs covered Auto build, Clear and Save
@@ -2100,6 +2102,7 @@ function dk3Draw() {
   const nm = $('#dk3n'), keepNm = nm && document.activeElement === nm;
   if (keepNm) { dk3Head(); } else h.innerHTML = `<div class="d3tb"><button class="d3hk" data-k="back" aria-label="Back">${dk3sv('back')}</button><div class="d3tt"><input class="xv-ttl" id="dk3n" value="${esc(d.name)}" maxlength="40" aria-label="Deck name" spellcheck="false"><div class="d3cp">${pill}<span id="dk3c">MAIN <b>${d.main.length}</b> · ${xn} <b>${d.extra.length}</b></span></div></div><button class="d3hk d3sv${sv ? '' : ' d3un'}" id="dk3s" data-k="save" aria-label="${sv ? 'Saved' : 'Save'}">${dk3sv('check')}<span class="d3lb">${sv ? 'SAVED' : 'SAVE'}</span></button></div>
     <div class="d3srow"><label class="d3sf">${dk3sv('search')}<input id="dk3q" placeholder="Search cards" value="${esc(B.q)}" autocomplete="off"></label><button class="d3ik" data-k="flt" aria-label="Filter and sort">${dk3sv('filter')}${dot ? `<span class="d3dot">${dot}</span>` : ''}</button></div>`;
+  wirePoolSearch($('#dk3q'));
   // the long-name fit from the old header: shrink the title instead of cutting it off
   const n2 = $('#dk3n'); if (n2 && !keepNm) requestAnimationFrame(() => { n2.style.removeProperty('font-size'); let fs = 21; while (n2.scrollWidth > n2.clientWidth + 1 && fs > 15) { fs -= 1; n2.style.setProperty('font-size', fs + 'px', 'important'); } });
   const t = $('#mbTabs'); if (t) t.querySelectorAll('[data-mt]').forEach(b => { if (b.dataset.mt === 'lists') b.textContent = 'Lists'; });
@@ -2131,11 +2134,12 @@ function dk3More() {
     return `<div class="d3sh"><h3>Deck</h3><button class="d3ik d3x" data-a="close" aria-label="Close">${dk3sv('x')}</button></div>
     <div class="d3two d3clr">${k('clr', 'eraser', 'Clear all cards', !(B.deck.main.length || B.deck.extra.length || (B.deck.side || []).length), 1)}</div>
     <div class="d3two">${k('undo', 'undo', 'Undo', !canUndo())}${k('redo', 'redo', 'Redo', !canRedo())}${k('hand', 'hand', 'Test hand')}${k('stats', 'chart', 'Stats')}${k('fav', 'star', 'Favorites')}${k('mine', 'folder', 'My decks')}</div>
-    <div class="d3sec">WORKBENCH</div><div class="d3two">${k('changes','list','Changes',!MY().some(x=>x.id===B.deck.id))}${k('history','undo','Revisions')}${k('plan','copy','Side practice')}${k('odds','chart','Hand odds')}${k('consider','list','Considering')}</div><div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export text or .ydk')}</div>
+    <div class="d3sec">WORKBENCH</div><div class="d3two">${k('changes','list','Changes',!MY().some(x=>x.id===B.deck.id))}${k('history','undo','Revisions')}${k('plan','copy','Side practice')}${k('odds','chart','Hand odds')}${k('consider','list','Considering')}${k('compare','copy','Compare decks')}</div><div class="d3sec">THIS DECK</div><div class="d3two">${k('new', 'plus', 'New deck')}${k('copy', 'list', 'Start from a deck')}${k('dup', 'copy', 'Duplicate')}${k('ren', 'pencil', 'Rename')}${k('desc', 'info', 'Description')}${k('pic', 'image', 'Deck picture')}${k('imp', 'up', 'Import a list')}${k('exp', 'down', 'Export text or .ydk')}</div>
     <button class="d3mi" data-a="dark" style="margin-top:8px">${dk3sv('moon')}Dark mode<span class="d3sw${dk ? ' d3on' : ''}"></span></button>
     <div class="d3two d3clr" style="margin-top:10px">${k('del', 'trash', 'Delete deck', 0, 1)}</div>`; },
   (p, done, draw) => p.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
     if (a === 'close') return done();
+    if(a==='compare'){done();return compareSaved()}
     if(a==='consider'){done();return considering()}
     if(['changes','history','plan','odds'].includes(a)){done();return ({changes:()=>compareDeck(MY().find(x=>x.id===B.deck.id),'changes'),history:revisions,plan:sidePractice,odds:oddsTool})[a]()}
     if (a === 'undo' || a === 'redo') { S.play('click'); (a === 'undo' ? deckUndo : deckRedo)(); draw(); return; }
@@ -2335,7 +2339,8 @@ function requestPool() {
     if(cur==='build' && B.deck) renderPool();
   });
 }
-function openCardFinder(zone='main',replace=null){
+function openCardFinder(zone='main',replace=null,slot=-1){
+ const editing=B.deck;
  const f=B.fmt,all=FM[f].cards.filter(c=>playable(f,c.id)&&!c.cl),favs=new Set(CFAVS()[f]||[]);
  const d=sheet(replace?'Replace '+rec(f,replace).n:'Add card',`
  <label><svg><use href="#i-search"/></svg><input type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Search by card name or effect" aria-label="Search by card name or effect"></label>
@@ -2344,8 +2349,8 @@ function openCardFinder(zone='main',replace=null){
  const field=d.querySelector('input'),list=d.querySelector('.cfList'),status=d.querySelector('.cfNote'),strip=d.querySelector('.quickStrip');
  const top=$('#bDeck').scrollTop;
  let kind='all',available=false,matches=[],limit=18,raf=0,query='';
- const recent=()=>getLocal('recent-'+f);
- const remember=()=>{if(query)putLocal('recent-'+f,[query,...recent().filter(x=>x!==query)].slice(0,4))};
+ const recent=()=>recentTerms(f);
+ const remember=()=>rememberTerm(f,query);
  function controls(){
   d.querySelector('.cfTools').innerHTML=piles.map(z=>`<button data-to="${z}" aria-pressed="${z===zone}" ${replace&&z!==zone?'disabled':''}>${zoneTitle(z)} ${(B.deck[z]||[]).length}</button>`).join('');
   strip.innerHTML=[['all','All'],...(zone==='extra'?[]:[['mon','Monsters'],['spell','Spells'],['trap','Traps']]),['fav',uiIcon('star')],['avail','Available']].map(([k,n])=>`<button data-kind="${k}" aria-label="${k==='fav'?'Favorites':n}" aria-pressed="${k==='avail'?available:kind===k}">${n}</button>`).join('')
@@ -2376,7 +2381,7 @@ function openCardFinder(zone='main',replace=null){
   status.textContent=message||matches.length+(matches.length===1?' card · ':' cards · ')+fmtUp(f);draw()
  }
  field.oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>search())};
- field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+ field.onkeydown=e=>{if(e.key==='Enter'){rememberTerm(f,field.value);field.blur()}};
  d.onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled||b.matches('.cfDone'))return;
   if(b.dataset.to){zone=b.dataset.to;kind='all';return search()}
@@ -2391,9 +2396,9 @@ function openCardFinder(zone='main',replace=null){
    return;
   }
   if(replace){
-   const next=JSON.parse(deckSnap()),i=next[zone].map(String).indexOf(replace);
-   if(i<0||inDeck(id)>=cardCap(c))return;
-   next[zone][i]=id;remember();swapPiles(next);d.dismiss();return
+   const next=JSON.parse(deckSnap()),i=slot>=0&&String(next[zone][slot])===replace?slot:next[zone].map(String).indexOf(replace);
+   if(editing!==B.deck||i<0||inDeck(id)>=cardCap(c)||zone!=='side'&&!!isExtraK(c)!==(zone==='extra'))return;
+   next[zone][i]=id;remember();swapPiles(next);d.dismiss();editNotice('Replaced '+rec(f,replace).n);return
   }
   const minus=b.matches('.minus');remember();B.histT=0;
   if(minus)removeCard(id,zone==='side'?'side':'main');else addCard(id,zone==='side'?'side':undefined);
@@ -2402,7 +2407,7 @@ function openCardFinder(zone='main',replace=null){
  const vp=window.visualViewport;
  function fitFinder(){d.style.height=Math.min(innerHeight*.81,vp?.height||innerHeight)+'px';d.style.bottom=(innerHeight-(vp?.height||innerHeight)-(vp?.offsetTop||0))+'px'}
  vp?.addEventListener('resize',fitFinder);vp?.addEventListener('scroll',fitFinder);
- d.onclose=()=>{if(d.dataset.refresh)requestPool();cancelAnimationFrame(raf);vp?.removeEventListener('resize',fitFinder);vp?.removeEventListener('scroll',fitFinder);$('#bDeck').scrollTop=top};
+ d.onclose=()=>{rememberTerm(f,field.value);if(d.dataset.refresh)requestPool();cancelAnimationFrame(raf);vp?.removeEventListener('resize',fitFinder);vp?.removeEventListener('scroll',fitFinder);$('#bDeck').scrollTop=top};
  fitFinder();field.focus({preventScroll:true});search()
 }
 
@@ -2425,7 +2430,7 @@ function renderPool() {
   if (fresh) pool.scrollTop = 0;
   pool.onclick = e => { const cf = e.target.closest('[data-cf]'); if (cf) { e.stopPropagation(); const id = cf.closest('[data-id]').dataset.id, on = toggleCFav(B.fmt, id); S.play('click'); if (B.type === 'fav') renderPool(); else { cf.classList.toggle('on', on); cf.innerHTML = STAR(on); cf.title = on ? 'Remove from favorite cards' : 'Favorite card'; } return; }
     const pb = e.target.closest('[data-pg]'); if (pb) { if (pb.disabled) return; B.pg += +pb.dataset.pg; S.play('click'); renderPool(); pool.scrollTop = 0; return; } if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())addCard(t.dataset.id,B.quickSide===B.deck?'side':undefined);else if (MOBILE || TOUCH) cardZoom(t.dataset.id, 'add'); else addCard(t.dataset.id); } };   // tablets tap to read like phones (2026-12-02)   // computers: left click adds to the Main Deck, or the Fusion/Extra Deck for those cards (Zack, 2026-12-02)
-  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id, !B.sealed && B.lowTab === 'side' ? 'side' : undefined); else if (!B.sealed) addCard(t.dataset.id, 'side'); };   // computers: right click adds to the Side Deck (Zack, 2026-12-02)
+  pool.oncontextmenu = e => { e.preventDefault(); const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) { if(DK3())return; addCard(t.dataset.id); } else if (!B.sealed) addCard(t.dataset.id, 'side'); };   // computers: right click adds to the Side Deck (Zack, 2026-12-02)
 }
 function builderPeek(e) {
   const t = e.target.closest('[data-id]'); const pk = $('#bPeek'); if (!t) return; const r = rec(B.fmt, t.dataset.id); if (!r) return;
@@ -2434,23 +2439,23 @@ function builderPeek(e) {
 }
 // the Deck Builder's undo (web): a snapshot of the deck before each add or remove; a move (remove + add) is one step.
 // The history belongs to the deck object, so opening, copying or starting another deck starts it fresh.
-function histPush() { if (!B.deck) return; if (B.histFor !== B.deck) { B.histFor = B.deck; B.hist = []; } const now = performance.now(); if (now - (B.histT || 0) < 40) return; B.histT = now;
+function histPush() { if (!B.deck) return; clearEditNotice(); if (B.histFor !== B.deck) { B.histFor = B.deck; B.hist = []; B.histT=0; } const now = performance.now(); if (B.histT && now-B.histT<40 && B.hist[B.hist.length-1]===deckSnap())return; B.histT = now;
   B.hist.push(deckSnap()); if (B.hist.length > 200) B.hist.shift(); B.redo = []; }
 const canUndo = () => B.histFor === B.deck && B.hist && B.hist.length > 0;
 const deckSnap = () => JSON.stringify({ main: B.deck.main, extra: B.deck.extra, side: B.deck.side || [], manualZones:B.deck.manualZones });
 const canRedo = () => B.redoFor === B.deck && B.redo && B.redo.length > 0;
-function deckRedo() { if (!canRedo()) return; B.hist.push(deckSnap()); const x = JSON.parse(B.redo.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
-function deckUndo() { if (!canUndo()) return; if (B.redoFor !== B.deck) { B.redoFor = B.deck; B.redo = []; } B.redo.push(deckSnap()); const x = JSON.parse(B.hist.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
+function deckRedo() { clearEditNotice();if (!canRedo()) return; B.hist.push(deckSnap()); const x = JSON.parse(B.redo.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
+function deckUndo() { clearEditNotice();if (!canUndo()) return; if (B.redoFor !== B.deck) { B.redoFor = B.deck; B.redo = []; } B.redo.push(deckSnap()); const x = JSON.parse(B.hist.pop()); B.deck.main = x.main; B.deck.extra = x.extra; B.deck.side = x.side; B.deck.manualZones=x.manualZones; B.dirty = true; B.histT = 0; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); }
 addEventListener('keydown', e => { if (MOBILE || cur !== 'build' || (B.view && B.view !== 'build') || !(e.metaKey || e.ctrlKey)) return; const k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return; if (e.target.closest && e.target.closest('input, textarea')) return; e.preventDefault(); if (k === 'y' || e.shiftKey) deckRedo(); else deckUndo(); });
 // n: how many copies in one go (Add 1, 2 or 3, in-game idea I-1916), never past the limit or the deck's size; one undo step
 function addCard(id, to, n = 1) {
-  histPush();
   const r = rec(B.fmt, id); if (!r) return; const lim = cardCap(r);
   if (inDeck(id) >= lim) { S.play('error'); toast(B.sealed && lim < limitIn(B.sealed.pool, r) ? `You pulled ${lim === 1 ? 'one copy' : lim + ' copies'} of ${r.n}.` : lim === 0 ? `${r.n} is Forbidden.` : `${r.n}: ${lim === 3 ? 'three copies at most' : `at most ${lim} under the banlist`}.`); return; }
-  if (to === 'side') { const sd = B.deck.side || (B.deck.side = []); if (sd.length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } for (let i = Math.min(n, lim - inDeck(id), 15 - sd.length); i > 0; i--) sd.push(String(id)); B.dirty = true; B.lowTab = 'side'; S.play('place', { gap: 30 }); renderPool(); renderDeckSide(); return; }
+  if (to === 'side') { const sd = B.deck.side || (B.deck.side = []); if (sd.length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } histPush(); B.ideaDeck=null;for (let i = Math.min(n, lim - inDeck(id), 15 - sd.length); i > 0; i--) sd.push(String(id)); B.dirty = true; B.lowTab = 'side'; S.play('place', { gap: 30 }); renderPool(); renderDeckSide(); return; }
   const into = isExtraK(r) ? B.deck.extra : B.deck.main;
   if (into === B.deck.main && into.length >= 60) { S.play('error'); toast('The Main Deck holds at most 60 cards.'); return; }
   if (into === B.deck.extra && into.length >= 15) { S.play('error'); toast(`The ${xlName(B.fmt)} Deck holds at most 15 cards.`); return; }
+  histPush();
   for (let i = Math.min(n, lim - inDeck(id), (into === B.deck.main ? 60 : 15) - into.length); i > 0; i--) into.push(String(id));
   B.dirty = true; S.play('place', { gap: 30 }); renderPool(); renderDeckSide();
 }
@@ -2466,12 +2471,12 @@ function moveSide(id, fromSide) {
   if (fromSide && home === B.deck.main && home.length >= 60) { S.play('error'); toast('The Main Deck holds at most 60 cards.'); return; }
   if (fromSide && home === B.deck.extra && home.length >= 15) { S.play('error'); toast(`The ${xn} Deck holds at most 15 cards.`); return; }
   const src = fromSide ? sd : home, i = deckIdx(src, id); if (i < 0) return;
-  histPush(); src.splice(i, 1); (fromSide ? home : sd).push(String(id)); B.dirty = true; if (!fromSide) B.lowTab = 'side';
+  B.histT=0;histPush(); src.splice(i, 1); (fromSide ? home : sd).push(String(id)); B.dirty = true; if (!fromSide) {B.ideaDeck=null;B.lowTab = 'side';}
   S.play('place', { gap: 30 }); renderPool(); renderDeckSide();
+  editNotice('Moved to '+(fromSide?isExtraK(r)?xn:'Main':'Side')+' Deck');
 }
 function removeCard(id, from) {
-  histPush();
-  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = deckIdx(arr, id); if (i >= 0) { arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide(); return; } }
+  for (const arr of from === 'side' ? [B.deck.side || []] : from === 'main' ? [B.deck.main, B.deck.extra] : [B.deck.main, B.deck.extra, B.deck.side || []]) { const i = deckIdx(arr, id); if (i >= 0) { B.histT=0;histPush();arr.splice(i, 1); B.dirty = true; S.play('set', { gap: 30 }); renderPool(); renderDeckSide();editNotice('Removed '+(rec(B.fmt,id)?.n||'one copy')); return; } }
 }
 // card width so n cards fit a W x H box (every copy shown, so the whole deck is on screen)
 function fitCards(n, W, H, gap = 5, ratio = 614 / 421) {
@@ -2513,7 +2518,7 @@ function renderDeckSide() {
   const showHow = B.howto !== false && localStorage.getItem('lrplay:howto') !== 'off' || B.howto === true;
   /* rows of 10 (a player's request, 2026-12-01, Zack OK'd the mock-up): the Main Deck 10 to a row with the running count at the left,
      then the Extra (Fusion) Deck and the Side Deck as two tabs, each in rows of 10 with its 15 slots outlined */
-  const side = viewSort(d.side || [],"side"), low = B.lowTab === 'side' ? 'side' : 'extra';
+  const side = viewSort(d.side || [],"side"), low = DK3() && B.ideaDeck===d ? 'ideas' : B.lowTab === 'side' ? 'side' : 'extra';
   const tile10 = (id, z) => `<div class="x" data-id="${id}"${z ? ` data-s="${z}"` : ''} draggable="true"><img alt="" decoding="async" draggable="false" src="${thumbUrl(id)}"${thumbErr(id)}></div>`;
   const rows10 = (ids, z, slots) => { const n = Math.max(ids.length, slots || 0), rows = Math.max(1, Math.ceil(n / 10)); let h = '';
     for (let r = 0; r < rows; r++) { h += `<span class="rn">${Math.min((r + 1) * 10, Math.max(n, 10))}</span>`; for (let i = r * 10; i < r * 10 + 10; i++) h += i < ids.length ? tile10(ids[i], z) : i < n ? '<div class="x slot"></div>' : '<div class="x gap"></div>'; }
@@ -2524,18 +2529,25 @@ function renderDeckSide() {
        legal line, smaller counts, the cards 8 across edge to edge with no 10/20/30 numbers */
     const g8 = (ids, z) => `<div class="d3g" data-zone="${z||"main"}">${ids.map(id => tile10(id, z)).join('')}</div>`, ok = !probs.length;
     $('#bDeck').innerHTML = `<div class="d3yd xv"><div class="d3bfr"><button class="d3dd" id="dk3bf" aria-label="Build for">Build for <span class="d3fmtp ${f}">${bNB() ? 'NO BANLIST' : fmtShort(f).toUpperCase()}</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-      <div class="d3st ${ok ? '' : 'bad'}">${ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="Tour of this page">?</button></div>
+      <div class="d3st ${ok ? '' : 'bad'}">${!ok&&main.length<40 ? `Add ${40-main.length} to reach 40` : ok ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>LEGAL · READY` : esc(probs[0])}</div><button class="d3q" id="htQ" aria-label="Tour of this page">?</button></div>
       <div class="d3s2 mainTools">MAIN DECK ${main.length}<span><b data-kind="0">${nMon} Mon</b> · <b data-kind="2">${nSp} Spell</b> · <b data-kind="3">${nTr} Trap</b></span><button id="findAdd"><svg><use href="#i-plus"/></svg>Add card</button><button id="deckActions" aria-label="Deck options">${dk3sv('more')}</button></div>
       ${main.length ? g8(main) : `<div class="dropme"><b>No cards yet</b><span>${TAP()} + on a card in Cards to add it.</span></div>`}
       ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
-      <div class="d3s2 d3lt2"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck ${side.length}</button><button id="lowAdd" aria-label="Add to ${low==='side'?'Side':xl} Deck">+ Add</button></div>
-      ${low === 'side' ? (side.length ? g8(side, 'side') : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck</span></div>`) : extra.length ? g8(extra,'extra') : `<div class="dropme sm"><b>No ${xl} Deck yet</b><span>Up to 15 cards</span></div>`}
+      <div class="d3s2 d3lt2">
+       <button data-lt="extra" class="${low==='extra'?'on':''}">${xl} ${extra.length}</button>
+       <button data-lt="side" class="${low==='side'?'on':''}">Side ${side.length}</button>
+       <button data-ideas class="${low==='ideas'?'on':''}">Considering ${ideaIds().length}</button>
+       <button id="lowAdd" aria-label="Add to ${low==='ideas'?'Considering':zoneTitle(low)}">${uiIcon('plus')}</button>
+      </div>
+      ${low==='ideas'?'<div id="ideasGrid"></div>':''}
+      ${low==='ideas'?'':low === 'side' ? (side.length ? g8(side, 'side') : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck</span></div>`) : extra.length ? g8(extra,'extra') : `<div class="dropme sm"><b>No ${xl} Deck yet</b><span>Up to 15 cards</span></div>`}
       <div class="easyTools editTools">
         <button data-easy="new"><svg><use href="#i-plus"/></svg>New deck</button>
         <button data-easy="test"><svg><use href="#i-hand"/></svg>Test hand</button>
         <button data-easy="undo" ${canUndo()?'':'disabled'}><svg><use href="#i-undo"/></svg>Undo</button>
       </div></div>`;
     wireBuilderTools();
+    syncIdeas();
     $('#deckActions').onclick=e=>{e.stopPropagation();dk3More()};
     $('#findAdd').onclick=e=>{e.stopPropagation(); openCardFinder();};
     $('#bDeck .easyTools').onclick=e=>{
@@ -2579,19 +2591,26 @@ function renderDeckSide() {
     B.deck = { ...newDeck(f), name: 'My ' + x.name, main: [...x.main], extra: [...x.extra], side: [...(x.side || [])] }; B.dirty = true; renderBuilder(); }, 'No favorites yet. Star a deck when you pick one to duel, or in Start from a deck.');
   if (!MOBILE) { $('#bFav').onclick = null; }
   // the Deck Builder and Deck lists are two tabs (Zack, 2026-11-25: "the deck builder should have its own tab")
-  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || b.dataset.bv === (B.view || 'build') || (MOBILE && (b.dataset.bv === 'lists') === (B.view === 'lists'))) return; S.play('click'); setBView(b.dataset.bv); $$('#bView [data-bv]').forEach(x => x.classList.toggle(MOBILE ? 'pri' : 'on', x === b)); };
+  $('#bView').onclick = e => { const b = e.target.closest('[data-bv]'); if (!b || b.dataset.bv === (B.view || 'build') || (MOBILE && (b.dataset.bv === 'lists') === (B.view === 'lists'))) return; keepPool();S.play('click'); setBView(b.dataset.bv);if(b.dataset.bv==='build')resumePool(); $$('#bView [data-bv]').forEach(x => x.classList.toggle(MOBILE ? 'pri' : 'on', x === b)); };
   // Start from a deck: your own builds first, then the prebuilt decks (a player's request, 2026-12-01: "selecting one of your own builds to make
   // different variations"); either way it starts an unsaved copy, so the original is never changed
   $('#bCopy').onclick = () => startFromPicker(f);
   }
-  const dk = $('#bDeck'); dk.onclick = e => { const lt = e.target.closest('[data-lt]'); if (lt) { if (B.lowTab !== lt.dataset.lt) { B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
-    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())quickCard(t);else cardZoom(t.dataset.id,'remove',t.dataset.s); } };
+  const dk = $('#bDeck'); dk.onclick = e => {
+    const idea=e.target.closest('[data-ideas],[data-idea-id]');
+    if(idea){
+      if(!DK3()||idea.dataset.ideaId)return considering(null,idea.dataset.ideaId);
+      if(B.ideaDeck!==B.deck){B.ideaDeck=B.deck;renderDeckSide()}else considering();
+      return;
+    }
+    const lt = e.target.closest('[data-lt]'); if (lt) { if (B.ideaDeck===B.deck||B.lowTab !== lt.dataset.lt) { B.ideaDeck=null; B.lowTab = lt.dataset.lt; S.play('click'); renderDeckSide(); } return; }
+    if (tapAfterScroll()) return; const t = e.target.closest('[data-id]'); if (t) { if(innerWidth>=1000&&DK3())quickCard(t);else cardZoom(t.dataset.id,'remove',t.dataset.s,false,copySlot(t)); } };
   dk.oncontextmenu = e => { e.preventDefault();
     const card=e.target.closest('[data-id]');
     if(card&&!MOBILE&&!TOUCH&&!B.sealed&&!e.shiftKey&&!e.ctrlKey){
       B.histT=0;
       removeCard(card.dataset.id,card.dataset.s==='side'||card.closest('.sidez')?'side':'main');
-      toast('Removed one copy · Undo to restore');return;
+      return;
     }
     if(e.target.closest(".d3g .x")){if(!$(".studySheet"))quickCard(e.target.closest(".x"));return;} const t = e.target.closest('[data-id]'); if (!t) return; if (MOBILE) addCard(t.dataset.id); else if (!TOUCH && !B.sealed) moveSide(t.dataset.id, t.dataset.s === 'side'); };
 }
@@ -2613,7 +2632,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
     <button data-bv="build" class="${!B.view || B.view === 'build' ? 'on' : ''}"><svg><use href="#i-wrench"/></svg>Build</button><button data-bv="lists" class="${B.view === 'lists' ? 'on' : ''}"><svg><use href="#i-list"/></svg>Deck lists</button>
     <button id="bMine" data-bv="mine" class="${B.view === 'mine' ? 'on' : ''}"><svg><use href="#i-cards"/></svg>My decks</button><button id="bFav" data-bv="favs" class="${B.view === 'favs' ? 'on' : ''}"><svg><use href="#i-star"/></svg>Favorites</button></div>`}`;
   // the tip fits whole (Zack, 2026-12-02: "fix main deck tip"); the full problem is in its title and in the card pane
-  const short = d.main.length < 40 ? `Main Deck: ${d.main.length} of 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
+  const short = d.main.length < 40 ? `${40-d.main.length} to 40` : d.main.length > 60 ? `Main Deck: ${d.main.length} of 60` : d.extra.length > 15 ? `${xl} Deck: ${d.extra.length} of 15` : (d.side || []).length > 15 ? `Side Deck: ${d.side.length} of 15` : 'Check the banlist';
   const ready = probs.length ? `<span class="bready bad" title="${esc(probs[0])}">${esc(short)}</span>` : `<span class="bready"><svg><use href="#i-check"/></svg>Ready to duel</span>`;
   const saved = MY().some(x => x.id === d.id), stTxt = (B.dirty ? 'Unsaved changes' : saved ? 'Saved' : 'Not saved yet') + (bNB() ? ' · No banlist' : '');
   $('#bDhead').innerHTML = `${B.sealed ? '' : `<button class="bpic" id="bPic" title="Deck picture" aria-label="Change the deck picture" style="${posterBg(posterId(f, { ...d, custom: true }))}"><i><svg><use href="#i-pencil"/></svg></i></button>`}<div class="bdn"><div class="kick">${B.sealed ? `Your deck · <b>${fn}</b>` : 'Your deck'}</div><div class="bnm"><input id="bName" value="${esc(d.name)}" maxlength="40" aria-label="Deck name">${B.sealed ? '' : `<button class="bren" id="bRen" title="Rename" aria-label="Rename"><svg><use href="#i-pencil"/></svg></button><button class="bren bdsck ${d.desc ? 'on' : ''}" id="bDesc" title="${d.desc ? esc('Description: ' + d.desc + ' (click to edit)') : 'Add a description'}" aria-label="Description"><svg><use href="#i-info"/></svg></button>`}</div>${B.sealed ? '' : `<div class="bst ${B.dirty ? 'un' : ''}" id="bSt">${B.dirty ? '' : '<svg><use href="#i-check"/></svg>'}${stTxt}</div>`}</div><div class="sp"></div>
@@ -2637,7 +2656,7 @@ function renderDeckWeb(f, d, probs, main, extra, side, low, rows10, nMon, nSp, n
   const line = (ids, z, lab, zone) => { let g = ''; for (let k = 0; k < 15; k++) g += k < ids.length ? tileD(ids[k], z) : '<div class="x slot"></div>';
     return `<div class="dline${zone === 'side' ? ' sidez' : ''}" data-zone="${zone}"><div class="dpl"><b>${lab} · ${ids.length}</b><i>of 15</i></div><div class="dlrow">${g}</div></div>`; };
   const readyLine = (B.sealed ? '' : `<span class="dtools"><button data-tool="add"><svg><use href="#i-plus"/></svg>Add card</button><button data-tool="sort" title="Sort the deck and the card search"><svg><use href="#i-sort"/></svg>Sort</button><button data-tool="hand" title="Draw a test hand"><svg><use href="#i-hand"/></svg>Test hand</button><button data-tool="stats" title="Deck stats and opening odds"><svg><use href="#i-chart"/></svg>Stats</button></span>`) + (B.sealed ? '' : ready);
-  dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck <b>· ${main.length}</b></span><span class="dlegend">${lgItem('L', '', 'Edit copies')}${B.sealed ? '' : lgItem('R', '', 'Move to/from Side')}</span>${readyLine}</div>
+  dk.innerHTML = `<div class="dhz"><div class="dsec dsecw"><span class="dsl">Main Deck <b>· ${main.length}</b></span>${B.sealed?'':'<button class="ideaKey" data-ideas>Considering '+ideaIds().length+'</button>'}${readyLine}</div>
     <div class="dmain2${main.length ? ' framed' : ''}" data-zone="main" style="height:${BOX}px">${main.length ? `<div class="dgm2">${mg}</div>` : (B.sealed ? `<div class="dropme dmempty2"><b>Drag cards here</b><span>or click a card on the left to add it</span></div>` : emptyStart())}</div>
     ${line(extra, '', xl + ' Deck', 'extra')}${B.sealed ? '' : line(side, 'side', 'Side Deck', 'side')}</div>`;
   // the card pane with no card picked: a card-sized slot (so nothing moves when a card opens), the deck at a glance, how it works
@@ -3121,7 +3140,12 @@ async function gridCopy(f, d) { if (B.dirty && !(await ask('Replace the deck you
    over the pool with Add to deck; a click on a card in your deck opens it over your deck with Remove from deck. Right-click still adds or removes at once. */
 // browsing cards in the Deck Builder plays a quiet tick (a player's ask, Dec 3: the click on every card was a bit much while browsing)
 const SOFT = 0.3;
-function cardZoom(id, mode, zone, quiet) {
+function copySlot(tile){
+ if(!tile)return -1;
+ const box=tile.closest('[data-zone]'),zone=box?.dataset.zone;
+ return B.deck.manualZones?.includes(zone)?[...box.querySelectorAll('.x[data-id]')].indexOf(tile):-1;
+}
+function cardZoom(id, mode, zone, quiet,slot=-1) {
   closeCardZoom(); const r = rec(B.fmt, id); if (!r) return; if (!quiet) S.play('click', { gain: SOFT });
   const z = document.createElement('div'); z.className = 'pn czoom ' + (mode === 'add' ? 'left' : 'right'); z.id = 'czoom';
   const isSide=zone==='side', stack=()=>isSide?(B.deck.side||[]):isExtraK(r)?B.deck.extra:B.deck.main;
@@ -3138,7 +3162,7 @@ function cardZoom(id, mode, zone, quiet) {
             <button type="button" data-z="less" aria-label="Remove one copy" ${localCount()?'':'disabled'}>−</button>
             <span aria-live="polite">${localCount()} in ${sd?'Side':isExtraK(r)?xlName(B.fmt):'Main'}</span>
             <button type="button" data-z="copy" aria-label="Add one copy" ${room>0?'':'disabled'}>+</button>
-          </div>`; })()}${side}
+          </div>`; })()}${!B.sealed&&mode==='remove'?'<button class="gb swapCard" data-z="swap" '+(localCount()?'':'disabled')+'>Replace</button>':''}${side}
       <button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`; };
   paint();
   // phones: the card and text scroll in .zs and the buttons stay in their own row at the bottom (Zack, 2026-11-29)
@@ -3146,6 +3170,7 @@ function cardZoom(id, mode, zone, quiet) {
   wrap();
   if(!quiet && !MOBILE && mode!=='add')z.dataset.pinned='1'; z.dataset.stack=mode==='add'?'pool':isSide?'side':'deck'; z.dataset.id = id; $('#s-build').appendChild(z); if (MOBILE) sheetSwipe(z, closeCardZoom); else markReading(id);
   z.onclick = e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; const a = b.dataset.z; if (a === 'x') return closeCardZoom();
+    if(a==='swap'){closeCardZoom();return openCardFinder(isSide?'side':isExtraK(r)?'extra':'main',String(id),slot)}
     if (a === 'fav') { const on = toggleCFav(B.fmt, id); S.play('click'); toast(on ? `${r.n} added to favorite cards.` : `${r.n} removed from favorite cards.`); paint(); wrap(); renderPool(); return; }
     /* a card already in your deck: add more copies right from it, no trip back to the pool (Zack, 2026-12-16); the sheet stays open so you can tap it again */
     if(a==='copy'||a==='less'){
@@ -3272,7 +3297,7 @@ function deckMenu(id, x, y, zone) {
     if (a === 'read') return cardZoom(id, 'remove', zone === 'side' ? 'side' : undefined);
     if (a === 'copy') return addCard(id, inSd ? 'side' : undefined);
     if (a === 'rem') return removeCard(id, inSd ? 'side' : 'main');
-    if (a === 'move') { if (inSd) { removeCard(id, 'side'); addCard(id); } else { removeCard(id, 'main'); addCard(id, 'side'); } } };
+    if (a === 'move') moveSide(id,inSd); };
   S.play('click', { gain: SOFT });
 }
 function closeAddMenu() { const m = $('#addMenu'); if (m) { m.remove(); return true; } return false; }
@@ -3398,8 +3423,7 @@ function reorderCopy(src,to){
     if (!z || !zoneOk(z, drag.id)) return; e.preventDefault();
     const id = drag.id, from = drag.from, src = drag.src; end(e);
     if (from === 'pool') return addCard(id, z === 'side' ? 'side' : undefined);
-    if (z === 'side') { if ((B.deck.side || []).length >= 15) { S.play('error'); toast('The Side Deck holds at most 15 cards.'); return; } removeCard(id, 'main'); addCard(id, 'side'); }
-    else { removeCard(id, 'side'); addCard(id); } });
+    moveSide(id,src==='side'); });
   pool.addEventListener('dragstart', start('pool')); deck.addEventListener('dragstart', start('deck'));
   pool.addEventListener('dragend', end); deck.addEventListener('dragend', end);
   pool.addEventListener('dragover', e => { if (!drag || drag.from !== 'deck') return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; pool.classList.add('over'); });
@@ -3431,12 +3455,16 @@ function reorderCopy(src,to){
     tg = e.target; tg.addEventListener('touchmove', move, { passive: true }); tg.addEventListener('touchend', end, { passive: false }); tg.addEventListener('touchcancel', cancel);
     const p0 = e.touches[0], h = { x: p0.clientX, y: p0.clientY }; hold = h; h.t = setTimeout(() => {
       if (hold !== h || cur !== 'build' || document.hidden) return cancel(); hold = null;
-      if(from==='deck')swipe=null;
+      swipe=null;
+      if(from==='pool'&&DK3()&&(MOBILE&&innerWidth<1000||tg.closest('.skadd'))){
+        if(!t.isConnected)return cancel();
+        h.menu=true;hold=h;poolActions(t.dataset.id);return;
+      }
       closeCardZoom(); const g = document.createElement('div'); g.className = 'tdrag bdrag'; g.style.backgroundImage = `url(${artUrl(t.dataset.id)})`;
       const s = toStage({ clientX: h.x, clientY: h.y }); g.style.left = s.x + 'px'; g.style.top = s.y + 'px'; stage.appendChild(g);
       drag = { id: t.dataset.id, from, g, src: t, side: t.dataset.s === 'side' }; t.classList.add('dragging'); (from === 'pool' ? deck : pool).classList.add('droppable');
       document.addEventListener('touchmove', block, { passive: false }); if (tg) tg.addEventListener('touchmove', block, { passive: false });
-      S.play('hover', { gain: SOFT / 2, rate: .75 }); if (navigator.vibrate) navigator.vibrate(15); }, 260);   // softer, lower pick-up tick (a player's report, Dec 5)
+      S.play('hover', { gain: SOFT / 2, rate: .75 }); if (navigator.vibrate) navigator.vibrate(15); }, from==='pool'&&DK3()?420:260);   // softer, lower pick-up tick (a player's report, Dec 5)
   };
   function move(e) {
     if (!hold && !drag) return; const p = e.touches[0]; if (!p) return;
@@ -3446,7 +3474,11 @@ function reorderCopy(src,to){
     const target = drag.from === 'pool' ? deck : pool; target.classList.toggle('over', paneAt(p.clientX, p.clientY) === target);
   }
   function end(e) {
+    if(hold?.menu&&e.cancelable)e.preventDefault();
     if (!drag) return cancel(); const p = e.changedTouches[0], d = drag, over = p && paneAt(p.clientX, p.clientY); cancel(); if (!p) return;
+    if(d.from==='pool'&&DK3()&&over===pool&&document.elementFromPoint(p.clientX,p.clientY)?.closest('.pc')===d.src){
+      if(e.cancelable)e.preventDefault();poolActions(d.id);return;
+    }
     if(d.from==='deck'){
       const to=document.elementFromPoint(p.clientX,p.clientY)?.closest('#bDeck .x[data-id]');
       if(to){touchStopped=true;if(e.cancelable)e.preventDefault();
@@ -3682,11 +3714,12 @@ function openDkMenu() {
   closeDkMenu(); const b = $('#bMenu'); if (!b) return; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
   const it = (a, i, l, k, red) => `<button data-a="${a}" class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
   const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkmenu';
-  m.innerHTML = it('guide','info','Deck Builder tour') + it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + it('consider','list','Considering') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
+  m.innerHTML = it('guide','info','Deck Builder tour') + it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + it('consider','list','Considering') + it('compare','copy','Compare decks') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
   $('#s-build').appendChild(m); m.style.left = ((r.right - sr.left) / scale - m.offsetWidth) + 'px'; m.style.top = ((r.bottom - sr.top) / scale + 8) + 'px';
   m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDkMenu(); S.play('click');
     const a=x.dataset.a;
     if(a==='changes'){const saved=MY().find(d=>d.id===B.deck.id);return saved?compareDeck(saved,'changes'):toast('Save a deck first to compare changes.')}
+    if(a==='compare')return compareSaved();
     if(a==='consider')return considering();
     if(a==='guide')return deckTour();
     if(a==='history')return revisions();
@@ -9939,7 +9972,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797554908 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10731,7 +10764,7 @@ function wireBuilderTools(){
   el._previewDeck=B.deck;
   if(innerWidth>=1000)el._preview(B.deck.main[0]||FM[B.fmt].cards[0].id)
  }
- $('#lowAdd').onclick=e=>{e.stopPropagation();openCardFinder(B.lowTab||'extra')};
+ $('#lowAdd').onclick=e=>{e.stopPropagation();B.ideaDeck===B.deck?considering():openCardFinder(B.lowTab||'extra')};
 }
 const reduced=matchMedia('(prefers-reduced-motion:reduce)'),activeMotion=new WeakMap();
 function glide(el,frames,ms=235,done){
@@ -10779,14 +10812,20 @@ let swipe;
 stage.addEventListener('touchstart',e=>{
  swipe=null;
  if(!MOBILE||!tabGroup()||e.touches.length!==1||!e.target.closest('#s-build,#pfBody,#rkBody')||e.target.closest('input,textarea,select,.listSelect,.listGuard,.cfList,.quickStrip,.mdgrip,[data-grip],.ltiers'))return;
- swipe=[e.touches[0].clientX,e.touches[0].clientY,performance.now(),cur]
+ swipe=[e.touches[0].clientX,e.touches[0].clientY,performance.now(),cur,cur==='build'&&DK3()&&!!e.target.closest('#bPool')]
 },{passive:true});
 stage.addEventListener('touchcancel',()=>swipe=null);
 stage.addEventListener('touchend',e=>{
- if(!swipe)return;const [x,y,t,s]=swipe;swipe=null;
+ if(!swipe)return;const [x,y,t,s,inPool]=swipe;swipe=null;
  if(s!==cur||performance.now()-t>520||document.querySelector('dialog[open],.dk3s,.bdrag'))return;
  const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
  if(Math.abs(dx)<68||Math.abs(dx)<Math.abs(dy)*2)return;
+ if(inPool){
+  const page=$('#bPool .poolPages [data-pg="'+(-Math.sign(dx))+'"]');
+  if(e.cancelable)e.preventDefault();
+  if(page&&!page.disabled)page.click();
+  return;
+ }
  const tabs=$$(tabGroup()),next=tabs[tabs.findIndex(b=>b.matches('.on,.xv-o,.mr-on'))-Math.sign(dx)];
  if(next){if(e.cancelable)e.preventDefault();next.click()}
 },{passive:false});
@@ -10809,26 +10848,161 @@ function swapPiles(next){
 }
 const piles=['main','extra','side'],zoneTitle=z=>z==='extra'?xlName(B.fmt):z==='main'?'Main':'Side';
 const countIn=(arr,id)=>(arr||[]).filter(x=>String(x)===String(id)).length;
+// Builder-only shortcuts share the same legality and history paths as a normal edit.
+// A stationary mouse press gets the same chooser. Moving still starts native drag.
+(function mousePoolHold(){
+ const pool=$('#bPool');
+ let timer,x,y;
+ function cancel(){clearTimeout(timer);timer=null}
+ pool.addEventListener('pointerdown',e=>{
+  cancel();
+  const card=e.target.closest('.pc[data-id]');
+  if(!card||e.pointerType!=='mouse'||e.button!==0||e.target.closest('[data-cf]')||B.sealed)return;
+  x=e.clientX;y=e.clientY;
+  timer=setTimeout(()=>{timer=null;if(card.isConnected&&card.offsetWidth)poolActions(card.dataset.id)},480);
+ });
+ pool.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-x,e.clientY-y)>9)cancel()});
+ for(const event of ['pointerleave','dragstart','scroll','pointercancel','pointerup'])pool.addEventListener(event,cancel);
+ window.addEventListener('blur',cancel);
+})();
+function poolActions(id){
+ if(cur!=='build'||B.sealed||$('dialog[open]'))return;
+ const deck=B.deck,c=rec(B.fmt,id);if(!c)return;
+ const home=isExtraK(c)?'extra':'main',room=Math.max(0,cardCap(c)-inDeck(id));
+ const row=z=>{
+  const max=z==='main'?60:15,n=(deck[z]||[]).length,free=Math.min(room,max-n);
+  const buttons=[1,2,3].filter(k=>k<=free).map(k=>`<button class="toolKey" data-count="${k}" data-pile="${z}">+${k}</button>`).join('');
+  return `<div class="poolChoice"><strong>${zoneTitle(z)} · ${n}/${max}</strong>${buttons||'<small>'+(n>=max?'Deck full':'Copy limit')+'</small>'}</div>`;
+ };
+ const d=sheet(c.n,`<p>Choose where to add copies</p>${row(home)}${row('side')}<button class="toolKey wideKey" data-plan>${ideaIds().includes(String(id))?'View in Considering':'Add to Considering'}</button>`);
+ d.onclick=e=>{
+  const b=e.target.closest('[data-count],[data-plan]');
+  if(!b||d.dataset.used||deck!==B.deck||cur!=='build')return;
+  d.dataset.used=1;d.dismiss();
+  if(b.hasAttribute('data-plan'))return considering(String(id),String(id));
+  B.histT=0;addCard(id,b.dataset.pile,+b.dataset.count);
+ };
+}
+let editTimer;
+function clearEditNotice(){
+ clearTimeout(editTimer);$('#builderUndo')?.remove();
+}
+function editNotice(message){
+ if(cur!=='build'||B.sealed||!canUndo())return;
+ clearEditNotice();
+ const deck=B.deck,snap=deckSnap(),bar=document.createElement('div');
+ bar.id='builderUndo';
+ bar.innerHTML='<span role="status"></span><button data-back>Undo</button><button aria-label="Dismiss">×</button>';
+ bar.firstChild.textContent=message;
+ const finder=$('#cardFinder[open]:not([data-exiting])');
+ (finder||document.body).append(bar);
+ bar.onclick=e=>{
+  const button=e.target.closest('button');if(!button)return;
+  e.stopPropagation();clearEditNotice();
+  if(button.hasAttribute('data-back')&&cur==='build'&&deck===B.deck&&snap===deckSnap()){
+   deckUndo();closeCardZoom();finder?.querySelector('input')?.dispatchEvent(new Event('input'));
+  }
+ };
+ editTimer=setTimeout(clearEditNotice,4100);
+}
+addEventListener('lr:show',clearEditNotice);
+function recentTerms(fmt){
+ const terms=getLocal('recent-'+fmt);
+ return Array.isArray(terms)?terms.filter(x=>typeof x==='string'&&x.length>0&&x.length<=80).slice(0,4):[];
+}
+function rememberTerm(fmt,value){
+ const q=value.trim().toLowerCase();
+ if(q.length<2||q.length>80||B.sealed)return;
+ putLocal('recent-'+fmt,[q,...recentTerms(fmt).filter(x=>x!==q)].slice(0,4));
+}
+function closeRecents(){ $('#poolRecent')?.remove() }
+function showRecents(input){
+ closeRecents();
+ const f=B.fmt,terms=recentTerms(f);
+ if(!terms.length||input.value||B.sealed||cur!=='build'||document.activeElement!==input)return;
+ const pop=document.createElement('div'),rect=input.getBoundingClientRect();
+ pop.id='poolRecent';pop.innerHTML='<div>Recent searches <button data-clear>Clear</button></div>'+terms.map((term,i)=>`<button data-term="${i}">${esc(term)}</button>`).join('');
+ Object.assign(pop.style,{left:rect.left+'px',top:rect.bottom+5+'px',width:rect.width+'px'});
+ pop.onpointerdown=e=>e.preventDefault();
+ pop.onfocusout=e=>{if(!pop.contains(e.relatedTarget))closeRecents()};
+ pop.onkeydown=e=>{if(e.key==='Escape'){input.focus();closeRecents();e.stopPropagation()}};
+
+ pop.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  closeRecents();
+  if(b.hasAttribute('data-clear'))return putLocal('recent-'+f,[]);
+  input.value=terms[+b.dataset.term];input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+ };
+ document.body.append(pop);
+}
+function wirePoolSearch(input){
+ if(!input||input.dataset.history)return;
+ input.dataset.history='1';
+ input.addEventListener('focus',()=>showRecents(input));
+ input.addEventListener('input',()=>showRecents(input));
+ input.addEventListener('blur',e=>{rememberTerm(B.fmt,input.value);if(!e.relatedTarget?.closest?.('#poolRecent'))closeRecents()});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'&&$('#poolRecent')){e.preventDefault();$('#poolRecent [data-term]')?.focus()}
+  if(e.key==='Escape'&&$('#poolRecent')){e.preventDefault();e.stopPropagation();closeRecents()}
+  if(e.key==='Enter'){closeRecents();input.blur()}
+ });
+}
+addEventListener('lr:show',closeRecents);
+addEventListener('resize',closeRecents);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#poolRecent,#dk3q,#bQ'))closeRecents()},true);
+// Hidden tab redraws can reset scrollTop, particularly when a library folder replaces the pane.
+const poolPositions=new WeakMap();
+function keepPool(){
+ const pool=$('#bPool');
+ if(!pool?.clientHeight||!B.deck||B.sealed)return;
+ poolPositions.set(B.deck,{key:B.pgKey,pg:B.pg,y:pool.scrollTop});
+}
+function resumePool(){
+ const deck=B.deck,pos=poolPositions.get(deck);
+ if(!pos)return;
+ requestAnimationFrame(()=>{
+  if(cur==='build'&&deck===B.deck&&pos.key===B.pgKey&&pos.pg===B.pg&&$('#bPool')?.clientHeight)
+   $('#bPool').scrollTop=pos.y;
+ });
+}
 function quickCard(t){
  const id=t.dataset.id,c=rec(B.fmt,id),zone=t.dataset.s==='side'?'side':isExtraK(c)?'extra':'main';
  const d=sheet(c.n,`<div class="actionCard"><img src="${artUrl(id)}" alt=""><div>${['Inspect','Replace','Add copy','Move to '+(zone==='side'?isExtraK(c)?xlName(B.fmt):'Main':'Side'),'Remove copy','Consider'].map((a,i)=>`<button class="toolKey" data-action="${i}" ${i===2&&inDeck(id)>=cardCap(c)?'disabled':''}>${a}</button>`).join('')}</div></div>`);
  d.onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;d.dismiss();
- [()=>cardZoom(id,'remove',t.dataset.s),()=>openCardFinder(zone,id),()=>addCard(id,zone==='side'?'side':undefined),()=>moveSide(id,zone==='side'),()=>removeCard(id,zone==='side'?'side':'main'),()=>considering(id)][+b.dataset.action]()}
+ [()=>cardZoom(id,'remove',t.dataset.s),()=>openCardFinder(zone,id,copySlot(t)),()=>addCard(id,zone==='side'?'side':undefined),()=>moveSide(id,zone==='side'),()=>removeCard(id,zone==='side'?'side':'main'),()=>considering(id)][+b.dataset.action]()}
 }
 function getLocal(k){try{return JSON.parse(localStorage.getItem('lrplay:builder:'+k)||'[]')}catch{return []}}
 function putLocal(k,v){try{localStorage.setItem('lrplay:builder:'+k,JSON.stringify(v))}catch{toast('No local space to save this change.')}}
 // Private per-deck shortlist. Never serialized with a playable or shared list.
-function considering(seed){
+function ideaIds(){
+ const values=getLocal('consider-'+B.deck.id);
+ return Array.isArray(values)?[...new Set(values.map(String))].filter(id=>rec(B.fmt,id)):[];
+}
+function syncIdeas(){
+ const ids=ideaIds(),key=$('#bDeck [data-ideas]'),grid=$('#ideasGrid');
+ if(key)key.textContent='Considering '+ids.length;
+ if(!grid)return;
+ grid.innerHTML=ids.length?'<div class="ideaTiles">'+ids.map(id=>`<button data-idea-id="${esc(id)}" aria-label="${esc(rec(B.fmt,id).n)}"><img alt="" loading="lazy" draggable="false" src="${thumbUrl(id)}"></button>`).join('')+'</div><small>Ideas only · Not counted in your deck</small>':'<button class="toolKey wideKey" data-ideas>Find cards to consider</button>';
+}
+function considering(seed,focusId){
  const deck=B.deck,f=B.fmt,key='consider-'+deck.id;
- let ids=[...new Set(getLocal(key).map(String))].filter(id=>rec(f,id));
+ let ids=ideaIds();
  if(seed!=null&&!ids.includes(String(seed)))ids.unshift(String(seed));
  const d=sheet('Considering',`<p>Ideas for ${esc(deck.name)} · Saved on this device. These cards stay outside your deck.</p>
  <input class="ideaSearch" placeholder="Find a card to consider" aria-label="Find a card to consider" type="search"><div class="ideaList"></div>`);
  const field=d.querySelector('input'),list=d.querySelector('.ideaList');
+ if(!MOBILE){
+  const grid=document.createElement('div');grid.className='ideaTiles';list.before(grid);
+  grid.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+   const row=list.children[+b.dataset.i];list.querySelector('.ideaFocus')?.classList.remove('ideaFocus');
+   row?.classList.add('ideaFocus');row?.scrollIntoView({block:'nearest'})};
+ }
  const pool=FM[f].cards.filter(c=>!c.cl&&playable(f,c.id));
  function paint(){
   const q=field.value.trim().toLowerCase();
   const rows=q?pool.map(c=>[c,qRank(f,c,q)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]).slice(0,30).map(x=>x[0]):ids.map(id=>rec(f,id));
+  const grid=d.querySelector('.ideaTiles');
+  if(grid)grid.innerHTML=q?'':ids.map((id,i)=>`<button data-i="${i}" aria-label="${esc(rec(f,id).n)}"><img alt="" loading="lazy" src="${thumbUrl(id)}"></button>`).join('');
   list.innerHTML=rows.map(c=>{
    const id=String(c.id),saved=ids.includes(id),extra=isExtraK(c),zone=extra?'extra':'main',full=inDeck(id)>=cardCap(c)||(deck[zone]||[]).length>=(extra?15:60);
    return `<div class="ideaRow" data-card="${id}"><img loading="lazy" alt="" src="${thumbUrl(id)}"><b>${esc(c.n)}</b>
@@ -10843,13 +11017,17 @@ function considering(seed){
   if(e.target.closest('[data-pin]')){
    if(ids.includes(id)&&field.value.trim())return;
    ids=ids.includes(id)?ids.filter(v=>v!==id):[id,...ids];
-   putLocal(key,ids);
+   putLocal(key,ids);syncIdeas();
   }else if(e.target.closest('[data-use]')){B.histT=0;addCard(id);const parent=$('#cardFinder');if(parent)parent.querySelector('input').dispatchEvent(new Event('input'))}
   else {const c=rec(f,id);sheet(c.n,`<img class="bigArt" src="${artUrl(id)}" alt=""><p>${esc(c.ps||c.tx||'')}</p>`);return}
   paint();
  };
  if(seed!=null)putLocal(key,ids);
- paint();
+ syncIdeas();paint();
+ if(focusId){
+  const el=[...list.children].find(e=>e.dataset.card===focusId);
+  if(el){el.classList.add('ideaFocus');el.scrollIntoView({block:'nearest'})}
+ }
 }
 function recordRevision(old,d){
  if(piles.some(z=>String(old[z])!==String(d[z])))putLocal('versions-'+d.id,[old,...getLocal('versions-'+d.id)].slice(0,12))
@@ -10863,6 +11041,25 @@ function diff(a,b,f=B.fmt){
  }).join('');
  return rows?`<h4>${zoneTitle(z)} · ${aa.length} → ${bb.length}</h4>${rows}`:''
  }).join('')||'<p>Same cards in every section.</p>'
+}
+function compareSaved(){
+ const decks=[B.deck,...MY().filter(d=>d.fmt===B.fmt)];
+ const d=sheet('Compare decks','<div class="compareChoices"></div><div class="compareDiff"></div>');
+ const box=d.querySelector('.compareChoices'),out=d.querySelector('.compareDiff');
+ if(decks.length<2){out.textContent='Save a '+fmtName(B.fmt)+' deck to compare it with your current edits.';return}
+ const pair=[0,Math.max(1,decks.findIndex((deck,i)=>i&&deck.id!==B.deck.id))];
+ const name=i=>(i?'':'Current · ')+decks[i].name;
+ function draw(){
+  box.innerHTML=pair.map((n,k)=>`<button class="toolKey wideKey" data-select="${k}">${k?'To':'From'} · ${esc(name(n))} ${uiIcon('chev')}</button>`).join('');
+  out.innerHTML='<p>Changes from the first deck to the second. Your edits stay untouched.</p>'+diff(decks[pair[0]],decks[pair[1]]);
+ }
+ box.onclick=e=>{
+  const button=e.target.closest('[data-select]');if(!button)return;
+  const i=Number(button.dataset.select);
+  const choices=sheet(i?'Compare to':'Compare from',decks.map((deck,j)=>`<button class="toolKey wideKey" data-saved="${j}" aria-pressed="${pair[i]===j}">${esc(name(j))} · ${deck.main.length}</button>`).join(''));
+  choices.onclick=e=>{const item=e.target.closest('[data-saved]');if(item){pair[i]=+item.dataset.saved;choices.dismiss();draw()}};
+ };
+ draw();
 }
 function compareDeck(other,mode='compare'){
  const changes=mode==='changes';

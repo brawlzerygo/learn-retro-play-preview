@@ -566,3 +566,39 @@ html.calmDuel #s-duel :is(.fx-amb,.dial,.hc,.banb,.ct){animation-play-state:paus
 #bPool .poolMeta button{height:35px;padding:0 8px;font-size:12px}
 #bPool .poolMeta .jumpPage{width:34px;height:34px;font-size:13px}
 #bPool .poolMeta .poolPages button{width:35px}
+
+/* Deck workbench */
+html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2{display:grid!important;grid-template-columns:1fr .86fr 1.45fr 36px;gap:5px}
+html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2 button{padding:0 3px!important;white-space:nowrap;min-width:0;font:700 12px 'Space Grotesk',sans-serif!important;text-transform:none!important}
+#lowAdd svg,.compareChoices svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+#ideasGrid{padding:8px;border:1px dashed #825735;border-radius:10px;background:#1f150f}
+#ideasGrid small{display:block;text-align:center;color:#d4bc9c;margin-top:6px;font-size:12px}
+.ideaTiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.ideaTiles button{border:0;background:none;padding:0;cursor:pointer}
+.ideaTiles img{width:100%;aspect-ratio:421/614;display:block}
+.ideaFocus{background:#4b2814;outline:1px solid #ed8948;border-radius:8px}
+#bDeck .ideaKey,#czoom .swapCard{color:#ffab74;border:1px solid #985836;background:#3b2419;font:700 14px 'Space Grotesk',sans-serif;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+#bDeck .ideaKey{margin:0 8px}
+#czoom .swapCard{min-height:36px;margin:4px 0}
+#poolRecent,#builderUndo{position:fixed;z-index:20020;color:#fff2de;background:#2c1b12;border:1px solid #775339;box-shadow:0 6px 20px #0006;border-radius:13px;font:600 14px 'Space Grotesk',sans-serif;box-sizing:border-box}
+#poolRecent{padding:5px;max-height:32vh;overflow:auto;overscroll-behavior:contain}
+#poolRecent>div{display:flex;align-items:center;justify-content:space-between;padding-left:10px;font-size:13px;color:#d9c3af}
+#poolRecent button,#builderUndo button{background:transparent;border:0;color:#ffab70;font:700 14px 'Space Grotesk',sans-serif;cursor:pointer;padding:8px 10px;min-height:40px}
+#poolRecent>button{display:block;width:100%;text-align:left;color:#fff2de;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:7px}
+#poolRecent>button:hover{background:#57311c}
+#builderUndo{bottom:calc(82px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;display:flex;align-items:center;gap:3px;max-width:94vw;width:max-content;padding:3px 6px 3px 14px}
+#builderUndo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#builderUndo button{flex:none}
+#cardFinder #builderUndo{position:absolute;bottom:8px;max-width:94%}
+.studySheet .poolChoice{display:flex;align-items:center;gap:6px;padding:8px 0}
+.studySheet .poolChoice strong{flex:1;font-size:15px}
+.studySheet .poolChoice button{width:45px;height:44px;padding:0}
+.studySheet .poolChoice small{color:#debea4}
+.studySheet .compareChoices button{display:flex;align-items:center;justify-content:space-between;overflow-wrap:anywhere;text-align:left}
+.studySheet button[data-saved][aria-pressed=true]{border-color:#ff9548;color:#ffa467}
+#stage.m #s-build.dk3 #bPool .pc{-webkit-touch-callout:none;touch-action:pan-y pinch-zoom}
+html.hybrid #stage.m #s-build #czoom .btns:has(.swapCard){grid-template-columns:minmax(0,1fr) auto}
+html.hybrid #stage.m #s-build #czoom .btns:has(.swapCard) .copyStep{grid-column:1;gap:7px;font-size:15px}
+html.hybrid #stage.m #s-build #czoom .btns:has(.swapCard) .copyStep span{min-width:70px}
+html.hybrid #stage.m #s-build #czoom .btns .swapCard{margin:0;padding:0 10px!important;font-size:14px!important;min-width:80px}
+.studySheet .ideaTiles:not(:empty){margin:12px 0}

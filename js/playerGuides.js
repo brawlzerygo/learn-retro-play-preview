@@ -5,6 +5,11 @@ const clips = [
  ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick an opponent, level and Life Points before starting a computer duel.'],
  ['gauntlet','Start a Gauntlet run','Open Duel → Gauntlet. Choose your format, difficulty and Theme draft. Review the theme’s core cards, then choose one card at a time to round out your deck.'],
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
+ ['shortlist','Hold to add or consider','Hold a card or its + in the pool. Choose a legal quantity for your deck or Side Deck, or save the idea to Considering. Find that grid next to Fusion or Extra and Side on your phone.'],
+ ['replace','Replace one copy','Open a card in your deck and choose Replace. Search for a legal replacement in the same section. The deck size stays the same.'],
+ ['compare','Compare saved decks','Open the three dots on Your deck or the Deck menu on web. Choose Compare decks and select two lists in this format. Plus and minus show changes from the first to the second.'],
+ ['undo','Undo an edit','After removing, moving or replacing a card, tap Undo in the message. The deck toolbar also keeps an Undo button. Below 40, the count shows how many more cards you need.'],
+ ['recent','Return to a search','Tap an empty search field to revisit a recent search in this format. Clear removes the history from this browser. Swipe across pool cards to change pages.'],
  ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
  ['pile','Read a pile','Open your Graveyard or Fusion / Extra Deck. Point to cards on web to compare them. On a phone, open one and swipe through the pile.'],
  ['notes','Count cards & take notes','In a computer duel, select your deck for alphabetical counts. Open the duel menu for Match notes. Only you see them. They clear when you leave the match or reload.'],
@@ -26,11 +31,12 @@ const home = [
 ];
 const phone = [
  ['#mbTabs','Four tabs','Browse Cards, edit Your deck, explore Lists or organize folders in My decks.'],
- ['#dk3q','Find a card','Search by name or card text. Small typos are OK. Use the filters beside search to narrow the pool. Tap + to add a copy.','pool'],
+ ['#dk3q','Find a card','Search by name or card text. Small typos are OK. Use the filters beside search to narrow the pool. Tap + for one copy. Hold for quantities or Considering.','pool'],
  ['.poolDest','Choose where cards go','Set Add to before tapping +. Use the second menu for card types. The star shows favorites and Available hides cards at their copy limit.','pool'],
  ['#findAdd','Add without leaving','Tap Add card to search right here. Pick Main, Fusion or Extra, or Side. Tap the artwork to read a card or save it to Considering.','deck'],
- ['#deckActions','Deck options moved here','Open the three dots for New deck, Duplicate, Rename and Import. Look under Workbench for Considering and Revisions.','deck'],
- ['.d3yd .d3g[data-zone=main] .x, .d3yd .dropme, .mainTools','Arrange your deck','Drag cards into order. Tap a card to change its copy count or move it to the Side Deck.','deck'],
+ ['#deckActions','Deck options moved here','Open the three dots for New deck, Duplicate, Rename and Import. Compare saved decks or check Revisions in Workbench.','deck'],
+ ['.d3yd .d3g[data-zone=main] .x, .d3yd .dropme, .mainTools','Arrange your deck','Drag to reorder. Tap a card to replace it, adjust copies or move it to Side.','deck'],
+ ['#bDeck [data-ideas]','Considering','Open your shortlist beside Side. Tap + to search for ideas. They stay separate from your playable cards.','deck'],
  ['#dk3s','Save your deck','Save changes to My decks. Revisions lets you compare previous saves and bring one back into the editor.','deck']
 ];
 const desktop = [
@@ -38,7 +44,8 @@ const desktop = [
  ['#bQ','Search the card pool','Search by name or card text, even with a small typo. Use the nearby filters to narrow the pool.'],
  ['#bDeck [data-tool="add"]','Add from the deck','Open Add card and choose a destination. Click the artwork to read a card or put it in Considering without changing your list.'],
  ['#bDeck .pc, #bDeck [data-id], #bDeck .dropme','Edit copies','Drag to reorder. Right-click removes one copy. Shift + right-click moves a card to or from the Side Deck. Undo reverses an edit.'],
- ['#bMenu','Deck tools','Open Deck for New deck, Duplicate, Rename and Import. Considering keeps ideas separate. Revisions compares earlier saves.'],
+ ['#bDeck [data-ideas]','Considering','Click here to browse your shortlist. Hold a pool card to add it to Considering or choose a quantity.'],
+ ['#bMenu','Deck tools','Open Deck for New deck, Duplicate, Rename and Import. Use Compare decks for two lists or Revisions for earlier saves.'],
  ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']
 ];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;
