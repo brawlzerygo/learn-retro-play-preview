@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=839&b=1797581263';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=841';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -225,7 +225,7 @@ const ak = (g, n = A()[g]) => `arc:${SI()}:${g}:${n}`;           // the saved re
 const cur = g => RUN.pend[ak(g)] || null;                         // the play on screen, if it has been made
 const COINS = () => R().coins(RUN);
 const CO = n => `<span class="ar-co">${I('coins')}${n}</span>`;
-const WIZ = 30, SPIN = 50, WIZ_COINS = 20;   // a win also hands the Tickets back (2026-12-13)
+const WIZ = 25, SPIN = 40, WIZ_COINS = 30;   // a win also hands the Tickets back (2026-12-13)
 /* outcome with the streak guard: good is true for a win */
 const fate = (goods, bads) => { const g = R().guard(RUN); return g === 'win' ? R().pick(goods) : g === 'lose' ? R().pick(bads) : R().pick([...goods, ...bads]); };
 const curseKey = () => R().pick(Object.keys(R().CURSES).filter(k => k !== 'theypeek'));   // theypeek is the retired Peek curse, never rolled again
@@ -477,7 +477,7 @@ const arcadeOffer = () => R().rollOnce(RUN, ak(V.g === 'wheel' ? 'wheel' : 'dice
 
 /* ---- pick 1 of 3 (the Trader's offer, and the Arcade's Ultra Rare pick), then choose the card that leaves ---- */
 /* Tickets per swap, by the rarity of the card you take (Zack, 2026-12-13: "super rare should be more expensive than rares in trader"); TRADE is the cheapest */
-const TRCOST = { C: 40, R: 50, SR: 80, UR: 120, P: 120 }, TRADE = 40;
+const TRCOST = { C: 30, R: 40, SR: 65, UR: 95, P: 95 }, TRADE = 30;
 const trSt = () => st(`trader:${SI()}`, { n: 0 }), trCost = c => c ? TRCOST[c.r] || 50 : TRADE;
 const traderOffer = () => R().rollOnce(RUN, `trader:${SI()}:offer` + (trSt().n ? ':' + trSt().n : ''), () => { const used = new Set(); return R().shuffle(['SR', 'R', 'R']).map(r => pull(r, used)).filter(Boolean).sort((a, b) => RORD.indexOf(b.r) - RORD.indexOf(a.r)); });
 const traderHead = () => `<div class="sb-ph">${silh('sm', SFACE('trader'))}<div><b>Trade a card</b><span>Take 1 of his 3 cards, give 1 back. Rarer cards cost more.</span></div><span class="sb-free">From ${TRADE} Tickets</span></div>`;

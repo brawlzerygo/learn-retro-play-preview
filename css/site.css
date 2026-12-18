@@ -4827,3 +4827,14 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 /* quick edit on phones: its sheet opens above the deck's Main/Side tabs (they covered the Side Deck search) and the footer (it hid Move to Side Deck) */
 #stage.m .dlist .qveil{z-index:40}
 #stage.m .dlist .qmenu{z-index:41}
+
+/* Replay recording view. The same button restores the timeline without seeking. */
+#rpPanel .rpFold{align-self:flex-start;flex:none}
+#rpPanel.folded{bottom:auto;width:auto;padding:0;background:none;box-shadow:none;border:0}
+#rpPanel.folded > :not(.rpFold){display:none!important}
+#rpPanel.folded .rpFold{opacity:.45}
+#rpPanel.folded .rpFold:is(:hover,:focus-visible){opacity:1}
+#rpPanel .rph > div{min-width:0}
+#rpPanel .rpfoot{flex-wrap:wrap}
+#rpPanel .rpfoot .gb{flex:1 0 auto;min-width:0;padding:0 10px}
+#rpPanel .rpkeys .gb:not(.ico){padding:0 7px;gap:4px}

@@ -16,8 +16,8 @@
    Random: rnd()/rint()/pick() use crypto at the moment of the roll. A stop that rolls calls rollOnce(run, key, fn): the first call
    rolls and saves, every later call (a reload) returns the saved result. */
 
-export const TICKETS = { win: 50, twist: 80, boss: 120, fast: 20, noHints: 10, hardcore: 1.5 };
-export const PRICES = { C: 30, R: 60, SR: 100, UR: 160, pack: 75, remove: 40, restock: 25, scout: 30, secondChance: 150 };
+export const TICKETS = { win: 60, twist: 90, boss: 130, fast: 20, noHints: 10, hardcore: 1.5 };
+export const PRICES = { C: 25, R: 45, SR: 80, UR: 120, pack: 60, remove: 30, restock: 20, scout: 20, secondChance: 150 };
 export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")
 
 // the road, exactly as the map draws it (round7, 2026-12-12): 10 duels over 3 stages. d is the cast index in data/gauntlet-cast.js.
@@ -157,9 +157,9 @@ export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(i
    run.curses: curses on the NEXT duel only (cleared when that duel ends), from CURSES. A curse can stack once per kind.
    run.power: card ids that skip the banlist (bought at the Prize Counter or aged from an Ultra Rare by the Time Wizard).
    run.streak: the Arcade streak guard, + wins / - losses in a row across every Arcade game. */
-export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all duel", c: 150, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 120, i: 'layers' },
-  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 150, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 80, i: 'heart' },
-  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 60, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 100, i: 'magnet' } };
+export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand all duel", c: 75, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 60, i: 'layers' },
+  short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 75, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start your next duel with 9000', c: 40, i: 'heart' },
+  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 30, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Your next win pays double Tickets', c: 50, i: 'magnet' } };
 export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
   me4: { t: 'You open with 4', s: '4 cards' }, theydisc: { t: 'Random discard', s: 'Lose a random card' },
   theypeek: { t: 'Random discard', s: 'Lose a random card' } };   // theypeek is the old Peek curse, kept so a run that rolled it still loads; it now plays as the discard (Zack, 2026-12-16)
@@ -178,18 +178,27 @@ export function streakAdd(run, won) { const s = run.streak || 0; run.streak = wo
 
 // One starter line per Edison run. Preserve opened/saved lists and leave Arcade power cards as prizes.
 export function edisonExtra(run, { playable, LIMIT, rec }) {
-  if (run.fmt !== 'edison' || run.start === 'own' || run.extraKit || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
+  if (run.fmt !== 'edison' || run.start === 'own' || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
   const extra = run.deck.extra || (run.deck.extra = []);
-  if (extra.length && ['starter','sealed'].includes(run.start)) return false;
+  if (extra.length && !run.extraKit && ['starter','sealed'].includes(run.start)) return false;
   const held = new Set([...run.deck.main, ...extra, ...run.side, ...run.binder].map(String));
   const monsters = [...held].map(id => rec(run.fmt,id)).filter(Boolean);
   const available = id => playable(run.fmt,id) && !held.has(String(id)) && LIMIT(rec(run.fmt,id)) > 0;
   // Armory Arm, Magical Android, Gaia Knight, X-Saber Urbellum. Levels 4–7, generic materials.
-  const picks = [29071332,43385557,97204936,80108118];
-  if (monsters.some(r => r.tu && r.n.startsWith('Blackwing -'))) picks.push(76913983,69031175);
+  const picks = run.extraKit ? [] : [29071332,43385557,97204936,80108118];
+  // Count physical copies, including a second material with the same name.
+  const materials = [...run.deck.main,...run.side,...run.binder].map(id => rec(run.fmt,id)).filter(Boolean);
+  const glads = materials.filter(r => r.n.startsWith('Gladiator Beast '));
+  if (glads.length >= 2 && glads.some(r => r.n === 'Gladiator Beast Bestiari')) picks.unshift(48156348);
+  if (glads.length >= 3 && glads.some(r => r.n === 'Gladiator Beast Laquari')) picks.push(27346636);
+  if (monsters.some(r => r.tu && r.n.startsWith('Blackwing -'))) {
+    picks.push(76913983,69031175);
+    if (materials.filter(r => !r.tu && r.lv).length >= 2) picks.push(33236860);
+  }
   const added = picks.filter(available).slice(0,Math.max(0,15-extra.length));
   if (!added.length) return false;
   extra.push(...added.map(String));
+  if (run.extraKit) { run.extraKit.count += added.length; return true; }
   // An optional Level 2 Tuner for builds without one. No forced Main or Side changes.
   const tuner = !monsters.some(r => r.tu) && available(60410769);
   if (tuner) run.binder.push('60410769');

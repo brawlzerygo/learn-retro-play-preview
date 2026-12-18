@@ -168,10 +168,8 @@
 #stage .frx.frq .f-k.f-off{opacity:.45}
 #stage .frx.frq .f-k svg{width:17px;height:17px}
 #stage .frx.frq.m .frqbg{position:absolute;inset:0;background:rgba(8,5,3,.55);pointer-events:auto}
-#stage .frx.frq.m .f-pn{position:absolute;left:8px;right:8px;bottom:0;border-radius:16px 16px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));max-height:86%;overflow:auto}
+#stage .frx.frq.m .f-pn{position:absolute;top:var(--fr-top,68px);right:15px;width:min(338px,calc(100% - 30px));max-height:calc(100% - var(--fr-top,68px) - 16px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;transform-origin:top right}
 @keyframes frqIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-#stage .frx.frq.m .f-pn{animation-name:frqUp}
-@keyframes frqUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#stage .frx.frq .f-pn{animation:none}}
 #stage .frx.frq .f-nm{font-size:17px}
 /* phones: the key shows the icon and the online count only (no word), the same height as Dark and Settings */

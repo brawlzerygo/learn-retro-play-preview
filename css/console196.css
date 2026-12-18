@@ -108,6 +108,8 @@ html.hybrid #stage:not(.m)::before{display:none!important}
 #four #hp:has(.newRun) .copy{top:10px}
 #four #hp.mob:has(.newRun) .hsub{display:none}
 #four .mhd.tnc{background:none!important;pointer-events:none}
+html.m.sk #four .tnc .tnmn{left:15px;right:auto;top:68px;transform-origin:left top;max-width:calc(100% - 30px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain}
+html.m.sk #four .tnc .tnscrim{z-index:2}
 #four .mhd.tnc:before,#four .tnhi,#four .tnxp,#four .tnchip.pf{display:none!important}
 #four .mhd.tnc :is(.tnlogo,.tnmn,.tnscrim,.tnchip){pointer-events:auto}
 #four #hp.mob{pointer-events:none}

@@ -1051,3 +1051,9 @@
 /* long card names on the Take button end in ... instead of running off the button (QA 2026-12-18) */
 #s-gauntlet .g-k:has(>.g-tknm){max-width:100%;overflow:hidden}
 #s-gauntlet .g-k .g-tknm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Saved decks can fill many rows. Phones already scroll the whole page. */
+#stage#stage:not(.m) #s-gauntlet .gx .g-wrapc .g-sgrid{min-height:0;overflow-y:auto;align-content:start;grid-auto-rows:max-content;padding:6px 12px 12px 4px;scrollbar-width:thin;scrollbar-color:#996a46 transparent}
+#stage#stage #s-gauntlet .gx .g-ownfilter{flex:none;box-sizing:border-box;width:100%;max-width:520px;margin-top:12px;padding:10px 14px;font:inherit;font-size:20px;border:2px solid #885f42;border-radius:12px;color:#fff5df;background:#281a12}
+#stage#stage #s-gauntlet .gx .g-ownfilter::placeholder{color:#dbcaaf}
+#stage#stage.m #s-gauntlet .gx .g-ownfilter{font-size:16px}

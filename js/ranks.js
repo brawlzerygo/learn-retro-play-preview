@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=839&b=1797581263';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=841';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=839&b=1797581263';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=841';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=839&b=1797581263';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=839&b=1797581263';
-import { PC_ON } from './formats.js?v=839&b=1797581263';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=841';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=841';
+import { PC_ON } from './formats.js?v=841';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -95,14 +95,14 @@ async function joinGuest() {
 // d: the duel's facts (js/game.js xpFacts). Returns a handle the game gives the saved duel's id to (claim) once the save answers.
 // online games (1.93): the room server counts the XP and each seat gets its share with the result; the top bar and Profile catch up
 self.lrXpGot = r => { if (!r || r.total == null) return; setSrv(r.total, r.off); const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges); };
-export function xpAfterDuel(d, host, onXp) {   // onXp(xp, totalAfter): the Gauntlet adds each duel's XP to its run (v1.96)
-  if (!host) return { claim() {} };
+export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp, totalAfter): the Gauntlet adds each duel's XP to its run (v1.96)
+  if (!host && !onXp) return { claim() {} };
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
   const before = signed ? (srvNow() || 0) : (L.total || 0);
   let at = 0; if (!signed) { localAdd(d, est); at = loadL().list[0].at; }
   // the card waits for the server's count (up to 2.5 s) so it pops in once with the real numbers, not an estimate that then changes
   if (host) { host.hidden = true; host.innerHTML = ''; }
-  let shown = false; const show = (r, b, st) => { shown = true; clearTimeout(tm); paint(host, d, r, b, st); if (onXp) onXp(r.xp || 0, (b || 0) + (r.xp || 0)); };   // called again when the server's count replaces the estimate
+  let shown = false; const show = (r, b, st) => { shown = true; clearTimeout(tm); if (host?.isConnected && current()) paint(host, d, r, b, st); if (onXp) onXp(r.xp || 0, (b || 0) + (r.xp || 0)); };   // called again when the server's count replaces the estimate
   const tm = setTimeout(() => { if (!shown) show(est, before, ''); }, 2500);
   return {
     async claim(duelId, xk) { const paint = (h, dd, r, b, st) => show(r, b, st);
@@ -355,8 +355,9 @@ function resLayer() {
    for a moment so they don't press on through the screen it opened. */
 let xvKeyHold = 0;
 document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Escape'].includes(e.key) || (e.target.closest && e.target.closest('input, textarea'))) return;
+  const o = document.querySelector('#xvRes');
+  if (!o || o.hidden || o.dataset.done || !o.closest('#s-results.on, #s-duel.on') || !o.getClientRects().length) return;
   if (e.repeat && Date.now() < xvKeyHold) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-  const o = document.querySelector('#xvRes'); if (!o || o.hidden || o.dataset.done || !o.isConnected) return;
   e.preventDefault(); e.stopImmediatePropagation(); xvKeyHold = Date.now() + 600;
   const go = e.key !== 'Escape' && o.querySelector('[data-xv="review"]'); if (go) return go.click();
   G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; }, true);

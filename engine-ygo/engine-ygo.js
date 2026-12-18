@@ -134,7 +134,9 @@ const SHARED_LUA9 = `
 local eqop=Auxiliary.EquipOperation
 Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
 `;
-/* revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
+/* Replay compatibility ONLY. Revision 11 restores the core's owner prompt and attribution.
+   GoatFormat rulings6 (Pyramid Turtle, Creature Swap) and rulings7 (Sangan), R-1979.
+   Historical revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
  "when this card is sent / destroyed / leaves" trigger activated by you, the player who controlled it, not its owner (a player's report
  R-1920, 2026-12-17, Goat: the player's Amazoness Chain Master took Shining Angel from the computer's hand, it was destroyed in battle
  and the computer summoned from its Deck; the period ruling is Change of Heart on Sangan: the controller searches). The core hands a
@@ -289,7 +291,7 @@ E.newDuel = function (cfg) {
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
-  if (g.yv >= 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
+  if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)
@@ -730,7 +732,7 @@ function apply(g, m) {
       if (!GOATLIKE() && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
-      if (g.yv >= 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
+      if (g.yv === 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
       if (fz) { const P = g.p[seatOf(g, from.controller)]; if (fz === 'm' || fz === 'st') { const i = P[fz].indexOf(c); if (i >= 0) P[fz][i] = null; } else if (fz === 'fz') { if (P.fz === c) P.fz = null; } else { const i = P[fz].indexOf(c); if (i >= 0) P[fz].splice(i, 1); } }
       if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz; if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
@@ -780,7 +782,7 @@ function apply(g, m) {
       const wasSet = !!c && c.pos === 'set'; if (c && c.pos === 'set') c.pos = c.zone === 'm' ? 'atk' : 'up';
       const L = { c: c || newCard(g, m.code, p), p, t: [], negated: false }; L.id = g.playN = (g.playN || 0) + 1; L.at = g.history.length; /* the move that led to it: a judge's Go back rewinds to before it */ L.ctx = playCtx(g, L.c, m.chain_size, wasSet); L.turn = g.turnNo; L.phase = g.phase; L.log0 = g.log.length; g.chain.push(L);
       if (g.lastAct && c && g.lastAct.u === c.u && g.lastAct.p !== p) L.p = g.lastAct.p;   // the opponent used this player's card (Royal Oppression)
-      else if (!g.lastAct && c && g.yv >= 10 && c.leftAt === g.history.length && c.leftCtrl != null && c.leftCtrl !== p && (c.zone === 'gy' || c.zone === 'ban')) L.p = c.leftCtrl;   // a mandatory trigger of a monster the other player controlled when it left (Sangan, R-1920)
+      else if (!g.lastAct && c && g.yv === 10 && c.leftAt === g.history.length && c.leftCtrl != null && c.leftCtrl !== p && (c.zone === 'gy' || c.zone === 'ban')) L.p = c.leftCtrl;   // a mandatory trigger of a monster the other player controlled when it left (Sangan, R-1920)
       g.lastAct = null;
       log(g, `${PN(g, L.p)} activated ${L.p !== p && c ? `${PN(g, p) === 'You' ? 'your' : PN(g, p) + "'s"} ` : ''}${E.name(L.c)}${D(L.c) && D(L.c).k !== 'spell' && D(L.c).k !== 'trap' ? "'s effect" : ''}${m.chain_size > 1 ? ` (Chain Link ${m.chain_size})` : ''}.`);
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
@@ -1386,6 +1388,9 @@ E.why = function (g, p, u, opts = {}) {
   const has = a => offered.has(a) || (a === 'pos' && offered.has('pos')) || (a === 'flip' && offered.has('flip')) || (a === 'sp' && selfSp && offered.has('act'));
   const res = { u, n: E.name(c), zone: c.zone, acts: [] }, need = kinds.filter(a => !has(a));
   for (const a of kinds) if (has(a)) res.acts.push({ act: a, ok: true });
+  if (d.n === 'Elemental HERO Bubbleman' && c.zone === 'm' && c.pos !== 'set' && !has('act')) {
+    res.acts.push({ act: 'act', ok: false, why: [{ code: 'bubbleman_draw' }] });
+  }
   if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
@@ -1453,7 +1458,7 @@ E.why = function (g, p, u, opts = {}) {
       if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
-      if (st.attacked) add('already_attacked');
+      if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
       return R; }
     // activations: from the hand, a Set card, a face-up card's effect, a monster's effect
     const isTrap = d.k === 'trap', qp = /quick-play/i.test(d.sub || d.ty || ''), counter = /counter/i.test(d.sub || '');
@@ -1549,6 +1554,9 @@ E.why = function (g, p, u, opts = {}) {
       const out = g.p.some(Q => [...Q.m, ...Q.st, Q.fz, ...(Q.hand || []), ...(Q.gy || []), ...(Q.ban || [])].some(x => x && TC.test((D(x) || {}).n || '')));
       if (!out) { add('turn_count', null, { cards: E.format && E.format() === 'edison' ? 'Swords of Revealing Light, Lightforce Sword, Final Countdown or Deck Devastation Virus' : 'Swords of Revealing Light, Lightforce Sword or Final Countdown' }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
+    if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
+      add('oversoul_normal'); return R;
+    }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
     { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }
     /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were

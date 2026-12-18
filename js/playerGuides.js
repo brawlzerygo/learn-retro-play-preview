@@ -1,7 +1,7 @@
 // Only the visible example owns an image. No timers or media downloads on Home.
 const clips = [
  ['find','Search & Considering','Open Add card. Try “Pot of Gred”, then open the artwork and choose Consider for this deck. Ideas stay on this device and don’t count toward your deck.'],
- ['deck','Edit copies & restore a save','On web, right-click to remove one copy. Shift + right-click moves it to the Side Deck. Open Deck → Revisions to compare a previous save before restoring it.'],
+ ['deck','Edit copies & restore a save','On web, right-click to move a card to or from the Side Deck. Shift + right-click removes one copy. Open Deck → Revisions to compare a previous save before restoring it.'],
  ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick an opponent, level and Life Points before starting a computer duel.'],
  ['gauntlet','Start a Gauntlet run','Open Duel → Gauntlet. Choose your format, difficulty and Theme draft. Review the theme’s core cards, then choose one card at a time to round out your deck.'],
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
@@ -43,7 +43,7 @@ const desktop = [
  ['#bView','Find your decks','Build edits your list. Browse Deck lists for a starting point or manage folders in My decks.'],
  ['#bQ','Search the card pool','Search by name or card text, even with a small typo. Use the nearby filters to narrow the pool.'],
  ['#bDeck [data-tool="add"]','Add from the deck','Open Add card and choose a destination. Click the artwork to read a card or put it in Considering without changing your list.'],
- ['#bDeck .pc, #bDeck [data-id], #bDeck .dropme','Edit copies','Drag to reorder. Right-click removes one copy. Shift + right-click moves a card to or from the Side Deck. Undo reverses an edit.'],
+ ['#bDeck .pc, #bDeck [data-id], #bDeck .dropme','Edit copies','Drag to reorder. Right-click moves a card to or from the Side Deck. Shift + right-click removes one copy. Undo reverses an edit.'],
  ['#bDeck [data-ideas]','Considering','Click here to browse your shortlist. Hold a pool card to add it to Considering or choose a quantity.'],
  ['#bMenu','Deck tools','Open Deck for New deck, Duplicate, Rename and Import. Use Compare decks for two lists or Revisions for earlier saves.'],
  ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']

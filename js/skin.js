@@ -59,7 +59,15 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const a2On = () => { const e = document.querySelector('#a2hs'); return !!e && !e.hidden; };
   // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
   // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
-  const TN = { open: false };
+  const TN = { open: false, leave: null };
+  function closeProfile() {
+    if (TN.leave) return TN.leave();
+    TN.open = false;
+    draw();
+  }
+  addEventListener('keydown', e => {
+    if (TN.open && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeProfile(); }
+  }, true);
   const tnMe = () => { try { return self.lrMe ? self.lrMe() : null; } catch (e) { return null; } };
   const tnFr = () => { const h = skFr(1); if (!h) return null; const n = +((h.match(/<b>(\d+)<\/b>/) || [])[1] || 0), r = +((h.match(/class="frrq"[^>]*>(\d*)</) || [])[1] || 0); return { n, r }; };
   const tnRep = () => { try { return self.lrRep ? self.lrRep.n() : 0; } catch (e) { return 0; } };
@@ -107,7 +115,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
-      if (e.target.closest('[data-lvm]')) { TN.open = !TN.open; draw(); return; } if (e.target.closest('[data-tnx]')) { TN.open = false; draw(); return; }
+      if (e.target.closest('[data-lvm]')) { if (TN.open) closeProfile(); else { TN.open = true; draw(); } return; } if (e.target.closest('[data-tnx]')) { closeProfile(); return; }
       const tm = e.target.closest('[data-tnm]'); if (tm) { TN.open = false; draw(); const k = tm.dataset.tnm; if (k === 'settings') document.querySelector('#s-title .mgear')?.click(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; }
       if (e.target.closest('[data-bell]')) { TN.open = false; draw(); if (self.lrRep) self.lrRep.open(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state;
@@ -145,6 +153,15 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
     // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
     if(self.drawHybrid){d.id='four';self.drawHybrid(d)}else tune(d); if (self.supRe) self.supRe(d);
+    TN.leave = null;
+    const panel = d.querySelector('.tnmn');
+    if (panel && self.lrHomePanel) TN.leave = self.lrHomePanel(panel, d.querySelector('.tnscrim'), () => {
+      if (!panel.isConnected) return;
+      TN.open = false;
+      draw();
+      if (document.activeElement !== document.body) return;
+      d.querySelector('#hp .identity')?.focus({preventScroll:true});
+    });
   }
   // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
   // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment

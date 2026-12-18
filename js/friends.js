@@ -2,8 +2,8 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=839&b=1797581263';
-import { xpRank } from './xp.js?v=839&b=1797581263';
+import { GI } from './xpicons.js?v=841';
+import { xpRank } from './xp.js?v=841';
 
 let G = null;
 const FR = { tab: 'friends', view: 'list', data: null, st: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
@@ -320,13 +320,19 @@ let QK = null;
 function quickH() {
   const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off').sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1)).slice(0, 5) : [], n = onlineN(), r = nReq();
   return `<div class="frx frq${G.MOBILE ? ' m' : ''}" id="frQuick">${G.MOBILE ? '<div class="frqbg" data-q="x"></div>' : ''}${pfx(`<div class="pn"><div class="pb" style="padding:14px 16px 14px">
-    ${G.MOBILE ? '<div class="grab" style="width:44px;height:5px;border-radius:3px;background:#c9b99c;margin:-4px auto 10px"></div>' : ''}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px"><div><div class="cap">Friends</div><div style="font:700 22px 'Space Grotesk';color:#1d130c">${D ? n + ' online' : 'Loading…'}</div></div>${r ? `<button type="button" class="k sm" data-q="req">${r} request${r > 1 ? 's' : ''}</button>` : ''}</div>
     <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button></div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
     <div style="border-top:1px solid #e2d6c1;margin-top:8px;padding-top:12px"><div class="cap">Add a friend</div><div style="display:flex;gap:8px;margin-top:8px"><input class="qin" id="frqIn" placeholder="Their username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1;min-width:0;height:42px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;padding:0 12px;font:500 16px 'Space Grotesk';color:#1d130c"><button type="button" class="k sm o" data-q="add">${lu('userplus')}Add</button></div><div class="qerr" id="frqErr" style="font:600 13px 'Space Grotesk';color:#b83a06;margin-top:6px" hidden></div></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="k sm" data-q="all" style="flex:1">See all friends</button><button type="button" class="k sm o" data-q="room" style="flex:1">${lu('send')}Create room</button></div></div></div>`)}</div>`;
 }
-function quickPlace(el) { if (G.MOBILE || !QK || !QK.anchor) return; const p = el.querySelector('.f-pn'), r = QK.anchor.getBoundingClientRect(), st = document.querySelector('#stage'), sr = st.getBoundingClientRect(), k = sr.width / st.offsetWidth || 1;
+function quickPlace(el) { if (!QK || !QK.anchor) return; const p = el.querySelector('.f-pn'), r = QK.anchor.getBoundingClientRect(), st = document.querySelector('#stage'), sr = st.getBoundingClientRect(), k = sr.width / st.offsetWidth || 1;
+  if (G.MOBILE) {
+    if (r.width && r.height) {
+      p.style.setProperty('--fr-top', Math.max(0, (r.bottom - sr.top) / k + 10) + 'px');
+      p.style.right = Math.max(12, (sr.right - r.right) / k) + 'px';
+    }
+    return;
+  }
   const w = 420, x = Math.min((r.right - sr.left) / k - w, st.offsetWidth - w - 16); p.style.cssText = `position:absolute;width:${w}px;left:${Math.max(16, x)}px;top:${(r.bottom - sr.top) / k + 14}px`; }
 function quickPaint() {   // updates the open panel's contents in place: replacing the whole panel replayed its open animation on every list update, which flickered (Zack, 2026-12-10)
   const el = document.querySelector('#frQuick'); if (!el || !QK) return; const pn = el.querySelector('.f-pn'), t = document.createElement('div'); t.innerHTML = quickH();
@@ -334,11 +340,20 @@ function quickPaint() {   // updates the open panel's contents in place: replaci
   [...pn.children].forEach((c, k) => { const n = npn.children[k]; if (n && c.outerHTML !== n.outerHTML && !c.contains(v)) c.replaceWith(n.cloneNode(true)); });
   const old = pn.querySelector('.f-pb'), nw = npn.querySelector('.f-pb'); if (old && nw) [...old.children].forEach((c, k) => { const n = nw.children[k]; if (n && !c.contains(v) && c.outerHTML !== n.outerHTML) c.replaceWith(n.cloneNode(true)); });
   const i = pn.querySelector('#frqIn'); if (i && i !== v) { i.value = val; if (foc) i.focus(); } const e2 = pn.querySelector('#frqErr'); if (e2 && ers) { e2.textContent = ers; e2.hidden = false; } }
-export function quickClose() { const e = document.querySelector('#frQuick'); QK = null; if (e) e.remove(); }
+export function quickClose() {
+  const current = QK;
+  QK = null;
+  current?.leave();
+}
 export function quickOpen(anchor) {
   if (QK) return quickClose(); if (!signedIn()) return G.signIn && G.signIn(); G.S && G.S.play && G.S.play('click');
+  document.getElementById('frQuick')?.remove();
   QK = { anchor }; const t = document.createElement('div'); t.innerHTML = quickH(); const el = t.firstElementChild, st = document.querySelector('#stage') || document.body; st.appendChild(el); quickPlace(el);
-  if (G.MOBILE && G.sheetSwipe) G.sheetSwipe(el.querySelector('.f-pn'), quickClose);
+  const current = QK;
+  current.leave = self.lrHomePanel(el.querySelector('.f-pn'), el.querySelector('.frqbg'), () => {
+    if (QK === current) QK = null;
+    el.remove();
+  });
   load();
 }
 async function quickAct(a, b) {

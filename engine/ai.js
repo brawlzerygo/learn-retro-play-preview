@@ -2201,6 +2201,22 @@ function selfHarm(g, me, L, cands, k) {
   try { const sc = scoreAll(g, me, { ...L, depth: 0, beam: 0, trapSamples: 0, samples: 1, work: 4, budget: 300, readSets: 0, dmgStep: 0 }, [k, base]);
     const v = x => (sc.find(s => s.k === x) || {}).v; return v(k) < v(base) - 900; } catch (e) { return false; }
 }
+// R-1985. Break exact ties between unknown Set cards without changing the
+// chosen action, attacker, zone type, remembered targets or strategic scores.
+function blindTie(g, me, chosen, scored) {
+  if (!(g.yv >= 11) || chosen?.length !== 1 || scored.length < 2) return chosen;
+  const match = /^(u|atk:\d+:)(\d+)$/.exec(chosen[0]);
+  if (!match) return chosen;
+  const enemy = g.p[1-me], uid = +match[2];
+  const zone = enemy.m.some(c => c?.u === uid) ? enemy.m : enemy.st;
+  const blind = k => k.length === 1 && k[0].startsWith(match[1]) &&
+    zone.some(c => c && c.pos === 'set' && !known(c) && k[0] === match[1] + c.u);
+  if (!blind(chosen)) return chosen;
+  const score = scored.find(s => s.k.length === 1 && s.k[0] === chosen[0]);
+  if (!score) return chosen;
+  const ties = scored.filter(s => s.v === score.v && blind(s.k));
+  return ties.length > 1 ? ties[Math.floor(Math.random() * ties.length)].k : chosen;
+}
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt; let why = null;
   try {
@@ -2232,7 +2248,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   // AI67: a free attack waits on the board, so ending the turn without a Battle Phase is never the pick (Main Phase plays still go first)
   if (best && best[0] === 'end' && pr.type === 'idle' && g.phase === 'main1' && cands.some(k => k[0] === 'bp') && freeOnBoard(g, me)) best = ['bp'];
   best = habits(g, me, L, best, scored);
-  const fin = finish(g, me, L, best);
+  const fin = blindTie(g, me, finish(g, me, L, best), scored);
   why = { w: fin !== best && fin && best && fin[0] !== best[0] ? 'last' : 'think', f, wob: Math.round((L.noise || 0) / 2),
     top: scored.slice().sort((a, b) => b.v - a.v).slice(0, 3).map(s => [s.k.join(' '), Math.round(s.v)]), ...(SINFO || {}) };
   return (why.k = fin);
