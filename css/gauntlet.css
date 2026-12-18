@@ -1036,3 +1036,4 @@
 #stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek b{font-size:11px;margin:0}
 #stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek:only-child{grid-column:1/-1}
 #stage#stage.m #s-gauntlet .gx .g-savechoices .g-sidek svg{width:16px;height:16px}
+#stage#stage #s-gauntlet .gx .g-dhd button.g-extraLink{background:#422c1c;color:#fff3dc;min-height:34px;padding:0 9px;cursor:pointer}

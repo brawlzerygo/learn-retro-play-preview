@@ -175,3 +175,24 @@ export const isPower = (run, id) => !!(run && run.power && run.power.includes(St
 /* streak guard (Zack: "not win, lose, win, lose", but no long wipeouts): after 4 losses in a row the next play can't lose, after 4 wins it can't win */
 export const guard = run => { const s = run.streak || 0; return s <= -4 ? 'win' : s >= 4 ? 'lose' : null; };
 export function streakAdd(run, won) { const s = run.streak || 0; run.streak = won ? Math.max(0, s) + 1 : Math.min(0, s) - 1; save(run); }
+
+// One starter line per Edison run. Preserve opened/saved lists and leave Arcade power cards as prizes.
+export function edisonExtra(run, { playable, LIMIT, rec }) {
+  if (run.fmt !== 'edison' || run.start === 'own' || run.extraKit || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
+  const extra = run.deck.extra || (run.deck.extra = []);
+  if (extra.length && ['starter','sealed'].includes(run.start)) return false;
+  const held = new Set([...run.deck.main, ...extra, ...run.side, ...run.binder].map(String));
+  const monsters = [...held].map(id => rec(run.fmt,id)).filter(Boolean);
+  const available = id => playable(run.fmt,id) && !held.has(String(id)) && LIMIT(rec(run.fmt,id)) > 0;
+  // Armory Arm, Magical Android, Gaia Knight, X-Saber Urbellum. Levels 4–7, generic materials.
+  const picks = [29071332,43385557,97204936,80108118];
+  if (monsters.some(r => r.tu && r.n.startsWith('Blackwing -'))) picks.push(76913983,69031175);
+  const added = picks.filter(available).slice(0,Math.max(0,15-extra.length));
+  if (!added.length) return false;
+  extra.push(...added.map(String));
+  // An optional Level 2 Tuner for builds without one. No forced Main or Side changes.
+  const tuner = !monsters.some(r => r.tu) && available(60410769);
+  if (tuner) run.binder.push('60410769');
+  run.extraKit = { count: added.length, tuner };
+  return true;
+}
