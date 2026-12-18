@@ -3,9 +3,9 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=839&b=1797577664';
-import { GX_POOL, gxCtx, gxDrop, gxChamp, gxLegend } from './xp.js?v=839&b=1797577664';
-import { own, has, list } from './owned.js?v=839&b=1797577664';
+import * as RUN from './gauntlet-run.js?v=839';
+import { GX_POOL, gxCtx, gxDrop, gxChamp, gxLegend } from './xp.js?v=839';
+import { own, has, list } from './owned.js?v=839';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
@@ -21,8 +21,8 @@ const ACT = { title: 'Wear title', board: 'Use this board', sleeve: 'Equip', sty
 const item = (id, src, line) => { const it = GX_POOL[id]; return { id, kind: it[0], name: it[1], rar: it[2], src, line }; };
 const ownedGx = () => list().map(x => x.id).filter(id => /^gx_/.test(id));
 const ownKind = k => k === 'style' ? 'badge' : k;   // badge styles are kept with badges in owned.js
-function drop(run, ev) {
-  const d = gxDrop(gxCtx(run, ev), ownedGx(), RUN.rnd(), RUN.rnd());
+function drop(run, ev, stop) {
+  const d = gxDrop(gxCtx(run, ev, stop), ownedGx(), RUN.rnd(), RUN.rnd());
   return d ? item(d.id, 'drop', ev === 'boss' ? 'A random drop from the boss.' : 'A random drop for clearing the run.') : null;
 }
 function grant(items) { for (const x of items) if (!x.badge) own(ownKind(x.kind), x.id, 'gauntlet'); return items; }
@@ -31,7 +31,7 @@ function grant(items) { for (const x of items) if (!x.badge) own(ownKind(x.kind)
 export function bossRewards(run, stop) {
   const b = BOSS[stop]; if (!b) return [];
   return RUN.rollOnce(run, 'rw:' + stop, () => {
-    const out = [], d = drop(run, 'boss'); if (d) out.push(d);
+    const out = [], d = drop(run, 'boss', stop); if (d) out.push(d);
     if (!has('board', b.board)) out.push(item(b.board, 'first', `You beat the ${b.stage} boss. Use it in any duel, online too.`));
     if (!has('sleeve', b.sleeve)) out.push(item(b.sleeve, 'first', `${b.who}'s sleeve, for your first win over them.`));
     return grant(out);

@@ -123,17 +123,17 @@ const GX_POOL = {
 // for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
 const GX_RAR = ['c', 'r', 'e', 'l', 'm'];
 // the odds: rarity -> [weight, x per tilt step]. Each of Hardcore, Advanced (or Tournament), best of 3 and a run clear is one step
-// (a casual Beginner single-duel boss win: 52/28/13/5/2 in 100; all four steps: about 17/23/27/19/13)
+// (relative weights before applying the minimum rarity)
 const GX_ODDS = { c: [52, 0.75], r: [28, 0.95], e: [13, 1.2], l: [5, 1.4], m: [2, 1.6] };
 const GX_BOSS = [3, 9, 13];   // the boss stops on the run's road (js/gauntlet-run.js ROAD); the last is the final boss
 const GX_LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
 const gxIsId = id => /^gx_/.test(String(id || ''));
 // what a drop depends on, from the run: ev 'boss'|'clear'
-const gxCtx = (run, ev) => ({ ev, fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
-const gxFloor = ctx => ctx.ev === 'clear' ? 'e' : 'r';   // the lowest rarity a drop can be
+const gxCtx = (run, ev, stop = run.stop) => ({ ev, finalBoss: ev === 'boss' && stop === GX_BOSS[GX_BOSS.length - 1], fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
+const gxFloor = ctx => ctx.ev === 'clear' || ctx.finalBoss ? 'e' : 'r';   // the lowest rarity a drop can be
 function gxWeights(ctx) {
   const n = (ctx.hc ? 1 : 0) + (ctx.adv ? 1 : 0) + (ctx.bo3 ? 1 : 0) + (ctx.ev === 'clear' ? 1 : 0);
-  // a run clear always drops Epic or better (Zack, 2026-12-15: "that should be guaranteed that you get a high rarity drop")
+  // the final boss and run clear each drop Epic or better.
   // and a boss never drops a Common, first run or tenth (Zack, 2026-12-16: "after beating a boss, you shouldn't get a common drop... even if you've played through it multiple times")
   const lo = GX_RAR.indexOf(gxFloor(ctx));
   return Object.fromEntries(GX_RAR.map((r, i) => [r, i < lo ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
