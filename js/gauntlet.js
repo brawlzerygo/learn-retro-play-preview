@@ -3,14 +3,14 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=839&b=1797575979';
-import * as RW from './gauntlet-rewards.js?v=839&b=1797575979';
-import { xpLevel } from './xp.js?v=839&b=1797575979';
-import * as K from './kari.js?v=839&b=1797575979';
-import { prepareStopStyles } from './gauntlet-stops.js?v=839&b=1797575979';
-import { travel } from './gauntlet-travel.js?v=839&b=1797575979';
-import { STARTERS } from './gauntlet-starters.js?v=839&b=1797575979';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=839&b=1797575979';
+import * as RUN from './gauntlet-run.js?v=839';
+import * as RW from './gauntlet-rewards.js?v=839';
+import { xpLevel } from './xp.js?v=839';
+import * as K from './kari.js?v=839';
+import { prepareStopStyles } from './gauntlet-stops.js?v=839';
+import { travel } from './gauntlet-travel.js?v=839';
+import { STARTERS } from './gauntlet-starters.js?v=839';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=839';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -493,7 +493,7 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && !run.drafted && !(run.stop > 0) && !Object.keys(run.done || {}).length && run.deck.main.length < DN(run);   /* run.drafted: after cutting 48 to 40 the deck is under DN again, and every reload sent the player back into the draft (2026-12-15 playtest) */
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=839&b=1797575979)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=839)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
 const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''} title="${esc(NM(f, id))}">${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
@@ -841,7 +841,7 @@ function stageScr(run) {
   const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${(sx => sx.length > 1 ? `${sx.length} stops: ${sx[0]}` : sx[0] || '')(stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]))}</span>${(n => n ? `<span>${I('zap')}${n} Twist duel${n === 1 ? '' : 's'}</span>` : '')(RUN.ROAD.map((x, j) => x.stage === i && x.d != null && RUN.twistOf(run, j) ? 1 : 0).reduce((a, b) => a + b, 0))}<span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}</div>` : `<div class="k o big" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `${['Locals','Regionals'][i-1]} cleared · ${wonCount(run)}/10 wins` : run.extraKit ? `+${run.extraKit.count} Extra Deck cards${run.extraKit.tuner ? ' · Tuner in Binder' : ''}` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797575979" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -895,10 +895,28 @@ function endScr(run) {
 }
 
 /* ================= the map: round 7 option A, daytime (Zack, 2026-12-12), on the baked pictures (tools/gauntlet-bake.mjs) ================= */
-let MAP = null, MAPLOAD = false;
-function loadMap() { if (MAP || MAPLOAD) return; MAPLOAD = true;
-  prepareStopStyles(); // Avoid a flash of unstyled controls on the first stop.
-  fetch('assets/gauntlet-art/map.json?v=839&b=1797575979').then(r => r.json()).then(j => { MAP = j; if (V.scr === 'map') draw(); }).catch(() => { MAPLOAD = false; }); }
+let MAP = null, MAPLOAD = false, mapFailed = false;
+async function loadMap() {
+  if (MAP || MAPLOAD) return;
+  MAPLOAD = true;
+  prepareStopStyles();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch('assets/gauntlet-art/map.json?v=839', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
+      if (!res.ok) throw Error('Map unavailable');
+      const data = await res.json();
+      if (!data.phone?.stages || !data.web?.stages) throw Error('Missing road');
+      MAP = data;
+      break;
+    } catch { if (!attempt) await new Promise(resolve => setTimeout(resolve, 350)); }
+    finally { clearTimeout(timeout); }
+  }
+  MAPLOAD = false;
+  mapFailed = !MAP;
+  if (V.scr === 'map' && G.cur() === 'gauntlet') draw();
+}
 const SI = (k, x, y, s, col = '#ffc54a', sw = 2) => `<g transform="translate(${x - s / 2} ${y - s / 2}) scale(${s / 24})" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</g>`;
 /* what each duelist says after the duel: [when they beat you, when you beat them] (visual-design's lines, OK'd by Zack 2026-12-12; mockups/gauntlet/faces/handoff/lines.json) */
 const SAYS = { "Kazuki Kuroi": ["Told you. They always get back up.", "Huh. You put them down for good. Respect."], "Blaze Kagari": ["Slow and steady. Burned right down to zero.", "You hit faster than I burn. Fine. Go."], "Old Man Tetsu": ["Come back next week, kid. Locals is every Friday.", "Well now. That's a new trick. Regionals is that way."], "Jinx Morita": ["Oops. Looks like your whole deck fell out.", "You kept your cards in your deck. Nobody does that."], "Turbo Jin": ["Done already? I barely warmed up.", "Okay, okay. You're quick. I'm quicker next time."], "Dusk Amari": ["The valley keeps what it takes.", "You walked out of the valley. Not many do."], "Ren Takeda": ["Still zero. Train harder.", "One loss this month. I'll remember your face."], "Mirai Kurogane": ["Cute deck. You can have it back after the trophy photo.", "So that's what losing feels like. Nationals is yours to lose."], "Rocky Tanabe": ["Good harvest this year.", "You pulled my crop up by the roots. Good duel."], "Madame Midori": ["Locked, darling. From the first turn.", "You found the key. How rude."], "Coach Ikazuchi": ["Go home and practice the basics.", "Textbook play. I couldn't have coached it better."], "Dr. Yoru Shinsei": ["As predicted. Run it back when you have a new question.", "An answer I didn't have. Retro City has a new champion."], "Doc Kenzo": ["The experiment was a success. For me.", "Back to the lab. The formula needs work."], "Neko Nana": ["Nap time for you. Good kitties.", "You beat my cats? Nobody beats my cats."] };
@@ -911,7 +929,7 @@ const MVENUE = { web: ['The Locals · your block', 'Riverside Convention Center'
 const fslug = c => c.name.toLowerCase().replace(/[^a-z]+/g, '-');
 function mapScr(run) {
   const ph = PHONE(), M = MAP && MAP[ph ? 'phone' : 'web'];
-  if (!M) { loadMap(); return `${bgOf([72989439, 9596126, 18036057])}`; }
+  if (!M) { if (!mapFailed) loadMap(); return `${bgOf([72989439, 9596126, 18036057])}<div class="roadStatus" role="status">${mapFailed ? 'Retro City couldn’t load.<button class="k o" data-a="retrymap">Try again</button>' : 'Loading Retro City…'}<button class="k" data-a="pause">Pause run</button></div>`; }
   const W = M.W, K = M.K, RB = M.RB, F1 = M.F1, F2 = M.F2, ROADW = M.ROADW, C0 = W / 2, cur = RUN.ROAD[run.stop] || RUN.ROAD[RUN.ROAD.length - 1], curSt = cur.stage;
   const stOf = i => i < run.stop ? 'done' : i === run.stop ? 'now' : 'locked';
   /* a fork's side: the one taken is done (or now, once picked), the other skipped; an untaken fork is both now */
@@ -983,13 +1001,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=839&b=1797575979" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=839" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=839&b=1797575979" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=839" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -1038,11 +1056,11 @@ function forkBld(S, run, W) {
       const k = kinds[side] === 'arcade' ? 'arcade' : kinds[side] === 'shop' || kinds[side] === 'pack' ? 'shop' : null; if (!sp || !k) return;
       const w = ph ? 80 : 96, h = ph ? 64 : 124, L = side ? sp.L : Math.floor(sp.L + sp.w) - w, T = sp.T + sp.h - h;
       const action = j===run.stop && (!run.pick?.[j] || run.pick[j]===kinds[side]) ? 'go:'+kinds[side] : DEV ? 'devjump:'+j : '';
-      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=839&b=1797575979" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
+      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=839" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
   /* the new buildings are 16 px wider than the old stores; where that edge reaches a neighbour (Locals' farmhouse and red house, a Regionals lamp post),
      those few pixels of the map are drawn again on top so the neighbour stays in front, as it was (found by comparing every spot, 2026-12-16) */
   const FRONT = { 'stage1-web.png': [[428, 403, 4, 124], [864, 503, 6, 24]], 'stage2-web.png': [[428, 864, 2, 5]] };
-  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=839&b=1797575979" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
+  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=839" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
   return out.join('');
 }
 let MSN = 0;
@@ -1076,7 +1094,7 @@ function mapScroll(wrap,run) {
   const bot = wrap.scrollHeight - wrap.clientHeight, at = i => Math.max(0, Math.min(bot, yOf(i) - wrap.clientHeight * (PHONE() ? (i === 9 ? .43 : .3) : .26)));
   /* after a win, the map starts on the stop you just beat, then rolls up to the next one while the medals pop (Zack, 2026-12-13: "a progression animation after beating one") */
   const key = 'lrplay:gxseen:' + V.fmt, seen = +(sessionStorage.getItem(key) ?? run.stop);
-  if (seen < run.stop && !matchMedia('(prefers-reduced-motion: reduce)').matches && !wrap.dataset.adv) {
+  if (seen === run.stop - 1 && RUN.ROAD[seen]?.d != null && !matchMedia('(prefers-reduced-motion: reduce)').matches && !wrap.dataset.adv) {
     wrap.dataset.adv = '1'; sessionStorage.setItem(key, run.stop); MSN++;
     const was = wrap.querySelector(`[data-i="${run.stop - 1}"]:not(.g-skip)`), now = wrap.querySelector(`[data-i="${run.stop}"]`);
     const prevSt = RUN.ROAD[run.stop - 1] && RUN.ROAD[run.stop - 1].stage;
@@ -1103,7 +1121,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=839&b=1797575979" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=839" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -1338,6 +1356,58 @@ function gxMusic(run) {
   if (st && st.boss && V.scr === 'intro') return 'gboss' + st.stage;   // the boss track starts the moment the player opens the boss (Zack, 2026-12-16: "more epic once somebody clicks into the boss fight... right when they click into it")
   return 'gmap' + (st ? st.stage : 0);
 }
+// Stops sit over the live road. Keep the scroller and its five painted image
+// layers mounted while updating the markers, stage headers and action controls.
+// The template is inert, so it never starts a second set of image requests.
+function refreshRoad(parent, fresh) {
+  const layers = root => [...root.children].filter(el => el.matches('img.g-pxbg') || el.querySelector('img.g-pxbg'));
+  const old = layers(parent), next = layers(fresh);
+  if (old.length !== next.length || next.some((el,i) => el.tagName !== old[i].tagName || el.id !== old[i].id)) {
+    parent.replaceChildren(...fresh.childNodes);
+    return;
+  }
+  let cursor = parent.firstChild;
+  for (const node of [...fresh.childNodes]) {
+    const i = next.indexOf(node);
+    if (i < 0) { parent.insertBefore(node, cursor); continue; }
+    const live = old[i];
+    while (cursor !== live) { const stale = cursor; cursor = cursor.nextSibling; stale.remove(); }
+    cursor = live.nextSibling;
+    if (live.tagName === 'IMG') {
+      if (live.getAttribute('src') !== node.getAttribute('src')) live.replaceWith(node);
+      continue;
+    }
+    for (const attr of [...live.attributes]) if (!node.hasAttribute(attr.name)) live.removeAttribute(attr.name);
+    for (const attr of node.attributes) if (live.getAttribute(attr.name) !== attr.value) live.setAttribute(attr.name, attr.value);
+    refreshRoad(live, node);
+  }
+  while (cursor) { const stale = cursor; cursor = cursor.nextSibling; stale.remove(); }
+}
+function renderScreen(host, html) {
+  if (V.scr !== 'map' || !MAP) {
+    // Keep only the static art during the duel, rewards and deck editor.
+    if (V.kscr === 'map') {
+      V.art = [...host.querySelectorAll('img.g-pxbg')];
+      for (const img of V.art) img.remove();
+    }
+    if (V.scr === 'setup' || V.scr === 'end') V.art = null;
+    host.innerHTML = html;
+    return;
+  }
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  if (V.art?.length && !host.querySelector('img.g-pxbg')) {
+    const restored = document.adoptNode(template.content);
+    for (const img of restored.querySelectorAll('img.g-pxbg')) {
+      const cached = V.art.find(el => el.getAttribute('src') === img.getAttribute('src'));
+      if (cached?.naturalWidth) img.replaceWith(cached);
+    }
+    V.art = null;
+    host.replaceChildren(restored);
+    return;
+  }
+  refreshRoad(host, template.content);
+}
 function draw() {
   const host = document.querySelector('#s-gauntlet .gx'); if (!host) return;
   if (DRIVING && Date.now() - DRIVING < 10000 && V.scr === 'map' && V.kscr === 'map') { V.drawLater = 1; return; }
@@ -1350,7 +1420,7 @@ function draw() {
   const still = V.scr === V.kscr && V.kstg === V.stg && V.scr !== 'map' && V.scr !== 'reveal';
   const scrollSel='.g-ms,.g-all,.g-deckgs,.g-deckg,.g-dgrid,.g-eside,.g-rd,[style*="overflow"]';
   const keep=still?[host,...host.querySelectorAll(scrollSel)].map(e=>e.scrollTop):[];
-  try { host.innerHTML = gcls((R[V.scr] || setupScr)()); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
+  try { renderScreen(host, gcls((R[V.scr] || setupScr)())); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
   host.dataset.screen=V.scr;
   document.getElementById('stage').classList.toggle('gx-main-tabs', PHONE() && !!host.querySelector('[data-main-tabs]'));
   host.classList.toggle('g-still', still);
@@ -1498,6 +1568,7 @@ function stepOn(run) {   // after a duel's prize: a boss's rewards, then the nex
 function act(a) {
   const [k, x, y] = a.split(':'), run = V.fmt ? RUN.load(V.fmt) : null;
   G.S.play('click');
+  if (k === 'retrymap') { mapFailed = false; return draw(); }
   if (k === 'set') { V.set[x] = x === 'bo' ? +y : y; if (x === 'fmt' && RUN.load(y)) { return resume(y); } return draw(); }
   if (k === 'start') { V.cores=null; V.th = null; V.core = null; V.coreView = false; if (V.set && V.set.start === 'pure') return startRun(); if (V.set && (V.set.start === 'starter' || V.set.start === 'own')) return go('starter'); if (V.set && V.set.start === 'sealed') { if (!(G.sealed && G.sealed(V.set.fmt))) G.toast('Sealed isn\'t ready for this format yet.'); return; } return go('theme'); }
   if (k === 'th') { if(V.th===x)return; V.th = x; V.core = null; if (PHONE()) V.coreView = false; return draw(); }
@@ -1563,12 +1634,14 @@ function act(a) {
     (k !== 'tobinder' && run.side.length < RUN.SIDE_MAX ? run.side : run.binder).push(String(stored));   /* the cut card goes to the Side Deck while it has room (Zack, 2026-12-13), like the Card Shop's swaps */ (run.won = run.won || []).push(id); (run.took = run.took || {})[run.stop] = true; delete run.pend.take; RUN.save(run); V.take = null; V.cut = null; return stepOn(run); }
   /* Back out of a run in progress leaves the mode and ends the run, after asking (Zack, 2026-12-13: "backing out should be leaving the mode and ask are you sure");
      a finished run's Home just goes home. Closing the app mid-run still resumes it. */
-  if (k === 'home') { if (!run || run.over || run.champion) return G.show('title');
+  if (k === 'home') { if (document.querySelector('.askd')) return;
+    if (!run || run.over || run.champion) return G.show('title');
     /* still drafting (Zack, 2026-12-13: "need to be able to back out of draft"): back to setup with your picks kept there */
     const inDraft = drafting(run);
     K.close();   // the question never stacks on top of Kari's line
-    return Promise.resolve(G.ask ? G.ask(inDraft ? 'Leave the draft? Your picks so far are lost.' : 'Leave the Gauntlet? This run ends and its progress is lost.', 'Leave', 'Keep going') : true).then(ok => { if (!ok) return; RUN.clear(run.fmt);
-      const set = V.set || { fmt: run.fmt, level: run.level, mode: run.mode, bo: run.bo, start: run.start }; V = { scr: 'setup', set }; if (inDraft) draw(); else G.show('mode'); }); }
+    return Promise.resolve(G.ask ? G.ask(inDraft ? 'Leave the draft? Your picks so far are lost.' : 'Leave the Gauntlet? This run ends and its progress is lost.', 'Leave', 'Keep going') : true).then(ok => { if (!ok || G.cur() !== 'gauntlet' || RUN.load(run.fmt)?.gxId !== run.gxId) return;
+      leaveRoad(); RUN.clear(run.fmt);
+      const set = V.set || { fmt: run.fmt, level: run.level, mode: run.mode, bo: run.bo, start: run.start }; V = { scr: 'setup', set }; if (inDraft) draw(); else G.show('pick'); }); }
   if (k === 'pause') {
     // The map has no duel snapshot. Persist the run before leaving it.
     if (!run || V.scr !== 'map' || run.inDuel != null) return;
@@ -1612,6 +1685,15 @@ export function initGauntlet(ctx) {
   G = ctx;
   RUN.configureStorage(ctx.profileId,ctx.toast);
   const scr = document.getElementById('s-gauntlet');
+  // A transient failure must not leave a missing district through every revisit.
+  scr.addEventListener('error', e => {
+    const img = e.target;
+    if (!img.matches?.('img.g-pxbg') || img.dataset.retried) return;
+    img.dataset.retried = '1';
+    setTimeout(() => {
+      if (img.isConnected && !img.naturalWidth) img.src = img.getAttribute('src');
+    }, 400);
+  }, true);
   dragDeck(scr, act);
   scr.addEventListener('click', e => {
     const el = e.target.closest('[data-a]'); if (el && el.dataset.a) act(el.dataset.a); });
@@ -1623,7 +1705,7 @@ export function initGauntlet(ctx) {
     if (e.key === 'Escape') { if (['setup','theme','starter'].includes(V.scr) && !e.repeat && !document.querySelector('#layer .dlg, #s-gstop')) act('back'); else if (['intro', 'swap'].includes(V.scr)) act(V.scr === 'intro' ? 'map' : 'prizeback'); } });
   return {
     music: () => gxMusic(V.fmt ? RUN.load(V.fmt) : null),
-    open(fmt) { V = { scr: 'setup', set: V.set || null }; const live = fmt || ['goat', 'pc', 'edison'].find(f => RUN.load(f)); if (live && RUN.load(live)) { V.kback = 1; resume(live); } else draw(); },   // kback: picking a saved run back up gets a welcome back, never the first-run tour
+    open(fmt) { mapFailed = false; loadMap(); V = { scr: 'setup', set: V.set || null }; const live = fmt || ['goat', 'pc', 'edison'].find(f => RUN.load(f)); if (live && RUN.load(live)) { V.kback = 1; resume(live); } else draw(); },   // kback: picking a saved run back up gets a welcome back, never the first-run tour
     redraw: draw, act, view: () => V,
     testOffer: (f, run) => ({ ids: offer3(f, run), rar: id => rarityOf(f, id), use: id => useOf(f).get(String(id)) || 0, type: id => (rec(f, id) || {}).r }),   // tests only
     sealedDone(fmt, d) { if (!V.set) V.set = { fmt, level: 'intermediate', mode: 'casual', bo: 1, start: 'sealed' }; V.set.fmt = fmt; startStarter({ name: 'Sealed', main: d.main, extra: d.extra }, 'sealed'); },

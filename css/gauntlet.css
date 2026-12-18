@@ -1046,3 +1046,4 @@
 #stage#stage.m #s-gauntlet .gx .g-mapActions .g-fkgo{width:100%}
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back{width:auto;flex:none;gap:5px;font-size:14px;padding:0 10px}
 #stage#stage.m #s-gauntlet .gx .g-pm.g-mapfull .g-mapActions .g-gn-back+.g-k{flex:1;min-width:0;padding:0 5px;gap:6px;font-size:16px;white-space:normal;line-height:1.08;text-align:center}
+#s-gauntlet .g-roadStatus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff5e6;font-size:20px}
