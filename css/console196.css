@@ -461,7 +461,7 @@ html.hybrid #stage.m .galleryView{grid-template-columns:100%;grid-template-rows:
 .m .galleryView h2,.m .galleryView h3{font-size:21px}
 .m .galleryView .tablePreview{gap:9px}
 .m .tablePreview p{font-size:14px;margin-top:4px;line-height:1.3}
-.m .galleryView .tables{display:flex;gap:8px;padding:0 0 4px;scroll-snap-type:x proximity}
+.m .galleryView .tables{position:relative;display:flex;gap:8px;padding:0 0 4px;scroll-snap-type:x proximity}
 .m .galleryView .tables button{flex:0 0 102px;height:100%;scroll-snap-align:center;font-size:13px}
 .m .galleryView .tables span{padding:26px 5px 6px}
 .m .galleryView .tables i{font-size:10px}
