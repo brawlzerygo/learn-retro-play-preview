@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=839&b=1797574270';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797574270';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797574270';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797574270';
-import * as S from './sfx.js?v=839&b=1797574270';
-import * as FX from './fx.js?v=839&b=1797574270';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797574270';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797574270';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797574270';
-import { paintMenuBg } from './menubg.js?v=839&b=1797574270';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797574270';
-import * as BFX from './boardfx.js?v=839&b=1797574270';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797574270';
-import { initFriends } from './friends.js?v=839&b=1797574270';
-import { initCollection } from './collection.js?v=839&b=1797574270';
-import { initKari } from './kari.js?v=839&b=1797574270';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797574270';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797574270';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797574270';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797574270';
-import { initOnline } from './online.js?v=839&b=1797574270';
-import { metaGroup } from './meta.js?v=839&b=1797574270';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797574270';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797574270';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797574270';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797574270';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797574270`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -645,7 +645,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797574270' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -972,7 +972,7 @@ const mysPre = f => f === 'goat' ? goatGroups : MYS_PREBUILT, MYS_TNAME = { A: '
 const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MYS_POOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
 function mysteryPool(f, you, L = mpList(SEL.mpool), decks = duelCatalog(f), info = null) {
   const pre = mysPre(f); if (L[0] !== 'any' && !L.some(t => pre.includes(t) || t === 'fav' || t === 'my')) L = ['any'];   // picks saved in another format count as Any here
-  const inMp = d => L[0] === 'any' ? pre.includes(d.tier) : (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
+  const inMp = d => L[0] === 'any' ? pre.includes(d.tier) : (f==='goat' && L.includes('Starter') && d.starterRank>=0) || (L.includes(d.tier) && d.tier !== 'my') || (L.includes('my') && d.tier === 'my') || (L.includes('fav') && isFav(f, d.key));
   return decks.filter(d => (info ? info.get(d.key) : deckInfo(f, d)).ready && d.key !== you && inMp(d)).map(d => d.key);
 }
 async function renderDecks() {
@@ -1024,7 +1024,8 @@ async function renderDecks() {
       const run = k => k === 'new' ? (S.play('click'), toast('Open the Deck Builder, then My decks, to make folders.')) : setF(k);
       return folderPick('Show folder', rows, fb, run); }; }
   else { src.classList.remove('pkbar'); src.onclick = null; }   // No banlist decks only in No Banlist mode, listed first there (spec, Dec 7)
-  const matches = decks.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || (f==='goat'&&!a.custom&&!b.custom?((a.rank??99)-(b.rank??99)||a.name.localeCompare(b.name)):0) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
+  const displayed = f==='goat' ? decks.map(d=>goatView(d,SEL.tier)) : decks;
+  const matches = displayed.filter(d => (NBR || !nbMine(d)) && (SEL.tier !== 'my' || inPf(d)) && (SEL.tier === 'all' || (SEL.tier === 'fav' ? isFav(f, d.key) : d.tier === SEL.tier)) && match(d)).sort((a, b) => (NBR ? nbMine(b) - nbMine(a) : 0) || (info.get(b.key).ready - info.get(a.key).ready) || ord(a.key, b.key) || tierIdx(a) - tierIdx(b) || (f==='goat'&&!a.custom&&!b.custom?((a.rank??99)-(b.rank??99)||a.name.localeCompare(b.name)):0) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) ? a.name.localeCompare(b.name) : 0));   // by meta share in a tier; Starter and Casual A to Z
   // Random pool (No Banlist spec, 2026-12-07): first in the opponent list after a Draft or Sealed deck and in No Banlist mode, picked by default
   const query=JSON.stringify([f,pickingOpp,q,SEL.tier,pf,SEL.psort]);
   if(query!==deckQuery){deckQuery=query;deckPage=0;$('#deckList').scrollTop=0}
@@ -1055,7 +1056,7 @@ async function renderDecks() {
   const mysPool = (L = mp) => mysteryPool(f, s.you, L, decks, info);
   const deckTile=d => { const r = info.get(d.key); const k = posterId(f, d);
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${xlName(f)} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; };
-  const preview=PK[pickingOpp?'cpu':'you']&&sel&&decks.find(d=>d.key===sel);
+  const preview=PK[pickingOpp?'cpu':'you']&&sel&&displayed.find(d=>d.key===sel);
   const grid=$('#deckList');
   grid.preview=null;
   grid.previewCards=preview?.main;
@@ -1813,11 +1814,18 @@ function importReady(d){
  }
  return importChecks.get(d.key)
 }
-const goatGroups=['Top Tier','High Tier','Mid Tier','Lockdown','Control','Aggro','Combo'];
+// Starter is a curated view. Keep one key per deck for favorites, search and Mystery odds.
+const goatStarters=['Earth Beat','Warrior','Zombie','Gravekeeper','Monarch'];
+const goatGroups=['Starter','Top Tier','High Tier','Mid Tier','Lockdown','Control','Aggro','Combo'];
 const goatLists=[...FM.goat.decks.map(d=>{
  const [category,title,rank]=localGoatGroups[d.name]||['Control',d.name,999];
- return {...d,key:d.key||d.name,category,title,rank};
+ const starterRank=goatStarters.indexOf(d.name);
+ return {...d,key:d.key||d.name,category,title,rank,starterRank};
  }),...goatImports];
+function goatView(d,filter){
+ if(!(d.starterRank>=0) || (filter!=='all' && filter!=='Starter'))return d;
+ return {...d,category:'Starter',tier:'Starter',rank:d.starterRank};
+}
 const duelGoat=goatLists.map(d=>({...d,originalName:d.name,name:d.title||d.name,tier:d.category}));
 MYS_POOLS.push(...goatGroups);
 for(const group of goatGroups)MYS_TNAME[group]=group;
@@ -1977,7 +1985,8 @@ function renderLists() {
   const f = B.lfmt || B.fmt, goat=f==='goat',tiers=goat?goatGroups:TIERS[f], catalog=goat?goatLists:FM[f].decks, el = $('#bListsPanel'); if(!tiers.includes(B.ltier))B.ltier='all';
   el.classList.toggle('goatLists',goat);   // its own format choice, so the deck you are building is left alone
   listControls(el);const q=(B.lq||'').trim().toLowerCase(),matches=[];
-  for(const [index,base] of catalog.entries()){
+  for(const [index,entry] of catalog.entries()){
+    const base=goat?goatView(entry,B.ltier):entry;
     if(B.ltier!=='all'&&(goat?base.category:base.tier)!==B.ltier)continue;
     const d=base.versions?withVer(base):base;
     let hit='';
@@ -2023,7 +2032,7 @@ function renderLists() {
       if(a==='build')return gridCopy(f,picked);
       return deckList(f,picked,fmtName(f),{sep:' · ',tier:goat?d.category:TIERNAME[d.tier]||d.tier,pic,copy:()=>gridCopy(f,picked)})
     }
-    const c = e.target.closest('[data-i]'); if (!c || tapAfterScroll()) return; const d0 = catalog[+c.dataset.i], d = d0 && withVer({ ...d0, name:d0.title||d0.name, key: d0.key || d0.name });
+    const c = e.target.closest('[data-i]'); if (!c || tapAfterScroll()) return; const entry = catalog[+c.dataset.i], d0 = goat && entry ? goatView(entry,B.ltier) : entry, d = d0 && withVer({ ...d0, name:d0.title||d0.name, key: d0.key || d0.name });
     deckList(f, d, fmtName(f), { sep: ' · ', tier: goat?d.category:TIERNAME[d.tier] || d.tier, pic: () => openPosterPick(f, d, id => { setPoster(d.key, id); renderLists(); toast('Deck picture set.'); }), copy: async () => { if (B.dirty && !(await ask('Replace the deck you are building with a copy of this one?', 'Copy'))) return;
       B.fmt = f; B.deck = { ...newDeck(f), name: 'My ' + d.name, main: [...d.main], extra: [...d.extra], side: [...(d.side || [])] }; B.dirty = true; B.mtab='deck'; setBView('build'); renderBuilder(); toast(`${d.name} copied. Change it and Save it as your own.`); } });
   };
@@ -10032,7 +10041,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797574270 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
