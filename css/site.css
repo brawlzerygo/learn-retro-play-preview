@@ -2237,8 +2237,6 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #miniLog .mll{font:500 16px/1.35 'Space Grotesk',sans-serif;color:rgba(239,227,207,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0;cursor:pointer}
 #miniLog .mll.new{color:#f3ead9}
 #miniLog .mlh{cursor:pointer}
-#miniLog.min{width:auto;padding:4px 6px 4px 14px}
-#miniLog.min .mlh{margin-bottom:0;gap:10px}
 #stage:has(#logp) #miniLog{display:none}
 #phTrack .phs{flex:none}
 #stage.m #phTrack .pht{height:24px}
@@ -3075,10 +3073,22 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 #s-duel .mintab svg{width:16px;height:16px;flex:none;color:#ff5b1f}#s-duel .mintab span{writing-mode:vertical-rl;font:700 12px/1 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
 #s-duel .mintab.r span{transform:rotate(180deg)}#s-duel .mintab:hover{background:#231b16}
 #stage.m #s-duel .mintab{top:calc(var(--sat, 0px) + 160px);width:34px;padding:12px 0}
-#miniLog.min{left:0;bottom:420px;width:38px;padding:14px 0;border-left:0;border-radius:0 10px 10px 0}
-#miniLog.min .mlh{flex-direction:column-reverse;height:auto;gap:10px;margin:0}
-#miniLog.min .mlh span{writing-mode:vertical-rl;transform:rotate(180deg);color:#f3ead9}
-#miniLog.min .mlx{margin:0;width:24px;height:24px;color:#ff5b1f}
+#miniLog.min{width:auto;padding:4px 12px}
+#stage:not(.m) #s-duel .inspect.textFirst .card{position:absolute;left:14px;top:14px;width:48px;height:70px;border-radius:4px}
+#stage:not(.m) #s-duel .inspect.textFirst h4{display:flex;align-items:center;margin:0 0 0 59px;min-height:70px;font-size:25px;overflow-wrap:anywhere}
+#stage:not(.m) #s-duel .inspect.textFirst .ix~h4{padding-right:36px}
+#stage:not(.m) #s-duel .inspect.textFirst .rnav{order:5;margin-top:6px}
+#stage:not(.m) #s-duel .inspect.textFirst p{line-height:1.29}
+#miniLog.min .mlh{height:32px;gap:12px;margin:0}
+#miniLog.min .mlh span{color:#f3ead9}
+#miniLog.min .mlx{margin:0;color:#ff5b1f}
+#miniLog .mlx svg{transform:rotate(-90deg)}
+#miniLog .mll.wrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage:not(.m) #s-duel .inspect{padding:14px}
+#stage:not(.m) #s-duel .inspect .ph{display:none}
+#stage:not(.m) #s-duel .inspect h4{margin-top:10px;line-height:1.05}
+#stage:not(.m) #s-duel .inspect p{line-height:1.36;margin-top:8px;overflow-wrap:anywhere}
+
 
 /* a mute on each card's row in the respond box: don't ask about this card again this phase */
 .amenu.respond .omute{margin-left:auto;margin-right:6px;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:rgba(239,227,207,.55);flex:none}

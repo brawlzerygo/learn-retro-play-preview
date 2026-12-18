@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=839&b=1797561332';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839&b=1797561332';
+import {playerGuides} from './playerGuides.js?v=839';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=839';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=839&b=1797561332';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839&b=1797561332';
-import * as S from './sfx.js?v=839&b=1797561332';
-import * as FX from './fx.js?v=839&b=1797561332';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839&b=1797561332';
+import { Table } from './table.js?v=839';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=839';
+import * as S from './sfx.js?v=839';
+import * as FX from './fx.js?v=839';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=839';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839&b=1797561332';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=839';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=839&b=1797561332';
-import { paintMenuBg } from './menubg.js?v=839&b=1797561332';
-import { initAccount, account as ACCT } from './account.js?v=839&b=1797561332';
-import * as BFX from './boardfx.js?v=839&b=1797561332';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839&b=1797561332';
-import { initFriends } from './friends.js?v=839&b=1797561332';
-import { initCollection } from './collection.js?v=839&b=1797561332';
-import { initKari } from './kari.js?v=839&b=1797561332';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839&b=1797561332';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839&b=1797561332';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=839&b=1797561332';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=839&b=1797561332';
-import { initOnline } from './online.js?v=839&b=1797561332';
-import { metaGroup } from './meta.js?v=839&b=1797561332';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=839&b=1797561332';
-import { initGauntlet } from './gauntlet.js?v=839&b=1797561332';
-import * as GRUN from './gauntlet-run.js?v=839&b=1797561332';
-import { initStops, openStop } from './gauntlet-stops.js?v=839&b=1797561332';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=839';
+import { paintMenuBg } from './menubg.js?v=839';
+import { initAccount, account as ACCT } from './account.js?v=839';
+import * as BFX from './boardfx.js?v=839';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=839';
+import { initFriends } from './friends.js?v=839';
+import { initCollection } from './collection.js?v=839';
+import { initKari } from './kari.js?v=839';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=839';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=839';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=839';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=839';
+import { initOnline } from './online.js?v=839';
+import { metaGroup } from './meta.js?v=839';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=839';
+import { initGauntlet } from './gauntlet.js?v=839';
+import * as GRUN from './gauntlet-run.js?v=839';
+import { initStops, openStop } from './gauntlet-stops.js?v=839';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -184,7 +184,7 @@ function tabletTurn() {
     location.reload();
   }, 450);
 }
-addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) { pileCounts(); const ml = document.getElementById('miniLog'); if (ml) fitMiniLog(ml); } }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
+addEventListener('resize', () => { fit(); tabletTurn(); if (typeof placeComing === 'function') setTimeout(() => { placeComing(); if (D && table) { pileCounts(); const ml = document.getElementById('miniLog'); if (ml) fitMiniLog(ml); if (!MOBILE) refitReader(true); } }, 50); }); fit();   // the tags re-measure against the screen edges after a re-fit
 if (TABLET) { const at = document.querySelector('#a2hs .a2tag'); if (at) at.textContent = 'Recommended'; const rt = document.querySelector('#rotate'); if (rt) { rt.querySelector('b').textContent = 'Turn your iPad upright'; rt.querySelector('span').textContent = 'Finish this run first to switch to the sideways layout, or turn back upright to keep going.'; } }
 // iOS reports a home-screen app's final size a moment after it opens, and again after turning: measure again then
 for (const ev of ['orientationchange', 'pageshow', 'load']) addEventListener(ev, () => refit());
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839&b=1797561332`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=839`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -645,7 +645,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=839&b=1797561332' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=839' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -5207,7 +5207,7 @@ function askKind(pr) { const t = pr.text || ''; return /Respond to the summon\?$
 const kindsOff = () => Object.keys(ASKK).filter(k => SET['ask_' + k] === false);
 function muteChip() {
   muteTidy(); let b = $('#muteChip'); const mP = D && D.mute && D.mute.ids.size ? [...D.mute.ids].filter(id => !(D.muteT && D.muteT.ids.has(id))) : [], mT = D && D.muteT ? [...D.muteT.ids].filter(id => !(myEnd() && D.muteT.early && D.muteT.early.has(id))) : [], mM = D && D.muteM ? [...D.muteM] : [], cards = !!(mP.length || mT.length || mM.length), ko = D ? kindsOff() : [], on = D && !D.over && !RP && (cards || ko.length);
-  if (!on) { if (b) b.remove(); return; }
+  if (!on) { if (b) { b.remove(); if (!MOBILE) refitReader(); } return; }
   if (!b) { b = document.createElement('div'); b.id = 'muteChip'; b.className = 'pn'; $('#s-duel').appendChild(b);
     b.onclick = e => { const uk = e.target.closest('[data-unkind]'); if (uk) { SET['ask_' + uk.dataset.unkind] = true; saveSet(); S.play('click'); toast(`You will be asked about ${ASKK[uk.dataset.unkind].toLowerCase()} again.`); return muteChip(); }
       if (e.target.closest('[data-unall]')) { D.mute = null; D.muteT = null; D.muteM = null; for (const x of kindsOff()) SET['ask_' + x] = true; saveSet(); S.play('click'); toast('You will be asked about these again.'); return muteChip(); }
@@ -5221,7 +5221,7 @@ function muteChip() {
       b.innerHTML = `<div class="mrw"><svg class="mci"><use href="#i-mute"/></svg><span class="mct"><small>${lab}</small><b title="${esc([...all, ...ko.map(x => ASKK[x])].join(', '))}">${esc(first || 'Cards')}${more > 0 ? ` +${more}` : ''}</b></span><button class="gb sm" data-unall>Ask again<span class="shine"></span></button></div>`; }
     else b.innerHTML = mrow(mM, 'Smart response', 'mine') + mrow(mT, 'Muted this turn') + mrow(mP, 'Muted this phase')
       + ko.map(x => `<div class="mrw"><svg class="mci"><use href="#i-mute"/></svg><span class="mct"><small>Not asking</small><b>${ASKK[x]}</b></span><button class="gb sm" data-unkind="${x}">Ask again<span class="shine"></span></button></div>`).join(''); }
-  if (!MOBILE) { const ml = $('#miniLog'); b.style.bottom = (ml ? 208 + ml.offsetHeight + 12 : 208) + 'px'; }
+  if (!MOBILE) { const ml = $('#miniLog'); b.style.bottom = (ml && ml.offsetHeight ? SH - ml.offsetTop + 10 : 184) + 'px'; refitReader(); }
 }
 /* Minimize, never close (a player's ask, Dec 3; game-design, 2026-12-04): a panel over the board tucks into a slim tab on the screen edge it
    sits on ('l' or 'r'), and tapping the tab brings it back. A panel the game removes (a hint after the next prompt) takes its tab with it. */
@@ -5234,6 +5234,7 @@ function minTab(el, edge, label) {
 }
 /* Recent plays stops short of your Extra Deck: the square zones (Hotfix v833) moved the pile left, under the box (a player's report, 2026-12-17) */
 function fitMiniLog(b) {
+  if (SET.minilog !== true) { b.style.width = ''; return; }
   try { if (!table || !table.slot || !table.project) return;
     let ex = null; for (const s of [1, -1]) { const v = table.slot(s, 'extra'), hw = (table.CW || 0) / 2, hh = (table.CH || 0) / 2;
       const ps = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].map(([dx, dz]) => { const q = v.clone(); q.x += dx; q.z += dz; return table.project(q); });
@@ -5242,18 +5243,24 @@ function fitMiniLog(b) {
   } catch (e) { b.style.width = ''; }
 }
 function miniLog() {
-  // the X folds it down to its header and the header opens it again, saved across reloads (a player's Discord report, 2026-12-04: the X hid it
-  // for good and they couldn't find the menu button); false is the old "hidden" setting and now means folded too
+  // Keep the header available and respect a player's explicit choice to expand it.
   let b = $('#miniLog'); if (MOBILE || !D) { if (b) b.remove(); return; }
-  const folded = SET.minilog === false || SET.minilog === 'min';
+  const folded = SET.minilog !== true;
+  if (folded && b?.classList.contains('min')) return;
   const at = D.playAt || new Map();   // Request a ruling (1.93): a play that resolved gets a Why? key on its line
-  const rows = (D.log || []).map((l, i) => ({ l, i })).filter(({ l }) => !/^—/.test(l) && l.trim() && !/entered the (Draw|Standby|Main) Phase/.test(l)).slice(-5), lines = rows.map(x => x.l);   // last 5 actions (Zack's hotfix pick, Dec 4); phase steps that need no answer are left out; Battle and End stay if (!lines.length) { if (b) b.remove(); return; }
+  // Avoid rebuilding the entire log on each duel update. Keep the original
+  // indices so Why? still refers to the play that actually resolved.
+  const rows = [], log = D.log || [];
+  if (!folded) for (let i = log.length - 1; i >= 0 && rows.length < 5; --i) {
+    const l = log[i];
+    if (l.trim() && !/^—/.test(l) && !/entered the (Draw|Standby|Main) Phase/.test(l)) rows.unshift({l,i});
+  }
   if (!b) { b = document.createElement('div'); b.id = 'miniLog'; b.className = 'pn'; $('#s-duel').appendChild(b);
-    b.onclick = e => { if (e.target.closest('.mlh')) { const f = SET.minilog === false || SET.minilog === 'min'; SET.minilog = f ? true : 'min'; saveSet(); S.play('click'); b.dataset.k = ''; miniLog(); muteChip(); } else if (e.target.closest('.mlwhy')) happenedOpen(+e.target.closest('.mlwhy').dataset.why); else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
+    b.onclick = e => { if (e.target.closest('.mlh')) { const f = SET.minilog !== true; SET.minilog = f ? true : 'min'; saveSet(); S.play('click'); b.dataset.k = ''; miniLog(); muteChip(); } else if (e.target.closest('.mlwhy')) happenedOpen(+e.target.closest('.mlwhy').dataset.why); else if (e.target.closest('.mll')) $('#tLog').onclick(); }; }
   fitMiniLog(b);
-  const k = (folded ? 'min|' : '') + rows.map(x => x.l + (at.has(x.i) ? '\t' + at.get(x.i).id : '')).join('\n'); if (b.dataset.k === k) return; b.dataset.k = k; b.classList.toggle('min', folded);
-  b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" title="${folded ? 'Show' : 'Minimize'} recent plays" aria-expanded="${!folded}"><svg><use href="#i-${folded ? 'tr' : 'tl'}"/></svg></button></div>${folded ? '' : rows.map(({ l, i: li }, i) => at.has(li) ? `<div class="mll wrow${i === lines.length - 1 ? ' new' : ''}"><span>${esc(l.replace(/\.$/, ''))}</span>${whyKey(at.get(li).id)}</div>` : `<div class="mll${i === lines.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
-  { const ip = $('#inspect'); if (ip && !ip.classList.contains('hidden')) fitInspect(ip); }   // a log that opened or grew keeps the card panel above it
+  const k = (folded ? 'min|' : 'open|') + rows.map(x => x.i + ':' + x.l + (at.has(x.i) ? '\t' + at.get(x.i).id : '')).join('\n'); if (b.dataset.k === k) return; b.dataset.k = k; b.classList.toggle('min', folded);
+  b.innerHTML = `<div class="mlh"><span>Recent plays</span><button class="mlx" title="${folded ? 'Show' : 'Minimize'} recent plays" aria-expanded="${!folded}"><svg><use href="#i-${folded ? 'tr' : 'tl'}"/></svg></button></div>${folded ? '' : rows.map(({ l, i: li }, i) => at.has(li) ? `<div title="${esc(l)}" class="mll wrow${i === rows.length - 1 ? ' new' : ''}"><span>${esc(l.replace(/\.$/, ''))}</span>${whyKey(at.get(li).id)}</div>` : `<div class="mll${i === rows.length - 1 ? ' new' : ''}" title="${esc(l)}">${esc(l)}</div>`).join('')}`;
+  refitReader();
 }
 const side = p => p === 0 ? 1 : -1;
 const handPoint = (p, u) => {
@@ -6307,7 +6314,7 @@ function inspect(id) {
   el.classList.remove('hidden'); if (D.menu && D.menu.place) D.menu.place();   // an open Summon menu moves off the panel
   const x = el.querySelector('.ix'); if (x) x.onclick = e => { e.stopPropagation(); S.play('click'); hideInspect(); };
   if (inspPin != null) readNav(el, id, nid => { inspPin = nid; inspect(nid); });
-  dodgePiles(el); fitInspect(el);
+  el.classList.remove('textFirst'); el.style.maxHeight = ''; dodgePiles(el); fitInspect(el);
 }
 /* the card panel never covers a pile (Discord, 2026-12-17: "the opponents banish pile is hidden by the card pop ups"; a player's report R-1917): when
    a Deck, Extra, GY or Banished pile sits beside it, the panel narrows to end short of the pile, so its card and its Ban count stay visible and clickable */
@@ -6320,14 +6327,34 @@ function dodgePiles(el) {
     right = Math.min(right, cx - half); }
   if (right < a.right) el.style.width = Math.max(240, Math.min(340, (right - a.left) / z - 4)) + 'px';
 }
-/* the card panel stops above the duel log (Zack, 2026-12-10: "monster overlaps here", a long card on a touch screen ran over the log):
-   its text box shortens and scrolls instead */
+// Reserve the visible left-column controls, then give effect text first claim
+// on the available height. Only unusually long text needs the wheel fallback.
+function refitReader(resize = false) {
+  const el = $('#inspect');
+  if (!el || el.classList.contains('hidden')) return;
+  if (resize) { el.style.maxHeight = ''; dodgePiles(el); }
+  fitInspect(el);
+}
 function fitInspect(el) {
-  const p = el && el.querySelector('p'), lg = $('#miniLog'); if (!p) return; p.style.maxHeight = '';
-  if (!lg || lg.classList.contains('min') || !lg.offsetWidth || getComputedStyle(lg).display === 'none') return;
-  const a = el.getBoundingClientRect(), b = lg.getBoundingClientRect(); if (a.right <= b.left || a.left >= b.right) return;
-  const over = a.bottom - (b.top - 12 * (a.width / el.offsetWidth || 1)); if (over <= 0) return;
-  const k = a.width / el.offsetWidth || 1; p.style.maxHeight = Math.max(70, p.offsetHeight - over / k) + 'px'; p.style.overflowY = 'auto';
+  if (MOBILE || !el || !el.offsetWidth) return;
+  const p = el.querySelector('p'), art = el.querySelector('.card');
+  if (!p || !art) return;
+  el.classList.remove('textFirst');
+  const top = el.offsetTop;
+  let end = el.offsetParent.clientHeight - 170;
+  for (const panel of [$('#miniLog'), $('#muteChip')]) {
+    if (panel && panel.offsetWidth) end = Math.min(end, panel.offsetTop - 12);
+  }
+  el.style.maxHeight = Math.max(0, end - top) + 'px';
+  const budget = end - top - el.offsetHeight + art.offsetHeight + p.clientHeight - p.scrollHeight;
+  if (budget < 105) {
+    art.style.width = art.style.height = '';
+    el.classList.add('textFirst');
+    return;
+  }
+  const height = Math.min(277, budget - 1);
+  art.style.height = height >= 276 ? '' : height + 'px';
+  art.style.width = height >= 276 ? '' : Math.round(height * 190 / 277) + 'px';
 }
 /* the card panel (Zack, 2026-12-01: "the last card you hovered over stays pinned... if hovered it should close automatically, if clicked it can
    stick but should be an option to x out of the card... or if the card is clicked again it closes the pane"): hovering shows a card and moving
@@ -7627,7 +7654,7 @@ function duelMenu(start) {
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
-      ${!MOBILE && (SET.minilog === false || SET.minilog === 'min') ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
+      ${!MOBILE && (SET.minilog !== true) ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="fixscreen"><span class="lbl">Fix a frozen screen</span><span class="shine"></span></button>
       <button class="gb wide" data-a="restart"><svg><use href="#i-redo"/></svg><span class="lbl">Restart duel</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
@@ -7646,7 +7673,7 @@ function duelMenu(start) {
       ${rulingOk() ? `<button class="gb wide" data-a="ruling">${RUL_HELP}<span class="lbl">Request a ruling</span><span class="shine"></span></button>` : ''}
       ${REPORT_URL ? '<button class="gb wide" data-a="report"><span class="lbl">Report a problem</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="sort"><svg><use href="#i-sort"/></svg><span class="lbl">${D && D.sortNext === 'shuffle' ? 'Shuffle' : 'Sort'} my hand</span><span class="shine"></span></button>
-      ${!MOBILE && (SET.minilog === false || SET.minilog === 'min') ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
+      ${!MOBILE && (SET.minilog !== true) ? '<button class="gb wide" data-a="minilog"><span class="lbl">Show recent plays</span><span class="shine"></span></button>' : ''}
       <button class="gb wide" data-a="fixscreen"><span class="lbl">Fix a frozen screen</span><span class="shine"></span></button>
       <button class="gb wide" data-a="settings"><svg><use href="#i-cog"/></svg><span class="lbl">Settings</span><span class="shine"></span></button>
       <button class="gb wide" data-a="ogiveup"><span class="lbl">Give up this duel</span><span class="shine"></span></button></div>`; };
@@ -7679,7 +7706,7 @@ function duelMenu(start) {
     if(a==='memo'){closeDuelMenu();return duelNotes(memoOwner())}
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
     if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
-    if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); return miniLog(); }
+    if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); miniLog(); return muteChip(); }
     if (a === 'report') { closeDuelMenu(); return rulingOk() ? reportFirst() : openReport(); }   // 1.93: Report a problem in the duel first offers Request a ruling
     if (a === 'ruling') { S.play('click'); return rulingPick(dl); }
     if (a === 'fixscreen') return fixScreen(false);
@@ -9996,7 +10023,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797561332 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
