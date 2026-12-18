@@ -3,18 +3,16 @@
 
    travel(run, stopIndex, done)
      Draws the card as its own layer (#s-gtravel) over #stage: the Rewind stripes, "Next stop · before duel N", the stop's picture in a
-     wood frame, its name, the stage's venue and a bar that fills over 1.2 s. Then a 200 ms fade, the layer is removed and done() is called
-     once. A tap, click or Enter skips it (no Space in the Gauntlet, Zack 2026-12-15). Under reduced motion it stays 600 ms with the bar full and no fade.
+     wood frame, its name, the venue and a prompt. Tap, click or Enter continues once, including under reduced motion.
      A stop shows its own banner art (the same files as js/gauntlet-stops.js); a duel shows its stage's venue scene and
      "Duel N · <opponent's name>". It never looks at the guide setting, so it shows with the guide Off too.
    initTravel({ sfx })   optional: sfx(name) is the game's own sound player, so the card's sound follows the game's settings. Silent without it.
    ?test: window.__lr.gtravel(stopIndex, { fmt, kind, run }) shows the card on the saved run (or a blank test run) and resolves when it is done. */
-import * as RUN from './gauntlet-run.js?v=839&b=1797576858';
+import * as RUN from './gauntlet-run.js?v=839';
 
 /* Card Shop merge (2026-12-13): the Pack Shop and the Free pack are one stop, the Card Shop, and Scout is sold inside it; the Trader is a stop of its own */
 const STOPS = { shop: ['pack-shop', 'Card Shop'], pack: ['pack-shop', 'Card Shop'], scout: ['pack-shop', 'Card Shop'], arcade: ['arcade', 'Arcade'], trader: ['trader', 'Trader'], cut: ['pack-shop', 'Card Shop'] };   // 'cut' (old saves): Cut a card is done in the Card Shop now
 const SCENES = ['locals', 'regionals', 'nationals'];   // a duel's picture: its stage's venue (assets/gauntlet-art/pkg/scene-<stage>.png)
-const SHOW = 1200, FADE = 200, CALM = 600;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const VQ = (import.meta.url.match(/\?v=[\w.]+/) || [''])[0];
 let ENV = {}, LIVE = null, CSSP = null;
@@ -53,30 +51,32 @@ export function travel(run, stopIndex, done, kind) {
   const stage = document.getElementById('stage'), card = cardFor(run, stopIndex, kind);
   const end = typeof done === 'function' ? done : () => {};
   if (!stage || !card) { end(); return null; }
-  if (LIVE) LIVE(true);   // a second call while one shows: the first finishes at once
-  const calm = !!(self.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const el = document.createElement('div'); el.id = 's-gtravel'; if (calm) el.className = 'still';
-  el.setAttribute('role', 'status'); el.setAttribute('aria-label', `${card.name}, ${card.venue}`);
+  if (LIVE) return LIVE;
+  const el = document.createElement('div'); el.id = 's-gtravel';
+  el.setAttribute('role', 'button'); el.tabIndex = 0;
+  el.setAttribute('aria-label', `${card.name}, ${card.venue}. Continue`);
   el.innerHTML = `<div class="gt-stripes t"></div><div class="gt-stripes b"></div><div class="gt-body"><div class="gt-label">${esc(card.label)}</div>
     <img class="gt-pic" src="${esc(card.img)}" alt="" draggable="false"><div class="gt-name">${esc(card.name)}</div><div class="gt-place">${esc(card.venue)}</div>
-    <div class="gt-bar"><i></i></div></div>`;
-  let over = false, t1 = 0, t2 = 0;
-  const key = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); } };
-  const tap = e => { e.preventDefault(); e.stopPropagation(); finish(true); };
-  function finish(now) {
-    if (over) return;
-    if (!now && !calm && !el.classList.contains('out')) { el.classList.add('out'); t2 = setTimeout(() => finish(true), FADE); return; }
-    over = true; clearTimeout(t1); clearTimeout(t2); document.removeEventListener('keydown', key, true); el.remove(); if (LIVE === finish) LIVE = null; end();
+    <div class="gt-continue">Tap anywhere to continue</div></div>`;
+  const key = e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat) finish();
+  };
+  function finish() {
+    if (LIVE !== el) return;
+    document.removeEventListener('keydown', key, true);
+    el.remove(); LIVE = null; end();
   }
-  LIVE = finish;
+  LIVE = el;
   css().then(() => {
-    if (over) return;
+    if (LIVE !== el) return;
     stage.appendChild(el); fit(el.querySelector('.gt-name'));
-    el.addEventListener('click', tap); el.addEventListener('pointerdown', e => e.stopPropagation());
+    el.addEventListener('click', e => { e.stopPropagation(); finish(); });
+    el.addEventListener('pointerdown', e => e.stopPropagation());
     document.addEventListener('keydown', key, true);
+    el.focus({preventScroll:true});
     try { if (ENV.sfx) ENV.sfx('nav'); } catch (e) {}
-    if (!calm) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go')));   // the bar starts empty, then fills
-    t1 = setTimeout(() => finish(false), calm ? CALM : SHOW);
   });
   return el;
 }

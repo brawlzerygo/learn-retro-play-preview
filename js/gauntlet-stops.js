@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=839&b=1797576858';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=839';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -257,7 +257,6 @@ function rollPower() { const L = R().shuffle(powerList()), used = new Set(), out
 const powerOffer = () => { const a = A(); return R().rollOnce(RUN, `arc:${SI()}:power${a.shuf ? ':2' : ''}`, () => { const o = rollPower(); if (a.shuf) { const old = R().rollOnce(RUN, `arc:${SI()}:power`, rollPower); (a.bought || []).forEach(i => { if (old[i]) o[i] = old[i]; }); } return o; }); };
 function prizeShuffle() { const a = A(); if (a.shuf || !R().spendCoins(RUN, PSHUF)) return draw(); a.shuf = 1; keep(); E.sfx('place'); draw(); }
 const PU = () => R().POWERUPS, CURSE = k => R().CURSES[k];
-const PUS = { peek: 'See their hand all duel', head: 'Open with 6 cards', short: 'They open with 4', lp: 'Start your next duel', mull: 'Redraw your hand once', magnet: 'Next win pays double' };   // the mock-up's short lines
 const PUIC = { peek: 'eye', head: 'layers', short: 'deck', lp: 'heart', mull: 'undo', magnet: 'magnet' };
 
 /* ---------- shared pieces ---------- */
@@ -266,7 +265,7 @@ const gHead = g => { const m = MACH.find(x => x[0] === g); return `<div class="a
 const hostWeb = say => `<div class="ar-host"><div class="ar-hart" style="background-image:url(${AART('dice')})"></div><div class="ar-hn">Graceful Dice</div><div class="ar-hr">runs the Arcade</div><div class="ar-bub">${say}</div></div>`;
 const hostPh = say => `<div class="ar-phost"><div class="ar-hart" style="background-image:url(${AART('dice')})"></div><div class="ar-bub">${say}</div></div>`;
 const bagHtml = () => { const b = RUN.bag || {}, c = RUN.curses || [];
-  const items = Object.keys(PU()).filter(k => b[k]).map(k => `<div class="ar-bi">${I(PUIC[k])}${PU()[k].t}${b[k] > 1 ? ` x${b[k]}` : ''}</div>`)
+  const items = Object.keys(PU()).filter(k => b[k]).map(k => `<button class="ar-bi" data-a="uinfo:${k}">${I(PUIC[k])}${PU()[k].t}${b[k] > 1 ? ` x${b[k]}` : ''}</button>`)
     .concat(c.map(k => `<div class="ar-curse">${I('skull')}${CURSE(k).t}</div>`));
   return items.length ? items.join('') : '<span class="ar-none">Empty. Power-ups and curses show here.</span>'; };
 const arcSide = () => `<div class="ar-run"><div class="ar-k">YOUR RUN</div><div class="ar-v">${stageName()} <span>${runSub()}</span></div>
@@ -367,7 +366,7 @@ function spin() { if (V.busy || RUN.tickets < SPIN) return draw(); if (cur('whee
 const wheelMsg = r => { const k = r.k;
   if (k === 'jack') return ['JACKPOT!', `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+125</span>Arcade Coins · now ${COINS()}`, 'Jackpot! 125 Coins and your Tickets back. Do not spend it all in one place.'];
   if (k === 'c100' || k === 'c60') return [`+${r.coins} Coins`, `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Arcade Coins · now ${COINS()}`, `${r.coins} Coins. The wheel likes you.`];
-  if (k === 'pu') return ['Free power-up!', `<span class="ar-pill co">${I(PUIC[r.pu])}${PU()[r.pu].t}</span>in your bag`, `A free ${PU()[r.pu].t}. It waits in your bag for a duel.`];
+  if (k === 'pu') return ['Free power-up!', `<button class="ar-pill co" data-a="uinfo:${r.pu}">${I(PUIC[r.pu])}${PU()[r.pu].t}</button>in your bag`, `A free ${PU()[r.pu].t}. It waits in your bag for a duel.`];
   if (k === 'sr') return ['Ultra Rare pick!', r.took ? 'In your deck' : 'Pick 1 of 3 below', 'A Ultra Rare pick. Choose well.'];
   if (k === 'rp') return ['Rare pick!', r.took ? 'In your deck' : 'Pick 1 of 3 below', 'A Rare pick. Not bad at all.'];
   if (k === 'night') return ['Nightmare!', r.out ? `${esc(nm(r.out))} became ${esc(nm(r.in))}` : 'Nothing to spoil this time', r.out ? `Ouch. Your ${esc(nm(r.out))} turned into a Common.` : 'The Nightmare found nothing to spoil.'];
@@ -454,7 +453,9 @@ SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
   const say = c ? 'Coins only here, friend. Tickets stay in your pocket.' : 'No Coins yet? Win some on the machines first.';
   const cards = offer.map((id, i) => { const got = a.bought.includes(i); return `<div class="ar-pc"><div class="ar-card pc" data-z="${id}" style="background-image:url(${IMG(id)})"></div>${PH() ? '' : `<div class="ar-nm">${esc(nm(id))}</div>`}${got ? `<div class="ar-price done">${I('check')}Yours</div>` : `<button class="ar-price${R().POWER_COST > c ? ' no' : ''}"${R().POWER_COST > c ? ' disabled' : ` data-a="pbuy:${i}"`}>${I('coins')}${R().POWER_COST}</button>`}</div>`; }).join('');
   const shufOk = !a.shuf && c >= PSHUF && a.bought.length < offer.length, shufK = `<button class="ar-shuf${shufOk ? '' : ' no'}"${shufOk ? ' data-a="pshuf"' : ' disabled'}>${I('again')}${a.shuf ? 'Reshuffled' : `Reshuffle · ${I('coins')}${PSHUF}`}</button>`;
-  const ups = Object.entries(PU()).map(([k, p]) => `<div class="ar-pu"><div class="ar-ic">${I(PUIC[k])}</div><div><b>${p.t}</b>${PH() ? '' : `<span>${PUS[k]}</span>`}</div>${(RUN.bag || {})[k] ? `<em>x${RUN.bag[k]}</em>` : ''}<button class="ar-price${p.c > c ? ' no' : ''}"${p.c > c ? ' disabled' : ` data-a="ubuy:${k}"`}>${I('coins')}${p.c}</button></div>`).join('');
+  const ups = Object.entries(PU()).map(([k, p]) => `<button class="ar-pu" data-a="uinfo:${k}">
+    <span class="ar-ic">${I(PUIC[k])}</span><span class="ar-pulabel"><b>${p.t}</b>${PH() ? '' : `<span>${p.s}</span>`}</span>
+    ${RUN.bag?.[k] ? `<em>x${RUN.bag[k]}</em>` : ''}<strong class="ar-price${p.c > c ? ' no' : ''}">${I('coins')}${p.c}</strong></button>`).join('');
   const body = OWN() ? (PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3><span>Your own deck: no new cards this run</span></div><div class="ar-pus">${ups}</div></div>`
       : `<div class="ar-sec"><h3>Power-ups</h3><span>Kept in your bag until you use them. One of each per duel. Your own deck takes no new cards this run.</span></div><div class="ar-pus">${ups}</div>`)
     : PH() ? `<div class="ar-pbox"><div class="ar-sec"><h3>Power cards</h3><span>No banlist</span>${shufK}</div><div class="ar-shelf">${cards}</div></div><div class="ar-pbox"><div class="ar-sec"><h3>Power-ups</h3></div><div class="ar-pus">${ups}</div></div>`
@@ -548,7 +549,6 @@ function packFx() {
       at(t, () => { el.classList.add('flip'); E.sfx(c.r === 'UR' ? 'win' : big ? 'summon' : 'draw'); if (big) o.classList.add('burst-' + RAR[c.r][1]); }); t += big ? 700 : 330; });
     at(t + 200, () => { stage = 2; o.querySelector('.po-hint').textContent = PH() ? 'Tap to continue' : 'Click anywhere to continue'; o.classList.add('done'); }); };
   o.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.po-skip') || stage === 2) return end(); if (e.target.closest('.po-pack')) open(); });
-  at(2600, open);   // nobody tapped: open it anyway
 }
 /* ---- Cut a card (the Card Shop's Remove a card, and the cut after a shelf buy) ---- */
 function cutScr(o) { const ids = sortDeck(RUN.deck.main), sel = V.dsel, id = sel != null ? ids[sel] : null, n = ids.length, can = n > R().MAIN, room = sideRoom() > 0;
@@ -687,7 +687,18 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
   if (a === 'wtake') return wizTake();
   if (a === 'pbuy') return prizeBuy(n);
   if (a === 'pshuf') return prizeShuffle();
-  if (a === 'ubuy') return upBuy(arg);
+  if (a === 'uinfo') {
+    const p = PU()[arg], run = RUN, view = V;
+    if (!p || document.querySelector('.askd:not([data-leaving])')) return;
+    const purchase = t.classList.contains('ar-pu'), enough = COINS() >= p.c;
+    const price = purchase && !enough ? ` Need ${p.c - COINS()} more Coins.` : '';
+    const buy = purchase && enough;
+    E.ask(`${p.t}. ${p.s}. Equip before a duel. Each copy works once. In bag: ${RUN.bag?.[arg] || 0}.${price}`,
+      buy ? `Buy · ${p.c} Coins` : null, buy ? 'Cancel' : 'Close').then(ok => {
+      if (ok && buy && RUN === run && V === view && t.isConnected) R().batch(run, () => upBuy(arg));
+    });
+    return;
+  }
   if (a === 'arcpick') return OWN() ? draw() : go('offer');
   if (a === 'offerback') return go('main');
   /* offers and the deck grid */
