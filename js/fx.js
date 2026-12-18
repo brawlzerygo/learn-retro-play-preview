@@ -261,3 +261,5 @@ export async function turn(mine, n) {
 }
 
 function confetti(pt, col) { if (!pt) return; for (let i = 0; i < (MOBILE ? 12 : 22); i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 160; kill(el('cf', '', `left:${pt.x}px;top:${pt.y}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 60}px;--r:${Math.random() * 720 - 360}deg;background:${i % 3 ? col : '#fff'}`), 1300); } }
+
+export function setReduced(value) { REDUCED = value; }

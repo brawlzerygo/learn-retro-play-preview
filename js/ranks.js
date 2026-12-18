@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=839&b=1797551798';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=839';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=839&b=1797551798';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=839';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=839&b=1797551798';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=839&b=1797551798';
-import { PC_ON } from './formats.js?v=839&b=1797551798';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=839';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=839';
+import { PC_ON } from './formats.js?v=839';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -381,13 +381,14 @@ function paint(host, d, r, before, state) {
   const L = r.lines.map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
   if (r.mult !== 1 && r.xp) L.splice(r.lines.findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
   const v = RANKV[b.rank] || RANKV['Player 1'];
-  const cap = up ? `<div class="xv-cap" style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
+  const nextRank=RANKS.find(([,from])=>from>b.level);
+  const cap = up ? `<div class="xv-cap"  style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
   const bdg = (r.badges || []).filter(id => BADGEV[id]).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
   const note = state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why && !/turn 5/.test(r.why) ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : ''   /* no turn-5 line on the card (Zack, 2026-12-08: "remove the losses before turn 5 text") */;
   o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
     <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span> XP</div></div>
     <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${L.map(([x, y], i) => `<div class="xv-how xva" style="--i:${i + 1.5}"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how xva" style="--i:${L.length + 1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span></b></div></div></div>
-    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.into)} / ${num(b.need)} XP to level ${b.level + 1}</div></div></div>${bdg}</div>
+    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.need-b.into)} XP to level ${b.level+1}${nextRank?' · '+esc(nextRank[0])+' at Lv '+nextRank[1]:''}</div></div></div>${bdg}</div>
     ${note}${keys(false)}</div>`;
   o.hidden = false; if (anim) xvPlay(o, L.length);
 }

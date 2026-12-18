@@ -795,6 +795,11 @@ function handle(m) {
       if (!g || rp || frozen || mullWait || g.winner != null || !g.prompt) return;
       if (g.prompt.p === 0) { const vw = view(); self.postMessage({ type: 'sync', view: vw, prompt: promptFor0(), undo: canUndo(), endWin: !!endWinOk(), toks: tokenDefs(vw, []) }); return; }
       if (syncKick !== g.history.length) { syncKick = g.history.length; runComputer(); }
+    } else if (m.type === 'deckSummary') {
+      if (!g || rp || HIDE || ME !== 0 || g.winner != null) return;
+      const counts = new Map();
+      for (const c of g.p[0].deck) counts.set(c.id,(counts.get(c.id)||0)+1);
+      self.postMessage({type:'deckSummary',request:m.request,cards:[...counts].sort(([a],[b])=>String(a).localeCompare(String(b)))});
     } else if (m.type === 'hint') {
       // the play Tournament would make here, and why it beats the next best. AI.best is the same decision path as the computer's own
       // (must-do plays, the lookahead, the last checks; only slips and noise left out), so every rule the computer learns reaches the

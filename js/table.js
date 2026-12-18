@@ -413,13 +413,15 @@ export class Table {
 
   /* ---------- effects ---------- */
   burst(pos, color = 0xff9a50, size = 1) {
+    if (document.documentElement?.classList.contains('calmDuel')) return;
     const geo = new THREE.RingGeometry(0.05, 0.12, 48);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2; m.position.copy(pos); m.position.y = 0.03; if (!this.board) this.scene.add(m);   // a board reacts on its own floor instead of a ring (boards.js)
     const flash = new THREE.PointLight(color, 6 * size, 3.5); flash.position.copy(pos).add(new THREE.Vector3(0, 0.6, 0)); this.scene.add(flash);
     this.tween(520, k => { const s = 1 + k * 9 * size; m.scale.set(s, s, s); m.material.opacity = 1 - k; flash.intensity = 6 * size * (1 - k); }).then(() => { releaseEffect(this.scene, m); this.scene.remove(flash); });
   }
-  pillar(pos, color = 0xffb070) { // a column of light for big summons
+  pillar(pos, color = 0xffb070) {
+    if (document.documentElement?.classList.contains('calmDuel')) return; // a column of light for big summons
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.position.copy(pos); m.position.y = 1.6; this.scene.add(m);
     this.tween(900, k => { m.material.opacity = Math.sin(Math.PI * k) * 0.45; m.scale.set(1 - k * .4, 1, 1 - k * .4); }).then(() => releaseEffect(this.scene, m));
@@ -429,6 +431,7 @@ export class Table {
     await this.tween(260, k => { c.g.scale.setScalar(1 + k * 0.08); c.g.position.y = p.y + k * 0.15; });
   }
   shakeCam(a = 0.04) {
+    if (document.documentElement?.classList.contains('calmDuel')) return Promise.resolve();
     const base = this.camera.position.clone();
     this.tween(300, k => { const d = (1 - k) * a; this.camera.position.set(base.x + (Math.random() - .5) * d, base.y + (Math.random() - .5) * d, base.z); }, ease.lin).then(() => { this.camera.position.copy(base); });
   }

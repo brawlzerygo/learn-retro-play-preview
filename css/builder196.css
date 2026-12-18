@@ -487,3 +487,28 @@ html:not(.m) dialog.studySheet,html:not(.m) dialog#cardFinder{top:0;bottom:0!imp
 
 .savedReplayList .manageRow span{flex:1;min-width:0;overflow-wrap:anywhere}
 .savedReplayList small{display:block;color:#e0b995;margin-top:4px}
+
+/* Deck workbench and match utilities */
+.studySheet .ideaSearch,.studySheet .matchMemo{box-sizing:border-box;display:block;width:100%;border:1px solid #916e50;border-radius:12px;padding:12px 14px;background:#160e0a;color:#fff6df;font:500 16px/1.45 'Space Grotesk',sans-serif}
+.studySheet .matchMemo{min-height:min(34dvh,270px);resize:vertical}
+.studySheet .ideaSearch:focus,.studySheet .matchMemo:focus{outline:2px solid #ff8d50}
+.studySheet .ideaRow{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #604735;font-size:15px}
+.studySheet .ideaRow b{flex:1;min-width:0;overflow-wrap:anywhere}
+.studySheet .ideaRow img{width:40px;aspect-ratio:421/614;cursor:pointer}
+.studySheet .ideaRow button{min-width:40px;padding:0 10px}
+.studySheet .ideaRow strong{color:#ffa169}
+.studySheet .ideaRow button:disabled{opacity:.62}
+#stage:not(.m) #dlist.pileReader .body{margin-right:364px;overflow:auto}
+#stage:not(.m) #dlist.pileReader .body .grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+#stage:not(.m) #dlist.pileReader #dlPeek{right:28px;left:auto;top:104px;bottom:auto;max-height:calc(100% - 130px);overflow:auto}
+#stage.m:not(.ml):not(.rpl) #s-duel .tools #tSort{display:flex;width:40px;min-width:40px;height:44px;padding:0;justify-content:center;align-items:center}
+#stage.m #s-duel .rpkeys .handReveal[aria-pressed=true]{color:#ff8c4c;outline:2px solid #ff8c4c;outline-offset:-3px}
+#stage.m .rpb .rpkeys{gap:5px}
+#stage.m .rpb .rpkeys .gb.rpwide{min-width:0;padding:0 5px}
+html.calmDuel #s-duel :is(.fx-amb,.dial,.hc,.banb,.ct){animation-play-state:paused!important}
+#stage .memoKey{font-size:14px;vertical-align:middle;letter-spacing:normal;min-height:34px}
+#stage.m .rpend{box-sizing:border-box;width:calc(100% - 32px);padding:18px}
+#stage.m .rpend .btns{flex-wrap:wrap;gap:9px}
+#stage.m .rpend .btns .gb{flex:1 0 auto}
+#stage.m .rpend .btns [data-e=report]{flex-basis:100%}
+.studySheet{font-family:'Space Grotesk',sans-serif}

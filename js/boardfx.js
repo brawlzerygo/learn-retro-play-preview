@@ -575,3 +575,5 @@ const klose = (S, c) => { go(put(c, kpic(S, 960, 470, 3)), [{ transform: 'scale(
 const resRing = (c, x, y, s, ms) => { const g = put(c, box(`left:${x}px;top:${y}px`)); ring(g, s, ms, 0); };
 function winM(bd, S, c, x, y) { if (bd === 'rune') put(c, runRound(x, y, 189, 66.5, 10, 420, 160)); else resRing(c, x, y, 1.5, 380); if (bd === 'rewind') { const a = put(c, pic([-900, y - 150, 1900, 300], () => S.streaks(y, .6, 1, 260), 390)); go(a, [{ transform: 'translateX(-700px)' }, { transform: 'translateX(-14px)', offset: .25, easing: 'linear' }, { transform: 'translateX(14px)' }], 1600); } }
 function loseM(bd, S, c, x, y) { if (bd === 'rune') put(c, runRound(x, y, 189, 66.5, 10, 420, 160)); else resRing(c, x, y, 1.2, 420); }
+
+export function setReduced(value) { REDUCED = value; }
