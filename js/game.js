@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=846&b=1797661637';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=846&b=1797661637';
+import {playerGuides} from './playerGuides.js?v=846&b=1797662149';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=846&b=1797662149';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=846&b=1797661637';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=846&b=1797661637';
-import * as S from './sfx.js?v=846&b=1797661637';
-import * as FX from './fx.js?v=846&b=1797661637';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=846&b=1797661637';
+import { Table } from './table.js?v=846&b=1797662149';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=846&b=1797662149';
+import * as S from './sfx.js?v=846&b=1797662149';
+import * as FX from './fx.js?v=846&b=1797662149';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=846&b=1797662149';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=846&b=1797661637';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=846&b=1797662149';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=846&b=1797661637';
-import { paintMenuBg } from './menubg.js?v=846&b=1797661637';
-import { initAccount, account as ACCT } from './account.js?v=846&b=1797661637';
-import * as BFX from './boardfx.js?v=846&b=1797661637';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=846&b=1797661637';
-import { initFriends } from './friends.js?v=846&b=1797661637';
-import { initCollection } from './collection.js?v=846&b=1797661637';
-import { initKari } from './kari.js?v=846&b=1797661637';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=846&b=1797661637';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=846&b=1797661637';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=846&b=1797661637';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=846&b=1797661637';
-import { initOnline } from './online.js?v=846&b=1797661637';
-import { metaGroup } from './meta.js?v=846&b=1797661637';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=846&b=1797661637';
-import { initGauntlet } from './gauntlet.js?v=846&b=1797661637';
-import * as GRUN from './gauntlet-run.js?v=846&b=1797661637';
-import { initStops, openStop } from './gauntlet-stops.js?v=846&b=1797661637';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=846&b=1797662149';
+import { paintMenuBg } from './menubg.js?v=846&b=1797662149';
+import { initAccount, account as ACCT } from './account.js?v=846&b=1797662149';
+import * as BFX from './boardfx.js?v=846&b=1797662149';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=846&b=1797662149';
+import { initFriends } from './friends.js?v=846&b=1797662149';
+import { initCollection } from './collection.js?v=846&b=1797662149';
+import { initKari } from './kari.js?v=846&b=1797662149';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=846&b=1797662149';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=846&b=1797662149';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=846&b=1797662149';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=846&b=1797662149';
+import { initOnline } from './online.js?v=846&b=1797662149';
+import { metaGroup } from './meta.js?v=846&b=1797662149';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=846&b=1797662149';
+import { initGauntlet } from './gauntlet.js?v=846&b=1797662149';
+import * as GRUN from './gauntlet-run.js?v=846&b=1797662149';
+import { initStops, openStop } from './gauntlet-stops.js?v=846&b=1797662149';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=846&b=1797661637`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=846&b=1797662149`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -677,7 +677,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=846&b=1797661637' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=846&b=1797662149' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -892,7 +892,22 @@ addEventListener('keydown', e => {
     if (e.key === 'l' || e.key === 'L') $('#seeList') && $('#seeList').click(); }
   else if (cur === 'settings') { if(document.getElementById('homePrefs')){if(e.key==='Escape')$('#gBack').click();else if(e.key==='ArrowDown'&&!e.target.closest('#homePrefs'))$('#homePrefs .prefTitle')?.focus();return} if (e.key === 'Escape') show('title'); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { setRow = (setRow + (e.key === 'ArrowDown' ? 1 : -1) + SETROWS.length) % SETROWS.length; S.play('hover'); renderSettings(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') { if (SETROWS[setRow].open) SETROWS[setRow].open(); else if (e.key !== 'Enter') changeSetting(setRow, e.key === 'ArrowRight' ? 1 : -1); } }
   else if (cur === 'stats') { if (e.key === 'Escape') show('title'); }
-  else if (cur === 'draft') { if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $$('#draftBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
+  else if (cur === 'draft') {
+    const reader = $('#czoom[data-draft]');
+    if (reader) {
+      if (e.key === 'Escape') closeCardZoom();
+      else if (e.code === 'Space' && !e.target.closest?.('button,input,textarea,select,[contenteditable]')) {
+        e.preventDefault();
+        if (!e.repeat) reader.querySelector('[data-draft-pick]')?.click();
+      }
+      return;
+    }
+    if (e.code === 'Space' && !e.target.closest?.('button,input,textarea,select,[contenteditable]') && !$('#dlist,.dlg,.veil:not(.hidden)')) {
+      const pick = $('#draftBody [data-pick]:hover [data-go2], #draftBody #dPick:not(:disabled)');
+      if (pick) { e.preventDefault(); if (!e.repeat) pick.click(); }
+      return;
+    }
+    if (e.key === 'Escape') { if (!closeDeckList()) goBack(); return; } if ($('#dlist') || (document.activeElement && document.activeElement.tagName === 'INPUT')) return; const b = $$('#draftBody [data-go2]')[+e.key - 1]; if (b) b.click(); }
   else if (cur === 'build') { if (e.key === 'Escape' && closeCardZoom()) return; if (e.key === 'Escape') { if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur(); else goBack(); } }
   else if (cur === 'results') { /* R, not Enter (a player's ask, Dec 3-4: Enter started a new duel by accident) */ if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.closest && e.target.closest('input, textarea'))) $('#resAgain').click(); }
   else if (cur === 'duel') duelKey(e);
@@ -9413,7 +9428,44 @@ function draftNext(x) {   // which part the next pick is for, and its offer
 }
 function startDraft(pk, theme) { dMenu = false; dPick = false; const x = { pool: pk, fmt: DPOOLS[pk].fmt, main: [], extra: [], ur: 0, at: Date.now(), theme: theme || null, wk: DRAFT_WEEK() }; x.offer = draftNext(x); saveDR(x); return x; }
 let dSel = null, dMenu = true, sMenu = true, dPick = false, sPick = false;   // Draft and Sealed open at their first menu (Zack, 2026-11-25: backing out brings you back to the beginning menu)   // phones: the card tapped among the three, before Pick
+// Previewing a card must never commit a pick or a cut.
+function draftHover(f, x) {
+  if(MOBILE||TOUCH)return;
+  for(const card of $$('#draftBody [data-pick] .card,#draftBody [data-ti]')) {
+    const opt=card.closest('[data-pick]');
+    const id=opt?opt.dataset.pick:x.main[+card.dataset.ti];
+    let timer,tip;
+    const clear=()=>{clearTimeout(timer);tip?.remove();tip=null};
+    card.onmouseenter=()=>{
+      clear();
+      timer=setTimeout(()=>{
+        if(cur!=='draft'||!card.isConnected||!card.matches(':hover')||$('#czoom,#dlist'))return;
+        const r=rec(f,id);if(!r)return;
+        tip=document.createElement('div');
+        tip.className='pn draftHover';
+        tip.innerHTML='<h3>'+cNameH(r,id)+'</h3><div>'+esc(cardMeta(r))+'</div>'+statRow(r)+cTextH(f,r,id);
+        const rect=card.getBoundingClientRect(),box=stage.getBoundingClientRect();
+        tip.style[rect.x+rect.width/2<box.x+box.width/2?'right':'left']='4%';
+        $('#draftBody').appendChild(tip);
+      },280);
+    };
+    card.onmouseleave=card.onpointerdown=clear;
+  }
+}
+
+function draftReader(f, id, label, commit) {
+  $('#draftBody .draftHover')?.remove();
+  cardZoomRead(f,id);
+  const z=$('#czoom'); if(!z)return;
+  z.dataset.draft='1';
+  const b=document.createElement('button');
+  b.className='gb pri'; b.textContent=label;
+  if(label==='Pick') b.dataset.draftPick='1';
+  b.onclick=()=>{ closeCardZoom(); commit(); };
+  z.querySelector('.btns').prepend(b);
+}
 function renderDraft(anim) {
+  if($('#czoom[data-draft]'))closeCardZoom();
   readyP.then(() => {
     const x = DR(), el = $('#draftBody'); $('#dRestartTop').hidden = !x || dMenu; limTopKey('#dRestartTop'); $('#s-draft').dataset.step = !x || dMenu ? 'pools' : x.offer && x.main.length + x.extra.length < DRAFT_PICKS ? 'pick' : 'done';
     if (!x || dMenu) return renderDraftPools();
@@ -9434,10 +9486,11 @@ function renderDraft(anim) {
         <button class="gb pri dpick" id="dPick" ${dSel == null ? 'disabled' : ''}>${dSel == null ? 'Choose a card' : 'Pick ' + esc(rec(f, dSel).n)}<span class="shine"></span></button>` : ''}
       <div class="dstat"><span><b>${x.main.length}</b> of ${DRAFT_MAIN_PICKS} Main</span><span><b>${x.extra.length}</b> of ${DRAFT_EXTRA} ${xl}</span><span><b>${mons}</b> monsters</span><span><b>${x.main.length - mons}</b> Spells, Traps</span>
         <button class="gb sm" id="dSee" ${n ? '' : 'disabled'}><svg><use href="#i-list"/></svg>Your picks<span class="shine"></span></button></div>`;
+    draftHover(f,x);
     if (anim) S.play('draw');
     el.onclick = e => {
       const g = e.target.closest('[data-go2]'); if (g) return draftPick(g.dataset.go2);
-      const c = e.target.closest('[data-pick]'); if (c && (MOBILE || e.target.closest('.card'))) { if (MOBILE) { dSel = dSel === c.dataset.pick ? null : c.dataset.pick; S.play('click'); renderDraft(); } else draftPick(c.dataset.pick); return; }
+      const c = e.target.closest('[data-pick]'); if (c && (MOBILE || e.target.closest('.card'))) { if (MOBILE) { dSel = dSel === c.dataset.pick ? null : c.dataset.pick; S.play('click'); renderDraft(); } else draftReader(f,c.dataset.pick,'Pick',()=>{if(c.isConnected)draftPick(c.dataset.pick)}); return; }
       if (e.target.closest('#dPick') && dSel != null) return draftPick(dSel);
       if (e.target.closest('#dSee')) return deckList(f, { name: `${P.name} draft so far`, main: x.main, extra: x.extra }, 'Your picks');
     };
@@ -9445,6 +9498,9 @@ function renderDraft(anim) {
 }
 function draftPick(id) {
   const x = DR(); if (!x || !x.offer || !x.offer.ids.includes(String(id))) return;
+  const opts=$('#draftBody .dopts');
+  if(opts?.dataset.committed)return;
+  if(opts)opts.dataset.committed='1';
   const opt = $(`.dopt[data-pick="${id}"]`); if (opt && !REDUCED) { opt.classList.add('took'); $$('.dopt').forEach(o => o !== opt && o.classList.add('drop')); }
   S.play('place'); x[x.offer.part].push(String(id)); if (x.offer.tier === 'UR') x.ur++; x.offer = draftNext(x); saveDR(x); dSel = null; if (LIM.act) limSend('pick', x.main.length + x.extra.length, DRAFT_PICKS);
   setTimeout(() => renderDraft(true), REDUCED ? 0 : 320);
@@ -9468,11 +9524,12 @@ function renderThemePick(pk) {   // a classic pool: an open draft, or any of its
     const t = e.target.closest('[data-theme]'); if (t) { if (DR() && !(await ask('Start a new draft? Your unfinished one is lost.', 'Start new'))) return; saveDR(null); S.play('shuffle'); startDraft(pk, t.dataset.theme || null); renderDraft(true); return; }
   };
 }
-function renderDraftTrim(x) {   // the cut: tap the Main Deck picks to leave out until 40 remain
+function renderDraftTrim(x) {
+  if($('#czoom[data-draft]'))closeCardZoom();   // the cut: tap the Main Deck picks to leave out until 40 remain
   const P = DPOOLS[x.pool], f = P.fmt, T = draftTiers(x.pool, x.wk), need = x.main.length - DRAFT_MAIN, cut = new Set(x.cut || []);
   const keptMons = x.main.filter((id, i) => !cut.has(i) && isMon(rec(f, id))).length, kept = x.main.length - cut.size;
   $('#draftTitle').textContent = `Cut ${need} cards`;
-  $('#draftBody').innerHTML = `<div class="dtrim"><p class="dintro">Your Main Deck has ${x.main.length} cards. Tap the ${need} you want to leave out to make your best ${DRAFT_MAIN}. Tap again to keep a card.</p>
+  $('#draftBody').innerHTML = `<div class="dtrim"><p class="dintro">Your Main Deck has ${x.main.length} cards. Tap a card to read it, then cut ${need} to keep ${DRAFT_MAIN}. Tap a cut card to restore it.</p>
     <div class="dtsort" role="group" aria-label="Sort"><button class="gb sm${x.tsort ? '' : ' pri'}" data-tsort="0" aria-pressed="${!x.tsort}">Pick order<span class="shine"></span></button><button class="gb sm${x.tsort ? ' pri' : ''}" data-tsort="1" aria-pressed="${!!x.tsort}">By type<span class="shine"></span></button></div>
     ${(() => { const tc = i => { const id = x.main[i]; return `<button class="dtc${cut.has(i) ? ' cut' : ''}" data-ti="${i}" aria-pressed="${cut.has(i)}"><span class="card r-${T.tier.get(String(id)) || 'C'}" style="background-image:url(${artUrl(id)})"></span>${cut.has(i) ? '<span class="dtcx">Cut</span>' : ''}</button>`; }, all = x.main.map((id, i) => i);
       if (!x.tsort) return `<div class="dtgrid">${all.map(tc).join('')}</div>`;
@@ -9480,8 +9537,15 @@ function renderDraftTrim(x) {   // the cut: tap the Main Deck picks to leave out
       const nm = i => (rec(f, x.main[i]) || {}).n || '', grp = (k, lab) => { const ix = all.filter(i => typeOrder(f, x.main[i]) === k).sort((a, b) => nm(a).localeCompare(nm(b)) || a - b); return ix.length ? `<div class="dtgh">${lab} <b>${ix.length}</b></div><div class="dtgrid">${ix.map(tc).join('')}</div>` : ''; };
       return `<div class="dtgroups">${grp(0, 'Monsters') + grp(2, 'Spells') + grp(3, 'Traps')}</div>`; })()}
     <div class="dtbar"><span class="dtn"><b>${cut.size}</b> of ${need} cut · ${kept} cards · ${keptMons} monsters</span><button class="gb sm" id="dAutoCut">Cut for me<span class="shine"></span></button><button class="gb sm" id="dTrimList"><svg><use href="#i-list"/></svg>Read cards<span class="shine"></span></button><button class="gb pri" id="dTrimGo" ${cut.size === need ? '' : 'disabled'}>${cut.size === need ? 'Keep these 40' : `Cut ${need - cut.size} more`}<span class="shine"></span></button></div></div>`;
+  draftHover(f,x);
   $('#draftBody').onclick = e => { const so = e.target.closest('[data-tsort]'); if (so) { x.tsort = so.dataset.tsort === '1'; saveDR(x); S.play('click'); return renderDraftTrim(x); } const c = e.target.closest('[data-ti]');
-    if (c) { const i = +c.dataset.ti; if (cut.has(i)) cut.delete(i); else if (cut.size < need) cut.add(i); else { S.play('error'); toast(`You've cut ${need}. Tap a cut card to keep it first.`); return; } x.cut = [...cut]; saveDR(x); S.play('click'); return renderDraftTrim(x); }
+    if (c) {
+      const i=+c.dataset.ti;
+      return draftReader(f,x.main[i],cut.has(i)?'Keep':'Cut',()=>{
+        if(!c.isConnected)return;
+        if (cut.has(i)) cut.delete(i); else if (cut.size < need) cut.add(i); else { S.play('error'); toast(`You've cut ${need}. Tap a cut card to keep it first.`); return; } x.cut = [...cut]; saveDR(x); S.play('click'); return renderDraftTrim(x);
+      });
+    }
     if (e.target.closest('#dAutoCut')) { const keep = new Set(draftAutoCut(x)); x.cut = x.main.map((id, i) => i).filter(i => !keep.has(i)); saveDR(x); S.play('shuffle'); return renderDraftTrim(x); }
     if (e.target.closest('#dTrimList')) return deckList(f, { name: `${P.name} draft picks`, main: x.main, extra: x.extra }, 'Your picks');
     if (e.target.closest('#dTrimGo') && cut.size === need) { x.kept = x.main.filter((id, i) => !cut.has(i)); saveDR(x); S.play('summon'); return renderDraftDone(x); } };
@@ -10310,7 +10374,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797661637 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797662149 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;

@@ -2351,6 +2351,16 @@ html[data-scr=duel] #lr-consent,html[data-scr=build] #lr-consent,html[data-scr=l
 /* phase track centered in the middle band on phones (Zack, 2026-12-03: "comfortably in the middle of that section with the exact amount of
    padding above and below"): no downward nudge (--trk-dy stays 0); each half centers its keys, so a tight fit spills evenly, never onto a reel */
 #stage.m #phTrack .pht{justify-content:center;gap:1px}
+/* Equal, stable tap areas on the action side. Keep space between targets. */
+#stage.m #phTrack .pht.r{gap:4px}
+#stage.m #phTrack .pht.r .phd{display:none}
+#stage.m #phTrack .pht.r .phs{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;padding-inline:1px;box-sizing:border-box;text-align:center}
+#stage.m #phTrack .pht.r .phs.go::after{inset:-10px 0}
+#s-draft:has(#czoom[data-draft]) #draftBody{pointer-events:none}
+#s-draft .draftHover{position:absolute;top:15%;width:42%;max-height:80%;overflow:hidden;z-index:15;pointer-events:none;padding:20px;background:#241810;color:#fff2db;border:2px solid #996944;border-radius:15px;box-shadow:0 8px 28px #0008;font-size:21px;line-height:1.35}
+#s-draft .draftHover h3{margin:0 0 6px;color:#ffab67}
+#s-draft .draftHover p{margin:10px 0 0}
+
 #stage.m.mline #phTrack .phs{padding:0 4px}
 #stage.m.mline #phTrack .phd{width:2px;height:2px}
 #stage.m #phTrack .pht .phs{font-size:var(--trk-fs,11px);line-height:var(--trk-fs,11px)}
