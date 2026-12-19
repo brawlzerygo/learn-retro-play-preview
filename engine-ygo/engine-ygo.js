@@ -792,7 +792,8 @@ function apply(g, m) {
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; if (L) { L.snap = boardSnap(g); L.fx = []; L.log1 = g.log.length; if (g.cfg && g.cfg.nofind && L.c && searchFrom(L.c)) L.cat = effCat(g, m.chain_size); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { keepPlay(g, L, m.chain_size); note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': for (let i = 0; i < g.chain.length; i++) if (!g.chain[i].kept) keepPlay(g, g.chain[i], i + 1); g.chain = []; g.eotD = false; break;
-    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; (g.atkd = g.atkd && g.atkd.t === g.turnNo ? g.atkd : { t: g.turnNo, u: [] }).u.push(a.u); // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
+    case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; // Simulation clones share the old record. Never append into the parent duel.
+      g.atkd = { t: g.turnNo, u: g.atkd?.t === g.turnNo ? [...g.atkd.u, a.u] : [a.u] }; // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
@@ -1075,8 +1076,20 @@ function surface(g, m) {
     case 'ANNOUNCE_NUMBER': { const out = m.options.map((n, i) => { add('c' + i, { type: RT.ANNOUNCE_NUMBER, value: i }); return { key: 'c' + i, label: String(n) }; }); return ask(g, p, 'choose', g.selHint === 567 ? 'Declare a Level' : 'Declare a number', out); }
     case 'ANNOUNCE_RACE': { const out = []; for (let b = 0; b < 25; b++) if (Number(m.available) & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_RACE, races: [BigInt(1 << b)] }); out.push({ key: k, label: RACE[b] || 'Type ' + b }); }
       return ask(g, p, 'choose', 'Declare a Type', out); }
-    case 'ANNOUNCE_ATTRIB': { const out = []; for (let b = 0; b < 7; b++) if (m.available & (1 << b)) { const k = 'c' + out.length; add(k, { type: RT.ANNOUNCE_ATTRIB, attributes: [1 << b] }); out.push({ key: k, label: ATTR[1 << b] }); }
-      return ask(g, p, 'choose', 'Declare an Attribute', out); }
+    case 'ANNOUNCE_ATTRIB': {
+      // One response contains the entire mask. Preserve single-attribute replay keys.
+      const out = [], count = m.count || 1;
+      function choices(start, attributes) {
+        if (attributes.length === count) {
+          const key = 'c' + out.length;
+          add(key, { type: RT.ANNOUNCE_ATTRIB, attributes });
+          out.push({ key, label: attributes.map(bit => ATTR[bit]).join(' + ') });
+          return;
+        }
+        for (let b = start; b < 7; b++) if (m.available & (1 << b)) choices(b + 1, attributes.concat(1 << b));
+      }
+      choices(0, []);
+      return ask(g, p, 'choose', count === 1 ? 'Declare an Attribute' : 'Declare ' + count + ' Attributes', out); }
     case 'ANNOUNCE_CARD': {
       const out = []; for (const d of CARDLIST) { if (!d.n || String(d.id).startsWith('unk')) continue; // a site id YGOPro doesn't know (another print's number, like Monster Reborn's) is declared as YGOPro's card of the same name
         // (a player's report R-1058, 2026-12-01: 18 Edison names were missing from Prohibition's list)
@@ -1366,7 +1379,7 @@ for _,x in ipairs(all) do
     if not hit then Debug.Message('T|'..x:GetControler()..'|'..x:GetLocation()..'|'..x:GetSequence()..'|'..'|1') end end
 end`;
 }
-const RULE_TEXT = { lp: /pay (\d+) (?:Life Points|LP)/i, discard: /discard (\d+|one|two|a) cards?/i };
+const RULE_TEXT = { lp: /pay(?:ing)? (\d+) (?:Life Points|LP)/i, discard: /discard (\d+|one|two|a) cards?/i };
 const NUM = w => ({ one: 1, a: 1, two: 2 })[String(w).toLowerCase()] || +w || 1;
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
@@ -1419,6 +1432,10 @@ E.why = function (g, p, u, opts = {}) {
   const forAct = a => { const R = [];
     const add = (code, by, n) => R.push({ code, ...(by ? { by } : {}), ...(n ? { n } : {}) });
     const turnGate = () => { if (!myTurn) { add('not_your_turn'); return true; } if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return true; } if (chainUp) { add('spell_speed', null, { chain: g.chain.length }); return true; } return false; };
+    if (d.n === 'Ocean Dragon Lord - Neo-Daedalus' && c.zone === 'hand' && ['ns','set','sp'].includes(a) && !turnGate()) {
+      if (a !== 'sp' || !mine.some(x => E.name(x) === 'Levia-Dragon - Daedalus')) { add('neo_tribute'); return R; }
+    }
+    if (R.length) return R;
     if (a === 'ns' || a === 'set') {
       if (turnGate()) return R;
       if (/cannot be normal summoned(?: or set)?|can only be special summoned/i.test(txt)) { add('summon_condition', null, { rule: 'special_only' }); return R; }
@@ -1503,7 +1520,17 @@ E.why = function (g, p, u, opts = {}) {
       if (R.length) return R;
     }
     if (st.opt) { add('once_per_turn'); return R; }
-    const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp < +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
+    // R-2010/11. Explain unavailable actions only, using public targets and the acting player's hand.
+    if (d.n === 'Snatch Steal') {
+      const faceUp = g.p[1-p].m.filter(x => x && x.pos !== 'set');
+      if (faceUp.length && faceUp.every(x => active(x, 'Mataza the Zapper'))) {
+        add('mataza_control', source(faceUp[0])); return R;
+      }
+    }
+    if (d.n === 'Abyss Soldier' && c.zone === 'm' && !P.hand.some(x => D(x)?.a === 'WATER')) {
+      add('abyss_water'); return R;
+    }
+    const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp <= +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,
     // R-1351, 2026-12-07: the rules check said nothing was stopping it)
@@ -1518,6 +1545,12 @@ E.why = function (g, p, u, opts = {}) {
     if (a === 'act' && /\bsend this (?:face-up )?card(?: on the field)? to the (?:GY|Graveyard)/i.test(txt)) { const h = g.p.flatMap(Q => [...Q.m, ...Q.st, Q.fz]).find(x => x && x.pos !== 'set' && /^(?:Macro Cosmos|Banisher of the Radiance)$/.test(E.name(x)));
       if (h) add('cost_cant_pay', { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, { what: 'to_gy' }); }
     if (R.length) return R;
+    // Only explain unmet prerequisites for an action the core declined.
+    if (d.n === 'Blaze Accelerator' && c.zone === 'st' && c.pos !== 'set' && !g.p[1-p].m.some(Boolean)) { add('need_opponent_monster'); return R; }
+    if (d.n === 'Lighten the Load' && c.zone === 'st' && c.pos !== 'set' && !P.hand.some(x => E.lv(x) >= 7)) { add('need_level_hand'); return R; }
+    if (d.n === 'Black Illusion Ritual' && !P.hand.some(x => E.name(x) === 'Relinquished')) { add('need_relinquished'); return R; }
+    if (d.n === 'Return of the Six Samurai' && !P.gy.some(x => /Six Samurai/.test(E.name(x)) && E.lv(x))) { add('need_samurai'); return R; }
+    if (d.n === 'Brain Control' && !freeM) { add('zones_full', null, { zone:'monster' }); return R; }
     /* a card that only activates when a monster declares an attack (Sakuretsu Armor, Mirror Force, Negate Attack): outside an attack, say that,
        not that the field monsters are 'not the right kind' (a player's report R-1840, 2026-12-15: Sakuretsu Armor tapped in their own Main Phase) */
     // a Trap that only activates when your monster is sent from the field to the GY (Michizure): outside that moment, say so (a player's report
@@ -1598,6 +1631,10 @@ E.why = function (g, p, u, opts = {}) {
        2026-12-13: Call of the Haunted with only The Masked Beast in the GY). Guard in tests/why.mjs. */
     if (/target[^.;]*monsters? in your (?:GY|Graveyard)[^.]*Special Summon|Special Summon[^.;]*monsters? (?:from|in) your (?:GY|Graveyard)/i.test(txt) && gyMon.length && noSp.length >= gyMon.length) {
       add('gy_unsummonable', null, { names: [...new Set(noSp.map(x => E.name(x)))].slice(0, 3) }); return R; }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
+    if (/target[^.;]*monster[^.;]*in your (?:GY|Graveyard)/i.test(txt) && !/target[^.;]*(?:on the field|you control|opponent controls)/i.test(txt)) {
+      if (!gyMon.length) add('empty_monster_gy');
+      return R;
+    }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
@@ -1606,6 +1643,8 @@ E.why = function (g, p, u, opts = {}) {
       const kindWhy = x => /take control|control of|equip (?:it|that (?:monster|target)) to this card/i.test(txt) && /control of this[^.]*cannot (?:switch|change)/i.test(TXT(x)) ? 'no_switch'
         : /target[^.;]*your opponent controls/i.test(txt) && x.ctrl === p ? 'yours' : /target[^.;]*\byou control/i.test(txt) && x.ctrl !== p ? 'theirs' : 'wrong_kind';
       const fails = cand.map(why);
+      // A failed probe doesn't establish that a face-up opponent monster has the wrong type.
+      if (d.n === 'Brain Control' && fails.some(f => f?.why === 'wrong_kind')) return R;
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
     return R; };

@@ -4838,3 +4838,8 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 #rpPanel .rpfoot{flex-wrap:wrap}
 #rpPanel .rpfoot .gb{flex:1 0 auto;min-width:0;padding:0 10px}
 #rpPanel .rpkeys .gb:not(.ico){padding:0 7px;gap:4px}
+#stage .sidescr .dsec .sdSort{font:700 14px 'Space Grotesk',sans-serif;color:#fff2db;background:#452b1c;border:1px solid #c48250;border-radius:8px;padding:4px 10px;cursor:pointer}
+#stage .sidescr .dsec .sdSort[aria-pressed=true]{background:#ff6d21;color:#24130a}
+#stage .sidescr .dsec:has(.sdSort){height:auto;min-height:36px;flex-wrap:wrap;gap:5px}
+#stage [data-list-add]{margin:6px 0;min-height:40px;flex-shrink:0}
+#stage #handZoom{position:absolute;top:15%;height:59%;pointer-events:none;z-index:24;border-radius:3%;box-shadow:0 8px 32px #000a}

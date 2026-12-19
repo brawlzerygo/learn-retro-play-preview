@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=843&b=1797628842';
-import { xpRank } from './xp.js?v=843&b=1797628842';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=843&b=1797628842';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=846&b=1797661072';
+import { xpRank } from './xp.js?v=846&b=1797661072';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=846&b=1797661072';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -176,7 +176,7 @@ function homeH(M) {
 }
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
-const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'right:28px;bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
+const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:calc(50% - 210px);bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
 const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
@@ -214,9 +214,21 @@ function mmPaint() {
   if (!want) { if (ov) ov.remove(); } else { ov = mmHost('mmOv'); ov.classList.toggle('mmduel', want === 'found' && duel); ov.innerHTML = pfx(want === 'found' ? foundH(M) : longH(M)); if (MM.ovKind !== 'found' && want === 'found') { play('open'); mmAway(); } }
   if (want !== 'found') mmAwayStop();
   MM.ovKind = want;
-  const bar = !!m && m.st === 'search' && !want && !duel && !build; let b = document.getElementById('mmBar');
-  { const stg = G.stage || document.getElementById('stage'); if (stg) stg.classList.toggle('mmbar', bar); }   // phones: scrolling screens leave room under their last row so the bar never covers it (R-1655, 2026-12-12)
-  if (!bar) { if (b) b.remove(); } else { b = mmHost('mmBar'); const k = [m.fmt, m.searching, M].join('|'); if (b.dataset.k !== k || !b.firstChild) { b.dataset.k = k; b.innerHTML = pfx(sbarH(M)); } }   // redrawn only when its words change, so it doesn't slide in again on every screen
+  const compact = curScr() === 'duel' && !ON.room;
+  const bar = !!m && m.st === 'search' && !want && (!duel || compact) && !build; let b = document.getElementById('mmBar');
+  { const stg = G.stage || document.getElementById('stage'); if (stg) stg.classList.toggle('mmbar', bar && !compact); }   // phones: scrolling screens leave room under their last row so the bar never covers it (R-1655, 2026-12-12)
+  if (!bar) { if (b) b.remove(); } else { b = mmHost('mmBar'); const k = [m.fmt, m.searching, M, compact].join('|'); if (b.dataset.k !== k || !b.firstChild) { b.dataset.k = k; b.innerHTML = compact ? '<div class="searchClock" role="timer">Searching · <span data-mmt>'+mmss(mmElapsed())+'</span></div>' : pfx(sbarH(M)); } }   // redrawn only when its words change, so it doesn't slide in again on every screen
+  // Reserve space in the opponent header on phones, even with long deck names.
+  const who = document.getElementById('whoOp');
+  const clock = document.getElementById('mmPhoneClock');
+  if (bar && compact && M && who) {
+    if (!clock) {
+      const tag = document.createElement('span');
+      tag.id = 'mmPhoneClock'; tag.setAttribute('role','timer');
+      tag.innerHTML = 'Search · <span data-mmt>'+mmss(mmElapsed())+'</span>';
+      who.after(tag);
+    }
+  } else clock?.remove();
   const need = !!m && m.st !== 'starting' && MM.frozen == null;
   if (need && !MM.tick) MM.tick = setInterval(mmTick, 500); if (!need && MM.tick) { clearInterval(MM.tick); MM.tick = null; }
 }
@@ -237,7 +249,7 @@ const mmSync = () => { mmPaint(); if (onScreen() && ON.scr === 'home' && !(DEMO 
 function mmTick() {
   const m = ON.mm; if (!m) return mmPaint();
   if (m.st === 'search' && !m.long && mmElapsed() >= 60) { m.long = true; MM.longOpen = !['duel', 'load', 'results'].includes(curScr()); if (MM.longOpen) return mmPaint(); }   // once, at a minute; never offered in the middle of a duel
-  for (const e of document.querySelectorAll('#mmBar [data-mmt], #mmOv [data-mmt]')) e.textContent = mmss(mmElapsed());
+  for (const e of document.querySelectorAll('#mmBar [data-mmt], #mmPhoneClock [data-mmt], #mmOv [data-mmt]')) e.textContent = mmss(mmElapsed());
   for (const e of document.querySelectorAll('#mmOv [data-mmn]')) e.textContent = mmLeft();
 }
 async function mmDeckLoad() {
@@ -257,7 +269,18 @@ function mmHome() {   // the Online home is up
 async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
   const N = net(), f = f0 || mmFmt(), d = d0 || MM.decks[f]; if (ON.mm) return;
   if (!N || !N.mmFind) return toast("Online matchmaking isn't open yet.");
-  if (ON.room && ON.room.code) return toast('Leave your room first.');
+  // Review/replay can leave Results without using the Quick Match exit buttons.
+  // Retire only a completed matchmaking room. Never abandon a private room or a live match.
+  if (ON.room?.mm && ON.match?.finished && ON.match.finished === ON.room.code) {
+    N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home';
+  }
+  if (ON.room?.code) {
+    if (!ON.room.mm && onScreen() && !sideOn() && !midMatch()) {
+      onlineShow('room');
+      return toast('Leave this room before starting a Quick Match.');
+    }
+    return toast('Finish your current match first.');
+  }
   if (!d) return toast('Pick a deck first.');
   { const bad = API.deckCheck ? API.deckCheck(f, d, mmNb()) : d.problem; if (bad) { d.problem = bad; if (onScreen() && ON.scr === 'home') paint(); return toast("Can't search with this deck. " + bad, 6000); } }   // legal under the format's banlist before the search starts
   const bo = +(b0 || mmBo()) === 3 ? 3 : 1, c = MM.cnt[f] || {}; ON.mm = { st: 'search', fmt: f, bo, nb: mmNb(), deck: d, t0: Date.now(), searching: mmSetupN(c, bo, mmNb()), online: c.online || 0, long: false }; MM.longOpen = false; mmSync();
@@ -281,7 +304,7 @@ async function mmSide(d, k) {
 // the other player left a Quick match best of three between games: the match is over, it shows its result
 function mmOppGone() {
   const m = ON.match; if (!m || !m.bo3 || m.final != null) return;
-  if (API.sideClose) API.sideClose(); m.final = true; m.left = true; toast(nm(themSeat() || { name: 'Your opponent' }) + ' left the match.'); onlineShow('result');
+  if (API.sideClose) API.sideClose(); m.final = true; m.left = true; if (ON.room?.mm) m.finished = ON.room.code; toast(nm(themSeat() || { name: 'Your opponent' }) + ' left the match.'); onlineShow('result');
 }
 const mmStop = () => { ON.mm = null; MM.longOpen = false; mmSync(); };
 // the deck you are searching with is locked in: opening it in the Deck Builder or quick edit asks to cancel the search first
@@ -937,7 +960,7 @@ function bindNet(N) {
     if (!(o.game && m.duels.length >= o.game))   // a reload between games gets that game's ending again with the board: count it once (R-1745)
     m.duels.push({ won: o.winner == null || o.winner === -1 ? null : o.winner === o.you, turn: o.turn || null, how: o.how || null, xp: xc ? xc.xp : null, xpr: o.xp || null, rev: API.duelLog ? API.duelLog() : null, ...(o.rid ? { rid: o.rid, seat: o.seat } : {}) });
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
-    onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
+    onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { if (ON.room?.mm) m.finished = ON.room.code; unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
       if (ON.room && ON.room.mm) return mmSide(d, k);   // a Quick match: the computer's match flow, never the room screen
       onlineShow('room'); toast(d.won == null ? `Game ${k} was a draw.` : d.won ? `Victory! You won game ${k}.` : `Defeat. You lost game ${k}.`); } });
   // Quick match (1.94)

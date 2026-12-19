@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=843&b=1797628842';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=846&b=1797661072';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -297,16 +297,26 @@ SCR.arcade = () => {
 /* a win hands the Tickets back, and Coin prizes are half what they were (Zack, 2026-12-13: "keep tickets on a win, half the coins") */
 const HALF = n => Math.round(n / 10) * 5;
 const DROWS = [[[1], 'Lose + a curse', 'al', b => `−${b}`, 1], [[2, 3], 'Lose the bet', 'al', b => `−${b}`], [[4], 'Tickets back + Coins', 'ac', b => CO(boosted(HALF(b)))], [[5], 'Tickets back + more Coins', 'aw', b => CO(boosted(b))], [[6], 'Tickets back + Coins or an Ultra Rare', 'aw', b => CO(boosted(HALF(3 * b)))]];
-function diceRoll() { if (V.busy) return; const r0 = cur('dice'); if (r0) A().dice++;
+function diceRoll() { if (V.busy) return; const r0 = cur('dice'); if (r0 && r0.d === 6 && (!r0.six || (r0.six === 'pick' && !r0.took))) return draw();
+  if (r0) A().dice++;
   const bet = V.bet; if (!bet || bet > RUN.tickets) { if (r0) A().dice--; return draw(); }
   const res = R().rollOnce(RUN, ak('dice'), () => { R().spend(RUN, bet); const d = fate([4, 5, 6], [1, 2, 3]), o = { d, bet, coins: 0, curse: null, six: null };
     if (d === 1) { o.curse = curseKey(); R().addCurse(RUN, o.curse); }
     if (d >= 4) { RUN.tickets += bet; o.back = bet; } if (d >= 4 && d <= 5) { o.coins = boosted(d === 4 ? HALF(bet) : bet); R().addCoins(RUN, o.coins); }
+    // Own Deck runs cannot take new cards. Credit their only prize in the same saved roll.
+    if (d === 6 && OWN()) { o.six = 'coins'; o.coins = boosted(HALF(3 * bet)); R().addCoins(RUN, o.coins); }
     R().streakAdd(RUN, d >= 4); return o; });
   keep(); animate('dice', res.d >= 4); }
 function animate(g, won) { E.sfx(g === 'dice' ? 'dice' : 'click');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { E.sfx(won ? 'win' : 'lose'); return draw(); }
-  V.busy = g; draw(); if (g === 'dice') tumble(); const my = V; setTimeout(() => { if (V !== my) return; V.busy = null; E.sfx(won ? 'win' : 'lose'); draw(); if (won) burst(); }, g === 'dice' ? 1750 : g === 'wheel' ? 5300 : 1500); }
+  V.busy = g; draw(); if (g === 'dice') tumble(); const my = V;
+  const finish = () => {
+    if (V !== my || my.finishSpin !== finish && g === 'wheel' || my.busy !== g) return;
+    clearTimeout(timer); delete my.finishSpin; V.busy = null;
+    E.sfx(won ? 'win' : 'lose'); draw(); if (won) burst();
+  };
+  const timer = setTimeout(finish, g === 'dice' ? 1750 : g === 'wheel' ? 5300 : 1500);
+  if (g === 'wheel') my.finishSpin = finish; }
 /* the die flips through faces while it rolls, and every win gets a burst (Zack, 2026-12-13: "Dice animation looks really bad", "need some animations for winning too") */
 function tumble() { const t = setInterval(() => { const e = document.querySelector('#s-gstop .ar-dice.roll'); if (!e || V.busy !== 'dice') return clearInterval(t);
   const n = 1 + Math.floor(Math.random() * 6); [...e.children].forEach((x, i) => x.classList.toggle('on', pips(n).includes(i + 1))); }, 110); }
@@ -319,17 +329,17 @@ SCR.dice = () => { const r = V.busy ? null : cur('dice'), b = r ? r.bet : (V.bet
   const hit = i => r && DROWS[i][0].includes(d), six = r && d === 6 && !r.six;
   const say = V.busy ? 'Here it goes...' : !r ? (V.bet ? 'Pick a bet, then roll. Half my faces lose.' : `You need ${BETS[0]} Tickets to roll.`)
     : d === 1 ? `A 1. I keep the bet, and a curse: ${curseSay(r.curse)}` : d <= 3 ? `A ${d}. The house keeps your bet.`
-    : d === 4 ? 'A 4! Your Tickets back, plus some Coins.' : d === 5 ? 'A 5! Your Tickets back, plus Coins to match.' : six ? 'A 6! Your Tickets back, plus Coins or an Ultra Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Ultra Rare.' : 'A 6! Your Tickets back, and a pile of Coins.';
+    : d === 4 ? 'A 4! Your Tickets back, plus some Coins.' : d === 5 ? 'A 5! Your Tickets back, plus Coins to match.' : six && OWN() ? 'A 6! Take your Coins. Your own deck stays unchanged.' : six ? 'A 6! Your Tickets back, plus Coins or an Ultra Rare pick. Your call.' : r.six === 'pick' ? 'A 6! Enjoy that Ultra Rare.' : 'A 6! Your Tickets back, and a pile of Coins.';
   const resT = !r ? '' : d === 1 ? 'Rolled 1. Lost, and a curse.' : d <= 3 ? `Rolled ${d}. Bet lost.` : d === 4 ? 'Rolled 4. You win!' : d === 5 ? 'Rolled 5. Big win!' : 'Rolled 6. Jackpot roll!';
   const resS = !r ? '' : d === 1 ? `<span class="ar-pill bad">${I('skull')}Curse</span>${esc(CURSE(r.curse).t)}` : d <= 3 ? `<span class="ar-pill bad">−${r.bet}</span>Tickets · now ${RUN.tickets}`
-    : six ? 'Pick your prize below' : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Ultra Rare</span>${r.took ? (r.tookId != null ? `${esc(nm(r.tookId))} is in your deck` : 'in your deck') : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;
+    : six ? (OWN() ? 'Claim your Coins below' : 'Pick your prize below') : r.six === 'pick' ? `<span class="ar-pill co">${I('sparkles')}Ultra Rare</span>${r.took ? (r.tookId != null ? `${esc(nm(r.tookId))} is in your deck` : 'in your deck') : 'pick 1 of 3'}` : `${r.back ? `<span class="ar-pill tb">${I('ticket')}+${r.back}</span>` : ''}<span class="ar-pill co">${I('coins')}+${r.coins}</span>Coins`;
   const face = r ? d : V.face || 5, die = dieH(face, `big ar-dice${r ? ' landed' : ''}${V.busy === 'dice' ? ' roll' : ''}`);
   const res = r ? `<div class="ar-res${d <= 3 ? ' bad' : ''}">${I(d <= 3 ? 'skull' : 'sparkles')}<div><b>${resT}</b><div class="ar-sub">${resS}</div></div></div>` : '';
   const poor = !V.bet, sixK = six ? (OWN() ? key(`Take ${boosted(HALF(3 * r.bet))} Coins`, 'coins', 'o', 'six:coins') : `<div class="sb-two">${key(`Take ${boosted(HALF(3 * r.bet))} Coins`, 'coins', 'o', 'six:coins')}${key('Ultra Rare pick', 'sparkles', 'o', 'six:pick')}</div>`)
     : r && r.six === 'pick' && !r.took ? key('Pick your card', 'sparkles', 'o', 'arcpick') : '';
   const goK = sixK || key(r ? `Roll again · ${V.bet || b} Tickets` : 'Roll', 'dice', 'o ar-go', 'droll', poor || !!V.busy);
   const mid = PH() ? `<div class="ar-felt ar-pdice">${die}${res}</div>` : `<div class="ar-felt">${die}${res || `<div class="ar-dh">${V.busy ? 'Rolling...' : V.bet ? `Bet ${V.bet} Tickets, then roll` : 'Not enough Tickets to bet'}</div>`}<div class="ar-gok">${goK}</div></div>`;
-  const rows = `<div class="ar-rows">${DROWS.map(([p, t, c, amt, sk], i) => `<div class="ar-row${hit(i) ? ' hit' : ''}"><div class="ar-pips">${p.map(n => `<div class="ar-pip">${n}</div>`).join('')}</div><span class="${c}">${t}</span>${sk ? `<span class="al">${I('skull')}</span>` : ''}<div class="ar-amt ${c === 'al' ? 'al' : 'ac'}">${amt(b)}</div></div>`).join('')}</div>`;
+  const rows = `<div class="ar-rows">${DROWS.map(([p, t, c, amt, sk], i) => `<div class="ar-row${hit(i) ? ' hit' : ''}"><div class="ar-pips">${p.map(n => `<div class="ar-pip">${n}</div>`).join('')}</div><span class="${c}">${i === 4 && OWN() ? "Tickets back + jackpot Coins" : t}</span>${sk ? `<span class="al">${I('skull')}</span>` : ''}<div class="ar-amt ${c === 'al' ? 'al' : 'ac'}">${amt(b)}</div></div>`).join('')}</div>`;
   const info = PH() ? rows : `<div class="ar-cap">THE ROLL</div>${rows}<p class="ar-note">You bet <b>Tickets</b> and win <b>Arcade Coins</b>. Amounts are for a ${b} Ticket bet. A 1 also curses your next duel.</p>`;
   const bets = BETS.map(x => `<button class="k ar-bet${x === V.bet ? ' sel' : ''}"${x > RUN.tickets || V.busy || six ? ' disabled' : ` data-a="dbet:${x}"`}>${I('ticket')}${x}</button>`).join('');
   return gameScr('dice', say, mid, info, 'Bet Tickets, win Arcade Coins. Spend Coins at the Prize Counter.', bets,
@@ -381,7 +391,7 @@ SCR.wheel = () => { const r = V.busy ? null : cur('wheel'), last = cur('wheel'),
   const say = spinning ? 'Round and round...' : r ? m[2] : poor ? `You need ${SPIN} Tickets to spin.` : 'Eight rewards, four penalties. Spin?';
   const sz = PH() ? 210 : 360, wh = `<div class="ar-wheel${spinning ? ' spin' : ''}" style="--wfrom:${-2520 - 30 * ((A().wheel * 7) % 12)}deg">${wheelSvg(sz, landed)}</div>${ptr}`;
   const res = r ? `<div class="ar-res${good ? '' : ' bad'}">${I(good ? 'sparkles' : 'skull')}<div><b>${m[0]}</b><div class="ar-sub">${m[1]}</div></div></div>` : '';
-  const goK = pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
+  const goK = spinning ? key('Skip spin', 'again', 'ar-go', 'skipspin') : pend ? key('Pick your card', 'sparkles', 'o ar-go', 'arcpick') : key(`${r && !PH() ? 'Spin again' : 'Spin'} · ${SPIN} Tickets`, 'again', 'o ar-go', 'spin', poor || spinning);
   const rows = `<div class="ar-rows tight">${[['JACKPOT', `+${boosted(125)} Coins`, 'aw', 'jack'], [`+${boosted(50)} Coins`, 'two slices', 'aw', 'c100'], [`+${boosted(30)} Coins`, '', 'aw', 'c60'], ['Power-up', 'a random one, free', 'ap', 'pu'], ['Ultra Rare pick', '1 of 3', 'ap', 'sr'], ['Rare pick', '1 of 3, two slices', 'ap', 'rp']]
     .map(([a, b, c, k]) => `<div class="ar-row${r && r.k === k ? ' hit' : ''}"><span class="${c}">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}
     ${[['Nightmare', 'a deck card turns Common', 'night'], ['Thief', 'lose a Power-up or 80 Coins', 'thief'], ['Curse x2', 'on your next duel', 'curse']].map(([a, b, k]) => `<div class="ar-row${r && (r.k === k || (k === 'curse' && r.curse)) ? ' hit' : ''}"><span class="al">${I('skull')}</span><span class="al">${a}</span><span class="ar-rs">${b}</span></div>`).join('')}</div>`;
@@ -680,6 +690,7 @@ function stopAction(e) { const z = e.target.closest('[data-z]'), t = e.target.cl
   if (a === 'droll') return diceRoll();
   if (a === 'six' && OWN() && arg !== 'coins') return draw();
   if (a === 'six') { const r = cur('dice'); if (!r || r.d !== 6 || r.six) return draw(); r.six = arg; if (arg === 'coins') { r.coins = boosted(HALF(3 * r.bet)); R().addCoins(RUN, r.coins); } keep(); return arg === 'pick' ? go('offer') : draw(); }
+  if (a === 'skipspin') return V.finishSpin?.();
   if (a === 'spin') return spin();
   if (a === 'winfo') { V.winfo = !V.winfo; return draw(); }
   if (a === 'wst') { V.stake = arg; return stakeDraw(); }

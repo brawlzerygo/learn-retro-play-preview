@@ -366,3 +366,8 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .onx .o-res { padding-bottom:12px }
 #stage .onx .o-versus > div { overflow-wrap:anywhere }
 #stage .onx .o-versus .o-tn { overflow:hidden;text-overflow:ellipsis }
+#stage > #mmBar .searchClock{position:absolute;top:calc(var(--sat,0px) + 6px);left:50%;transform:translateX(-50%);color:#ffe5bf;background:#22150feb;border:1px solid #bd7a48;border-radius:20px;padding:5px 12px;font:700 16px 'Space Mono',monospace;white-space:nowrap;pointer-events:none}
+#stage.m:not(.ml) > #mmBar .searchClock{display:none}
+#stage #mmPhoneClock{display:none}
+#stage.m:not(.ml) #mmPhoneClock{display:inline-block;flex:none;font:700 10px 'Space Mono',monospace;color:inherit;margin:0 6px;white-space:nowrap}
+#stage.ml > #mmBar .searchClock{font-size:10px;padding:2px 6px;top:4px}

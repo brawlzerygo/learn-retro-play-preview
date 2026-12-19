@@ -1901,6 +1901,13 @@ function mustDo(g, me, cands, L) {
     const no = pr.type === 'respond' ? 'pass' : 'n'; if (!cands.some(k => k[0] !== no)) return null;
     const threat = g.p[1 - me].m.reduce((s, c) => s + (c ? E().atk(g, c) || 0 : 0), 0) + MUST_BURN;
     if (g.p[me].lp <= threat && losesAfter(g, me, [no])) {
+      // The simulated pass also passes on all future attacks. Keep a
+      // single Sakuretsu for the larger direct hit if the first is safe.
+      if (pr.type === 'respond' && g.aw && !g.aw.t && !g.p[me].m.some(Boolean) &&
+          cands.length === 2 && cands.some(k => /^a:/.test(k[0]) && E().data(findCard(g,+k[0].split(':')[1]))?.n === 'Sakuretsu Armor')) {
+        const save = saveForBigger(g, me, cands);
+        if (save) { MUSTWHY = 'save'; return save; }
+      }
       /* Royal Oppression against Vayu is never an out: Vayu stays in the Graveyard and activates again, so each 800 LP only moves the loss
        closer (a player's report R-1880, 2026-12-16, Edison Tournament: it paid twice to stay alive and the payments put it in range of the
        2300 attack that ended the duel). Guard AI91. */
@@ -1981,7 +1988,15 @@ function saveForBigger(g, me, cands) {
   const a = g.aw.a, A = E().atk(g, a) || 0, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [a.u];
   const left = g.p[1 - me].m.filter(c => c && c !== a && c.pos === 'atk' && !done.includes(c.u));
   if (!left.some(c => (E().atk(g, c) || 0) >= A + 500)) return null;
-  if (g.p[me].lp <= A + left.reduce((s, c) => s + (E().atk(g, c) || 0), 0)) return null;
+  const incoming = A + left.reduce((s, c) => s + (E().atk(g, c) || 0), 0);
+  // R-2002. Against direct attacks, reserve Sakuretsu if stopping the
+  // largest visible hit leaves us with more LP and we can take the rest.
+  if (g.p[me].lp <= incoming) {
+    const lp = g.p[me].lp;
+    if (g.aw.t || g.p[me].m.some(Boolean) || lp <= A ||
+        !acts.every(k => E().data(findCard(g, +k[0].split(':')[1])).n === 'Sakuretsu Armor') ||
+        !left.some(c => incoming - E().atk(g, c) < lp)) return null;
+  }
   const t = g.aw.t; if (t && t.ctrl === me) { const lost = t.pos === 'atk' ? A > (E().atk(g, t) || 0) : A > (E().def(g, t) || 0); if (lost && cardValue(g, t, true) > 600) return null; }
   return ['pass'];
 }
@@ -2044,6 +2059,25 @@ function prepare(g, me, L) {
   if (pr.type === 'idle' && cands.length > 1 && !g.p[1 - me].m.some(Boolean)) {
     for (let i = cands.length - 1; i >= 0 && cands.length > 1; i--)
       if (ownChaosBanish(g, me, cands[i])) cands.splice(i, 1);
+  }
+  // Public information only. Filter before forced plays and random slips.
+  if (pr.type === 'idle' && cands.some(k => /^(end|mp2|bp|endbp)$/.test(k[0]))) {
+    for (let i = cands.length - 1; i >= 0; i--) {
+      const key = cands[i][0];
+      if (key.startsWith('a:')) {
+        const c = findCard(g, +key.split(':')[1]);
+        if (c && (c.zone === 'hand' || (c.zone === 'st' && c.pos === 'set')) &&
+            E().data(c).n === 'Messenger of Peace' && g.p.some(P => P.st.some(x =>
+              x && x.pos !== 'set' && !x.negated && E().data(x).n === 'Messenger of Peace'))) cands.splice(i, 1);
+      } else if (key.startsWith('atk:')) {
+        const [, u, v] = key.split(':');
+        const t = v && findCard(g, +v);
+        if (!t || t.pos !== 'atk' || t.negated || g.p[1-me].lp <= 2000 || E().data(t).n !== 'Injection Fairy Lily') continue;
+        const a = findCard(g, +u);
+        if (a && (E().name(a) === "Rose Token" || E().atk(g, t) + 3000 - E().atk(g, a) >= g.p[me].lp) &&
+            E().atk(g, a) < E().atk(g, t) + 3000) cands.splice(i, 1);
+      }
+    }
   }
   if (cands.length === 1) return { cands, fixed: cands[0] };
   const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)

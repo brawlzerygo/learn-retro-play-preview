@@ -3,9 +3,9 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=843&b=1797628842';
-import { GX_POOL, gxCtx, gxDrop, gxChamp, gxLegend } from './xp.js?v=843&b=1797628842';
-import { own, has, list, GX_BOARDS } from './owned.js?v=843&b=1797628842';
+import * as RUN from './gauntlet-run.js?v=846&b=1797661072';
+import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=846&b=1797661072';
+import { own, has, list, GX_BOARDS } from './owned.js?v=846&b=1797661072';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
@@ -25,21 +25,31 @@ function drop(run, ev, stop) {
   const d = gxDrop(gxCtx(run, ev, stop), ownedGx(), RUN.rnd(), RUN.rnd());
   return d ? item(d.id, 'drop', ev === 'boss' ? 'A random drop from the boss.' : 'A random drop for clearing the run.') : null;
 }
+/* Your own deck (Zack, 2026-12-18: "common and rare only rewards"): each boss win rolls one Common or Rare drop, and only the Rare fixed
+   unlocks are given. Boards, Epic and better, and the champion badge stay with runs that build their deck in the Gauntlet. */
+const OWN_OK = id => 'cr'.includes(GX_POOL[id][2]);
+function ownDrop(run, ev) {
+  const ctx = gxCtx(run, ev), had = ownedGx(), left = r => Object.keys(GX_POOL).filter(id => GX_POOL[id][2] === r && gxCan(id, ctx) && !had.includes(id));
+  const C = left('c'), R = left('r'), L = !R.length || (C.length && RUN.rnd() < 0.65) ? C : R;
+  return L.length ? item(L[Math.floor(RUN.rnd() * L.length)], 'drop', 'A random drop from the boss.') : null;
+}
 function grant(items) { for (const x of items) if (!x.badge) own(ownKind(x.kind), x.id, 'gauntlet'); return items; }
 
 /* after a boss's prize pick: the boss drop, plus the stage's board and sleeve the first time that boss falls */
 export function bossRewards(run, stop) {
   const b = BOSS[stop]; if (!b) return [];
   return RUN.rollOnce(run, 'rw:' + stop, () => {
-    const out = [], d = drop(run, 'boss', stop); if (d) out.push(d);
-    if (!has('board', b.board)) out.push(item(b.board, 'first', `You beat the ${b.stage} boss. Use it in any duel, online too.`));
-    if (!has('sleeve', b.sleeve)) out.push(item(b.sleeve, 'first', `${b.who}'s sleeve, for your first win over them.`));
+    const mine = run.start === 'own', out = [], d = mine ? ownDrop(run, 'boss') : drop(run, 'boss', stop); if (d) out.push(d);
+    if (!(mine && !OWN_OK(b.board)) && !has('board', b.board)) out.push(item(b.board, 'first', `You beat the ${b.stage} boss. Use it in any duel, online too.`));
+    if (!(mine && !OWN_OK(b.sleeve)) && !has('sleeve', b.sleeve)) out.push(item(b.sleeve, 'first', `${b.who}'s sleeve, for your first win over them.`));
     return grant(out);
   });
 }
 
 /* at the run's end, before the summary: the clear drop, the champion badge, the clear titles, Retro City's board and sleeve */
 export function clearRewards(run) {
+  if (run.start === 'own') return RUN.rollOnce(run, 'rw:clear', () => grant([['title', `gx_${run.fmt}_champ`], ['sleeve', 'gx_sl_city']]
+    .filter(([k, id]) => GX_POOL[id] && OWN_OK(id) && !has(k, id)).map(([, id]) => item(id, 'fixed', 'For clearing a run with your own deck.'))));
   return RUN.rollOnce(run, 'rw:clear', () => {
     const hc = run.mode === 'hardcore', out = [], f = run.fmt, d = drop(run, 'clear'); if (d) out.push(d);
     let champ = {}; try { champ = JSON.parse(localStorage.getItem(CHAMP_KEY()) || '{}'); } catch (e) {}

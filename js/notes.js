@@ -157,7 +157,11 @@ export const NOTES = [
     ['Quick Play.', 'Start a CPU duel from Home.'],
     ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
+    { t: 'Gauntlet: runs with your own deck now earn Common and Rare rewards. Boards, the champion badge and better drops still come from starter deck and draft runs.', shot: '845/own-rewards' },
     { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
+    { t: 'Gauntlet: pick two upgrades that last the whole run, take eight cards that fit your deck after Locals, and choose Tickets or Arcade Coins instead of a card after any win.', noshot: 'New reward screens inside a run.' },
+    { t: 'Gauntlet: spend 100 Arcade Coins on a five-card package for your deck, and edit your deck as soon as new cards arrive.', noshot: 'Part of the Arcade and reward screens.' },
+    { t: 'Replays on web: Hide controls clears the panel off the board so you can record a clean video.', noshot: 'One new button in the replay panel.' },
     { t: 'Gauntlet: wins pay more Tickets, while packs, Arcade spins, trades and one-duel power-ups cost less. Edison runs can offer Extra Deck picks that fit your Gladiator Beast or Blackwing deck.', noshot: 'Prices and rewards, nothing new on screen.' },
     { t: 'Explore the redesigned Home, Duel and Settings screens. Use Quick Play on Home to pick your deck, CPU opponent and difficulty.', shot: '196/quick' },
     { t: 'Deck Builder: add cards directly from Your Deck, search by effect and rearrange cards on phone and web.', shot: '196/builder' },
