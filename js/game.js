@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=846&b=1797661072';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=846&b=1797661072';
+import {playerGuides} from './playerGuides.js?v=846&b=1797661637';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=846&b=1797661637';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=846&b=1797661072';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=846&b=1797661072';
-import * as S from './sfx.js?v=846&b=1797661072';
-import * as FX from './fx.js?v=846&b=1797661072';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=846&b=1797661072';
+import { Table } from './table.js?v=846&b=1797661637';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=846&b=1797661637';
+import * as S from './sfx.js?v=846&b=1797661637';
+import * as FX from './fx.js?v=846&b=1797661637';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=846&b=1797661637';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=846&b=1797661072';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=846&b=1797661637';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=846&b=1797661072';
-import { paintMenuBg } from './menubg.js?v=846&b=1797661072';
-import { initAccount, account as ACCT } from './account.js?v=846&b=1797661072';
-import * as BFX from './boardfx.js?v=846&b=1797661072';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=846&b=1797661072';
-import { initFriends } from './friends.js?v=846&b=1797661072';
-import { initCollection } from './collection.js?v=846&b=1797661072';
-import { initKari } from './kari.js?v=846&b=1797661072';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=846&b=1797661072';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=846&b=1797661072';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=846&b=1797661072';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=846&b=1797661072';
-import { initOnline } from './online.js?v=846&b=1797661072';
-import { metaGroup } from './meta.js?v=846&b=1797661072';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=846&b=1797661072';
-import { initGauntlet } from './gauntlet.js?v=846&b=1797661072';
-import * as GRUN from './gauntlet-run.js?v=846&b=1797661072';
-import { initStops, openStop } from './gauntlet-stops.js?v=846&b=1797661072';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=846&b=1797661637';
+import { paintMenuBg } from './menubg.js?v=846&b=1797661637';
+import { initAccount, account as ACCT } from './account.js?v=846&b=1797661637';
+import * as BFX from './boardfx.js?v=846&b=1797661637';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=846&b=1797661637';
+import { initFriends } from './friends.js?v=846&b=1797661637';
+import { initCollection } from './collection.js?v=846&b=1797661637';
+import { initKari } from './kari.js?v=846&b=1797661637';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=846&b=1797661637';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=846&b=1797661637';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=846&b=1797661637';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=846&b=1797661637';
+import { initOnline } from './online.js?v=846&b=1797661637';
+import { metaGroup } from './meta.js?v=846&b=1797661637';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=846&b=1797661637';
+import { initGauntlet } from './gauntlet.js?v=846&b=1797661637';
+import * as GRUN from './gauntlet-run.js?v=846&b=1797661637';
+import { initStops, openStop } from './gauntlet-stops.js?v=846&b=1797661637';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -325,7 +325,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(car
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=846&b=1797661072`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=846&b=1797661637`;
   sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
@@ -677,7 +677,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=846&b=1797661072' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=846&b=1797661637' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1035,7 +1035,7 @@ async function renderDecks() {
   // it runs; the row says which card matched. Works inside the chosen tab.
   const q = DKQ.trim().toLowerCase(), hits = new Map();
   const match=d=>{
-    if(!q||[d.name,d.originalName].some(n=>n?.toLowerCase().includes(q)))return true;
+    if(!q||[d.name,d.originalName].some(n=>deckNameHit(n,q)))return true;
     const hit=listMatch(f,d,q);
     if(hit)hits.set(d.key,hit);
     return !!hit;
@@ -1888,6 +1888,13 @@ function groupHeading(d,prior){
 }
 const listBatch=20;
 const listCardCache=new WeakMap();
+// Treat punctuation and spaces as optional without turning punctuation-only searches into match-all.
+function compactName(s){return s.toLowerCase().replace(/[\s’'".,:!&()\-\/]+/g,'')}
+function deckNameHit(name,q){
+ if(!name)return false;
+ const n=name.toLowerCase(),key=compactName(q);
+ return n.includes(q)||!!key&&(compactName(n).includes(key)||q.split(/\s+/).every(w=>n.includes(w)));
+}
 function listMatch(f,d,q){
  let names=listCardCache.get(d.main);
  if(!names){
@@ -1895,7 +1902,7 @@ function listMatch(f,d,q){
   listCardCache.set(d.main,names)
  }
  const needle=aliases[q]||q;
- return names.find(x=>x[1].includes(needle))?.[0];
+ return names.find(x=>deckNameHit(x[1],needle))?.[0];
 }
 function listPager(){
  return `<div class="listPager"><button data-step="-1" aria-label="Previous page"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span></span><button data-step="1" aria-label="Next page"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div>`
@@ -2044,7 +2051,7 @@ function renderLists() {
     if(B.ltier!=='all'&&(goat?base.category:base.tier)!==B.ltier)continue;
     const d=base.versions?withVer(base):base;
     let hit='';
-    if(q&&!(d.title||'').toLowerCase().includes(q)&&!d.name.toLowerCase().includes(q)){
+    if(q&&!deckNameHit(d.title,q)&&!deckNameHit(d.name,q)){
       hit=listMatch(f,d,q);if(!hit)continue
     }
     matches.push({d,index,hit})
@@ -2288,9 +2295,43 @@ function nearName(c,q){
  return searchParts.every(w=>words.some(part=>closeWord(w,part)||
    (searchParts.length>1&&w.length>=5&&part.length>=5&&w.startsWith(part))));
 }
+const searchIndexes=new WeakMap();
+function searchIndex(f){
+ const cards=FM[f].cards;
+ let idx=searchIndexes.get(cards);
+ if(!idx){
+  idx={names:new Map(),keys:new WeakMap(),types:new Map()};
+  for(const c of cards){
+   const key=compactName(c.n);
+   idx.keys.set(c,key);
+   if(c.r&&isMonC(c)){
+    idx.names.set(key,c);
+    idx.types.set(compactName(c.r),c.r);
+   }
+  }
+  searchIndexes.set(cards,idx);
+ }
+ return idx;
+}
+const typeWords=new Map();
+function mentionsType(f,c,r){
+ if(!r||isMonC(c))return false;
+ if(!typeWords.has(r))typeWords.set(r,new RegExp('(?:^|[^a-z-])'+r.replace(/[^a-z0-9]/gi,'[ $&-]')+'s?\\b','i'));
+ return typeWords.get(r).test(cardTxt(f,c));
+}
 function qRank(f, c, q) { q=aliases[q]||q;const n = c.n.toLowerCase(); let k = n.startsWith(q) ? 0 : n.includes(q) ? 1 : -1;
   if (k !== 0) { const t = lgName(c.id); if (t) { const fq = lgFold(q); if (t.startsWith(fq)) k = 0; else if (k < 0 && t.includes(fq)) k = 1; } }   // the chosen language's name counts like the English one
-  return k >= 0 ? k : cardTxt(f, c).includes(q) ? 2 : nearName(c,q) ? 3 : -1; }
+  if(k>=0)return k;
+  const idx=searchIndex(f),key=compactName(q);
+  if(key&&idx.keys.get(c)?.includes(key))return 1;
+  const type=idx.types.get(key);
+  if(type&&c.r===type)return 1;
+  if(cardTxt(f,c).includes(q))return 2;
+  if(nearName(c,q))return 3;
+  const monster=idx.names.get(key);
+  return monster&&mentionsType(f,c,monster.r)?4:-1;
+}
+const RELATED=new Set();
 let TXHIT = new Set();
 function poolCards() {
   const f = B.fmt, q = B.q.trim().toLowerCase();
@@ -2300,8 +2341,8 @@ function poolCards() {
   else if (B.type === 'fav') { const fv = new Set(CFAVS()[f] || []); cs = cs.filter(c => fv.has(String(c.id))); }
   else if (B.type !== 'all') cs = cs.filter(c => c.k === B.type);
   if (fltCount()) cs = cs.filter(fltPass);
-  let rk = null; TXHIT = new Set();
-  if (q) { rk = new Map(); cs = cs.filter(c => { const k = qRank(f, c, q); if (k < 0) return false; rk.set(c.id, k); if (k === 2) TXHIT.add(c.id); return true; }); }
+  let rk = null; RELATED.clear(); TXHIT = new Set();
+  if (q) { rk = new Map(); cs = cs.filter(c => { const k = qRank(f, c, q); if (k < 0) return false; rk.set(c.id, k); if(k===4)RELATED.add(c.id); if (k === 2) TXHIT.add(c.id); return true; }); }
   const byQ = (a, b) => rk ? rk.get(a.id) - rk.get(b.id) : 0;   // name matches first, then text-only
   const ord = c => ['spell', 'trap'].includes(c.k) ? (c.k === 'spell' ? 2 : 3) : isExtraK(c) ? 4 : (c.k === 'normal' ? 1 : 0);
   if (BSORT !== 'kind') { const mon = c => !['spell', 'trap'].includes(c.k); return cs.sort((a, b) => byQ(a, b) || (mon(b) - mon(a)) || (mon(a) ? statN(b[BSORT]) - statN(a[BSORT]) : ord(a) - ord(b)) || a.n.localeCompare(b.n)); }   // ATK/DEF sort (Sort key)
@@ -2321,7 +2362,7 @@ const isMonC = c => !['spell', 'trap'].includes(c.k);
 const kindHit = (c, w) => w === 'Normal' ? c.k === 'normal' || /\bNormal\b/.test(c.ab || '') : w === 'Ritual' ? c.k === 'ritual' : w === 'Fusion' ? c.k === 'fusion' : w === 'Synchro' ? c.k === 'synchro' : new RegExp('\\b' + w + '\\b').test(c.ab || '');
 const num = v => { const n = parseInt(v, 10); return isNaN(n) ? null : n; };
 function fltMonOn() { const F = fltG(); return ['a', 'r', 'kd', 'lv'].some(k => F[k] && F[k].length) || ['atk0', 'atk1', 'def0', 'def1'].some(k => F[k] != null && F[k] !== ''); }
-function fltCount() { const F = B.flt || {}; return ['a', 'r', 'kd', 'lv', 'sp', 'tr', 'lim'].reduce((n, k) => n + (F[k] ? F[k].length : 0), 0) + ['atk0', 'atk1', 'def0', 'def1'].filter(k => F[k] != null && F[k] !== '').length; }
+function fltCount() { const F = B.flt || {}; return (F.support?.length&&F.r?.length?1:0) + ['a', 'r', 'kd', 'lv', 'sp', 'tr', 'lim'].reduce((n, k) => n + (F[k] ? F[k].length : 0), 0) + ['atk0', 'atk1', 'def0', 'def1'].filter(k => F[k] != null && F[k] !== '').length; }
 function fltPass(c) {
   const F = B.flt || {}, has = k => F[k] && F[k].length;
   if (has('lim') && !F.lim.includes(c.b || 'U')) return false;
@@ -2332,6 +2373,7 @@ function fltPass(c) {
     if (has('kd') && !F.kd.some(w => kindHit(c, w))) return false; if (has('lv') && !F.lv.includes(+c.lv)) return false;
     const at = num(c.atk), df = num(c.def), lo = (v, m) => m == null || m === '' || (v != null && v >= +m), hi = (v, m) => m == null || m === '' || (v != null && v <= +m);
     return lo(at, F.atk0) && hi(at, F.atk1) && lo(df, F.def0) && hi(df, F.def1); }
+  if (F.support?.length && has('r') && F.r.some(r=>mentionsType(B.fmt,c,r))) return true;
   if (!sOn) return false;
   return c.k === 'spell' ? has('sp') && F.sp.includes(c.sub) : has('tr') && F.tr.includes(c.sub);
 }
@@ -2349,12 +2391,12 @@ function openFilters() {
   const t = B.type, mon = t === 'all' || t === 'mon' || t === 'extra', sp = t === 'all' || t === 'spell', tr = t === 'all' || t === 'trap';
   const p = document.createElement('div'); p.id = 'fltPanel'; p.className = 'fltp';
   const draw = () => { p.innerHTML = `<div class="fhd"><b>Filters</b><button class="fclr" data-a="clear">Clear all</button><button class="fltx" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="fbody">
-    ${mon ? sec('Attribute', chips('a', FLT_ATTR.filter(a => cards.some(c => c.a === a)))) + sec('Type', chips('r', races)) + sec('Card kind', chips('kd', kinds)) + sec('Level', chips('lv', lvls.map(String).map(Number))) + sec('ATK and DEF', rng('atk', 'ATK') + rng('def', 'DEF')) : ''}
+    ${mon ? sec('Attribute', chips('a', FLT_ATTR.filter(a => cards.some(c => c.a === a)))) + sec('Type', chips('r', races)+(t==='all'?chips('support',[['Related','Include Spells & Traps mentioning this type']]):'')) + sec('Card kind', chips('kd', kinds)) + sec('Level', chips('lv', lvls.map(String).map(Number))) + sec('ATK and DEF', rng('atk', 'ATK') + rng('def', 'DEF')) : ''}
     ${sp ? sec('Spell kind', chips('sp', FLT_SP)) : ''}${tr ? sec('Trap kind', chips('tr', FLT_TR)) : ''}${B.sealed ? '' : sec('Banlist', chips('lim', FLT_LIM))}</div>
     <div class="fft"><button class="fgo" data-a="close">Show ${poolCards().length} cards</button></div>`; };
   const apply = () => { renderPool(); const k = $('#bFilt'); if (k) k.outerHTML = fltKey(); $('#bFilt').onclick = () => { S.play('click'); $('#fltPanel') ? closeFilters() : openFilters(); }; const g = p.querySelector('.fgo'); if (g) g.textContent = `Show ${poolCards().length} cards`; };
   draw();
-  p.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) { if (a.dataset.a === 'clear') { B.flt = {}; for (const k in F) delete F[k]; draw(); apply(); } else closeFilters(); S.play('click'); return; }
+  p.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) { if (a.dataset.a === 'clear') { B.flt = F; for (const k in F) delete F[k]; draw(); apply(); } else closeFilters(); S.play('click'); return; }
     const c = e.target.closest('[data-g]'); if (!c) return; const g = c.dataset.g, v = g === 'lv' ? +c.dataset.v : c.dataset.v; F[g] = F[g] || [];
     const i = F[g].indexOf(v); if (i >= 0) F[g].splice(i, 1); else F[g].push(v); c.classList.toggle('on', i < 0); S.play('click'); apply(); });
   p.addEventListener('input', e => { const n = e.target.dataset.n; if (!n) return; F[n] = e.target.value; apply(); });
@@ -2460,7 +2502,7 @@ function openCardFinder(zone='main',replace=null,slot=-1){
  }
  function search(reset=true,message=''){
   query=field.value.trim().toLowerCase();
-  const buckets=[[],[],[],[]],counts=new Map();
+  const buckets=[[],[],[],[],[]],counts=new Map();
   for(const z of piles)for(const id of B.deck[z]||[])counts.set(String(id),(counts.get(String(id))||0)+1);
   for(const c of all){
    const id=String(c.id),n=counts.get(id)||0;
@@ -2539,7 +2581,7 @@ function renderPool() {
   const pager = pages > 1 ? `<div class="ppager"><button class="gb sm" data-pg="-1" ${B.pg ? '' : 'disabled'} aria-label="Previous page"><svg><use href="#i-tl"/></svg><span class="shine"></span></button><span><b>${B.pg + 1}</b> / ${pages}<i>${all.length} cards</i></span><button class="gb sm" data-pg="1" ${B.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page"><svg><use href="#i-tr"/></svg><span class="shine"></span></button></div>` : '';
   const cfv = new Set(CFAVS()[B.fmt] || []);
   $('#bPool').innerHTML = (!cs.length && B.type === 'fav' ? `<div class="cfempty">${B.q.trim() || fltCount() ? 'No favorite card matches.' : `No favorite cards yet. ${MOBILE ? 'Open a card and tap its star' : 'Hover a card and click its star'} to keep it here.`}</div>` : '') + (cs.length ? pager.replace('class="ppager"', 'class="ppager top"') : '') + cs.map(c => { const k = counts.get(String(c.id))||0, lim = cardCap(c), fv = cfv.has(String(c.id));
-    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${thumbUrl(c.id)}"${thumbErr(c.id)}>${TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
+    return `<div class="pc ${k >= lim ? 'max' : ''}" data-id="${c.id}" draggable="true"><img class="card" loading="lazy" decoding="async" alt="" draggable="false" src="${thumbUrl(c.id)}"${thumbErr(c.id)}>${RELATED.has(c.id)?'<span class="intx">type</span>':TXHIT.has(c.id) ? '<span class="intx">in text</span>' : ''}${poolTag(c)}${B.sealed ? `<span class="in own">${k}/${Math.min(B.sealed.own.get(String(c.id)), limitIn(B.sealed.pool, c))}</span>` : k ? inTag(k) : ''}${B.sealed ? '' : `<button class="pcfav${fv ? ' on' : ''}" data-cf aria-label="${fv ? 'Remove from favorite cards' : 'Add to favorite cards'}" title="${fv ? 'Remove from favorite cards' : 'Favorite card'}">${STAR(fv)}</button>`}</div>`; }).join('') + pager + (MOBILE && !B.sealed && cs.length ? tagLegend().replace('class="tlg"', 'class="tlg plg"') : '') || '<div class="mute" style="grid-column:1/-1;font-size:20px">No cards match.</div>';
   const pool = $('#bPool');
   if(DK3())poolStrip(pool,pages,all.length);
   if (fresh) pool.scrollTop = 0;
@@ -2875,7 +2917,7 @@ const mdReady = d => deckInfo(d.fmt, d).ready || (isNB(d.pool) && !deckInfo(d.fm
 const mdAt = e => ({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) });   // a menu at the pointer
 function renderMyDecks() {
   const el = $('#bListsPanel'), s = mdSel(), q = (B.lq || '').trim().toLowerCase(), all = mdDecks();
-  const inS = mdMatch(s), list = mdSort(all.filter(d => inS(d) && (!q || d.name.toLowerCase().includes(q)))), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !q && !!r1 && r1 !== 'nb';
+  const inS = mdMatch(s), list = mdSort(all.filter(d => inS(d) && (!q || deckNameHit(d.name,q)))), r1 = mdRootOf(s), man = SEL.dsort === 'manual' && !q && !!r1 && r1 !== 'nb';
   const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], oldG = el.querySelector('.mdgrid'), keep = B.mdKey === s + '|' + q && oldG ? oldG.scrollTop : 0, railTop = (el.querySelector('.mdrail') || {}).scrollTop || 0; B.mdKey = s + '|' + q;
   const empty = q ? `No deck matches “${esc(q)}”.` : !all.length ? 'No saved decks yet. Build one and press Save.' : mdFoldOf(s) ? `No decks in ${esc(mdFoldOf(s))} yet. Drag a deck onto the folder to move it here.` : r1 === 'nb' ? 'No No banlist decks yet. Drag a deck onto No banlist to build it for No Banlist mode.' : 'No decks here yet.';
   el.innerHTML = `<div class="gpanel mdpane"><div class="mdrail">${mdRail(all, s)}<div class="mdhint">Drag a deck or folder by its grip to move it.<br>Right-click anything for more.</div></div>
@@ -3200,7 +3242,7 @@ function renderDeckGrid() {
   if(B.view==='lists')return renderLists();
   if (B.view === 'mine' && V192) return renderMyDecks();
   const v = B.view, f = B.lfmt || B.fmt, tiers = TIERS[f], el = $('#bListsPanel'), xl = xlName(f); B.ltier = B.ltier || 'all';
-  const q = (B.lq || '').trim().toLowerCase(), match = d => !q || d.name.toLowerCase().includes(q);
+  const q = (B.lq || '').trim().toLowerCase(), match = d => !q || deckNameHit(d.name,q);
   let list;
   if (v === 'lists') list = FM[f].decks.filter(d => (B.ltier === 'all' || d.tier === B.ltier) && match(d)).map((d, i) => [d, i]).sort((a, b) => (tiers.indexOf(a[0].tier) - tiers.indexOf(b[0].tier)) || ((b[0].first || 0) - (a[0].first || 0) || (b[0].share || 0) - (a[0].share || 0)) || a[1] - b[1]).map(x => withVer({ ...x[0], key: x[0].key || x[0].name }));
   else if (v === 'mine') { const ord = deckOrder(f), fc = curFold(f); list = allDecks(f).filter(d => d.custom && match(d) && inFold(d, fc)).sort((a, b) => ord(a.key, b.key)); }
@@ -4445,7 +4487,7 @@ function startFromPicker(f0) {
   const draw = keep => {
     const g0 = p.querySelector('.sfg'), top = keep && g0 ? g0.scrollTop : 0;
     const f = SF.fmt, tiers = TIERS[f], q = SF.q.trim().toLowerCase(), all = allDecks(f);
-    const match = d => !q || d.name.toLowerCase().includes(q);   // deck names only (Zack, 2026-12-03: "not search by cards, only deck names")
+    const match = d => !q || deckNameHit(d.name,q);   // deck names only (Zack, 2026-12-03: "not search by cards, only deck names")
     const inTab = d => SF.tab === 'all' ? true : SF.tab === 'my' ? d.custom : SF.tab === 'fav' ? !d.custom && isFav(f, d.key) || d.custom && isFav(f, d.key) : !d.custom && d.tier === SF.tab;
     const tierAt = d => d.custom ? -1 : tiers.indexOf(d.tier);   // All (Zack, 2026-12-03: "start from a deck should have an 'all' option"): your decks, then the tiers in order
     const list = all.filter(d => inTab(d) && match(d)).sort((a, b) => (SF.tab === 'all' ? tierAt(a) - tierAt(b) : 0) || ((b.first || 0) - (a.first || 0) || (b.share || 0) - (a.share || 0)) || (['Starter', 'Casual'].includes(a.tier) || a.custom ? a.name.localeCompare(b.name) : 0));
@@ -6059,15 +6101,16 @@ const TRACK_KEY = { battle: 'bp', main2: 'endbp', end: 'end' };
    jump stops the moment anything is activated or you get any prompt other than your free moves */
 const PH_ORDER = ['main1', 'battle', 'main2', 'end'];
 function phStep(target) { if (!D || !D.prompt || D.prompt.type !== 'idle' || D.tp !== 0) return null; const has = k => D.prompt.opts.some(o => o.key === k);
-  if (target === 'end') return has('end') ? 'end' : null;
+  if (target === 'end') return has('end') ? 'end' : D.phase === 'battle' && has('endbp') ? 'endbp' : null;
   if (target === 'main2') return D.phase === 'battle' ? (has('endbp') ? 'endbp' : null) : D.phase === 'main1' && has('bp') ? 'bp' : null;
   if (target === 'battle') return D.phase === 'main1' && has('bp') ? 'bp' : null; return null; }
 /* a jump belongs to the turn it was made in (a player's report, 2026-12-08: tapping End ended the turn but left the jump set, and with no
-   prompt on the computer's turn it ended the player's next turn right after Main 1). End needs no jump: it is one step */
+   prompt on the computer's turn it ended the player's next turn right after Main 1). Battle to End goes through Main 2 and stops for any intervening choice */
 function phJump(target) { const k = phStep(target); if (!k) return false; D.phGo = k !== 'end' && PH_ORDER.indexOf(target) > PH_ORDER.indexOf(D.phase) + 1 ? { t: target, turn: D.turn } : null; send([k]); return true; }
 function phGoOn(pr) { const g = D && D.phGo; if (!g) return false; const t = g.t;
   if (g.turn !== D.turn) { D.phGo = null; return false; }
   if (!pr || pr.type !== 'idle' || D.tp !== 0 || D.phase === t || PH_ORDER.indexOf(D.phase) >= PH_ORDER.indexOf(t)) { if (pr) D.phGo = null; return false; }
+  if (t === 'end' && D.phase !== 'main2') { D.phGo = null; return false; }
   const k = phStep(t); if (!k) { D.phGo = null; return false; } if (D.phase === 'battle' || k === 'end') D.phGo = null;
   setTimeout(() => { if (D && D.prompt === pr) { D.byJump = true; try { send([k]); } finally { D.byJump = false; } } }, 120); return true; }
 /* Next phase (players' asks, Dec 5: Discord #suggestions "a next phase key" and in-game I-1231 "one button to move between phases"): one key
@@ -10267,7 +10310,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797661072 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797661637 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11605,7 +11648,7 @@ function opponentMenu(panel,f){
  }
  function filter(){
   const q=input.value.trim().toLowerCase()
-  results=choices.filter(d=>d.name.toLowerCase().includes(q))
+  results=choices.filter(d=>deckNameHit(d.name,q))
   if(!q&&chosen.key){results.splice(results.indexOf(chosen),1);results.splice(1,0,chosen)}
   shown=0;list.replaceChildren();more();list.scrollTop=0
   if(!results.length)list.innerHTML='<p role="status">No decks found</p>'

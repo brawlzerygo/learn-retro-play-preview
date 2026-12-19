@@ -2066,6 +2066,14 @@ function prepare(g, me, L) {
       const key = cands[i][0];
       if (key.startsWith('a:')) {
         const c = findCard(g, +key.split(':')[1]);
+        // Jinzo - Returner revives only until the End Phase. Save the OTK
+        // on the opening turn, when a Battle Phase isn't legal.
+        if (g.turnNo === 1 && c && E().name(c) === 'Future Fusion' &&
+            g.p[me].deck.some(x => E().name(x) === 'Jinzo - Returner') &&
+            g.p[me].deck.some(x => E().name(x) === 'Jinzo')) {
+          cands.splice(i, 1);
+          continue;
+        }
         if (c && (c.zone === 'hand' || (c.zone === 'st' && c.pos === 'set')) &&
             E().data(c).n === 'Messenger of Peace' && g.p.some(P => P.st.some(x =>
               x && x.pos !== 'set' && !x.negated && E().data(x).n === 'Messenger of Peace'))) cands.splice(i, 1);
