@@ -149,6 +149,10 @@
 #stage #lrCards.landing header{filter:drop-shadow(0 1px 4px #120603)}
 #stage.m #lrCards.landing .lc-hub{padding:3px 0}
 #stage.m #lrCards.landing .counter{padding:10px 16px}
+#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop){padding:7px 15px;gap:14px;font-size:14px}
+#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop)>span:not(.foilpack)>b{font-size:19px;margin-bottom:3px}
+#stage.m #lrCards.landing .counter :is(.foilpack,.lc-fan){zoom:.47}
+#stage.m #lrCards.landing .counter.owned>svg:first-child{width:62px;height:29px;flex:none}
 #stage.m #lrCards.landing .trade span{display:flex;align-items:center;gap:12px}
 #stage.m #lrCards.landing .trade b{font-size:16px;margin:0}
 #stage.m #lrCards.landing .shop:not(button){padding-top:8px}

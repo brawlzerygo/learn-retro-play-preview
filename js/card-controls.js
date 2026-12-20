@@ -1,8 +1,8 @@
-import {ranks,canonical} from './prints/pool.js?v=847&b=1797798104'
-import {hand} from './prints/finish.js?v=847&b=1797798104'
+import {ranks,canonical} from './prints/pool.js?v=847'
+import {hand} from './prints/finish.js?v=847'
 
 export function finishFilter(root,rank,change){
-   return marketFilter(root,'finish','Filter finishes',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All finishes']),rank,change)
+   return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
 }
 export function marketFilter(root,key,title,options,rank,change){
  const values=options.map(([value])=>value)
@@ -91,12 +91,12 @@ export function builderFinishes({read,store,toast}){
    const img=z.querySelector('.zc'),frame=document.createElement('span')
    frame.className='zc finishFrame';img.className='';img.replaceWith(frame);frame.append(img)
    const line=document.createElement('div')
-   line.className='deckFinish';line.setAttribute('role','group');line.setAttribute('aria-label','Finish for this deck')
+   line.className='deckFinish';line.setAttribute('role','group');line.setAttribute('aria-label','Rarity for this deck')
    z.querySelector('.zi h3').after(line)
    function refresh(){
      const r=finishes(s,d)[id]||0,n=r?Math.min(total,s.owned[id+'.'+r]||0):0
      hand(frame,n?{scan,r}:null)
-     line.innerHTML='<small>Deck finish'+(r?' · '+n+' of '+total:'')+'</small><div>'+[0,...options].map(i=>'<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+'</button>').join('')+'</div>'
+     line.innerHTML='<small>Deck rarity'+(r?' · '+n+' of '+total:'')+'</small><div>'+[0,...options].map(i=>'<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+'</button>').join('')+'</div>'
    }
    line.onclick=e=>{
      const b=e.target.closest('[data-rank]');if(!b)return
@@ -104,11 +104,11 @@ export function builderFinishes({read,store,toast}){
      const r=+b.dataset.rank
      try{
        const fresh=read()
-       if(r&&!fresh.owned[id+'.'+r])return toast('That finish is no longer available.')
+       if(r&&!fresh.owned[id+'.'+r])return toast('That rarity is no longer available.')
        fresh.byDeck??={};fresh.byDeck[d.id]??={}
        fresh.byDeck[d.id][id]=r
        store(fresh);s=fresh
-     }catch{return toast('Could not save this finish.')}
+     }catch{return toast('Could not save this rarity.')}
      z.dataset.pinned='1';refresh();decorate(document.querySelector('#bDeck'),d,s)
      line.querySelector('[aria-pressed=true]').focus({preventScroll:true})
    }

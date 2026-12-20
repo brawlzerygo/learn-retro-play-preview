@@ -1,11 +1,11 @@
 import {cardSync} from './card-sync.js';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797798104';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797798104';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
 import {library,reconcile} from './prints/shelf.js';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797798104';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797798104';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797798104';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847';
+import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -59,7 +59,7 @@ function ticketHelp(){
     '<h2 id="ticketTitle">How to earn tickets</h2>'+
     '<dl><dt>Win a duel</dt><dd>+15</dd><dt>First win of the day</dt><dd>+15 extra</dd><dt>Lose after 5 of your turns</dt><dd>+5</dd></dl>'+
     '<p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p>'+
-    '<h3>Trade in cards</h3><p>Go to All cards → Trade in cards. A fourth copy of the same finish trades in automatically.</p>'+
+    '<h3>Trade in cards</h3><p>Go to All cards → Trade in cards. A fourth copy of the same rarity trades in automatically.</p>'+
     '<dl>'+ranks.map((rank,i)=>'<dt>'+rank+'</dt><dd>+'+tradeValue(i)+'</dd>').join('')+'</dl>'+
     '<p>Use these tickets in Packs or Market. Gauntlet tickets stay in your run.</p><button type="button">Got it</button>';
   document.body.append(dialog);
@@ -78,7 +78,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797798104';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   if(G.request)sync=cardSync(G.request,uid,cache,({tickets,packs,choices})=>{
     G.toast('Cards · +'+tickets+' tickets'+(packs?' · +'+packs+' pack'+(packs===1?'':'s'):'')+(choices?' · Choose a free pack':''));
@@ -351,7 +351,7 @@ function open(G,screen){
   }
   function cardView(){
     const [id,r]=detail.split('.').map(Number),n=s.owned[detail]||0;
-    if(contents)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+id+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2><p>Possible finishes in '+boosters[pack].name+'</p><div class="lc-formats">'+ranks.map((name,i)=>i<=maxRank(id)?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>'+btn('back','Back to contents')+'</div></div>';
+    if(contents)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+id+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2><p>Possible rarities in '+boosters[pack].name+'</p><div class="lc-formats">'+ranks.map((name,i)=>i<=maxRank(id)?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>'+btn('back','Back to contents')+'</div></div>';
     const source=filed(detail);
     if(target!==null){
       const old=shelf.active().cards[target];
@@ -423,7 +423,7 @@ function open(G,screen){
     return '<div class="lc-hub">'+shelf.html()+'<section>'+
       row('owned','All cards',Object.values(s.owned).reduce((sum,n)=>sum+n,0)+' collected',icon('layers'))+
       row('packs','Packs',s.pending?'Resume opening':s.freeChoices?'Choose a free pack':totalPacks(s)?totalPacks(s)+' ready to open':'Browse packs','<span class="foilpack">LearnRetro<b>ICONS</b></span>')+
-      row('shop','Market','Pick a card and finish','<span class="lc-fan">'+[46986414,44508094,89631139].map(id=>'<img src="img/t/'+id+'.webp" alt="">').join('')+'</span>')+
+      row('shop','Market','Pick a card and rarity','<span class="lc-fan">'+[46986414,44508094,89631139].map(id=>'<img src="img/t/'+id+'.webp" alt="">').join('')+'</span>')+
       row('trade','Trade block','Coming soon',icon('swap'))+'</section></div>';
   }
 
@@ -444,7 +444,7 @@ function open(G,screen){
 
     const view=review?reviewView():landing?home():reading?book.html(true):detail?cardView():tab==='owned'?
       (target!==null?'<p class="destination">'+destination()+'</p>':batch?
-        '<div class="tradeTools">'+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select spares keeps one of each matching finish and all equipped copies.</small>':
+        '<div class="tradeTools">'+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select spares keeps one of each matching rarity and all equipped copies.</small>':
         Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):'')+'<div class="lc-filter marketBar"><input type="search" placeholder="Search collection" aria-label="Search collection" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter sortSelect"></div><div class="finishFilter subsetSelect"></div></div><div class="lc-grid"></div>':contents?contentsView():tab==='packs'?openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing}):
       '<div class="lc-filter marketBar"><input type="search" placeholder="Search cards" aria-label="Search cards" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter formatSelect"></div><div class="finishFilter deckSelect"></div></div><div class="marketStatus"><span class="marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div><div class="lc-grid"></div>';
     page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1>'+ticketChip(s.tickets)+'</header>'+
@@ -462,7 +462,7 @@ function open(G,screen){
     }else if(tab==='owned'&&!review){
       const reset=()=>{limit=30;scroll=0;inventory();page.querySelector('main').scrollTop=0};
       const close=[
-        marketFilter(page.querySelector('.finishFilter'),'finish','Filter finishes',[[-1,'All finishes'],...ranks.map((r,i)=>[i,r])],rank,v=>{rank=v;reset()}),
+        marketFilter(page.querySelector('.finishFilter'),'finish','Filter by rarity',[[-1,'All rarities'],...ranks.map((r,i)=>[i,r])],rank,v=>{rank=v;reset()}),
         marketFilter(page.querySelector('.sortSelect'),'sort','Sort cards',[['recent','Recent'],['rare','Rarest first'],['common','Common first'],['name','Name A–Z'],['copies','Most copies']],sort,v=>{sort=v;reset()}),
         marketFilter(page.querySelector('.subsetSelect'),'subset','Filter collection',[['all','All cards'],['duplicates','Duplicates'],['loose','Unfiled'],['filed','In binders'],...Object.entries(formats)],subset,v=>{subset=v;reset()})
       ];
