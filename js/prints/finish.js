@@ -215,7 +215,7 @@ export function hand(el,p){
  if(el.dataset.foil===key)return
  el.dataset.foil=key
  el.querySelector('.studyPrint')?.remove()
- if(!p)return
+ if(!p){delete el.dataset.finish;return}
  el.dataset.finish=p.r
  const img=new Image()
  img.onload=()=>{
@@ -226,8 +226,7 @@ export function hand(el,p){
  }
  img.src='img/'+p.scan+'.webp'
 }
- const overlays=new Map()
- function sync(table,cam){
+ function sync(table,cam,overlays){
   const {w,h,ox,oy}=table.V
   const point=cam.position.clone()
   for(const [u,node] of overlays){
@@ -239,7 +238,7 @@ export function hand(el,p){
 
   for(const [u,c] of table.cards){
    const i=c.m.material[2].userData.foil
-   if(i<1||!c.up||!c.g.visible||!c.m.visible||Math.cos(c.m.rotation.z)<.98||!c.m.material[2].userData.foil)continue
+   if(!i||!c.up||!c.g.visible||!c.m.visible||Math.cos(c.m.rotation.z)<.98||!c.m.material[2].userData.foil)continue
    let node=overlays.get(u)
    if(!node){
     node=document.createElement('span')
@@ -264,6 +263,8 @@ const watched=new WeakSet()
 export function track(table){
  if(watched.has(table))return
  watched.add(table)
+ const overlays=new Map()
+ table.clearFoils=()=>{for(const node of overlays.values())node.remove();overlays.clear()}
  const previous=table.scene.onAfterRender
- table.scene.onAfterRender=function(...args){previous.apply(this,args);sync(table,args[2])}
+ table.scene.onAfterRender=function(...args){previous.apply(this,args);sync(table,args[2],overlays)}
 }

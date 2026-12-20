@@ -130,12 +130,14 @@ export function makeNet(G) {
 
   let MM = null;
   // the queue matched us: take the reserved seat, then deck and Ready (the room starts the duel once both are ready)
-  async function mmJoin(m, deck) {
+  async function mmJoin(m, deck, tok) {
     api.leave(true); N.want = true; N.last = null; N.started = false; N.code = m.code; N.token = m.token; N.mm = { bo: m.bo };
     try { await open(new URLSearchParams({ room: m.code, token: m.token })); }
     catch (e) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmgone', { why: 'error', msg: "Couldn't start the duel. Try again." }); }
-    send({ t: 'hello', ...me() }); Promise.resolve(G.token ? G.token() : null).catch(() => null).then(tok => { if (tok) send({ t: 'hello', ...me(), tok }); });
-    api.ready(deck && deck.src ? deck.src : deck);
+    // The queue has already obtained this token. Verify the room seat
+    // before Ready, even when both players accept at the same instant.
+    send({ t: 'hello', ...me(), tok });
+    api.ready(deck?.src ? (typeof deck.src==="string" ? deck.src : {...deck.src,key:deck.key}) : deck);
   }
   const api = {
     on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
@@ -164,7 +166,7 @@ export function makeNet(G) {
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d, pulls) { send({ t: 'deck', deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
+    deck(d, pulls) { send({ t: 'deck', ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? '')} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
     ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
     lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
     leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
@@ -200,7 +202,7 @@ export function makeNet(G) {
       const u = G.me ? G.me() : {}, ws = new WebSocket(`${WS_API}/mm`); MM = { ws, fmt, bo, deck, live: true };
       const me0 = MM; let opened = false;
       ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (MM !== me0) return;
-        if (m.t === 'mmstart') { MM.live = false; MM.start = m; emit('mmstart', m); return mmJoin(m, me0.deck); }
+        if (m.t === 'mmstart') { MM.live = false; MM.start = m; emit('mmstart', m); return mmJoin(m, me0.deck, tok); }
         if (m.t === 'mmgone') MM.live = false;
         if (m.t === 'mm' || m.t === 'mmfound' || m.t === 'mmback' || m.t === 'mmgone') emit(m.t, m); };
       /* a connection that fails before it opens is tried once more, quietly, after a moment (a player's report, Discord 2026-12-13: four

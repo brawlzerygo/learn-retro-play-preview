@@ -1,11 +1,11 @@
-import {cardSync} from './card-sync.js?v=849&b=1797802083';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797802083';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797802083';
-import {library,reconcile} from './prints/shelf.js?v=849&b=1797802083';
+import {cardSync} from './card-sync.js?v=849';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
+import {library,reconcile} from './prints/shelf.js?v=849';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797802083';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797802083';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797802083';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=847';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -48,6 +48,40 @@ function ticketChip(n,home=false){
 function updateTickets(n){
   const el=document.querySelector('#four .tnrow [data-wallet]');
   if(el&&el.querySelector('strong').textContent!==ticketNumber(n))el.outerHTML=ticketChip(n,true);
+}
+// First visit per account on this device. Display current inventory, never
+// grant currency from a tour or assume the player qualifies for a launch gift.
+function welcomeCards(s,key,page){
+  if(new URLSearchParams(location.search).has('notour')||s.pending)return;
+  const seen=key+':intro';
+  try{if(localStorage.getItem(seen))return}catch{return}
+  const guide=document.createElement('dialog');
+  guide.className='cardsWelcome';
+  guide.setAttribute('aria-labelledby','welcomeStep');
+  const count=totalPacks(s);
+  const steps=[
+    ['Welcome to Cards',count+' unopened pack'+(count===1?'':'s')+' · '+s.tickets.toLocaleString('en-US')+' tickets','Open your packs to collect rarities. You can still play every legal card without collecting it.'],
+    ['Earn your next pack','Play duels · Earn XP','Earn tickets from qualifying wins and losses. Every 500 XP lets you choose a pack. Tap your ticket balance for the details.'],
+    ['Make your deck shine','Your Deck → Choose a card','Select a copy to equip a rarity or unlock one with tickets. Each copy needs its own rarity. Keep your extras or trade them in from All cards.']
+  ];
+  let step=0;
+  function drawStep(){
+    const [title,total,body]=steps[step];
+    guide.innerHTML='<small>CARDS &nbsp; '+(step+1)+' / 3</small><h2 id="welcomeStep">'+title+'</h2><strong>'+total+'</strong><p>'+body+'</p><footer><button data-skip>'+ (step?'Back':'Skip')+'</button><button data-next>'+(step===2?'Explore Cards':'Next')+'</button></footer>';
+    guide.querySelector('[data-next]').focus({preventScroll:true});
+  }
+  function done(){
+    try{localStorage.setItem(seen,'1')}catch{}
+    guide.close();guide.remove();
+  }
+  guide.onclick=e=>{
+    if(e.target.closest('[data-next]')){if(++step===steps.length)return done()}
+    else if(e.target.closest('[data-skip]')){if(!step)return done();step--}
+    else return;
+    drawStep();
+  };
+  guide.oncancel=e=>{e.preventDefault();done()};
+  page.append(guide);drawStep();guide.showModal();
 }
 function ticketHelp(){
   if(document.querySelector('#ticketGuide'))return;
@@ -95,7 +129,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797802083';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -119,7 +153,12 @@ export function install(G){
   let last,slots,used;
   function copy(u,id,owner){
     const d=window.__lr?.D;
-    if(!d||d.online||d.rpWatch||owner!==0||!id||u==null)return;
+    if(!d||!id||u==null)return;
+    if(d.online || d.replayFoils){
+      const r=(d.online ? d.liveFoils : d.replayFoils)?.[u];
+      return Number.isInteger(r)&&r>0&&r<=maxRank(id) ? {scan:id,r} : undefined;
+    }
+    if(owner!==0)return;
     if(d!==last){
       last=d;slots=new Map();used=new Map();
       try{
@@ -136,22 +175,31 @@ export function install(G){
     // Reserve even a Common slot so redrawing that instance cannot take another foil.
     if(!used.has(u)&&slot.length)used.set(u,{key,r:slot.shift()});
     const assigned=used.get(u);
-    if(assigned?.key===key&&assigned.r)return {scan:id,r:assigned.r};
+    if(assigned?.key===key&&assigned.r){
+      (d.recordFoils??={})[u]=assigned.r;
+      return {scan:id,r:assigned.r};
+    }
   }
   window.lrPrints={
-    paint,
+    paint,track,
     hand(el,c){hand(el,copy(c.u,c.id,0))},
-    material(table,c,u,o){
-      const item=copy(u,o.id,o.owner??(c.side===1?0:1));
-      if(item)c.m.material[2]=table.faceMat('foil/'+item.scan+'/'+item.r);
+    face(u,id,owner){
+      const item=copy(u,id,owner);
+      return item?'foil/'+item.scan+'/'+item.r:id;
     },
+    pile(c,owner){
+      const item=c&&copy(c.u,c.id,owner);
+      if(item)return 'foil/'+item.scan+'/'+item.r;
+    },
+
     result(d,facts){
-      if(online()||!d||played.has(d)||d.practice||facts.practice||facts.gaveUp||(!d.gx&&!d.online&&d.rewound)||!['win','loss'].includes(facts.result))return;
+      if(online()||!d||d.replayFoils||played.has(d)||d.practice||facts.practice||facts.gaveUp||(!d.gx&&!d.online&&d.rewound)||!['win','loss'].includes(facts.result))return;
       played.add(d);
       try{
         const s=read(),day=new Date().toLocaleDateString('en-US',{timeZone:'America/Chicago'});
         const key=d.online?facts.rid:d.fmt+'/'+d.seed;
         const win=facts.result==='win';
+        if(d.gx&&!win)return;
         const boss=d.gx?.mus?.startsWith('gboss')&&(!d.gx.score||d.gx.score.you===1);
         const got=award(s,{key,day,win,turns:facts.yourTurns,boss});
         if(!got)return;
@@ -173,6 +221,7 @@ export function install(G){
   },true);
   window.addEventListener('storage',e=>{if(e.key===ownerKey())updateTickets(read().tickets)});
   window.lrCards={
+    resetTour(){try{localStorage.removeItem(ownerKey()+':intro')}catch{}},
     waitForXP(){
       const gate=pendingXP={owner:uid()};
       function finish(){
@@ -743,7 +792,7 @@ function open(G,screen){
     draw();
   };
   function escape(e){
-    if(e.key==='Escape'&&!document.querySelector('#ticketGuide[open]')&&!e.defaultPrevented&&!document.querySelector('dialog[open],#layer .dlg')){
+    if(e.key==='Escape'&&!document.querySelector('.cardsWelcome[open]')&&!document.querySelector('#ticketGuide[open]')&&!e.defaultPrevented&&!document.querySelector('dialog[open],#layer .dlg')){
       e.preventDefault();e.stopPropagation();back();
     }
   }
@@ -765,4 +814,5 @@ function open(G,screen){
   screen.append(page);
   draw();
   G.show('cards');
+  welcomeCards(s,key,page);
 }

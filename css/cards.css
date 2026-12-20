@@ -191,3 +191,17 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #deckUnlock [data-back]{flex:1}
 #deckUnlock button:disabled{opacity:.5;cursor:default}
 @media(prefers-reduced-motion:no-preference){#deckUnlock[open]{animation:unlockIn .22s ease-out}@keyframes unlockIn{from{opacity:0;transform:translateY(16px)}}}
+
+#lrCards .cardsWelcome{position:fixed;inset:0;margin:auto;width:min(360px,90vw);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:22px;border:1px solid #905839;border-radius:19px;color:#fff1db;background:linear-gradient(150deg,#372316,#1d120d 72%);box-shadow:0 16px 60px #0009;font:500 16px/1.4 'Space Grotesk',sans-serif}
+#lrCards .cardsWelcome::backdrop{background:#0d0705bf}
+#lrCards .cardsWelcome small{font:700 12px 'Space Mono',monospace;color:#ff9650;letter-spacing:.09em}
+#lrCards .cardsWelcome h2{font-size:25px;margin:10px 0}
+#lrCards .cardsWelcome strong{color:#ffca72}
+#lrCards .cardsWelcome p{margin:12px 0 20px;color:#ead8c7}
+#lrCards .cardsWelcome footer{display:grid;grid-template-columns:1fr 1.65fr;gap:10px}
+#lrCards .cardsWelcome button{font:inherit;font-weight:700;color:inherit;background:#382619;border:1px solid #79543b;border-radius:11px;min-height:44px}
+#lrCards .cardsWelcome [data-next]{background:linear-gradient(#ff823b,#eb510c);color:white;border-color:#ff9853}
+@media(prefers-reduced-motion:no-preference){.cardsWelcome[open]{animation:welcomeCards .22s ease-out}}
+@keyframes welcomeCards{from{opacity:0;transform:translateY(12px)}}
+
+#lrCards .cardsWelcome button:focus-visible{outline:2px solid #ffbf72;outline-offset:2px}
