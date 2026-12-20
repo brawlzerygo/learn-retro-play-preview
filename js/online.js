@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=847&b=1797788736';
-import { xpRank } from './xp.js?v=847&b=1797788736';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=847&b=1797788736';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=849';
+import { xpRank } from './xp.js?v=849';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=849';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -972,8 +972,8 @@ function bindNet(N) {
   N.on('mmstart', () => { if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1 }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
   // a Quick match room that never started (the other player didn't come, or left first): back in line with the same format and deck
   N.on('mmclosed', m => { ON.room = null; ON.match = null; ON.mm = null; MM.longOpen = false; toast(((m && m.why) || 'The match fell through.') + ' Back in line.'); const L = MM.last; if (L) mmFind(L.fmt, L.deck, L.bo); else mmSync(); });
-  N.on('closed', () => { if (ON.room && ON.room.mm) { ON.room = { ...ON.room, live: false }; mmOppGone(); if (onScreen()) paint(); return; }   // after a Quick match: the other player went on; the result screen stays with Find another match
-    ON.room = null; ON.match = null; unside(); ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast('The host closed the room.'); if (onScreen()) paint(); });
+  N.on('closed', m => { if (ON.room && ON.room.mm) { ON.room = { ...ON.room, live: false }; mmOppGone(); if (onScreen()) paint(); return; }   // after a Quick match: the other player went on; the result screen stays with Find another match
+    ON.room = null; ON.match = null; unside(); ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast((m && m.msg) || 'The host closed the room.'); if (onScreen()) paint(); });
   N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
 }
 

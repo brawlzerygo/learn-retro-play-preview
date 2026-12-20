@@ -74,14 +74,15 @@ function pattern(t){
 }
  const colors=['#d9cbb4','#5fc4b8','#b28ae8','#d98bfc','#c7dff3']
 const cache=new Map()
-export function paint(img,i){
+export function paint(img,i,retain=true){
   if(!i)return img
-  if(cache.has(img.src+i))return cache.get(img.src+i)
+  if(retain&&cache.has(img.src+i))return cache.get(img.src+i)
   const ctx=layer(421,614),{canvas}=ctx
   ctx.drawImage(img,0,0,421,614)
   if(i===4){
    ctx.filter='grayscale(100%) contrast(118%)'
-   ctx.drawImage(img,49,111,323,323,49,111,323,323)
+   const x=img.naturalWidth/421,y=img.naturalHeight/614
+   ctx.drawImage(img,49*x,111*y,323*x,323*y,49,111,323,323)
    ctx.filter='none'
   }
   const art=ctx.createLinearGradient(55,120,365,435)
@@ -110,10 +111,75 @@ export function paint(img,i){
    ctx.lineWidth=2;ctx.strokeStyle='#35132499'
    for(let x=0;x<421;x+=7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+edge/2,edge);ctx.stroke()}
   }
+  if(!retain)return canvas
   if(cache.size>=16)cache.delete(cache.keys().next().value)
   cache.set(img.src+i,canvas)
   return canvas
  }
+function mountFinish(el,canvas,r){
+ const wrap=document.createElement('span')
+ wrap.className='studyPrint'
+ wrap.style.setProperty('--tone',colors[r])
+ wrap.append(canvas,document.createElement('i'))
+ el.prepend(wrap)
+}
+
+// Exchange reuses the decoded thumbnail. Keep only near-screen canvases and
+// spread the relief and foil work over frames instead of blocking a filter tap.
+export function finishGrid(grid){
+ const pending=new Set(), visible=new Set()
+ let frame=0,disposed=false
+ function render(){
+  frame=0
+  for(const el of pending){
+   pending.delete(el)
+   if((!visible.has(el)&&el.dataset.finish!=='4')||!el.isConnected)continue
+   const img=el.querySelector('img'),r=+el.dataset.finish
+   const ctx=layer(img.naturalWidth,img.naturalHeight)
+   ctx.drawImage(paint(img,r,false),0,0,ctx.canvas.width,ctx.canvas.height)
+   mountFinish(el,ctx.canvas,r)
+   break
+  }
+  if(pending.size)frame=requestAnimationFrame(render)
+ }
+ function ready(el){
+  if(disposed||(!visible.has(el)&&el.dataset.finish!=='4')||el.querySelector('.studyPrint'))return
+  pending.add(el)
+  if(!frame)frame=requestAnimationFrame(render)
+ }
+ const observer=new IntersectionObserver(entries=>{
+  if(disposed)return
+  for(const {target:el,isIntersecting} of entries){
+   if(!isIntersecting){
+    visible.delete(el);if(el.dataset.finish!=='4')pending.delete(el)
+    if(el.dataset.finish==='4')el.classList.add('foilPaused')
+    else el.querySelector('.studyPrint')?.remove()
+    continue
+   }
+   el.classList.remove('foilPaused')
+   visible.add(el)
+   const img=el.querySelector('img')
+   if(img.complete&&img.naturalWidth)ready(el)
+   else img.onload=()=>ready(el)
+  }
+ },{root:grid.closest('main'),rootMargin:'360px 0px'})
+ for(const el of grid.querySelectorAll('.lc-face:not([data-finish="0"])')){
+   // Only 24 Mythics exist. Keep their small canvases mounted for this grid.
+   if(el.dataset.finish==='4'){
+     const img=el.querySelector('img')
+     img.loading='eager'
+     if(img.complete&&img.naturalWidth)ready(el)
+     else img.onload=()=>ready(el)
+   }
+   observer.observe(el)
+ }
+ return ()=>{
+  disposed=true
+  observer.disconnect()
+  cancelAnimationFrame(frame)
+  pending.clear();visible.clear()
+ }
+}
 export function hand(el,p){
  const key=p?p.scan+'/'+p.r:''
  if(el.dataset.foil===key)return
@@ -126,11 +192,7 @@ export function hand(el,p){
   if(el.dataset.foil!==key||!el.isConnected)return
   const ctx=layer(421,614)
   ctx.drawImage(paint(img,p.r),0,0)
-  const wrap=document.createElement('span')
-  wrap.className='studyPrint'
-  wrap.style.setProperty('--tone',colors[p.r])
-  wrap.append(ctx.canvas,document.createElement('i'))
-  el.prepend(wrap)
+  mountFinish(el,ctx.canvas,p.r)
  }
  img.src='img/'+p.scan+'.webp'
 }

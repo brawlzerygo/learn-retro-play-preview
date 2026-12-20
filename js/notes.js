@@ -151,12 +151,16 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 196, date: 'Dec 19, 2026', popTitle: 'The Gauntlet is open', pop: [
+  { v: 196, date: 'Dec 20, 2026', popTitle: 'The Gauntlet is open', pop: [
     ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
     ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
     ['Quick Play.', 'Start a CPU duel from Home.'],
     ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
+    { t: 'Gauntlet: swap cards with your Side Deck between games in best of three matches, and see the match score on the board.', shot: '849/gauntlet-side' },
+    { t: 'Online replays: find your online duels on your Profile, watch them again, or download a log of the duel as you saw it.', shot: '849/online-replays' },
+    { t: 'Edison decks: the top group is now a Top 10, with more of the strongest tournament decks.', shot: '849/edison-top10' },
+    { t: 'Gauntlet on phones: hold a card while you change your deck to read it.', noshot: 'A hold gesture on the same screen.' },
     { t: 'Duel menu: My starting deck shows your full deck list during any duel, online ones included.', shot: '847/starting-deck' },
     { t: 'Asked about the same card again and again in one attack? Tap This attack and it stays quiet until the next attack.', shot: '847/this-attack' },
     { t: 'Mystery opponent: pick Tournament to face only tournament decks. Twilightsworn also takes Frog OTK\'s place in the Edison Top 5 pool.', shot: '847/mystery-tournament' },

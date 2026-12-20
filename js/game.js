@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=847&b=1797788736';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=847&b=1797788736';
+import {playerGuides} from './playerGuides.js?v=849';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=849';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=847&b=1797788736';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=847&b=1797788736';
-import * as S from './sfx.js?v=847&b=1797788736';
-import * as FX from './fx.js?v=847&b=1797788736';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=847&b=1797788736';
+import { Table } from './table.js?v=849';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=849';
+import * as S from './sfx.js?v=849';
+import * as FX from './fx.js?v=849';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=849';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=847&b=1797788736';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=849';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=847&b=1797788736';
-import { paintMenuBg } from './menubg.js?v=847&b=1797788736';
-import { initAccount, account as ACCT } from './account.js?v=847&b=1797788736';
-import * as BFX from './boardfx.js?v=847&b=1797788736';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=847&b=1797788736';
-import { initFriends } from './friends.js?v=847&b=1797788736';
-import { initCollection } from './collection.js?v=847&b=1797788736';
-import { initKari } from './kari.js?v=847&b=1797788736';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=847&b=1797788736';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=847&b=1797788736';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=847&b=1797788736';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=847&b=1797788736';
-import { initOnline } from './online.js?v=847&b=1797788736';
-import { metaGroup } from './meta.js?v=847&b=1797788736';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=847&b=1797788736';
-import { initGauntlet } from './gauntlet.js?v=847&b=1797788736';
-import * as GRUN from './gauntlet-run.js?v=847&b=1797788736';
-import { initStops, openStop } from './gauntlet-stops.js?v=847&b=1797788736';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=849';
+import { paintMenuBg } from './menubg.js?v=849';
+import { initAccount, account as ACCT } from './account.js?v=849';
+import * as BFX from './boardfx.js?v=849';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=849';
+import { initFriends } from './friends.js?v=849';
+import { initCollection } from './collection.js?v=849';
+import { initKari } from './kari.js?v=849';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=849';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=849';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=849';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=849';
+import { initOnline } from './online.js?v=849';
+import { metaGroup } from './meta.js?v=849';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=849';
+import { initGauntlet } from './gauntlet.js?v=849';
+import * as GRUN from './gauntlet-run.js?v=849';
+import { initStops, openStop } from './gauntlet-stops.js?v=849';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -328,7 +328,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=847&b=1797788736`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=849`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -674,6 +674,9 @@ const MYS_IMG = 'assets/art/38723936.webp';   // the Mystery deck's picture: Que
 const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${MYS_PATHS}</svg>`;
 // your card back: the sleeve you picked in Collection (1.95, js/owned.js); the opponent always shows the normal back
 const backOf = p => p === 0 ? sleeveUrl(equipped('sleeve')) : 'img/back.webp';
+import { enabled as printsEnabled } from './prints/wallet.js';
+if (printsEnabled) import('./prints/init.js');
+import { scanId } from './alternate-art.js?v=849';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -689,11 +692,11 @@ function artWatch(url) {
     im.src = src; };
   go(0);
 }
-const artUrl = id => { const u = artUrl0(id); if (ART_ALT.has(u)) return ART_ALT.get(u); artWatch(u); return u; };
+const artUrl = id => { const u = artUrl0(scanId(id)); if (ART_ALT.has(u)) return ART_ALT.get(u); artWatch(u); return u; };
 /* phone card grids use a small copy of each picture (img/t/, 240 px, about 16 KB against 39 KB; tools/build_thumbs.mjs): a Deck Builder page of
    40 cards was about 1.5 MB and phones showed black tiles while it loaded (R-1725, R-1728 and a Discord report, 2026-12-13). The web keeps full
    size (its tiles are bigger). A thumbnail that fails falls back to the full picture (thumbErr). Tokens and other non-number ids keep artUrl. */
-const thumbUrl = id => MOBILE && /^\d+$/.test(String(id)) ? `img/t/${id}.webp` : artUrl(id);
+const thumbUrl = id => MOBILE && /^\d+$/.test(String(id)) ? `img/t/${scanId(id)}.webp` : artUrl(id);
 const thumbErr = id => /^\d+$/.test(String(id)) && MOBILE ? ` onerror="this.onerror=null;this.src='${artUrl(id)}'"` : '';
 // a duel's pictures start loading when it starts (both decks), so a card drawn on a slow connection is already there
 const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUrl(id); };
@@ -701,7 +704,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=847&b=1797788736' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=849' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -836,7 +839,7 @@ function subBack() {
 // leaving a draft or sealed run in progress asks first and then drops it, so no run gets pinned to a menu (Zack, 2026-11-26)
 function liveRun() { return cur === 'draft' && !dMenu && DR() ? 'draft' : cur === 'sealed' && !sMenu && SD() ? 'sealed' : null; }
 async function leaveRun() { if (cur === 'online' && ACCTG.online && ACCTG.online.leaveRoom && !(await ACCTG.online.leaveRoom())) return false; const k = liveRun(); if (!k) return true; if (!(await ask('Leave? Your progress will be lost.', 'Leave'))) return false; const pool = (k === 'draft' ? DR() : SD()).pool; if (k === 'draft') { saveDR(null); dSel = null; } else { saveSD(null); B.sealed = null; B.deck = null; } return pool; }
-async function goBack() { if (LIM.act && ['sealed', 'draft', 'build'].includes(cur)) { closeCardZoom(); S.play('nav'); return show('online'); }   /* a friend room's run: the room screen, run kept */ const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'online' && ACCTG.online && ACCTG.online.back) { S.play('nav'); return ACCTG.online.back(); }   /* Online's own Back: Join to Online, a room asks before it closes (Zack, 2026-12-10: swiping back left the room open) */ if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : cur === 'settings' && setFrom ? setFrom : BACK[cur]); }
+async function goBack() { if(cur==="cards") return window.lrCards.back(); if (LIM.act && ['sealed', 'draft', 'build'].includes(cur)) { closeCardZoom(); S.play('nav'); return show('online'); }   /* a friend room's run: the room screen, run kept */ const k = liveRun(), left = await leaveRun(); if (!left) return; if (typeof left === 'string') { S.play('nav'); if (k === 'draft') { dMenu = true; if (DPOOLS[left].jank) backToJank(left); else if (DPOOLS[left].classic) renderThemePick(left); else { dPick = false; renderDraft(true); } } else { sMenu = true; renderPackPick(left); } return; } if (subBack()) { S.play('nav'); return; } if (cur === 'online' && ACCTG.online && ACCTG.online.back) { S.play('nav'); return ACCTG.online.back(); }   /* Online's own Back: Join to Online, a room asks before it closes (Zack, 2026-12-10: swiping back left the room open) */ if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; if (BACK[cur]) show(cur === 'profile' && self.__pfFrom ? self.__pfFrom : cur === 'settings' && setFrom ? setFrom : BACK[cur]); }
 $('#gBack').onclick = () => { S.unlock(); S.play('back'); navQuiet = Date.now(); goBack(); };
 /* the phone's own Back (Android's Back button or swipe in the home-screen app) closed the app or did nothing, since every screen is one
    page (a player's report R-1069, 2026-12-01: "the Back button doesn't work at times on a menu"). Away from the title, one history entry
@@ -2775,6 +2778,7 @@ function renderDeckSide() {
     ${showHow && (!main.length || B.howto === true) ? howTo(f, xl) : ''}
     <div class="ltabs"><button data-lt="extra" class="${low === 'extra' ? 'on' : ''}">${xl} Deck · ${extra.length}</button><button data-lt="side" class="${low === 'side' ? 'on' : ''}">Side Deck · ${side.length}</button><span>Up to 15 each</span></div>
     <div class="lowz ${low === 'side' ? 'sidez' : ''}">${low === 'side' ? (side.length ? rows10(side, 'side', 15) : `<div class="dropme sm"><b>No Side Deck yet</b><span>${TAP()} a card and choose Add to Side Deck${TOUCH ? '' : ', or drag it here'}</span></div>`) : rows10(extra, '', 15)}</div>`;
+  if (!B.sealed) window.lrCards?.decorate?.($('#bDeck'),d);
   if (MOBILE) dk3Head();
   if ($('#htQ')) $('#htQ').onclick = () => { S.play('click'); if (DK3()) return deckTour(); B.howto = true; renderDeckSide(); };
   if ($('#htOk')) $('#htOk').onclick = () => { if ($('#htOff').checked) localStorage.setItem('lrplay:howto', 'off'); B.howto = false; S.play('click'); renderDeckSide(); };
@@ -3374,7 +3378,9 @@ function cardZoom(id, mode, zone, quiet,slot=-1) {
             <span aria-live="polite">${localCount()} in ${sd?'Side':isExtraK(r)?xlName(B.fmt):'Main'}</span>
             <button type="button" data-z="copy" aria-label="Add one copy" ${room>0?'':'disabled'}>+</button>
           </div>`; })()}${!B.sealed&&mode==='remove'?'<button class="gb swapCard" data-z="swap" '+(localCount()?'':'disabled')+'>Replace</button>':''}${side}
-      <button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`; };
+      <button class="gb" data-z="x">Close<span class="key">Esc</span><span class="shine"></span></button></div></div>`;
+    if(!B.sealed && mode==='remove')window.lrCards?.picker?.(z,B.deck,+id,k);
+  };
   paint();
   // phones: the card and text scroll in .zs and the buttons stay in their own row at the bottom (Zack, 2026-11-29)
   const wrap = () => { if (!MOBILE) return; const zs = document.createElement('div'); zs.className = 'zs'; const btns = z.querySelector('.btns'); [...z.children].filter(c => !c.classList.contains('grab')).forEach(c => zs.appendChild(c)); z.appendChild(zs); if (btns) z.appendChild(btns); };
@@ -6127,8 +6133,8 @@ function renderHands(newU) {
   h.forEach((c, i) => {
     let d = old.get(c.u); if (!d) { d = document.createElement('div'); d.className = 'hc in'; d.dataset.u = c.u; d.innerHTML = '<i class="hshine"><b></b></i>'; el.appendChild(d); }
     old.delete(c.u);
-    window.lrPrints?.hand(d,c);
     d.style.backgroundImage = `url(${artUrl(c.id)}), url(img/back.webp)`; d.style.left = (x0 + i * step) + 'px';   // the card back shows under it until the picture arrives (never a black card)
+    window.lrPrints?.hand(d,c);
     if (SWIPE) { d.style.left = (12 + i * SWS) + 'px'; d.style.translate = ''; d.style.transform = 'rotate(0deg)'; }
     else if (FAN) { const f = fanAt(i, n, fanStep, MOBILE ? 1000 : 1500);
       d.style.left = ((MOBILE ? hx : 555) + f.x - (MOBILE ? hw : wcw) / 2) + "px"; d.style.translate = `0 ${f.y}px`; d.style.transform = `rotate(${f.a}deg)`; }
@@ -8308,6 +8314,8 @@ const DUEL_URL = /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'ht
 // the installed app (home screen): a class for the few places it differs from the browser (the status bar sits over the page)
 if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true) stage.classList.add('pwa');
 const SAVE_OK = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!new URLSearchParams(location.search).get('report');
+// a report or idea carries the sign-in, only so the server can refuse a banned account (2026-12-20); it isn't saved
+const rpHead = async () => { let tok = null; try { tok = ACCTG.acct && ACCTG.acct.token ? await Promise.race([ACCTG.acct.token(), new Promise(r => setTimeout(r, 3000, null))]) : null; } catch (e) {} return { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }; };
 function playerId() { let id = localStorage.getItem('lrplay:pid'); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('lrplay:pid', id); } return id; }
 /* XP (1.90, js/ranks.js): what the duel's XP needs, tracked as it's played (D.xpt) and sent with the saved duel as xpf; the server counts it */
 function xpTrack(o) { return { lost: 0, min: 8000, tStart: 8000, bigTurn: -1, ...(o || {}) }; }
@@ -8513,12 +8521,12 @@ function reportForm(data, general, pre, saved) {   // saved: a replay row to rep
       // an engine error saves the duel's setup (decks, seed) in its crash note: send that as a duel report we can replay from the start (R-1549, Dec 11)
       : general && crash && crash.what === 'engine error' && crash.setup && Array.isArray(crash.setup.decks) ? { ...crash.setup, engine: 'ygo', v: CACHE_V, history: [], pzs: [], text: (text + '\n[crash note] ' + crashLine(crash) + (crash.step ? ' at ' + crash.step : '')).slice(0, 600), card: '', cat, crash: { ...crash, setup: undefined }, device: devName(), scr: scrInfo(), pid: playerId(), fromCrash: true } : null;
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: boardState, pid: playerId() }) });
-      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: await rpHead(), body: JSON.stringify(crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: boardState, pid: playerId() }) });
+      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw Object.assign(new Error(out.error || 'no answer'), { banned: !!out.banned });
       if (crash) try { localStorage.removeItem(CRASH_K); } catch (x) {}
       dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}.${rpSent()}</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${RP ? 'Back to the replay' : D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
-    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(x.message || '') ? 'Couldn\u2019t reach our server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker or VPN, then send again.' : `Couldn't send (${x.message}). Try again.`; }
+    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(x.message || '') ? 'Couldn\u2019t reach our server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker or VPN, then send again.' : x.banned ? x.message : `Couldn't send (${x.message}). Try again.`; }
   };
 }
 /* Suggest a feature (Zack, 2026-11-30: option A, "alongside the new bug report, we should add a feature request option ... sent to
@@ -8589,11 +8597,11 @@ function ideaForm() {
     if (!text) { err.hidden = false; err.textContent = 'Write a few words first.'; return; }
     S.play('click'); b.disabled = true; b.querySelector('.lbl').textContent = 'Sending…'; err.hidden = true;
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web', pid: playerId() }) });
-      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw new Error(out.error || 'no answer');
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: await rpHead(), body: JSON.stringify({ kind: 'idea', v: +(new URL(import.meta.url).searchParams.get('v')) || 0, screen: PHONE ? 'phone home' : 'home', text, card: cat, device: PHONE ? 'phone' : TOUCH ? 'tablet' : 'web', pid: playerId() }) });
+      const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw Object.assign(new Error(out.error || 'no answer'), { banned: !!out.banned });
       dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Idea sent</h3><p>Thanks! We read every idea, and the popular ones go on the roadmap.</p><p class="sub">Idea ${esc(out.id)}.${rpSent()}</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">Done</span><span class="shine"></span></button></div>`;
-    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send idea'; err.hidden = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(x.message || '') ? 'Couldn\u2019t reach our server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker or VPN, then send again.' : `Couldn't send (${x.message}). Try again.`; }
+    } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send idea'; err.hidden = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(x.message || '') ? 'Couldn\u2019t reach our server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker or VPN, then send again.' : x.banned ? x.message : `Couldn't send (${x.message}). Try again.`; }
   };
 }
 $('#banMe').onclick = () => pileView(0, 'ban'); $('#banOp').onclick = () => pileView(1, 'ban');
@@ -9094,7 +9102,7 @@ async function endDuel(over) {
   if (D.practice) return prEnd(win, over);
   if (D.gx) {   // the Gauntlet: its duels earn XP (wins only, counted twice) and count on the Gauntlet leaderboard (Zack, 2026-12-13: "yes xp, and have its own leaderboard")
     const gx = D.gx; D.xpf = null;
-    if (RANKS_ON) { const f = xpFacts(over); D.xpf = { ...f, xk: xpKey() }; D.xpH = xpAfterDuel(f, null, (n, tot) => gx.xp && gx.xp(n, tot)); }
+    if (RANKS_ON) { const f = xpFacts(over); D.xpf = { ...f, boss:!!gx.mus?.startsWith('gboss')&&(!gx.score||gx.score.you===1), xk: xpKey() }; D.xpH = xpAfterDuel(f, null, (n, tot) => gx.xp && gx.xp(n, tot)); }
     D.saveOver = over; W.postMessage({ type: 'report', for: 'save' });
     return gx.done(win, over, { turns: D.turn, hints: D.hintsUsed || 0 }); }   // the Gauntlet: back to the run (prize pick or life lost)   // practice: no results screen, just Restart, Edit setup or Back
   if (!bfx) await sleep(500);
@@ -10635,7 +10643,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797788736 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10829,8 +10837,11 @@ addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); }); 
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {
-  import('./cards.js?v=847&b=1797788736').then(({install})=>{
-    install({packFace,esc,S,toast,back:'<svg viewBox="0 0 24 24"><use href="#i-back"/></svg>'});
+  import('./cards.js?v=849').then(({install})=>{
+    install({show,packFace,artSrc,esc,S,toast,request:location.hostname==='preview-play.learnretro.com'||location.hostname==='play.learnretro.com'||new URLSearchParams(location.search).has('acctest')?ACCT.cards:null,marketDecks:()=>{
+      const fav=FAVS();
+      return MY().map(d=>({...d,favorite:(fav[d.fmt]||[]).includes('my:'+d.id)}));
+    },back:'<svg viewBox="0 0 24 24"><use href="#i-back"/></svg>'});
     if (cur==='coll') dispatchEvent(new CustomEvent('lr:show',{detail:'coll'}));
   }).catch(e=>console.warn('Cards unavailable',e));
 }

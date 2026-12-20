@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=847&b=1797788736';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=847&b=1797788736';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=849';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=849';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -96,11 +96,16 @@ const NETMSG = 'Can\u2019t reach the game\u2019s server from this network. Try t
 const errText = e => FBERR[e && e.code] || (e && NETFAIL.test(e.message || '') ? NETMSG : e && e.message) || 'Something went wrong. Try again.';
 
 /* ---------- the accounts Worker ---------- */
+// banned (server/bans.js): remember it and start over, which shows the block page in index.html instead of the game. Only on the server's own
+// word (403 with banned: true); a network error or any other answer never locks anyone out.
+function lockOut(k) {
+  try { localStorage.setItem('lrplay:lock', JSON.stringify({ k, at: Date.now(), api: API })); if (localStorage.getItem('lrplay:lock')) location.reload(); } catch (e) {}
+}
 async function api(path, method = 'GET', body, keepalive) {
   const tok = path.startsWith('/username') ? null : await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
   const json = body ? JSON.stringify(body) : undefined;   // keepalive (sending as the page closes) only fits under the browser's 64 KB cap; a bigger save goes the normal way
   const r = await fetch(API + path, { method, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
-  const j = await r.json().catch(() => ({})); j.status = r.status; return j;
+  const j = await r.json().catch(() => ({})); j.status = r.status; if (r.status === 403 && j.banned === true) { try { const pid = localStorage.getItem('lrplay:pid'); if (pid && tok) await Promise.race([fetch(API + '/reports/mine', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) }), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} lockOut('uid'); } return j;   // the call tells the server which browser this is, so it's refused from now on too
 }
 
 /* ---------- saved data: collect, merge, apply ---------- */
@@ -676,6 +681,7 @@ async function rpCall(path, body = {}) {
   let tok = null; try { tok = st().uid && auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) {}
   const pid = rpPid(); if (!pid && !tok) return null;
   const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ pid, ...body }) });
+  if (r.status === 403) { const j = await r.json().catch(() => null); if (j && j.banned === true) lockOut(tok ? 'uid' : 'pid'); }
   return r.ok ? r.json() : null;
 }
 function rpLoad(force) {
@@ -885,4 +891,8 @@ export async function initAccount(g) {
     profile = me.profile; paint(); rpLoad(true); await loadSave(false); ownedSync();
   } catch (e) { console.warn('account', e); }
 }
-export const account = { st, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };
+export const account = { st,
+  cards(uid,body){
+    if(!uid||auth?.currentUser?.uid!==uid||st().uid!==uid)throw Error('Account changed');
+    return api('/cards','POST',body,body.action==='layout');
+  }, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };

@@ -3,7 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=847&b=1797788736';
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=849';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=849';
+const openArt = () => import('./art-picker.js?v=849').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -203,6 +205,8 @@ function kindRow(k, D) {
     return [count,0,cIc('cards'),packs+' pack'+(packs===1?'':'s'),'Open Cards'];
   }
   const box = (bg, inner) => `<span class="tth" style="display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:${bg};color:#fff;border:2px solid #2a1c12;flex:none">${inner}</span>`;
+  if (window.lrPrints && k === 'binders') return [new Set(Object.entries(window.lrPrints.read().owned).filter(([,n])=>n>0).map(([key])=>key.split('.')[0])).size, window.lrPrints.pool.size, box('#714525', cIc('cards')), 'Cards', 'Open Exchange Plaza'];
+  if (artLab && k === 'binders') return [Object.keys(loadStudy().preferred).length, artworks.filter(row => row.length > 2).length, box('#714525', cIc('cards')), 'Artwork', 'Choose card art'];
   if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0);
     return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
@@ -220,18 +224,24 @@ function paint() {
   if (PG) return paintPage(h);
   h.classList.remove('pgscr');
   const m = CM(), D = data(), sc = h.scrollTop;
+  if(window.lrPrints?.collectionRoom){
+    h.innerHTML=window.lrPrints.collectionRoom(m,KINDS.map(([key,name,icon])=>({
+      key,name:key==='binders'?'Cards':name,icon:icK(icon),stats:kindRow(key,D)
+    })),cIc('back'));
+    return;
+  }
   const chKey = m ? `<div style="position:absolute;${P(16, 68, 358)};display:flex;gap:10px"><div class="k o sm" data-k="challenges" style="flex:1;justify-content:center;height:46px">${lu('calendar')}Challenges · Soon</div><div class="chip" style="height:46px">${lu('clock')}COMING SOON</div></div>`
     : `<div style="position:absolute;right:40px;top:34px;display:flex;gap:14px"><div class="chip" style="height:50px;font-size:15px">${lu('library')} ${D.items} ITEMS EARNED</div><div class="k o" data-k="challenges">${lu('calendar')}Challenges<span class="mono" style="font-size:12px;opacity:.9">soon</span></div></div>`;
   const hd = m ? `<div class="mh"><span class="ttl">Collection</span></div><div class="k sm ic" data-k="back" style="position:absolute;left:14px;top:10px" aria-label="Back">${cIc('back')}</div>${chKey}`
     : `<div class="k" data-k="back" style="position:absolute;left:40px;top:34px">${cIc('back')}Back</div><div style="position:absolute;left:190px;top:28px"><div class="kick"><span data-home role="button" title="Back to the home screen">HOME</span> · COLLECTION</div><div class="ttl">Collection</div></div>${chKey}`;
   let out = `<div class="colx"${m ? ` style="height:${Math.max(h.clientHeight, 700)}px;bottom:auto"` : ''}><div class="bg"></div>${hd}`;
   KINDS.forEach(([k, title, ic, col], i) => {
-    const t=window.lrCards && k==='binders'?'Cards':title;
+    const t = window.lrPrints && k === 'binders' ? 'Cards' : title;
     const row = kindRow(k, D), soon = !row;
     if (m) {
       const Z = .31, l = 12 + (i % 2) * 186, tp = 124 + Math.floor(i / 2) * 200, w = 180;
       out += `<div class="bay" data-k="${k}" style="${P(l, tp, w, 124)}"></div><div class="obj" data-k="${k}" style="zoom:${Z};left:${(l + 6) / Z}px;top:${(tp + 14) / Z}px">${OBJ[k](D)}</div>${soon ? `<span class="soon m" style="left:${l + w - 82}px;top:${tp + 6}px">COMING SOON</span>` : ''}`;
-      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}${soon || !row[1] ? '' : ` <span style="display:inline;font-size:10px;opacity:.75">${row[0]}/${row[1]}</span>`}</b><span>${!soon && !row[1] ? esc(row[3]) : soon ? 'Coming soon' : (k === 'sleeves' ? 'In use: ' : 'New: ') + esc(row[3])}</span></span></div>`;
+      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}${soon || !row[1] ? '' : ` <span style="display:inline;font-size:10px;opacity:.75">${row[0]}/${row[1]}</span>`}</b><span>${window.lrCards && k==='binders' ? esc(row[3]) : window.lrPrints && k === 'binders' ? 'Exchange Plaza' : artLab && k === 'binders' ? 'Alternate art' : soon ? 'Coming soon' : (k === 'sleeves' ? 'In use: ' : 'New: ') + esc(row[3])}</span></span></div>`;
       if (i % 2) out += `<div class="shelf" style="top:${tp + 124}px;height:12px"></div>`;
       return;
     }
@@ -471,8 +481,8 @@ const PGDEFS = `<svg width="0" height="0" style="position:absolute"><defs>
 
 /* ---------- taps ---------- */
 const SOON = {
-  binders: ['Binders', 'Earn special prints of your favorite cards and fill a binder for each format and theme. Every card stays playable for everyone; prints are for collecting.'],
-  challenges: ['Challenges', 'Daily and weekly challenges that earn card prints for your binders.'],
+  binders: ['Binders', 'Collect special finishes for your favorite cards and organize them in binders. Every base card stays free to play.'],
+  challenges: ['Challenges', 'Earn new card finishes through daily and weekly challenges.'],
 };
 function soonInfo(k) {
   const [t, line] = SOON[k], stage = document.querySelector('#stage'); G.S && G.S.play && G.S.play('open');
@@ -487,6 +497,8 @@ function act(k) {
   G.S && G.S.play && G.S.play('click');
   if (k === 'binders' && window.lrCards) return window.lrCards.open(paint);
   if (k === 'back') return G.show('title');
+  if (window.lrPrints && ['binders','cardpacks','cardtrade'].includes(k)) return window.lrPrints.open(k==='cardpacks'?'packs':k==='cardtrade'?'trade':'shelf',paint);
+  if (artLab && k === 'binders') return openArt();
   if (SOON[k]) return soonInfo(k);
   if (k === 'pgback') { PG = null; const h = host(); if (h) h.scrollTop = 0; return paint(); }
   if (PSPEC[k]) return openPage(k);
@@ -501,5 +513,5 @@ export function initCollection(g) {
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   addEventListener('lr:acct', () => paint());
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
-  if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
+  if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
 }

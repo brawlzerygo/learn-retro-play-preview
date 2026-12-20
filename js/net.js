@@ -85,7 +85,7 @@ export function makeNet(G) {
   function onMsg(m) {
     const s = N.seat;
     if (m.t === 'closed' && m.mm) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmclosed', { why: m.why || '' }); }   // a Quick match that never started: the game puts you back in line
-    if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', {}); }   // the host closed the room before the duel
+    if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', { msg: typeof m.msg === 'string' ? m.msg : '' }); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
       if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
       N.lobby = { rep: !!m.rep, sx: !!m.sx /* the room takes Extra Deck siding (R-1746) */, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game, lim: m.lim || null }; keep();
@@ -211,7 +211,7 @@ export function makeNet(G) {
         if (!opened && !again) { retry = new Promise(r => setTimeout(() => r(MM === me0 ? api.mmFind({ fmt, bo, deck, nb }, true) : { error: 'cancelled' }), 1200)); return; }
         emit('mmgone', { why: 'error', msg: opened ? 'Lost the connection to the queue.' : NOREACH }); } };
       ws.onerror = () => {};
-      return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, nb: !!nb, tok, prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
+      return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, nb: !!nb, tok, pid: pidOf(), prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
         const oc = ws.onclose; ws.onclose = e => { oc(e); if (!opened) { if (retry) retry.then(res); else if (MM === me0) res({ error: NOREACH }); } };   // a search replaced or cancelled meanwhile isn't this one's failure
         setTimeout(() => { if (!opened && !retry) { if (MM === me0) { MM.live = false; try { ws.close(); } catch (e) {} } res({ error: NOREACH }); } }, 8000); });
     },

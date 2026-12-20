@@ -1,6 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
+import { scanId } from './alternate-art.js?v=847';
 import * as THREE from '../vendor/three.module.min.js';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -168,6 +169,7 @@ export class Table {
      picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
      fails is dropped from the cache so the card's next appearance tries again */
   faceMat(id) {
+    id = scanId(id); // texture cache only, c.id stays format-specific
     if (this.tex.has(id)) return this.tex.get(id);
     const ph = id !== 'back' && this.backMat && this.backMat.map;
     const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
