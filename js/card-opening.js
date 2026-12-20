@@ -1,7 +1,7 @@
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=847&b=1797801320'
-import {boosters,countPacks,packXP,foilOdds,bonusRate} from './card-rewards.js?v=847&b=1797801320'
-import {ranks} from './prints/pool.js?v=847&b=1797801320'
+import {hand} from './prints/finish.js?v=847'
+import {boosters,countPacks,packXP,foilOdds,bonusRate} from './card-rewards.js?v=847'
+import {ranks} from './prints/pool.js?v=847'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -51,9 +51,10 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
  }
  const shown=testing?5:s.revealStep??-1
  const cards=s.pending
+ // Only already-settled packs from before duplicate retention carry a refund.
  if(shown===6)return '<div class="lr-summary"><h2>Pack opened</h2><div>'+cards.map(({k,extra,refund})=>{
    const {name,r}=info(k)
-   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+ranks[r]+'</b><span>'+esc(name)+'</span>'+(extra?'<small>+'+(refund??5)+' tickets</small>':''),'lr-result')
+   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+ranks[r]+'</b><span>'+esc(name)+'</span>'+(extra?'<small>+'+(refund??5)+' tickets</small>':s.owned[k]>1?'<small>Owned ×'+s.owned[k]+'</small>':''),'lr-result')
  }).join('')+'</div><div>'+btn('collect','View all cards','on')+btn('again','Back to packs')+'</div></div>'
  const item=testing?{k:examples[test]+'.'+test}:cards[shown-1]
  const c=item&&info(item.k)
@@ -64,7 +65,7 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${card(item.k)}</span></span></button>
    <span class="typePlate">${ranks[f]}</span><button class="skip" data-do="finish">Skip</button>`,
    '<small>'+(testing?'Sample · No cards saved':choice.name+' · 5 / 5')+'</small>'+
-   '<div class="caption"><h2>'+esc(c.name)+'</h2>'+(testing?'':item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to All cards')+'</div>'+
+   '<div class="caption"><h2>'+esc(c.name)+'</h2>'+(testing?'':item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to All cards · ×'+s.owned[item.k])+'</div>'+
    (testing?choices()+btn('try:'+test,'Replay','on')+btn('exitTest','Back to packs'):btn('next','See all five','on')+btn('card:'+item.k,'Inspect foil')),
    'reveal '+slugs[f],'--time:'+duration[f]+'s;--color:'+tones[f])
  }

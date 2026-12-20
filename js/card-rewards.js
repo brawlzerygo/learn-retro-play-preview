@@ -1,7 +1,7 @@
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=847&b=1797801320';
+import {canonical,maxRank,price} from './prints/pool.js?v=847';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -44,7 +44,7 @@ export function validPreference(s,id,pref){
 }
 export function tradeBlock(s,k,decks=[],n=s.owned[k]){
   const [id,r]=k.split('.').map(Number);
-  if(!Number.isInteger(n)||n<1||n>3||!tradeValue(r)||r>maxRank(id)||k!==canonical(id)+'.'+r)return 'Unavailable';
+  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(id)+'.'+r)return 'Unavailable';
   if(!r)return '';
   if(n===1&&s.wear[id]===r)return 'Unequip this rarity first';
   for(const d of decks){
@@ -57,9 +57,15 @@ export function tradeBlock(s,k,decks=[],n=s.owned[k]){
   return '';
 }
 export function tradeLimit(s,k,decks){
-  let count=0;
-  while(!tradeBlock(s,k,decks,s.owned[k]-count))count++;
-  return count;
+  const n=s.owned[k];
+  if(tradeBlock(s,k,decks,n))return 0;
+  // Find the protected quantity without scanning a large stack one copy at a time.
+  let low=0,high=n;
+  while(high-low>1){
+    const mid=low+Math.floor((high-low)/2);
+    if(tradeBlock(s,k,decks,mid))low=mid;else high=mid;
+  }
+  return n-low;
 }
 export function tradeBatch(s,items,decks){
   if(!(items instanceof Map)||!items.size)return false;
@@ -82,7 +88,7 @@ export function tradeBatch(s,items,decks){
     removed.add(k);
   }
   if(removed.size){
-    s.recent=s.recent.filter(x=>!removed.has(x));
+    s.recent=(s.recent||[]).filter(x=>!removed.has(x));
     for(const book of s.volumes||[])book.cards=book.cards.map(x=>removed.has(x)?null:x);
   }
   s.tickets+=gain;
@@ -116,10 +122,7 @@ export function award(s,{key,win,turns,day,boss},random=Math.random,rate=bonusRa
   return {tickets,packs:guaranteed+1,bonus};
 }
 function give(s,k){
-  const n=s.owned[k]||0;
-  if(n>=3){s.tickets+=tradeValue(+k.split('.')[1]);return false}
-  s.owned[k]=n+1;
-  return true;
+  s.owned[k]=(s.owned[k]||0)+1;
 }
 export const boosters=[
   {name:'Retro Icons',art:46986414,col:'#bc5420',price:100,desc:'Classics across eras',ids:retroIcons},
@@ -175,8 +178,9 @@ export function drawPack(s,pool,random,i){
   }
   setCount(s,i,countPacks(s,i)-1);
   s.pendingPack=i;
-  s.pending=pulls.map(k=>give(s,k)?{k,extra:false}:{k,extra:true,refund:tradeValue(+k.split('.')[1])});
-  s.recent=[...pulls.slice().reverse(),...s.recent.filter(k=>!pulls.includes(k))].slice(0,30);
+  for(const k of pulls)give(s,k);
+  s.pending=pulls.map(k=>({k}));
+  s.recent=[...pulls.slice().reverse(),...(s.recent||[]).filter(k=>!pulls.includes(k))].slice(0,30);
   return true;
 }
 export function buy(s,id,r){
@@ -184,7 +188,19 @@ export function buy(s,id,r){
   const key=canonical(id)+'.'+r;
   if((s.owned[key]||0)>=3)return false;
   s.tickets-=cost(r);give(s,key);
-  s.recent=[key,...s.recent.filter(k=>k!==key)].slice(0,30);
+  s.recent=[key,...(s.recent||[]).filter(k=>k!==key)].slice(0,30);
+  return true;
+}
+// A single revision commits both ticket redemption and the requested deck slot.
+export function unlockCopy(s,id,r,{deck,index,total}={}){
+  if(typeof deck!=='string'||!deck||deck.length>128||Object.hasOwn(Object.prototype,deck)||
+    !Number.isInteger(total)||total<1||total>3||!Number.isInteger(index)||index<0||index>=total)return false;
+  id=canonical(id);
+  const next=copyRanks(s,id,s.byDeck?.[deck]?.[id]??s.wear[id],total);
+  if(!buy(s,id,r))return false;
+  next[index]=r;
+  s.byDeck??={};s.byDeck[deck]??={};
+  s.byDeck[deck][id]=next;
   return true;
 }
 export function equip(s,id,r){

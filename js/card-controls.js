@@ -1,5 +1,5 @@
-import {ranks,canonical} from './prints/pool.js?v=847&b=1797801320'
-import {hand} from './prints/finish.js?v=847&b=1797801320'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=847'
+import {hand} from './prints/finish.js?v=847'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -70,7 +70,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {copyRanks,assignRank,bestRanks} from './card-rewards.js?v=847&b=1797801320'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=847'
 
 function occurrences(d,id){
  const zones=[]
@@ -79,14 +79,14 @@ function occurrences(d,id){
  }
  return zones
 }
-export function builderFinishes({read,store,toast}){
+export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
  function decorate(grid,d,s){
    if(!grid||!d?.id)return
    if(!s)try{s=read()}catch{return}
    const wear=finishes(s,d),seen=new Map()
    for(const tile of grid.querySelectorAll('.x[data-id]')){
      const scan=+tile.dataset.id,id=canonical(scan)
-     if(![1,2,3,4].some(r=>s.owned[id+'.'+r])&&!tile.dataset.foil)continue
+
      if(!seen.has(id)){
        const zones=occurrences(d,id)
        seen.set(id,{zones,values:copyRanks(s,id,wear[id],zones.length)})
@@ -105,9 +105,9 @@ export function builderFinishes({read,store,toast}){
    if(!d?.id)return
    let s
    try{s=read()}catch{return}
-   const id=canonical(scan),options=[1,2,3,4].filter(r=>s.owned[id+'.'+r])
+   const id=canonical(scan)
    const zones=occurrences(d,id),total=zones.length
-   if(!options.length||!total||total>3)return
+   if(!total||total>3||!name(id))return
    if(!Number.isInteger(index)||index<0)index=zone==='side'?Math.max(0,zones.indexOf('side')):0
    index=Math.min(index,total-1)
    const img=z.querySelector('.zc'),frame=document.createElement('span')
@@ -117,22 +117,35 @@ export function builderFinishes({read,store,toast}){
    z.querySelector('.zi h3').after(line)
    function current(state){return copyRanks(state,id,finishes(state,d)[id],total)}
    function refresh(){
-     const values=current(s),r=values[index]
+     const values=current(s),r=values[index],options=[1,2,3,4].filter(i=>s.owned[id+'.'+i])
      z.dataset.copyIndex=index
      select(index)
      hand(frame,r?{scan,r}:null)
      const copies=total>1?'<div class="copySlots">'+values.map((v,i)=>
        '<button type="button" data-copy="'+i+'" aria-pressed="'+(i===index)+'"><small>'+(zones[i]==='side'?'Side ':'Copy ')+(i+1)+'</small>'+ranks[v]+'</button>').join('')+'</div>':''
-     line.innerHTML='<div class="copyTitle"><small>Deck rarity</small><button type="button" data-best>Equip best available</button></div>'+copies+
-       '<div class="copyChoices">'+[0,...options].map(i=>{
+     const unlock='<button type="button" data-unlock>Unlock rarity</button>'
+     line.innerHTML='<div class="copyTitle"><small>Deck rarity</small>'+(options.length?'<button type="button" data-best>Equip best available</button>':unlock)+'</div>'+copies+
+       (options.length?'<div class="copyChoices">'+[0,...options].map(i=>{
          const swap=i&&i!==r&&values.filter(v=>v===i).length>=s.owned[id+'.'+i]
          return '<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+(swap?' <small>Swap</small>':'')+'</button>'
-       }).join('')+'</div>'
+       }).join('')+unlock+'</div>':'')
    }
    line.onclick=e=>{
      const b=e.target.closest('button');if(!b)return
      e.stopPropagation()
      z.dataset.pinned='1'
+     if(b.hasAttribute('data-unlock')){
+       const owner=ownerKey()
+       try{s=read()}catch{return toast('Open Cards to refresh your collection.')}
+       const expected=JSON.stringify(s)
+       return unlockDialog({scan,id,title:name(id),s,index,total,async confirm(r){
+         if(!z.isConnected||owner!==ownerKey())throw Error('Deck closed')
+         const saved=await redeem({id,r,deck:String(d.id),index,total},expected)
+         if(!z.isConnected||owner!==ownerKey())return
+         s=saved;refresh();decorate(document.querySelector('#bDeck'),d,s)
+         toast(ranks[r]+' equipped · '+s.tickets+' tickets left')
+       }})
+     }
      if(b.hasAttribute('data-copy')){
        index=+b.dataset.copy;refresh()
        line.querySelector('[data-copy][aria-pressed=true]').focus({preventScroll:true})
@@ -154,4 +167,61 @@ export function builderFinishes({read,store,toast}){
    refresh()
  }
  return {decorate,picker}
+}
+
+function unlockDialog({scan,id,title,s,index,total,confirm}){
+ if(document.querySelector('#deckUnlock'))return
+ const dialog=document.createElement('dialog')
+ dialog.id='deckUnlock'
+ dialog.setAttribute('aria-labelledby','unlockCardName')
+ const available=Array.from({length:maxRank(id)},(_,i)=>i+1)
+ const count=r=>s.owned[id+'.'+r]||0
+ let r=available.find(i=>count(i)===0)||available.find(i=>count(i)<3)||1
+ let checking=false,saving=false
+ dialog.innerHTML='<header><strong>'+s.tickets.toLocaleString('en-US')+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header>'+
+  '<div class="unlockScan"><img alt="" src="img/'+scan+'.webp"></div><h2 id="unlockCardName"></h2>'+
+  '<div class="offerRanks">'+available.map(i=>'<button type="button" data-offer="'+i+'">'+ranks[i]+'<small>'+cost(i).toLocaleString('en-US')+'</small></button>').join('')+'</div>'+
+  '<p role="status"></p><div class="unlockActions"><button type="button" data-back>Cancel</button><button type="button" data-spend></button></div>'
+ dialog.querySelector('h2').textContent=title
+ const pay=dialog.querySelector('[data-spend]'),status=dialog.querySelector('p')
+ function draw(){
+   hand(dialog.querySelector('.unlockScan'),{scan,r})
+   for(const b of dialog.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',+b.dataset.offer===r)
+   const balance=s.tickets-cost(r),full=count(r)>=3
+   const slot=total>1?'copy '+(index+1):'this card'
+   status.textContent=checking?'Equip '+ranks[r]+' on '+slot+'? You’ll have '+balance.toLocaleString('en-US')+' tickets left.':
+    full?'You already own a full playset.':balance<0?(-balance).toLocaleString('en-US')+' more tickets needed.':
+    'Owned ×'+count(r)+' · '+balance.toLocaleString('en-US')+' tickets after unlocking'
+   pay.disabled=full||balance<0
+   pay.textContent=checking?'Confirm · '+cost(r).toLocaleString('en-US')+' tickets':'Unlock & equip'
+   dialog.querySelector('[data-back]').textContent=checking?'Back':'Cancel'
+ }
+ dialog.onclick=async e=>{
+   const b=e.target.closest('button')
+   if(saving||!b)return
+   if(b.hasAttribute('data-close'))return dialog.close()
+   if(b.dataset.offer){r=+b.dataset.offer;checking=false;return draw()}
+   if(b.hasAttribute('data-back')){
+     if(!checking)return dialog.close()
+     checking=false;return draw()
+   }
+   if(b!==pay||pay.disabled)return
+   if(!checking){
+     checking=true;draw()
+     pay.disabled=true
+     setTimeout(()=>{if(dialog.open&&checking&&!saving)pay.disabled=false},450)
+     return
+   }
+   saving=true;pay.disabled=true;pay.textContent='Saving…'
+   try{await confirm(r);dialog.close()}
+   catch{
+     status.textContent='Could not confirm. Reopen Cards to check your balance.'
+     dialog.querySelector('.unlockActions').hidden=true
+     dialog.querySelectorAll('button').forEach(b=>b.disabled=!b.hasAttribute('data-close'))
+   }finally{saving=false}
+ }
+ dialog.onkeydown=e=>e.stopPropagation()
+ dialog.oncancel=e=>{if(saving)e.preventDefault()}
+ dialog.onclose=()=>dialog.remove()
+ document.body.append(dialog);dialog.showModal();draw()
 }
