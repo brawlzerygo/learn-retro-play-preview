@@ -164,10 +164,10 @@
 #stage.m #lrCards .packCopy b{font-size:18px}
 #stage.m #lrCards .packCopy span{font-size:13px}
 
-#lrCards .packStore section{display:grid;gap:12px;text-align:left}
-#lrCards .packStore section+section{border-top:1px solid #62432f;padding-top:16px}
+#lrCards .packStore>section{display:grid;gap:12px;text-align:left}
+#lrCards .packStore>section+section{border-top:1px solid #62432f;padding-top:16px}
 #lrCards .packStore h2{margin:0;font-size:1.35em}
-#lrCards .packStore section p{font-size:.93em}
+#lrCards .packStore>section p{font-size:.93em}
 #lrCards .ownedLine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #stage #lrCards .ownedPack{display:flex;align-items:center;gap:18px;padding:12px 22px;text-align:left;background:linear-gradient(110deg,#52311e,#251911);border-color:#99603b}
 #stage #lrCards .ownedPack .lc-pack{display:block;flex:none;zoom:.25;transform:rotate(-5deg);pointer-events:none}
@@ -181,7 +181,7 @@
 #stage.m #lrCards .ownedPack:only-child{grid-column:1/-1;flex-direction:row;text-align:left;gap:16px;padding:9px 18px}
 #stage.m #lrCards .ownedPack:only-child b{font-size:17px}
 #stage.m #lrCards .ownedLine:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,1fr)}
-#stage.m #lrCards .packStore section{gap:8px}
+#stage.m #lrCards .packStore>section{gap:8px}
 #stage.m #lrCards .packOffer .lc-pack{zoom:.20}
 #stage.m #lrCards .packOffer{padding:9px 16px;gap:16px}
 

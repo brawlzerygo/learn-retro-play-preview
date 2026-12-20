@@ -1,7 +1,7 @@
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=847&b=1797798425'
-import {boosters,countPacks,packXP,foilOdds} from './card-rewards.js?v=847&b=1797798425'
-import {ranks} from './prints/pool.js?v=847&b=1797798425'
+import {hand} from './prints/finish.js?v=847'
+import {boosters,countPacks,packXP,foilOdds} from './card-rewards.js?v=847'
+import {ranks} from './prints/pool.js?v=847'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -11,7 +11,7 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
  const panel=(body,description,cls='',vars='')=>`<div class="lr-opening ${cls}" style="${vars}"><div class="stage">${body}</div><div class="lr-description">${description}</div></div>`
  const index=s.pending?s.pendingPack??0:pack
  const choice=boosters[index]||boosters[0],count=countPacks(s,index)
- const wrapper=(b=choice)=>G.packFace({name:b.name},{k:'core',art:b.art,col:b.col},5)
+ const wrapper=(b=choice)=>G.packFace({name:b.name},{k:'core',art:b.art,col:b.col,hideTitle:true},5)
  const card=k=>`<span class="lc-scan" data-pull="${k}"><img draggable="false" src="img/${info(k).id}.webp" alt="${esc(info(k).name)}"></span>`
  const order=[0,3,4,5,1,2]
  const testing=test!==null
