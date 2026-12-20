@@ -1,11 +1,11 @@
 import {cardSync} from './card-sync.js';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
-import {openingView,bindOpening} from './card-opening.js?v=847';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797797384';
+import {openingView,bindOpening} from './card-opening.js?v=847&b=1797797384';
 import {library,reconcile} from './prints/shelf.js';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797797384';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797797384';
+import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797797384';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -44,7 +44,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797797384';document.head.append(link);
   }
   if(G.request)sync=cardSync(G.request,uid,cache,({tickets,packs,choices})=>{
     G.toast('Cards · +'+tickets+' tickets'+(packs?' · +'+packs+' pack'+(packs===1?'':'s'):'')+(choices?' · Choose a free pack':''));
