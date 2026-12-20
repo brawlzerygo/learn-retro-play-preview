@@ -32,23 +32,38 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
   if(save())open(k)
  }
  function cover(v,i){
-  return `<span class="cover" style="--dye:${palette[v.color]}"><img class="scan" alt="" src="../../img/${v.art}.webp"><small>LR · ${volume(i)}</small><b>${esc(v.name)}</b></span>`
+  return `<span class="cover" style="--dye:${palette[v.color]}"><img class="scan" loading="lazy" decoding="async" alt="" src="../../img/${v.art}.webp"><small>LR · ${volume(i)}</small><b>${esc(v.name)}</b></span>`
  }
- let expanded=false
- function html(){
+ function html(all=false){
   reconcile(state)
   return `<div class="shop">${compact?'':plaza(state,info,esc)}
-   <div class="shelf"><div class="balance"><div><small>${books.length} binder${books.length===1?'':'s'}</small><h2>My binders</h2></div><button class="primary" data-lib="new">+ New binder</button></div>
-   <input type="search" placeholder="Find a card across all binders" aria-label="Search all binders">
-   <div class="volumes">${(compact&&!expanded?books.slice(0,3):books).map((v,i)=>`<div><button data-lib="open" data-i="${i}">${cover(v,i)}<span>${total(v)}</span></button><button data-lib="edit" data-i="${i}" aria-label="Customize ${esc(v.name)}">Customize</button></div>`).join('')}</div>
-   <div class="wood"></div>
-   ${compact&&books.length>3?'<button class="viewBooks" data-lib="expand">'+(expanded?'Show less':'View all')+'</button>':''}
+   <div class="shelf"><div class="balance"><div><small>${books.length} binder${books.length===1?'':'s'}</small>${all?'':'<h2>My binders</h2>'}</div><button class="primary" data-lib="new" ${compact&&books.length>=100?'disabled':''}>${compact&&books.length>=100?'Binder limit reached':'+ New binder'}</button></div>
+   <input type="search" placeholder="${all?'Search by binder name':'Find a card across all binders'}" aria-label="${all?'Search by binder name':'Search all binders'}" >
+   <div class="volumes">${(compact&&!all?books.slice(0,3):books).map((v,i)=>`<div><button data-lib="open" data-i="${i}">${cover(v,i)}<span>${total(v)}</span></button><button data-lib="edit" data-i="${i}" aria-label="Customize ${esc(v.name)}">Customize</button></div>`).join('')}</div>
+   <p class="bookEmpty" hidden>No matching binders.</p><div class="wood"></div>
+   ${compact&&!all&&books.length>3?'<button class="viewBooks" data-lib="expand">View all</button>':''}
    ${books.length?'':'<p>Create a binder to organize cards from All cards.</p>'}</div>
   </div>`
  }
- function mount(){
+ function mount(list){
   if(!compact)lightPlaza()
   const scope=compact?document.querySelector('#lrCards'):document,input=scope.querySelector('.shelf input'),grid=scope.querySelector('.volumes'),original=grid.innerHTML
+  if(list){
+   input.value=list.query
+   input.oninput=()=>{
+    list.query=input.value
+    const term=list.query.trim().toLowerCase()
+    let shown=0
+    books.forEach((v,i)=>{
+     const match=v.name.toLowerCase().includes(term)
+     grid.children[i].hidden=!match
+     if(match)shown++
+    })
+    scope.querySelector('.bookEmpty').hidden=!!shown||!books.length
+   }
+   input.oninput()
+   return
+  }
   input.oninput=()=>{
    const term=input.value.trim().toLowerCase()
    grid.classList.toggle('found',!!term)
@@ -79,7 +94,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
   dialog(`<small>Move to binder</small><h2>${esc(info(k).name)}</h2>
    <p>${info(k).tag} · ${state.owned[k]} ${state.owned[k]===1?'copy':'copies together'} ${source?'from '+esc(source.name):'in All cards'}</p>
    ${books.map((v,i)=>v===source?'':`<button class="dest" data-dest="${i}">${cover(v,i)}<span>${esc(v.name)}<small>${total(v)}</small></span></button>`).join('')}
-   <button data-create>+ New binder</button><button data-dismiss>Cancel</button>`)
+   ${compact&&books.length>=100?'':'<button data-create>+ New binder</button>'}<button data-dismiss>Cancel</button>`)
   modal.onclick=e=>{
    const b=e.target.closest('button')
    if(!b)return
@@ -129,7 +144,6 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
       const previous=active()
       books.splice(i,1)
       state.volume=Math.max(0,books.indexOf(previous))
-      if(books.length<=3)expanded=false
       close()
       if(save())go('shelf')
     }
@@ -151,7 +165,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
   const i=+b.dataset.i
   switch(b.dataset.lib){
    case 'shelf':go('shelf');break
-   case 'expand':expanded=!expanded;go('shelf');break
+   case 'expand':go('directory');break
    case 'new':edit(books.length);break
    case 'edit':edit(i);break
    case 'open':enter(i,b.dataset.key);break

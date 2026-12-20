@@ -180,3 +180,9 @@
  #stage:not(.m) #lrCards#lrCards .album .pagebar b{display:flex;align-items:center;justify-content:center;min-width:10em}
  #stage:not(.m) #lrCards#lrCards .album .pagebar button{width:54px;font-size:34px;line-height:1}
 }
+#stage #lrCards.directory .lc-hub{display:block;padding:8px 0 28px}
+#stage #lrCards.directory .volumes{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:24px}
+#stage.m #lrCards.directory .volumes{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}
+#stage #lrCards.directory .volumes>div[hidden]{display:none}
+#stage #lrCards.directory .balance small{font-size:15px;color:#ffcd9a}
+#stage #lrCards.directory .shop{padding-bottom:20px}
