@@ -124,3 +124,26 @@
 #lrCards .lc-face[data-finish="4"]:not(:has(.studyPrint)) img{filter:grayscale(1) brightness(1.3)}
 #stage.m #lrCards .marketBar .sortSelect .marketOptions{left:0;right:auto}
 #s-coll[aria-busy=true] .tagx[data-k=binders]{opacity:.65}
+#stage #lrCards .cardWallet,html.m.sk #four .tnrow .cardWallet,.walletTotal{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;white-space:nowrap;
+ font:700 15px 'Space Mono',monospace;border:1px solid #fbb34a;border-radius:22px;
+ background:linear-gradient(#ffdc79,#ffad35);color:#361909;box-shadow:0 2px 0 #8c4117,inset 0 1px #fff2b7;
+ margin-left:auto;min-height:40px;padding:6px 13px;cursor:pointer
+}
+#stage #lrCards .cardWallet strong{color:inherit;font:inherit;margin:0}
+#stage #lrCards .cardWallet svg,#four .tnrow .cardWallet svg,.walletTotal svg{width:1.4em;height:1.4em;transform:rotate(-14deg)}
+html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px;font-size:13px;gap:5px}
+#four .tnrow .cardWallet+[data-frk]{margin-left:0}
+#four:has(.tnrow .cardWallet) #hp.mob.withFriends .identity{right:166px}
+#four #hp.mob .identity .info{min-width:0}
+#stage.m #lrCards .cardWallet{font-size:13px;padding:6px 10px;gap:5px}
+#stage.m #lrCards header{gap:6px}
+#stage.m #lrCards h1{font-size:21px}
+#ticketGuide{background:#20140e;color:#fff1db;border:1px solid #805237;box-shadow:0 16px 64px #0009;padding:22px;border-radius:20px;width:min(410px,92vw);box-sizing:border-box;max-height:85dvh;margin:auto;font:500 15px/1.35 'Space Grotesk',sans-serif;text-align:left;overscroll-behavior:contain;animation:lcIn .21s ease-out}
+#ticketGuide::backdrop{background:#0d0705bc}
+#ticketGuide .walletTotal{cursor:default}
+#ticketGuide h2,#ticketGuide h3{margin:16px 0 8px}
+#ticketGuide dl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:10px 0}
+#ticketGuide dd{margin:0;text-align:right;color:#ffc15a;font:700 14px 'Space Mono',monospace}
+#ticketGuide p{margin:10px 0;color:#dfc9b2;font-size:14px}
+#ticketGuide button{cursor:pointer;width:100%;border:1px solid #ff9853;border-radius:12px;background:#ef5917;color:white;min-height:44px;font:700 17px 'Space Grotesk',sans-serif}

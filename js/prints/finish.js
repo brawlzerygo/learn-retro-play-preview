@@ -1,12 +1,12 @@
 // Paint the ink and relief once at scan resolution. Only light moves afterwards.
 const clamp01=x=>Math.max(0,Math.min(1,x))
-function layer(w,h){
+function layer(w,h,readback=false){
  const canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
- return canvas.getContext('2d')
+ return canvas.getContext('2d',readback?{willReadFrequently:true}:undefined)
 }
 function lettering(img,t){
- const ctx=layer(421,614)
+ const ctx=layer(421,614,true)
  ctx.drawImage(img,0,0,421,614)
  const ink=ctx.getImageData(29,33,319,31),a=ink.data
  const mask=layer(319,31)
@@ -77,16 +77,20 @@ const cache=new Map()
 export function paint(img,i,retain=true){
   if(!i)return img
   if(retain&&cache.has(img.src+i))return cache.get(img.src+i)
-  const ctx=layer(421,614),{canvas}=ctx
+  const ctx=layer(421,614,i===4),{canvas}=ctx
   ctx.drawImage(img,0,0,421,614)
   if(i===4){
-   ctx.filter='grayscale(100%) contrast(118%)'
-   const x=img.naturalWidth/421,y=img.naturalHeight/614
-   ctx.drawImage(img,49*x,111*y,323*x,323*y,49,111,323,323)
-   ctx.filter='none'
+   // Canvas filters aren't reliable in every mobile WebView. Convert once
+   // during paint, never in animation frames, and leave the card frame intact.
+   const art=ctx.getImageData(48,110,325,325),pixels=art.data
+   for(let n=0;n<pixels.length;n+=4){
+    const luma=(54*pixels[n]+183*pixels[n+1]+19*pixels[n+2])/256
+    pixels[n]=pixels[n+1]=pixels[n+2]=(luma-128)*1.18+128
+   }
+   ctx.putImageData(art,48,110)
   }
   const art=ctx.createLinearGradient(55,120,365,435)
-  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f48c','#8128be12','#b9a8ff55'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#f1ffffae','#b1dfff72','#eefbffbb']][i]
+  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f48c','#8128be12','#b9a8ff55'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
   tint.forEach((v,n)=>art.addColorStop(n/2,v))
   ctx.fillStyle=art;ctx.fillRect(49,111,323,323)
   if(i===2){ctx.globalCompositeOperation='hard-light';ctx.drawImage(emboss(img),49,111,323,323)}
@@ -112,7 +116,7 @@ export function paint(img,i,retain=true){
    for(let x=0;x<421;x+=7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+edge/2,edge);ctx.stroke()}
   }
   if(!retain)return canvas
-  if(cache.size>=16)cache.delete(cache.keys().next().value)
+  if(cache.size>=8)cache.delete(cache.keys().next().value)
   cache.set(img.src+i,canvas)
   return canvas
  }
@@ -152,7 +156,9 @@ export function finishGrid(grid,retained=new Map()){
    if((!visible.has(el)&&el.dataset.finish!=='4')||!el.isConnected)continue
    const img=el.querySelector('img'),r=+el.dataset.finish
    const ctx=layer(img.naturalWidth,img.naturalHeight)
-   ctx.drawImage(paint(img,r,false),0,0,ctx.canvas.width,ctx.canvas.height)
+   const source=paint(img,r,false)
+   ctx.drawImage(source,0,0,ctx.canvas.width,ctx.canvas.height)
+   source.width=0
    mountFinish(el,ctx.canvas,r)
    break
   }
@@ -168,11 +174,9 @@ export function finishGrid(grid,retained=new Map()){
   for(const {target:el,isIntersecting} of entries){
    if(!isIntersecting){
     visible.delete(el);if(el.dataset.finish!=='4')pending.delete(el)
-    if(el.dataset.finish==='4')el.classList.add('foilPaused')
-    else save(el)
+    if(el.dataset.finish!=='4')save(el)
     continue
    }
-   el.classList.remove('foilPaused')
    visible.add(el)
    if(restore(el))continue
    const img=el.querySelector('img')
@@ -180,7 +184,13 @@ export function finishGrid(grid,retained=new Map()){
    else img.onload=()=>ready(el)
   }
  },{root:grid.closest('main'),rootMargin:'360px 0px'})
+ // Rendering can start before a tile is visible. Motion should not.
+ const motion=new IntersectionObserver(entries=>{
+   if(!disposed)for(const e of entries)e.target.classList.toggle('foilPaused',!e.isIntersecting)
+ },{root:grid.closest('main')})
  for(const el of grid.querySelectorAll('.lc-face:not([data-finish="0"])')){
+   el.classList.add('foilPaused')
+   motion.observe(el)
    if(restore(el)){observer.observe(el);continue}
    // Only 24 Mythics exist. Keep their small canvases mounted for this grid.
    if(el.dataset.finish==='4'){
@@ -194,7 +204,7 @@ export function finishGrid(grid,retained=new Map()){
  return ()=>{
   if(disposed)return
   disposed=true
-  observer.disconnect()
+  observer.disconnect();motion.disconnect()
   for(const el of grid.querySelectorAll('.lc-face:has(.studyPrint)'))save(el)
   cancelAnimationFrame(frame)
   pending.clear();visible.clear()

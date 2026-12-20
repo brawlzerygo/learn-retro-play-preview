@@ -1,11 +1,11 @@
 import {cardSync} from './card-sync.js';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797797506';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797797506';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
 import {library,reconcile} from './prints/shelf.js';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797797506';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797797506';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797797506';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847';
+import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -13,7 +13,7 @@ const uid=()=>JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
 const online=()=>!!sync&&!!uid();
 const ownerKey=()=> 'lr:cards:2:'+ (JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid||'guest');
 const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(!online()&&location.hostname==='preview-play.learnretro.com');
-const cache=s=>localStorage.setItem(ownerKey(),JSON.stringify(s));
+const cache=s=>{localStorage.setItem(ownerKey(),JSON.stringify(s));updateTickets(s.tickets)};
 function store(s){
   cache(s);
   if(online())sync({action:'layout',...structuredClone({volumes:s.volumes,volume:s.volume||0,byDeck:s.byDeck})})
@@ -40,11 +40,45 @@ function cardIndex(){
   }
   return alphabetical;
 }
+const ticketIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></svg>';
+const ticketNumber=n=>n==null?'…':n<100000?n.toLocaleString('en-US'):Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n);
+function ticketChip(n,home=false){
+  return '<button type="button" class="cardWallet'+(home?' tnchip':'')+'" data-wallet aria-haspopup="dialog" aria-label="'+(n==null?'Cards tickets':n+' Cards tickets')+'. How to earn tickets">'+ticketIcon+'<strong>'+ticketNumber(n)+(home?'':' tickets')+'</strong></button>';
+}
+function updateTickets(n){
+  const el=document.querySelector('#four .tnrow [data-wallet]');
+  if(el&&el.querySelector('strong').textContent!==ticketNumber(n))el.outerHTML=ticketChip(n,true);
+}
+function ticketHelp(){
+  if(document.querySelector('#ticketGuide'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='ticketGuide';
+  dialog.setAttribute('aria-labelledby','ticketTitle');
+  const balance=read().tickets;
+  dialog.innerHTML='<div class="walletTotal">'+ticketIcon+balance.toLocaleString('en-US')+' tickets</div>'+
+    '<h2 id="ticketTitle">How to earn tickets</h2>'+
+    '<dl><dt>Win a duel</dt><dd>+15</dd><dt>First win of the day</dt><dd>+15 extra</dd><dt>Lose after 5 of your turns</dt><dd>+5</dd></dl>'+
+    '<p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p>'+
+    '<h3>Trade in cards</h3><p>Go to All cards → Trade in cards. A fourth copy of the same finish trades in automatically.</p>'+
+    '<dl>'+ranks.map((rank,i)=>'<dt>'+rank+'</dt><dd>+'+tradeValue(i)+'</dd>').join('')+'</dl>'+
+    '<p>Use these tickets in Packs or Market. Gauntlet tickets stay in your run.</p><button type="button">Got it</button>';
+  document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.onclick=e=>{
+    if(e.target.closest('button'))dialog.close();
+    else if(e.target===dialog){
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    }
+  };
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.showModal();dialog.scrollTop=0;
+}
 const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797797506';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   if(G.request)sync=cardSync(G.request,uid,cache,({tickets,packs,choices})=>{
     G.toast('Cards · +'+tickets+' tickets'+(packs?' · +'+packs+' pack'+(packs===1?'':'s'):'')+(choices?' · Choose a free pack':''));
@@ -52,7 +86,7 @@ export function install(G){
   let opening=false,lastXP,lastOwner;
   const baseline=()=>{
     try{
-      if(!online()){syncedInventory();lastOwner=null;return}
+      if(!online()){updateTickets(syncedInventory().tickets);lastOwner=null;return}
       if(lastOwner===uid())return;
       lastOwner=uid();
       sync({action:'sync'}).catch(()=>{lastOwner=null});
@@ -102,7 +136,19 @@ export function install(G){
   screen.setAttribute('aria-label','Cards');
   screen.innerHTML='<div class="menubg"></div>';
   document.querySelector('#s-coll').after(screen);
+  document.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-wallet]'))return;
+    e.stopPropagation();ticketHelp();
+  },true);
+  window.addEventListener('storage',e=>{if(e.key===ownerKey())updateTickets(read().tickets)});
   window.lrCards={
+    title(row){
+      const friends=row?.querySelector('[data-frk]');
+      if(!friends||row.querySelector('[data-wallet]'))return;
+      let n=null;
+      try{n=read().tickets}catch{}
+      friends.insertAdjacentHTML('beforebegin',ticketChip(n,true));
+    },
     ...builderFinishes({read,store,toast:G.toast}),
     summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},
     failed(){if(screen.classList.contains('on'))G.show('coll');G.toast('Could not save changes. Reopen Cards to sync.')},
@@ -124,6 +170,7 @@ export function install(G){
       finally{opening=false;coll.removeAttribute('aria-busy')}
     }
   };
+  window.lrCards.title(document.querySelector('#four .tnrow'));
 }
 function open(G,screen){
   if(document.querySelector('#lrCards'))return;
@@ -400,7 +447,7 @@ function open(G,screen){
         '<div class="tradeTools">'+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select spares keeps one of each matching finish and all equipped copies.</small>':
         Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):'')+'<div class="lc-filter marketBar"><input type="search" placeholder="Search collection" aria-label="Search collection" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter sortSelect"></div><div class="finishFilter subsetSelect"></div></div><div class="lc-grid"></div>':contents?contentsView():tab==='packs'?openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing}):
       '<div class="lc-filter marketBar"><input type="search" placeholder="Search cards" aria-label="Search cards" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter formatSelect"></div><div class="finishFilter deckSelect"></div></div><div class="marketStatus"><span class="marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div><div class="lc-grid"></div>';
-    page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1><strong>'+s.tickets+' tickets</strong></header>'+
+    page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1>'+ticketChip(s.tickets)+'</header>'+
       '<main>'+view+'</main>'+(batch?'<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>':'')+'<output role="status"></output></div>';
     // Review and submit share a position. A second tap must not spend the selection.
     if(review){
@@ -476,7 +523,7 @@ function open(G,screen){
   function onHidden(){if(document.hidden)stopPlayback()}
   document.addEventListener('visibilitychange',onHidden);
   function back(){
-    if(saving)return;
+    if(saving||document.querySelector('#ticketGuide[open]'))return;
     stopPlayback();
     if(closeFilter?.())return;
     if(editor.open)return editor.oncancel();
@@ -633,7 +680,7 @@ function open(G,screen){
     draw();
   };
   function escape(e){
-    if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open],#layer .dlg')){
+    if(e.key==='Escape'&&!document.querySelector('#ticketGuide[open]')&&!e.defaultPrevented&&!document.querySelector('dialog[open],#layer .dlg')){
       e.preventDefault();e.stopPropagation();back();
     }
   }
