@@ -1,11 +1,11 @@
-import {cardSync} from './card-sync.js?v=849&b=1797800042';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797800042';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797800042';
-import {library,reconcile} from './prints/shelf.js?v=849&b=1797800042';
+import {cardSync} from './card-sync.js?v=849';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
+import {library,reconcile} from './prints/shelf.js?v=849';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797800042';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797800042';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797800042';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847';
+import {copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -95,7 +95,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797800042';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -122,12 +122,21 @@ export function install(G){
     if(!d||d.online||d.rpWatch||owner!==0||!id||u==null)return;
     if(d!==last){
       last=d;slots=new Map();used=new Map();
-      try{const s=read();for(const [i,r] of Object.entries(finishes(s,d.youDeck)))slots.set(+i,{r,n:s.owned[i+'.'+r]||0})}catch{}
+      try{
+        const s=read(),prefs=finishes(s,d.youDeck),counts=new Map();
+        for(const scan of [...d.youDeck.main,...d.youDeck.extra||[]]){
+          const id=canonical(scan);
+          if(prefs[id])counts.set(id,(counts.get(id)||0)+1);
+        }
+        for(const [id,n] of counts)slots.set(id,copyRanks(s,id,prefs[id],n));
+      }catch{}
     }
     const key=canonical(id),slot=slots.get(key);
     if(!slot)return;
-    if(!used.has(u)&&slot.n>0){used.set(u,key);slot.n--}
-    if(used.get(u)===key)return {scan:id,r:slot.r};
+    // Reserve even a Common slot so redrawing that instance cannot take another foil.
+    if(!used.has(u)&&slot.length)used.set(u,{key,r:slot.shift()});
+    const assigned=used.get(u);
+    if(assigned?.key===key&&assigned.r)return {scan:id,r:assigned.r};
   }
   window.lrPrints={
     paint,

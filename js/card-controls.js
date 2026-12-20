@@ -1,5 +1,5 @@
-import {ranks,canonical} from './prints/pool.js?v=847&b=1797800042'
-import {hand} from './prints/finish.js?v=847&b=1797800042'
+import {ranks,canonical} from './prints/pool.js?v=847'
+import {hand} from './prints/finish.js?v=847'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -70,47 +70,86 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
+import {copyRanks,assignRank,bestRanks} from './card-rewards.js?v=847'
+
+function occurrences(d,id){
+ const zones=[]
+ for(const zone of ['main','extra','side']){
+   for(const scan of d[zone]||[])if(canonical(scan)===id)zones.push(zone)
+ }
+ return zones
+}
 export function builderFinishes({read,store,toast}){
  function decorate(grid,d,s){
    if(!grid||!d?.id)return
    if(!s)try{s=read()}catch{return}
-   const wear=finishes(s,d),count={}
+   const wear=finishes(s,d),seen=new Map()
    for(const tile of grid.querySelectorAll('.x[data-id]')){
-     const scan=+tile.dataset.id,id=canonical(scan),r=wear[id]
-     if(!r&&!tile.dataset.foil)continue
-     const i=count[id]=(count[id]||0)+1
-     hand(tile,r&&i<=s.owned[id+'.'+r]?{scan,r}:null)
+     const scan=+tile.dataset.id,id=canonical(scan)
+     if(![1,2,3,4].some(r=>s.owned[id+'.'+r])&&!tile.dataset.foil)continue
+     if(!seen.has(id)){
+       const zones=occurrences(d,id)
+       seen.set(id,{zones,values:copyRanks(s,id,wear[id],zones.length)})
+     }
+     const {zones,values}=seen.get(id)
+     const side=tile.dataset.s==='side'
+     const index=zones.findIndex(z=>z && (z==='side')===side)
+     if(index<0)continue
+     zones[index]=null
+     tile.dataset.copyIndex=index
+     const r=values[index]
+     hand(tile,r?{scan,r}:null)
    }
  }
- function picker(z,d,scan,total){
-   if(!d?.id||!total)return
+ function picker(z,d,scan,index,zone,select){
+   if(!d?.id)return
    let s
    try{s=read()}catch{return}
    const id=canonical(scan),options=[1,2,3,4].filter(r=>s.owned[id+'.'+r])
-   if(!options.length)return
+   const zones=occurrences(d,id),total=zones.length
+   if(!options.length||!total||total>3)return
+   if(!Number.isInteger(index)||index<0)index=zone==='side'?Math.max(0,zones.indexOf('side')):0
+   index=Math.min(index,total-1)
    const img=z.querySelector('.zc'),frame=document.createElement('span')
    frame.className='zc finishFrame';img.className='';img.replaceWith(frame);frame.append(img)
    const line=document.createElement('div')
    line.className='deckFinish';line.setAttribute('role','group');line.setAttribute('aria-label','Rarity for this deck')
    z.querySelector('.zi h3').after(line)
+   function current(state){return copyRanks(state,id,finishes(state,d)[id],total)}
    function refresh(){
-     const r=finishes(s,d)[id]||0,n=r?Math.min(total,s.owned[id+'.'+r]||0):0
-     hand(frame,n?{scan,r}:null)
-     line.innerHTML='<small>Deck rarity'+(r?' · '+n+' of '+total:'')+'</small><div>'+[0,...options].map(i=>'<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+'</button>').join('')+'</div>'
+     const values=current(s),r=values[index]
+     z.dataset.copyIndex=index
+     select(index)
+     hand(frame,r?{scan,r}:null)
+     const copies=total>1?'<div class="copySlots">'+values.map((v,i)=>
+       '<button type="button" data-copy="'+i+'" aria-pressed="'+(i===index)+'"><small>'+(zones[i]==='side'?'Side ':'Copy ')+(i+1)+'</small>'+ranks[v]+'</button>').join('')+'</div>':''
+     line.innerHTML='<div class="copyTitle"><small>Deck rarity</small><button type="button" data-best>Equip best available</button></div>'+copies+
+       '<div class="copyChoices">'+[0,...options].map(i=>{
+         const swap=i&&i!==r&&values.filter(v=>v===i).length>=s.owned[id+'.'+i]
+         return '<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+(swap?' <small>Swap</small>':'')+'</button>'
+       }).join('')+'</div>'
    }
    line.onclick=e=>{
-     const b=e.target.closest('[data-rank]');if(!b)return
+     const b=e.target.closest('button');if(!b)return
      e.stopPropagation()
-     const r=+b.dataset.rank
+     z.dataset.pinned='1'
+     if(b.hasAttribute('data-copy')){
+       index=+b.dataset.copy;refresh()
+       line.querySelector('[data-copy][aria-pressed=true]').focus({preventScroll:true})
+       return
+     }
+     const best=b.hasAttribute('data-best')
      try{
        const fresh=read()
-       if(r&&!fresh.owned[id+'.'+r])return toast('That rarity is no longer available.')
+       const next=best?bestRanks(fresh,id,total):assignRank(fresh,id,current(fresh),index,+b.dataset.rank)
+       if(!next)return toast('That rarity is no longer available.')
        fresh.byDeck??={};fresh.byDeck[d.id]??={}
-       fresh.byDeck[d.id][id]=r
+       fresh.byDeck[d.id][id]=next
        store(fresh);s=fresh
+       if(best)index=0
      }catch{return toast('Could not save this rarity.')}
-     z.dataset.pinned='1';refresh();decorate(document.querySelector('#bDeck'),d,s)
-     line.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+     refresh();decorate(document.querySelector('#bDeck'),d,s)
+     line.querySelector(best?'[data-best]':'[data-rank][aria-pressed=true]').focus({preventScroll:true})
    }
    refresh()
  }

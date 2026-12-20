@@ -83,13 +83,13 @@
 #lrCards .marketOptions [aria-selected=true]{background:#613018;color:#ffb989;box-shadow:inset 0 0 0 1px #a05429}
 #lrCards .marketOptions [aria-selected=false] svg{visibility:hidden}
 #lrCards .marketOptions .pointed[aria-selected=false]{background:#533a28}
-#czoom .finishFrame{position:relative;display:block;overflow:hidden}
-#czoom .finishFrame>img{display:block;width:100%;height:100%}
-#czoom .deckFinish{margin:7px 0 10px;text-align:left}
-#czoom .deckFinish small{font:700 14px 'Space Grotesk'}
-#czoom .deckFinish>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
-#czoom .deckFinish button{cursor:pointer;min-height:38px;padding:5px 12px;background:#342218;color:#faead8;border:1px solid #79563c;border-radius:10px;font:700 15px 'Space Grotesk'}
-#czoom .deckFinish button[aria-pressed=true]{background:#5b2b15;color:#ffb782;border-color:#ff823a}
+.czoom .finishFrame{position:relative;display:block;overflow:hidden}
+.czoom .finishFrame>img{display:block;width:100%;height:100%}
+.czoom .deckFinish{margin:7px 0 10px;text-align:left}
+.czoom .deckFinish small{font:700 14px 'Space Grotesk'}
+.czoom .deckFinish>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
+.czoom .deckFinish button{cursor:pointer;min-height:38px;padding:5px 12px;background:#342218;color:#faead8;border:1px solid #79563c;border-radius:10px;font:700 15px 'Space Grotesk'}
+.czoom .deckFinish button[aria-pressed=true]{background:#5b2b15;color:#ffb782;border-color:#ff823a}
 #bDeck .x>.studyPrint{z-index:1;pointer-events:none}
 
 #lrCards .marketBar{display:grid;grid-template-columns:minmax(0,1fr) 10em 11em 15em}
@@ -161,3 +161,15 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
  #cardsReceipt{animation:receiptIn .25s ease-out}
  @keyframes receiptIn{from{opacity:0;transform:translate(-50%,-12px)}}
 }
+
+.czoom .deckFinish{flex:none;width:100%}
+.czoom .deckFinish .copyTitle{align-items:center;justify-content:space-between}
+.czoom .deckFinish [data-best]{font-size:13px;color:#ffbb85;background:none;border:0;padding:0 4px;min-height:36px}
+.czoom .deckFinish .copySlots{flex-wrap:nowrap}
+.czoom .deckFinish .copySlots button{flex:1;min-width:0;padding:5px 2px;font-size:14px}
+.czoom .deckFinish .copySlots small{display:block;font-size:11px;color:#debb9b}
+.czoom .deckFinish .copyChoices{margin-top:8px}
+.czoom .deckFinish .copyChoices button{font-size:14px;flex:auto;padding:4px 7px}
+.czoom .deckFinish .copyChoices small{display:block;font-size:10px;color:#ffb578}
+#stage:not(.m) #s-build #czoom:has(.deckFinish) .zi{overflow-y:auto;width:100%}
+#stage:not(.m) #s-build #czoom:has(.deckFinish) .zi>*{flex:none}

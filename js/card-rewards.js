@@ -1,21 +1,58 @@
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=847&b=1797800042';
+import {canonical,maxRank,price} from './prints/pool.js?v=847';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
 export const cost=r=>r===4?2000:price[r];
 export const tradeValue=r=>[5,10,25,60,150][r];
+// The nth occurrence in Main / Extra / Side is one cosmetic slot. Legacy
+// numeric preferences still fill as many slots as the player owns.
+export function copyRanks(s,id,pref,total){
+  const used=[0,0,0,0,0];
+  return Array.from({length:total},(_,i)=>{
+    const r=Array.isArray(pref)?pref[i]:pref;
+    return r>0&&r<=4&&++used[r]<=s.owned[id+'.'+r]?r:0;
+  });
+}
+export function bestRanks(s,id,total){
+  const result=[];
+  for(let r=4;r>0;r--){
+    const n=Math.min(total-result.length,s.owned[id+'.'+r]||0);
+    for(let i=0;i<n;i++)result.push(r);
+  }
+  while(result.length<total)result.push(0);
+  return result;
+}
+export function assignRank(s,id,ranks,index,r){
+  if(!Number.isInteger(index)||index<0||index>=ranks.length||!Number.isInteger(r)||r<0||r>4)return null;
+  const next=ranks.slice();
+  if(r&&next[index]!==r){
+    const owned=s.owned[id+'.'+r]||0;
+    if(!owned)return null;
+    if(next.filter(x=>x===r).length>=owned)next[next.lastIndexOf(r)]=next[index];
+  }
+  next[index]=r;
+  return next;
+}
+export function validPreference(s,id,pref){
+  const list=Array.isArray(pref)?pref:[pref];
+  if(!list.length||list.length>3)return false;
+  const used=[0,0,0,0,0];
+  return list.every(r=>Number.isInteger(r)&&r>=0&&r<=4&&(!r||++used[r]<=s.owned[id+'.'+r]));
+}
 export function tradeBlock(s,k,decks=[],n=s.owned[k]){
   const [id,r]=k.split('.').map(Number);
   if(!Number.isInteger(n)||n<1||n>3||!tradeValue(r)||r>maxRank(id)||k!==canonical(id)+'.'+r)return 'Unavailable';
   if(!r)return '';
   if(n===1&&s.wear[id]===r)return 'Unequip this rarity first';
   for(const d of decks){
-    if((s.byDeck?.[d.id]?.[id]??s.wear[id])!==r)continue;
+    const pref=s.byDeck?.[d.id]?.[id]??s.wear[id];
+    if(!Array.isArray(pref)&&pref!==r)continue;
     const copies=[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
-    if(copies>=n)return 'In use in '+d.name;
+    const equipped=Array.isArray(pref)?pref.slice(0,copies).filter(x=>x===r).length:copies;
+    if(equipped>=n)return 'In use in '+d.name;
   }
   return '';
 }
@@ -33,11 +70,16 @@ export function tradeBatch(s,items,decks){
     gain+=tradeValue(Number(k.split('.')[1]))*n;
   }
   for(const [k,n] of items){
-    if((s.owned[k]-=n)>0)continue;
+    const [id,r]=k.split('.').map(Number);
+    const left=s.owned[k]-=n;
+    // Decks removed from cloud saves can still have stale preferences.
+    for(const prefs of Object.values(s.byDeck||{})){
+      if(Array.isArray(prefs[id]))prefs[id]=copyRanks(s,id,prefs[id],prefs[id].length);
+      else if(!left&&r&&prefs[id]===r)delete prefs[id];
+    }
+    if(left)continue;
     delete s.owned[k];
     removed.add(k);
-    const [id,r]=k.split('.').map(Number);
-    for(const prefs of Object.values(s.byDeck||{}))if(r&&prefs[id]===r)delete prefs[id];
   }
   if(removed.size){
     s.recent=s.recent.filter(x=>!removed.has(x));
