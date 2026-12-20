@@ -1,5 +1,5 @@
-import {ranks,canonical} from './prints/pool.js?v=847&b=1797799033'
-import {hand} from './prints/finish.js?v=847&b=1797799033'
+import {ranks,canonical} from './prints/pool.js?v=847'
+import {hand} from './prints/finish.js?v=847'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
