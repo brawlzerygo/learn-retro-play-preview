@@ -1,7 +1,7 @@
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=847&b=1797803393';
+import {canonical,maxRank,price} from './prints/pool.js?v=847';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -107,12 +107,16 @@ export function syncPackXP(s,total){
   return earned;
 }
 export const bonusRate=.15;
-export function award(s,{key,win,turns,day,boss},random=Math.random,rate=bonusRate){
+// Tickets per duel scale with the computer level; online duels pay like Tournament (Zack, 2026-12-20: "scale ticket earning based on difficulty").
+export const winTickets={beginner:5,intermediate:10,advanced:15,tournament:20,online:20};
+export const lossTickets={beginner:2,intermediate:3,advanced:5,tournament:7,online:7};
+export const duelTickets=(win,level)=>{const k=String(level||'').toLowerCase(),t=win?winTickets:lossTickets;return t[k]??t.intermediate};
+export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=bonusRate){
   if(!key||s.seen.includes(key)||(!win&&!(turns>=5)))return;
   s.seen=[key,...s.seen.slice(0,199)];
   const first=win&&s.day!==day;
   if(first)s.day=day;
-  const tickets=(win?15:5)+(first?15:0);
+  const tickets=duelTickets(win,level)+(first?15:0);
   s.tickets+=tickets;
   const guaranteed=Number(first)+Number(!!boss&&win);
   s.packs+=guaranteed;
