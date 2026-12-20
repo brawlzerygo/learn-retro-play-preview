@@ -40,7 +40,9 @@ html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel .orb svg{width:2
 #stage.m #bDeck .mainTools span{grid-column:1;grid-row:2;white-space:nowrap}
 #stage.m #bDeck .mainTools button{grid-column:2;grid-row:1/3;min-height:38px;padding:0 13px}
 html.m.sk #stage.m #s-build.dk3.libraryMode :is(#bPool,#bDeck,#bListsPanel,.d3srow){display:none!important}
-html.m.sk #stage.m #s-build.dk3 .embeddedDecks{display:flex!important;position:absolute!important;inset:calc(var(--dkt) + 114px) 0 calc(var(--mtb) + 8px)!important;padding:0!important;background:none!important;overflow:hidden}
+/* Scroll content to the actual nav edge. Safe-area padding is already included in --mtb. */
+html.m.sk #stage.m #s-build.dk3 #bDeck{bottom:var(--mtb)!important}
+html.m.sk #stage.m #s-build.dk3 .embeddedDecks{display:flex!important;position:absolute!important;inset:calc(var(--dkt) + 114px) 0 var(--mtb)!important;padding:0!important;background:none!important;overflow:hidden}
 #stage.m #s-build .embeddedDecks .mdqs{padding:0 16px 4px}
 #stage.m #s-build .embeddedDecks .mdsc{padding:0 16px 23px}
 #stage.m #s-build .embeddedDecks .mdqs .dksearch,html.m.sk #stage.m #s-build.dk3 .blists .lsearch,#stage.m #s-build #dk3 .d3sf{height:40px!important;background:#fff9eb!important;border:2px solid #261b12!important;box-shadow:inset 0 2px 3px #cdbc9d66,0 2px #080502!important;border-radius:10px!important;padding:0 11px!important}

@@ -1416,7 +1416,7 @@ E.why = function (g, p, u, opts = {}) {
   if (unionHand) kinds = kinds.filter(a => a !== 'sp');
   if (c.zone === 'm') kinds = kinds.filter(a => a !== 'act' || /\byou can\b|once per turn/i.test(txt) && !/^(?:[^.]*\.)?\s*when this card is (?:normal |flip |special )?summoned/i.test(txt));
   if (c.zone === 'gy') kinds = kinds.filter(a => (a === 'sp' && k === 'monster' && /special summon this card from (?:your |the )?(?:graveyard|GY)|from your (?:graveyard|GY).*special summon this card/i.test(txt)) || (a === 'act' && /(?:banish|remove) this card from (?:your |the )?(?:graveyard|GY)/i.test(txt)));
-  if (c.zone === 'gy' && d.n === 'Plaguespreader Zombie') kinds = ['act'];
+  if (c.zone === 'gy' && ['Plaguespreader Zombie','Jinzo - Returner'].includes(d.n)) kinds = ['act'];
   if ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && !/\byou can\b|once per turn/i.test(txt)) kinds = [];
   if (c.zone === 'm') { if (c.pos === 'set') kinds = ['flip', ...kinds.filter(a => a !== 'pos' && a !== 'act')]; if (d.k === 'synchro' || /fusion|ritual/.test(d.k)) { /* same as other monsters */ } }
   const offered = new Set(pr && pr.p === p ? pr.opts.filter(o => o.u === u).map(o => o.kind === 'syn' ? 'syn' : o.kind) : []);
@@ -1517,6 +1517,16 @@ E.why = function (g, p, u, opts = {}) {
     if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
     if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
     if (a === 'act') {
+      if (d.n === 'Jinzo - Returner' && c.zone === 'gy') {
+        add('returner_timing'); return R;
+      }
+      if (d.n === 'Dark Factory of Mass Production' && gyMon.filter(x => x.k === 'normal').length < 2) {
+        add('factory_two'); return R;
+      }
+      if (d.n === 'Lumina, Lightsworn Summoner' && c.zone === 'm' &&
+          g.p.some(q => q.m.some(x => x && x.pos !== 'set' && !x.negated && E.name(x) === 'Aurkus, Lightsworn Druid'))) {
+        add('aurkus_target'); return R;
+      }
       if (d.n === 'Trap Jammer' && g.phase !== 'battle') { add('jammer_battle'); return R; }
       if (d.n === 'Bottomless Trap Hole' && g.inDmg) { add('bottomless_damage'); return R; }
       if (d.n === 'The Creator' && c.zone === 'm' && c.pos !== 'set' && !P.hand.length) { add('creator_hand'); return R; }
@@ -1529,7 +1539,7 @@ E.why = function (g, p, u, opts = {}) {
       }
       if (!P.hand.some(x => D(x)?.r === 'Dragon')) { add('hand_needed', null, { type:'Dragon' }); return R; }
     }
-    if (d.n === 'D.D.R. - Different Dimension Reincarnation' || (c.zone === 'gy' && d.n === 'Plaguespreader Zombie')) {
+    if (d.n === 'D.D.R. - Different Dimension Reincarnation' || (c.zone === 'gy' && ['Plaguespreader Zombie','Jinzo - Returner'].includes(d.n))) {
       const self = c.zone === 'gy';
       const targets = self ? [c] : P.ban.filter(x => x.pos !== 'set' && D(x)?.k && !['spell','trap'].includes(D(x).k));
       if (!targets.length) { add('ddr_target'); return R; }
@@ -1672,7 +1682,9 @@ E.why = function (g, p, u, opts = {}) {
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
     return R; };
-  for (const a of need) { const R = forAct(a); res.acts.push(R.length ? { act: a, ok: false, why: R } : { act: a, ok: false, why: [{ code: 'unknown' }] }); }
+  for (const a of need) { const R = forAct(a);
+    if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
+    res.acts.push(R.length ? { act: a, ok: false, why: R } : { act: a, ok: false, why: [{ code: 'unknown' }] }); }
   if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }
   return res;
 };

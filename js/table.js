@@ -172,10 +172,12 @@ export class Table {
     const ph = id !== 'back' && this.backMat && this.backMat.map;
     const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
     m.userData.ready = new Promise(res => { m.userData.done = res; });   // settles when the picture arrives or gives up (flip waits on it)
-    const url = this.url(id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
+    const foil=window.lrPrints && typeof id==='string' && id.startsWith('foil/') ? id.split('/') : null;
+    const url = this.url(foil ? +foil[1] : id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
     const go = n => this.loader.load(alt(url, n), t => {
       if (m.userData.gone) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
+      if (foil) { t.image=window.lrPrints.paint(t.image,+foil[2]); m.userData.foil=+foil[2]; }
       if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
       try { this.renderer.initTexture(t); } catch (e) {}   // sent to the GPU now, so the frame that first shows it doesn't stall mid-flip
       m.userData.done();
@@ -274,6 +276,7 @@ export class Table {
     if (o.id != null) this.setFace(c, o.id);
     { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backMats[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
     Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
+    window.lrPrints?.material(this,c,u,o);
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
   }

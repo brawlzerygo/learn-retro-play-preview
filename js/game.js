@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=847&b=1797734165';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=847&b=1797734165';
+import {playerGuides} from './playerGuides.js?v=847&b=1797788736';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=847&b=1797788736';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=847&b=1797734165';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=847&b=1797734165';
-import * as S from './sfx.js?v=847&b=1797734165';
-import * as FX from './fx.js?v=847&b=1797734165';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=847&b=1797734165';
+import { Table } from './table.js?v=847&b=1797788736';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=847&b=1797788736';
+import * as S from './sfx.js?v=847&b=1797788736';
+import * as FX from './fx.js?v=847&b=1797788736';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=847&b=1797788736';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=847&b=1797734165';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=847&b=1797788736';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=847&b=1797734165';
-import { paintMenuBg } from './menubg.js?v=847&b=1797734165';
-import { initAccount, account as ACCT } from './account.js?v=847&b=1797734165';
-import * as BFX from './boardfx.js?v=847&b=1797734165';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=847&b=1797734165';
-import { initFriends } from './friends.js?v=847&b=1797734165';
-import { initCollection } from './collection.js?v=847&b=1797734165';
-import { initKari } from './kari.js?v=847&b=1797734165';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=847&b=1797734165';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=847&b=1797734165';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=847&b=1797734165';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=847&b=1797734165';
-import { initOnline } from './online.js?v=847&b=1797734165';
-import { metaGroup } from './meta.js?v=847&b=1797734165';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=847&b=1797734165';
-import { initGauntlet } from './gauntlet.js?v=847&b=1797734165';
-import * as GRUN from './gauntlet-run.js?v=847&b=1797734165';
-import { initStops, openStop } from './gauntlet-stops.js?v=847&b=1797734165';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=847&b=1797788736';
+import { paintMenuBg } from './menubg.js?v=847&b=1797788736';
+import { initAccount, account as ACCT } from './account.js?v=847&b=1797788736';
+import * as BFX from './boardfx.js?v=847&b=1797788736';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=847&b=1797788736';
+import { initFriends } from './friends.js?v=847&b=1797788736';
+import { initCollection } from './collection.js?v=847&b=1797788736';
+import { initKari } from './kari.js?v=847&b=1797788736';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=847&b=1797788736';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=847&b=1797788736';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=847&b=1797788736';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=847&b=1797788736';
+import { initOnline } from './online.js?v=847&b=1797788736';
+import { metaGroup } from './meta.js?v=847&b=1797788736';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=847&b=1797788736';
+import { initGauntlet } from './gauntlet.js?v=847&b=1797788736';
+import * as GRUN from './gauntlet-run.js?v=847&b=1797788736';
+import { initStops, openStop } from './gauntlet-stops.js?v=847&b=1797788736';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -319,14 +319,28 @@ const lgPeriod = () => false;
 const lgYear = f => f === 'goat' ? '2005' : f === 'pc' ? '2008' : '2010';
 const cName = (r, id) => { const t = lgRec(id); return t ? t[0] : r.n; };
 const cText = (f, r, id) => { const t = lgRec(id); return t && !lgPeriod(f, r) ? t[1] : cardText(f, r); };
-const cNameH = (r, id) => lgRec(id) ? `<span data-lgn="${esc(id)}">${esc(cName(r, id))}</span>` : esc(r.n);
+const cNameH = (r, id) => lgRec(id) || (id != null && lgLoading[langOn()]) ? `<span data-lgn="${esc(id)}">${esc(cName(r, id))}</span>` : esc(r.n);
 /* the card text paragraph: the EN button and the period note sit inside the <p>, so no screen's layout gains a new box */
-const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) return `<p>${esc(cardText(f, r))}</p>`; const per = lgPeriod(f, r);
+const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
+    const pending = id != null && lgLoading[langOn()] ? ` data-pending-card="${esc(id)}" data-lgf="${esc(f)}"` : '';
+    return `<p${pending}>${esc(cardText(f, r))}</p>`;
+  } const per = lgPeriod(f, r);
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
-function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) return; lgLoading[l] = 1;
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=847&b=1797734165`;
-  sc.onload = () => { delete lgLoading[l]; if (then) then(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); toast("Couldn't load that language. Cards stay in English for now."); };
+function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=847&b=1797788736`;
+  sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
+    // A player can open a card while the dictionary is in flight. Update
+    // only the name and text, preserving the scroll position and controls.
+    for (const name of document.querySelectorAll('[data-lgn]')) {
+      const t = lgRec(name.dataset.lgn);
+      if (t) name.textContent = t[0];
+    }
+    for (const node of document.querySelectorAll('[data-pending-card]')) {
+      const {pendingCard:id, lgf:f} = node.dataset, r = rec(f,id);
+      if (r) node.outerHTML = cTextH(f,r,id);
+    }
+    for (const done of callbacks) done(); }; sc.onerror = () => { delete lgLoading[l]; sc.remove(); if (langOn() === l) toast("Couldn't load that language. Cards stay in English for now."); };
   document.head.appendChild(sc); }
 /* a language switch (or its file landing) redraws what is open: the Settings row, the duel's card view, the Deck Builder's search */
 function langApply() { LGNAME.clear(); loadLang(() => { LGNAME.clear(); try { if (cur === 'settings') renderSettings(); if (cur === 'duel' && lastId != null && !$('#inspect').classList.contains('hidden')) inspect(lastId); if (cur === 'build' && B.q) renderPool(); } catch (e) { /* nothing open */ } }); }
@@ -610,6 +624,16 @@ renderSettings();
 
 /* ---------- data ---------- */
 const FM = window.FORMATS, TOKEN_ART = window.TOKEN_ART;
+// Browser catalog only. Preserve the curated simulation tiers for Gauntlet and draft.
+// Established five plus tournament picks from the Edison results and Duelist Social's 2026 review.
+const edisonTop = new Set(['Vayu Turbo','Blackwing','Frog OTK','Gladiator Beasts','Hero Frog',
+  'Twilightsworn','Hybrid Blackwings','Wu Wings','Frog Monarch','Machina Gadget']);
+for (const d of FM.edison.decks) {
+  if (!d.key?.startsWith('td:')) continue;
+  d.balanceTier = d.tier;
+  if (edisonTop.has(d.name)) d.tier = 'Top 10';
+  else if (d.tier === 'Top 5') d.tier = 'Competitive';
+}
 const CARD = {}; for (const f in FM) CARD[f] = new Map(FM[f].cards.map(c => [String(c.id), c]));
 const TOK = { 'tok-sheep': { n: 'Sheep Token', k: 'token', a: 'EARTH', r: 'Beast', lv: 1, atk: '0', def: '0', tx: 'A token made by Scapegoat.' }, 'tok-gorz': { n: 'Emissary of Darkness Token', k: 'token', a: 'LIGHT', r: 'Fairy', lv: 7, atk: '?', def: '?', tx: 'A token made by Gorz the Emissary of Darkness.' } };
 const rec = (f, id) => id == null ? null : (CARD[f].get(String(id)) || TOK[id] || null);
@@ -677,7 +701,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=847&b=1797734165' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=847&b=1797788736' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -687,7 +711,7 @@ hook(W);
 let READY = null, readyRes = null; const onReady = w => w.addEventListener('message', function h(e) { if (e.data.type === 'ready') { READY = e.data.formats; w.removeEventListener('message', h); readyRes(); } });
 const readyP = new Promise(r => { readyRes = r; onReady(W); });
 W.postMessage({ type: 'init' });
-const onW = e => { const m = e.data; if (m.type === 'moments') { const r = momWait.get(m.id); if (r) { momWait.delete(m.id); r(m); } return; } if (m.type === 'why') { const r = whyWait.get(m.id); if (r) { whyWait.delete(m.id); r(m.res); } return; } if (m.type === 'ruling') { const r = rulWait.get(m.id); if (r) { rulWait.delete(m.id); r(m.res); } return; } if (m.type === 'costpeek') { const r = costWait.get(m.id); if (r) { costWait.delete(m.id); r(m.cost); } return; } if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP && !D.practice) saveResume(m.resume); else if (m.type === 'update' && m.resume && D && D.practice && !D.preview) D.practice.last = m.resume;   /* practice: kept in memory so Edit setup can offer Resume */ if (m.type === 'checksetup') { const r = prChkWait.get(m.id); if (r) { prChkWait.delete(m.id); r(m.lines || []); } return; } if (m.type === 'update' && D && D.preview) prPvDraw(m); else if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { if (m.ok === false) { rpClose(); S.play('error'); return toast('This duel can\u2019t be replayed: it was played on an older version of the game.', 6000); } RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else { const pre = D && D.reportPre; if (D) D.reportPre = null; reportForm(m.data, false, pre); } } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); crashNote({ what: 'engine error', msg: String(m.message || '').slice(0, 200), step: m.step || '', setup: m.setup || (lastStart && lastStart.you ? { format: lastStart.format, level: lastStart.level, seed: lastStart.seed, first: lastStart.first, decks: [lastStart.you, lastStart.cpu] } : null), stack: String(m.stack || '').slice(0, 300), retried: startRetried, core: m.core || null });
+const onW = e => { const m = e.data; if (m.type === 'moments') { const r = momWait.get(m.id); if (r) { momWait.delete(m.id); r(m); } return; } if (m.type === 'why') { const r = whyWait.get(m.id); if (r) { whyWait.delete(m.id); r(m.res); } return; } if (m.type === 'ruling') { const r = rulWait.get(m.id); if (r) { rulWait.delete(m.id); r(m.res); } return; } if (m.type === 'costpeek') { const r = costWait.get(m.id); if (r) { costWait.delete(m.id); r(m.cost); } return; } if (m.type === 'update' && m.toks) Object.assign(TOK, m.toks); if (m.type === 'update' && m.resume && D && !RP && !D.practice) saveResume(m.resume); else if (m.type === 'update' && m.resume && D && D.practice && !D.preview) D.practice.last = m.resume;   /* practice: kept in memory so Edit setup can offer Resume */ if (m.type === 'checksetup') { const r = prChkWait.get(m.id); if (r) { prChkWait.delete(m.id); r(m.lines || []); } return; } if (m.type === 'update' && D && D.preview) prPvDraw(m); else if (m.type === 'update') duelUpdate(m); else if (m.type === 'hint') showHint(m); else if (m.type === 'rpl') replayInfo(m); else if (m.type === 'rmoves') { if (RP) { if (m.ok === false) { rpClose(); S.play('error'); return toast('This duel can\u2019t be replayed: it was played on an older version of the game.', 6000); } RP.publicLog=m.publicLog; RP.moves = m.moves || []; rpRender(); } } else if (m.type === 'report') { if (m.for === 'save') saveDuel(m.data); else { const pre = D && D.reportPre; if (D) D.reportPre = null; reportForm(m.data, false, pre); } } else if (m.type === 'summary') { gotSummary(m.summary); } else if (m.type === 'reviewing') { const el = $('#resReview p.mute'); if (el) el.textContent = `Reviewing your duel… ${m.left} decisions left`; } else if (m.type === 'error') { console.error(m.message, m.stack); crashNote({ what: 'engine error', msg: String(m.message || '').slice(0, 200), step: m.step || '', setup: m.setup || (lastStart && lastStart.you ? { format: lastStart.format, level: lastStart.level, seed: lastStart.seed, first: lastStart.first, decks: [lastStart.you, lastStart.cpu] } : null), stack: String(m.stack || '').slice(0, 300), retried: startRetried, core: m.core || null });
     if (m.step === 'start' && lastStart && !startRetried && !(D && D.resuming)) { startRetried = true; restartHost(lastStart); return; }   // goes with the next report, so we can replay it (R-1549, Dec 11)
     if (D && D.resuming) { clearResume(); D = null; show('title'); toast('Couldn\'t resume that duel, sorry. It was cleared.', 6000); return; } if (m.step === 'start' && startRetried) { toast('Your device couldn\'t start the duel engine, even on a second try. Close other apps and browser tabs, then reopen the game and try again.', 9000); return; }   // R-1803, R-1806: say what to do, not just that it broke
     toast('Something went wrong in the engine: ' + m.message, 6000); } };
@@ -960,7 +984,7 @@ async function renderFormats() {
 function focusFmt(f) { SEL.fmtFocus = f; $$('.fmt').forEach(x => x.classList.toggle('sel', x.dataset.fmt === f)); if (f) S.play('hover'); }
 function chooseFmt(f) { if (!readyDecks(f).length) { toast('No deck in this format is ready yet.'); S.play('error'); return; } SEL.fmt = f; saveSel(); show('match'); }
 $$('.fmt').forEach(x => { x.onclick = () => { S.unlock(); chooseFmt(x.dataset.fmt); }; x.onmouseenter = () => focusFmt(x.dataset.fmt); x.onmouseleave = () => focusFmt(null); });
-const TIERS = { edison: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'], goat: ['A', 'B', 'C', 'D', 'T'], pc: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'] };   // Edison tiers since 2026-12-03 (Zack): tournament decks from TopDeck, our Casual lists and 40 Starters
+const TIERS = { edison: ['Top 10', 'Competitive', 'Rogue', 'Casual', 'Starter'], goat: ['A', 'B', 'C', 'D', 'T'], pc: ['Top 5', 'Competitive', 'Rogue', 'Casual', 'Starter'] };   // Edison tiers since 2026-12-03 (Zack): tournament decks from TopDeck, our Casual lists and 40 Starters
 const TIERNAME = { A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
 let pickingOpp = false, PK = { you: false, cpu: false }, LOCK = { you: false, cpu: false };
 /* Practice uses the duel's deck screen (a player's Discord suggestion, Dec 5 and 6: "choosing decks in practice mode is a bit unclear"):
@@ -1020,20 +1044,23 @@ const duelGroups=f=>f==='goat'?goatGroups:TIERS[f];
 function duelCatalog(f){
  return f==='goat'?[...customDecks(f),...duelGoat]:allDecks(f);
 }
-const MYS_POOLS = ['any', 'event', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'A', 'B', 'C', 'D', 'T', 'fav', 'my'], MYS_PREBUILT = ['Top 5', 'Competitive', 'Rogue', 'Casual'];
-const mysPre = f => [...(f === 'goat' ? goatGroups : MYS_PREBUILT), 'event'], MYS_TNAME = { event:'Tournament', A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
+const MYS_POOLS = ['any', 'event', 'Top 10', 'Top 5', 'Competitive', 'Rogue', 'Casual', 'A', 'B', 'C', 'D', 'T', 'fav', 'my'];
+const mysPre = f => [...(f === 'goat' ? goatGroups : TIERS[f].filter(t => t !== 'Starter')), 'event'], MYS_TNAME = { event:'Tournament', A: 'Tier A', B: 'Tier B', C: 'Tier C', D: 'Tier D', T: 'Tournament' };
 const mpList = v => { const a = (Array.isArray(v) ? v : [v]).filter(t => MYS_POOLS.includes(t) && t !== 'any'); return a.length ? a : ['any']; };
+// The saved pool is shared across formats. Translate only the top-tier choice.
+const formatPools = (f, list) => list.map(t => f === 'edison' && t === 'Top 5' ? 'Top 10' : f === 'pc' && t === 'Top 10' ? 'Top 5' : t);
 function mysteryPool(f, you, L = mpList(SEL.mpool), decks = duelCatalog(f), info = null) {
+  L = formatPools(f, L);
   const pre = mysPre(f); if (L[0] !== 'any' && !L.some(t => pre.includes(t) || t === 'fav' || t === 'my')) L = ['any'];   // picks saved in another format count as Any here
   const inMp = d => {
     if (L[0] === 'any') return pre.includes(d.tier);
     if (L.includes('event') && d.tier!=='my' && (d.eventList || d.versions?.some(v=>v.event))) return true;
     if (L.includes('fav') && isFav(f,d.key)) return true;
     if (f==='goat' && L.includes('Starter') && d.starterRank>=0) return true;
-    // Only the random Top 5 pool changes. Keep the catalog and explicit picks intact.
-    if (f==='edison' && L.includes('Top 5')) {
+    // Keep Frog OTK selectable by players. Mystery uses Diva Hero in its slot.
+    if (f==='edison' && L.includes('Top 10')) {
       if (d.key==='td:Frog OTK') return false;
-      if (d.key==='td:Twilightsworn') return true;
+      if (d.key==='td:Diva Hero') return true;
     }
     return L.includes(d.tier);
   };
@@ -1112,11 +1139,11 @@ async function renderDecks() {
   const why = r => r.problems && r.problems.length ? ' · not legal yet' : r.missing.length ? ` · ${r.missing.length} card${r.missing.length > 1 ? 's' : ''} not playable yet` : '';
   /* Mystery opponent (Zack, 2026-12-01: "change random to 'mystery'... picks a random deck (non casual) and hides the deck name"; picked
      mock-up B, one gold rounded outline): the chip opens this panel; the pick comes from every prebuilt tier but Casual, never your deck */
-  // Edison (Zack, 2026-12-03): Mystery picks from a chosen pool (Any, Top 5, Competitive, Rogue, Casual), remembered; Goat keeps every tier but Casual
+  // Edison (Zack, 2026-12-03): Mystery picks from a chosen pool (Any, Top 10, Competitive, Rogue, Casual), remembered; Goat keeps every tier but Casual
   // several pools at once (Zack, 2026-12-03: "Be able to select multiple categories for mystery match"): SEL.mpool is a list; Any clears the rest
   // Favorites and My decks join the pool too (same player, 2026-12-03: "Add favorites and my decks to the options too... To put multiple categories into the pool")
   const MPOOLS = ['any', ...mysPre(f), 'fav', 'my'], MPNAME = { any: 'Any', fav: 'Favorites', my: 'My decks', ...MYS_TNAME };
-  const mp = (L => L[0] === 'any' || L.some(t => MPOOLS.includes(t)) ? L.filter(t => MPOOLS.includes(t)) : ['any'])(mpList(SEL.mpool));   // only this format's picks light up
+  const mp = (L => L[0] === 'any' || L.some(t => MPOOLS.includes(t)) ? L.filter(t => MPOOLS.includes(t)) : ['any'])(formatPools(f, mpList(SEL.mpool)));   // only this format's picks light up
   const mysPool = (L = mp) => mysteryPool(f, s.you, L, decks, info);
   const deckTile=d => { const r = info.get(d.key); const k = posterId(f, d);
     return `<div class="dk ${d.key === sel && PK[pickingOpp ? 'cpu' : 'you'] ? 'sel' : ''} ${pickingOpp ? 'opp' : ''} ${r.ready ? '' : 'off'}" data-deck="${esc(d.key)}"><div class="strip" style="${posterBg(posterId(f, d))}"></div><div class="dkm"><div class="nm cap">${esc(d.name)}</div>${hits.has(d.key) ? `<div class="dkhit">Runs ${esc(hits.get(d.key))}</div>` : ''}${d.versions ? `<div class="vline">${MOBILE ? `<span class="tg sm ${d.tier === TIERS[f][0] ? 'hot' : ''}">${esc(d.tier)}</span>` : ''}${verChip(d, MOBILE)}</div>` : d.line ? `<div class="pl dline">${esc(d.line)}</div>` : ''}<div class="pl" ${d.versions || d.line ? 'hidden' : ''}>${d.main.length} cards${d.extra.length ? ` · ${d.extra.length} in the ${xlName(f)} Deck` : ''}${why(r)}</div></div><div class="tags" ${MOBILE && d.versions ? 'hidden' : ''}><span class="tg ${d.tier === 'my' || d.tier === TIERS[f][0] ? 'hot' : ''}">${nbMine(d) ? 'No banlist' : d.kind ? esc(d.kind) : d.draft ? 'Draft' : d.tier === 'my' ? 'Yours' : esc(TIERNAME[d.tier] || d.tier)}</span>${isNB(d.pool || d.draft) ? '<span class="tg nbt">No banlist</span>' : ''}${r.ready ? '' : `<span class="tg">${r.problems && r.problems.length ? 'Fix' : 'Soon'}</span>`}</div>${d.versions ? `<button class="dinfo" data-info="${esc(d.key)}" aria-label="About this version"><svg><use href="#i-info"/></svg></button>` : ''}<button class="fav ${isFav(f, d.key) ? 'on' : ''}" data-fav="${esc(d.key)}" aria-label="${isFav(f, d.key) ? 'Remove from favorites' : 'Add to favorites'}">${STAR(isFav(f, d.key))}</button></div>`; };
@@ -1501,7 +1528,7 @@ function cardMeta(r, noStats) {
   return mon ? [r.a, r.r, /\bTuner\b/.test(r.ab || '') ? 'Tuner' : null, r.k === 'token' ? 'Token' : null, r.lv ? `Level ${r.lv}` : null, noStats ? null : `${r.atk} / ${r.def}`].filter(Boolean).join(' · ') : `${r.k === 'spell' ? 'Spell' : 'Trap'}${r.sub && r.sub !== 'Normal' ? ' · ' + r.sub : ''}`;
 }
 const cardText = (f, r) => (f === 'edison' || f === 'goat' || f === 'pc') && r.ps && !/^No (rulings|Edison-Accurate)/.test(r.ps) ? r.ps : (r.tx || '');
-if (langOn()) loadLang();   // the saved language's card text, fetched once at start
+if (langOn()) langApply();   // the saved language's card text, fetched once at start
 
 /* ---------- a pile on the table: every card in a Graveyard, the banished cards, your Extra Deck ---------- */
 // your plays on a card in this pile (Synchro Summon from the Extra Deck, a Graveyard effect): buttons under the card
@@ -4926,6 +4953,8 @@ function onlineWire() {
     invite: async uid => { if (!NET.invite(uid)) throw new Error("Can't reach the server right now."); },
   };
   OG.onOver = o => { const L = lastOver || { winner: o.winner === 0 ? 0 : o.winner === 1 ? 1 : null, you: 0 };
+    if (window.lrCards && L.rid && [0,1].includes(L.winner) && !['concede','disconnect','timeout'].includes(L.how))
+      window.lrPrints.result({online:true},{rid:L.rid,result:L.winner===0?'win':'loss',yourTurns:Math.floor((L.turn||0)/2)});
     const sc = L.score || [0, 0], m = L.matchOver ? (sc[0] === sc[1] ? 'draw' : sc[0] > sc[1] ? 0 : 1) : null;
     for (const fn of overL) fn({ ...L, you: 0, match: m, turn: L.turn || null }); lastOver = null; };
   return ONA;
@@ -5054,6 +5083,7 @@ function rpText(r,button) {
   w.postMessage({type:'init'});
 }
 function rpDownload(r) {
+  if (r.level==='online' || r.data?.online || r.data?.level==='online') return;
   const body = JSON.stringify({ lrReplay: 1, meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at, turns: r.turns }, data: r.data });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = rpFileName(r); document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.play('click'); toast('Replay data saved as JSON. Use Open a replay file in Stats to watch it.');
@@ -5061,7 +5091,9 @@ function rpDownload(r) {
 // a replay file: picked with Open a replay file, or dropped anywhere on the game
 function rpOpenFile(f) {
   if (!f) return; const rd = new FileReader();
-  rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {} if (!j || !j.lrReplay || !j.data || !Array.isArray(j.data.history)) { S.play('error'); return toast('That file isn’t a Learn Retro replay.'); }
+  rd.onload = () => { let j = null; try { j = JSON.parse(rd.result); } catch (e) {} if (j?.lrOnlineReplay===1 && Number.isSafeInteger(j.id) && j.id>0)
+      return watchOnline('D-'+(1000+j.id),null,{from:cur==='duel'?'title':cur});
+    if (!j || !j.lrReplay || !j.data || !Array.isArray(j.data.history)) { S.play('error'); return toast('That file isn’t a Learn Retro replay.'); }
     playReplay(j.data, { from: cur === 'duel' ? 'title' : cur || 'title', meta: { ...j.meta, file: true } }); };
   rd.readAsText(f);
 }
@@ -5070,6 +5102,7 @@ addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.typ
 addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f || !/json/i.test(f.type + f.name)) return; e.preventDefault(); if (cur === 'duel' && D && !D.over && !RP) return toast('Finish or quit this duel first.'); rpOpenFile(f); });
 // a share link (permanent, Zack 2026-12-03): the replay goes to the report Worker (POST /share) and comes back as a short id
 async function rpShare(r) {
+  if (r.level==='online' || r.data?.online || r.data?.level==='online') return;
   if (SET.share === false) return toast('Turn on Link my duels in Settings to share a replay.');
   S.play('click'); let id = r.shareId || null;
   if (!id) { try { const x = await fetch(DUEL_URL + '/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: { you: r.you, cpu: r.cpu, fmt: r.fmt, level: r.level, result: r.result, at: r.at }, data: r.data }) }); const j = await x.json(); id = x.ok && j.id; } catch (e) { id = null; }
@@ -5109,8 +5142,8 @@ async function rpFetchRemote(d) { const acct = G_ACCT(); if (!acct) return null;
     return x.ok ? (await x.json()).data : null; } catch (e) { return null; } }
 // open a saved replay: from Results, Stats or the Profile duel rows; a duel with no replay in this browser is looked up in your saved duels
 // Explicit lookup for players with no local history row. Never import results into stats.
-async function findSavedReplays() {
-  const dlg = sheet('Saved CPU replays', '<div class="savedReplayList" role="status">Checking for saved duels…</div>');
+async function findSavedReplays(online=false) {
+  const dlg = sheet(online?'Online replays':'Saved CPU replays', '<div class="savedReplayList" role="status">Checking for saved duels…</div>');
   const list = dlg.querySelector('.savedReplayList'), acct = G_ACCT();
   const uid = acct?.uid(), pid = localStorage.getItem('lrplay:pid');
   const active = () => dlg.open && !dlg.classList.contains('out') && uid === acct?.uid() && pid === localStorage.getItem('lrplay:pid');
@@ -5124,13 +5157,22 @@ async function findSavedReplays() {
     if (!token && !pid) { list.textContent = 'Sign in or try the browser where you played.'; return; }
     const res = await fetch(acct.API + '/duels/mine', { method:'POST', signal:controller.signal,
       headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})},
-      body:JSON.stringify({pid}) });
+      body:JSON.stringify({pid,online}) });
     if (!res.ok) throw Error('Lookup failed');
     const {duels} = await res.json();
     if (!active()) return;
     if (!Array.isArray(duels)) throw Error('Invalid history');
-    if (!duels.length) { list.textContent = 'No saved CPU replays found. Check the account and browser where you played.'; return; }
+    if(online && duels.some(d=>d.level!=='online'))throw Error('Online history unavailable');
+    if (!duels.length) { list.textContent = online?'No online replays found for this account or browser.':'No saved CPU replays found. Check the account and browser where you played.'; return; }
     list.replaceChildren();
+    if(online){
+      const note=document.createElement('small');
+      note.textContent='Download saves a move log and replay link. Reopen the file online with the account or browser you played on.';
+      const open=document.createElement('button');
+      open.className='toolKey';open.textContent='Open a replay file';
+      open.onclick=()=>{dlg.dismiss();rpPickFile()};
+      list.append(note,open);
+    }
     let shown = 0;
     const more = document.createElement('button');
     more.className = 'toolKey'; more.textContent = 'Show more';
@@ -5139,7 +5181,7 @@ async function findSavedReplays() {
       for (const d of duels.slice(shown, shown + 20)) {
         const row = document.createElement('div'); row.className = 'manageRow';
         const label = document.createElement('span');
-        label.textContent = d.you + ' vs ' + d.cpu;
+        label.textContent = online ? 'D-'+(1000+d.id)+' · Game '+(d.game||1) : d.you + ' vs ' + d.cpu;
         const meta = document.createElement('small');
         meta.textContent = [d.format, new Date(d.created).toLocaleString(), d.result].filter(Boolean).join(' · ');
         const btn = document.createElement('button'); btn.className = 'toolKey hot'; btn.textContent = 'Watch';
@@ -5150,11 +5192,28 @@ async function findSavedReplays() {
           if (!active()) return;
           list.inert = false; btn.textContent = 'Watch';
           if (!data) { meta.textContent = 'Unable to load. Try again.'; return; }
+          if(online){
+            if(!data.online || data.you!==d.seat){meta.textContent='Replay unavailable.';return}
+            dlg.dismiss();return openOnlineData(data,d.id,d.seat,{from:'profile',at:Date.parse(d.created)});
+          }
           dlg.dismiss();
           playReplay(data,{from:'profile',meta:{...d,id:null,remote:d.id,at:Date.parse(d.created),fmt:d.format}});
         };
         const files=document.createElement('button');files.className='toolKey';files.textContent='Files';
         files.onclick=()=>{if(active()){dlg.dismiss();rpMore(null,[],d)}};
+        if(online){
+          files.textContent='Download';
+          files.onclick=async()=>{
+            if(files.disabled)return;
+            files.disabled=true;
+            try{
+              const data=await rpFetchRemote(d);
+              if(!active())return;
+              if(!data?.online||data.you!==d.seat)return toast('Unable to open this replay.');
+              await onlineFile(d.id,data,dlg);
+            }finally{files.disabled=false}
+          };
+        }
         label.append(meta); row.append(label,btn,files); list.append(row);
       }
       shown += 20;
@@ -5179,11 +5238,50 @@ async function watchOnline(rid, seat, o = {}) {
   const n = +String(rid || '').replace(/^D-/, '') - 1000; if (!(n > 0)) { S.play('error'); return toast('This duel has no replay.'); }
   toast('Loading the replay…', 1500); const data = await rpFetchRemote({ id: n });
   if (!data || !data.online) { S.play('error'); return toast('Couldn’t load this replay. Check your connection, or sign in to the account that played it.', 5000); }
-  const me = seat === 1 ? 1 : 0, r0 = data.result, res = r0 === 'draw' ? 'draw' : r0 === 'win' ? (me ? 'loss' : 'win') : r0 === 'loss' ? (me ? 'win' : 'loss') : null;
+  if (seat==null && ![0,1].includes(data.you))return toast('This replay needs the account or browser that played it.');
+  return openOnlineData(data,n,seat,o);
+}
+function openOnlineData(data,n,seat,o){
+  const me = data.you===1 || (data.you==null && seat===1) ? 1 : 0, r0 = data.result, res = r0 === 'draw' ? 'draw' : r0 === 'win' ? (me ? 'loss' : 'win') : r0 === 'loss' ? (me ? 'win' : 'loss') : null;
   const names = Array.isArray(data.names) ? data.names : [data.decks[0].name, data.decks[1].name];
   playReplay({ ...data, you: me, names }, { from: o.from || cur, meta: { remote: n, you: data.decks[me].name, cpu: names[1 - me] || 'Opponent', fmt: data.format, level: 'online', result: res, at: o.at || null, turns: data.turn || null } });
 }
 self.lrWatchOnline = watchOnline;
+// Only export a reference and an allowlisted transcript. Opening the reference
+// goes back through the account service, which selects the viewer's seat.
+function saveOnlineLog(id,format,log){
+  if(!Number.isSafeInteger(id)||id<1||!Array.isArray(log))return toast('Replay unavailable.');
+  const body=JSON.stringify({lrOnlineReplay:1,id,format,log},null,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+  a.download='Learn Retro online D-'+(1000+id)+'.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('Move log saved. Open this file online to rewatch.');
+}
+function onlineFile(id,d,dlg){
+  return new Promise(resolve=>{
+    const w=newWorker();
+    let finished=false;
+    const cancel=()=>finish(null,true);
+    const timer=setTimeout(()=>finish(),45000);
+    function finish(log,cancelled){
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);w.terminate();dlg.removeEventListener('close',cancel);
+      if(!cancelled && dlg.open)saveOnlineLog(id,d.format,log);
+      resolve();
+    }
+    dlg.addEventListener('close',cancel,{once:true});
+    w.onerror=()=>finish();
+    w.onmessage=({data:m})=>{
+      if(m.type==='ready')w.postMessage({type:'start',format:d.format,level:d.level,first:d.first,seed:d.seed,
+        you:d.decks[0],cpu:d.decks[1],replay:{...d,expect:{turn:d.turn}},onlineLog:true});
+      if(m.type==='rmoves')finish(m.ok?m.publicLog:null);
+      if(m.type==='error')finish();
+    };
+    w.postMessage({type:'init'});
+  });
+}
 const RP_SINCE = 1796342400000;   // 2026-12-04: duels before this have no replay
 let RP = null, RPPREV = null;
 async function playReplay(data, o) {
@@ -5227,7 +5325,7 @@ function replayBar(rp) {   // the player, built once the duel host has started t
     <div class="rpspd" role="group" aria-label="Speed">${[1, 2, 4].map(s => `<button data-spd="${s}" class="${s === 1 ? 'on' : ''}">${s}x</button>`).join('')}</div>
     ${rp.online ? '' : `<div class="rpsw"><button class="sw" role="switch" aria-checked="false" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div>`}<div class="rpset"></div>
     <small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${!rp.shared && !rp.online ? `<button class="gb" data-rp="dl">${ic('download')}<span>Save JSON</span></button>` : ''}${rpCanReport(rp) ? `<button class="gb" data-rp="report">${ic('bug')}<span>Report a problem</span></button>` : ''}${rp.meta && !rp.online && (rp.meta.id || rp.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share</span></button>` : ''}</div>`;
+    <div class="rpfoot">${!rp.shared && rp.online ? `<button class="gb" data-rp="onlineFile">${ic('download')}<span>Download</span></button>` : !rp.shared && !rp.online ? `<button class="gb" data-rp="dl">${ic('download')}<span>Save JSON</span></button>` : ''}${rpCanReport(rp) ? `<button class="gb" data-rp="report">${ic('bug')}<span>Report a problem</span></button>` : ''}${rp.meta && !rp.online && (rp.meta.id || rp.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share">${ic('share')}<span>Share</span></button>` : ''}</div>`;
   if (!MOBILE) {
     const toggle = document.createElement('button');
     toggle.className = 'gb sm rpFold';
@@ -5260,6 +5358,8 @@ function replayCmd(k) {
   if (k === 'close') return rpClose();
   if (k === 'restart') return rpSeek(0);
   if (k === 'reveal') { if (RP.online) return; RP.reveal = !RP.reveal; stage.classList.toggle('rpreveal', RP.reveal); W.postMessage({ type: 'reveal', on: RP.reveal }); S.play('click'); return rpRender(); }
+  if (k==='onlineFile' && RP.online && !RP.shared) return saveOnlineLog(RP.meta.remote,RP.format,RP.publicLog);
+  if ((k==='share'||k==='dl') && (RP.online||RP.shared))return;
   if (k === 'share') { if (!RP.meta.data) RP.meta.data = rpData(RP); return rpShare(RP.meta); }   // a replay loaded from the account (meta.remote) shares too
   if (k === 'dl') return rpDownload({ ...RP.meta, data: rpData(RP) });
   if (k === 'report') return rpReport();
@@ -5330,7 +5430,7 @@ function rpRender() {
 // phones: the ⋯ sheet holds the moves, Share, Download and Show both hands
 function rpSheet() { S.play('click'); const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg rpsheet'; p.style.zIndex = 70;
   p.innerHTML = `${RP.online ? '' : `<div class="rpsw"><button class="sw" role="switch" aria-checked="${!!RP.reveal}" data-rp="reveal"><i></i></button><span>Show both hands <small>for study</small></span></div>`}<div class="rpset"></div><small class="rpk">Moves</small><div class="rpmoves"></div>
-    <div class="rpfoot">${RP.meta && !RP.online && (RP.meta.id || RP.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Save JSON</span></button>` : ''}${rpCanReport(RP) ? `<button class="gb" data-rp="report"><svg><use href="#i-bug"/></svg><span>Report a problem</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
+    <div class="rpfoot">${RP.meta && !RP.online && (RP.meta.id || RP.meta.remote) && SET.share !== false ? `<button class="gb" data-rp="share"><svg><use href="#i-share"/></svg><span>Share link</span></button>` : ''}${!RP.shared && RP.online ? `<button class="gb" data-rp="onlineFile"><svg><use href="#i-download"/></svg><span>Download</span></button>` : !RP.shared && !RP.online ? `<button class="gb" data-rp="dl"><svg><use href="#i-download"/></svg><span>Save JSON</span></button>` : ''}${rpCanReport(RP) ? `<button class="gb" data-rp="report"><svg><use href="#i-bug"/></svg><span>Report a problem</span></button>` : ''}<button class="gb" data-rp="close"><svg><use href="#i-x"/></svg><span>Close replay</span></button></div>`;
   $('#s-duel').append(v, p); const close = () => { v.remove(); p.remove(); }; v.onclick = close; phoneSheet(p, close);
   p.onclick = e => { const mv = e.target.closest('[data-mi]'); if (mv) { close(); return rpSeek(RP.moves[+mv.dataset.mi].to); } const k = e.target.closest('[data-rp]'); if (!k) return; if (k.dataset.rp !== 'reveal') close(); replayCmd(k.dataset.rp); };
   rpRender(); }
@@ -6027,6 +6127,7 @@ function renderHands(newU) {
   h.forEach((c, i) => {
     let d = old.get(c.u); if (!d) { d = document.createElement('div'); d.className = 'hc in'; d.dataset.u = c.u; d.innerHTML = '<i class="hshine"><b></b></i>'; el.appendChild(d); }
     old.delete(c.u);
+    window.lrPrints?.hand(d,c);
     d.style.backgroundImage = `url(${artUrl(c.id)}), url(img/back.webp)`; d.style.left = (x0 + i * step) + 'px';   // the card back shows under it until the picture arrives (never a black card)
     if (SWIPE) { d.style.left = (12 + i * SWS) + 'px'; d.style.translate = ''; d.style.transform = 'rotate(0deg)'; }
     else if (FAN) { const f = fanAt(i, n, fanStep, MOBILE ? 1000 : 1500);
@@ -7242,6 +7343,8 @@ const WHY_VERB = { ns: 'summon', set: 'Set', sp: 'Special Summon', syn: 'Synchro
 /* a card the engine can't explain (only 'unknown' reasons) still gets its Why? answer when nothing else is known: Request a ruling's "A card I can't
    use" did nothing at all for it (a Discord report, 2026-12-16: tapping Dark Calling after "A card I couldn't use" showed nothing) */
 const whyLocked = res => { if (!res || !res.acts) return []; const known = res.acts.filter(a => !a.ok && a.why && a.why.some(w => w.code !== 'unknown') && !(res.mixed && a.why.every(w => w.code === 'wrong_phase')));
+  if (known.some(a => a.act === 'act' && a.why.some(w => w.code === 'aurkus_target')))
+    return known.filter(a => a.act !== 'atk' || !a.why.every(w => w.code === 'wrong_phase'));
   return known.length ? known : res.acts.filter(a => !a.ok && a.why && a.why.length && !(res.mixed && a.act === 'set')).slice(0, 1); };   // with Set still open (a Spell you can Set but not activate), the locked Activate keeps its Why?
 // beside legal plays, a lock that only means "not this phase" (Attack in a Main Phase) is noise: those show only when nothing else can be done
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -7259,6 +7362,10 @@ function whyWords(w, res) {
     case 'creator_hand': return { t: 'The Creator needs a card in your hand to send to the Graveyard. Your hand is empty.' };
     case 'ns_blocks_effect': return { t: `You already Normal Summoned or Set a monster this turn. ${me} can't be used the turn you Normal Summon or Set.` };
     case 'ns_used': return { t: 'You already used your Normal Summon or Set this turn. You get one each turn.' };
+    case 'returner_timing': return { t: 'Jinzo - Returner can only trigger when it reaches the Graveyard. If you discard it to summon Machina Fortress, the summon happens last and Returner misses its timing.' };
+    case 'miracle_materials': return { t: 'Check the materials listed on an Elemental HERO Fusion in your Extra Deck. Miracle Fusion can only banish materials from your field or Graveyard. Cards in your hand don’t count.' };
+    case 'factory_two': return { t: 'Dark Factory needs two Normal Monsters in your Graveyard. Effect Monsters don’t count.' };
+    case 'aurkus_target': return { t: 'Aurkus prevents both players from targeting Lightsworn monsters, including those in the Graveyard. Lumina needs a target.' };
     case 'wrong_phase': return { t: n.need === 'battle' ? 'Attacks only happen in the Battle Phase.' : 'You can only do that in your Main Phase.' };
     case 'first_turn_attack': return { t: 'The player who goes first can\'t attack on the first turn.' };
     case 'not_your_turn': return { t: 'On your opponent\'s turn you can only use Quick effects and Trap Cards.' };
@@ -8923,6 +9030,7 @@ function renderStats() {
   $('#stBody').innerHTML = `<div class="sttiles" style="grid-template-columns:repeat(${Math.max(1, Math.min(shownT.length, 9))},minmax(0,1fr))">${shownT.map(([k]) => tv[k]).join('')}</div>
     <div class="stcols"><div>${table('By computer level', levelRows, 'Level')}${table('By your deck', deckRows, 'Deck')}${table('By opponent deck', oppRows, 'Opponent')}${table('Going first or second', firstRows, 'Turn order')}</div>
     <div><div class="stbox pn"><div class="ph">Insights</div><ul class="ins">${ins.map(x => `<li>${esc(x)}</li>`).join('')}${undone ? `<li>${undone} of these duel${undone > 1 ? 's' : ''} used Undo. ${undone > 1 ? 'They count' : 'It counts'} here, but Undo duels earn no bonus XP.</li>` : ''}</ul></div>
+    <div class="stbox pn"><div class="ph rph2">Online duels<button class="gb sm" data-rponline>Online replays<span class="shine"></span></button></div></div>
     <div class="stbox pn"><div class="ph rph2">${MOBILE ? "Computer duels" : "Recent computer duels"}<button class="gb sm" data-rpfile><svg><use href="#i-upload"/></svg>Open a replay file<span class="shine"></span></button></div>${rfBar}${!recent.length ? `<p class="stnone">No duels match${anyF ? ' these filters' : ''}.</p>` : ''}<table class="sttab rtab"${recent.length ? '' : ' hidden'}><tr><th>Result</th><th>Your deck</th><th>Opponent</th><th>Level</th><th>Turns</th><th>Date</th><th><span class="sr">Replay</span></th></tr>${recent.map(m => { if (m.games) { const g0 = m.games[0], sc = g0.mscore || [0, 0], done = Math.max(sc[0], sc[1]) >= 2, won = sc[0] > sc[1];
         return `<tr class="mrow"><td class="${!done ? 'res-d' : won ? 'res-w' : 'res-l'}">${done ? (won ? 'Match won' : 'Match lost') : 'Match'} <b class="msc">${sc[0]}–${sc[1]}</b>${g0.lp0 === 4000 ? RPILL : ''}${g0.rule === 'nobanlist' ? NBPILL : ''}</td><td>${esc(g0.you)}</td><td>${esc(g0.cpu)}</td><td>${esc(lvlName(g0.level))}</td><td class="num">${m.games.length} ${m.games.length === 1 ? 'game' : 'games'}</td>${rdCell(m.games[m.games.length - 1])}${rpCell(m.games[m.games.length - 1], m.games)}</tr>`; }
       return `<tr class="${m.summary ? 'click' : ''}" data-m="${m.id}"><td class="${m.result === 'win' ? 'res-w' : m.result === 'loss' ? 'res-l' : 'res-d'}">${m.result === 'win' ? 'Win' : m.result === 'loss' ? (m.gaveUp ? 'Gave up' : 'Loss') : 'Draw'}${(m.lp0 === 4000 ? RPILL : '') + (m.rule === 'nobanlist' ? NBPILL : '')}</td><td>${esc(m.you)}</td><td>${esc(m.cpu)}</td><td>${esc(lvlName(m.level))}</td><td class="num">${m.turns}</td>${rdCell(m)}${rpCell(m)}</tr>`; }).join('')}</table>${rowsF.length > recent.length ? `<button class="gb sm stmore" data-more>Show more · ${rowsF.length - recent.length} older<span class="shine"></span></button>` : ''}<div class="mute" style="font-size:14px;margin-top:8px">Click a duel to read its review. The last ${RP_KEEP} duels keep a replay; star one to keep it longer.${undone ? ` ${undone} duel${undone > 1 ? 's' : ''} where you used Undo ${undone > 1 ? 'aren\'t' : 'isn\'t'} counted.` : ''}</div></div></div></div>`;
@@ -8930,6 +9038,7 @@ function renderStats() {
     $$('#stBody [data-rf]').forEach(el => { el.onchange = () => { stRF[el.dataset.rf] = el.value; stRecentN = 12; S.play('click'); renderStats(); }; }); }
   $('#stBody').onclick = e => { if (e.target.closest('[data-more]')) { stRecentN += 20; S.play('click'); return renderStats(); }
     { const cu = e.target.closest('[data-cu]'); if (cu) { S.play('click'); return cardUse(cu.dataset.cu, ms); } }
+    if (e.target.closest('[data-rponline]')) return findSavedReplays(true);
     if (e.target.closest('[data-rpfile]')) return rpPickFile();
     const rb = e.target.closest('[data-rw]'); if (rb) { e.stopPropagation(); const a = rb.dataset.rw, id = rb.dataset.id;
       if (a === 'watch') return watchReplay(id, 'stats'); if (a === 'star') return rpStar(id).then(() => renderStats()); if (a === 'more') return rpMore(id, (rb.dataset.g || '').split(',').filter(Boolean)); return; } const r = e.target.closest('tr[data-m]'); if (!r) return; statReview(r.dataset.m); };
@@ -8962,7 +9071,7 @@ async function endDuel(over) {
   { const cd = $('#s-results [data-go="deck"]'); if (cd) cd.hidden = midM; }
   if (midM) try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: MATCH.fmt, you: MATCH.you, cpu: MATCH.cpu, match: MATCH })); } catch (e) {}
   if (!D || D.over) return; if (RP) { D.over = over; clearInteract(); setPrompt(null); return rpEndCard(); }   // a replay reached its end: no result, nothing saved
-  D.over = over; duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  D.over = over; if (!over.restart) window.lrPrints?.result(D,xpFacts(over)); duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
   if (over.restart && D.gx) { over = { winner: 1, why: 'You restarted the duel.' }; D.over = over; }   // the Gauntlet: no do-overs (spec: quitting counts as a loss)
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
     return startDuel(null, restartSetup()); }
@@ -9127,6 +9236,11 @@ $('#matchRow').addEventListener('click', e => { const t = e.target.closest('[dat
 function recordBo3(M) { try { const a = JSON.parse(localStorage.getItem('lrplay:bo3') || '[]'); a.unshift({ at: Date.now(), fmt: M.fmt, you: M.you.name, ...(M.you.id && MY().some(x => x.id === M.you.id) ? { yid: M.you.id } : {}), cpu: M.cpu.name, score: M.score, won: M.score[0] > M.score[1], level: M.level }); localStorage.setItem('lrplay:bo3', JSON.stringify(a.slice(0, 200))); } catch (e) {} }
 // the score on the board
 function matchChip() {
+  if (D?.gx?.score) {
+    const prior = $('#mScore');
+    if (prior) prior.hidden = true;
+    return onlineChip(D.gx.score);
+  }
   let c = $('#mScore'); const mock = new URLSearchParams(location.search).get('scoremock');   // ?scoremock=a|b|c: mock-ups of the score on the board
   if (mock && table && table.board) table.board.setScore({ style: mock, you: 1, cpu: 0, game: 2 });
   if (!MATCH || !D || !D.match) { if (c) c.hidden = true; if (!mock && table && table.board && table.board.setScore) table.board.setScore(null); return; }
@@ -9474,7 +9588,7 @@ const DPOOLS = {
   allstars: { group: 'Goat', fmt: 'goat', name: 'Goat All-Stars', art: 63519819, tag: 'Learn Retro mix', blurb: 'Only the Goat cards that two or more top decks run, with Ultra Rares twice as often. Stronger picks, harder choices.', roll: [40, 30, 20, 10], tiers: ['A', 'B', 'T'], minDecks: 2 },
   pc: { group: 'Perfect Circle', fmt: 'pc', name: 'Perfect Circle', art: 47297616, tag: 'Format', blurb: 'Every playable card from the Perfect Circle deck lists. September 2007, the peak of the GX era: Monarchs, Gadgets, Six Samurai and Gladiator Beasts.', roll: [50, 30, 15, 5] },   // v1.95; its boxes use the untuned fallbacks until a balance run gives it a BOX_MIX line
   edison: { group: 'Edison', fmt: 'edison', name: 'Edison', art: 44508094, tag: 'Format', blurb: 'Every playable card from the Edison deck lists. April 2010: Synchros, Blackwings, Plants.', roll: [50, 30, 15, 5] },
-  edstars: { group: 'Edison', fmt: 'edison', name: 'Edison All-Stars', art: 7391448, tag: 'Learn Retro mix', blurb: 'Only the Edison cards that two or more Top 5 or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Best', 'Competitive'], minDecks: 2 },   // the deck lists' Best tier became Top 5 (R-1295): the pool had dropped the 5 strongest decks
+  edstars: { group: 'Edison', fmt: 'edison', name: 'Edison All-Stars', art: 7391448, tag: 'Learn Retro mix', blurb: 'Only the Edison cards that two or more Top 10 or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Best', 'Competitive'], minDecks: 2 },   // the deck lists' Best tier became Top 5 (R-1295): the pool had dropped the 5 strongest decks
   synchro: { group: 'Edison', fmt: 'edison', era: 'synchro', name: 'Synchro Era', art: 73580471, tag: 'Learn Retro mix', blurb: 'Edison with only the cards first released in 2008 or later. No Goat-era staples, just the Synchro years.', roll: [50, 30, 15, 5] },
 };
 if (!PC_ON) delete DPOOLS.pc;   // Perfect Circle's draft and sealed pool ships with the format (1.94)
@@ -9519,14 +9633,14 @@ function draftTiers(pk, wk) {
   const P = DPOOLS[pk], f = P.fmt, score = new Map(), seen = new Map();
   // two lists of one deck (Twilightsworn and Lightsworn, Hybrid Blackwings and Wu Wings) count as one family, so one archetype's engine
   // can't pass "run by 2+ top decks" alone and flood the offers (a player's report R-1295, 2026-12-06: Edison All-Stars "80% Lightsworn")
-  let decks = FM[f].decks.filter(d => !P.tiers || P.tiers.includes(d.tier));
+  let decks = FM[f].decks.filter(d => !P.tiers || P.tiers.includes(d.balanceTier || d.tier));
   if (wk != null && !P.jank && decks.length >= 6) { const rng = weekRng(pk + ':' + wk), sh = decks.map(d => [rng(), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
     const keepN = Math.max(5, Math.round(decks.length * 0.75)), pick = new Set(sh.slice(0, keepN)); decks = decks.filter(d => pick.has(d)); }
   const sets = decks.map(d => new Set(d.main.map(String))), fam = decks.map((d, i) => i);
   const root = i => fam[i] === i ? i : (fam[i] = root(fam[i]));
   for (let i = 0; i < decks.length; i++) for (let j = i + 1; j < decks.length; j++) { let n = 0; for (const x of sets[i]) if (sets[j].has(x)) n++; if (n / (sets[i].size + sets[j].size - n) >= 0.55) fam[root(j)] = root(i); }
   const famN = new Map(); decks.forEach((d, i) => famN.set(root(i), (famN.get(root(i)) || 0) + 1)); const famSeen = new Map();
-  decks.forEach((d, i) => { const w = (TIER_W[d.tier] || 1) / famN.get(root(i));
+  decks.forEach((d, i) => { const w = (TIER_W[d.balanceTier || d.tier] || 1) / famN.get(root(i));
     for (const [list, k] of [[d.main, 1], [d.extra, 1], [d.side || [], 0.5]]) for (const id of list) { const s = String(id); score.set(s, (score.get(s) || 0) + w * k); }
     for (const id of new Set([...d.main, ...d.extra].map(String))) { const fs = famSeen.get(id) || new Set(); fs.add(root(i)); famSeen.set(id, fs); } });
   for (const [id, fs] of famSeen) seen.set(id, fs.size);
@@ -10521,7 +10635,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797734165 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797788736 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10713,6 +10827,13 @@ ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
+// Preview inventory is deliberately isolated from production and from the older design lab.
+if (['localhost','127.0.0.1','preview-play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {
+  import('./cards.js?v=847&b=1797788736').then(({install})=>{
+    install({packFace,esc,S,toast,back:'<svg viewBox="0 0 24 24"><use href="#i-back"/></svg>'});
+    if (cur==='coll') dispatchEvent(new CustomEvent('lr:show',{detail:'coll'}));
+  }).catch(e=>console.warn('Cards unavailable',e));
+}
 // Share the regular picker controls without changing its saved selection.
 function gauntletDeckMenu(f, button, selected, apply) {
   if (button.dataset.ownMenu==='sort') {
@@ -10724,7 +10845,7 @@ function gauntletDeckMenu(f, button, selected, apply) {
   ])];
   return folderPick('Show folder',rows,button,apply);
 }
-GXUI = initGauntlet({ gauntletDeckMenu, deckOrder, fTree, deckSortMode:()=>SEL.psort||'played', FAVS, askRunPause, profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
+GXUI = initGauntlet({ cardZoomRead, gauntletDeckMenu, deckOrder, fTree, deckSortMode:()=>SEL.psort||'played', FAVS, askRunPause, profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
   useBoard: rid => { const v = GX_BOARDS[rid]; if (!tableUnlocked(v)) return; SET.table = v; saveSet(); toast(`Your duels now use the ${BOARD_INFO[v] ? SETROWS.find(x => x.k === 'table').lab(v).replace(/\u00a0/g, ' ') : 'new'} board.`); },
   gauntletBack: (run, back) => { const b = run.back; if (!b) return null; const el = openStop(b.kind, run, back, { at: b.at }); if (el) S.music(/arcade/.test(String(b.kind)) ? 'garcade' : 'gshop'); return el; },   // back into the stop just left (2026-12-16)
   gauntletStop: (run, back) => { const k = (GRUN.here(run) || {}).s, el = openStop(k, run, back); if (el) S.music(/arcade/.test(String(k)) ? 'garcade' : 'gshop'); return el; } });   // the Gauntlet (v1.96)

@@ -1,0 +1,56 @@
+#lrCards{background:#140d09;color:#fff3e3;box-sizing:border-box;width:min(100%,1050px);height:min(100dvh,820px);margin:auto;padding:0;border:1px solid #59402d;border-radius:20px;max-height:100%;max-width:100%;font:500 16px/1.35 'Space Grotesk',sans-serif;overflow:hidden;color-scheme:dark}
+#lrCards::backdrop{background:#090603da}
+#lrCards *{box-sizing:border-box}
+#lrCards .lc-inner{height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) clamp(13px,3vw,32px) max(12px,env(safe-area-inset-bottom));gap:13px}
+#lrCards :is(header,nav,footer,.lc-filter,.lc-formats){display:flex;align-items:center;gap:8px}
+#lrCards h1,#lrCards h2{font-size:clamp(23px,3vw,32px);line-height:1.1;margin:0}
+#lrCards h2{margin:12px 0 20px}
+#lrCards header strong{margin-left:auto;font:700 15px 'Space Mono',monospace;color:#ffc263}
+#lrCards :is(button,select,input){appearance:auto;cursor:pointer;min-height:44px;background:#302119;color:#faead8;border:1px solid #644633;border-radius:11px;padding:8px 13px;font:700 16px 'Space Grotesk',sans-serif;transition:background .18s,transform .15s}
+#lrCards .lc-back{width:44px;display:grid;place-items:center;padding:0}
+#lrCards svg{width:24px;height:24px}
+#lrCards button:not(:disabled):hover{border-color:#ffab70}
+#lrCards button:not(:disabled):active{transform:scale(.97)}
+#lrCards button:disabled{cursor:default;color:#d1bfae}
+#lrCards nav{padding:4px;border-radius:14px;background:#211710;border:1px solid #503d30}
+#lrCards nav button{background:transparent;border-color:transparent;flex:1;padding:6px 2px;font-size:clamp(14px,3.7vw,17px)}
+#lrCards button.on{background:linear-gradient(#ff8138,#ed510e);color:white;border-color:#ffa678}
+#lrCards button.sel{color:#ffa76c;border-color:#fa732e;background:#48220e}
+#lrCards main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#916548 transparent}
+#lrCards .lc-filter{position:sticky;top:0;background:#140d09;z-index:2;padding-bottom:12px}
+#lrCards input{flex:1;min-width:0;cursor:text;background:#211711}
+#lrCards .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(28%,132px),1fr));gap:17px 12px;padding:4px}
+#lrCards .lc-tile{background:none;padding:0;border:0;text-align:left;min-width:0;font-size:14px}
+#lrCards .lc-tile b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:7px 0 2px}
+#lrCards small{font-size:13px;color:#ffd7a9}
+#lrCards :is(.lc-wide,.lc-grid p){grid-column:1/-1}
+#lrCards .lc-focus{min-height:100%;display:flex;justify-content:center;align-items:center;gap:7%;padding:18px;background:radial-gradient(ellipse at 29% 48%,#522f1a,transparent 54%);border-radius:16px;animation:lcIn .22s ease-out}
+#lrCards .lc-focus>div:last-child{width:min(49%,410px)}
+#lrCards .lc-focus>div>button{display:block;width:100%;margin-top:8px}
+#lrCards .lc-formats{flex-wrap:wrap;gap:5px}
+#lrCards .lc-formats button{font-size:14px;flex:1;padding:6px;white-space:nowrap}
+#lrCards .lc-pack{--k:1;position:relative;width:260px;height:420px;border:0;padding:0;box-shadow:0 15px 35px #0007}
+#lrCards .lc-hero,#lrCards .lc-face{position:relative;display:block;aspect-ratio:421/614;border-radius:5%;overflow:hidden;box-shadow:0 0 0 1px var(--tone)}
+#lrCards .lc-hero{width:min(38%,330px);box-shadow:0 0 22px color-mix(in srgb,var(--tone) 34%,transparent);animation:lcIn .36s ease-out}
+#lrCards [data-do=next]{cursor:pointer}
+#lrCards .lc-hero[data-finish="4"],#lrCards .lc-hero[data-finish="3"]{animation:lcIn .7s ease-out}
+#lrCards :is(.lc-hero,.lc-face)>img{display:block;width:100%;height:100%}
+#lrCards .studyPrint{z-index:1}
+#lrCards :is(p,details){color:#d6c2af;font-size:15px;margin:12px 0}
+#lrCards summary{cursor:pointer}
+#lrCards progress{accent-color:#ff752c;width:100%}
+#lrCards footer{justify-content:space-between;color:#d4bca4;font-size:13px}
+#lrCards output:empty{display:none}
+@keyframes lcIn{from{opacity:.12;transform:translateY(8px) scale(.97)}}
+@media(max-width:700px){
+ #lrCards{border:0;border-radius:0;height:100dvh}
+ #lrCards .lc-focus{flex-direction:column;gap:16px;padding:10px 2px;text-align:center;background-position:center}
+ #lrCards .lc-focus>div:last-child{width:100%}
+ #lrCards .lc-hero{width:min(68%,31dvh);flex:none}
+ #lrCards .lc-pack{zoom:.66;flex:none}
+ #lrCards h2{margin:6px 0 12px}
+ #lrCards footer{font-size:12px}
+ #lrCards .lc-grid{gap:14px 10px}
+ #lrCards .lc-formats button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#lrCards *{animation:none!important;transition:none!important}}

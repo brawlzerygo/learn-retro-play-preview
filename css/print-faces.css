@@ -1,0 +1,18 @@
+.studyPrint,.studyPrint canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}
+.studyPrint{overflow:hidden}
+.plainStudy .studyPrint{display:none}
+.studyPrint i{position:absolute;inset:18% 11.7% 29.3%;overflow:hidden}
+.studyPrint i:before{content:'';position:absolute;inset:0 -70%;background:linear-gradient(115deg,transparent 35%,#9bffff44 44%,#fff9 50%,#ffddbd55 55%,transparent 65%);animation:lrfoil 3.8s ease-in-out infinite alternate}
+@keyframes lrfoil{from{transform:translateX(-34%)}to{transform:translateX(34%)}}
+@media(prefers-reduced-motion:reduce){.studyPrint i:before{animation:none;background:none}}
+.studyField{inset:auto;left:0;top:0;width:100px;height:146px;transform-origin:0 0;overflow:visible;border-radius:5%}
+.studyField:not([data-finish="1"]){box-shadow:0 0 6px 1px var(--tone)}
+.studyPrint i:before{animation:lrfoil 3.6s ease-in-out infinite alternate;animation-delay:-1s;background:linear-gradient(115deg,transparent 36%,var(--tone) 47%,white 50%,var(--tone) 53%,transparent 64%);opacity:.44}
+[data-finish="2"] i:before{animation-delay:-2.2s;opacity:.51}
+[data-finish="4"] i:before{animation-delay:-3s;background:linear-gradient(115deg,transparent 30%,#a3dafa88 41%,#fff 48%,#ebfaff 51%,#f6fffe99 57%,transparent 70%);opacity:.78}
+[data-finish="3"] i:before{animation-delay:-.4s;background:linear-gradient(115deg,transparent 30%,#fa67a7bb 39%,#ca89ff 45%,white 49%,#8bffff 53%,#ffdb7788 60%,transparent 70%);opacity:.76}
+@keyframes lrfoil{from{transform:translateX(-21%)}to{transform:translateX(21%)}}
+:is([data-finish="3"],[data-finish="4"]) .studyPrint i:after,.studyField:is([data-finish="3"],[data-finish="4"]) i:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 2% 13% at 76% 23%,white,transparent),radial-gradient(ellipse 13% 2% at 76% 23%,white,transparent),radial-gradient(ellipse 2% 9% at 17% 74%,white,transparent),radial-gradient(ellipse 9% 2% at 17% 74%,white,transparent);animation:lrGlints 1.6s ease-in-out infinite alternate}
+@keyframes lrGlints{from{opacity:.12}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.studyPrint i:before,.studyPrint i:after{animation:none!important;background:none!important}}
+html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:none!important;background:none!important}

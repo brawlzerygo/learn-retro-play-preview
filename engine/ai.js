@@ -2076,10 +2076,24 @@ function prepare(g, me, L) {
     for (let i = cands.length - 1; i >= 0 && cands.length > 1; i--)
       if (ownChaosBanish(g, me, cands[i])) cands.splice(i, 1);
   }
+  // R-2086. Serpent is optional and can prompt repeatedly in the same Standby Phase.
+  if (pr.type === 'yesno' && /^Sinister Serpent: Return to hand/.test(pr.text || '') &&
+      pr.opts.some(o => o.key === 'n') && g.p.some(P => P.m.some(c =>
+        c && c.pos !== 'set' && !c.negated && E().name(c) === 'The End of Anubis')))
+    return { cands: [['n']], fixed: ['n'], must: true };
   // Public information only. Filter before forced plays and random slips.
   if (pr.type === 'idle' && cands.some(k => /^(end|mp2|bp|endbp)$/.test(k[0]))) {
     for (let i = cands.length - 1; i >= 0; i--) {
       const key = cands[i][0];
+      // R-2075. Sheep cannot pay for a Tribute Set. Don't trade a live boss
+      // for a Thunder Dragon when there is no other tribute.
+      if (/^(?:set|ns):/.test(key) && g.p[me].hand.some(c => c.u === +key.split(':')[1] && E().name(c) === 'Thunder Dragon')) {
+        const bodies = g.p[me].m.filter(c => c && E().name(c) !== 'Sheep Token');
+        if (bodies.length && bodies.every(c => c.pos !== 'set' && !c.negated && E().atk(g,c) >= 2400)) {
+          cands.splice(i, 1);
+          continue;
+        }
+      }
       if (key.startsWith('a:')) {
         const c = findCard(g, +key.split(':')[1]);
         // Jinzo - Returner revives only until the End Phase. Save the OTK

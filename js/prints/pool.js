@@ -1,0 +1,51 @@
+// Stable card identities for the collectible catalog. Never substitute these in engine inputs.
+export const mythic = new Set([
+  89631139,46986414,38033121,74677422,33396948,77585513,72989439,63519819,
+  70095154,40044918,9411399,56570271,65192027,27346636,57774843,69031175,
+  9748752,44508094,73580471,50321796,55144522,44095762,19613556,73915051
+])
+export const ranks=['Common','Rare','Epic','Legendary','Mythic']
+export const price=[0,75,200,500,1250]
+const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091],[14898067,14898066],[57116034,57116033]])
+export const canonical=id=>alias.get(+id)??+id
+export const maxRank=id=>mythic.has(canonical(id))?4:3
+export function catalog(formats,artworks){
+ const all=new Map()
+ for(const f of ['edison','pc','goat']){
+  for(const card of formats[f].cards){
+   const id=canonical(card.id)
+   if(id>=501000000&&id<=501000003)continue
+   if(!all.has(id)) all.set(id,{id,name:card.n,formats:{},alt:artworks.find(a=>a[1]===id)?.[2]})
+   all.get(id).formats[f]=card
+  }
+ }
+ return all
+}
+export function describe(pool,key){
+ const [id,r,a]=key.split('.').map(Number),c=pool.get(id)
+ if(!c||!Number.isInteger(r)||r<0||r>maxRank(id)||!(a===0||a===1&&c.alt))throw Error('Unsupported print '+key)
+ const cost=price[r]+150*a
+ return {...c,i:id,r,a,scan:a?c.alt:id,cost,refund:Math.floor(cost*3/10),tag:ranks[r]+(a?' · Alt art':'')}
+}
+export const free=(state,k)=>(state.owned[k]||0)-state.slots.filter(x=>x===k).length-state.listings.filter(l=>l.give===k).length
+export function tradeIn(state,pool,k){
+ const p=describe(pool,k)
+ if(!p.r||free(state,k)<1)return false
+ state.owned[k]--;state.wallet+=p.refund
+ return true
+}
+export function list(state,pool,give,want){
+ if(free(state,give)<1||give===want||state.listings.length>=3)return false
+ const from=describe(pool,give),to=describe(pool,want)
+ if(!from.r||from.r!==to.r||state.owned[want]>=3)return false
+ state.listings.push({id:++state.serial,give,want,offers:[]})
+ return true
+}
+export function accept(state,pool,id,offer){
+ const l=state.listings.find(x=>x.id===id)
+ if(!l||!l.offers.some(x=>x.key===offer)||free(state,l.give)<0||state.owned[offer]>=3||offer===l.give)return false
+ if(describe(pool,offer).r!==describe(pool,l.give).r)return false
+ state.owned[l.give]--;state.owned[offer]=(state.owned[offer]||0)+1
+ state.listings=state.listings.filter(x=>x!==l)
+ return true
+}

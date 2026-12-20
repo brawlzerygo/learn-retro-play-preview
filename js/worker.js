@@ -270,8 +270,24 @@ function moveText(h, keys) {
   if (pr.type === 'respond') t = 'Chain: ' + t.replace(/^Activate /, '');
   return { text: t.slice(0, 90) };
 }
-let rpEnd = null;
+let rpEnd = null, publicLog = null;
+// A download must never contain free-form prompts, private choices or replay setup.
+function logPublicAction(h, pr, keys, at, lp) {
+  const player = p => p === ME ? 'You' : 'Opponent';
+  const o = pr.opts.find(x => x.key === keys[0]);
+  const verb = ({ns:'Summon', sp:'Special summon', atk:'Attack with', act:'Activate',
+    flip:'Flip', pos:'Change position of', set:'Set', setst:'Set'})[o?.kind];
+  const when = 'Turn ' + at.turn + ' · ' + at.phase + ' · ';
+  if (verb) {
+    const c = o.u == null || verb === 'Set' ? null :
+      h.p.flatMap(P => [...P.m,...P.st,P.fz,...P.gy]).find(x => x && x.u === o.u);
+    publicLog.push(when + player(at.p) + ' · ' + verb + ' ' + (pub(c) ? E.name(c) : 'a card'));
+  }
+  for (const p of [0,1]) if (lp[p] !== h.p[p].lp)
+    publicLog.push(when + player(p) + ' · LP ' + lp[p] + ' → ' + h.p[p].lp);
+}
 function moveList() {
+  publicLog = HIDE ? ["Duel started"] : null;
   const h = E.newDuel({ ...g.cfg, quiet: true }), out = [];
   for (let i = 0; i < rp.h.length && h.prompt; i++) {
     const pr = h.prompt, keys = rp.h[i], lp = [h.p[0].lp, h.p[1].lp], at = { p: pr.p, turn: h.turnNo, phase: h.phase };
@@ -280,6 +296,7 @@ function moveList() {
     if (w && w.join && last && last.p === at.p && last.turn === at.turn) { last.text += (last.joined ? ', ' : ': ') + w.text; last.joined = true; last.to = i + 1; }
     else if (w && !w.join) out.push({ i, to: i + 1, ...at, text: w.text });
     try { E.act(h, keys, rp.pz[i] || undefined); } catch (e) { rpEnd = { broken: true }; return []; }
+    if (HIDE) logPublicAction(h, pr, keys, at, lp);
     if (HIDE) for (const x of out.slice(-2)) if (x.text.includes('\u0001')) x.text = x.text.replace(/\u0001(\d+)\u0002/g, (_, u) => { const c = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).find(y => y && y.u === +u);
       return c && (pub(c) || mine(c) && c.owner === ME) ? E.name(c) : 'a card'; });
     const L = out[out.length - 1]; if (L) { for (const p of [0, 1]) { const d = lp[p] - h.p[p].lp; if (d > 0) (L.dmg = L.dmg || []).push([p, d]); } L.to = Math.max(L.to, i + 1); }
@@ -700,13 +717,13 @@ function handle(m) {
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
       mullWait = !!(m.mull && !m.replay && !m.start && !tut); if (mullWait) setup.mull = 1;   // Mulligan power-up: hold the duel until you keep or redraw
       if (!m.start) for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === ME ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
-      post(); runComputer();
+      if (!m.onlineLog) { post(); runComputer(); }
       if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
         // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up
         // with no winner yet). A duel from an older engine revision can drift; it's refused rather than shown wrong
         const x = m.replay.expect, e2 = rpEnd || {}; let ok = !e2.broken;
         if (ok && x) { if (x.turn && e2.turn !== x.turn) ok = false; else if (x.winner != null && e2.winner !== x.winner && !(e2.winner == null && /gave up|quit|restart/i.test(x.why || ''))) ok = false; }
-        self.postMessage({ type: 'rmoves', moves, ok, end: e2 }); }
+        self.postMessage({ type: 'rmoves', moves: m.onlineLog ? [] : moves, ok, end: e2, publicLog: ok && HIDE ? publicLog : null }); }
     } else if (m.type === 'seek') {
       // replays (1.89): jump to a move. The duel is rebuilt from its seed up to move n, with no animations, and the board redrawn as it is there
       if (!rp || !g) return; const n = Math.max(0, Math.min(rp.h.length, m.to | 0));
