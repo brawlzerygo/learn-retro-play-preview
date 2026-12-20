@@ -1,11 +1,11 @@
-import {cardSync} from './card-sync.js?v=849&b=1797805923';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797805923';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797805923';
-import {library,reconcile} from './prints/shelf.js?v=849&b=1797805923';
+import {cardSync} from './card-sync.js?v=849';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
+import {library,reconcile} from './prints/shelf.js?v=849';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797805923';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=847&b=1797805923';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797805923';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=847';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -129,7 +129,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797805923';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -253,6 +253,7 @@ export function install(G){
         store(s);return s;
       }
     }),
+    wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
     summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},
     failed(){if(screen.classList.contains('on'))G.show('coll');G.toast('Could not save changes. Reopen Cards to sync.')},
     refresh(total){
