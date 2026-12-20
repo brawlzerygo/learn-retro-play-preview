@@ -13,7 +13,7 @@ export function cardSync(request,uid,cache,notify){
         if(uid()!==user||r?.status!==200||r.uid!==user||!Number.isSafeInteger(r.rev)||!r.state)
           throw Error(r?.status===409?'Collection changed on another device.':'Could not sync Cards.');
         owner=user;rev=r.rev;
-        if(r.earned?.tickets)notify(r.earned);
+        if(r.earned?.tickets||r.earned?.choices)notify(r.earned,r.state);
       }while(r.earned?.more);
       if(body.action!=='layout')cache(r.state);
       return r.state;

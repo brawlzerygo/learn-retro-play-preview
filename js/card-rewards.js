@@ -1,7 +1,7 @@
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=847&b=1797798536';
+import {canonical,maxRank,price} from './prints/pool.js?v=847';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -58,16 +58,20 @@ export function syncPackXP(s,total){
   delete s.points;
   return earned;
 }
-export function award(s,{key,win,turns,day,boss},random=Math.random){
+export const bonusRate=.15;
+export function award(s,{key,win,turns,day,boss},random=Math.random,rate=bonusRate){
   if(!key||s.seen.includes(key)||(!win&&!(turns>=5)))return;
   s.seen=[key,...s.seen.slice(0,199)];
   const first=win&&s.day!==day;
   if(first)s.day=day;
   const tickets=(win?15:5)+(first?15:0);
   s.tickets+=tickets;
-  const packs=Number(first)+Number(!!boss&&win)+Number(random()<.1);
-  s.packs+=packs;
-  return {tickets,packs};
+  const guaranteed=Number(first)+Number(!!boss&&win);
+  s.packs+=guaranteed;
+  if(random()>=rate)return {tickets,packs:guaranteed};
+  const bonus=Math.floor(random()*boosters.length);
+  setCount(s,bonus,countPacks(s,bonus)+1);
+  return {tickets,packs:guaranteed+1,bonus};
 }
 function give(s,k){
   const n=s.owned[k]||0;

@@ -1,11 +1,11 @@
 import {cardSync} from './card-sync.js';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797798536';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797798536';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
 import {library,reconcile} from './prints/shelf.js';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797798536';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797798536';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797798536';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847';
+import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -74,15 +74,30 @@ function ticketHelp(){
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   dialog.showModal();dialog.scrollTop=0;
 }
+function receipt({tickets,packs,choices,bonus,drops},state){
+  const items=drops|| (boosters[bonus]?[bonus]:[]);
+  const regular=packs-items.length;
+  const lines=[];
+  if(regular)lines.push(['Guaranteed',regular+' × Retro Icons']);
+  if(items.length)lines.push(['Random drop',items.length===1?boosters[items[0]].name:items.length+' bonus packs']);
+  if(choices)lines.push(['XP reward',choices===1?'Choose a free pack':choices+' free pack choices']);
+  const el=document.createElement('aside');
+  el.id='cardsReceipt';
+  el.setAttribute('role','status');
+  el.innerHTML='<div>'+ticketIcon+'<strong>+'+tickets+' tickets</strong><span>'+ticketNumber(state.tickets)+' total</span></div>'+
+    lines.map(([label,name])=>'<div><span>'+label+'</span><strong>'+name+'</strong></div>').join('')+
+    (lines.length?'<small>Collection → Cards → Packs</small>':'');
+  document.querySelector('#cardsReceipt')?.remove();
+  document.body.append(el);
+  setTimeout(()=>el.remove(),lines.length?5500:3000);
+}
 const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797798536';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
-  if(G.request)sync=cardSync(G.request,uid,cache,({tickets,packs,choices})=>{
-    G.toast('Cards · +'+tickets+' tickets'+(packs?' · +'+packs+' pack'+(packs===1?'':'s'):'')+(choices?' · Choose a free pack':''));
-  });
+  if(G.request)sync=cardSync(G.request,uid,cache,receipt);
   let opening=false,lastXP,lastOwner;
   const baseline=()=>{
     try{
@@ -126,7 +141,7 @@ export function install(G){
         const got=award(s,{key,day,win,turns:facts.yourTurns,boss});
         if(!got)return;
         store(s);
-        G.toast('Cards · +'+got.tickets+' tickets'+(got.packs?' · +'+got.packs+' pack'+(got.packs===1?'':'s'):''));
+        receipt(got,s);
       }catch{ /* A storage error must never interrupt the result screen. */ }
     }
   };

@@ -147,3 +147,17 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #ticketGuide dd{margin:0;text-align:right;color:#ffc15a;font:700 14px 'Space Mono',monospace}
 #ticketGuide p{margin:10px 0;color:#dfc9b2;font-size:14px}
 #ticketGuide button{cursor:pointer;width:100%;border:1px solid #ff9853;border-radius:12px;background:#ef5917;color:white;min-height:44px;font:700 17px 'Space Grotesk',sans-serif}
+
+/* Reward notices survive the result screen transition without intercepting play. */
+#cardsReceipt{position:fixed;z-index:100000;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);width:min(354px,94vw);box-sizing:border-box;background:#261810;color:#fff2de;border:1px solid #986139;border-radius:15px;box-shadow:0 6px 24px #0009;pointer-events:none;font:500 15px/1.35 'Space Grotesk',sans-serif;padding:6px 16px}
+#cardsReceipt div{display:flex;align-items:center;gap:8px;padding:8px 0}
+#cardsReceipt div+div,#cardsReceipt small{border-top:1px solid #ffffff21}
+#cardsReceipt div>:last-child{margin-left:auto;text-align:right}
+#cardsReceipt svg{width:23px;height:23px}
+#cardsReceipt div:first-child{color:#ffbd44;font-size:18px}
+#cardsReceipt span,#cardsReceipt small{font-size:13px;color:#ead1b7}
+#cardsReceipt small{display:block;padding:7px 0;text-align:center;color:#ffac74}
+@media(prefers-reduced-motion:no-preference){
+ #cardsReceipt{animation:receiptIn .25s ease-out}
+ @keyframes receiptIn{from{opacity:0;transform:translate(-50%,-12px)}}
+}

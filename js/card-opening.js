@@ -1,7 +1,7 @@
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=847&b=1797798536'
-import {boosters,countPacks,packXP,foilOdds} from './card-rewards.js?v=847&b=1797798536'
-import {ranks} from './prints/pool.js?v=847&b=1797798536'
+import {hand} from './prints/finish.js?v=847'
+import {boosters,countPacks,packXP,foilOdds,bonusRate} from './card-rewards.js?v=847'
+import {ranks} from './prints/pool.js?v=847'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -11,7 +11,8 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
  const panel=(body,description,cls='',vars='')=>`<div class="lr-opening ${cls}" style="${vars}"><div class="stage">${body}</div><div class="lr-description">${description}</div></div>`
  const index=s.pending?s.pendingPack??0:pack
  const choice=boosters[index]||boosters[0],count=countPacks(s,index)
- const wrapper=(b=choice)=>G.packFace({name:b.name},{k:'core',art:b.art,col:b.col,hideTitle:true},5)
+ // Text stays outside the foil so it never inherits the wrapper scale.
+ const wrapper=(b=choice)=>'<span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+esc(new URL(G.artSrc(b.art,b!==choice||pack===null),document.baseURI).href)+')"></span>'
  const card=k=>`<span class="lc-scan" data-pull="${k}"><img draggable="false" src="img/${info(k).id}.webp" alt="${esc(info(k).name)}"></span>`
  const order=[0,3,4,5,1,2]
  const testing=test!==null
@@ -30,7 +31,7 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
    }).join('')
    const top=choosing?'':'<section class="packTop"><h2>Your unopened packs</h2>'+(owned?'<div class="ownedLine">'+owned+'</div>':'<p>No unopened packs yet.</p>')+free+meter+'</section>'
    return '<div class="packStore">'+top+'<section class="packCatalog"><div class="packHeading"><h2>'+(choosing?'Choose a free pack':'Redeem tickets')+'</h2></div>'+(choosing?'<p>Choose any set with your XP reward. No tickets needed.</p>':'')+'<div class="packLine">'+tiles+'</div>'+odds+'</section>'+
-    (choosing?'':'<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Eligible duels have a 10% bonus pack chance. Copies beyond three automatically earn their trade-in value. Wins earn 15 tickets, plus 15 for your first win each day. A qualifying loss after five of your turns earns 5 tickets. Signed-in rewards follow confirmed XP.</p></details>')+'</div>'
+    (choosing?'':'<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a bonus pack. All '+boosters.length+' sets are equally likely. Copies beyond three automatically earn their trade-in value. Wins earn 15 tickets, plus 15 for your first win each day. A qualifying loss after five of your turns earns 5 tickets. Signed-in rewards follow confirmed XP.</p></details>')+'</div>'
  }
  if(!s.pending&&!testing){
    const price=choice.price
