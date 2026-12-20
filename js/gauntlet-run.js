@@ -10,7 +10,7 @@
      stop: <index into ROAD>, lives: 3 (casual) | 1 (hardcore), tickets: 0,
      done: { <stop index>: { won: bool, turns, hints } },
      pend: { <key>: <saved random result> },       // every random result, saved the moment it is rolled (no rerolls on reload)
-     inDuel: <stop index> | null,                  // set when a duel starts; a reload with it set counts as a loss
+     inDuel: <stop index> | null,                  // set when a duel starts; a reload resumes the interrupted game
      log: [ ... ]                                  // short history for the run end screen
    }
    Random: rnd()/rint()/pick() use crypto at the moment of the roll. A stop that rolls calls rollOnce(run, key, fn): the first call

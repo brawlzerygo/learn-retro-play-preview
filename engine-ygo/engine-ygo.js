@@ -665,7 +665,13 @@ function isTrigSel(l) { const ids = trigIds(l.code); if (!ids) return false; let
   return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
-  if (cc) { const s = Y().S[cc] || Y().S[ourIdOrCode(cc)]; return (s && s[i] && s[i].replace(/\s{2,}/g, ' ')) || ''; }   /* some strings carry a double space (Swap Frog's "monster  to the GY") */
+  if (cc) {
+    const s = Y().S[cc] || Y().S[ourIdOrCode(cc)];
+    const label = (s?.[i] || '').replace(/\s{2,}/g, ' ');
+    if (/^change (?:the )?battle position[.!]?$/i.test(label))
+      return +code === 73580471 ? 'Activate: switch to Attack and reduce ATK to 0' : 'Activate effect: change battle position';
+    return label;
+  }   /* some strings carry a double space (Swap Frog's "monster  to the GY") */
   return HINTMSG[i] || '';
 }
 let NAMECODE = null; // YGOPro's card names to their codes, built once (main cards only: the lowest code for a name)
@@ -952,7 +958,13 @@ function surface(g, m) {
           return from ? `from its ${from} to ${to}` : `to its ${to}`; };
         /* the opponent's phase chance comes after the turn player's and before the new phase is played: "is moving to its ...",
          not "is starting its ...", which read as if the opponent had priority at the start of a phase (a player's report, 2026-12-04) */
-        const text = m.forced ? 'Your effects trigger at the same time. Which goes on the chain first? (It resolves last.)' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
+        // The core requires an ordering choice even for effects that can be declined later.
+        const tagOut = m.forced && g.phase==='battle' && out.some(o=>/^Gladiator Beast .*: Special Summon$/.test(o.label));
+        if (tagOut) for (const o of out) {
+          if (/^Gladiator Beast .*: Special Summon$/.test(o.label)) o.label+=' (optional)';
+          if (o.label==='Gladiator Beast Octavius: Discard or Return') o.label+=' (required)';
+        }
+        const text = tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
@@ -1367,6 +1379,8 @@ each('forced_pos',nil,c:IsHasEffect(EFFECT_SET_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_CHANGE_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_FLIP_SUMMON))
 if c:IsLocation(LOCATION_ONFIELD) and c:IsFaceup() then each('effects_negated',nil,c:IsHasEffect(EFFECT_DISABLE)) end
+${c.zone === 'hand' && E.lv(c)>=5 ? "local ok,group=pcall(Duel.GetTributeGroup,c) if ok and group then Debug.Message('G|'..#group) end" : ''}
+${E.name(c) === 'Red-Eyes Wyvern' ? "if Duel.GetActivityCount(tp,ACTIVITY_NORMALSUMMON)>0 then Debug.Message('A|normal') end" : ''}
 local opt=0 local ok,list=pcall(function() return {c:GetCardEffect()} end)
 if ok then for _,e in ipairs(list) do local s,r=pcall(function() return e:CheckCountLimit(tp) end) if s and r==false then opt=1 end end end
 ${E.name(c) === 'Scapegoat' ? "if Duel.GetActivityCount(tp,ACTIVITY_SUMMON)+Duel.GetActivityCount(tp,ACTIVITY_FLIPSUMMON)+Duel.GetActivityCount(tp,ACTIVITY_SPSUMMON)>0 then Debug.Message('A|summoned') end" : ''}
@@ -1422,6 +1436,8 @@ E.why = function (g, p, u, opts = {}) {
       if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
       else W.push({ code: f[1], by }); }
     else if (f[0] === 'R') { const x = findAt(g, { controller: coreOf(g, p), location: LOC.GRAVE, sequence: +f[1] }); if (x) noSp.push(x); }
+    else if (f[0] === 'G') st.tributes = +f[1];
+    else if (f[0] === 'A' && f[1] === 'normal') st.normal = true;
     else if (f[0] === 'A' && f[1] === 'summoned') st.summoned = true;
     else if (f[0] === 'S') st = { ...st, summonTurn: +f[1], formChanged: +f[2], attacked: +f[3], opt: +f[4] };
     else if (f[0] === 'T') { const x = findAt(g, { controller: +f[1], location: +f[2], sequence: +f[3] }); if (x) T.push({ x, ok: f[4] === '1' }); } } } catch (e) { if (root.YGO_DEBUG) console.warn('why probe', e); }
@@ -1446,7 +1462,9 @@ E.why = function (g, p, u, opts = {}) {
       let lvH = lv; if (c.zone === 'hand') { try { const q = LIB.duelQuery(g.h, { flags: 1 | 16, controller: coreOf(g, p), location: LOC.HAND, sequence: P.hand.indexOf(c) }); if (q && q.level != null && +q.code === +E.data(c).id) lvH = q.level & 0xff; } catch (e) {} }
       const trib = lvH >= 7 ? 2 : lvH >= 5 ? 1 : 0;
       if (trib) { const ml = lock('no_tribute'); if (ml.length) { for (const w of ml) add('no_tribute', w.by, { need: trib }); }
-        else if (mine.length < trib) add('tributes_needed', null, { need: trib, have: mine.length, ...(lvH !== lv ? { lv: lvH } : {}) }); }
+        else if ((st.tributes ?? mine.length) < trib) add('tributes_needed', null, { need: trib, have: st.tributes ?? mine.length,
+          bushi: d.r !== 'Warrior' && mine.some(x=>E.name(x)==='The Immortal Bushi'),
+          sheep: mine.some(x=>E.name(x)==='Sheep Token'), ...(lvH !== lv ? { lv: lvH } : {}) }); }
       else if (!freeM) add('zones_full', null, { zone: 'monster' });
       return R; }
     if (a === 'sp' || a === 'syn') {
@@ -1498,6 +1516,12 @@ E.why = function (g, p, u, opts = {}) {
     if (k === 'spell' && c.zone === 'hand' && !myTurn) { add('not_your_turn'); return R; }
     if (k === 'spell' && !qp && !main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
     if (c.zone === 'hand' && k === 'spell' && d.sub !== 'Field' && !freeST) { add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    if (a === 'act') {
+      if (d.n === 'Trap Jammer' && g.phase !== 'battle') { add('jammer_battle'); return R; }
+      if (d.n === 'Bottomless Trap Hole' && g.inDmg) { add('bottomless_damage'); return R; }
+      if (d.n === 'The Creator' && c.zone === 'm' && c.pos !== 'set' && !P.hand.length) { add('creator_hand'); return R; }
+      if (d.n === 'Red-Eyes Wyvern' && c.zone === 'gy' && (st.normal || g.ns[p])) { add('ns_blocks_effect'); return R; }
+    }
     // R-1991–3. Explain an unavailable activation using the actual summon candidates.
     if (d.n === 'The Flute of Summoning Dragon') {
       if (!g.p.some(q => q.m.some(x => x && x.pos !== 'set' && E.name(x) === 'Lord of D.'))) {

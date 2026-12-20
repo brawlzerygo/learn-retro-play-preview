@@ -634,3 +634,8 @@ html.hybrid #stage.m #s-build #czoom .btns .swapCard{margin:0;padding:0 10px!imp
 .skdark #stage .xv.dk3s:has(.deckHub){background:#21150f!important;color:#f7ecda!important}
 .skdark #stage .xv.dk3s .deckHub :is(h3,.d3mi:not([data-a=clr],[data-a=del])){color:#f7ecda!important}
 #stage .deckHub .hubPane{min-height:0;overflow:clip;padding-bottom:3px}
+
+.studySheet .replayFiles>div{padding:10px 0;border-bottom:1px solid #79513877}
+.studySheet .replayFiles>div>div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.studySheet .replayFiles+details{padding:14px 0;line-height:1.4}
+.studySheet .replayFiles+details summary{cursor:pointer}

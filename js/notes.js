@@ -151,12 +151,27 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 196, date: 'Dec 18, 2026', popTitle: 'The Gauntlet is open', pop: [
+  { v: 196, date: 'Dec 19, 2026', popTitle: 'The Gauntlet is open', pop: [
     ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],
     ['Redesigned menus.', 'Explore the new Home, Duel and Settings screens on phone and web.'],
     ['Quick Play.', 'Start a CPU duel from Home.'],
     ['Build from Your Deck.', 'Find cards, adjust copies and drag to reorder.'],
   ], items: [
+    { t: 'Duel menu: My starting deck shows your full deck list during any duel, online ones included.', shot: '847/starting-deck' },
+    { t: 'Asked about the same card again and again in one attack? Tap This attack and it stays quiet until the next attack.', shot: '847/this-attack' },
+    { t: 'Mystery opponent: pick Tournament to face only tournament decks. Twilightsworn also takes Frog OTK\'s place in the Edison Top 5 pool.', shot: '847/mystery-tournament' },
+    { t: 'Replays: save a readable text log of a duel, and save the files for any duel straight from your list.', shot: '847/replay-files' },
+    { t: 'Gauntlet: find your own decks by folder and sort them, like the regular deck picker.', shot: '847/gauntlet-decks' },
+    { t: 'Gauntlet: if the game closes during a duel, you pick up from your last move and keep your lives.', noshot: 'Nothing new on screen, the duel just comes back.' },
+    { t: 'In your own Draw Phase, you can now use a Quick-Play Spell or Trap before your opponent can use a card like Trap Dustshoot.', noshot: 'Same response window, offered earlier.' },
+    { t: 'Deck Builder: add cards straight from a ready-made deck list. Open a list, pick a card and tap Add.', shot: '846/list-add' },
+    { t: 'Card search: search a monster to also see the Spells and Traps that mention its Type, or turn on the Related filter. Names now match without exact spaces or punctuation.', shot: '846/search' },
+    { t: 'Draft: read a card before you pick or cut it. Point at it on a computer, or open it for the full text and a Pick or Cut key.', shot: '846/draft', has: 'web' },
+    { t: 'On a computer, hold the pointer over a card in your hand to see it larger. Turn it on in Settings, Enlarge cards in hand, and choose the delay.', shot: '846/hand-zoom', has: 'web' },
+    { t: 'Searching for an online match? The search clock now stays on screen while you duel the computer.', shot: '846/search-clock' },
+    { t: 'Siding: tap Sort to put your deck back in order after swapping cards.', shot: '846/side-sort' },
+    { t: 'Go straight from the Battle Phase to the End Phase by tapping End.', noshot: 'Same phase bar, one fewer tap.' },
+    { t: 'Arcade: skip the Nightmare Wheel spin.', noshot: 'One key on the wheel.' },
     { t: 'Gauntlet: runs with your own deck now earn Common and Rare rewards. Boards, the champion badge and better drops still come from starter deck and draft runs.', shot: '845/own-rewards' },
     { t: 'Gauntlet: choose a starting deck, earn rewards and face ten opponents across Locals, Regionals and Nationals.', shot: '196/gauntlet' },
     { t: 'Gauntlet: pick two upgrades that last the whole run, take eight cards that fit your deck after Locals, and choose Tickets or Arcade Coins instead of a card after any win.', noshot: 'New reward screens inside a run.' },

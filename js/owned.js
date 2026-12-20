@@ -12,7 +12,7 @@ export const GX_BOARDS = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_are
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1797662149` : 'img/back.webp';
+export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1` : 'img/back.webp';
 // Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
 const catalogOnly = item => item?.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet';
 const k = (kind, id) => kind + ':' + id;

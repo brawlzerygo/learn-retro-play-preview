@@ -865,13 +865,26 @@ function mixPicks(g, pr, me) {
     const cs = byName.get(names[i]); for (let t = Math.min(left, cs.length); t >= 0; t--) pick(i + 1, left - t, acc.concat(cs.slice(0, t))); };
   pick(0, k, []); return out.length > 1 ? out : null;
 }
+// A stat equip stays on its target when temporary control expires. Megamorph
+// doubles ATK while behind on LP and halves it while ahead.
+function megaTarget(g, me, c) {
+  if (!c || c.zone!=='m' || c.pos!=='atk' || c.ctrl!==c.owner) return false;
+  const diff=g.p[me].lp-g.p[1-me].lp;
+  return diff<0 ? c.ctrl===me : diff>0 && c.ctrl!==me;
+}
+function megaChoices(g,pr) {
+  const link=g.chain?.[g.chain.length-1];
+  if (pr.max!==1 || !link?.c || link.p!==pr.p || E().name(link.c)!=='Megamorph') return pr.opts;
+  const good=pr.opts.filter(o=>megaTarget(g,pr.p,findCard(g,o.u)));
+  return good.length ? good : pr.opts;
+}
 function defaultAnswer(g, pr) {
   if (pr.type === 'respond') return ['pass'];
   if (pr.type === 'yesno') return ['y'];
   if (pr.type === 'choose') return [pr.opts[0].key];
   if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - pr.p), o = pr.opts.find(x => kn.includes(x.label)); if (o) return [o.key]; }
   if (pr.type === 'pick') {
-    const cards = pr.opts.map(o => findCard(g, o.u));
+    const cards = megaChoices(g,pr).map(o => findCard(g, o.u));
     const val = c => c ? cardValue(g, c, E().onField(c)) : 0;
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
@@ -962,7 +975,7 @@ function candidates(g, pr) {
     return [...first, ...pr.opts.filter(o => !first.includes(o))].slice(0, Math.max(1, Math.min((pr.suggested || 1) + first.length, 6))).map(o => [o.key]); }
   if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
-    let popts = pr.opts;
+    let popts = megaChoices(g,pr);
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
@@ -1083,6 +1096,9 @@ function candidates(g, pr) {
      chain. An Equip Spell that only helps a monster fight (gains ATK, piercing) does nothing on a turn I can't attack (turn 1, Main Phase
      2) and gives their removal a 2-for-1, so it's held. Every level. Guard AI94. */
   if (pr.type === 'idle') opts = opts.filter(o => { if (!/^a:/.test(o.key) || o.u == null) return true; const c = findCard(g, o.u);
+    if (c && E().name(c)==='Megamorph') return canBattle(g) && g.phase==='main1' &&
+      !attackLocked(g,pr.p) && g.p[pr.p].m.some(m=>m?.pos==='atk') &&
+      g.p.some(side=>side.m.some(m=>megaTarget(g,pr.p,m)));
     if (holdForAttack(c) && c.zone === 'hand') return false;
     return !(c && c.zone === 'hand' && battleEquip(c) && !(canBattle(g) && g.phase === 'main1' && !attackLocked(g, pr.p) && g.p[pr.p].m.some(m => m && m.pos === 'atk'))); });
   /* R-1569 (2026-12-11, Goat Ben Kei OTK: under the player's Swords of Revealing Light, with only a Set monster, the computer put both

@@ -3,14 +3,14 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=846&b=1797662149';
-import * as RW from './gauntlet-rewards.js?v=846&b=1797662149';
-import { xpLevel } from './xp.js?v=846&b=1797662149';
-import * as K from './kari.js?v=846&b=1797662149';
-import { prepareStopStyles } from './gauntlet-stops.js?v=846&b=1797662149';
-import { travel } from './gauntlet-travel.js?v=846&b=1797662149';
-import { STARTERS } from './gauntlet-starters.js?v=846&b=1797662149';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=846&b=1797662149';
+import * as RUN from './gauntlet-run.js?v=847';
+import * as RW from './gauntlet-rewards.js?v=847';
+import { xpLevel } from './xp.js?v=847';
+import * as K from './kari.js?v=847';
+import { prepareStopStyles } from './gauntlet-stops.js?v=847';
+import { travel } from './gauntlet-travel.js?v=847';
+import { STARTERS } from './gauntlet-starters.js?v=847';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=847';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -527,7 +527,7 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && !run.drafted && !(run.stop > 0) && !Object.keys(run.done || {}).length && run.deck.main.length < DN(run);   /* run.drafted: after cutting 48 to 40 the deck is under DN again, and every reload sent the player back into the draft (2026-12-15 playtest) */
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=846&b=1797662149)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=847)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
 const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''} title="${esc(NM(f, id))}">${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'fit' ? `<span class="flag any">${I('layers')}Deck fit</span>` : k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
@@ -624,19 +624,44 @@ const starterKey = (f, d) => (d.key && d.key.length ? d.key : [...new Set(d.main
 function ownDecks(f) {
   const favorites = new Set(G.FAVS()[f] || []);
   return (G.MY() || []).filter(d => d && d.fmt === f && d.main && d.main.length).sort((a,b) => Number(favorites.has('my:' + b.id)) - Number(favorites.has('my:' + a.id))).map(d => { const dd = { main: d.main.map(String), extra: (d.extra || []).map(String), side: [] };
-  const bad = G.deckProblems ? G.deckProblems(f, dd) : []; return { name: d.name || 'My deck', side: (d.side || []).map(String).slice(0, RUN.SIDE_MAX), line: bad.length ? bad[0] : `${dd.main.length} cards${dd.extra.length ? ` · ${dd.extra.length} Extra` : ''}`, main: dd.main, extra: dd.extra, bad: bad.length > 0 }; }); }
-const pickList = s => s.start === 'own' ? ownDecks(s.fmt) : startersFor(s.fmt);
+  const bad = G.deckProblems ? G.deckProblems(f, dd) : []; return { folder:d.folder, savedKey:'my:'+d.id, name: d.name || 'My deck', side: (d.side || []).map(String).slice(0, RUN.SIDE_MAX), line: bad.length ? bad[0] : `${dd.main.length} cards${dd.extra.length ? ` · ${dd.extra.length} Extra` : ''}`, main: dd.main, extra: dd.extra, bad: bad.length > 0 }; }); }
+// Keep each tile tied to the deck that was displayed, even after reordering.
+function filterOwn(input) {
+  const {list,folder,sort}=V.own;
+  const grid=input.closest('[data-own-tools]').nextElementSibling;
+  const term=input.value.trim().toLowerCase();
+  const folders=folder && new Set(G.fTree(V.set.fmt,folder));
+  let count=0;
+  const tiles=[...grid.querySelectorAll('[data-a^="stview:"]')];
+  const deck=t=>list[+t.dataset.a.split(':')[1]];
+  if (grid.dataset.sort!==sort) {
+    const order=G.deckOrder(V.set.fmt,sort);
+    grid.append(...tiles.sort((a,b)=>order(deck(a).savedKey,deck(b).savedKey)));
+    grid.dataset.sort=sort;
+  }
+  for (const tile of tiles) {
+    const d=deck(tile);
+    const match=(!folders||folders.has(d.folder)) && d.name.toLowerCase().includes(term);
+    tile.style.display=match?'':'none';
+    if (match) count++;
+  }
+  grid.querySelector('[data-own-empty]').hidden=count>0;
+  grid.scrollTop=0;
+}
 function starterScr() {
-  const s = V.set, f = s.fmt, own = s.start === 'own', list = pickList(s), ph = PHONE();
+  const s = V.set, f = s.fmt, own = s.start === 'own', list = own ? ownDecks(f) : startersFor(f), ph = PHONE();
+  if(own) V.own={list,folder:'',sort:G.deckSortMode()};
   const tile = (d, i) => `<div class="pl stile${d.bad ? ' dis' : ''}" data-a="stview:${i}"><div class="sk3">${starterKey(f, d).map(id => `<img src="${IMG(id)}" alt="${esc(NM(f, id))}">`).join('')}</div><div class="tt"><b>${esc(d.name)}</b><span>${esc(d.line || '')}</span></div><div class="sgo">${I('layers')}See the deck</div></div>`;
-  const search = own && list.length ? `<input class="ownfilter" type="search" data-own-filter placeholder="Search ${list.length} saved decks" aria-label="Search saved decks" autocomplete="off">` : '';
+  const search = own && list.length ? `<div data-own-tools><input class="ownfilter" type="search" data-own-filter placeholder="Search ${list.length} saved decks" aria-label="Search saved decks" autocomplete="off">
+    <button data-own-menu="folder"><svg class="gi"><use href="#i-folder"/></svg><span>All my decks</span></button>
+    <button data-own-menu="sort"><svg class="gi"><use href="#i-sort"/></svg>Sort</button></div>` : '';
   const grid = list.length ? `${search}<div class="sgrid"><span data-own-empty hidden>No matching decks</span>${list.map(tile).join('')}</div>` : `<div class="note">${I('info')}No ${fmtN(f)} decks saved yet. Build one in the Deck Builder, then come back.</div>`, note = `<div class="note">${I('info')}${ph ? 'Tap' : 'Click'} a deck to see every card in it. Then start your run with it.${own ? ' Decks that break a deck rule can\'t start a run.' : ''}</div>`;
   const bg = bgCity(1);
   if (ph) return phone(bg, own ? 'Pick your deck' : 'Pick a starter deck', `<div class="mrun"><div class="t"><b>${fmtN(f)} run</b><span>${runLine(s)}</span></div></div>${note}${grid}`, '', { tabs: 'Duel' });
   return `${bg}${head(own ? 'Pick your deck' : 'Pick a starter deck', ['Home', 'Duel', 'Gauntlet', fmtN(f)])}<div class="wrapc"><div class="chiprow"><span class="lbl">Your run</span>${chipsRun(s)}<span class="chip or">${I('layers')}${own ? 'Your own deck' : 'Starter deck'}</span></div>${note}${grid}</div>`;
 }
 function starterList(i) {
-  const f = V.set.fmt, own = V.set.start === 'own', d = pickList(V.set)[i]; if (!d) return;
+  const f = V.set.fmt, own = V.set.start === 'own', d = (own ? V.own.list : startersFor(f))[i]; if (!d) return;
   if (d.bad) return G.toast(d.line);
   if (G.deckList) G.deckList(f, { name: d.name, main: d.main, extra: d.extra || [] }, own ? 'Your deck' : 'Starter deck', { go: { t: 'Start with this deck', fn: () => startStarter(d, own ? 'own' : 'starter') } });
 }
@@ -1142,7 +1167,7 @@ function stageScr(run) {
   const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${(sx => sx.length > 1 ? `${sx.length} stops: ${sx[0]}` : sx[0] || '')(stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]))}</span>${(n => n ? `<span>${I('zap')}${n} Twist duel${n === 1 ? '' : 's'}</span>` : '')(RUN.ROAD.map((x, j) => x.stage === i && x.d != null && RUN.twistOf(run, j) ? 1 : 0).reduce((a, b) => a + b, 0))}<span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}</div>` : `<div class="k o big" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `${['Locals','Regionals'][i-1]} cleared · ${wonCount(run)}/10 wins` : run.extraKit ? `+${run.extraKit.count} Extra Deck cards${run.extraKit.tuner ? ' · Tuner in Binder' : ''}` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797662149" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -1205,7 +1230,7 @@ async function loadMap() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch('assets/gauntlet-art/map.json?v=846&b=1797662149', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
+      const res = await fetch('assets/gauntlet-art/map.json?v=847', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
       if (!res.ok) throw Error('Map unavailable');
       const data = await res.json();
       if (!data.phone?.stages || !data.web?.stages) throw Error('Missing road');
@@ -1302,13 +1327,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=846&b=1797662149" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=847" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=846&b=1797662149" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=847" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -1360,11 +1385,11 @@ function forkBld(S, run, W) {
       const k = kinds[side] === 'arcade' ? 'arcade' : kinds[side] === 'shop' || kinds[side] === 'pack' ? 'shop' : null; if (!sp || !k) return;
       const w = ph ? 80 : 96, h = ph ? 64 : 124, L = side ? sp.L : Math.floor(sp.L + sp.w) - w, T = sp.T + sp.h - h;
       const action = j===run.stop && (!run.pick?.[j] || run.pick[j]===kinds[side]) ? 'go:'+kinds[side] : DEV ? 'devjump:'+j : '';
-      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=846&b=1797662149" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
+      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=847" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
   /* the new buildings are 16 px wider than the old stores; where that edge reaches a neighbour (Locals' farmhouse and red house, a Regionals lamp post),
      those few pixels of the map are drawn again on top so the neighbour stays in front, as it was (found by comparing every spot, 2026-12-16) */
   const FRONT = { 'stage1-web.png': [[428, 403, 4, 124], [864, 503, 6, 24]], 'stage2-web.png': [[428, 864, 2, 5]] };
-  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=846&b=1797662149" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
+  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=847" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
   return out.join('');
 }
 let MSN = 0;
@@ -1425,7 +1450,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=846&b=1797662149" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=847" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -1729,6 +1754,9 @@ function draw() {
   const keep=still?[host,...host.querySelectorAll(scrollSel)].map(e=>e.scrollTop):[];
   try { renderScreen(host, gcls((R[V.scr] || setupScr)())); } catch (e) { console.error('gauntlet', e); V.scr = 'setup'; host.innerHTML = gcls(setupScr()); }
   host.dataset.screen=V.scr;
+  const search=host.querySelector('[data-own-filter]');
+  if(search) filterOwn(search);
+  else V.own=null;
   document.getElementById('stage').classList.toggle('gx-main-tabs', PHONE() && !!host.querySelector('[data-main-tabs]'));
   host.classList.toggle('g-still', still);
 
@@ -1765,16 +1793,24 @@ function go(scr, extra = {}) {
   }
   draw();
 }
-/* where a run picks up: the draft, the map, a run end, or a loss for a duel left mid-way (spec: quitting counts as a loss) */
+/* where a run picks up: the draft, the map, a run end, or the last saved decision (giving up still counts as a loss) */
 function resume(fmt) {
   const run = RUN.load(fmt); if (!run) return go('setup');
   V.fmt = fmt;
   if (run.over || run.champion) return go('end');
   if (run.inDuel != null && ['load', 'duel'].includes(G.cur())) return;   // the run's duel is starting or running (a second open must not count it as left)
-  const saved = run.paused && run.inDuel === run.paused.stop ? pausedDuel(fmt) : null;
-  const pz = saved && saved.stop===run.stop && (!saved.gxId || saved.gxId===run.gxId) && saved.snap.fmt===fmt ? saved : null;
-  if (pz) { G.toast(`Paused run: picking duel ${RUN.ROAD[run.paused.stop].n} back up.`); return duel(run, pz); }
-  if (run.inDuel != null) { run.match=null; V.game=null; run.inDuel = null; delete run.paused; dropPaused(fmt); delete run.fx; RUN.clearCurses(run); lose(run, 'left'); return; }
+  const saved = run.inDuel === run.stop ? pausedDuel(fmt) : null;
+  const pz = saved && saved.snap.data.setup?.decks?.length===2 && Array.isArray(saved.snap.data.history) &&
+    (run.duelSeed==null || saved.snap.data.setup.seed===run.duelSeed) && saved.stop===run.stop && (!saved.gxId || saved.gxId===run.gxId) && saved.snap.fmt===fmt && saved.game===1+(run.match?.w||0)+(run.match?.l||0) &&
+    (saved.attempt ? saved.attempt===run.attempt : run.paused?.stop===run.stop) ? saved : null;
+  if (pz) { G.toast(`Resuming duel ${RUN.ROAD[run.stop].n} from your last save.`); return duel(run, pz); }
+  if (run.inDuel != null) {
+    // Interrupted before the worker reached a choice, or storage was full.
+    // Reuse the recorded power-ups, opponent and game number.
+    V.game = 1+(run.match?.w||0)+(run.match?.l||0);
+    G.toast('Duel interrupted. Restarting this game with the same lives.');
+    return duel(run, {game:V.game});
+  }
   if (run.match?.stop===run.stop) V.game=run.match.w+run.match.l+1;
   if(run.coreAdded) return run.coreAdded.editing
     ? go('edit',{es:null,em:null,eb:null,eback:'coreadded'})
@@ -1814,20 +1850,19 @@ function devJump(run, i) {
 }
 /* Pause run (Zack, 2026-12-15: "add an ability to pause a run that you can pick up later"; spec gauntlet-scaling.md part 4). The run is saved after every
    step anyway; pausing mid-duel also keeps the duel itself (its seed and moves), and opening the Gauntlet again picks it up on the same turn.
-   Closing the app mid-duel without pausing still counts as a loss, as before. One paused duel per format. */
+   The latest worker decision is also a recovery point after a reload. One paused duel per format. */
 const PZK = f => RUN.profileKey('lrplay:gauntlet:duel:' + f);
 function pausedDuel(f) { try { const x = JSON.parse(localStorage.getItem(PZK(f)) || 'null'); return x && x.snap && x.snap.data ? x : null; } catch (e) { return null; } }
 function dropPaused(f) { try { localStorage.removeItem(PZK(f)); } catch (e) {} }
 // The menu must keep the worker alive until both writes succeed.
-function pauseRun(f, stop, game, snap, gxId) {
+function pauseRun(f, stop, game, snap, gxId, attempt) {
   const run=RUN.load(f);
-  if (!snap?.data || !run || run.inDuel!==stop || run.gxId!==gxId) return false;
+  if (!snap?.data || !run || run.inDuel!==stop || run.gxId!==gxId || run.attempt!==attempt || game!==1+(run.match?.w||0)+(run.match?.l||0)) return false;
   try {
-    localStorage.setItem(PZK(f), JSON.stringify({ stop, game, snap, gxId }));
+    localStorage.setItem(PZK(f), JSON.stringify({ stop, game, snap, gxId, attempt:run.attempt }));
     run.paused={stop,at:Date.now()};
     if (RUN.persist(run)) return true;
   } catch {}
-  dropPaused(f);
   return false;
 }
 function duel(run, pz) {
@@ -1837,10 +1872,29 @@ function duel(run, pz) {
   if (pz) V.game = pz.game || null;   // a paused duel: its power-ups were already spent and its curses are the ones it started with
   const on = pz ? (run.fx && run.fx.k) || [] : RUN.equip(run,puOn(run)), curses = pz ? (run.fx && run.fx.c) || [] : cursesOf(run), fx = duelFx(tw, on.filter(k => k !== 'magnet'), curses);
   run.fx = { stop, k: on, c: curses };
-  run.inDuel = stop; delete run.paused; dropPaused(run.fmt); run.gxId = run.gxId || Date.now(); RUN.save(run);   // gxId: which run a duel's XP belongs to
+  if (!pz || !run.attempt) {
+    run.attempt = Date.now() + '-' + RUN.seed();
+    run.duelSeed = pz?.snap?.data.setup.seed ?? RUN.seed();
+    if (!pz) dropPaused(run.fmt);
+  }
+  const attempt = run.attempt, storageKey = PZK(run.fmt);
+  run.inDuel = stop; delete run.paused; run.gxId = run.gxId || Date.now(); RUN.save(run);   // gxId: which run a duel's XP belongs to
   const you = { name: `${fmtN(run.fmt)} Gauntlet`, main: [...run.deck.main], extra: [...run.deck.extra] }, game = V.game || 1;
-  G.startDuel(null, { fmt: run.fmt, you, cpu: { ...cpu, name: c.name }, gx: { level: levelOf(run, stop), seed: RUN.seed(), mat: ['pxlocals1', 'pxregionals1', 'pxnationals1'][st.stage], mus: (st.boss ? 'gboss' : 'gduel') + st.stage, label: `Gauntlet · Duel ${st.n}${run.bo === 3 ? ` · Game ${game}` : ''}`,
-    ...fx, ...(pz ? { resume: pz.snap } : {}), own: run.start === 'own', pause: snap => pauseRun(run.fmt, stop, game, snap, run.gxId), done: (win, over, x) => after(run.fmt, win, x, run.gxId, stop, game),
+  let warned = false;
+  const checkpoint = snap => {
+    if (!attempt || storageKey !== PZK(run.fmt)) return;
+    try {
+      const active=RUN.load(run.fmt);
+      if (active?.attempt!==attempt || active.inDuel!==stop || active.gxId!==run.gxId) return;
+      localStorage.setItem(storageKey, JSON.stringify({stop, game, snap, gxId:run.gxId, attempt}));
+    } catch {
+      if (!warned) G.toast('Storage full. Your latest turn could not be saved.');
+      warned = true;
+    }
+  };
+  if (pz?.snap) checkpoint(pz.snap);
+  G.startDuel(null, { fmt: run.fmt, you, cpu: { ...cpu, name: c.name }, gx: { checkpoint, level: levelOf(run, stop), seed: run.duelSeed ?? RUN.seed(), mat: ['pxlocals1', 'pxregionals1', 'pxnationals1'][st.stage], mus: (st.boss ? 'gboss' : 'gduel') + st.stage, label: `Gauntlet · Duel ${st.n}${run.bo === 3 ? ` · Game ${game}` : ''}`,
+    ...fx, ...(pz?.snap ? { resume: pz.snap } : {}), own: run.start === 'own', pause: snap => pauseRun(run.fmt, stop, game, snap, run.gxId, attempt), done: (win, over, x) => after(run.fmt, win, x, run.gxId, stop, game),
     xp: (n, tot) => { const r = RUN.load(run.fmt); if (!r || r.gxId !== run.gxId) return; r.xpBy = { ...(r.xpBy || {}), [stop + ':' + game]: n }; r.xp = Object.values(r.xpBy).reduce((a, b) => a + b, 0); r.xpTot = tot; RUN.save(r); if (V.scr === 'end') draw(); } } });   // each duel's XP, kept on the run for the run-end screen (the server's count replaces the estimate)
 }
 /* a duel ended: best of three keeps going until someone has 2; a win pays Tickets and opens the prize; a loss costs a life and you face them again */
@@ -1851,6 +1905,7 @@ function after(fmt, win, x, id, expected, game) {
   const run = RUN.load(fmt); if (!run || run.over || run.champion || run.done?.[run.stop]?.won) return;
   if (id && (run.gxId!==id || run.inDuel!==expected || run.stop!==expected ||
     game!==1+(run.match?.w||0)+(run.match?.l||0))) return;
+  dropPaused(fmt); delete run.attempt; delete run.duelSeed; delete run.paused;
   run.inDuel = null; const stop = run.stop;
   delete run.fx; if ((run.curses || []).length) RUN.clearCurses(run);   // curses were on that duel only
   settlingDuel=true;
@@ -2056,18 +2111,19 @@ export function initGauntlet(ctx) {
   }, true);
   dragDeck(scr, act);
   scr.addEventListener('input', e => {
-    if (!e.target.matches('[data-own-filter]')) return;
-    const grid = e.target.nextElementSibling, term = e.target.value.trim().toLowerCase();
-    let count = 0;
-    for (const tile of grid.querySelectorAll('[data-a^="stview:"]')) {
-      const match = tile.querySelector('b').textContent.toLowerCase().includes(term);
-      tile.style.display = match ? '' : 'none';
-      if (match) count++;
-    }
-    grid.querySelector('[data-own-empty]').hidden = count > 0;
-    grid.scrollTop = 0;
+    if (e.target.matches('[data-own-filter]')) filterOwn(e.target);
   });
   scr.addEventListener('click', e => {
+    const button=e.target.closest('[data-own-menu]');
+    if (button) {
+      const key=button.dataset.ownMenu, state=V.own;
+      return G.gauntletDeckMenu(V.set.fmt,button,state[key],value=>{
+        if(state!==V.own || !button.isConnected) return;
+        state[key]=value;
+        if(key==='folder') button.querySelector('span').textContent=value||'All my decks';
+        filterOwn(scr.querySelector('[data-own-filter]'));
+      });
+    }
     const el = e.target.closest('[data-a]'); if (el && el.dataset.a) act(el.dataset.a); });
   // leaving the Gauntlet takes Kari's open line with it, so it never sits over another screen (found in the 2026-12-15 playtest)
   addEventListener('lr:show', () => { if(DRIVING && G.cur()!=='gauntlet')leaveRoad(); if (G.cur() !== 'gauntlet' && G.cur() !== 'duel' && K.busy()) K.close(); });

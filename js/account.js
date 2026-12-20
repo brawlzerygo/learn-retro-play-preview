@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=846&b=1797662149';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=846&b=1797662149';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=847';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=847';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -509,7 +509,8 @@ function renderProfile() {
     const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
     return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
   const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : all.length ? '<p class="amute">No duels in this format. <button class="plink" data-f="all">Show all formats</button></p>' : '<p class="amute">No duel history in this browser yet.</p>';
-  const duelNote = `<p class="amute sm">Missing a duel? <button class="plink" type="button" data-a="findreplays">Find saved CPU replays</button></p>`
+  const scope = '<p class="amute sm">Duels against the computer' + (!guest && G.player ? ' · <button type="button" class="plink" data-a="onlineRecord">View online record</button>' : '') + '</p>';
+  const duelNote = `<p class="amute sm">Missing a computer duel? <button class="plink" type="button" data-a="findreplays">Find saved CPU replays</button></p>`
     + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
   const acct = `<div class="alist">
       ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
@@ -540,16 +541,16 @@ function renderProfile() {
       <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
       : G.H192 && G.pfCard ? G.pfCard(name) : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
       <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2>${G.titleLine ? G.titleLine(1) : ''}<p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
-      ${G.xpStrip ? G.xpStrip() : ''}<div class="prec"><div><small>Record</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
+      ${G.xpStrip ? G.xpStrip() : ''}<div class="prec"><div><small>vs computer</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
     let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ...(self.__lrColl ? [['friends', 'Friends']] : []), ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards' || x[0] === 'friends'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
     const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button"${G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''}>${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(true)
       : pfTab === 'reports' ? rpBody(true)
-      : pfTab === 'duels' ? `${fseg}${duelList(30)}${duelNote}`
+      : pfTab === 'duels' ? `${scope}${fseg}${duelList(30)}${duelNote}`
       : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
-      : `<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
+      : `${scope}<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
     // the mock-up's tab keys (.tabs5): dark keys, the open tab orange; six tabs sit three to a row
     if (G.H192) { const tl = [...tabs.matchAll(/data-t="(\w+)"[^>]*>([A-Za-z ]+)(<i class="mrnd"><\/i>)?/g)];
       tabs = `<div class="xv pfxt"><div class="tabs5${tl.length > 4 ? ' t3' : ''}">${tl.map(([, k, l, dot]) => `<button class="xv-k ${pfTab === k ? 'xv-o' : 'xv-d'}" data-t="${k}" type="button">${l}${dot || ''}</button>`).join('')}</div></div>`; }
@@ -569,10 +570,10 @@ function renderProfile() {
     const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(false)
       : pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
-      : pfTab === 'duels' ? box('Duels and replays', duelList(30) + duelNote, fseg, 'pfull')
+      : pfTab === 'duels' ? box('Duels and replays', scope + duelList(30) + duelNote, fseg, 'pfull')
       : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
       : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
-      : `<div class="pgrid">${box('Overview', `<div class="pov">${ring(pct(F.wins, F.rec), F.rec)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
+      : `<div class="pgrid">${box('Overview', `${scope}<div class="pov">${ring(pct(F.wins, F.rec), F.rec)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
         ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
         ${box('Latest duels', duelList(4), '<button class="plink" data-t="duels" type="button">All duels and replays</button>', 'pwide')}
         ${box('Top decks', deckRows(F.decks, 4))}</div>`;
@@ -597,6 +598,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'findreplays') return G.findSavedReplays();
     if (b.dataset.a === 'watch') return G.watchReplay ? G.watchReplay(b.dataset.m) : G.toast('Replays are on the way.');
+    if (b.dataset.a === 'onlineRecord') return G.player?.mine('online');
     if (b.dataset.a === 'pcard') { G.S && G.S.play && G.S.play('click'); return G.player && G.player.mine(); }   // your player card (js/player.js)
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'ranks') return G.show('ranks'); if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');

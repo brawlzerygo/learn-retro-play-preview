@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=846&b=1797662149';
-import { BADGES, RANKS, xpRank } from './xp.js?v=846&b=1797662149';
+import { GI } from './xpicons.js?v=847';
+import { BADGES, RANKS, xpRank } from './xp.js?v=847';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -355,13 +355,13 @@ async function open(name, o = {}) {
   const cur = G.cur && G.cur(); if (cur !== 'player') PP.back = cur || 'title';
   PP.name = name; PP.d = o.data || null; PP.err = ''; PP.view = o.view || 'page'; PP.from = PP.view; PP.edFrom = o.view === 'edit' ? 'card' : PP.view === 'page' ? 'page' : 'card';
   if (PP.view === 'edit' && PP.d) PP.ed = edOf(PP.d);
-  PP.tab = 'overview'; PP.menu = false; PP.fresh = 1; PP.crumb = o.crumb || ({ ranks: 'Ranks', friends: 'Friends', profile: 'Profile', online: 'Online', title: 'Home' }[PP.back] || 'Home') + (PP.d || name ? ' · ' + (PP.d ? PP.d.username : name) : '');
+  PP.tab = o.tab==='online' ? 'online' : 'overview'; PP.menu = false; PP.fresh = 1; PP.crumb = o.crumb || ({ ranks: 'Ranks', friends: 'Friends', profile: 'Profile', online: 'Online', title: 'Home' }[PP.back] || 'Home') + (PP.d || name ? ' · ' + (PP.d ? PP.d.username : name) : '');
   G.show('player');
   const j = await fetchP(name, !!o.data); if (PP.name !== name) return;
   if (j && j.status === 200) { PP.d = j; if (PP.view === 'edit' && !PP.ed) PP.ed = edOf(j); } else if (!PP.d) PP.err = (j && j.error) || "Can't reach the server right now.";
   paint();
 }
-const openMine = view => { const n = myName(); if (!n) return G.signIn && G.signIn(); return open(n, { view: view || 'card', crumb: 'Profile · Your card' }); };
+const openMine = view => { const n = myName(); if (!n) return G.signIn && G.signIn(); return open(n, view==='online' ? {view:'page',tab:'online',crumb:'Profile · Online'} : { view: view || 'card', crumb: 'Profile · Your card' }); };
 
 export const API = { quick: quickOpen, open, mine: openMine, close: quickClose, state: PP,
   test: t => { TEST = t; CACHE.clear(); } };

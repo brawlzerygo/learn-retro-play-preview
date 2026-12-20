@@ -345,6 +345,7 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   if (k === 'end') return 'ending your turn'; if (k === 'endbp') return 'ending the Battle Phase'; if (k === 'bp') return 'going to the Battle Phase';
   if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
+  if (o.kind === 'act' && nm && /^Special Summon\b/i.test(o.label)) return `using ${nm}'s effect`;
   if (o.kind === 'act' && nm && /these effects/i.test(o.label)) return `activating ${nm}`;
   // a label that is the card's own effect text ("Activate this card by targeting 1 monster in your GY; ..."): name the card instead (Zack's screenshot, 2026-12-15)
   if (o.kind === 'act' && nm && (/^Activate this card|[;:]/.test(o.label) || o.label.length > 48)) return `activating ${nm}`;
@@ -486,8 +487,9 @@ function reviewOne(d) {
   if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
   /* a mistake needs a reason the player can see: when the two plays end with nothing concrete between them (only the "end close" fallback),
    it isn't clear, so it isn't listed (a player's report, R-1851, 2026-12-15: "attack Kycoo with Des Wombat instead" of Injection Fairy Lily) */
-  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^the two plays end close/.test(w))) clear = false; }
+  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^(the two plays end close|it puts .* on your field$)/.test(w))) clear = false; }
   if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = why0;
+    if (/^(ns|sp|a):/.test(best.k[0])) r.suggestedUid=uOf(best.k);
     // R-1772: the moment ("when Black Rose Dragon attacked") and each play's targets ("targeting Black Luster Soldier"), named as the player saw them
     try { r.when = situation(h); const hb = AI.lineState(h, 0, best.k), tb = hb ? picksAfter(h, best.k, hb.history, hb.pzs) : '', td = picksAfter(h, d.keys, g.history, g.pzs);
       if (tb) r.better += ' ' + tb; if (td) r.did += ' ' + td; } catch (e) { /* the plain line still stands */ } r.didId = optId(h, d.keys); r.betterId = optId(h, best.k); }
@@ -496,7 +498,15 @@ function reviewOne(d) {
 }
 // the reviewer is a second full copy of the engine (100+ MB on a phone): once a duel's review is sent it's closed, and the next duel
 // starts a fresh one, so its memory never piles up across duels (Zack, 2026-12-05: "leaner and lighter so crashes are limited")
-function rvStop() { if (!RV) return; try { RV.terminate(); } catch (e) {} RV = null; inflight.clear(); }
+function rvStop() {
+  reviewBusy = false;
+  if (RV) {
+    RV.onerror = RV.onmessage = null;
+    try { RV.terminate(); } catch {}
+    RV = null;
+  }
+  inflight.clear();
+}
 // review in small steps while you think, so the duel never waits on it
 function reviewer() {
   if (RV || rvFail || REVIEWER) return RV;
@@ -510,7 +520,7 @@ function reviewer() {
     if (finishing) { if (!pending.length && !inflight.size) { finishing = false; self.postMessage({ type: 'summary', summary: summary() }); rvStop(); } }
     else reviewSoon();
   };
-  RV.onerror = () => { rvFail = true; RV = null; for (const d of inflight.values()) pending.unshift(d); inflight.clear();   // fall back to reviewing here
+  RV.onerror = () => { rvFail = true; for (const d of inflight.values()) pending.unshift(d); rvStop();   // fall back to reviewing here
     // the duel is already over and its review was waiting on this reviewer: finish the rest here, or the results screen waits forever (R-1203, 2026-12-04)
     if (finishing) finishReview(); };
   return RV;
@@ -518,12 +528,16 @@ function reviewer() {
 // one more try at a fresh reviewer after a failure, so one crash doesn't leave the rest of the duel unreviewed until the end
 let rvTries = 0; function rvRetry() { if (rvTries >= 1 || REVIEWER || typeof Worker === 'undefined') return; rvTries++; rvFail = false; if (reviewer()) reviewSoon(); }
 function reviewSoon() {
+  // An opening hand, a resumed prompt or an empty queue needs no second engine.
+  if (!pending.length || reviewBusy || inflight.size) return;
   if (reviewer()) {   // one choice at a time on the reviewer, so it never takes more than one core
-    if (inflight.size || !pending.length || reviewBusy) return; reviewBusy = true;
-    setTimeout(() => { reviewBusy = false; if (!RV || inflight.size || !pending.length || !g) return;
+    reviewBusy = true;
+    const current = RV;
+    setTimeout(() => { if (current !== RV) return; // previous duel or failed reviewer
+      reviewBusy = false; if (inflight.size || !pending.length || !g) return;
       const d = pending.shift(), id = ++rvId; inflight.set(id, d);
       try { RV.postMessage({ type: 'rv', id, fmt, cfg: g.cfg, history: g.history.slice(0, d.at), pzs: (g.pzs || []).slice(0, d.at), d }); }
-      catch (e) { inflight.delete(id); pending.unshift(d); rvFail = true; RV = null; reviewSoon(); }
+      catch (e) { inflight.delete(id); pending.unshift(d); rvFail = true; rvStop(); reviewSoon(); }
     }, lite ? 600 : 40);
     return;
   }
@@ -544,7 +558,14 @@ function logTurn(ev) { // per-turn tallies for the summary's turning points
 function summary() {
   const turns = [...turnLog.values()]; const winner = g.winner;
   const seenBetter = new Set(); // the same better play missed several times in one turn is one mistake, not three
-  const mistakes = reviewed.filter(r => r.mistake && !seenBetter.has(r.turn + '|' + r.better) && seenBetter.add(r.turn + '|' + r.better)).sort((a, b) => b.loss - a.loss).slice(0, 5).sort((a, b) => a.turn - b.turn);
+  // A short evaluation cannot disprove saving the same card for a winning line.
+  const heldForWin = r => winner===0 && r.suggestedUid!=null &&
+    !r.why?.includes('it wins the duel right now') && g.history.some((keys,i)=>{
+      if(i<=r.at) return false;
+      const move=/^(?:ns|sp|a):(\d+)(?::|$)/.exec(keys[0]);
+      return move && +move[1]===r.suggestedUid;
+    });
+  const mistakes = reviewed.filter(r => r.mistake && !heldForWin(r) && !seenBetter.has(r.turn + '|' + r.better) && seenBetter.add(r.turn + '|' + r.better)).sort((a, b) => b.loss - a.loss).slice(0, 5).sort((a, b) => a.turn - b.turn);
   const good = reviewed.filter(r => r.good).sort((a, b) => b.gain - a.gain).slice(0, 3).sort((a, b) => a.turn - b.turn);
   // the turning point: the biggest swing toward the winner in the computer's view of the position
   let turning = null; for (let i = 1; i < curve.length; i++) { const d = curve[i].v - curve[i - 1].v; const toward = winner === 1 ? -d : d; if (!turning || toward > turning.d) turning = { turn: curve[i].turn, d: toward }; }
@@ -627,6 +648,8 @@ function handle(m) {
       // so the saved game gets its own review and the old loop can't send an empty one later (a player's report, 2026-12-03)
       if (finishing && g) { finishing = false; try { self.postMessage({ type: 'summary', summary: summary() }); } catch (e) { console.error(e); } }
       revGen++;
+      rvStop(); // release any previous game's reviewer, including on restart or replay
+      rvFail = false; rvTries = 0;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null;
       ME = m.replay && m.replay.you === 1 ? 1 : 0; HIDE = !!(m.replay && m.replay.online); OPPW = HIDE ? ((m.replay.names || [])[1 - ME] || 'your opponent') : 'the computer'; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
@@ -663,6 +686,15 @@ function handle(m) {
       const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
       g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}) });   // board: a preset position (the ?demo recordings)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
+      // Dedicated export worker. Use the same setup, zone choices and version as Watch.
+      if (m.exportLog && rp && !HIDE) {
+        for (let i=0; i<rp.h.length; i++) {
+          if (!g.prompt) throw Error('Replay ended before the final move');
+          E.act(g,rp.h[i],rp.pz[i] || undefined);
+        }
+        self.postMessage({type:'exportLog',lines:g.log});
+        return;
+      }
       g.hooks = hooks;
       // the opening hands were dealt before the hooks were attached: send them as draws
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
