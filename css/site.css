@@ -503,8 +503,17 @@
 #stage.m #s-build .czoom .btns{gap:10px;margin-top:14px;padding-bottom:4px}
 #stage.m #s-build .czoom .btns .gb{height:44px!important;min-height:44px!important;font-size:15px!important;letter-spacing:.06em!important;padding:0 12px!important}
 #stage.m #s-build .czoom .btns .gb .key{display:none}
-#stage.m #s-build .czoom:not(.read):not(.boxzoom) .zc{width:140px!important}#stage.m #s-build .czoom:not(.read):not(.boxzoom){gap:8px!important}#stage.m #s-build .czoom h3{font-size:24px!important}
-#stage.m #s-build .czoom:not(.read):not(.boxzoom){top:calc(var(--sat,0px) + 120px)!important}
+#stage.m #s-build .czoom:not(.read):not(.boxzoom){gap:8px!important}#stage.m #s-build .czoom h3{font-size:24px!important}
+/* Anchor card details above navigation. Keep the builder tabs exposed on tall
+   screens, and let only the card and description scroll on short screens. */
+#stage.m #s-build .czoom:not(.read):not(.boxzoom){
+  top:auto!important;bottom:var(--mtb,calc(var(--sab,0px) + 58px));
+  height:fit-content;box-sizing:border-box;
+  max-height:calc(100% - var(--mtb,calc(var(--sab,0px) + 58px)) - var(--sat,0px) - clamp(78px,19%,178px))
+}
+#stage.m #s-build .czoom .zs .zi{flex:none;min-height:0}
+#stage.m #s-build .czoom .zs .zc{width:clamp(100px,16.5vh,140px)!important}
+#stage.m #s-build .czoom .zs .zi p{overflow:visible}
 /* Deck Builder card sheet (phones): Add to deck and Close sit in their own row at the sheet's bottom, outside the scrolling part, at the same
    padding whatever the text length; only the card and its text scroll (.zs, made in cardZoom). Sticky was tried first: iOS Safari placed it
    about 10 pt lower than Chrome (Zack, 2026-11-29: "the card text length doesnt affect it") */
