@@ -205,3 +205,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 @keyframes welcomeCards{from{opacity:0;transform:translateY(12px)}}
 
 #lrCards .cardsWelcome button:focus-visible{outline:2px solid #ffbf72;outline-offset:2px}
+
+/* no scroll bars anywhere in Cards; scrolling still works (Zack, 2026-12-20: "make the scroll bar not show in cards menu") */
+#lrCards,#lrCards *{scrollbar-width:none!important}
+#lrCards::-webkit-scrollbar,#lrCards ::-webkit-scrollbar{display:none!important;width:0;height:0}

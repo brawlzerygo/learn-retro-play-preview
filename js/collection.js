@@ -3,9 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=849&b=1797804255';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=849&b=1797804255';
-const openArt = () => import('./art-picker.js?v=849&b=1797804255').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=849';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=849';
+const openArt = () => import('./art-picker.js?v=849').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -237,11 +237,11 @@ function paint() {
   let out = `<div class="colx"${m ? ` style="height:${Math.max(h.clientHeight, 700)}px;bottom:auto"` : ''}><div class="bg"></div>${hd}`;
   KINDS.forEach(([k, title, ic, col], i) => {
     const t = window.lrPrints && k === 'binders' ? 'Cards' : title;
-    const row = kindRow(k, D), soon = !row;
+    const row = kindRow(k, D), soon = !row;   // phone tiles: the name, then only its total under it (Zack, 2026-12-20: "move the total number to under the header")
     if (m) {
       const Z = .31, l = 12 + (i % 2) * 186, tp = 124 + Math.floor(i / 2) * 200, w = 180;
       out += `<div class="bay" data-k="${k}" style="${P(l, tp, w, 124)}"></div><div class="obj" data-k="${k}" style="zoom:${Z};left:${(l + 6) / Z}px;top:${(tp + 14) / Z}px">${OBJ[k](D)}</div>${soon ? `<span class="soon m" style="left:${l + w - 82}px;top:${tp + 6}px">COMING SOON</span>` : ''}`;
-      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}${soon || !row[1] ? '' : ` <span style="display:inline;font-size:10px;opacity:.75">${row[0]}/${row[1]}</span>`}</b><span>${window.lrCards && k==='binders' ? esc(row[3]) : window.lrPrints && k === 'binders' ? 'Exchange Plaza' : artLab && k === 'binders' ? 'Alternate art' : soon ? 'Coming soon' : (k === 'sleeves' ? 'In use: ' : 'New: ') + esc(row[3])}</span></span></div>`;
+      out += `<div class="tagx m" data-k="${k}" style="${P(l + 4, tp + 134, w - 8)}"><span class="ti" style="background:${col}">${icK(ic)}</span><span class="tn" style="min-width:0"><b>${t}</b><span>${soon ? 'Coming soon' : !row[1] ? row[0] + ' collected' : row[0] + ' / ' + row[1]}</span></span></div>`;
       if (i % 2) out += `<div class="shelf" style="top:${tp + 124}px;height:12px"></div>`;
       return;
     }
