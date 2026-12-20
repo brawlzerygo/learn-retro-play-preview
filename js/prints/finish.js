@@ -126,7 +126,23 @@ function mountFinish(el,canvas,r){
 
 // Exchange reuses the decoded thumbnail. Keep only near-screen canvases and
 // spread the relief and foil work over frames instead of blocking a filter tap.
-export function finishGrid(grid){
+export function finishGrid(grid,retained=new Map()){
+ const key=el=>el.dataset.finish+':'+el.querySelector('img').getAttribute('src')
+ function restore(el){
+   const id=key(el),wrap=retained.get(id)
+   if(!wrap)return false
+   retained.delete(id)
+   el.prepend(wrap)
+   return true
+ }
+ function save(el){
+   const wrap=el.querySelector('.studyPrint')
+   if(!wrap)return
+   // Detached thumbnails only. Never retain a grid, page or full-size scan.
+   wrap.remove()
+   if(retained.size>=36)retained.delete(retained.keys().next().value)
+   retained.set(key(el),wrap)
+ }
  const pending=new Set(), visible=new Set()
  let frame=0,disposed=false
  function render(){
@@ -153,17 +169,19 @@ export function finishGrid(grid){
    if(!isIntersecting){
     visible.delete(el);if(el.dataset.finish!=='4')pending.delete(el)
     if(el.dataset.finish==='4')el.classList.add('foilPaused')
-    else el.querySelector('.studyPrint')?.remove()
+    else save(el)
     continue
    }
    el.classList.remove('foilPaused')
    visible.add(el)
+   if(restore(el))continue
    const img=el.querySelector('img')
    if(img.complete&&img.naturalWidth)ready(el)
    else img.onload=()=>ready(el)
   }
  },{root:grid.closest('main'),rootMargin:'360px 0px'})
  for(const el of grid.querySelectorAll('.lc-face:not([data-finish="0"])')){
+   if(restore(el)){observer.observe(el);continue}
    // Only 24 Mythics exist. Keep their small canvases mounted for this grid.
    if(el.dataset.finish==='4'){
      const img=el.querySelector('img')
@@ -174,8 +192,10 @@ export function finishGrid(grid){
    observer.observe(el)
  }
  return ()=>{
+  if(disposed)return
   disposed=true
   observer.disconnect()
+  for(const el of grid.querySelectorAll('.lc-face:has(.studyPrint)'))save(el)
   cancelAnimationFrame(frame)
   pending.clear();visible.clear()
  }

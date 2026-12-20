@@ -1,18 +1,18 @@
 import {cardSync} from './card-sync.js';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797797384';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797797384';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847';
+import {openingView,bindOpening} from './card-opening.js?v=847';
 import {library,reconcile} from './prints/shelf.js';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797797384';
-import {hand,paint,finishGrid} from './prints/finish.js?v=847&b=1797797384';
-import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797797384';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847';
+import {hand,paint,finishGrid} from './prints/finish.js?v=847';
+import {award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
 const uid=()=>JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
 const online=()=>!!sync&&!!uid();
 const ownerKey=()=> 'lr:cards:2:'+ (JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid||'guest');
-const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial();
+const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(!online()&&location.hostname==='preview-play.learnretro.com');
 const cache=s=>localStorage.setItem(ownerKey(),JSON.stringify(s));
 function store(s){
   cache(s);
@@ -44,7 +44,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797797384';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=847';document.head.append(link);
   }
   if(G.request)sync=cardSync(G.request,uid,cache,({tickets,packs,choices})=>{
     G.toast('Cards · +'+tickets+' tickets'+(packs?' · +'+packs+' pack'+(packs===1?'':'s'):'')+(choices?' · Choose a free pack':''));
@@ -193,7 +193,7 @@ function open(G,screen){
     page.querySelector('.lc-grid').innerHTML=rows.slice(offset*size,(offset+1)*size).map(c=>
       btn('card:'+c.id+'.'+finish,thumb(c.id,finish)+'<b>'+esc(c.name)+'</b><small>'+[maxRank(c.id)===4?'Mythic':''].filter(Boolean).join(' · ')+'</small>','lc-tile')
     ).join('')||'<p>No matching cards.</p>';
-    releaseGrid=finishGrid(page.querySelector('.lc-grid'));
+    releaseGrid=finishGrid(page.querySelector('.lc-grid'),retained);
   }
   const formats={goat:'GOAT',pc:'Perfect Circle',edison:'Edison'};
   let decks=[],format='all',deck=-1,fromTile=false;
@@ -264,7 +264,7 @@ function open(G,screen){
       return btn('card:'+k,thumb(id,r)+'<b>'+esc(name)+'</b><small style="color:'+colors[r]+'">'+ranks[r]+' ×'+s.owned[k]+'</small><b class="filed">'+esc(binder||'Unfiled')+'</b>','lc-tile');
     }).join('')||'<p>'+(term||rank>=0||subset!=='all'?'No matching cards.':'Open a pack or visit Market to collect cards.')+'</p>';
     if(keys.length>limit)el.insertAdjacentHTML('beforeend',btn('more','Show more','lc-wide'));
-    releaseGrid=finishGrid(el);
+    releaseGrid=finishGrid(el,retained);
   }
   function browseOwned(i=null){
     target=i;subset='all';tab='owned';detail=null;rank=-1;search='';limit=30;scroll=0;
@@ -280,6 +280,7 @@ function open(G,screen){
     }))return;
     detail=null;target=null;tab='binder';book.locate(i);draw();
   }
+  const retained=new Map(),pockets=new Map();
   let releaseGrid;
   function grid(){
     releaseGrid?.();
@@ -299,7 +300,7 @@ function open(G,screen){
       return btn('card:'+k,thumb(id,r)+'<b>'+esc(pool.get(id).name)+'</b><small style="color:'+colors[r]+'">'+ranks[r]+' · '+cost(r)+' tickets'+'</small>','lc-tile');
     }).join('')||'<p>No matching cards.</p>';
     if(rows.length>limit)el.insertAdjacentHTML('beforeend',btn('more','Show more','lc-wide'));
-    releaseGrid=finishGrid(el);
+    releaseGrid=finishGrid(el,retained);
   }
   function cardView(){
     const [id,r]=detail.split('.').map(Number),n=s.owned[detail]||0;
@@ -360,7 +361,9 @@ function open(G,screen){
       used:k=>{const {id,r}=info(k);return r&&s.wear[id]===r},
       face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).id+'.webp" alt=""></span>',
       paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
-        const c=info(el.dataset.card);if(c.r)hand(el,c)
+        const k=el.dataset.card,prior=pockets.get(k);
+        if(prior&&prior.querySelector('.studyPrint')){el.replaceWith(prior);pockets.delete(k);return}
+        const c=info(k);if(c.r)hand(el,c)
       })});
   }
   setupBooks();
@@ -386,6 +389,8 @@ function open(G,screen){
     releaseGrid?.();releaseGrid=null;
     closeFilter?.();closeFilter=null;
     book.dispose();
+    if(tab!=='binder')pockets.clear();
+    else for(const scan of pockets.values())scan.remove();
     const reading=tab==='binder'&&!detail;
     const landing=tab==='shelf'&&!detail;
     page.className=landing?'landing':reading?'reading':'';
@@ -554,6 +559,10 @@ function open(G,screen){
     if(a==='replace')browseOwned(shelf.active().cards.indexOf(detail));
     if(a==='place')return place(detail);
     if(a==='unfile')return place(null);
+    if(a==='view'&&tab==='binder'){
+      pockets.clear();
+      for(const scan of page.querySelectorAll('.spread .lc-scan[data-card]'))pockets.set(scan.dataset.card,scan);
+    }
     if(a==='card'||a==='view'){scroll=page.querySelector('main').scrollTop;detail=v}
     if(a==='rank'){detail=detail.split('.')[0]+'.'+v;confirm=false}
     if(a==='tradeCopy'&&tab==='owned'&&target===null&&detail&&!tradeBlock(s,detail,G.marketDecks()))confirm='trade';
@@ -637,7 +646,7 @@ function open(G,screen){
     stopPlayback();
     document.removeEventListener('visibilitychange',onHidden);
     delete window.lrCards.back;
-    releaseGrid?.();closeFilter?.();book.dispose();page.remove();
+    releaseGrid?.();retained.clear();closeFilter?.();book.dispose();page.remove();
   }
   window.lrCards.back=back;
   addEventListener('lr:acct',account);
