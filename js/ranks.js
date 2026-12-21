@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=854&b=1797826446';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=854';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset } from './xp.js?v=854&b=1797826446';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=854';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=854&b=1797826446';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=854&b=1797826446';
-import { PC_ON } from './formats.js?v=854&b=1797826446';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=854';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=854';
+import { PC_ON } from './formats.js?v=854';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -64,7 +64,7 @@ const srvNow = () => { const L = loadL(); return L.srv != null && L.srvUid && L.
 // (Zack, 2026-12-07: "light on worker checks/rows/usage"); a new duel's XP clears them
 const MEMO = new Map(), MEMO_MS = 180000;
 const memoOk = p => /^\/xp\/(board\b|me\b)/.test(p);
-const ME = '/xp/me?nb=1';   // nb: this game draws the 1.93 badges (older games get only the 1.92 ids)
+const ME = '/xp/me?nb=1&gx=1';   // nb: this game draws the 1.93 badges (older games get only the 1.92 ids)
 async function call(path, body, method) {
   const A = G && G.acct; if (!A) return null;
   // testing only, localhost: ?badgetest answers Ranks with some badges earned, to check the shelves (Collection) with owned and locked items
@@ -143,6 +143,11 @@ const BHOW = { lv400: ['crown', 'Reach level 400'], lv300: ['winged', 'Reach lev
   lv50: ['high', 'Reach level 50'], giant_slayer: ['slayer', 'Win 25 duels against Tournament'], streak10: ['streak', 'Win 10 in a row'], iron_wall: ['flawless', 'Win against Tournament without losing any LP (no Undo, 3 Hints at most)'], every_format: ['formats', 'Win 25 duels in every format'], login100: ['spark', '100-day duel streak'],
   lv25: ['bonus', 'Reach level 25'], comeback: ['comeback', 'Win from 1000 LP or less (no Undo, 3 Hints at most)'], flawless: ['flawless', 'Win without losing any LP (no Undo, 3 Hints at most)'], duels100: ['hundred', 'Finish 100 duels'], special_win: ['special', 'Win with Exodia, Destiny Board...'], login30: ['crystal', '30-day duel streak'],
   rookie: ['p1', 'Everyone starts with it'], tutorial: ['cap', 'Win the tutorial duel'], first_win: ['first', 'Win your first duel'], lv10: ['p2', 'Reach level 10'], login7: ['sun', '7-day duel streak'] };
+for (const [id, [kind]] of Object.entries(GX_POOL)) if (kind === 'title') {
+  const hint = { gx_last: 'Clear a Hardcore run', gx_legend: 'Clear all three Gauntlet formats',
+    gx_final: 'Clear Hardcore on Advanced or higher in best of three' }[id];
+  BHOW[id] = ['crown', hint || (id.endsWith('_champ') ? 'Clear the Gauntlet in this format' : 'Gauntlet reward')];
+}
 const BADGEV = Object.fromEntries(Object.keys(BADGES).map(id => [id, [BHOW[id][0], RCOL[BADGES[id][1]], BHOW[id][1]]]));
 const BADGE_GOT = Object.fromEntries(Object.keys(BADGES).map(id => [id, 'Title unlocked: ' + BADGES[id][0]]));
 const BNAME = Object.fromEntries(Object.keys(BADGES).map(id => [id, BADGES[id][0]])), BRAR = id => BADGES[id] ? BADGES[id][1] : 'c';

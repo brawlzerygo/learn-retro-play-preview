@@ -371,3 +371,6 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage #mmPhoneClock{display:none}
 #stage.m:not(.ml) #mmPhoneClock{display:inline-block;flex:none;font:700 10px 'Space Mono',monospace;color:inherit;margin:0 6px;white-space:nowrap}
 #stage.ml > #mmBar .searchClock{font-size:10px;padding:2px 6px;top:4px}
+
+#onBody .o-roomScroll { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:0 8px 12px 0; }
+#onBody .o-roomScroll > * { flex-shrink:0; }

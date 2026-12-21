@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=854&b=1797826446';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=854&b=1797826446';
+import {playerGuides} from './playerGuides.js?v=854';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=854';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=854&b=1797826446';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=854&b=1797826446';
-import * as S from './sfx.js?v=854&b=1797826446';
-import * as FX from './fx.js?v=854&b=1797826446';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=854&b=1797826446';
+import { Table } from './table.js?v=854';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=854';
+import * as S from './sfx.js?v=854';
+import * as FX from './fx.js?v=854';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=854';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=854&b=1797826446';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=854';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,24 +17,24 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=854&b=1797826446';
-import { paintMenuBg } from './menubg.js?v=854&b=1797826446';
-import { initAccount, account as ACCT } from './account.js?v=854&b=1797826446';
-import * as BFX from './boardfx.js?v=854&b=1797826446';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=854&b=1797826446';
-import { initFriends } from './friends.js?v=854&b=1797826446';
-import { initCollection } from './collection.js?v=854&b=1797826446';
-import { initKari } from './kari.js?v=854&b=1797826446';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=854&b=1797826446';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=854&b=1797826446';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=854&b=1797826446';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=854&b=1797826446';
-import { initOnline } from './online.js?v=854&b=1797826446';
-import { metaGroup } from './meta.js?v=854&b=1797826446';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=854&b=1797826446';
-import { initGauntlet } from './gauntlet.js?v=854&b=1797826446';
-import * as GRUN from './gauntlet-run.js?v=854&b=1797826446';
-import { initStops, openStop } from './gauntlet-stops.js?v=854&b=1797826446';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { BUGFIXES } from './bugfixes.js?v=854';
+import { paintMenuBg } from './menubg.js?v=854';
+import { initAccount, account as ACCT } from './account.js?v=854';
+import * as BFX from './boardfx.js?v=854';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=854';
+import { initFriends } from './friends.js?v=854';
+import { initCollection } from './collection.js?v=854';
+import { initKari } from './kari.js?v=854';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=854';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=854';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=854';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=854';
+import { initOnline } from './online.js?v=854';
+import { metaGroup } from './meta.js?v=854';   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
+import { welcome } from './welcome.js?v=854';
+import { initGauntlet } from './gauntlet.js?v=854';
+import * as GRUN from './gauntlet-run.js?v=854';
+import { initStops, openStop } from './gauntlet-stops.js?v=854';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -162,7 +162,7 @@ function fit() {
   // keep the bars clear of the notch and the home indicator
   stage.style.transform = MOBILE ? `scale(${scale})` : `translate(-50%,-50%) scale(${scale})`;
   stage.classList.toggle('m', MOBILE); stage.classList.toggle('ml', LAND); document.documentElement.classList.toggle('m', MOBILE);
-  stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6);
+  stage.classList.toggle('tabletHud', TABLET && !MOBILE); stage.classList.toggle('touch', TOUCH); stage.classList.toggle('phone', !MOBILE && TOUCH && scale < 0.6);
   // first fit done: show the stage (index.html keeps it hidden until now, so it never flashes unscaled)
   if (document.documentElement.classList.contains('boot')) requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('boot'))); }
 const TAB_W = 600;   // the widest the phone layout gets on a tablet (phones are 390; the screens are built for up to about 430-480)
@@ -328,7 +328,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=854&b=1797826446`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=854`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -676,7 +676,7 @@ const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const backOf = p => p === 0 ? sleeveUrl(equipped('sleeve')) : 'img/back.webp';
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=854&b=1797826446';
+import { scanId } from './alternate-art.js?v=854';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -704,7 +704,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=854&b=1797826446' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=854' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -4774,9 +4774,11 @@ async function startDuel(rp, again) {   // again: { fmt, you, cpu } replays the 
   // ?board=<JSON [yours, theirs]> (testing only: reproduce a reported position, the engine's cfg.board format; you go first)
   let BOARD = rp ? rp.board : PRX ? PRX.board : TUT ? TUT.board : DEMO; if (!rp && !PRX && !TUT) try { const b = new URLSearchParams(location.search).get('board'); if (b) BOARD = JSON.parse(b); } catch (e) { toast('That board is not valid JSON.'); }
   if (MATCH === 'new') MATCH = { id: Date.now().toString(36), fmt: f, level: SEL.level, lp: modeLP(), you: { ...youDeck, side: [...(youDeck.side || [])] }, cpu: { ...cpuDeck, side: [...(cpuDeck.side || [])] }, game: 1, score: [0, 0], games: [], ...(PRX ? { pr: { x: PRX } } : {}) };   // pr: a practice match, never counted; x is game 1's setup for Play again
-  const first = rp ? rp.first || 0 : again && again.first != null ? again.first : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
-  const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
-  await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn');
+  let first = rp ? rp.first || 0 : again && again.first != null ? again.first : BOARD ? 0 : Math.random() < 0.5 ? 0 : 1;
+  const GT = !rp && !BOARD && GX && GX.toss && !(again && again.first != null) ? GX.toss : null;   // a Gauntlet duel: the toss winner, or the last game's loser, picks (gxToss)
+  if (GT) first = await gxToss(GT);
+  else { const coin = $('#coin'); coin.className = 'coin ' + (first === 0 ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin');
+    await sleep(1450); $('#loadTxt').textContent = first === 0 ? 'You go first' : 'The computer goes first'; S.play('turn'); }
   await sleep(1100);
   // Starting Life Points (I-1294, Dec 6): 8000, or 4000 for a short duel; a match keeps its own, a replay plays what was saved, practice is always 8000
   const LP0 = rp ? (rp.lp === 4000 ? 4000 : 8000) : PRX || GX ? 8000 : TUT ? 4000 : MATCH && MATCH.lp ? MATCH.lp : modeLP();
@@ -4910,6 +4912,22 @@ async function startOnline(o) {   // o: { fmt, you: your deck {name, main, extra
    Go second in a big two-button box; games 2 and 3 the loser of the last game picks. The other player sees who is choosing, with the time
    left. 15 s, then the chooser goes first. The room decides (server/room/room.js toss) and starts the duel. */
 let TOSS = null;
+/* Who goes first in a Gauntlet duel (Discord #bug-reports, Dec 20; Zack pressed Start building): game 1's coin toss winner picks Go first or
+   Go second, and in a best of three the loser of the last game picks. The computer always picks to go first. No clock: it waits for you.
+   t: { coin: true } for a toss, or { game, you } where you is true when you lost the last game. Returns 0 (you first) or 1. */
+async function gxToss(t) {
+  tossClear();
+  const lt = $('#loadTxt'), ls = $('#loadSub'), sub = ls.textContent, w = $('#s-load .coinwrap'), won = t.coin ? Math.random() < 0.5 : !!t.you;
+  if (t.coin) { const coin = $('#coin'); coin.className = 'coin ' + (won ? 'heads' : 'tails'); coin.style.animation = 'none'; void coin.offsetWidth; coin.style.animation = ''; S.play('coin'); lt.textContent = 'Flipping the coin…'; await sleep(1450); }
+  else if (w) w.style.visibility = 'hidden';
+  if (!won) { lt.textContent = 'The computer goes first'; ls.textContent = t.coin ? 'The computer won the toss' : `The computer lost game ${t.game - 1}, so it picked`; S.play('turn'); if (w) w.style.visibility = ''; return 1; }
+  lt.textContent = t.coin ? 'You won the toss' : `You lost game ${t.game - 1}`; ls.textContent = 'Pick who goes first'; S.play('turn');   // short lines, like the online toss: the long ones ran off a phone screen
+  const box = document.createElement('div'); box.id = 'tossBox'; box.className = 'tossbox'; $('#s-load').appendChild(box);
+  box.innerHTML = `<div class="tossrow"><button class="gb tossk" data-go="0"><b>Go first</b><span>You start</span></button><button class="gb tossk" data-go="1"><b>Go second</b><span>Computer starts</span></button></div>`;
+  const go = await new Promise(res => box.addEventListener('click', e => { const k = e.target.closest('[data-go]'); if (k) res(+k.dataset.go); }));
+  S.play('click'); tossClear(); ls.textContent = sub; lt.textContent = go === 0 ? 'You go first' : 'The computer goes first';
+  return go;
+}
 function tossClear() { if (TOSS && TOSS.t) clearInterval(TOSS.t); TOSS = null; const b = $('#tossBox'); if (b) b.remove(); const w = $('#s-load .coinwrap'); if (w) w.style.visibility = ''; }
 function onlineToss(p) {   // p: { mine, left, coin, game, them }
   tossClear(); show('load');
@@ -5545,6 +5563,7 @@ async function pump() {
       // a beat after each computer play: summons, activations, attacks, flips, position changes, cards put on the field
       const play = ['summon', 'chain', 'attack', 'flip', 'pos', 'tokrun'].includes(ev.type) || (ev.type === 'move' && ['m', 'st', 'fz'].includes(ev.to));
       if (play && (ev.p === 1 || (ev.p == null && D.tp === 1)) && BEAT[SET.speed]) await sleep(BEAT[SET.speed]);
+      if (D !== myD) return;
       if (SET.cpuOk && !AUTO && !RP && !D.tut && ev.p === 1 && (ev.type === 'summon' || ev.type === 'chain')) { await cpuConfirm(ev); if (D !== myD) return; } }
     if (D !== myD) return;   // the duel closed during this batch (a page error in a player's report R-1840, 2026-12-15: D was null here)
     if (D.abortBatch) { D.abortBatch = false; continue; }   // Undo pressed on the Start turn bar: this batch is being taken back
@@ -5563,6 +5582,7 @@ async function pump() {
     // the cards you looked at in your own Deck or Set cards (Maharaghi's top card before the draw): only the log said you looked, and the Top or
     // Bottom choice came with no card to judge it by (R-1559, Dec 11)
     for (const lk of looks) { if (D !== myD) return; await oppShowsMany(lk.ids, lk.ids.length > 1 ? `You looked at ${lk.ids.length} cards` : 'You looked at'); }
+    if (D !== myD) return; // leaving during the last reveal can dispose this duel
     // the board can be dropped during the batch's animations (a phone losing its 3D view): wait for it again before redrawing, or reconcile
     // threw on a missing board and the next prompt never appeared (R-1457, R-1153: a discard pick that never showed, "can't do anything")
     while (!table) { await new Promise(r => setTimeout(r, 250)); if (D !== myD) return; }
@@ -6114,7 +6134,11 @@ function reconcile(v, restoring = false) {
   if (v.phase !== D.phase) { D.phase = v.phase; setPhase(v.phase); } stepShow(v.phase === 'battle' ? v.step : null);
   $('#lpMe').classList.toggle('turn', v.tp === 0); $('#lpOp').classList.toggle('turn', v.tp === 1);
   if (!v.chain.length && D.chain.length) { D.chain = []; renderChain(); table.ringsOff(); arrowsOff('target'); }   // the chain ended without a resolve event: its target arrows go too (Miracle Fertilizer, a Discord report, Dec 15)
-  renderHands(); pileCounts(); buildStats(); buildTags();
+  renderHands();
+  // The authoritative hand arrives after all flights. A cancelled flight must
+  // never leave a live card hidden (including a return with the same uid).
+  for (const el of $$('#hand .hc[data-u], #ohand .card')) if (el.style.visibility === 'hidden') el.style.visibility = '';
+  pileCounts(); buildStats(); buildTags();
 }
 
 /* ---------- HUD pieces ---------- */
@@ -8256,7 +8280,7 @@ function duelMenu(start) {
     if (a === 'sort') { closeDuelMenu(); return sortHand(); }
     if (a === 'hint') { closeDuelMenu(); return askHint(); }   // phones, 1.92: Hint moved from the bar to this menu (Zack, 2026-12-08)
     if (a === 'minilog') { SET.minilog = true; saveSet(); closeDuelMenu(); miniLog(); return muteChip(); }
-    if (a === 'report') { closeDuelMenu(); return rulingOk() ? reportFirst() : openReport(); }   // 1.93: Report a problem in the duel first offers Request a ruling
+    if (a === 'report') { closeDuelMenu(); return !D?.online && rulingOk() ? reportFirst() : openReport(); }   // 1.93: Report a problem in the duel first offers Request a ruling
     if (a === 'ruling') { S.play('click'); return rulingPick(dl); }
     if (a === 'fixscreen') return fixScreen(false);
     if (a === 'settings') { S.play('click'); return settings(); }
@@ -8378,7 +8402,17 @@ function saveDuel(data) {
   fetch(DUEL_URL + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: body.history.length < 2500 })
     .then(r => r.json()).then(j => { if (xh) xh.claim(j && j.id, xpf && xpf.xk); }).catch(() => { if (xh) xh.claim(null); });
 }
-function openReport() { if (!D || !REPORT_URL) return; S.play('click'); W.postMessage({ type: 'report' }); }
+function openReport() {
+  if (!D || !REPORT_URL) return;
+  S.play('click');
+  // Online seats have no local replay worker. Send only what the player writes and basic context.
+  if (D.online) {
+    const pre = D.reportPre;
+    D.reportPre = null;
+    return reportForm({ kind: 'general', v: +CACHE_V, screen: 'online ' + D.fmt }, false, pre);
+  }
+  W.postMessage({ type: 'report' });
+}
 function seenCards() {
   const ids = [...D.seen];
   if (D.view) for (const P of D.view.p) for (const c of [...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.hand]) if (c && c.id != null && /^\d+$/.test(String(c.id))) ids.push(+c.id);
@@ -8396,13 +8430,14 @@ const rpSent = () => { if (!ACCTG.reports) return ''; setTimeout(() => ACCTG.rep
 function reportForm(data, general, pre, saved) {   // saved: a replay row to report (Report a problem in a replay), picked as the duel
   if ((!general && !D) || $('#reportDlg')) return;
   // Capture the board before our own dialog covers it and opens the keyboard.
-  const boardState = general ? null : screenState();
+  const onlineReport = !general && data?.kind === 'general' && D.online;
+  const boardState = general || onlineReport ? null : screenState();
   const v = document.createElement('div'); v.className = 'veil repveil'; v.id = 'reportVeil';
   const dl = document.createElement('div'); dl.className = 'pn dlg pmenu report repdlg'; dl.id = 'reportDlg';
-  const cards = general ? [] : seenCards();
+  const cards = general || onlineReport ? [] : seenCards();
   // optional area chips on the home form only (Zack, 2026-11-30): they sort reports that come with no duel; "Crash or freeze" flags the
   // game-breaking ones. Sent in the card column, like an idea's category. The duel form sends the duel and a card pick instead.
-  const chk = !pre;   // the rules check (option A, Dec 6): picking a card shows why it's locked, or its text and rulings, first
+  const chk = !pre && !onlineReport;   // the rules check (option A, Dec 6): picking a card shows why it's locked, or its text and rulings, first
   /* round 2 (Zack approved, Dec 6; play/mockups/report-rules ?flow=after / ?flow=home): on the results screen a card pick replays the saved duel
      in the duel host and lists that card's key moments (momentsOf in worker.js); from the home screen, Cards & rules first asks Which duel?
      (the last 5 saved replays, or Not from a duel: a card search with text and rulings only), and a picked duel goes with the report */
@@ -8415,7 +8450,7 @@ function reportForm(data, general, pre, saved) {   // saved: a replay row to rep
     <div class="rwrite">${pre ? `<div class="wtold"><b>What the game told you</b><p>${esc(pre.said)}</p></div>` : ''}<label for="repText">${pre ? 'What did you expect instead?' : 'What went wrong?'}</label>
     <textarea id="repText" maxlength="600" rows="3" placeholder="${general ? 'Example: Pot of Greed didn\'t let me draw three cards' : 'Example: Mirror Force didn\'t destroy their attacking monster'}"></textarea>
     ${chk ? '' : pickRow}
-    <p class="sub">Describe what happened and what you expected instead. ${general ? 'The report also includes the game version and your device type.' : 'The report also includes this duel\'s moves so we can replay it.'}</p>
+    <p class="sub">Describe what happened and what you expected instead. ${onlineReport ? 'Include the card names and turn. Online reports do not attach a replay.' : general ? 'The report also includes the game version and your device type.' : 'The report also includes this duel\'s moves so we can replay it.'}</p>
     <p class="err" hidden></p>${general ? rpSignLine() : ''}
     <div class="btns"><button class="gb" data-r="cancel"><span class="lbl">Cancel</span><span class="shine"></span></button><button class="gb pri" data-r="send"><span class="lbl">Send report</span><span class="shine"></span></button></div></div>`;
   const where = cur === 'duel' && !general ? $('#layer') : stage; where.append(v, dl);
@@ -8558,10 +8593,10 @@ function reportForm(data, general, pre, saved) {   // saved: a replay row to rep
       // an engine error saves the duel's setup (decks, seed) in its crash note: send that as a duel report we can replay from the start (R-1549, Dec 11)
       : general && crash && crash.what === 'engine error' && crash.setup && Array.isArray(crash.setup.decks) ? { ...crash.setup, engine: 'ygo', v: CACHE_V, history: [], pzs: [], text: (text + '\n[crash note] ' + crashLine(crash) + (crash.step ? ' at ' + crash.step : '')).slice(0, 600), card: '', cat, crash: { ...crash, setup: undefined }, device: devName(), scr: scrInfo(), pid: playerId(), fromCrash: true } : null;
     try {
-      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: await rpHead(), body: JSON.stringify(crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: boardState, pid: playerId() }) });
+      const res = await fetch(REPORT_URL + '/report', { method: 'POST', headers: await rpHead(), body: JSON.stringify(onlineReport ? { ...data, text, card: cat, device: devName(), scr: scrInfo(), pid: playerId() } : crashDuel && JSON.stringify(crashDuel).length < 110000 ? crashDuel : general && !duelData ? { ...data, text: crash ? (text + '\n[crash note] ' + crashLine(crash)).slice(0, 600) : text, card: general && notDuel && card ? card : cat, device: devName(), scr: scrInfo(), pid: playerId(), ...(general && notDuel ? { text: (text + (card ? '\n[not from a duel] card: ' + card : '')).slice(0, 700) } : {}) } : { ...(general ? { ...duelData, fromSaved: true } : data), text: (pre ? text + '\n[the game told them] ' + pre.said : (text + (pin ? `\n[pinned moment] Turn ${pin.turn} ${PHN[pin.phase] || pin.phase}: ${momText(pin).replace(/<[^>]+>/g, '')}` : '') + (said && !(pin && moms.length < 2) ? '\n[rules check shown] ' + said : ''))).slice(0, 1100), ...(pin ? { pin: { turn: pin.turn, phase: pin.phase, k: pin.k, n: pin.n } } : {}), card, cat, crash, device: devName(), scr: scrInfo(), scrd: boardState, pid: playerId() }) });
       const out = await res.json().catch(() => ({})); if (!res.ok || !out.id) throw Object.assign(new Error(out.error || 'no answer'), { banned: !!out.banned });
       if (crash) try { localStorage.removeItem(CRASH_K); } catch (x) {}
-      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}.${rpSent()}</p>
+      dl.innerHTML = `${MOBILE ? '' : '<button class="wx" type="button" data-r="done" aria-label="Close"><svg><use href="#i-x"/></svg></button>'}<h3 class="disp">Report sent</h3><p>${general || onlineReport ? 'Thanks, we\'ll look at it.' : 'Thanks, we\'ll replay this duel and look at it.'}</p><p class="sub">Report ${esc(out.id)}.${rpSent()}</p>
         <div class="btns"><button class="gb pri" data-r="done"><span class="lbl">${RP ? 'Back to the replay' : D && !D.over ? 'Back to the duel' : 'Done'}</span><span class="shine"></span></button></div>`;
     } catch (x) { b.disabled = false; b.querySelector('.lbl').textContent = 'Send report'; err.hidden = false; err.textContent = /failed to fetch|load failed|networkerror/i.test(x.message || '') ? 'Couldn\u2019t reach our server from this network. Try the other connection (Wi-Fi or mobile data), or turn off any ad blocker or VPN, then send again.' : x.banned ? x.message : `Couldn't send (${x.message}). Try again.`; }
   };
@@ -10686,7 +10721,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797826446 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -10905,7 +10940,7 @@ addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); }); 
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=854&b=1797826446').then(({install})=>{
+  import('./cards.js?v=854').then(({install})=>{
     install({show,packFace,artSrc,esc,S,toast,MOBILE,sheetSwipe,request:location.hostname==='preview-play.learnretro.com'||location.hostname==='play.learnretro.com'||new URLSearchParams(location.search).has('acctest')?ACCT.cards:null,marketDecks:()=>{
       const fav=FAVS();
       return MY().map(d=>({...d,favorite:(fav[d.fmt]||[]).includes('my:'+d.id)}));
@@ -10924,7 +10959,12 @@ function gauntletDeckMenu(f, button, selected, apply) {
   ])];
   return folderPick('Show folder',rows,button,apply);
 }
-GXUI = initGauntlet({ cardZoomRead, gauntletDeckMenu, deckOrder, fTree, deckSortMode:()=>SEL.psort||'played', FAVS, askRunPause, profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
+GXUI = initGauntlet({ async wearTitle(id) {
+    if (!ACCT.st().uid || !ACCTG.titlePick) return false;
+    const uid = ACCT.st().uid;
+    await ACCT.flushOwned();
+    return uid === ACCT.st().uid && ACCTG.titlePick(id);
+  }, cardZoomRead, gauntletDeckMenu, deckOrder, fTree, deckSortMode:()=>SEL.psort||'played', FAVS, askRunPause, profileId: () => ACCT.st().uid, FM, rec, playable, LIMIT, isExtraK, deckProblems: (f, d) => deckProblems(f, d), draftTiers: f => draftTiers(f), show, startDuel, toast, S, MY, saveMY, MOBILE, cur: () => cur, stageH: () => stage.offsetHeight, deckList: (f, d, t, o) => deckList(f, d, t, o), sealed: f => gxSealed(f), ask: (t, y, n) => ask(t, y, n),
   useBoard: rid => { const v = GX_BOARDS[rid]; if (!tableUnlocked(v)) return; SET.table = v; saveSet(); toast(`Your duels now use the ${BOARD_INFO[v] ? SETROWS.find(x => x.k === 'table').lab(v).replace(/\u00a0/g, ' ') : 'new'} board.`); },
   gauntletBack: (run, back) => { const b = run.back; if (!b) return null; const el = openStop(b.kind, run, back, { at: b.at }); if (el) S.music(/arcade/.test(String(b.kind)) ? 'garcade' : 'gshop'); return el; },   // back into the stop just left (2026-12-16)
   gauntletStop: (run, back) => { const k = (GRUN.here(run) || {}).s, el = openStop(k, run, back); if (el) S.music(/arcade/.test(String(k)) ? 'garcade' : 'gshop'); return el; } });   // the Gauntlet (v1.96)

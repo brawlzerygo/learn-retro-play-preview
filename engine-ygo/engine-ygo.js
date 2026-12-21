@@ -292,6 +292,7 @@ E.newDuel = function (cfg) {
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
   if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
+  if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
   // a site id YGOPro doesn't know (an alternate art id like Barrel Dragon's 81480461) plays as YGOPro's card of the same name (2026-12-01)

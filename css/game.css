@@ -760,6 +760,11 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch
 #stage.phone .ct{scale:1.35}
 .bkeys .tkey{font:700 16px 'Space Grotesk';text-transform:uppercase;letter-spacing:.05em;color:#140a04;background:var(--acc);padding:3px 10px;margin-right:10px;border-radius:2px}
 #gFull[hidden]{display:none}
+/* Landscape tablets use the wide board. Leave its side piles and back row accessible. */
+#stage.phone.tabletHud .lp.op,#stage.phone.tabletHud .lp.me{scale:.89}
+#stage.phone.tabletHud .tools{scale:1.32}
+#stage.phone.tabletHud .hand{scale:1}
+#stage.phone.tabletHud .hc:not(.up){bottom:-64px}
 #stage.phone .hc{bottom:-34px}
 #stage.phone .hand.low .hc{bottom:-150px!important}
 #stage.phone .hc.up{bottom:20px}

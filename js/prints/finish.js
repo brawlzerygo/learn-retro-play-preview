@@ -22,7 +22,7 @@ function readRegion(ctx,x,y,w,h){
 }
 // Limit Epic to the ink itself. Never fill a rectangle using source-in:
 // some mobile canvases rendered the entire fill when compositing failed.
-function epicName(img){
+function nameInk(img,rank=2){
  const w=319,h=31,ctx=layer(w,h,true)
  if(!ctx)return null
  ctx.drawImage(img,-29,-33,421,614)
@@ -47,7 +47,10 @@ function epicName(img){
     if(++run>65||++row>w*.58)return null
     count++
    }else run=0
-   a[i]=255;a[i+1]=180+71*gleam;a[i+2]=30+142*gleam;a[i+3]=alpha>.3?255*alpha:0
+   a[i]=rank===2?255:174+81*gleam
+   a[i+1]=rank===2?180+71*gleam:218+37*gleam
+   a[i+2]=rank===2?30+142*gleam:255
+   a[i+3]=alpha>.3?255*alpha:0
   }
   if(row>2)rows++
  }
@@ -55,40 +58,6 @@ function epicName(img){
  try{ctx.putImageData(ink,0,0)}catch{return null}
  return ctx.canvas
 }
-function lettering(img,t){
- const ctx=layer(421,614,true)
- ctx.drawImage(img,0,0,421,614)
- const ink=readRegion(ctx,29,33,319,31)
- if(!ink)return null
- const a=ink.data
- const mask=layer(319,31)
- // Original scans use white names on spells/traps, dark names on monsters.
- let dark=0,light=0
- for(let i=0;i<a.length;i+=4){
-  if(Math.max(a[i],a[i+1],a[i+2])<72)dark++
-  if(Math.min(a[i],a[i+1],a[i+2])>200)light++
- }
- const white=light>dark && dark<90
- let coverage=0
- for(let i=0;i<a.length;i+=4){
-  const max=Math.max(a[i],a[i+1],a[i+2]),min=Math.min(a[i],a[i+1],a[i+2])
-  a[i+3]=255*clamp01(white?(min-115)/90:(126-max)/68)
-  coverage+=a[i+3]
- }
- if(coverage>255*319*31*.58)return null
- mask.putImageData(ink,0,0)
- mask.globalCompositeOperation='source-in'
- const colors=[1,7,8].includes(t)?['#f7ffff','#a3bcdd','#fff','#c6d6e5']:
- t===4?['#81e7ff','#fff8c5','#ffabe8','#befaff','#fff']:
- ['#ffef94','#fffbd5','#ffba24','#fff3aa','#ffc93d']
- const grad=mask.createLinearGradient(0,0,13,33)
- colors.forEach((c,i)=>grad.addColorStop(i/(colors.length-1),c))
- mask.fillStyle=grad;mask.fillRect(0,0,319,31)
- mask.canvas.className='letters'
- return mask.canvas
-}
-// A single transparent die shared by every Epic. Bake it into the artwork
-// once per texture, leaving just the existing transform sweep in motion.
 let epicDie
 function epicFacets(){
  if(epicDie)return epicDie
@@ -140,7 +109,9 @@ const cache=new Map()
 export function paint(img,i,retain=true){
   if(!i)return img
   if(retain&&cache.has(img.src+i))return cache.get(img.src+i)
-  const ctx=layer(421,614,i===4),{canvas}=ctx
+  const ctx=layer(421,614,i===4)
+  if(!ctx)return img
+  const {canvas}=ctx
   ctx.drawImage(img,0,0,421,614)
   if(i===4){
    // Canvas filters aren't reliable in every mobile WebView. Convert once
@@ -153,15 +124,6 @@ export function paint(img,i,retain=true){
      pixels[n]=pixels[n+1]=pixels[n+2]=(luma-128)*1.18+128
     }
     ctx.putImageData(art,48,110)
-   }else{
-    // Desaturate the existing drawing without reading or replacing its detail.
-    ctx.save()
-    ctx.globalCompositeOperation='saturation'
-    if(ctx.globalCompositeOperation==='saturation'){
-     ctx.fillStyle='#808080'
-     ctx.fillRect(48,110,325,325)
-    }
-    ctx.restore()
    }
   }
   const art=ctx.createLinearGradient(55,120,365,435)
@@ -177,7 +139,7 @@ export function paint(img,i,retain=true){
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
   ctx.globalCompositeOperation='source-over'
   if(i!==1){
-   const letters=i===2?epicName(img):lettering(img,[0,2,5,8,7][i])
+   const letters=nameInk(img,i)
    if(letters){
     ctx.shadowColor='#241407';ctx.shadowBlur=2;ctx.shadowOffsetY=2
     ctx.drawImage(letters,29,33);ctx.shadowColor='transparent'
@@ -203,17 +165,32 @@ export function paint(img,i,retain=true){
   cache.set(img.src+i,canvas)
   return canvas
  }
-function mountFinish(el,canvas,r){
+// Cards retain their native scan. Only the small name mask can use a
+// canvas, and failing to read those pixels leaves the original ink alone.
+function mountFinish(el,img,r){
  const wrap=document.createElement('span')
- wrap.className='studyPrint'
- if(+r===2)wrap.dataset.finish='2'
+ wrap.className='studyPrint scanFinish'
+ wrap.dataset.finish=r
  wrap.style.setProperty('--tone',colors[r])
- wrap.append(canvas,document.createElement('i'))
+ if(r===4){
+   const ghost=document.createElement('span')
+   ghost.className='ghostScan'
+   ghost.style.backgroundImage='url('+JSON.stringify(img.src)+')'
+   wrap.append(ghost)
+ }
+ if(r>1){
+   try{
+     const ink=nameInk(img,r)
+     if(ink){
+       // Bound the mask even during a mixed-cache upgrade.
+       ink.style.cssText='inset:5.375% auto auto 6.89%;width:75.77%;height:5.05%;border-radius:0'
+       wrap.append(ink)
+     }
+   }catch{} // No 2D context or inaccessible pixels.
+ }
+ wrap.append(document.createElement('i'))
  el.prepend(wrap)
 }
-
-// Exchange reuses the decoded thumbnail. Keep only near-screen canvases and
-// spread the relief and foil work over frames instead of blocking a filter tap.
 export function finishGrid(grid,retained=new Map()){
  const key=el=>el.dataset.finish+':'+el.querySelector('img').getAttribute('src')
  function restore(el){
@@ -239,11 +216,7 @@ export function finishGrid(grid,retained=new Map()){
    pending.delete(el)
    if((!visible.has(el)&&el.dataset.finish!=='4')||!el.isConnected)continue
    const img=el.querySelector('img'),r=+el.dataset.finish
-   const ctx=layer(img.naturalWidth,img.naturalHeight)
-   const source=paint(img,r,false)
-   ctx.drawImage(source,0,0,ctx.canvas.width,ctx.canvas.height)
-   source.width=0
-   mountFinish(el,ctx.canvas,r)
+   mountFinish(el,img,r)
    break
   }
   if(pending.size)frame=requestAnimationFrame(render)
@@ -304,9 +277,7 @@ export function hand(el,p){
  const img=new Image()
  img.onload=()=>{
   if(el.dataset.foil!==key||!el.isConnected)return
-  const ctx=layer(421,614)
-  ctx.drawImage(paint(img,p.r),0,0)
-  mountFinish(el,ctx.canvas,p.r)
+  mountFinish(el,img,p.r)
  }
  img.src='img/'+p.scan+'.webp'
 }

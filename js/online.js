@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=854&b=1797826446';
-import { xpRank } from './xp.js?v=854&b=1797826446';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=854&b=1797826446';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=854';
+import { xpRank } from './xp.js?v=854';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=854';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -394,8 +394,8 @@ function roomH(M) {
   <div class="mono note" ${rec ? 'hidden' : ''} style="position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 88px);text-align:center;font-size:11px;color:#d9c8b0;z-index:6">${readyNote(1)}</div>
   <div class="foot"><button type="button" data-a="leave" class="k d" style="flex:1;height:52px">${lu('logout')}Leave</button>${readyKey(52, 18)}</div>${rulesSheet()}`;
   return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop(isHost() ? 'Online · Your room' : `Online · ${roomTitle()}`, roomTitle(), 'Leave room')}
-  <div style="position:absolute;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${leftPanel(1)}${rec ? recentPanel(1) : ''}</div>
-  <div style="position:absolute;left:452px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">
+  <div class="roomScroll" style="position:absolute;bottom:20px;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${leftPanel(1)}${rec ? recentPanel(1) : ''}</div>
+  <div class="roomScroll" style="position:absolute;bottom:90px;left:452px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">
    <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;padding:8px 20px">${youSeat(1)}<div style="text-align:center;font:700 30px 'Space Grotesk';color:#b83a06">VS</div>${frSeat(1)}</div></div>
    ${rulesWeb()}${rulesExtra(1)}</div>
   <div style="position:absolute;right:28px;bottom:22px;display:flex;align-items:center;gap:18px"><span class="mono" style="font-size:12px;color:#d9c8b0">${readyNote(0)}</span><div style="display:flex;width:240px">${readyKey(54, 20)}</div></div></div>`;
@@ -503,7 +503,9 @@ function paint() {
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
+  const scroll = Array.from(h.querySelectorAll('.o-roomScroll'), el => el.scrollTop);
   h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)); frFill(h);
+  h.querySelectorAll('.o-roomScroll').forEach((el, i) => { el.scrollTop = scroll[i] || 0; });
   if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };

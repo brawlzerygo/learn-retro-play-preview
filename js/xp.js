@@ -119,8 +119,8 @@ const GX_POOL = {
   gx_sl_tetsu: ['sleeve', 'Old Man Tetsu', 'r', null, 1], gx_sl_mirai: ['sleeve', 'Mirai Kurogane', 'e', null, 1], gx_sl_yoru: ['sleeve', 'Dr. Yoru Shinsei', 'l', null, 1],
   gx_sl_city: ['sleeve', 'Retro City', 'r', null, 1], gx_sl_gold: ['sleeve', 'Retro City gold foil', 'l', null, 1],
   gx_final: ['title', 'The Final Answer', 'm', { ev: 'clear', hc: 1, adv: 1, bo3: 1 }], gx_urban: ['title', 'Urban Legend', 'm'], gx_s_void: ['style', 'Void', 'm'] };
-// PAUSED (Zack, 2026-12-12: Gauntlet build on hold while it's re-specced): titles join BADGES only once ranks.js has their BHOW lines
-// for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
+// Gauntlet titles share the title picker. Inventory is separate from XP awards.
+for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
 const GX_RAR = ['c', 'r', 'e', 'l', 'm'];
 // the odds: rarity -> [weight, x per tilt step]. Each of Hardcore, Advanced (or Tournament), best of 3 and a run clear is one step
 // (relative weights before applying the minimum rarity)

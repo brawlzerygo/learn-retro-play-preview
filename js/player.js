@@ -4,11 +4,12 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=854&b=1797826446';
-import { BADGES, RANKS, xpRank } from './xp.js?v=854&b=1797826446';
+import { GI } from './xpicons.js?v=854';
+import { BADGES, RANKS, xpRank } from './xp.js?v=854';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
+addEventListener('lr:owned', () => CACHE.clear());
 const CACHE = new Map();   // name (lower case) -> { at, d }: one read a minute per player
 const esc = s => G.esc(String(s == null ? '' : s));
 const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'f-' + x).join(' ') + '"');
@@ -51,7 +52,7 @@ async function call(path, body) {
 async function fetchP(name, fresh) {
   const k = String(name).toLowerCase(), c = CACHE.get(k); if (!fresh && c && Date.now() - c.at < 60e3) return c.d;
   if (TEST) { const d = TEST.players[k]; return d ? { ...JSON.parse(JSON.stringify(d)), status: 200 } : { status: 404, error: 'No player by that name.' }; }
-  const j = await call('/player?name=' + encodeURIComponent(name)); if (j && j.status === 200) CACHE.set(k, { at: Date.now(), d: j }); return j;
+  const j = await call('/player?gx=1&name=' + encodeURIComponent(name)); if (j && j.status === 200) CACHE.set(k, { at: Date.now(), d: j }); return j;
 }
 let TEST = null;   // testing only (__lr.player.test): fixed players, no server
 

@@ -1,7 +1,7 @@
 import {artScan,choices,rankCount} from './card-art.js'
-import {artDialog} from './art-dialog.js'
-import {ranks,canonical,maxRank} from './prints/pool.js?v=854&b=1797826446'
-import {hand} from './prints/finish.js?v=854&b=1797826446'
+import {artDialog} from './art-dialog.js?v=854'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=854'
+import {hand} from './prints/finish.js?v=854'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,0,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -72,7 +72,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=854&b=1797826446'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=854'
 
 function occurrences(d,id){
  const zones=[]
@@ -147,7 +147,7 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem,saveArt})
      if(openingOwner!==ownerKey())return toast('Reopen this deck after switching profiles.')
      if(b.hasAttribute('data-copy-art')){
        const expected=JSON.stringify(s)
-       return artDialog({s,id,scan,r:current(s)[index],title:name(id),deck:String(d.id),index,total,async save(body){
+       return artDialog({s,id,scan,r:current(s)[index],values:current(s),title:name(id),deck:String(d.id),index,total,async save(body){
          if(!z.isConnected||ownerKey()!==openingOwner)throw Error()
          s=await saveArt(body,expected)
          if(!z.isConnected||ownerKey()!==openingOwner)return

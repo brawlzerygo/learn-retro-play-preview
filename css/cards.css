@@ -274,3 +274,5 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 @keyframes lcLift{from{opacity:.5;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){#lrCards .lc-inspector,#lrCards .lc-inspector .lc-panel{animation:none}}
 #lrCards .lc-inspector ~ .lc-inner header .cardWallet{visibility:hidden}
+
+#deckUnlock [data-another]:not([hidden]){display:block;width:100%;margin:0 0 8px;color:#ffc76c;border-color:#98572a;background:#41230e}
