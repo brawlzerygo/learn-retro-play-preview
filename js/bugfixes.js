@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 197, date: 'Dec 20, 2026', items: [
+      {"cards": ["Deck Builder"], "dc": "On web, hover reads a card again, a click removes a copy and right-click moves it to or from the Side Deck; Space pins a card", "group": "Deck Builder", "bug": "On web, pinning a card to pick its rarity stopped hover reading, one-click removal and Side Deck swaps in your deck.", "fix": "Hover reads cards again, a click removes one copy, right-click moves it to or from the Side Deck, and Space pins or unpins the card you're reading."},
+      {"cards": ["Legendary and Mythic cards"], "dc": "Legendary and Mythic cards keep their name and art on every device", "group": "Cards", "bug": "On some devices, Legendary and Mythic cards could show a blank name or flat art.", "fix": "They now keep the card's own name and art when the device can't draw the special finish."},
       {"cards": ["Card packs"], "dc": "Closing a card you inspected after a pack now goes back to Packs", "group": "Cards", "bug": "After opening a pack, inspecting a pulled card and pressing Done or Back replayed the pack opening.", "fix": "Done returns you to Packs and Back returns to the pack summary, with nothing charged or lost."},
       {"cards": ["Gorz the Emissary of Darkness"], "dc": "Epic cards on the field show their name and art clearly", "group": "Cards", "bug": "Epic rarity cards on the field had a washed-out name and art, like Gorz the Emissary of Darkness.", "fix": "Epic cards now show a gold bar over the name and a purple square on the field, with the name and art clear."}
     ] },

@@ -5,10 +5,27 @@ function layer(w,h,readback=false){
  canvas.width=w;canvas.height=h
  return canvas.getContext('2d',readback?{willReadFrequently:true}:undefined)
 }
+// Reads may be denied or return a placeholder. Never stamp those pixels
+// over the original, or let an exception interrupt a texture's ready promise.
+function readRegion(ctx,x,y,w,h){
+ let image
+ try{image=ctx.getImageData(x,y,w,h)}catch{return null}
+ const a=image.data
+ let edges=0,detail=0
+ for(let i=4;i<a.length;i+=4){
+  if(a[i+3]!==255)return null
+  const diff=Math.abs(a[i]-a[i-4])+Math.abs(a[i+1]-a[i-3])+Math.abs(a[i+2]-a[i-2])
+  if(diff>18)detail++
+  if(diff>135)edges++
+ }
+ return detail<32||edges>w*h*.6?null:image
+}
 function lettering(img,t){
  const ctx=layer(421,614,true)
  ctx.drawImage(img,0,0,421,614)
- const ink=ctx.getImageData(29,33,319,31),a=ink.data
+ const ink=readRegion(ctx,29,33,319,31)
+ if(!ink)return null
+ const a=ink.data
  const mask=layer(319,31)
  // Original scans use white names on spells/traps, dark names on monsters.
  let dark=0,light=0
@@ -17,10 +34,13 @@ function lettering(img,t){
   if(Math.min(a[i],a[i+1],a[i+2])>200)light++
  }
  const white=light>dark && dark<90
+ let coverage=0
  for(let i=0;i<a.length;i+=4){
   const max=Math.max(a[i],a[i+1],a[i+2]),min=Math.min(a[i],a[i+1],a[i+2])
   a[i+3]=255*clamp01(white?(min-115)/90:(126-max)/68)
+  coverage+=a[i+3]
  }
+ if(coverage>255*319*31*.58)return null
  mask.putImageData(ink,0,0)
  mask.globalCompositeOperation='source-in'
  const colors=[1,7,8].includes(t)?['#f7ffff','#a3bcdd','#fff','#c6d6e5']:
@@ -69,12 +89,24 @@ export function paint(img,i,retain=true){
   if(i===4){
    // Canvas filters aren't reliable in every mobile WebView. Convert once
    // during paint, never in animation frames, and leave the card frame intact.
-   const art=ctx.getImageData(48,110,325,325),pixels=art.data
-   for(let n=0;n<pixels.length;n+=4){
-    const luma=(54*pixels[n]+183*pixels[n+1]+19*pixels[n+2])/256
-    pixels[n]=pixels[n+1]=pixels[n+2]=(luma-128)*1.18+128
+   const art=readRegion(ctx,48,110,325,325)
+   if(art){
+    const pixels=art.data
+    for(let n=0;n<pixels.length;n+=4){
+     const luma=(54*pixels[n]+183*pixels[n+1]+19*pixels[n+2])/256
+     pixels[n]=pixels[n+1]=pixels[n+2]=(luma-128)*1.18+128
+    }
+    ctx.putImageData(art,48,110)
+   }else{
+    // Desaturate the existing drawing without reading or replacing its detail.
+    ctx.save()
+    ctx.globalCompositeOperation='saturation'
+    if(ctx.globalCompositeOperation==='saturation'){
+     ctx.fillStyle='#808080'
+     ctx.fillRect(48,110,325,325)
+    }
+    ctx.restore()
    }
-   ctx.putImageData(art,48,110)
   }
   const art=ctx.createLinearGradient(55,120,365,435)
   const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f439','#8128be06','#b9a8ff22'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
@@ -84,8 +116,11 @@ export function paint(img,i,retain=true){
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
   ctx.globalCompositeOperation='source-over'
   if(i!==1&&i!==2){
-   ctx.shadowColor='#241407';ctx.shadowBlur=2;ctx.shadowOffsetY=2
-   ctx.drawImage(lettering(img,[0,2,5,8,7][i]),29,33);ctx.shadowColor='transparent'
+   const letters=lettering(img,[0,2,5,8,7][i])
+   if(letters){
+    ctx.shadowColor='#241407';ctx.shadowBlur=2;ctx.shadowOffsetY=2
+    ctx.drawImage(letters,29,33);ctx.shadowColor='transparent'
+   }
   }
   const rim=ctx.createLinearGradient(0,0,421,614)
   const [shade,foil,flash]=[null,['#124558',colors[i],'#afffff'],['#562f91',colors[i],'#ebdafa'],['#733390','#fa85cb','#8bffff'],['#51687e',colors[i],'#f3ffff']][i]

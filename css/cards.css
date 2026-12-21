@@ -209,3 +209,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 /* no scroll bars anywhere in Cards; scrolling still works (Zack, 2026-12-20: "make the scroll bar not show in cards menu") */
 #lrCards,#lrCards *{scrollbar-width:none!important}
 #lrCards::-webkit-scrollbar,#lrCards ::-webkit-scrollbar{display:none!important;width:0;height:0}
+
+/* Deck Builder pin button (Dec 20) */
+#czoom .pinCard{font:700 14px 'Space Grotesk',sans-serif;background:transparent;border:0;padding:6px 0;color:#ffbb81;cursor:pointer}
+#czoom[data-pinned] .pinCard{color:#9cd9a3}

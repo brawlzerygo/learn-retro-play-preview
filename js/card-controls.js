@@ -1,5 +1,5 @@
-import {ranks,canonical,maxRank} from './prints/pool.js?v=851&b=1797813395'
-import {hand} from './prints/finish.js?v=851&b=1797813395'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=852'
+import {hand} from './prints/finish.js?v=852'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -70,7 +70,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=851&b=1797813395'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=852'
 
 function occurrences(d,id){
  const zones=[]
@@ -134,6 +134,7 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
      const b=e.target.closest('button');if(!b)return
      e.stopPropagation()
      z.dataset.pinned='1'
+     const pin=z.querySelector('.pinCard');if(pin)pin.textContent='Unpin · Space'
      if(b.hasAttribute('data-unlock')){
        const owner=ownerKey()
        try{s=read()}catch{return toast('Open Cards to refresh your collection.')}
@@ -166,7 +167,19 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
    }
    refresh()
  }
- return {decorate,picker}
+ // keeps each copy's chosen rarity with that copy when a card is removed or moved to and from Side (Deck Builder fix, Dec 20)
+ function moveCosmetic(d,scan,index,to){
+   if(!d?.id||!Number.isInteger(index)||index===to||to<0||to>2)return
+   try{
+     const id=canonical(scan),s=read(),total=occurrences(d,id).length
+     const values=s.byDeck?.[d.id]?.[id]
+     if(!Array.isArray(values))return
+     while(values.length<total)values.push(0)
+     values.splice(to,0,values.splice(index,1)[0])
+     store(s)
+   }catch{toast('Could not move card appearance.')}
+ }
+ return {decorate,picker,moveCosmetic}
 }
 
 function unlockDialog({scan,id,title,s,index,total,confirm}){
