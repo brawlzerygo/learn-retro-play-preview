@@ -2,14 +2,14 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=856';
-import { xpRank } from './xp.js?v=856';
+import { GI } from './xpicons.js?v=856&b=1797840982';
+import { xpRank } from './xp.js?v=856&b=1797840982';
 
 let G = null;
 const trading=['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname);
 let trades;
 function tradeUI(){
-  return trades??=import('./trade-room.js?v=856').then(({createRoom})=>createRoom({
+  return trades??=import('./trade-room.js?v=856&b=1797840982').then(({createRoom})=>createRoom({
     send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     friends:()=>FR.data?.friends.filter(p=>stOf(p)==='on')||[]
   }));
