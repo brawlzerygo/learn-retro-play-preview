@@ -1,6 +1,6 @@
 import {choices,artScan,unlocked} from './card-art.js'
 import {price,ranks} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=852'
+import {hand} from './prints/finish.js?v=852&b=1797815009'
 
 export function artDialog({s,id,scan,r,title,deck,index,total,save}){
  const group=choices(id),tier=r||1,artPrice=price[tier]
