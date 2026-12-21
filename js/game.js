@@ -3996,17 +3996,41 @@ function builderBuyItems(){
   return B.sealed?[]:buyItems(B.fmt,B.deck);
 }
 function sendToBuy(f,d){
-  const link=buildBuyLink(f,d);
-  if(!link)return toast('Check the deck format and cards before sending.');
-  const counts=[['Main',d.main],[xlName(f),d.extra],['Side',d.side]].map(([label,ids])=>label+' '+(ids?.length||0)).join(' · ');
+  if(!buildBuyLink(f,d))return toast('Check the deck format and cards before sending.');
+  const zones=[['main','Main Deck'],['extra',xlDeck(f)],['side','Side Deck']];
   const {p,done}=toolDlg('Build & Buy',
     `<h3 style="overflow-wrap:anywhere">${esc(d.name||'My deck')}</h3>
-     <p class="tnote">${f==='goat'?'GOAT':'Edison'} · ${counts}</p>
-     <p class="tnote">Check prices for physical cards on Learn Retro. Your deck name and card list open in a new tab. Your game deck stays unchanged.</p>`,
+     <fieldset style="border:0;padding:0;margin:0">
+      <legend class="tnote">Choose which cards to price on Learn Retro.</legend>
+      ${zones.map(([key,label])=>{
+        const count=d[key]?.length||0;
+        return `<label style="display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid #99745642;cursor:${count?'pointer':'default'}">
+          <input type="checkbox" value="${key}" checked ${count?'':'disabled'} style="width:20px;height:20px;margin:0;accent-color:#fa641c">
+          ${label}<span style="margin-left:auto">${count}</span></label>`;
+      }).join('')}
+     </fieldset>
+     <p class="tnote" role="status"></p>`,
     '<button class="tbtn" data-x>Cancel</button><a class="tbtn pri" style="text-decoration:none" target="_blank" rel="noopener noreferrer"><svg><use href="#i-cart"/></svg>Open list</a>');
   const a=p.querySelector('a');
-  a.href=link;
-  a.addEventListener('click',()=>setTimeout(()=>{if(p.isConnected&&!p.dataset.leaving)done()},0),{once:true});
+  function update(){
+    const selected={name:d.name};
+    let count=0;
+    for(const box of p.querySelectorAll('input:checked')){
+      selected[box.value]=d[box.value];
+      count+=d[box.value]?.length||0;
+    }
+    const link=buildBuyLink(f,selected);
+    if(link)a.href=link;
+    else a.removeAttribute('href');
+    a.setAttribute('aria-disabled',String(!link));
+    a.style.opacity=link?'1':'.5';
+    p.querySelector('[role=status]').textContent=link?
+      `${count} ${count===1?'card':'cards'} will open in a new tab. Your deck stays unchanged.`:
+      'Select at least one section with cards.';
+  }
+  p.querySelector('fieldset').addEventListener('change',update);
+  update();
+  a.addEventListener('click',()=>{if(a.hasAttribute('href'))setTimeout(()=>{if(p.isConnected&&!p.dataset.leaving)done()},0)});
 }
 function dkAction(a) {
   if(a==='buildBuy')return sendToBuy(B.fmt,B.deck);
