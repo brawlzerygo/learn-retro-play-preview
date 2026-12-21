@@ -1,6 +1,6 @@
 import {choices,artScan,unlocked,artCost} from './card-art.js'
 import {ranks,canonical} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=856&b=1797838671'
+import {hand} from './prints/finish.js?v=856'
 
 export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
  const group=choices(id),tier=r,artPrice=artCost(tier)
@@ -35,7 +35,7 @@ export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
    another.hidden=checking||!count||count>=3
    another.textContent='Unlock another · '+artPrice+' tickets'
    another.disabled=s.tickets<artPrice
-   status.textContent=checking?'Unlock one '+ranks[tier]+' copy? '+(s.tickets-artPrice)+' tickets will remain.':
+   status.textContent=checking?'Unlock one '+ranks[tier]+' copy? '+(s.tickets-artPrice)+' tickets will remain.'+((s.tickets-artPrice<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only.':''):
      move?''+count+' of '+count+' in use. Equipping moves one from another copy.':
      count?count+' owned · '+ranks[tier]+(another.disabled&&count<3?' · '+(artPrice-s.tickets)+' more tickets needed':''):
      locked?'One '+ranks[tier]+' copy. Each artwork and rarity is collected separately.':deck===undefined?'Used unless you override a copy in Your Deck.':'Only this copy changes. Your rarity stays the same.'

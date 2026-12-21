@@ -1,8 +1,8 @@
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=856&b=1797838671';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=856';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=856&b=1797838671';
+import {canonical,maxRank,price} from './prints/pool.js?v=856';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -71,11 +71,24 @@ export function tradeLimit(s,k,decks){
 export function tradeBatch(s,items,decks){
   if(!(items instanceof Map)||!items.size)return false;
   let gain=0;
-  const removed=new Set();
   for(const [k,n] of items){
     if(typeof k!=='string'||!Number.isInteger(n)||n<1||n>tradeLimit(s,k,decks))return false;
     gain+=tradeValue(Number(k.split('.')[1]))*n;
   }
+  // Redeem bound copies first. Their ticket value remains on this account.
+  if(s.bound)for(const [k,n] of items){
+    const used=Math.min(n,s.bound.owned[k]||0);
+    if(!used)continue;
+    s.bound.tickets+=used*tradeValue(+k.split('.')[1]);
+    if(!(s.bound.owned[k]-=used))delete s.bound.owned[k];
+  }
+  removeCopies(s,items);
+  s.tickets+=gain;
+  return true;
+}
+// Internal inventory operation. Call only after checking the entire outgoing offer.
+export function removeCopies(s,items){
+  const removed=new Set();
   for(const [k,n] of items){
     const [face,r]=k.split('.').map(Number),id=artBase(face);
     const left=s.owned[k]-=n;
@@ -99,8 +112,6 @@ export function tradeBatch(s,items,decks){
       if(artBase(book.art)!==book.art&&!hasArt(s,book.art))book.art=artBase(book.art);
     }
   }
-  s.tickets+=gain;
-  return true;
 }
 export const tradeCopy=(s,k,decks)=>tradeBatch(s,new Map([[k,1]]),decks);
 export const packXP=500;
@@ -203,11 +214,17 @@ export function drawPack(s,pool,random,i){
     pulls.unshift(id+'.'+r);
     pool.splice(pool.indexOf(id),1);
   }
+  const bound=countPacks(s,i)<=(s.bound?.packs[i]||0);
   setCount(s,i,countPacks(s,i)-1);
   s.pendingPack=i;
   awardArt(s,eligible,random);
   if(alt)grantArt(s,alt.scan,rare);
   for(const k of pulls.slice(0,alt?4:5))give(s,k);
+  if(bound){
+    s.bound.packs[i]--;
+    for(const key of s.pendingArt?[...pulls,s.pendingArt.scan+'.1']:pulls)
+      s.bound.owned[key]=(s.bound.owned[key]||0)+1;
+  }
   s.pending=pulls.map((k,j)=>j===4&&newArt?{k,newArt:true}:{k});
   s.recent=[...pulls.slice().reverse(),...(s.recent||[]).filter(k=>!pulls.includes(k))].slice(0,30);
   return true;

@@ -2,10 +2,23 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=856&b=1797838671';
-import { xpRank } from './xp.js?v=856&b=1797838671';
+import { GI } from './xpicons.js?v=856';
+import { xpRank } from './xp.js?v=856';
 
 let G = null;
+const trading=['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname);
+let trades;
+function tradeUI(){
+  return trades??=import('./trade-room.js?v=856').then(({createRoom})=>createRoom({
+    send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
+    friends:()=>FR.data?.friends.filter(p=>stOf(p)==='on')||[]
+  }));
+}
+async function tradeOpen(id){
+  quickClose();FR.menu=null;
+  if(signedIn()&&!FR.data)await load();
+  return (await tradeUI()).open(id);
+}
 const FR = { tab: 'friends', view: 'list', data: null, st: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
 let TEST = null;   // testing only (__lr.friends.test): fixed lists, no server
 const esc = s => G.esc(String(s == null ? '' : s));
@@ -57,12 +70,17 @@ async function connect() {
   ws = s;
   s.onopen = () => { wsTry = 0; wsSend({ t: 'st', s: myStatus() }); clearInterval(pingT); pingT = setInterval(() => wsSend({ t: 'ping' }), 45000); };
   s.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onHub(m); };
-  s.onclose = () => { if (ws === s) { ws = null; clearInterval(pingT); FR.st = {}; if (onScreen()) paint(); retry(); } };
+  s.onclose = () => { if (ws === s) { trades?.then(t=>t.offline()); ws = null; clearInterval(pingT); FR.st = {}; if (onScreen()) paint(); retry(); } };
   s.onerror = () => { try { s.close(); } catch (e) {} };
 }
 function retry() { if (!wsWant) return; clearTimeout(wsT); wsT = setTimeout(connect, Math.min(60000, 2000 * 2 ** wsTry++)); }   // 2 s, 4 s ... up to a minute
-function disconnect() { wsWant = false; clearTimeout(wsT); clearInterval(pingT); const s = ws; ws = null; if (s) try { s.close(); } catch (e) {} FR.st = {}; FR.data = null; }
+function disconnect() { trades?.then(t=>t.close()); wsWant = false; clearTimeout(wsT); clearInterval(pingT); const s = ws; ws = null; if (s) try { s.close(); } catch (e) {} FR.st = {}; FR.data = null; }
 function onHub(m) {
+  if(trading&&m.t==='trade'){
+    if(m.empty&&!trades)return;
+    return tradeUI().then(t=>t.receive(m));
+  }
+  if(trading&&m.t==='hello'&&myStatus()==='online')wsSend({t:'trade',op:'resume'});
   if (m.t === 'hello') { FR.st = m.st || {}; if (onScreen()) paint(); homePaint(); }
   else if (m.t === 'st') { FR.st[m.id] = m.s; if (onScreen()) paint(); homePaint(); }
   else if (m.t === 'rel') { if (onScreen() || FR.data) load(); }
@@ -155,7 +173,7 @@ const guestP = big => `<div class="pn"><div class="pb" style="padding:${big ? '1
 
 /* ---------- the menu on a friend's ⋯ key, and Block ---------- */
 const friendOf = id => FR.data && [...FR.data.friends, ...FR.data.recent, ...FR.data.incoming, ...FR.data.outgoing].find(f => f.id === id);
-const menuRows = p => { const s = stOf(p); return `<button type="button" class="mrow" data-a="profile" data-id="${esc(p.id)}">${lu('prof', '')}View profile${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="pcard" data-id="${esc(p.id)}">${lu('prof', '')}Player card${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="invite" data-id="${esc(p.id)}">${lu('send', '')}Invite to room${s === 'duel' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#b83a06;font-weight:700">AFTER THEIR DUEL</span>' : s === 'off' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#8f7a62;font-weight:700">OFFLINE</span>' : ''}</button><button type="button" class="mrow" data-a="remove" data-id="${esc(p.id)}">${lu('userminus', '')}Remove friend</button><button type="button" class="mrow red" data-a="blockask" data-id="${esc(p.id)}">${lu('ban', '')}Block</button>`; };
+const menuRows = p => { const s = stOf(p); return `<button type="button" class="mrow" data-a="profile" data-id="${esc(p.id)}">${lu('prof', '')}View profile${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="pcard" data-id="${esc(p.id)}">${lu('prof', '')}Player card${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="invite" data-id="${esc(p.id)}">${lu('send', '')}Invite to room${s === 'duel' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#b83a06;font-weight:700">AFTER THEIR DUEL</span>' : s === 'off' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#8f7a62;font-weight:700">OFFLINE</span>' : ''}</button>${trading&&s==='on'?key('sm','trade',p.id,'Invite to trade'):''}<button type="button" class="mrow" data-a="remove"  data-id="${esc(p.id)}">${lu('userminus', '')}Remove friend</button><button type="button" class="mrow red" data-a="blockask" data-id="${esc(p.id)}">${lu('ban', '')}Block</button>`; };
 const menuHead = p => `<div class="mh" style="display:flex;align-items:center;gap:12px;padding:0 6px 10px;border-bottom:2px solid #e2d6c2">${frame(p, 50)}${who(p, stat(p), 1)}</div>`;
 const blockBody = (p, big) => `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi" style="background:#5a1a06">${lu('ban', '', 'stroke:#ffb27a')}</span><div style="font-size:${big ? 24 : 22}px;font-weight:700">Block ${esc(p.name)}?</div></div>
   <div class="mute" style="margin-bottom:16px">They leave your friends list and can't send you requests or room invites. They aren't told. You can unblock them in Settings.</div>
@@ -231,6 +249,7 @@ async function act(a, id, el) {
   if (a === 'clear') { FR.q = ''; FR.res = null; FR.focusQ = 1; return paint(); }
   if (a === 'notex') { FR.note = null; return paint(); }
   if (a === 'copy') { try { await navigator.clipboard.writeText(myName()); G.toast('Username copied.'); } catch (e) { G.toast('Your username is ' + myName()); } return; }
+  if (a === 'trade') {FR.menu=null;paint();return tradeOpen(id)}
   if (a === 'more') { FR.menu = FR.menu === id ? null : id; return paint(); }
   if (a === 'menux') { FR.menu = null; return paint(); }
   if (a === 'blockask') { FR.block = id; FR.menu = null; return paint(); }
@@ -321,7 +340,7 @@ function quickH() {
   const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off').sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1)).slice(0, 5) : [], n = onlineN(), r = nReq();
   return `<div class="frx frq${G.MOBILE ? ' m' : ''}" id="frQuick">${G.MOBILE ? '<div class="frqbg" data-q="x"></div>' : ''}${pfx(`<div class="pn"><div class="pb" style="padding:14px 16px 14px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px"><div><div class="cap">Friends</div><div style="font:700 22px 'Space Grotesk';color:#1d130c">${D ? n + ' online' : 'Loading…'}</div></div>${r ? `<button type="button" class="k sm" data-q="req">${r} request${r > 1 ? 's' : ''}</button>` : ''}</div>
-    <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button></div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
+    <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${trading&&stOf(f)==='on'?`<button type="button" class="k sm" data-q="trade" data-id="${esc(f.id)}">Trade</button>`:''}<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button></div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
     <div style="border-top:1px solid #e2d6c1;margin-top:8px;padding-top:12px"><div class="cap">Add a friend</div><div style="display:flex;gap:8px;margin-top:8px"><input class="qin" id="frqIn" placeholder="Their username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1;min-width:0;height:42px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;padding:0 12px;font:500 16px 'Space Grotesk';color:#1d130c"><button type="button" class="k sm o" data-q="add">${lu('userplus')}Add</button></div><div class="qerr" id="frqErr" style="font:600 13px 'Space Grotesk';color:#b83a06;margin-top:6px" hidden></div></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="k sm" data-q="all" style="flex:1">See all friends</button><button type="button" class="k sm o" data-q="room" style="flex:1">${lu('send')}Create room</button></div></div></div>`)}</div>`;
 }
@@ -361,6 +380,7 @@ async function quickAct(a, b) {
   if (a === 'x') return quickClose();
   if (a === 'all' || a === 'req') { quickClose(); return API.open(a === 'req' ? 'requests' : 'friends'); }
   if (a === 'room') { quickClose(); if (G.online && G.online.createRoom) return G.online.createRoom(); return G.online && G.online.show && G.online.show('home'); }
+  if(a==='trade')return tradeOpen(b.dataset.id);
   if (a === 'inv') { const p = friendOf(b.dataset.id); if (!p) return; if (stOf(p) !== 'on') return G.toast(stOf(p) === 'duel' ? `${p.name} is in a duel. Invite them after it.` : `${p.name} is offline.`);
     quickClose(); let code = API.roomCode ? await API.roomCode(p) : null;
     if (!code && G.online && G.online.createRoom) code = await G.online.createRoom();   // no room open: make one, then invite
@@ -414,7 +434,7 @@ async function requestRecent(name,active) {
   load();
   return reply.accepted?'Friends':'Request sent';
 }
-export const API = { requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
+export const API = { tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
   test: t => { TEST = t; FR.data = null; FR.st = {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 

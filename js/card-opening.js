@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=856&b=1797838671'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=856&b=1797838671'
-import {ranks} from './prints/pool.js?v=856&b=1797838671'
+import {hand} from './prints/finish.js?v=856'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=856'
+import {ranks} from './prints/pool.js?v=856'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -39,10 +39,10 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
    const art=redeeming?'<span class="lc-pack pack">'+wrapper()+'</span>':'<button class="lc-pack pack" data-do="open" aria-label="Tear open pack">'+wrapper()+'</button>'
    const actions=!redeeming?'<p>Swipe across the seal or tap to open.</p>'+btn('open','Open pack','on')+(count>1?btn('quantity:2','Open multiple'):'')+btn('back','Back to packs'):
      choosing?btn('claimPack','Claim free pack','on')+btn('contents','View set list')+btn('back','Choose another pack'):
-     checkout?'<b>Balance after redemption · '+(s.tickets-price)+' tickets</b>'+btn('purchasePack','Confirm · '+price+' tickets','on')+btn('cancelPack','Cancel'):
+     checkout?((s.tickets-price<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?'<p>Account only · cards from this pack stay on your account.</p>':'')+'<b>Balance after redemption · '+(s.tickets-price)+' tickets</b>'+btn('purchasePack','Confirm · '+price+' tickets','on')+btn('cancelPack','Cancel'):
      btn('checkout',s.tickets<price?'Need '+(price-s.tickets)+' more tickets':'Redeem for '+price+' tickets','on',s.tickets<price)+btn('contents','View set list')+btn('back','Back to packs')
    const hero='--hero:url("'+new URL(G.artSrc(choice.art,false),document.baseURI).href+'");--ink:'+choice.col
-   const details='<small>'+(choosing?s.freeChoices+' free remaining':redeeming?'Redeem tickets':count+' unopened')+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' alternate arts':setSizes[index]+' cards')+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
+   const details='<small>'+(choosing?s.freeChoices+' free remaining':redeeming?'Redeem tickets':count+' unopened'+(s.bound?.packs[pack]?' · '+s.bound.packs[pack]+' account only':''))+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' alternate arts':setSizes[index]+' cards')+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
    if(!redeeming&&quantity){
      const max=Math.min(count,maxBulk)
      const controls='<div class="batchCount">'+btn('quantity:'+(quantity-1),'−','',quantity<=2,'One fewer pack')+
@@ -74,7 +74,7 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
  }
  if(shown===6)return '<div class="lr-summary"><h2>Pack opened</h2>'+(s.pendingArt?'<aside class="bonusArtwork"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+esc(info(s.pendingArt.id+'.0').name)+'</b>Equip in Market or Your Deck</span></aside>':'')+'<div>'+cards.map(({k,extra,refund,newArt})=>{
    const {name,r}=info(k)
-   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+(newArt?'New art · ':'')+ranks[r]+'</b><span>'+esc(name)+'</span>'+(extra?'<small>+'+(refund??5)+' tickets</small>':s.owned[k]>1?'<small>Owned ×'+s.owned[k]+'</small>':''),'lr-result')
+   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+(newArt?'New art · ':'')+ranks[r]+'</b><span>'+esc(name)+'</span>'+(s.bound?.owned[k]?'<small>Account only ×'+s.bound.owned[k]+'</small>':'')+(extra?'<small>+'+(refund??5)+' tickets</small>':s.owned[k]>1?'<small>Owned ×'+s.owned[k]+'</small>':''),'lr-result')
  }).join('')+'</div><div>'+btn('collect','View all cards','on')+btn('again','Back to packs')+'</div></div>'
  const item=testing?{k:examples[test]+'.'+test}:cards[shown-1]
  const c=item&&info(item.k)

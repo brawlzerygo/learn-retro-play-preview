@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=856&b=1797838671'
-import {cardSync} from './card-sync.js?v=856&b=1797838671';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=856&b=1797838671';
-import {openingView,bindOpening} from './card-opening.js?v=856&b=1797838671';
-import {library,reconcile} from './prints/shelf.js?v=856&b=1797838671';
+import {artDialog} from './art-dialog.js?v=856'
+import {cardSync} from './card-sync.js?v=856';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=856';
+import {openingView,bindOpening} from './card-opening.js?v=856';
+import {library,reconcile} from './prints/shelf.js?v=856';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=856&b=1797838671';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=856&b=1797838671';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=856&b=1797838671';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=856';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=856';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=856';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -94,6 +94,7 @@ function ticketHelp(){
   dialog.setAttribute('aria-labelledby','ticketTitle');
   const balance=read().tickets;
   dialog.innerHTML='<div class="walletTotal">'+ticketIcon+balance.toLocaleString('en-US')+' tickets</div>'+
+    (read().bound?.tickets?'<p>'+read().bound.tickets+' account-only tickets. Starter-funded purchases and refunds stay on this account.</p><label><input type="checkbox" id="starterFirst" '+(read().bound.first?'checked':'')+'> Spend starter tickets first</label>':'')+
     '<h2 id="ticketTitle">How to earn tickets</h2>'+
     '<dl><dt>Win on Beginner</dt><dd>+5</dd><dt>Win on Intermediate</dt><dd>+10</dd><dt>Win on Advanced</dt><dd>+15</dd><dt>Win on Tournament or online</dt><dd>+20</dd><dt>First win of the day</dt><dd>+15 extra</dd><dt>Lose after 5 of your turns</dt><dd>+2 to +7</dd></dl>'+
     '<p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p>'+
@@ -101,6 +102,15 @@ function ticketHelp(){
     '<dl>'+ranks.map((rank,i)=>'<dt>'+rank+'</dt><dd>+'+tradeValue(i)+'</dd>').join('')+'</dl>'+
     '<p>Use these tickets in Packs or Market. Gauntlet tickets stay in your run.</p><button type="button">Got it</button>';
   document.body.append(dialog);
+  dialog.onchange=async e=>{
+    if(e.target.id!=='starterFirst')return;
+    e.target.disabled=true;
+    try{
+      const s=await sync({action:'priority',first:e.target.checked});
+      dispatchEvent(new CustomEvent('lr:tradeInventory',{detail:s}));
+    }catch{e.target.checked=!e.target.checked;window.lrCards.failed()}
+    finally{e.target.disabled=false}
+  };
   dialog.onclose=()=>dialog.remove();
   dialog.onclick=e=>{
     if(e.target.closest('button'))dialog.close();
@@ -133,7 +143,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=856&b=1797838671';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=856';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -237,6 +247,11 @@ export function install(G){
   },true);
   window.addEventListener('storage',e=>{if(e.key===ownerKey())updateTickets(read().tickets)});
   window.lrCards={
+    async tradeInventory(){
+      const s=await sync({action:'sync'});
+      dispatchEvent(new CustomEvent('lr:tradeInventory',{detail:s}));
+      return {s,decks:G.marketDecks()};
+    },
     resetTour(){try{localStorage.removeItem(ownerKey()+':intro')}catch{}},
     waitForXP(){
       const gate=pendingXP={owner:uid()};
@@ -568,7 +583,8 @@ function open(G,screen){
     const unit=alt?artCost(r):cost(r),short=unit-s.tickets;
     return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+(inspectingOwned()?'':'<div class="lc-formats">'+ranks.map((name,i)=>i<=(alt?3:maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>')+'<p style="color:'+colors[r]+'">'+(inspectingOwned()?ranks[r]+' · '+n+' owned · '+esc(source?.name||'Unfiled'):r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
       (!inspectingOwned()&&!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
-      (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
+      (s.bound?.owned[detail]?'<small>Account only ×'+s.bound.owned[detail]+'</small>':'')+
+      (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?'+((s.tickets-unit<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only. This copy uses starter tickets.':'')+'</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
       ((r||alt)&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
       (trading?btn('tradeCopy',block?esc(block):'Trade in one · +'+payout+' tickets','tradeCopy',!!block):'')+
       (!trading&&(r||alt)&&n<3?btn('ask',short>0?unit+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+unit+' tickets',n||short>0?'':'on',short>0):'')+
@@ -631,7 +647,7 @@ function open(G,screen){
       row('owned','All cards',Object.values(s.owned).reduce((sum,n)=>sum+n,0)+' collected',icon('layers'))+
       row('packs','Packs',s.pending?'Resume opening':s.freeChoices?'Choose a free pack':totalPacks(s)?totalPacks(s)+' ready to open':'Browse packs','<span class="foilpack">LearnRetro<b>ICONS</b></span>')+
       row('shop','Market','Pick a card and rarity','<span class="lc-fan">'+[46986414,44508094,89631139].map(id=>'<img src="img/t/'+scanFor(id)+'.webp" alt="">').join('')+'</span>')+
-      row('trade','Trade block','Coming soon',icon('swap'))+'</section></div>';
+      (window.lrFriends?.tradeOpen?row('friendsTrade','Trade cards','Friends and trade history',icon('swap')):row('trade','Trade block','Coming soon',icon('swap')))+'</section></div>';
   }
 
   let closeFilter;
@@ -842,6 +858,7 @@ function open(G,screen){
     if(a==='exitTest')test=null;
     if(a==='more'){limit+=30;tab==='owned'?inventory():grid();return}
     if(a==='owned')browseOwned();
+    if(a==='friendsTrade')return window.lrFriends.tradeOpen();
     if(a==='bulk'){
       const saved=G.marketDecks();
       batch=new Map();
@@ -1002,9 +1019,15 @@ function open(G,screen){
       e.preventDefault();e.stopPropagation();back();
     }
   }
+  function traded(e){
+    if(!active()||snapshot===JSON.stringify(e.detail))return;
+    s=e.detail;snapshot=JSON.stringify(s);setupBooks();tab='shelf';detail=null;draw();
+  }
+  addEventListener('lr:tradeInventory',traded);
   function account(){if(!active())G.show('coll')}
   function leave(e){
     if(e.detail==='cards')return;
+    removeEventListener('lr:tradeInventory',traded);
     removeEventListener('lr:acct',account);
     removeEventListener('lr:show',leave);
     removeEventListener('keydown',escape,true);

@@ -1,7 +1,7 @@
 import {artScan,choices,rankCount} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=856&b=1797838671'
-import {ranks,canonical,maxRank} from './prints/pool.js?v=856&b=1797838671'
-import {hand} from './prints/finish.js?v=856&b=1797838671'
+import {artDialog} from './art-dialog.js?v=856'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=856'
+import {hand} from './prints/finish.js?v=856'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,0,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -72,7 +72,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=856&b=1797838671'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=856'
 
 function occurrences(d,id){
  const zones=[]
@@ -224,7 +224,7 @@ function unlockDialog({scan,id,title,s,index,total,confirm}){
    for(const b of dialog.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',+b.dataset.offer===r)
    const balance=s.tickets-cost(r),full=count(r)>=3
    const slot=total>1?'copy '+(index+1):'this card'
-   status.textContent=checking?'Equip '+ranks[r]+' on '+slot+'? You’ll have '+balance.toLocaleString('en-US')+' tickets left.':
+   status.textContent=checking?'Equip '+ranks[r]+' on '+slot+'? You’ll have '+balance.toLocaleString('en-US')+' tickets left.'+((balance<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only.':''):
     full?'You already own a full playset.':balance<0?(-balance).toLocaleString('en-US')+' more tickets needed.':
     'Owned ×'+count(r)+' · '+balance.toLocaleString('en-US')+' tickets after unlocking'
    pay.disabled=full||balance<0

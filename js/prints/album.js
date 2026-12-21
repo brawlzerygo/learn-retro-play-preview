@@ -41,7 +41,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
  function pocket(index){
   const k=visible[index],n=state.owned[k]
   const desc=k?info(k).name+', '+info(k).tag+', '+n+' owned':'Empty pocket'
-  return `<button class="pocket" data-slot="${index}" aria-label="${esc(desc)}" ${k?'data-do="view:'+k+'"':!sort&&!term?'data-do="slot:'+index+'"':''}>${k?face(k)+(n>1||used(k)?'<em>'+(used(k)?'In use ':'')+(n>1?'×'+n:'')+'</em>':''):!sort&&!term?'<span class="addPocket">+</span>':''}</button>`
+  return `<button class="pocket" data-slot="${index}" aria-label="${esc(desc)}" ${k?'data-do="view:'+k+'"':!sort&&!term?'data-do="slot:'+index+'"':''}>${k?face(k)+(n>1||used(k)||state.bound?.owned[k]?'<em>'+(state.bound?.owned[k]?'Account only ×'+state.bound.owned[k]+' ':'')+(used(k)?'In use ':'')+(n>1?'×'+n:'')+'</em>':''):!sort&&!term?'<span class="addPocket">+</span>':''}</button>`
  }
  function show(dir=0,scrub=false){
   const old=[...book.children]
