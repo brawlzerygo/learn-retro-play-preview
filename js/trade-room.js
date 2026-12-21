@@ -1,28 +1,113 @@
+import {finishGrid,hand} from './prints/finish.js?v=858';
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=858&b=1797888718';
-import {catalog,ranks,canonical} from './prints/pool.js?v=858&b=1797888718';
+import {tradeLimit} from './card-rewards.js?v=858';
+import {catalog,ranks,canonical} from './prints/pool.js?v=858';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=858&b=1797888718';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=858';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
+const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const total=side=>side.offer.reduce((n,x)=>n+x[1],0);
 const info=k=>{
   const [scan,r]=k.split('.').map(Number),id=artBase(scan);
   return {scan,r,name:pool.get(id)?.name||String(id),tag:ranks[r]+(scan===id?'':' · Alt '+choices(id)?.indexOf(scan))};
 };
+const scanFace=(scan,r,full=false)=>'<span class="lc-face" data-finish="'+r+'"><img loading="'+(full?'eager':'lazy')+'" decoding="async" src="img/'+(full?'':'t/')+scan+'.webp" alt=""></span>';
 function tile(k,n,action){
   const {scan,r,name,tag}=info(k);
-  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'"><img loading="lazy" decoding="async" src="img/t/'+scan+'.webp" alt=""><span><b>'+esc(name)+'</b><small>'+tag+' ×'+n+'</small></span></button>';
+  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+'<span><b>'+esc(name)+'</b><small>'+tag+' ×'+n+'</small></span></button>';
 }
-export function createRoom({send,friends,signed,refresh,report,practiceMode=false}){
-  const dlg=document.createElement('dialog');
-  dlg.id=practiceMode?'practiceTrade':'tradeRoom';dlg.className='lrTrade';dlg.setAttribute('aria-label','Trade cards');document.body.append(dlg);
+export function createRoom({G,send,friends,signed,refresh,report,practiceMode=false}){
+  const dlg=document.createElement('div'),route=document.createElement('section');
+  dlg.id=practiceMode?'practiceTrade':'tradeRoom';
+  dlg.className='lrTrade';
+  route.id='s-trade';route.className='screen';
+  route.setAttribute('aria-label','Trade cards');
+  route.innerHTML='<div class="menubg"></div>';
+  route.append(dlg);
+  let from,priorFriends,dispose,invite;
+  function dismissInvite(){
+    clearTimeout(invite?.timer);invite?.remove();invite=null;
+    removeEventListener('lr:show',checkInvite);
+  }
+  function checkInvite(){
+    if(['duel','load','trade'].includes(G.cur()))dismissInvite();
+  }
+  // An incoming invite must not navigate away from a deck, pack or run.
+  function offerInvite(m){
+    dismissInvite();
+    if(['duel','load','trade'].includes(G.cur()))return;
+    const banner=invite=document.createElement('aside');
+    banner.className='lrTradeInvite';banner.setAttribute('aria-label','Trade invitation');
+    banner.innerHTML='<b>'+esc(m.other.name)+' wants to trade</b>'+btn('decline','Not now')+btn('accept','Join trade',true);
+    banner.onclick=async e=>{
+      const op=e.target.closest('button')?.dataset.op;
+      if(!op||banner!==invite)return;
+      dismissInvite();
+      if(op==='decline')return send({t:'trade',op:'leave',id:m.id,revision:m.revision});
+      await receive(m,true);
+      if(room===m)start('accept');
+    };
+    banner.timer=setTimeout(dismissInvite,Math.max(0,m.until-Date.now()));
+    addEventListener('lr:show',checkInvite);
+    G.stage.append(banner);G.S?.play('nav');
+  }
+  const retained=new Map();
+  function bindFaces(){
+    const hero=dlg.querySelector('.inspect .lc-face');
+    if(hero){
+      const [scan,r]=detail.split(':')[1].split('.').map(Number);
+      if(r)hand(hero,{scan,r});
+    }else if(history){
+      const cleanup=new Map();
+      for(const receipt of dlg.querySelectorAll('details')){
+        const toggle=()=>{
+          if(receipt.open&&!cleanup.has(receipt))cleanup.set(receipt,finishGrid(receipt,retained));
+          if(!receipt.open){cleanup.get(receipt)?.();cleanup.delete(receipt)}
+        };
+        receipt.ontoggle=toggle;toggle();
+      }
+      dispose=()=>{
+        for(const receipt of dlg.querySelectorAll('details'))receipt.ontoggle=null;
+        for(const stop of cleanup.values())stop();
+      };
+    }else dispose=finishGrid(dlg.querySelector('main'),retained);
+  }
+  function goBack(){
+    if(detail)return back();
+    if(history)return practiceMode?close():open();
+    leave();
+  }
+  function escape(e){
+    if(e.key==='Escape'&&G.cur()==='trade'&&!document.querySelector('dialog[open],.veil')){
+      e.preventDefault();e.stopImmediatePropagation();goBack();
+    }
+  }
+  function departed(e){
+    if(e.detail==='trade')return;
+    if(room?.phase&&room.phase!=='settling'&&!offline)send({t:'trade',op:'leave',id:room.id,revision:room.revision});
+    dispose?.();dispose=null;retained.clear();reset();
+    route.remove();dlg.replaceChildren();
+    removeEventListener('lr:show',departed);
+    removeEventListener('keydown',escape,true);
+    delete G.friends.tradeBack;
+  }
+  function enter(){
+    if(route.isConnected)return;
+    from=G.cur();priorFriends=G.friends.backTo;
+    G.stage.append(route);G.friends.tradeBack=goBack;
+    addEventListener('lr:show',departed);
+    addEventListener('keydown',escape,true);
+    G.show('trade');
+  }
   let room,state,keys=[],amounts={},page=0,query='',book=-1,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
-  const practice=!practiceMode&&location.hostname==='preview-play.learnretro.com'?btn('practice','Practice a trade',true):'';
+
   let offline=false, generation=0, origin='', scroll=0, expanded=[], compact=false,eligible=null,reviewed=false;
-  function back(){detail='';draw();dlg.querySelector('main').scrollTop=scroll}
+  function back(){
+    detail='';draw();
+    dlg.querySelector('main').scrollTop=scroll;
+  }
   function inspect(action){
     scroll=dlg.querySelector('main').scrollTop;
     expanded=Array.from(dlg.querySelectorAll('details[open]'),d=>d.dataset.receipt);
@@ -56,18 +141,24 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
   function reset(){
     generation++;loading=offline=compact=false;expanded=[];origin='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=-1;theirs=false;page=0;keys=[];amounts={};state=null;
   }
-  function close(){reset();dlg.close();dlg.innerHTML='';if(practiceMode)dlg.remove()}
+  function close(){
+    dismissInvite();
+    if(!route.isConnected)return reset();
+    const dest=from==='cards'?'coll':from;
+    G.show(dest||'title');
+    if(from==='friends')G.friends.backTo=priorFriends;
+    if(from==='cards')window.lrCards.open();
+  }
   function leave(){
     if(offline)return close();
     if(room?.phase==='settling')return;
-    if(room?.phase){transmit('leave');return}
     close();
   }
   function lobby(){
     if(history)return '<h2>Recent trades</h2><p>Last 30 trades. Open a receipt to check cards or report a problem.</p>'+history.map(r=>'<details data-receipt="'+esc(r.id)+'" '+(expanded.includes(r.id)?'open':'')+'><summary>'+esc(r.name)+' · '+esc(r.date)+' UTC</summary>'+review('You gave',r.gave)+review('You received',r.got)+'<small>'+esc(r.id)+'</small>'+btn('report:'+r.id,'Report trade')+'</details>').join('')+(history.length?'':'<p>No trades yet.</p>')+btn('home','Back');
     const people=friends();
     return '<h2>Trade with a friend</h2><p>Offer up to nine cards each. Only offers and the binder you share are visible to your friend.</p>'+
-      (signed()?'<p class="hint">'+esc(status||'Checking eligibility…')+'</p>'+people.map(p=>'<div class="row"><b>'+esc(p.name)+'</b>'+btn('invite:'+p.id,'Invite to trade',true,loading||eligible===false)+'</div>').join('')+(!people.length?'<p>No friends online right now.</p>':'')+btn('history','Trade history'):'<p>Sign in to trade with friends.</p>')+practice;
+      (signed()?'<p class="hint">'+esc(status||'Checking eligibility…')+'</p>'+people.map(p=>'<div class="row"><b>'+esc(p.name)+'</b>'+btn('invite:'+p.id,'Invite to trade',true,loading||eligible===false)+'</div>').join('')+(!people.length?'<p>No friends online right now.</p>':'')+btn('history','Trade history'):'<p>Sign in to trade with friends.</p>');
   }
   function review(title,lines,check=false){
     return '<section><h3>'+title+'</h3>'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check&&n===state?.owned[k]?'<small>Last copy</small>':'')+'</div>').join('')+'</section>';
@@ -90,7 +181,7 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
     return '<div class="table"><div class="desk">'+offer(other,false)+offer(me,true)+
       other.requests.map(k=>'<div class="row"><span>Requested · '+esc(info(k).name)+' '+info(k).tag+'</span>'+btn('mine:'+k,'View')+btn('dismiss:'+k,'Dismiss')+'</div>').join('')+
       (practiceMode?'<p>Tap a card to offer it. Request cards from Sam’s binder to change what you receive. No real cards move.</p>'+btn('sample',total(me)===9?'Clear my offer':'Try nine for nine'):'<p>Only shared cards and offers are visible. Changes reset both players’ readiness.</p>')+'</div>'+
-      '<div class="library"><div class="row">'+btn('own','My cards',!theirs)+btn('their','Their binder',theirs)+'</div>'+
+      '<div class="library"><nav>'+btn('own','My cards',!theirs)+btn('their','Their binder',theirs)+'</nav>'+
       (theirs?'<p>'+esc(other.book||'No binder shared')+'</p>':'<div class="row"><select aria-label="Select binder"><option value="-1">All tradable cards</option>'+books.map((b,i)=>'<option value="'+i+'" '+(book===i?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>'+
       (me.book?btn('hide','Stop sharing'):btn('share','Share binder',false,book<0))+'</div>')+
       '<input type="search" placeholder="Search cards" aria-label="Search cards" value="'+esc(query)+'"><div class="results">'+grid()+'</div></div></div>';
@@ -98,20 +189,22 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
   function view(){
     const [action,k]=detail.split(':'),{scan,r,name,tag}=info(k),mine=action==='mine',ask=action==='request';
     const n=room?.me.offer.find(x=>x[0]===k)?.[1]||0;
-    return '<div class="inspect r'+r+'"><img src="img/'+scan+'.webp" alt="'+esc(name)+'"><h3>'+esc(name)+'</h3><small>'+tag+(state?' · You own '+(state.owned[k]||0):'')+'</small><div class="row">'+
-      (room?.phase==='edit'&&!room.me.ready?(mine?btn('minus:'+k,'Remove',false,!n)+'<b>'+n+'</b>'+btn('plus:'+k,'Add to offer',true,n>=amounts[k]||total(room.me)>=9):ask?btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true):''):'')+btn('back','Back')+'</div></div>';
+    return '<div class="inspect r'+r+'">'+scanFace(scan,r,true)+'<div><h3>'+esc(name)+'</h3><small>'+tag+(state?' · You own '+(state.owned[k]||0):'')+'</small><div class="row">'+
+      (room?.phase==='edit'&&!room.me.ready?(mine?btn('minus:'+k,'Remove',false,!n)+'<b>'+n+'</b>'+btn('plus:'+k,'Add to offer',true,n>=amounts[k]||total(room.me)>=9):ask?btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true):''):'')+'</div></div></div>';
   }
   function draw(){
+    const rails=Array.from(dlg.querySelectorAll('.rail'),el=>el.scrollLeft);
+    dispose?.();dispose=null;
     const old=dlg.querySelector('main')?.scrollTop||0;
     const focus=dlg.querySelector('input:focus')?.selectionStart;
-    let body='',footer='',title='Trade cards';
+    let body='',footer='';
+    const title=room?esc(room.other.name):'';
     if(offline&&room?.phase){
       body='<h2>Connection lost</h2><p>Waiting to reconnect. Check both offers again when you return. If the trade finished, check Trade history.</p>';
     }else if(detail)body=view();
     else if(!room)body=lobby();
     else{
       const {phase,me,other,end,invited}=room;
-      title=esc(other.name);
       if(end==='complete'){
         body='<h2>'+(practiceMode?'Practice complete':'Trade complete')+'</h2>'+review('You received',other.offer)+(practiceMode?'<p>Practice only. Your collection is unchanged.</p>':'<p>Saved to All cards. Your receipt is in Trade history.</p>');
         footer=btn('again','Trade again')+btn('history','Trade history')+btn('close','Done',true);
@@ -131,9 +224,17 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
     }
     dlg.classList.toggle('wide',!!room&&!detail&&['edit','review'].includes(room.phase));
     const screen=offline?'offline':detail||room?.end||room?.phase||(history?'history':'lobby');
-    dlg.innerHTML='<div class="wrap"><header><strong>'+(practiceMode?'Practice · ':'')+title+'</strong>'+btn(detail?'back':'close',detail?'Back':offline?'Close':room?.phase?'Leave':'Close',false,!offline&&room?.phase==='settling')+'</header><main>'+body+'</main><footer aria-live="polite">'+(notice?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
-    if(practiceMode&&!dlg.isConnected)return;
-    if(!dlg.open)dlg.showModal();
+    const icon=(op,id,label)=>'<button class="lc-back" data-op="'+op+'" aria-label="'+label+'"><svg viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg></button>';
+    const head='<header>'+icon('return','back','Back')+icon('title','home','Home')+
+      '<h1>'+(detail?'Card':history?'Trade history':'Trade cards')+'</h1>'+
+      (room?'<strong>'+(practiceMode?'Practice · ':'')+title+'</strong>':'')+'</header>';
+    dlg.innerHTML='<div class="lc-inner">'+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
+    enter();
+    bindFaces();
+    if(origin.includes(':')&&screen==='edit')dlg.querySelector('main').scrollTop=scroll;
+    if(screen===origin)dlg.querySelectorAll('.rail').forEach((el,i)=>el.scrollLeft=rails[i]||0);
+    if(origin&&origin!==screen&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      dlg.querySelector('main').animate([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
     const field=dlg.querySelector('input');
     if(field&&focus!=null){field.focus({preventScroll:true});field.setSelectionRange(focus,focus)}
     dlg.querySelector('main').scrollTop=screen===origin?old:0;
@@ -150,21 +251,27 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
       main.onscroll=check;check();
     }
   }
-  async function receive(m){
-    if(m.error){if(!dlg.open&&!room)return;notice=m.error;loading=false;return draw()}
+  async function receive(m,joined=false){
+    if(m.end||m.empty)dismissInvite();
+    if(!joined&&!route.isConnected&&m.phase==='invite'&&m.invited)return offerInvite(m);
+    if(m.error){if(!route.isConnected&&!room)return;notice=m.error;loading=false;return draw()}
     if(m.empty){
       if(room?.phase){
         reset();notice='Room closed. Check your trade history.';draw();
         refresh().catch(()=>{});
         transmit('history');
-      }else if(dlg.open&&!room&&!history)transmit('status');
+      }else if(route.isConnected&&!room&&!history)transmit('status');
       return;
     }
-    if(m.status){eligible=!m.status.error;status=m.status.error||'Trading unlocked · '+(5-m.status.used)+' trades left today';if(dlg.open&&!room)draw();return}
-    if(m.history){if(dlg.open&&!room){history=m.history;notice='';draw()}return}
+    if(m.status){eligible=!m.status.error;status=m.status.error||'Trading unlocked · '+(5-m.status.used)+' trades left today';if(route.isConnected&&!room)draw();return}
+    if(m.history){if(route.isConnected&&!room){history=m.history;notice='';draw()}return}
     if(!m.id)return;
     offline=false;
-    if(room?.id!==m.id){reset();if(!practiceMode)document.querySelector('#practiceTrade')?.remove()}
+    if(!route.isConnected&&(m.end||G.cur()==='duel')){
+      if(m.end==='complete')refresh().catch(()=>{});
+      return;
+    }
+    if(room?.id!==m.id)reset();
     if(m.phase==='review'&&(room?.phase!=='review'||room.revision!==m.revision)){reviewed=false;reviewAt=performance.now();compact=Math.max(m.me.offer.length,m.other.offer.length)>3}
     if(m.phase!==room?.phase||m.end)detail='';
     if(m.phase==='paused')state=null;
@@ -186,24 +293,20 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
   async function start(op,to){
     if(loading)return;
     const token=generation;loading=true;draw();
-    try{await inventory();if(token===generation&&dlg.open)transmit(op,{to})}
+    try{await inventory();if(token===generation&&route.isConnected)transmit(op,{to})}
     catch{if(token===generation)notice='Open Cards to sync before trading.'}
-    finally{if(token===generation){loading=false;if(dlg.open)draw()}}
+    finally{if(token===generation){loading=false;if(route.isConnected)draw()}}
   }
-  dlg.oncancel=e=>{e.preventDefault();if(detail)back();else leave()};
+
   dlg.oninput=e=>{
     if(e.target.tagName==='SELECT'){book=Number(e.target.value);page=0;draw();return}
-    query=e.target.value;page=0;dlg.querySelector('.results').innerHTML=grid();
+    query=e.target.value;page=0;dispose?.();dlg.querySelector('.results').innerHTML=grid();bindFaces();
   };
   dlg.onclick=async e=>{
     const b=e.target.closest('[data-op]');if(!b)return;
     const [op,k]=b.dataset.op.split(':');notice='';
-    if(op==='practice'){
-      close();
-      try{const demo=await import('../mockups/trade-rooms/practice.js?v=858&b=1797888718');if(!dlg.open)demo.launch(createRoom)}
-      catch{notice='Practice could not load. Try again.';draw()}
-      return;
-    }
+    if(op==='return')return goBack();
+    if(op==='title')return G.show('title');
     if(op==='sample'&&practiceMode)return transmit('sample');
     if(op==='see'){
       const main=dlg.querySelector('main');
@@ -212,9 +315,9 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
     }
     if(op==='layout'){compact=!compact;origin='';draw();return}
     if(op==='report'&&practiceMode){notice='Practice only. Real reports include the trade ID.';return draw()}
-    if(op==='report'){close();return report(k)}
+    if(op==='report')return report(k);
     if(op==='close')return leave();
-    if(op==='home')return open();
+    if(op==='home')return practiceMode?close():open();
     if(op==='invite'||op==='again')return start('invite',k||room.other.uid);
     if(op==='accept')return start('accept');
     if(op==='history'){reset();notice='Loading trade history…';draw();return transmit('history')}

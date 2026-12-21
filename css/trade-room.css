@@ -1,103 +1,81 @@
-:is(#tradeRoom,#practiceTrade){color-scheme:dark;--edge:#644631;--ink:#fff2dd;--accent:#ff955a;color:var(--ink);font:16px 'Space Grotesk',sans-serif;background:radial-gradient(ellipse at top,#38231a,#150e0a 75%);border:1px solid var(--edge);border-radius:20px;padding:0;margin:auto;width:min(94vw,490px);max-width:100%;max-height:94dvh;overflow:hidden;box-shadow:0 12px 65px #0009}
-:is(#tradeRoom,#practiceTrade)::backdrop{background:#090603ca}
-:is(#tradeRoom,#practiceTrade).wide{width:min(96vw,1000px)}
-:is(#tradeRoom,#practiceTrade)[open]{animation:tradeEnter .24s ease-out}
-@keyframes tradeEnter{from{opacity:0;transform:translateY(16px)}}
-:is(#tradeRoom,#practiceTrade) *{box-sizing:border-box;min-width:0}
-:is(#tradeRoom,#practiceTrade) .wrap{display:flex;flex-direction:column;max-height:92dvh}
-:is(#tradeRoom,#practiceTrade) :is(header,footer,.row){display:flex;align-items:center;justify-content:space-between;gap:8px}
-:is(#tradeRoom,#practiceTrade) :is(header,footer){padding:12px 18px;background:#271910;flex:none;flex-wrap:wrap}
-:is(#tradeRoom,#practiceTrade) header{border-bottom:1px solid var(--edge);font-size:20px}
-:is(#tradeRoom,#practiceTrade) footer{border-top:1px solid var(--edge);justify-content:flex-end;padding-bottom:max(env(safe-area-inset-bottom),14px)}
-:is(#tradeRoom,#practiceTrade) footer:empty{display:none}
-:is(#tradeRoom,#practiceTrade) main{padding:18px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#805538 transparent}
-:is(#tradeRoom,#practiceTrade) :is(button,input,select){margin:0;font:700 15px 'Space Grotesk',sans-serif;color:var(--ink);border-radius:11px;background:#3c291d;border:1px solid #795338;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation;transition:background .17s,border-color .17s}
-:is(#tradeRoom,#practiceTrade) button:hover:enabled{border-color:#ffae75}
-:is(#tradeRoom,#practiceTrade) button:disabled{opacity:.48;cursor:default}
-:is(#tradeRoom,#practiceTrade) .primary{background:linear-gradient(#ff873e,#eb520b);border-color:#ffad6f;color:white}
-:is(#tradeRoom,#practiceTrade) :is(input,select){width:100%;background:#190f0a;font-size:16px}
-:is(#tradeRoom,#practiceTrade) .row{margin:8px 0}
-:is(#tradeRoom,#practiceTrade) .row>*{flex:auto}
-:is(#tradeRoom,#practiceTrade) :is(h2,h3,p){margin:0 0 12px;line-height:1.3}
-:is(#tradeRoom,#practiceTrade) p{color:#e1cdb7;font-size:15px}
-:is(#tradeRoom,#practiceTrade) small,:is(#tradeRoom,#practiceTrade) a,:is(#tradeRoom,#practiceTrade) summary,:is(#tradeRoom,#practiceTrade) .hint{color:#ffb17f}
-:is(#tradeRoom,#practiceTrade) a{display:block;margin-top:18px}
-:is(#tradeRoom,#practiceTrade) summary{cursor:pointer;padding:15px 0}
-:is(#tradeRoom,#practiceTrade) .table,:is(#tradeRoom,#practiceTrade) .compare{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-:is(#tradeRoom,#practiceTrade) .library{grid-area:1/1}
-:is(#tradeRoom,#practiceTrade) .desk section,:is(#tradeRoom,#practiceTrade) .compare section,:is(#tradeRoom,#practiceTrade) .library{padding:12px;border:1px solid var(--edge);border-radius:15px;margin-bottom:12px;background:#100b08aa}
-:is(#tradeRoom,#practiceTrade) .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
-:is(#tradeRoom,#practiceTrade) .rail{display:flex;overflow-x:auto;gap:6px;min-height:98px;align-items:stretch}
-:is(#tradeRoom,#practiceTrade) .rail p{align-self:center}
-/* Keep the scan and name anchored when a rarity or alternate art wraps. */
-:is(#tradeRoom,#practiceTrade) :is(.rail,.grid,.compact .line) .swapCard{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
-:is(#tradeRoom,#practiceTrade) :is(.rail,.grid,.compact .line) .swapCard img{margin:0 auto;flex:none}
-:is(#tradeRoom,#practiceTrade) :is(.rail,.grid,.compact .line) .swapCard small{display:block;line-height:1.3;margin-top:2px}
-:is(#tradeRoom,#practiceTrade) .swapCard{display:block;background:#241a12;padding:5px;flex:0 0 96px;overflow:hidden;text-align:center}
-:is(#tradeRoom,#practiceTrade) .swapCard img{display:block;width:100%;aspect-ratio: .69;object-fit:contain;border-radius:4px;margin:auto}
-:is(#tradeRoom,#practiceTrade) .swapCard b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:13px}
-:is(#tradeRoom,#practiceTrade) .swapCard small{font:700 12px 'Space Grotesk',sans-serif;color:var(--rarity,#eadfcf)}
-:is(#tradeRoom,#practiceTrade) .r1{--rarity:#72e2d8}:is(#tradeRoom,#practiceTrade) .r2{--rarity:#ce9aff}:is(#tradeRoom,#practiceTrade) .r3{--rarity:#ffbf57}:is(#tradeRoom,#practiceTrade) .r4{--rarity:#bbecff}
-:is(#tradeRoom,#practiceTrade) .line .swapCard{display:flex;text-align:left;align-items:center;gap:12px;width:100%;margin-top:8px}
-:is(#tradeRoom,#practiceTrade) .line .swapCard b{white-space:normal;font-size:16px}
-:is(#tradeRoom,#practiceTrade) .line img{width:48px;margin:0}
-:is(#tradeRoom,#practiceTrade) .inspect{text-align:center}
-:is(#tradeRoom,#practiceTrade) .inspect>img{max-height:52dvh;max-width:93%;box-shadow:0 0 15px var(--rarity,#352818);margin-bottom:12px}
-@media(max-width:700px){
- :is(#tradeRoom,#practiceTrade),:is(#tradeRoom,#practiceTrade).wide{width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}
- :is(#tradeRoom,#practiceTrade) .table,:is(#tradeRoom,#practiceTrade) .compare{display:block}
- :is(#tradeRoom,#practiceTrade) main{padding:10px}
- :is(#tradeRoom,#practiceTrade) .desk section,:is(#tradeRoom,#practiceTrade) .library{padding:6px 9px;margin-bottom:7px}
- :is(#tradeRoom,#practiceTrade) .desk .row{margin:3px 0}
- :is(#tradeRoom,#practiceTrade) .rail{min-height:32px}
- :is(#tradeRoom,#practiceTrade) .rail p{margin:0}
- :is(#tradeRoom,#practiceTrade) .rail .swapCard{flex-basis:78px}
- :is(#tradeRoom,#practiceTrade) .rail img{width:43px}
- :is(#tradeRoom,#practiceTrade) .rail b{display:none}
- :is(#tradeRoom,#practiceTrade) .desk p{font-size:13px}
- :is(#tradeRoom,#practiceTrade) button{padding:6px 10px}
-}
-@media(prefers-reduced-motion:reduce){:is(#tradeRoom,#practiceTrade)[open]{animation:none}}
-:is(#tradeRoom,#practiceTrade) footer:not(:empty){display:flex;justify-content:flex-end}
-:is(#tradeRoom,#practiceTrade) footer button.primary:only-child{width:100%}
-:is(#tradeRoom,#practiceTrade) .library .row button{flex-shrink:0}
-:is(#tradeRoom,#practiceTrade) .swapCard img{max-width:108px}
-:is(#tradeRoom,#practiceTrade) .desk .row small{flex:none}
-:is(#tradeRoom,#practiceTrade) .library .row select{flex:1 1 auto}
-:is(#tradeRoom,#practiceTrade) .desk{position:sticky;top:0;align-self:start}
-@media(max-width:700px){
- :is(#tradeRoom,#practiceTrade) .desk{position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px}
- :is(#tradeRoom,#practiceTrade) .desk>:not(section){grid-column:1/-1}
- :is(#tradeRoom,#practiceTrade) .desk .row{font-size:13px;flex-wrap:wrap}
- :is(#tradeRoom,#practiceTrade) .desk .row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- :is(#tradeRoom,#practiceTrade) .desk section{padding:6px;margin:0}
- :is(#tradeRoom,#practiceTrade) .rail .swapCard{padding:4px;flex-basis:74px}
- :is(#tradeRoom,#practiceTrade) .rail .swapCard small{font-size:11px}
- :is(#tradeRoom,#practiceTrade) .desk p{margin:2px 0 5px}
- :is(#tradeRoom,#practiceTrade) .library .row button{font-size:14px}
- :is(#tradeRoom,#practiceTrade) footer button{flex:1}
-}
-:is(#tradeRoom,#practiceTrade) :is(strong,summary,h3,.row>b,.line b,.row>span){overflow-wrap:anywhere}
-:is(#tradeRoom,#practiceTrade) header strong{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-:is(#tradeRoom,#practiceTrade) .reviewHead h2{margin:0}
-:is(#tradeRoom,#practiceTrade) .reviewHead button{flex:none}
-:is(#tradeRoom,#practiceTrade) details{margin-bottom:8px;border-bottom:1px solid var(--edge);padding-bottom:8px}
-:is(#tradeRoom,#practiceTrade) details>small{display:block;margin:12px 0;overflow-wrap:anywhere}
-:is(#tradeRoom,#practiceTrade) .line>small{display:block;color:#ffcb8a;font-size:12px}
-:is(#tradeRoom,#practiceTrade) .compact section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-content:start}
-:is(#tradeRoom,#practiceTrade) .compact h3{grid-column:1/-1;margin:0}
-:is(#tradeRoom,#practiceTrade) .compact .line .swapCard{margin:0;display:block;text-align:center;padding:4px}
-:is(#tradeRoom,#practiceTrade) .compact .line img{width:100%;max-width:78px;margin:auto}
-:is(#tradeRoom,#practiceTrade) .compact .line b{font-size:13px;white-space:nowrap}
-:is(#tradeRoom,#practiceTrade) .compact .line{text-align:center}
-:is(#tradeRoom,#practiceTrade) [data-op=practice]{margin:12px 0;width:100%}
-:is(#tradeRoom,#practiceTrade) .rail{scrollbar-width:thin;scrollbar-color:#805538 transparent}
-@media(max-width:700px){
- :is(#tradeRoom,#practiceTrade) .compact .line img{width:54px}
- :is(#tradeRoom,#practiceTrade) .reviewHead h2{font-size:20px}
- :is(#tradeRoom,#practiceTrade) .compare section{padding:8px}
- :is(#tradeRoom,#practiceTrade) .inspect .row{flex-wrap:wrap}
- :is(#tradeRoom,#practiceTrade) footer{padding-inline:10px}
- :is(#tradeRoom,#practiceTrade) footer button{font-size:14px}
- :is(#tradeRoom,#practiceTrade) .compact .line small{font-size:11px}
-}
+/* Cards supplies the shared stage, toolbar, buttons, navigation, scroll and scan styles. */
+#s-trade .lrTrade{--edge:#644633;--accent:#ffac73}
+#s-trade h1{white-space:nowrap}
+#s-trade header strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#s-trade :is(h2,h3,p){line-height:1.3;margin:0 0 12px}
+#s-trade :is(.row,.reviewHead){display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}
+#s-trade .row>*{min-width:0}
+#s-trade .row button{flex-shrink:0}
+#s-trade .row select{flex:1}
+#s-trade .lrTrade:not(.wide) main{width:min(100%,960px);margin:auto;padding-top:3%}
+#s-trade .lrTrade :is(main,section,.library,.desk,.row,.table,.swapCard,.swapCard>span){min-width:0}
+#s-trade main{overflow-wrap:anywhere}
+#s-trade .lrTrade :is(button,select,input){touch-action:manipulation}
+#s-trade button:disabled{opacity:.55}
+#s-trade small,#s-trade .hint,#s-trade summary{color:var(--accent)}
+#s-trade p{color:#e1cdb7}
+#s-trade summary{cursor:pointer;padding:16px 0;font-weight:700}
+#s-trade details{border-bottom:1px solid var(--edge);padding-bottom:8px;margin-bottom:10px}
+#s-trade details>small{display:block;margin:16px 0}
+#s-trade footer:empty{display:none}
+#s-trade footer:not(:empty){flex:none;justify-content:flex-end;flex-wrap:wrap}
+#s-trade footer button{min-width:230px}
+#s-trade .table,#s-trade .compare{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#s-trade .library{grid-area:1/1}
+#s-trade .desk{position:sticky;top:0;align-self:start}
+#s-trade .desk section,#s-trade .compare section,#s-trade .library{padding:16px;border:1px solid var(--edge);border-radius:16px;margin-bottom:14px;background:#170e09dc}
+#s-trade .library input{width:100%}
+#s-trade .grid,#s-trade .compact section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:start}
+#s-trade .grid{margin:16px 0}
+#s-trade .rail{display:flex;gap:12px;overflow-x:auto;padding:4px;align-items:stretch;scrollbar-width:thin;scrollbar-color:#805538 transparent}
+#s-trade .rail p{margin:auto 0;min-height:62px}
+#stage #s-trade .lrTrade .swapCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex:0 0 140px;gap:6px;padding:4px;background:transparent;border:1px solid transparent;font-size:18px}
+#stage #s-trade .swapCard:hover{border-color:var(--accent)}
+#s-trade .swapCard b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-trade .swapCard small{display:block;font:700 16px/1.3 'Space Grotesk',sans-serif;color:var(--rarity,#eadfcf)}
+#s-trade .r1{--rarity:#72e2d8}#s-trade .r2{--rarity:#ce9aff}#s-trade .r3{--rarity:#ffbf57}#s-trade .r4{--rarity:#bbecff}
+#s-trade .lc-face{width:100%;max-width:174px;flex:none;margin:0 auto;--tone:var(--rarity,#eadfcf)}
+#s-trade .foilPaused .studyPrint i::before,#s-trade .foilPaused .studyPrint i::after{animation-play-state:paused}
+#stage #s-trade :not(.compact)>section>.line .swapCard{flex-direction:row;align-items:center;text-align:left;width:100%;gap:16px}
+#s-trade :not(.compact)>section>.line .lc-face{width:76px;margin:0}
+#s-trade :not(.compact)>section>.line b{white-space:normal}
+#s-trade .compact h3{grid-column:1/-1;margin:0}
+#s-trade .compact .line{text-align:center;min-width:0}
+#s-trade .compact .swapCard{width:100%}
+#s-trade .compact .lc-face{max-width:120px}
+#s-trade .inspect{display:flex;align-items:center;gap:6%;justify-content:center;min-height:85%}
+#s-trade .inspect .lc-face{max-width:400px;width:45%;margin:0}
+#s-trade .inspect h3{font-size:32px}
+#s-trade .inspect .row{flex-wrap:wrap}
+#s-trade .reviewHead h2{margin:0}
+#s-trade [data-op=sample]{width:100%}
+#stage.m #s-trade header strong{font-size:11px}
+#stage.m #s-trade h1{font-size:21px}
+#stage.m #s-trade .lc-back{flex:none}
+#stage.m #s-trade .table,#stage.m #s-trade .compare{display:block}
+#stage.m #s-trade .desk{position:static;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#stage.m #s-trade .desk>:not(section){grid-column:1/-1}
+#stage.m #s-trade .desk section{padding:6px;margin:0}
+#stage.m #s-trade .library,#stage.m #s-trade .compare section{padding:8px;margin-bottom:6px}
+#stage.m #s-trade .desk :is(p,.row){font-size:13px;margin:2px 0;flex-wrap:wrap}
+#stage.m #s-trade .rail{gap:5px}
+#stage.m #s-trade .rail .lc-face{width:44px}
+#stage.m #s-trade .rail b{display:none}
+#stage.m #s-trade .swapCard{flex-basis:68px;font-size:13px;gap:4px;padding:2px}
+#stage.m #s-trade .swapCard small{font-size:11px}
+#stage.m #s-trade .grid,#stage.m #s-trade .compact section{gap:6px}
+#stage.m #s-trade .compact .lc-face{max-width:60px}
+#stage.m #s-trade .inspect{flex-direction:column;text-align:center;gap:14px}
+#stage.m #s-trade .inspect .lc-face{max-width:min(78%,32vh);width:100%}
+#stage.m #s-trade .inspect h3{font-size:22px}
+#stage.m #s-trade .inspect .row{justify-content:center}
+#stage.m #s-trade footer:not(:empty){padding-bottom:12px}
+#stage.m #s-trade footer button{flex:1;min-width:0;padding-inline:6px;font-size:14px}
+#stage.m #s-trade .library .row button{font-size:14px}
+#stage .lrTradeInvite{position:absolute;z-index:60;top:calc(20px + var(--sat,0px));left:50%;transform:translateX(-50%);width:min(94%,660px);display:flex;align-items:center;gap:12px;padding:15px;background:#211710;color:#fff3e3;border:1px solid #644633;border-radius:16px;box-shadow:0 6px 20px #0009;font:700 22px 'Space Grotesk',sans-serif;box-sizing:border-box}
+#stage .lrTradeInvite b{flex:1;overflow-wrap:anywhere}
+#stage.m .lrTradeInvite{flex-wrap:wrap;font-size:16px}
+#stage.m .lrTradeInvite b{flex-basis:100%}
+#stage.m .lrTradeInvite button{flex:1}
+@media(prefers-reduced-motion:no-preference){#stage .lrTradeInvite{animation:tradeInviteIn .23s ease-out}}
+@keyframes tradeInviteIn{from{opacity:0;transform:translate(-50%,-14px)}}

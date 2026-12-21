@@ -2,15 +2,15 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=858&b=1797888718';
-import { xpRank } from './xp.js?v=858&b=1797888718';
+import { GI } from './xpicons.js?v=858';
+import { xpRank } from './xp.js?v=858';
 
 let G = null;
 const trading=['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname);
 let trades;
 function tradeUI(){
-  return trades??=import('./trade-room.js?v=858&b=1797888718').then(({createRoom})=>createRoom({
-    send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
+  return trades??=import('./trade-room.js?v=858').then(({createRoom})=>createRoom({
+    G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     friends:()=>FR.data?.friends.filter(p=>stOf(p)==='on')||[]
   }));
 }
@@ -434,7 +434,12 @@ async function requestRecent(name,active) {
   load();
   return reply.accepted?'Friends':'Request sent';
 }
-export const API = { tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
+async function tradePractice(){
+  if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=858'),import('../mockups/trade-rooms/practice.js?v=858')]);
+  if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
+}
+export const API = { tradePractice:trading?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
   test: t => { TEST = t; FR.data = null; FR.st = {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
