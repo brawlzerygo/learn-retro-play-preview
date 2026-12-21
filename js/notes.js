@@ -151,6 +151,17 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  { v: 197.1, date: 'Dec 20, 2026', popTitle: 'Alternate art is here!', icymi: [], pop: [
+    ['80 new looks.', 'Find alternate art for 51 cards in the Market. Pick the artwork for each copy in Deck Builder.'],
+    ['Alternate Archives.', 'Spend 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
+    ['Open up to 10 packs.', 'Choose multiple free packs in one visit and trade in spare cards by rarity.'],
+  ], items: [
+    { t: 'Find alternate artwork in Collection → Cards → Market. Choose a different look for each copy in Deck Builder and see it in duels and replays.', shot: '1971/alt-art' },
+    { t: 'Alternate Archives guarantees one alternate. Other eligible packs have a 10% chance to include a bonus Rare alternate you haven’t found yet.', shot: '1971/archives' },
+    { t: 'Open up to 10 packs of the same set together. GOAT Icons and Perfect Circle Icons now share fewer cards.', shot: '1971/multi' },
+    { t: 'All Cards shows each copy separately. Tap a card to inspect it, then swipe down on mobile to return to your spot. Select spare cards by rarity for trade-in.', shot: '1971/copies' },
+    { t: 'Epic cards have gold names and a violet foil effect. Their artwork stays visible between shines.', noshot: 'pictured by the alternate art line (an Epic card)' },
+  ] },
   { v: 197, date: 'Dec 20, 2026', popTitle: 'Cards are here!', popLead: 'Everyone starts with 500 tickets and 3 Retro Icons packs. Open them in Collection, then Cards.', pop: [
     ['Open packs.', 'Collect your cards in every rarity, from Common up to Mythic. Go to Collection, then Cards.'],
     ['Earn tickets as you duel.', 'Harder levels and online duels pay more, and your first win of the day adds a free pack.'],
