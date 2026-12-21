@@ -8,11 +8,17 @@
 .studyField{inset:auto;left:0;top:0;width:100px;height:146px;transform-origin:0 0;overflow:visible;border-radius:5%}
 .studyField:not([data-finish="1"]){box-shadow:0 0 6px 1px var(--tone)}
 .studyPrint i:before{animation:lrfoil 4s cubic-bezier(.35,0,.65,1) infinite;animation-delay:-1s;background:linear-gradient(115deg,transparent 36%,var(--tone) 47%,white 50%,var(--tone) 53%,transparent 64%);opacity:.44}
+/* Keep the highlights on the moving layer. Reset only once the band clears the art. */
+@keyframes lrEpicSweep{from{transform:translateX(-48%)}to{transform:translateX(48%)}}
 .studyPrint[data-finish="2"] i:before{
- animation-delay:-1.6s;opacity:.44;
- background:linear-gradient(119deg,transparent 34%,#9862ff55 40%,#cc99ffb0 44%,#fff2c4 45%,transparent 46%,#c09dff66 48%,#ffe7a7cc 51%,#fff8e2 52%,#d8b3ff77 54%,transparent 61%)
+ animation:lrEpicSweep 2.85s linear -1s infinite;opacity:.84;
+ background:
+  radial-gradient(ellipse 1.1% 12% at 53% 34%,#fff 8%,transparent 100%),
+  radial-gradient(ellipse 5% 2.6% at 53% 34%,#fff 8%,transparent 100%),
+  linear-gradient(115deg,transparent 37%,#9960ff44 40%,#cca1ffad 44%,#fff5cf 45%,transparent 46%,
+   #b987ff66 47%,#ffe299cf 49%,#fff 50%,#fffbe0 51%,#dfc3ffa6 53%,#a670ff40 58%,transparent 63%)
 }
-.studyField[data-finish="2"] i:before{opacity:.31}
+.studyField[data-finish="2"] i:before{opacity:.65}
 [data-finish="4"] i:before{animation-delay:-3s;background:linear-gradient(115deg,transparent 30%,#eeeeee88 41%,#fff 48%,#f9f9f9 51%,#f6fffe99 57%,transparent 70%);opacity:.78}
 [data-finish="3"] i:before{animation-delay:-.4s;background:linear-gradient(115deg,transparent 30%,#fa67a7bb 39%,#ca89ff 45%,white 49%,#8bffff 53%,#ffdb7788 60%,transparent 70%);opacity:.76}
 
