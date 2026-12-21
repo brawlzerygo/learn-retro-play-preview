@@ -4862,3 +4862,15 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 #stage .sidescr .dsec:has(.sdSort){height:auto;min-height:36px;flex-wrap:wrap;gap:5px}
 #stage [data-list-add]{margin:6px 0;min-height:40px;flex-shrink:0}
 #stage #handZoom{position:absolute;top:15%;height:59%;pointer-events:none;z-index:24;border-radius:3%;box-shadow:0 8px 32px #000a}
+
+/* long version pop-up (5+ lines) fits a phone without scrolling (Zack, 2026-12-20) */
+#stage.m .cfdlg.anndlg.annlong h3.disp,#stage.m .cfdlg.anndlg.annlong:not(.annup) h3.disp{font-size:26px!important;line-height:1.05!important;margin-bottom:8px!important}
+#stage.m .cfdlg.annlong .dcp{font-size:15px;line-height:1.4}
+#stage.m .cfdlg.annlong .annlist{gap:6px;margin-bottom:10px}
+#stage.m .cfdlg.annlong .annlist li{font-size:14px;line-height:1.35}
+#stage.m .cfdlg.annlong .annfoot{font-size:13px}
+#stage:not(.m) .cfdlg.annlong .dcp{font-size:22px}
+#stage:not(.m) .cfdlg.annlong .annlist{gap:8px}
+#stage:not(.m) .cfdlg.annlong .annlist li{font-size:22px;line-height:1.35}
+#stage:not(.m) .cfdlg.annlong .annfoot{font-size:19px}
+@media (max-height:700px){#stage.m .cfdlg.annlong .annfoot{display:none}}

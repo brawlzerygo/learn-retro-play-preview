@@ -151,10 +151,12 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 197.1, date: 'Dec 20, 2026', popTitle: 'Alternate art is here!', icymi: [], pop: [
-    ['80 new looks.', 'Find alternate art for 51 cards in the Market. Pick the artwork for each copy in Deck Builder.'],
-    ['Alternate Archives.', 'Spend 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
-    ['Open up to 10 packs.', 'Choose multiple free packs in one visit and trade in spare cards by rarity.'],
+  { v: 197.1, date: 'Dec 20, 2026', popTitle: 'Cards and alternate arts are here!', icymi: [], pop: [
+    ['Open packs.', 'Collect your cards in every rarity, from Common up to Mythic.'],
+    ['Earn tickets as you duel.', 'Harder levels and online duels pay more, and your first win of the day adds a free pack.'],
+    ['80 alternate arts.', 'Find them for 51 cards in the Market, and pick the artwork for each copy in Deck Builder.'],
+    ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
+    ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
     { t: 'Find alternate artwork in Collection → Cards → Market. Choose a different look for each copy in Deck Builder and see it in duels and replays.', shot: '1971/alt-art' },
     { t: 'Alternate Archives guarantees one alternate. Other eligible packs have a 10% chance to include a bonus Rare alternate you haven’t found yet.', shot: '1971/archives' },
