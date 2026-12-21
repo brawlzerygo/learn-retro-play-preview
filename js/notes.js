@@ -157,10 +157,10 @@ export const NOTES = [
     ['Make your deck shine.', 'Pick the rarity for each card in your deck, and see it in your duels.'],
     ['Binders and Market.', 'Sort your collection into binders, unlock a rarity with tickets, and trade spare copies for tickets.'],
   ], items: [
-    { t: 'Cards: open packs to collect your cards in every rarity, from Common up to Mythic. Find it in Collection, then Cards.' },
-    { t: 'Earn tickets from duels: Beginner 5, Intermediate 10, Advanced 15, Tournament and online 20 per win, a few for a loss after your turn 5, and 15 more plus a free pack for your first win of the day.' },
-    { t: 'Pick the rarity for each card in your deck, sort your collection into binders, unlock a rarity with tickets, and trade spare copies for tickets.' },
-    { t: 'Everyone starts with 500 tickets and 3 Retro Icons packs.' },
+    { t: 'Cards: open packs to collect your cards in every rarity, from Common up to Mythic. Find it in Collection, then Cards.' , shot: '197/cards' },
+    { t: 'Earn tickets from duels: Beginner 5, Intermediate 10, Advanced 15, Tournament and online 20 per win, a few for a loss after your turn 5, and 15 more plus a free pack for your first win of the day.' , shot: '197/tickets' },
+    { t: 'Pick the rarity for each card in your deck, sort your collection into binders, unlock a rarity with tickets, and trade spare copies for tickets.' , noshot: 'pictured by the Cards line' },
+    { t: 'Everyone starts with 500 tickets and 3 Retro Icons packs.' , shot: '197/gift' },
   ] },
   { v: 196, date: 'Dec 20, 2026', popTitle: 'The Gauntlet is open', pop: [
     ['Ten duels, three stages.', 'Go to Duel to start your run from Locals to Nationals.'],

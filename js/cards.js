@@ -1,11 +1,11 @@
-import {cardSync} from './card-sync.js?v=849&b=1797806149';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=847&b=1797806149';
-import {openingView,bindOpening} from './card-opening.js?v=847&b=1797806149';
-import {library,reconcile} from './prints/shelf.js?v=849&b=1797806149';
+import {cardSync} from './card-sync.js?v=851';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=851';
+import {openingView,bindOpening} from './card-opening.js?v=851';
+import {library,reconcile} from './prints/shelf.js?v=851';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=847&b=1797806149';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=847&b=1797806149';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=847&b=1797806149';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=851';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=851';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=851';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -129,7 +129,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=847&b=1797806149';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=851';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -558,7 +558,7 @@ function open(G,screen){
         '<div class="tradeTools">'+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select spares keeps one of each matching rarity and all equipped copies.</small>':
         Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):'')+'<div class="lc-filter marketBar"><input type="search" placeholder="Search collection" aria-label="Search collection" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter sortSelect"></div><div class="finishFilter subsetSelect"></div></div><div class="lc-grid"></div>':contents?contentsView():tab==='packs'?openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing}):
       '<div class="lc-filter marketBar"><input type="search" placeholder="Search cards" aria-label="Search cards" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter formatSelect"></div><div class="finishFilter deckSelect"></div></div><div class="marketStatus"><span class="marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div><div class="lc-grid"></div>';
-    page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',directory:'All binders',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1>'+ticketChip(s.tickets)+'</header>'+
+    page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',directory:'All binders',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1>'+(detail&&tab==='packs'&&s.pending?btn('again','Done','on'):ticketChip(s.tickets))+'</header>'+
       '<main>'+view+'</main>'+(batch?'<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>':'')+'<output role="status"></output></div>';
     // Review and submit share a position. A second tap must not spend the selection.
     if(review){
@@ -642,7 +642,14 @@ function open(G,screen){
     if(review)review=false;
     else if(batch){batch=null;limits.clear();matches=[]}
     else if(confirm)confirm=false;
-    else if(detail)detail=null;
+    else if(detail){
+      // Inspection is only available after the final reveal. Equip can refresh
+      // the account snapshot and reset its local reveal cursor while inspecting.
+      if(tab==='packs'&&s.pending&&s.revealStep!==6){
+        if(!commit(o=>{o.revealStep=6;return true},true))return;
+      }
+      detail=null;
+    }
     else if(target!==null){book.locate(target);target=null;tab='binder'}
     else if(test!==null)test=null;
     else if(contents){contents=false;if(fromTile)pack=null;fromTile=false}
@@ -787,7 +794,7 @@ function open(G,screen){
         o.volumes=s.volumes;
 
       }))return;
-      pack=null;packScroll=0;
+      detail=null;confirm=false;pack=null;packScroll=0;
       if(a==='collect')browseOwned();
     }
     draw();

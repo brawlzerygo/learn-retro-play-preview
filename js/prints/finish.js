@@ -32,19 +32,6 @@ function lettering(img,t){
  mask.canvas.className='letters'
  return mask.canvas
 }
-function emboss(img){
- const ctx=layer(330,330)
- ctx.drawImage(img, img.naturalWidth*.117,img.naturalHeight*.18,img.naturalWidth*.766,img.naturalHeight*.527,0,0,330,330)
- const src=ctx.getImageData(0,0,330,330).data, out=ctx.createImageData(330,330)
- for(let i=330;i<330*329;i++){
-  let slope=0
-  for(let c=0;c<3;c++)slope+=(src[(i-331)*4+c]-src[(i+331)*4+c])/3
-  const ink=slope>0?[255,235,164]:[32,13,6]
-  out.data.set([...ink,Math.min(225,Math.abs(slope)*1.85)],i*4)
- }
- ctx.putImageData(out,0,0)
- return ctx.canvas
-}
 function pattern(t){
  const ctx=layer(420,420)
  let seed=715
@@ -90,13 +77,13 @@ export function paint(img,i,retain=true){
    ctx.putImageData(art,48,110)
   }
   const art=ctx.createLinearGradient(55,120,365,435)
-  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f48c','#8128be12','#b9a8ff55'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
+  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f439','#8128be06','#b9a8ff22'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
   tint.forEach((v,n)=>art.addColorStop(n/2,v))
   ctx.fillStyle=art;ctx.fillRect(49,111,323,323)
-  if(i===2){ctx.globalCompositeOperation='hard-light';ctx.drawImage(emboss(img),49,111,323,323)}
+  // Preserve the original Epic name and scene, including on reduced-precision canvases.
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
   ctx.globalCompositeOperation='source-over'
-  if(i!==1){
+  if(i!==1&&i!==2){
    ctx.shadowColor='#241407';ctx.shadowBlur=2;ctx.shadowOffsetY=2
    ctx.drawImage(lettering(img,[0,2,5,8,7][i]),29,33);ctx.shadowColor='transparent'
   }

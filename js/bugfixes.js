@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 197, date: 'Dec 20, 2026', items: [
+      {"cards": ["Card packs"], "dc": "Closing a card you inspected after a pack now goes back to Packs", "group": "Cards", "bug": "After opening a pack, inspecting a pulled card and pressing Done or Back replayed the pack opening.", "fix": "Done returns you to Packs and Back returns to the pack summary, with nothing charged or lost."},
+      {"cards": ["Gorz the Emissary of Darkness"], "dc": "Epic cards on the field show their name and art clearly", "group": "Cards", "bug": "Epic rarity cards on the field had a washed-out name and art, like Gorz the Emissary of Darkness.", "fix": "Epic cards now show a gold bar over the name and a purple square on the field, with the name and art clear."}
+    ] },
   { v: 196, date: 'Dec 20, 2026', items: [
       {"cards": ["Soul Exchange"], "dc": "Two Soul Exchanges now let you Tribute both monsters in Edison", "group": "Card effects", "bug": "In Edison, activating two Soul Exchange cards on two different monsters only let you Tribute one of them.", "fix": "You can now Tribute both, for a Tribute Summon or a Set."},
       {"cards": ["Sinister Serpent", "The End of Anubis"], "dc": "The computer stops using Sinister Serpent while The End of Anubis is face-up", "group": "Computer", "bug": "The computer tried to return Sinister Serpent to its hand while The End of Anubis was negating that effect.", "fix": "It now leaves Sinister Serpent alone until it can work."},
