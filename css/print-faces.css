@@ -8,10 +8,9 @@
 .studyField{inset:auto;left:0;top:0;width:100px;height:146px;transform-origin:0 0;overflow:visible;border-radius:5%}
 .studyField:not([data-finish="1"]){box-shadow:0 0 6px 1px var(--tone)}
 .studyPrint i:before{animation:lrfoil 4s cubic-bezier(.35,0,.65,1) infinite;animation-delay:-1s;background:linear-gradient(115deg,transparent 36%,var(--tone) 47%,white 50%,var(--tone) 53%,transparent 64%);opacity:.44}
-/* Keep the highlights on the moving layer. Reset only once the band clears the art. */
-@keyframes lrEpicSweep{from{transform:translateX(-48%)}to{transform:translateX(48%)}}
+/* Share the foil timing and travel. Only the reflected light differs. */
 .studyPrint[data-finish="2"] i:before{
- animation:lrEpicSweep 2.85s linear -1s infinite;opacity:.84;
+ animation-delay:-1.6s;opacity:.84;
  background:
   radial-gradient(ellipse 1.1% 12% at 53% 34%,#fff 8%,transparent 100%),
   radial-gradient(ellipse 5% 2.6% at 53% 34%,#fff 8%,transparent 100%),

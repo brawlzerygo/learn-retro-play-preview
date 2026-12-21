@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,hasArt,artChance} from './card-art.js'
 import {artDialog} from './art-dialog.js'
-import {cardSync} from './card-sync.js?v=852&b=1797818130';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852&b=1797818130';
-import {openingView,bindOpening} from './card-opening.js?v=852&b=1797818130';
-import {library,reconcile} from './prints/shelf.js?v=852&b=1797818130';
+import {cardSync} from './card-sync.js?v=852';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852';
+import {openingView,bindOpening} from './card-opening.js?v=852';
+import {library,reconcile} from './prints/shelf.js?v=852';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852&b=1797818130';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=852&b=1797818130';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852&b=1797818130';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=852';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -133,7 +133,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=852&b=1797818130';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=852';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -460,11 +460,25 @@ function open(G,screen){
       page.querySelector('.tradeBar').innerHTML=batchBar();
       return;
     }
-    el.innerHTML=keys.slice(0,limit).map(k=>{
+    // The first matching version sets the group's position in the selected
+    // sort. Keep identical copies stacked and never split a group at Show more.
+    const groups=new Map();
+    for(const k of keys){
+      const id=artBase(k.split('.')[0]);
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(k);
+    }
+    const visible=[];
+    for(const versions of groups.values()){
+      if(visible.length>=limit)break;
+      if(sort==='recent'||sort==='name')versions.sort((a,b)=>info(b).r-info(a).r||info(a).scan-info(b).scan);
+      visible.push(...versions);
+    }
+    el.innerHTML=visible.map(k=>{
       const {id,r,name}=info(k),binder=stored.get(k);
       return btn('card:'+k,thumb(id,r,info(k).scan)+'<b>'+esc(name)+'</b><small style="color:'+colors[r]+'">'+ranks[r]+' ×'+s.owned[k]+'</small><b class="filed">'+esc(binder||'Unfiled')+'</b>','lc-tile');
     }).join('')||'<p>'+(term||rank>=0||subset!=='all'?'No matching cards.':'Open a pack or visit Market to collect cards.')+'</p>';
-    if(keys.length>limit)el.insertAdjacentHTML('beforeend',btn('more','Show more','lc-wide'));
+    if(keys.length>visible.length)el.insertAdjacentHTML('beforeend',btn('more','Show more','lc-wide'));
     releaseGrid=finishGrid(el,retained);
   }
   function browseOwned(i=null){
@@ -522,6 +536,7 @@ function open(G,screen){
     if(rows.length>limit)el.insertAdjacentHTML('beforeend',btn('more','Show more','lc-wide'));
     releaseGrid=finishGrid(el,retained);
   }
+  const inspectingOwned=()=>!contents&&(tab==='owned'||tab==='binder');
   function cardView(){
     const {id,r,scan:face}=info(detail),n=s.owned[detail]||0,alt=face!==id,equipped=s.wear[id]===r&&canonical(scanFor(id,r))===face;
     if(contents&&selectedArt)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'"><img src="img/'+selectedArt+'.webp" alt=""></div><div><small>Alternate art · '+choices(id).indexOf(selectedArt)+'</small><h2>'+esc(pool.get(id).name)+'</h2><div class="lc-formats">'+ranks.slice(0,4).map((name,i)=>btn('rank:'+i,name,r===i?'sel':'')).join('')+'</div><p>'+ranks[r]+' · '+artCost(r)+' tickets in Market</p><p>'+(boosters[pack].archives?'Archives guarantees Rare, Epic or Legendary.':'This set awards Rare alternate art as a bonus.')+'</p>'+btn('back','Back to set list')+'</div></div>';
@@ -541,8 +556,8 @@ function open(G,screen){
       return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>Trade in one copy?</h2><p>'+label(id,r)+'</p><p>'+n+' owned → '+(n-1)+' remaining</p><p>'+warning+' This cannot be undone. Your playable cards stay available.</p><b>'+s.tickets+' → '+(s.tickets+payout)+' tickets</b>'+btn('confirmTrade','Trade in for '+payout+' tickets','on')+btn('cancel','Cancel')+'</div></div>';
     }
     const unit=alt?artCost(r):cost(r),short=unit-s.tickets;
-    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+'<div class="lc-formats">'+ranks.map((name,i)=>(alt?i<4:boosters[pack]?.archives&&contents?i<=1:i<=maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div><p style="color:'+colors[r]+'">'+(r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
-      (!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
+    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+(inspectingOwned()?'':'<div class="lc-formats">'+ranks.map((name,i)=>i<=(alt?3:maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>')+'<p style="color:'+colors[r]+'">'+(inspectingOwned()?ranks[r]+' · '+n+' owned':r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
+      (!inspectingOwned()&&!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
       (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
       ((r||alt)&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
       (trading?btn('tradeCopy',block?esc(block):'Trade in one · +'+payout+' tickets','tradeCopy',!!block):'')+
@@ -815,7 +830,7 @@ function open(G,screen){
       selectedArt=null;detail=scan+'.'+r;
     }
     if(a==='card'||a==='view'){selectedArt=null;scroll=page.querySelector('main').scrollTop;detail=v}
-    if(a==='rank'){if(selectedArt&&+v===4)return;detail=detail.split('.')[0]+'.'+v;confirm=false}
+    if(a==='rank'){if(inspectingOwned()||(selectedArt&&+v===4))return;detail=detail.split('.')[0]+'.'+v;confirm=false}
     if(a==='tradeCopy'&&tab==='owned'&&target===null&&detail&&!tradeBlock(s,detail,G.marketDecks()))confirm='trade';
     if(a==='confirmTrade'&&confirm==='trade'&&detail&&tab==='owned'&&target===null){
       const gain=tradeValue(info(detail).r);
@@ -823,7 +838,7 @@ function open(G,screen){
       detail=null;confirm=false;draw();
       page.querySelector('output').textContent='One copy traded in · +'+gain+' tickets';return;
     }
-    if(a==='chooseArt'&&detail){
+    if(a==='chooseArt'&&detail&&!inspectingOwned()){
       const [id,r]=detail.split('.').map(Number);
       artDialog({s,id,r,scan:id,title:pool.get(id).name,async save(body){
         if(!active()||!await transact({action:'art',...body},o=>changeArt(o,body)))throw Error();
