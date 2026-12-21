@@ -1,3 +1,4 @@
+import {marketFilter} from './card-controls.js?v=858&b=1797890459';
 import {finishGrid,hand} from './prints/finish.js?v=858&b=1797890459';
 import {artBase,choices} from './card-art.js';
 import {tradeLimit} from './card-rewards.js?v=858&b=1797890459';
@@ -55,7 +56,7 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
   }
   const retained=new Map();
   function bindFaces(){
-    const hero=dlg.querySelector('.inspect .lc-face');
+    const hero=dlg.querySelector('.tradeInspect .lc-face');
     if(hero){
       const [scan,r]=detail.split(':')[1].split('.').map(Number);
       if(r)hand(hero,{scan,r});
@@ -81,12 +82,13 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
   }
   function escape(e){
     if(e.key==='Escape'&&G.cur()==='trade'&&!document.querySelector('dialog[open],.veil')){
-      e.preventDefault();e.stopImmediatePropagation();goBack();
+      e.preventDefault();e.stopImmediatePropagation();if(!closeFilter?.())goBack();
     }
   }
   function departed(e){
     if(e.detail==='trade')return;
     if(room?.phase&&room.phase!=='settling'&&!offline)send({t:'trade',op:'leave',id:room.id,revision:room.revision});
+    closeFilter?.();closeFilter=null;
     dispose?.();dispose=null;retained.clear();reset();
     route.remove();dlg.replaceChildren();
     removeEventListener('lr:show',departed);
@@ -101,7 +103,7 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
     addEventListener('keydown',escape,true);
     G.show('trade');
   }
-  let room,state,keys=[],amounts={},page=0,query='',book=-1,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
+  let closeFilter,room,state,keys=[],amounts={},page=0,query='',book=-1,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
 
   let offline=false, generation=0, origin='', scroll=0, expanded=[], compact=false,eligible=null,reviewed=false;
   function back(){
@@ -177,23 +179,23 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
   }
   function table(){
     const {me,other}=room;
-    const books=state.volumes||[];
     return '<div class="table"><div class="desk">'+offer(other,false)+offer(me,true)+
       other.requests.map(k=>'<div class="row"><span>Requested · '+esc(info(k).name)+' '+info(k).tag+'</span>'+btn('mine:'+k,'View')+btn('dismiss:'+k,'Dismiss')+'</div>').join('')+
       (practiceMode?'<p>Tap a card to offer it. Request cards from Sam’s binder to change what you receive. No real cards move.</p>'+btn('sample',total(me)===9?'Clear my offer':'Try nine for nine'):'<p>Only shared cards and offers are visible. Changes reset both players’ readiness.</p>')+'</div>'+
       '<div class="library"><nav>'+btn('own','My cards',!theirs)+btn('their','Their binder',theirs)+'</nav>'+
-      (theirs?'<p>'+esc(other.book||'No binder shared')+'</p>':'<div class="row"><select aria-label="Select binder"><option value="-1">All tradable cards</option>'+books.map((b,i)=>'<option value="'+i+'" '+(book===i?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>'+
+      (theirs?'<p>'+esc(other.book||'No binder shared')+'</p>':'<div class="row"><div class="finishFilter"></div>'+
       (me.book?btn('hide','Stop sharing'):btn('share','Share binder',false,book<0))+'</div>')+
       '<input type="search" placeholder="Search cards" aria-label="Search cards" value="'+esc(query)+'"><div class="results">'+grid()+'</div></div></div>';
   }
   function view(){
     const [action,k]=detail.split(':'),{scan,r,name,tag}=info(k),mine=action==='mine',ask=action==='request';
     const n=room?.me.offer.find(x=>x[0]===k)?.[1]||0;
-    return '<div class="inspect r'+r+'">'+scanFace(scan,r,true)+'<div><h3>'+esc(name)+'</h3><small>'+tag+(state?' · You own '+(state.owned[k]||0):'')+'</small><div class="row">'+
-      (room?.phase==='edit'&&!room.me.ready?(mine?btn('minus:'+k,'Remove',false,!n)+'<b>'+n+'</b>'+btn('plus:'+k,'Add to offer',true,n>=amounts[k]||total(room.me)>=9):ask?btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true):''):'')+'</div></div></div>';
+    return '<div class="tradeInspect r'+r+'">'+scanFace(scan,r,true)+'<div><h3>'+esc(name)+'</h3><small>'+tag+(state?' · You own '+(state.owned[k]||0):'')+(mine&&n?' · Offering '+n:'')+'</small><div class="row">'+
+      (room?.phase==='edit'&&!room.me.ready?(mine?(n?btn('minus:'+k,'Remove one'):'')+btn('plus:'+k,total(room.me)>=9?'Offer full':n>=amounts[k]?'All offered':n?'Add another':'Add to offer',true,n>=amounts[k]||total(room.me)>=9):ask?btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true):''):'')+'</div></div></div>';
   }
   function draw(){
     const rails=Array.from(dlg.querySelectorAll('.rail'),el=>el.scrollLeft);
+    closeFilter?.();closeFilter=null;
     dispose?.();dispose=null;
     const old=dlg.querySelector('main')?.scrollTop||0;
     const focus=dlg.querySelector('input:focus')?.selectionStart;
@@ -230,14 +232,21 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
       (room?'<strong>'+(practiceMode?'Practice · ':'')+title+'</strong>':'')+'</header>';
     dlg.innerHTML='<div class="lc-inner">'+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
     enter();
+    const filter=dlg.querySelector('.finishFilter');
+    if(filter){
+      const options=[[-1,'All tradable cards'],...(state.volumes||[]).map((b,i)=>[i,b.name])];
+      closeFilter=marketFilter(filter,'trade-book','Select binder',options,book,v=>{
+        book=v;page=0;draw();
+        dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
+      });
+    }
     bindFaces();
-    if(origin.includes(':')&&screen==='edit')dlg.querySelector('main').scrollTop=scroll;
     if(screen===origin)dlg.querySelectorAll('.rail').forEach((el,i)=>el.scrollLeft=rails[i]||0);
     if(origin&&origin!==screen&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       dlg.querySelector('main').animate([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
     const field=dlg.querySelector('input');
     if(field&&focus!=null){field.focus({preventScroll:true});field.setSelectionRange(focus,focus)}
-    dlg.querySelector('main').scrollTop=screen===origin?old:0;
+    dlg.querySelector('main').scrollTop=screen===origin?old:origin.includes(':')&&screen==='edit'?scroll:0;
     origin=screen;
     const main=dlg.querySelector('main'),confirm=dlg.querySelector('[data-op=confirm]');
     if(confirm&&!confirm.disabled&&!reviewed){
@@ -299,7 +308,6 @@ export function createRoom({G,send,friends,signed,refresh,report,practiceMode=fa
   }
 
   dlg.oninput=e=>{
-    if(e.target.tagName==='SELECT'){book=Number(e.target.value);page=0;draw();return}
     query=e.target.value;page=0;dispose?.();dlg.querySelector('.results').innerHTML=grid();bindFaces();
   };
   dlg.onclick=async e=>{

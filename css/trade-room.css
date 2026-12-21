@@ -6,7 +6,11 @@
 #s-trade :is(.row,.reviewHead){display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}
 #s-trade .row>*{min-width:0}
 #s-trade .row button{flex-shrink:0}
-#s-trade .row select{flex:1}
+#s-trade .library .finishFilter{flex:1;min-width:0;z-index:3}
+#s-trade .finishFilter button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-trade .finishFilter svg{flex:none}
+#s-trade .finishFilter .marketOptions{max-height:min(36vh,320px);min-width:100%;width:max-content;max-width:145%}
+#s-trade .finishFilter [role=option]{gap:8px}
 #s-trade .lrTrade:not(.wide) main{width:min(100%,960px);margin:auto;padding-top:3%}
 #s-trade .lrTrade :is(main,section,.library,.desk,.row,.table,.swapCard,.swapCard>span){min-width:0}
 #s-trade main{overflow-wrap:anywhere}
@@ -43,10 +47,15 @@
 #s-trade .compact .line{text-align:center;min-width:0}
 #s-trade .compact .swapCard{width:100%}
 #s-trade .compact .lc-face{max-width:120px}
-#s-trade .inspect{display:flex;align-items:center;gap:6%;justify-content:center;min-height:85%}
-#s-trade .inspect .lc-face{max-width:400px;width:45%;margin:0}
-#s-trade .inspect h3{font-size:32px}
-#s-trade .inspect .row{flex-wrap:wrap}
+#s-trade .tradeInspect{display:flex;align-items:center;gap:6%;justify-content:center;min-height:100%}
+#s-trade .tradeInspect .lc-face{max-width:540px;width:min(46%,62cqh);margin:0}
+#s-trade .lrTrade main:has(.tradeInspect){width:100%;padding-top:0;container-type:size}
+#s-trade .tradeInspect>div:last-child{width:min(42%,490px)}
+#s-trade .tradeInspect h3{font-size:38px}
+#s-trade .tradeInspect small{color:var(--rarity,#eadfcf);font-weight:700}
+#s-trade .tradeInspect .row button{flex:1}
+#stage.m #s-trade .tradeInspect>div:last-child{width:min(100%,380px)}
+#s-trade .tradeInspect .row{flex-wrap:wrap}
 #s-trade .reviewHead h2{margin:0}
 #s-trade [data-op=sample]{width:100%}
 #stage.m #s-trade header strong{font-size:11px}
@@ -65,10 +74,10 @@
 #stage.m #s-trade .swapCard small{font-size:11px}
 #stage.m #s-trade .grid,#stage.m #s-trade .compact section{gap:6px}
 #stage.m #s-trade .compact .lc-face{max-width:60px}
-#stage.m #s-trade .inspect{flex-direction:column;text-align:center;gap:14px}
-#stage.m #s-trade .inspect .lc-face{max-width:min(78%,32vh);width:100%}
-#stage.m #s-trade .inspect h3{font-size:22px}
-#stage.m #s-trade .inspect .row{justify-content:center}
+#stage.m #s-trade .tradeInspect{flex-direction:column;text-align:center;gap:14px}
+#stage.m #s-trade .tradeInspect .lc-face{max-width:380px;width:min(90%,max(165px,calc((100cqh - 180px)*.68)))}
+#stage.m #s-trade .tradeInspect h3{font-size:22px}
+#stage.m #s-trade .tradeInspect .row{justify-content:center}
 #stage.m #s-trade footer:not(:empty){padding-bottom:12px}
 #stage.m #s-trade footer button{flex:1;min-width:0;padding-inline:6px;font-size:14px}
 #stage.m #s-trade .library .row button{font-size:14px}
