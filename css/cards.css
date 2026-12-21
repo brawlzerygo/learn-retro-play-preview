@@ -254,9 +254,13 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #lrCards .lc-panel .lc-focus{min-height:0;animation:none}
 #lrCards .lc-panel .lc-hero{animation:none}
 #lrCards .lc-inspector ~ .lc-inner .studyPrint i::before,#lrCards .lc-inspector ~ .lc-inner .studyPrint i::after{animation-play-state:paused}
-#stage.m #lrCards .lc-inspector{padding:calc(16px + var(--sat,0px)) 12px 14px}
-#stage.m #lrCards .lc-panel{border-radius:18px}
-#stage.m #lrCards .lc-panel header{padding:9px 10px 0}
+#stage.m #lrCards .lc-inspector{padding:calc(16px + var(--sat,0px)) 0 0;align-items:end}
+#stage.m #lrCards .lc-panel{border-radius:22px 22px 0 0}
+@media(prefers-reduced-motion:no-preference){
+  #stage.m #lrCards .lc-inspector .lc-panel{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}
+}
+#stage.m #lrCards .lc-panel header{position:relative;touch-action:none;padding:7px 12px 0}
+#stage.m #lrCards .lc-panel header .grab{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:#cdbb98}
 #stage.m #lrCards .lc-panel .lc-body{padding:0 12px 10px}
 #stage.m #lrCards .lc-panel .lc-focus{gap:6px;padding-top:4px}
 #stage.m #lrCards .lc-panel h2{font-size:20px;margin:6px 0}
@@ -269,4 +273,4 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 @keyframes lcDim{from{opacity:0}}
 @keyframes lcLift{from{opacity:.5;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){#lrCards .lc-inspector,#lrCards .lc-inspector .lc-panel{animation:none}}
-#lrCards .lc-panel header .cardWallet{margin:0}
+#lrCards .lc-inspector ~ .lc-inner header .cardWallet{visibility:hidden}

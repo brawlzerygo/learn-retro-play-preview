@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
 import {artDialog} from './art-dialog.js'
-import {cardSync} from './card-sync.js?v=852&b=1797819534';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852&b=1797819534';
-import {openingView,bindOpening} from './card-opening.js?v=852&b=1797819534';
-import {library,reconcile} from './prints/shelf.js?v=852&b=1797819534';
+import {cardSync} from './card-sync.js?v=852';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852';
+import {openingView,bindOpening} from './card-opening.js?v=852';
+import {library,reconcile} from './prints/shelf.js?v=852';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852&b=1797819534';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=852&b=1797819534';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852&b=1797819534';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=852';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -133,7 +133,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=852&b=1797819534';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=852';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -645,18 +645,23 @@ function open(G,screen){
       inspector.setAttribute('aria-modal','true');
       inspector.setAttribute('aria-label','Card details');
       page.querySelector('.lc-inner').inert=true;
+      inspector.innerHTML='<section class="lc-panel"><header>'+
+        btn('back','<svg viewBox="0 0 24 24"><use href="#i-x"/></svg>','lc-back lc-close',false,'Close card')+
+        (G.MOBILE?'<span class="grab" aria-hidden="true"></span>':'')+
+        (tab==='packs'&&s.pending?btn('again','Done','on'):'')+
+        '</header><div class="lc-body"></div><output role="status"></output></section>';
       page.prepend(inspector);
+      if(G.MOBILE)G.sheetSwipe(inspector.firstElementChild,dismiss,{pullFromTop:true});
     }
     const prev=inspector.querySelector(':focus')?.dataset.do;
-    const top=inspector.querySelector('.lc-body')?.scrollTop||0;
-    inspector.innerHTML='<section class="lc-panel"><header>'+
-      btn('back','<svg viewBox="0 0 24 24"><use href="#i-x"/></svg>','lc-back lc-close',false,'Close card')+
-      (tab==='packs'&&s.pending?btn('again','Done','on'):ticketChip(s.tickets))+
-      '</header><div class="lc-body">'+cardView()+'</div><output role="status"></output></section>';
+    const body=inspector.querySelector('.lc-body');
+    const top=body.scrollTop;
+    inspector.querySelector('output').textContent='';
+    body.innerHTML=cardView();
     const el=inspector.querySelector('.lc-hero');
     const [scan,r]=detail.split('.').map(Number);
     if(r)hand(el,{scan:detailFace(scan,r),r});
-    inspector.querySelector('.lc-body').scrollTop=top;
+    body.scrollTop=top;
     const keep=[...inspector.querySelectorAll('button[data-do]')].find(b=>b.dataset.do===prev&&!b.disabled);
     (keep||inspector.querySelector('.lc-close')).focus({preventScroll:true});
   }
@@ -670,7 +675,12 @@ function open(G,screen){
     };
     if(matchMedia('(prefers-reduced-motion:reduce)').matches||!current.animate)return finish();
     closing=true;
-    current.animate([{opacity:1},{opacity:0}],{duration:145,fill:'forwards'}).finished.then(finish,finish);
+    if(G.MOBILE){
+      const panel=current.firstElementChild;
+      const timing={duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+      current.animate([{backgroundColor:'transparent',offset:1}],timing);
+      panel.animate([{transform:getComputedStyle(panel).transform},{transform:'translateY(100%)'}],timing).finished.then(finish,finish);
+    }else current.animate([{opacity:1},{opacity:0}],{duration:145,fill:'forwards'}).finished.then(finish,finish);
   }
   function draw(){
     if(detail)return inspect();
