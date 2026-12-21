@@ -2,7 +2,7 @@ import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,g
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=852&b=1797815009';
+import {canonical,maxRank,price} from './prints/pool.js?v=852';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -45,8 +45,8 @@ export function validPreference(s,id,pref){
 }
 export function tradeBlock(s,k,decks=[],n=s.owned[k]){
   const [face,r]=k.split('.').map(Number),id=artBase(face);
-  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(face)+'.'+r||face!==id&&(!r||r===4))return 'Unavailable';
-  if(!r)return '';
+  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(face)+'.'+r||face!==id&&r===4)return 'Unavailable';
+  if(!r&&face===id)return '';
   if(n===1&&s.wear[id]===r&&canonical(artScan(s,id,null,0,r))===face)return 'Unequip this rarity first';
   for(const d of decks){
     const pref=s.byDeck?.[d.id]?.[id]??s.wear[id];
@@ -234,6 +234,25 @@ export function unlockCopy(s,id,r,{deck,index,total}={}){
 }
 export function equip(s,id,r){
   const key=canonical(id);
-  if(!r||s.wear[key]===r)delete s.wear[key];
+  if(!r||s.wear[key]===r){delete s.wear[key];if(s.artDefault)delete s.artDefault[key]}
   else if(s.owned[key+'.'+r]){s.wear[key]=r;if(s.artDefault)delete s.artDefault[key]}
+}
+
+// The caller commits one inventory revision for the whole pull. Each pack
+// rolls independently against the same set, with prior bonus wins excluded.
+export const maxBulk=10;
+export function drawBatch(s,pool,random,index,quantity){
+  if(!Number.isInteger(index)||!boosters[index]||s.pending||!Number.isInteger(quantity)||
+     quantity<2||quantity>maxBulk||quantity>countPacks(s,index)||pool.length<5)return false;
+  const results=[];
+  for(let i=0;i<quantity;i++){
+    if(!drawPack(s,pool.slice(),random,index))return false;
+    results.push(...s.pending);
+    if(s.pendingArt)results.push({k:s.pendingArt.scan+'.1',bonus:true,newArt:true});
+    delete s.pendingArt;delete s.pending;
+  }
+  s.pending=results;
+  s.pendingQuantity=quantity;
+  s.revealStep=6;
+  return true;
 }

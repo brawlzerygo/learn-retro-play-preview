@@ -6,10 +6,11 @@ export const artPool=scans.flatMap(([id,...alts])=>alts.filter(scan=>canonical(s
 const bases=new Map(artPool.map(({id,scan})=>[scan,id]))
 export const artBase=v=>bases.get(+v)??canonical(v)
 export const artChance=.10
+export const artCost=r=>r===0?25:price[r]
 export const choices=id=>groups.get(canonical(id))
 export const safeScan=(id,v,rank)=>rank===4?canonical(id):choices(id)?.includes(v)?v:id
-export const hasArt=(s,v)=>[1,2,3].some(r=>s.owned?.[v+'.'+r]>0)
-export const unlocked=(s,id,v,r)=>!!choices(id)?.includes(v)&&(canonical(v)===canonical(id)||(r==null?hasArt(s,v):r>=1&&r<=3&&s.owned?.[v+'.'+r]>0))
+export const hasArt=(s,v)=>[0,1,2,3].some(r=>s.owned?.[v+'.'+r]>0)
+export const unlocked=(s,id,v,r)=>!!choices(id)?.includes(v)&&(canonical(v)===canonical(id)||(r==null?hasArt(s,v):r>=0&&r<=3&&s.owned?.[v+'.'+r]>0))
 export function rankCount(s,id,r){
  const base=canonical(id)
  let count=s.owned[base+'.'+r]||0
@@ -28,7 +29,7 @@ export function artScan(s,id,deck,index,rank,values=[rank]){
  function take(i,v){
    if(!unlocked(s,base,v,rank))return false
    const ref=canonical(v),n=used.get(ref)||0
-   if(rank&&n>=(s.owned[ref+'.'+rank]||0))return false
+   if((rank||bases.has(v))&&n>=(s.owned[ref+'.'+rank]||0))return false
    used.set(ref,n+1);out[i]=v;return true
  }
  const indexes=values.map((r,i)=>r===rank?i:-1).filter(i=>i>=0)
@@ -46,10 +47,10 @@ export function changeArt(s,{id,scan,deck,index,purchase,r,total}){
  if(!groups.has(id)||scan!==null&&!groups.get(id).includes(scan))return false
  if(deck!==undefined&&(typeof deck!=='string'||!deck||deck.length>128||Object.hasOwn(Object.prototype,deck)||!Number.isInteger(total)||total<1||total>3||!Number.isInteger(index)||index<0||index>=total))return false
  const paid=bases.has(scan)
- if(paid&&![1,2,3].includes(r))return false
+ if(paid&&![0,1,2,3].includes(r))return false
  if(purchase===true){
-   if(!paid||!(s.tickets>=price[r])||s.owned[scan+'.'+r]>=3)return false
-   s.tickets-=price[r];grantArt(s,scan,r)
+   if(!paid||!(s.tickets>=artCost(r))||s.owned[scan+'.'+r]>=3)return false
+   s.tickets-=artCost(r);grantArt(s,scan,r)
  }else if(scan!==null&&!unlocked(s,id,scan,r))return false
  if(deck===undefined){
    s.artDefault??={}
@@ -67,7 +68,7 @@ export function changeArt(s,{id,scan,deck,index,purchase,r,total}){
        const n=Array.isArray(prev)?prev[i]:prev
        return n&&(counts[n]=(counts[n]||0)+1)<=rankCount(s,id,n)?n:0
      })
-     if(next[index]!==r&&next.filter(n=>n===r).length>=rankCount(s,id,r))next[next.lastIndexOf(r)]=next[index]
+     if(r&&next[index]!==r&&next.filter(n=>n===r).length>=rankCount(s,id,r))next[next.lastIndexOf(r)]=next[index]
      next[index]=r;prefs[id]=next
      const others=next.flatMap((n,i)=>i!==index&&n===r&&list[i]===scan?[i]:[])
      if(others.length>=s.owned[scan+'.'+r])list[others[0]]=null

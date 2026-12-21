@@ -287,3 +287,9 @@
 #stage.m #lrCards :is(.packLine .packListing,.packStore .ownedPack,.boosterRail) .lc-pack{width:38px;zoom:1}
 #stage #lrCards .packCopy{min-width:0;max-width:100%;line-height:1.25;white-space:normal}
 #lrCards .packStore,#lrCards .packFeature{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#lrCards .batchCount{display:flex;justify-content:center;align-items:center;gap:16px}
+#stage #lrCards .batchCount button{width:46px;min-height:44px;font-size:22px}
+#lrCards .multiPull{align-content:start;padding-block:12px}
+#lrCards .multiPull h2{margin:0}
+#lrCards .multiPull .lr-result small{color:#ffbf78}
+#lrCards .packPages.bottom:empty{display:none}

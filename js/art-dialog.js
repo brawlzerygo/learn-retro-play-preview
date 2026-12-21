@@ -1,16 +1,16 @@
-import {choices,artScan,unlocked} from './card-art.js'
-import {price,ranks} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=852&b=1797815009'
+import {choices,artScan,unlocked,artCost} from './card-art.js'
+import {ranks} from './prints/pool.js'
+import {hand} from './prints/finish.js?v=852'
 
 export function artDialog({s,id,scan,r,title,deck,index,total,save}){
- const group=choices(id),tier=r||1,artPrice=price[tier]
+ const group=choices(id),tier=r,artPrice=artCost(tier)
  if(r===4||!group||document.querySelector('#deckUnlock'))return
  const d=document.createElement('dialog')
  d.id='deckUnlock'
  d.className='chooseArtwork'
  d.setAttribute('aria-labelledby','artCardTitle')
  const scope=deck===undefined?'Collection default':'Copy '+(index+1)+' · This deck'
- const fallback=deck===undefined?scan:artScan(s,scan)
+ const fallback=deck===undefined?scan:artScan(s,scan,null,0,r)
  const current=(deck===undefined?s.artDefault?.[id]:s.artSlots?.['d'+deck]?.[id]?.[index])??null
  const options=[null,...group]
  let pick=options.includes(current)?current:null,checking=false,saving=false

@@ -1,13 +1,13 @@
-import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artBase,artPool,hasArt,artChance} from './card-art.js'
+import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,hasArt,artChance} from './card-art.js'
 import {artDialog} from './art-dialog.js'
-import {cardSync} from './card-sync.js?v=852&b=1797815009';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852&b=1797815009';
-import {openingView,bindOpening} from './card-opening.js?v=852&b=1797815009';
-import {library,reconcile} from './prints/shelf.js?v=852&b=1797815009';
+import {cardSync} from './card-sync.js?v=852';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852';
+import {openingView,bindOpening} from './card-opening.js?v=852';
+import {library,reconcile} from './prints/shelf.js?v=852';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852&b=1797815009';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=852&b=1797815009';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852&b=1797815009';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=852';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -133,7 +133,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=852&b=1797815009';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=852';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -310,7 +310,7 @@ function open(G,screen){
   try{xp=playerXP();if(!online()){syncPackXP(s,xp);store(s)}}catch{return G.toast('Could not load pack progress.')}
   const setSizes=boosters.map((b,i)=>b.ids?.size??[...pool.values()].filter(c=>inTheme(i,c)).length);
   let contents=false,group='all',query='',offset=0;
-  let choosing=false,pack=null,redeeming=false,checkout=false,packScroll=0;
+  let quantity=0,choosing=false,pack=null,redeeming=false,checkout=false,packScroll=0;
   let directory=null;
   let tab='shelf', snapshot=JSON.stringify(s);
   let test=null,search='',rank=-1,detail=null,limit=30,scroll=0,confirm=false;
@@ -361,8 +361,8 @@ function open(G,screen){
     const b=boosters[pack];
     const filter=(id,title)=>btn('group:'+id,title,group===id?'sel':'');
     return '<section class="packIndex"><h2>'+b.name+'</h2><p>'+
-      (b.archives?'Four original cards and one alternate. No Mythics.':'All five pulls come from this set. Only marked cards can be Mythic.')+' </p><div class="lc-filter"><input type="search" aria-label="Search pack contents" placeholder="Search cards" value="'+esc(query)+'"></div><div class="lc-formats">'+filter('all','All cards')+(b.archives?'':filter('mythic','Mythic'))+filter('art',b.archives?'Alternate art':'Bonus art')+'</div>'+
-      (group==='art'?'<p class="artInfo">'+(b.archives?'One guaranteed alternate per pack. Repeat pulls are possible.':packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="packPages"></div><div class="lc-grid"></div></section>';
+      (b.archives?'Three Commons, one Rare and one guaranteed alternate.':'All five pulls come from this set. Only marked cards can be Mythic.')+' </p><div class="lc-filter"><input type="search" aria-label="Search pack contents" placeholder="Search cards" value="'+esc(query)+'"></div><div class="lc-formats">'+(b.archives?filter('art','Alternate art')+filter('all','Original art'):filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art'))+'</div>'+
+      (group==='art'?'<p class="artInfo">'+(b.archives?'Fifth card · Rare, Epic or Legendary.':packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="packPages"></div><div class="lc-grid"></div><div class="packPages bottom"></div></section>';
   }
   function contentsGrid(){
     releaseGrid?.();
@@ -372,7 +372,10 @@ function open(G,screen){
       inTheme(pack,c)&&(group!=='mythic'||maxRank(c.id)===4));
     const pages=Math.max(1,Math.ceil(rows.length/size));
     offset=Math.max(0,Math.min(offset,pages-1));
-    page.querySelector('.packPages').innerHTML=btn('prevCards','Previous','',!offset)+'<span aria-live="polite">'+rows.length+(rows.length===1?' card · ':' cards · ')+(offset+1)+' / '+pages+'</span>'+btn('nextCards','Next','',offset+1===pages);
+    const pager=btn('prevCards','Previous','',!offset)+'<span aria-live="polite">'+rows.length+(rows.length===1?' card · ':' cards · ')+(offset+1)+' / '+pages+'</span>'+btn('nextCards','Next','',offset+1===pages);
+    const [top,bottom]=page.querySelectorAll('.packPages');
+    top.innerHTML=pager;
+    bottom.innerHTML=pages>1?pager.replace(' aria-live="polite"',''):'';
     page.querySelector('.lc-grid').innerHTML=rows.slice(offset*size,(offset+1)*size).map(c=>
       c.scan?btn('bonusPreview:'+c.id+'.'+c.scan,thumb(c.id,1,c.scan)+'<b>'+esc(c.name)+'</b><small>Alt '+choices(c.id).indexOf(c.scan)+'</small>','lc-tile'):
       btn('card:'+c.id+'.'+finish,thumb(c.id,finish,c.id)+'<b>'+esc(c.name)+'</b><small>'+[!boosters[pack].archives&&maxRank(c.id)===4?'Mythic':''].filter(Boolean).join(' · ')+'</small>','lc-tile')
@@ -398,7 +401,7 @@ function open(G,screen){
   const sorts={name:byName,rare:(a,b)=>info(b).r-info(a).r||byName(a,b),
     common:(a,b)=>info(a).r-info(b).r||byName(a,b),copies:(a,b)=>s.owned[b]-s.owned[a]||byName(a,b)};
   const filed=k=>s.volumes.find(v=>v.cards.includes(k));
-  let batch=null,review=false,matches=[],limits=new Map();
+  let reviewLimit=30,batch=null,review=false,matches=[],limits=new Map();
   function summary(){
     let count=0,gain=0;
     for(const [k,n] of batch){count+=n;gain+=n*tradeValue(info(k).r)}
@@ -417,7 +420,9 @@ function open(G,screen){
       (review?'<b>+'+tradeValue(r)*n+'</b>':btn('less:'+k,'−','',!n,'Remove one '+name+' '+ranks[r])+'<b>'+n+'</b>'+btn('plus:'+k,'+','',n>=max,'Select one '+name+' '+ranks[r]))+'</div>';
   }
   function reviewView(){
-    return '<h2>Review trade-in</h2><p>These cards will leave your collection permanently. Your balance will be '+(s.tickets+summary().gain)+' tickets.</p>'+[...batch.keys()].map(tradeRow).join('');
+    const selected=[...batch.keys()];
+    const last=selected.filter(k=>batch.get(k)===s.owned[k]).length;
+    return '<h2>Review trade-in</h2>'+(last?'<p class="lastCopies">Last copy of '+last+' card '+(last===1?'version':'versions')+' selected.</p>':'')+'<p>These cards will leave your collection permanently. Your balance will be '+(s.tickets+summary().gain)+' tickets.</p>'+selected.slice(0,reviewLimit).map(tradeRow).join('')+(selected.length>reviewLimit?btn('moreReview','Show more'):'');
   }
   function inventory(){
     releaseGrid?.();
@@ -480,12 +485,12 @@ function open(G,screen){
         const name=marketNames.get(id);
         if(!terms.every(word=>name.includes(word)))continue;
       }
-      if(artwork==='all')rows.push(id);
+      if(artwork==='all'&&r)rows.push(id);
       const group=choices(id);
       if(!group||r===4)continue;
       for(let i=1;i<group.length;i++){
         const scan=group[i],owned=unlocked(s,id,scan,r);
-        if(canonical(scan)===id||!r)continue;
+        if(canonical(scan)===id)continue;
         if(artwork==='owned'&&!owned||artwork==='locked'&&owned)continue;
         rows.push({id,scan,i,owned});
       }
@@ -499,7 +504,7 @@ function open(G,screen){
         return btn('card:'+id+'.'+r,thumb(id,r,id)+'<b>'+esc(pool.get(id).name)+'</b><small style="color:'+colors[r]+'">'+ranks[r]+'</small><small>'+cost(r).toLocaleString('en-US')+' tickets</small>','lc-tile');
       }
       const {id,scan,i,owned}=row;
-      const state=owned?'Owned · '+s.owned[scan+'.'+r]:cost(r)+' tickets';
+      const state=owned?'Owned · '+s.owned[scan+'.'+r]:artCost(r)+' tickets';
       const preview=r;
       return btn('artCard:'+id+'.'+preview+'.'+scan,thumb(id,preview,scan)+'<b>'+esc(pool.get(id).name)+'</b><small style="color:'+colors[preview]+'">'+(ranks[preview]+' · Alt '+i)+'</small><small>'+state+'</small>','lc-tile altTile');
     }).join('')||(rank===4&&artwork!=='all'?'<p class="lc-wide">Mythic is exclusive to original artwork. Choose All artwork to see Mythics.</p>':'<p class="lc-wide">No matching cards. Try fewer filters or a shorter name.</p>');
@@ -508,8 +513,8 @@ function open(G,screen){
   }
   function cardView(){
     const {id,r,scan:face}=info(detail),n=s.owned[detail]||0,alt=face!==id,equipped=s.wear[id]===r&&canonical(scanFor(id,r))===face;
-    if(contents&&selectedArt)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'"><img src="img/'+selectedArt+'.webp" alt=""></div><div><small>Alternate art · '+choices(id).indexOf(selectedArt)+'</small><h2>'+esc(pool.get(id).name)+'</h2><p>Alternate artwork is collected per copy and rarity.</p>'+btn('back','Back to set list')+'</div></div>';
-    if(contents)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+id+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2><p>Possible rarities in '+boosters[pack].name+'</p><div class="lc-formats">'+ranks.map((name,i)=>(alt?i>0&&i<4:boosters[pack]?.archives&&contents?i<=1:i<=maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>'+btn('back','Back to contents')+'</div></div>';
+    if(contents&&selectedArt)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'"><img src="img/'+selectedArt+'.webp" alt=""></div><div><small>Alternate art · '+choices(id).indexOf(selectedArt)+'</small><h2>'+esc(pool.get(id).name)+'</h2><div class="lc-formats">'+ranks.slice(0,4).map((name,i)=>btn('rank:'+i,name,r===i?'sel':'')).join('')+'</div><p>'+ranks[r]+' · '+artCost(r)+' tickets in Market</p><p>'+(boosters[pack].archives?'Archives guarantees Rare, Epic or Legendary.':'This set awards Rare alternate art as a bonus.')+'</p>'+btn('back','Back to set list')+'</div></div>';
+    if(contents)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+id+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2><p>Possible rarities in '+boosters[pack].name+'</p><div class="lc-formats">'+ranks.map((name,i)=>(alt?i<4:boosters[pack]?.archives&&contents?i<=1:i<=maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>'+btn('back','Back to contents')+'</div></div>';
     const source=filed(detail);
     if(target!==null){
       const old=shelf.active().cards[target];
@@ -524,13 +529,13 @@ function open(G,screen){
       const warning=n===1?(source?'The pocket in '+esc(source.name)+' will be empty. ':'')+'This is your last copy.':'Your other copies stay in place.';
       return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>Trade in one copy?</h2><p>'+label(id,r)+'</p><p>'+n+' owned → '+(n-1)+' remaining</p><p>'+warning+' This cannot be undone. Your playable cards stay available.</p><b>'+s.tickets+' → '+(s.tickets+payout)+' tickets</b>'+btn('confirmTrade','Trade in for '+payout+' tickets','on')+btn('cancel','Cancel')+'</div></div>';
     }
-    const short=cost(r)-s.tickets;
-    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+'<div class="lc-formats">'+ranks.map((name,i)=>(alt?i>0&&i<4:boosters[pack]?.archives&&contents?i<=1:i<=maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div><p style="color:'+colors[r]+'">'+(r?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
+    const unit=alt?artCost(r):cost(r),short=unit-s.tickets;
+    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+'<div class="lc-formats">'+ranks.map((name,i)=>(alt?i<4:boosters[pack]?.archives&&contents?i<=1:i<=maxRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div><p style="color:'+colors[r]+'">'+(r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
       (!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
-      (confirm?'<p>Use '+cost(r)+' tickets for one '+ranks[r]+' copy?</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
-      (r&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
+      (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
+      ((r||alt)&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
       (trading?btn('tradeCopy',block?esc(block):'Trade in one · +'+payout+' tickets','tradeCopy',!!block):'')+
-      (!trading&&r&&n<3?btn('ask',short>0?cost(r)+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+cost(r)+' tickets',n||short>0?'':'on',short>0):'')+
+      (!trading&&(r||alt)&&n<3?btn('ask',short>0?unit+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+unit+' tickets',n||short>0?'':'on',short>0):'')+
       (n?'<div class="lc-manage"><button data-lib="move">'+(source?'Move to binder':'Add to binder')+'</button>'+(source?'<button data-lib="art">Use as cover</button>':'')+'</div>':'')+
       (tab==='binder'&&source===shelf.active()?'<div class="lc-manage">'+btn('replace','Replace card')+btn('unfile','Remove from binder')+'</div>':'')+
       '<p>Each copy applies to one card in your deck.</p>')+'</div></div>';
@@ -569,7 +574,7 @@ function open(G,screen){
       open:k=>{book.locate(k);go('binder')}});
     reconcile(s);
     book=album({state:s,shelf,info,esc,current,persist,
-      used:k=>{const {id,r}=info(k);return r&&s.wear[id]===r&&canonical(scanFor(id,r))===info(k).scan},
+      used:k=>{const {id,r}=info(k);return s.wear[id]===r&&canonical(scanFor(id,r))===info(k).scan},
       face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
       paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
         const k=el.dataset.card,prior=pockets.get(k);
@@ -609,15 +614,15 @@ function open(G,screen){
 
     const view=review?reviewView():browsing?'<div class="lc-hub">'+shelf.html(true)+'</div>':landing?home():reading?book.html(true):detail?cardView():tab==='owned'?
       (target!==null?'<p class="destination">'+destination()+'</p>':batch?
-        '<div class="tradeTools">'+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select spares keeps one of each matching rarity and all equipped copies.</small>':
-        '<small class="artProgress">Alternate art · '+artPool.filter(a=>hasArt(s,a.scan)).length+' / '+artPool.length+'</small>'+(Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):''))+'<div class="lc-filter marketBar"><input type="search" placeholder="Search collection" aria-label="Search collection" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter sortSelect"></div><div class="finishFilter subsetSelect"></div></div><div class="lc-grid"></div>':contents?contentsView():tab==='packs'?openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing,
+        '<div class="tradeTools">'+btn('allTrade','Select all')+btn('spares','Select spares')+btn('clearTrade','Clear')+'</div><small>Select all includes last copies matching your filters. Spares keeps one of each. Equipped copies stay safe.</small>':
+        '<small class="artProgress">Alternate art · '+artPool.filter(a=>hasArt(s,a.scan)).length+' / '+artPool.length+'</small>'+(Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):''))+'<div class="lc-filter marketBar"><input type="search" placeholder="Search collection" aria-label="Search collection" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter sortSelect"></div><div class="finishFilter subsetSelect"></div></div><div class="lc-grid"></div>':contents?contentsView():tab==='packs'?openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing,quantity,
         eligible:pack!==null&&!s.pending?packArt().length:0}):
       '<div class="lc-filter marketBar shopFilters"><input type="search" enterkeyhint="search" autocomplete="off" placeholder="Search by card name" aria-label="Search cards" value="'+esc(search)+'"><div class="finishFilter"></div><div class="finishFilter formatSelect"></div><div class="finishFilter artSelect"></div><div class="finishFilter deckSelect"></div></div><div class="marketStatus"><span class="marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div><div class="lc-grid"></div>';
     page.innerHTML='<div class="lc-inner"><header>'+btn('back',G.back,'lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+(detail?'Card':({owned:batch?'Trade in':target===null?'All cards':'Add card',directory:'All binders',binder:'Binders',packs:'Packs',shop:'Market',shelf:'Cards'})[tab])+'</h1>'+(detail&&tab==='packs'&&s.pending?btn('again','Done','on'):ticketChip(s.tickets))+'</header>'+
       '<main>'+view+'</main>'+(batch?'<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>':'')+'<output role="status"></output></div>';
     // Review and submit share a position. A second tap must not spend the selection.
-    if(review||confirm==='art'){
-      const submit=page.querySelector(review?'[data-do=submitTrade]':'[data-do=confirmArtwork]');
+    if(review){
+      const submit=page.querySelector('[data-do=submitTrade]');
       submit.disabled=true;
       setTimeout(()=>{if(submit.isConnected)submit.disabled=false},450);
     }
@@ -707,6 +712,7 @@ function open(G,screen){
     else if(target!==null){book.locate(target);target=null;tab='binder'}
     else if(test!==null)test=null;
     else if(contents){contents=false;if(fromTile)pack=null;fromTile=false}
+    else if(quantity)quantity=0;
     else if(checkout)checkout=false;
     else if(tab==='packs'&&pack!==null&&!s.pending)pack=null;
     else if(choosing){choosing=false;packScroll=0}
@@ -749,11 +755,11 @@ function open(G,screen){
       limits=new Map(Object.keys(s.owned).map(k=>[k,tradeLimit(s,k,saved)]));
       scroll=0;
     }
-    if(batch&&['plus','less','spares','clearTrade'].includes(a)){
+    if(batch&&['plus','less','allTrade','spares','clearTrade'].includes(a)){
       if(a==='clearTrade')batch.clear();
-      else if(a==='spares'){
+      else if(a==='spares'||a==='allTrade'){
         for(const k of matches){
-          const n=Math.min(limits.get(k),s.owned[k]-1);
+          const n=a==='allTrade'?limits.get(k):Math.min(limits.get(k),s.owned[k]-1);
           if(n>0)batch.set(k,n);else batch.delete(k);
         }
       }else{
@@ -766,10 +772,12 @@ function open(G,screen){
       }
       inventory();return;
     }
-    if(a==='reviewTrade'&&batch?.size){scroll=page.querySelector('main').scrollTop;review=true}
+    if(a==='moreReview'&&review){reviewLimit+=30;const main=page.querySelector('main'),top=main.scrollTop;main.innerHTML=reviewView();main.scrollTop=top;return}
+    if(a==='reviewTrade'&&batch?.size){reviewLimit=30;scroll=page.querySelector('main').scrollTop;review=true}
     if(a==='submitTrade'&&review&&batch?.size){
       const {gain}=summary();
-      if([...batch].some(([k,n])=>n>tradeLimit(s,k,G.marketDecks()))||!await transact({action:'trade',items:[...batch]},o=>tradeBatch(o,batch,G.marketDecks()))){
+      const saved=G.marketDecks();
+      if([...batch].some(([k,n])=>n>tradeLimit(s,k,saved))||!await transact({action:'trade',items:[...batch]},o=>tradeBatch(o,batch,saved))){
         const out=page.querySelector('output');
         if(out&&!out.textContent)out.textContent='Selection unavailable. Cancel and reselect cards.';
         return;
@@ -827,7 +835,7 @@ function open(G,screen){
     if(a==='contents'||a==='setList'){
       fromTile=a==='setList';
       if(fromTile){packScroll=page.querySelector('main').scrollTop;pack=Number(v)}
-      contents=true;group='all';query='';offset=scroll=0}
+      contents=true;group=boosters[pack].archives?'art':'all';query='';offset=scroll=0}
     if(a==='group'){group=v;offset=scroll=0}
     if(a==='prevCards'||a==='nextCards'){offset+=a==='nextCards'?1:-1;scroll=0}
     if(a==='packs')packScroll=0;
@@ -835,8 +843,10 @@ function open(G,screen){
     if(a==='claimPack'){
       if(!choosing||!redeeming||!await transact({action:'claim',index:pack},o=>claimPack(o,pack)))return;
       const name=boosters[pack].name;
-      choosing=redeeming=checkout=false;pack=null;packScroll=0;
-      draw();page.querySelector('output').textContent=name+' added to your unopened packs.';return;
+      choosing=s.freeChoices>0;
+      redeeming=checkout=false;pack=null;
+      if(!choosing)packScroll=0;
+      draw();page.querySelector('output').textContent=name+' added.'+(choosing?' '+s.freeChoices+' free remaining.':'');return;
     }
     if(a==='feature'&&redeeming&&!checkout&&boosters[+v]){
       if(pack===+v)return;
@@ -855,6 +865,15 @@ function open(G,screen){
       checkout=redeeming=false;pack=null;packScroll=0;
       draw();page.querySelector('output').textContent='Added to your unopened packs.';return;
     }
+    if(a==='quantity'&&!redeeming&&pack!==null&&!s.pending){
+      quantity=Number(v);
+    }
+    if(a==='openBatch'){
+      if(!quantity||redeeming||pack===null||s.pending)return;
+      if(!await transact({action:'openBatch',index:pack,quantity},o=>
+        drawBatch(o,cardIndex().filter(c=>inTheme(pack,c)).map(c=>c.id),Math.random,pack,quantity)))return;
+      quantity=0;
+    }
     if(a==='open'){
       if(redeeming||pack===null)return;
       if(!await transact({action:'open',index:pack},o=>{
@@ -866,7 +885,7 @@ function open(G,screen){
     if(a==='collect'||a==='again'){
 
       if(!await transact({action:'collect'},o=>{
-        delete o.pendingArt;delete o.pendingPack;delete o.pending;delete o.revealStep;
+        delete o.pendingQuantity;delete o.pendingArt;delete o.pendingPack;delete o.pending;delete o.revealStep;
         o.volumes=s.volumes;
 
       }))return;

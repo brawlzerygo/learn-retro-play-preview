@@ -241,3 +241,6 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
  #lrCards .artDebut .stage::after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(112deg,transparent 38%,#ffddad70 50%,transparent 62%);opacity:0;animation:archivesSweep .85s ease-out calc(var(--time)*.5)}
  @keyframes archivesSweep{from{transform:translateX(-85%)}40%{opacity:.85}to{opacity:0;transform:translateX(85%)}}
 }
+#stage.m #lrCards .tradeTools button{font-size:14px;padding-inline:5px;flex:1 1 auto}
+#stage.m #lrCards .tradeTools button:last-child{flex:0 0 auto;padding-inline:10px}
+#lrCards .lastCopies{color:#ffbf78}
