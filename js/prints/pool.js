@@ -11,8 +11,7 @@ export const canonical=id=>alias.get(+id)??+id
 export const maxRank=id=>mythic.has(canonical(id))?4:3
 export function catalog(formats,artworks){
  const all=new Map()
- for(const f of ['edison','pc','goat','tengu']){
-  if(!formats[f])continue
+ for(const f of ['edison','pc','goat']){
   for(const card of formats[f].cards){
    const id=canonical(card.id)
    if(id>=501000000&&id<=501000003)continue

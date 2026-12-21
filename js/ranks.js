@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=855&b=1797836137';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=856';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=855&b=1797836137';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=856';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,17 +14,17 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=855&b=1797836137';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=855&b=1797836137';
-import { PC_ON } from './formats.js?v=855&b=1797836137';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=856';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=856';
+import { PC_ON } from './formats.js?v=856';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
 // the rank frames keep their 1.90 styles (css/site.css .r-*) until the mock-up gives each new rank its own
 const rkKey = r => ({ 'Player 1': 'common', 'Player 2': 'rare', 'Bonus Round': 'super', 'High Score': 'ultra', 'Boss Level': 'secret', 'Hall of Fame': 'legend' }[r] || 'common');
 // the boards: Total (computer and online together), each format, each mode. Online, Perfect Circle and No banlist join when they ship.
-const BOARDS = [['total', 'Total'], null, ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], ['tengu', 'Tengu'], null, ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['rapid', 'Rapid Retro']];
-const MODE_NAME = { goat: 'Goat', edison: 'Edison', tengu: 'Tengu', pc: 'Perfect Circle', sealed: 'Sealed', draft: 'Draft', random: 'Jank', nobanlist: 'No banlist', rapid: 'Rapid', gauntlet: 'Gauntlet', gxown: 'Gauntlet: own deck' };
+const BOARDS = [['total', 'Total'], null, ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], null, ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['rapid', 'Rapid Retro']];
+const MODE_NAME = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle', sealed: 'Sealed', draft: 'Draft', random: 'Jank', nobanlist: 'No banlist', rapid: 'Rapid', gauntlet: 'Gauntlet', gxown: 'Gauntlet: own deck' };
 const duelName = x => [MODE_NAME[x.fmt] || MODE_NAME[x.mode] || '', ...(x.modes || []).map(k => MODE_NAME[k])].filter(Boolean).join(' · ');
 const num = n => Number(n || 0).toLocaleString('en-US');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -422,12 +422,12 @@ function xvPlay(o, n) {
 
 /* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */
 let RK = { board: 'total', period: 'week', me: null, data: null, top: null, menu: false, places: {}, view: 'ranks', pane: 'lb' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
-const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], ['tengu', 'Tengu'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist'], ...(self.__lrGx ? [['gauntlet', 'Gauntlet']] : [])];   // the Gauntlet board shows once the Gauntlet ships (Zack, 2026-12-15)
+const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist'], ...(self.__lrGx ? [['gauntlet', 'Gauntlet']] : [])];   // the Gauntlet board shows once the Gauntlet ships (Zack, 2026-12-15)
 const msoon = m => !!m[2] && !(m[0] === 'online' && self.__lrOnline);   // Online opens with online play (Zack, 2026-12-11)
 /* Total | Online switch (Zack, 2026-12-12, option A, play/mockups/lb-online/): Total keeps every board, Online has its own per format
    (Quick match only). Perfect Circle's Online board opens with 1.94. */
 const ONLINE_PC = !!PC_ON;
-const OMENU = [['online', 'All formats'], ['online_goat', 'Goat'], ...(ONLINE_PC ? [['online_pc', 'Perfect Circle']] : []), ['online_edison', 'Edison'], ['online_tengu','Tengu']];
+const OMENU = [['online', 'All formats'], ['online_goat', 'Goat'], ...(ONLINE_PC ? [['online_pc', 'Perfect Circle']] : []), ['online_edison', 'Edison']];
 const isOnB = k => /^online/.test(k || ''), swOn = () => !!(self.__lrOnline && self.__lr1931);   /* the Total | Online switch ships with 1.93.1 */
 const smenu = () => !swOn() ? MENU : isOnB(RK.board) ? OMENU : MENU.filter(m => !(m && m[0] === 'online'));
 const ICON_T = '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>', ICON_O = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
@@ -448,7 +448,7 @@ export async function renderRanks() {
 }
 /* phones: the board picker is a dropdown beside This week / All time that opens a sheet of every board (Zack, 2026-12-08: "B + duel 3",
    play/mockups/lbdrop/patch.js ?opt=B). Total first, then Formats and Modes, Online greyed until it opens. */
-const BDESC = { gauntlet: 'XP from Gauntlet duels you won', gxown: 'Gauntlet duels won with your own deck, half XP', total: 'Computer and online XP together', get online() { return self.__lr1931 ? 'Matchmaking XP · Goat and Edison' : 'Ranked online duels'; },   /* read when drawn: game.js sets __lr1931 after this module loads */ online_goat: 'Matchmaking XP in Goat', online_edison: 'Matchmaking XP in Edison', online_tengu: 'Matchmaking XP in Tengu', online_pc: 'Matchmaking XP in Perfect Circle', nobanlist: 'XP earned with no banlist' };
+const BDESC = { gauntlet: 'XP from Gauntlet duels you won', gxown: 'Gauntlet duels won with your own deck, half XP', total: 'Computer and online XP together', get online() { return self.__lr1931 ? 'Matchmaking XP · Goat and Edison' : 'Ranked online duels'; },   /* read when drawn: game.js sets __lr1931 after this module loads */ online_goat: 'Matchmaking XP in Goat', online_edison: 'Matchmaking XP in Edison', online_pc: 'Matchmaking XP in Perfect Circle', nobanlist: 'XP earned with no banlist' };
 function boardSheet(host) {
   const st = G.stage || document.getElementById('stage'), v = document.createElement('div'), p = document.createElement('div');
   v.className = 'veil dk3v'; v.style.zIndex = 79; p.className = 'xv dk3s xv-bsh'; p.style.zIndex = 80;
@@ -603,7 +603,7 @@ function draw0(host) {
 
 /* ---------- under Badges: Challenges | Next badges | Recent XP; under the leaderboard: Your spot (Zack, 2026-12-07: "i love all of these, how can we get them all built in?"; mock-up play/mockups/xp2/ranks-spot/E-all-in.jpg) ---------- */
 const LVNAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', tournament: 'Tournament' };
-const FMTNAME = { goat: 'Goat', edison: 'Edison', tengu: 'Tengu', pc: 'Perfect Circle' };
+const FMTNAME = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle' };
 const pbar = p => `<div class="xv-bar" style="margin:5px 0 0;height:7px"><i style="width:${Math.max(0, Math.min(100, Math.round(p)))}%"></i></div>`;
 const hoursTo = t => { const h = Math.max(1, Math.round((t - Date.now()) / 3600000)); return h >= 48 ? `${Math.round(h / 24)} days` : `${h} h`; };
 // how far along a badge is: [label like "Lv 23 / 50" or "6 / 30", percent] (the Rewards tab, Next badges and the badge dialog)
@@ -654,7 +654,7 @@ const plc = v => typeof v === 'number' ? num(v) : esc(v);   // exact places with
 const cnt = D => D && !D.err && D.count ? (typeof D.count === 'number' ? num(D.count) : esc(D.count)) : '';
 function spotH() {
   const D = RK.data, me = D && D.me; if (!D || D.err) return '';
-  const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['PERFECT CIRCLE', S.pc && '#' + S.pc], ['EDISON', S.edison && '#' + S.edison],['TENGU',S.tengu && '#' + S.tengu]].filter(x => x[1]);
+  const S = (RK.me && RK.me.spots) || {}, st = [['UP THIS WEEK', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['BEST EVER', S.best && '#' + S.best], ['GOAT', S.goat && '#' + S.goat], ['PERFECT CIRCLE', S.pc && '#' + S.pc], ['EDISON', S.edison && '#' + S.edison]].filter(x => x[1]);
   let line, p = 0;
   if (!me || !me.place) line = 'Win a duel to get on this board.';
   else if (me.place === 1) { line = `You're <b>#1</b> on this board.`; p = 100; }

@@ -33,11 +33,23 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-// Home keeps the shared header and footer. The game supplies the active deck and navigation.
+// HOME, built from the mock-up (mockups/ui-revamp homeA). The real home stays underneath and keeps every job: each piece drawn here
+// passes its click to the real button (data-c), so nothing about how the game works changes.
 (function () {
   const M = () => document.documentElement.classList.contains('m');
   // 1.92 home (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks takes learnretro.com's tile, the header keeps Full screen, Install app, Dark and the profile key
   const N = () => document.documentElement.classList.contains('h192');
+  // the home TV's channels (Zack, 2026-12-07: "more variety in the tv monsters - more edison staples, some niche favorites... other goat staples
+  // too, known/commonly used cards, just not random unknown ones"): well-known Edison and Goat monsters plus every card with an art crop (TILE_ART),
+  // in a new random order on every load (Zack, 2026-12-07: "this should be totally random with a relatively wide pool, random order")
+  const HEROES = (() => { const p = [73580471,44508094,50321796,7391448,70780151,65192027,9748752,73125233,92826944,33420078,85087012,41470137,48156348,27346636,57774843,4906301,85215458,58820853,69031175,2009101,20932152,15341821,48686504,32646477,31924889,26593852,23693634,40044918,9411399,5556499,59019082,94381039,70902743,25862681,70095154,37742478,6021033,12538374,4929256,19665973,14536035,28985331,14943837,70595331,24317029,89631139,46986414,72989439,82301904,70781052,77585513,9596126,71413901,33184167,8131171,18036057,2134346,31560081,7572887,88240808,34853266,63519819,40737112,23205979,18318842,53839837,61441708,33508719,26202165,51945556,94773007,69015963,83011278,95956346,39168895,76922029,31829185,79575620,34124316,33396948,423705,70791313,22609617,16226786,73752131,74677422,38033121];
+    const q = [...new Set([...p, ...(self.TILE_ART || []).map(Number)])], u = new Uint32Array(q.length); try { crypto.getRandomValues(u); } catch (e) { u.forEach((_, i) => { u[i] = Math.random() * 4294967296; }); }
+    for (let i = q.length - 1; i > 0; i--) { const j = u[i] % (i + 1); [q[i], q[j]] = [q[j], q[i]]; } return q; })();
+  const T = { decks: 46986414, site: 38033121, practice: 73915051, online: 72989439, coll: 46986414 };
+  // the four tiles take new monsters on every visit, random and cycled (Zack, 2026-12-08): the page head's pick (LR_TILES, from LR_CYC)
+  (() => { const pick = self.LR_TILES || [];
+    ['decks', 'site', 'practice', 'online', 'coll'].forEach((k, i) => { if (pick[i] != null) T[k] = pick[i]; }); })();
+  const art = id => `assets/art/${id}.webp`, px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   // Dark mode for the menus (a player's suggestion, 2026-12-07): the moon / sun key on the home screen
   const DK = () => document.documentElement.classList.contains('skdark');
@@ -71,14 +83,33 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <button type="button" class="tnchip ic2" data-frk aria-label="Friends">${ic('users')}${fr?.r ? `<span class="tndot">${fr.r}</span>` : fr?.n ? `<span class="tndot gr">${fr.n}</span>` : ''}</button>
       <span class="tnchip pf${TN.open ? ' on' : ''}" data-lvm role="button" aria-label="Your profile, level and menu">${ring}<b>Lv ${me.level}</b>${rep ? `<span class="tndot">${rep}</span>` : ''}</span></div><div class="tnxp"><i style="width:${pct}%"></i></div>${menu}</div>`;
   }
+  // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
   const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
+  // a saved duel (a player's report R-1319, 2026-12-07): the game's hidden home hero turns into Duel in progress with Resume, New duel and
+  // Discard; the TV shows the same, each key clicking the game's own button, so a saved duel can't be missed or lost by mistake
   const resOf = () => { const h = document.querySelector('#mHero.resume'); return h ? (h.querySelector('.s')?.textContent || '').trim() : null; };
+  function contKey(big) { const c = contOf(); if (!c) return ''; const [name, sub] = c.split('|'), e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    return `<div class="k" data-c="#mCont" title="${e(name)} ${e(sub)}" style="min-width:0;height:${58 * big}px;font-size:${(big < 1 ? 26 : 18) * big}px;padding:0 ${22 * big}px;gap:${8 * big}px;text-shadow:none"><svg viewBox="0 0 24 24" style="flex:none;width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${big < 1 ? 'Continue' : 'Continue · ' + e(name)}</span></div>`; }
+  function tvHero(x, y, w, h, big) {
+    const sw = w * .74, sh = h - 76 * big, kx = 38 * big + sw + (w - sw - 76 * big) / 2 - 42 * big + 19 * big;
+    return `<div class="tv" style="${px(x, y, w, h)};--b:${big}"><i class="ant"></i><i class="std"></i><div class="bez" style="${px(22 * big, 22 * big, w - 44 * big, h - 44 * big)}"></div>
+      <div class="scr" data-c=".mplay" style="${px(38 * big, 38 * big, sw, sh)}"><div class="pic a" style="background-image:url(${art(HEROES[0])})"></div><div class="pic b" style="opacity:0"></div><canvas width="640" height="${Math.round(640 * sh / sw)}"></canvas><i class="band"></i>${window.__lrOnline && self.__lr1931 ? `<div class="rnew live big${big < 1 ? ' sm' : ''}" style="left:auto;right:${big < 1 ? 4 : 28}px;top:${big < 1 ? 46 : 60}px"><b>ONLINE<br>LIVE<br>NOW!</b></div>` : ''}
+        <div class="osd pl" style="left:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px${resOf() != null ? ';color:#ffb21f' : ''}">${resOf() != null ? 'PAUSED' : 'PLAY'} <svg viewBox="0 0 24 24" style="display:inline-block;vertical-align:-8%;width:.8em;height:.8em;fill:currentColor;stroke:none"><path d="${resOf() != null ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M6 3l14 9-14 9z'}"/></svg></div><div class="osd ch" style="right:${26 * big}px;top:${20 * big}px;font-size:${22 * big}px">CH 01</div>
+        <h1 style="left:${40 * big}px;bottom:${150 * big}px;font-size:${(big < 1 ? 62 : 118)}px">${resOf() != null ? 'RESUME' : 'DUEL'}</h1><p style="left:${44 * big}px;bottom:${112 * big}px;font-size:${24 * big}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;right:${30 * big}px">${resOf() != null ? resOf().replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])) : (window.__lrOnline && self.__lr1931 ? 'Online or against the computer' : 'Goat or Edison, against the computer')}</p>
+        <div style="position:absolute;z-index:2;left:${42 * big}px;right:${30 * big}px;bottom:${34 * big}px;display:flex;gap:${16 * big}px;align-items:center">${resOf() != null ? `<div class="k o" data-c="#mHero .mplay" style="flex:none;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${26 * big}px">RESUME DUEL</div><div class="k" data-c="#mHero .hrnew" style="flex:none;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${22 * big}px">New duel</div><div class="k ic" data-c="#mHero .hrx" title="Discard the saved duel" aria-label="Discard the saved duel" style="flex:none;width:${58 * big}px;height:${58 * big}px">${ic('trash')}</div>` : `<div class="k o" style="flex:none;height:${58 * big}px;font-size:${20 * big}px;padding:0 ${30 * big}px">PLAY NOW</div>${contKey(big)}`}</div></div>
+      <div class="knob" style="${px(kx, 70 * big, 84 * big, 84 * big)}"></div><div class="knob" style="${px(kx, 190 * big, 84 * big, 84 * big)};transform:rotate(55deg)"></div>
+      <div class="grille" style="${px(38 * big + sw + 30 * big, 330 * big, w - sw - 76 * big - 22 * big, h - 330 * big - 110 * big)}"></div>
+      <div style="position:absolute;right:${46 * big}px;bottom:${50 * big}px;width:${12 * big}px;height:${12 * big}px;border-radius:2px;background:#ff4a2e;box-shadow:0 0 12px #ff4a2e"></div></div>`;
+  }
+  const caseEl = (x, y, w, h, id, col, icon, t, sub, c, extra = '', cls = '') => `<div class="case ${cls}" ${c ? `data-c='${c}'` : ''} style="${px(x, y, w, h)}"><div class="sp" style="background:${col}"></div><div class="art" style="background-image:url(${art(id)})"></div>${extra}<div class="lab"><span style="color:${col}">${ic(icon)}</span><span><b${t.length > 10 && M() ? ' style="font-size:15px"' : ''}>${t}</b><small>${sub}</small></span></div></div>`;
+  const MNEW = '<div class="stk" style="width:44px;height:44px;font-size:11px;right:8px;top:8px">NEW</div>';
+  // Ranks' NEW label: a gold seal, the starburst middle of a rosette ribbon (Zack, 2026-12-08: "the middle of the ribbon like this, just this shape and can use that gold color")
+  const RNEW = '<div class="rnew sm"><b>NEW</b></div>';
   // 1.92 web header keys, left to right: Full screen, Install app, Dark, profile (Full screen first, so nothing leaves a gap when it hides)
   function webKeys(q, acct) {
     return `${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}<div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`;
   }
   function draw() {
-    if (!self.drawHybrid) return;
     const s = document.querySelector('#s-title'); if (!s) return;
     const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
     const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
@@ -91,7 +122,13 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
     const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u>`;
     if (M()) d.innerHTML = `${tnBar()}
-      <div style="position:absolute;left:16px;right:16px;top:600px;display:flex;flex-direction:column;gap:12px;padding-bottom:20px">
+      ${tvHero(14, 71, 362, 286, .5)}
+      ${N() ? caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, leaderboards', '#s-title .hk[data-go=ranks]', self.__lr1931 ? '' : RNEW) : caseEl(16, 379, 172, 118, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons, guides', '#s-title .wtile[data-href]')}
+      ${caseEl(202, 379, 172, 118, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse', '#s-title .wtile[data-go=build]')}
+      ${caseEl(16, 515, 172, 118, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : MNEW)}
+      ${self.__lrColl ? caseEl(202, 515, 172, 118, T.coll, '#c08a1e', 'library', 'Collection', 'Binders, rewards', '#goColl', RNEW, 'colt') : window.__lrOnline && self.__lr1931 ? caseEl(202, 515, 172, 118, 70095154, '#c9382e', 'users', 'Friends', 'Add & invite friends', '#goFriends') : window.__lrOnline ? caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew sm live"><b>LIVE<br>NOW!</b></div>') : caseEl(202, 515, 172, 118, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape" style="top:18px;right:-62px;font-size:10px">COMING SOON</div>', 'soon')}
+      <div class="shelf" style="top:637px;height:14px"></div>
+      <div style="position:absolute;left:16px;right:16px;top:671px;display:flex;flex-direction:column;gap:14px;padding-bottom:20px">
         ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div class="k d" data-c="#cfInvite" style="height:52px;justify-content:flex-start;gap:12px;padding:0 16px"><span style="display:grid;place-items:center">${ic('share2')}</span><span style="flex:1;text-align:left">Invite a friend</span><span style="display:grid;place-items:center;opacity:.7;transform:rotate(-90deg)">${ic('chev')}</span></div>   <!-- Invite a friend under the grid, a dark secondary row (share-the-game spec, v1.95) -->
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
@@ -99,15 +136,23 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${webKeys(q, acct)}</div>
+      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
+      ${tvHero(40, 128, 1190, 760, 1)}
+      ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
+      ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', self.__lr1931 ? '' : '<div class="rnew"><b>NEW</b></div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
+      ${caseEl(1270, 512, 296, 362, T.practice, '#e3a008', 'target', 'Practice', 'Set up any board', '#s-title .wtile[data-go=practice]', N() ? '' : '<div class="stk">NEW</div>', 'gx')}
+      ${self.__lrColl ? caseEl(1584, 512, 296, 362, T.coll, '#c08a1e', 'library', 'Collection', 'Binders, sleeves, rewards', '#goColl', '<div class="rnew"><b>NEW</b></div>', 'gx colt')   /* Collection takes Friends' spot (1.95; Zack approved the mock-ups 2026-12-12, play/mockups/collection/ home-*.jpg); Friends moves to Online and Profile */ : window.__lrOnline && self.__lr1931 ? caseEl(1584, 512, 296, 362, 70095154, '#c9382e', 'users', 'Friends', 'Add & invite friends', '#goFriends', '', 'gx')   /* Friends tile back (Zack, 2026-12-12: "axe the support tile and move back to friends tab"); the Support panel code below is unused */  : window.__lrOnline ? caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '#s-title [data-go=online]', '<div class="rnew live"><b>LIVE<br>NOW!</b></div>', 'gx') : caseEl(1584, 512, 296, 362, T.online, '#c9382e', 'globe', 'Online', 'Duel other players', '', '<div class="tape">COMING SOON</div>', 'soon gx')}
+      <div class="shelf gx" style="top:884px;left:1250px;right:20px"></div>
+      ${'' /* web footer, option B (Zack, 2026-12-06; mock-up mockups/footer-web/?opt=b): a dark console with a wood edge, the label over six equal link keys
+           (learnretro.com dropped, Zack: "thats already on the home screen twice"), Report / Suggest at 58 px, one legal line with the version along the bottom */}
       <div class="fcon"></div>
       <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
       <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
       <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
       <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>`;
-    d.id = 'four';
-    self.drawHybrid(d);
-    if (self.supRe) self.supRe(d);
+    // the right column (four tiles, the top keys, their shelf) splits the spare width: when the window is wider than the 16:9 stage,
+    // it slides right so the TV-to-tiles gap equals the tiles-to-screen-edge gap (Zack, 2026-12-06)
+    if(self.drawHybrid){d.id='four';self.drawHybrid(d)}else tune(d); if (self.supRe) self.supRe(d);
     TN.leave = null;
     const panel = d.querySelector('.tnmn');
     if (panel && self.lrHomePanel) TN.leave = self.lrHomePanel(panel, d.querySelector('.tnscrim'), () => {
@@ -118,8 +163,41 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       d.querySelector('#hp .identity')?.focus({preventScroll:true});
     });
   }
+  // The TV runs the welcome screen's own show (js/welcome.js screen()): each monster stays 10 seconds, the next one comes in through
+  // half a second of full static that fades over the following half second, and every 6.5 seconds the picture tears for a moment
+  // (the tracking glitch). Lean: the canvas is drawn only during those moments, and nothing runs while home or the tab is hidden.
+  function gapFix(d) {
+    const go = () => { const st = document.getElementById('stage'); if (!st || !d.isConnected) return; const r = st.getBoundingClientRect(), sc = r.width / 1920, m = Math.max(0, innerWidth - r.right);
+      d.style.setProperty('--gx', (sc ? m / sc / 2 : 0).toFixed(1) + 'px'); };
+    go(); if (!gapFix.on) { gapFix.on = 1; addEventListener('resize', () => { const h = document.querySelector('#stage:not(.m) .skh'); if (h) gapFix(h); }); }
+  }
+  let timer = 0, T0 = 0;
+  function tune(d) {
+    clearInterval(timer);
+    // reduced motion (Windows with Animation effects off, a player's stream, Dec 7) still changes channel every 10 s, just without the static and glitch
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CYC = 10, t0 = T0 || (T0 = performance.now()), imgs = {}; let shown = 0, lit = false;
+    const img = i => { const id = HEROES[i % HEROES.length]; if (!imgs[id]) { imgs[id] = new Image(); imgs[id].src = art(id); } return imgs[id]; }; img(0); img(1);
+    const sn = document.createElement('canvas'); sn.width = sn.height = 128; const snx = sn.getContext('2d'), snd = snx.createImageData(128, 128);
+    timer = setInterval(() => {
+      const scr = d.querySelector('.scr'), home = document.querySelector('#s-title');
+      if (!scr || !d.isConnected) return clearInterval(timer);
+      if (document.hidden || !home.classList.contains('on') || document.querySelector('#welcome')) return;
+      const cv = scr.querySelector('canvas'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
+      const t = (performance.now() - t0) / 1000, cy = t / CYC, ci = Math.floor(cy), sw = cy >= 1 ? (cy % 1) * CYC : 9, im = img(ci); img(ci + 1);
+      if (ci !== shown && im.complete) { shown = ci; scr.querySelector('.pic.a').style.backgroundImage = `url(${im.src})`; const ch = scr.querySelector('.ch'); if (ch) ch.textContent = 'CH ' + String(ci % HEROES.length + 1).padStart(2, '0'); }
+      const glitch = !RM && (t % 6.5) > 3.4 && (t % 6.5) < 3.58, a = RM ? 0 : sw < .5 ? 1 : sw < .95 ? 1 - (sw - .5) / .45 : glitch ? .35 : 0;
+      if (!a) { if (lit) { cx.clearRect(0, 0, W, H); lit = false; } return; }
+      lit = true; cx.clearRect(0, 0, W, H);
+      if (glitch && sw >= .95 && im.complete && im.naturalWidth) {   // the picture, cut in strips and knocked sideways
+        const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), sx = (im.naturalWidth - W / k) / 2, sy = (im.naturalHeight - H / k) / 2, sh = H / 16;
+        cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += sh) cx.drawImage(im, sx, sy + y / k, W / k, sh / k, (Math.random() - .5) * W * .072, y, W, sh); }
+      const dd = snd.data; for (let i = 0; i < dd.length; i += 4) { dd[i] = dd[i + 1] = dd[i + 2] = Math.random() * 255 | 0; dd[i + 3] = 255; } snx.putImageData(snd, 0, 0);
+      cx.globalAlpha = a; cx.imageSmoothingEnabled = false; cx.drawImage(sn, 0, 0, W, W); if (H > W) cx.drawImage(sn, 0, W, W, W); cx.globalAlpha = 1;
+    }, 50);
+  }
   const go = () => { try { draw(); } catch (e) { console.warn('skin home', e); } };
-  addEventListener('lr:home-ready', go, { once: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   new MutationObserver(skLater(go)).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('lr:show', go);

@@ -158,6 +158,11 @@ export const NOTES = [
     ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
     ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
+    { t: 'Ranks > Decks: switch Duels to vs Players for deck win rates against real players, and pick View > Cards to see which cards players use most.', shot: '1971/card-usage' },
+    { t: 'Online replays: turn on Show your opponent\u2019s hand to watch your finished duel with their cards face up. Only the two players can.', shot: '1971/online-peek', has: 'web' },
+    { t: 'Loops: after you play a loop once by hand (like Quillbolt Hedgehog with Toon Cannon Soldier and Imperial Iron Wall), Repeat plays it again for you, one legal step at a time.', shot: '1971/loop-repeat' },
+    { t: 'Your default deck comes in locked in, so Duel the computer is one tap. Change picks another.', shot: '1971/default-deck' },
+    { t: 'Chain key: a new Bluff option for online duels. The game pauses a moment in response windows, so your opponent can\u2019t tell when you have nothing to chain.', noshot: 'one new choice in the Chain key list; the change is timing, not a screen' },
     { t: 'Your Gauntlet run follows your account. Sign in on your phone or computer and pick your run up where you left off.', noshot: 'needs two signed-in devices to show' },
       { t: 'Pick who goes first in the Gauntlet. Win the coin toss and you choose Go first or Go second. In a best of three, whoever lost the last game picks.', shot: '1971/gx-toss' },
     { t: 'Find alternate artwork in Collection → Cards → Market. Choose a different look for each copy in Deck Builder and see it in duels and replays.', shot: '1971/alt-art' },

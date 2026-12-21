@@ -12,7 +12,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  const img = id => self.tenguFace?.(id) || `img/${id}.webp`;
+  const img = id => `img/${id}.webp`;
   const grid = (ids, cols) => `<div class="skcg" style="grid-template-columns:repeat(${cols},1fr)">${ids.map(id => `<i style="background-image:url(${img(id)})"></i>`).join('')}</div>`;
   const IDS = ['s-draft', 's-sealed', 's-random'];
   function draw(id) {

@@ -3,9 +3,9 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=855&b=1797836137';
-import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=855&b=1797836137';
-import { own, has, list, GX_BOARDS } from './owned.js?v=855&b=1797836137';
+import * as RUN from './gauntlet-run.js?v=856';
+import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=856';
+import { own, has, list, GX_BOARDS } from './owned.js?v=856';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
@@ -13,7 +13,7 @@ const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tet
 // The reward reveal uses the same landscape capture as the table gallery.
 export const BOARD_ART = GX_BOARDS;
 export const boardArt = id => Object.hasOwn(BOARD_ART, id) ? `assets/gallery/${BOARD_ART[id]}-web.jpg` : '';
-const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison', tengu: 'Tengu' };
+const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' };
 const CHAMP_KEY = () => RUN.profileKey('lrplay:gauntlet:champ');
 const KIND = { title: 'Title', board: 'Board', sleeve: 'Sleeve', style: 'Badge style', badge: 'Badge' };
 const ACT = { title: 'Wear title', board: 'Use this board', sleeve: 'Equip', style: 'Nice', badge: 'Nice' };

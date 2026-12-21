@@ -166,8 +166,8 @@ export function makeNet(G) {
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d, pulls) { send({ t: 'deck', ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? '')} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
-    ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
+    deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? '')} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
+    ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls, o.dg); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
     lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
     leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
       const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.mm = null; N.last = null; N.started = false; keep(); },

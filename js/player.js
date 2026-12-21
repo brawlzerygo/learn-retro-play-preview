@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=855&b=1797836137';
-import { BADGES, RANKS, xpRank } from './xp.js?v=855&b=1797836137';
+import { GI } from './xpicons.js?v=856';
+import { BADGES, RANKS, xpRank } from './xp.js?v=856';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -71,7 +71,7 @@ const num = n => Number(n || 0).toLocaleString('en-US');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const since = (t, up) => { const d = new Date(t); if (isNaN(d)) return ''; const s = MON[d.getMonth()] + ' ' + d.getFullYear(); return up ? s.toUpperCase() : s; };
 const dayS = t => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(); if (d.toDateString() === n.toDateString()) return 'Today'; n.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Yesterday' : MON[d.getMonth()] + ' ' + d.getDate(); };
-const FMT = { goat: 'Goat', edison: 'Edison', tengu: 'Tengu', pc: 'Perfect Circle', 'perfect-circle': 'Perfect Circle' };
+const FMT = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle', 'perfect-circle': 'Perfect Circle' };
 const fmtN = f => FMT[String(f || '').toLowerCase()] || (f ? String(f)[0].toUpperCase() + String(f).slice(1) : '');
 // a friend's online dot comes from the Friends socket; anyone else shows none
 const status = d => (d.id && G.friends && d.rel === 'friends' ? G.friends.status(d.id) : 'off');

@@ -4874,3 +4874,10 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 #stage:not(.m) .cfdlg.annlong .annlist li{font-size:22px;line-height:1.35}
 #stage:not(.m) .cfdlg.annlong .annfoot{font-size:19px}
 @media (max-height:700px){#stage.m .cfdlg.annlong .annfoot{display:none}}
+/* Repeat loop (Hotfix v856): one row above your hand while a loop can be repeated */
+#stage .loopKey{position:absolute;left:50%;transform:translateX(-50%);bottom:250px;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:12px;background:rgba(22,17,14,.94);border:1px solid #4a3c31;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap}
+#stage .loopKey .lk-t{font:600 15px/1.2 'Space Grotesk',sans-serif;color:#f4e9dc}
+#stage .loopKey .gb{height:40px}
+#stage.m .loopKey{bottom:auto;top:46%;max-width:94%;flex-wrap:wrap;justify-content:center;white-space:normal}
+#stage.m .loopKey .lk-t{width:100%;text-align:center}
+#stage .loopKey .lkx{width:40px;min-width:0;padding:0;display:grid;place-items:center}

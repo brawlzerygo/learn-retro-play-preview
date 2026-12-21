@@ -14,9 +14,7 @@ const XP_RAPID = 0.6, XP_DAY_WINS = 40, XP_DAY_LATE = 0.5;
 const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duels in a day, Beginner keeps giving XP at x0.25
 const XP_GAUNTLET = 2;   // a Gauntlet duel won counts twice; a Gauntlet loss earns nothing (Zack, 2026-12-13: "yes xp"; spec gauntlet-gameplay.md: "XP for duels won")
 const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
-// Preserve pre-Tengu achievement requirements for existing players.
-const XP_LEGACY = ['goat', 'pc', 'edison'];
-const XP_FORMATS = [...XP_LEGACY, 'tengu'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
+const XP_FORMATS = ['goat', 'pc', 'edison'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
 const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid', 'gauntlet', 'gxown'];   // gxown: Gauntlet runs with your own deck, half XP, its own board (Zack, 2026-12-15, spec gauntlet-scaling.md 5b)
 //   // a board each; Jank is 'random'; add each new mode as it ships
 const XP_BOARDS = ['total', 'online', ...XP_FORMATS.map(f => 'online_' + f), ...XP_FORMATS, ...XP_MODES];   // online_<format>: Quick match per format (Zack, 2026-12-12, option A)   // 'online' stays hidden in the game until online play launches
@@ -163,7 +161,7 @@ function gxDrop(ctx, owned, u1, u2) {
 }
 // the guaranteed rewards of a clear: the format's champion badge (n clears, gold once one is on Hardcore) and, with all three formats, Retro City Legend
 function gxChamp(champ, fmt, hc, at) { const c = { ...(champ || {}) }, o = c[fmt] || { n: 0, hc: 0, at }; c[fmt] = { n: o.n + 1, hc: o.hc || (hc ? 1 : 0), at: o.at || at }; return c; }
-const gxLegend = champ => XP_LEGACY.every(f => champ && champ[f] && champ[f].n > 0);
+const gxLegend = champ => XP_FORMATS.every(f => champ && champ[f] && champ[f].n > 0);
 const LOGIN_BADGES = [['login7', 7], ['login30', 30], ['login100', 100], ['login365', 365]];
 // a fair win: no undo and 3 Hints at most (Zack's fairness rule for badges)
 const xpFair = d => !(d.undos > 0) && !(d.hints > 3) && d.ol !== 1;   // an opponent who left before turn 4 (ol 1) is no fair win: no streaks or win badges
@@ -189,7 +187,7 @@ function xpBadges(d, ctx, levelAfter, have = []) {
   const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv150: levelAfter >= 150, lv200: levelAfter >= 200, lv250: levelAfter >= 250, lv300: levelAfter >= 300, lv400: levelAfter >= 400,
     first_win: win && d.ol !== 1, flawless: fair && d.lpLost === 0 && !d.ol, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
     iron_wall: fair && d.level === 'tournament' && d.lpLost === 0 && !d.ol, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
-    streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_LEGACY.every(f => (fw[f] || 0) >= 25),
+    streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_FORMATS.every(f => (fw[f] || 0) >= 25),
     grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne,
     week_top5: ctx.weekPlace > 0 && ctx.weekPlace <= 5, week_top10: ctx.weekPlace > 0 && ctx.weekPlace <= 10,
     all_top3: bs.ba > 0 && bs.ba <= 3, all_top5: bs.ba > 0 && bs.ba <= 5, all_top10: bs.ba > 0 && bs.ba <= 10 };
