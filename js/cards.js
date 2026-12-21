@@ -3,7 +3,7 @@ import {artDialog} from './art-dialog.js?v=858&b=1797892025'
 import {cardSync} from './card-sync.js?v=858&b=1797892025';
 import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=858&b=1797892025';
 import {openingView,bindOpening} from './card-opening.js?v=858&b=1797892025';
-import {library,reconcile} from './prints/shelf.js?v=858&b=1797892025';
+import {library,reconcile,palette} from './prints/shelf.js?v=858&b=1797892025';
 import {album} from './prints/album.js?v=858&b=1797892025';
 import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=858&b=1797892025';
 import {hand,paint,finishGrid,track} from './prints/finish.js?v=858&b=1797892025';
@@ -15,7 +15,11 @@ const uid=()=>JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
 const online=()=>!!sync&&!!uid();
 const ownerKey=()=> 'lr:cards:2:'+ (JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid||'guest');
 const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(true);   // everyone starts with 500 tickets and 3 packs, guests and new accounts too (Zack, 2026-12-20)
-const cache=s=>{localStorage.setItem(ownerKey(),JSON.stringify(s));updateTickets(s.tickets)};
+const cache=s=>{
+  localStorage.setItem(ownerKey(),JSON.stringify(s));
+  updateTickets(s.tickets);
+  if(document.querySelector('#s-coll.on .cxHome'))dispatchEvent(new Event('lr:collectionChanged'));
+};
 function store(s){
   cache(s);
   if(online())sync({action:'layout',...structuredClone({volumes:s.volumes,volume:s.volume||0,byDeck:s.byDeck,artSlots:s.artSlots})})
@@ -299,22 +303,46 @@ export function install(G){
       lastXP=total;
       sync({action:'sync'}).catch(()=>{lastXP=null});
     },
-    async open(){
+    showcase(){
+      let s;
+      try{s=read()}catch{s=initial(true)}
+      const cards=[],seen=new Set();
+      let count=0;
+      const tiers=[[],[],[],[],[]];
+      for(const [k,n] of Object.entries(s.owned)){
+        if(n<=0)continue;
+        count+=n;
+        const [scan,r]=k.split('.').map(Number);
+        if(scan>0&&tiers[r]?.length<3&&!tiers[r].some(id=>artBase(id)===artBase(scan)))tiers[r].push(scan);
+      }
+      for(const tier of [...tiers.reverse(),[89631139,46986414,38033121]]){
+        for(const id of tier){
+          if(cards.length===3)break;
+          const base=artBase(id);
+          if(!seen.has(base)){seen.add(base);cards.push(id)}
+        }
+      }
+      const v=s.volumes?.[s.volume]||s.volumes?.[0];
+      const cover='<span class="cxBook" style="--cover:'+(palette[Number(v?.color)]||palette[0])+'"><img src="img/t/'+(Number(v?.art)||89631139)+'.webp" alt=""><b>'+G.esc(v?.name||'My collection')+'</b></span>';
+      return {cards,count,cover,wallet:ticketChip(s.tickets),packs:totalPacks(s)};
+    },
+    async open(entry){
+      if(!['directory','owned','packs','shop'].includes(entry))entry='shelf';
       if(opening)return;
-      if(!online())return open(G,screen);
+      if(!online())return open(G,screen,entry);
       opening=true;
       const coll=document.querySelector('#s-coll'),user=uid();
       coll.setAttribute('aria-busy','true');
       try{
         await sync({action:'sync'});
-        if(user===uid()&&coll.classList.contains('on'))open(G,screen);
+        if(user===uid()&&coll.classList.contains('on'))open(G,screen,entry);
       }catch{G.toast('Could not load Cards. Check your connection and try again.')}
       finally{opening=false;coll.removeAttribute('aria-busy')}
     }
   };
   window.lrCards.title(document.querySelector('#four .tnrow'));
 }
-function open(G,screen){
+function open(G,screen,entry){
   if(document.querySelector('#lrCards'))return;
   pool ||= catalog(window.FORMATS,[]);
   const {esc}=G,page=document.createElement('div');
@@ -326,8 +354,8 @@ function open(G,screen){
   const setSizes=boosters.map((b,i)=>b.ids?.size??[...pool.values()].filter(c=>inTheme(i,c)).length);
   let contents=false,group='all',query='',offset=0;
   let quantity=0,choosing=false,pack=null,redeeming=false,checkout=false,packScroll=0;
-  let directory=null;
-  let tab='shelf', snapshot=JSON.stringify(s);
+  let directory=entry==='directory'?{query:'',top:0}:null;
+  let tab=entry, snapshot=JSON.stringify(s);
   let test=null,search='',rank=-1,detail=null,limit=30,scroll=0,confirm=false;
   const active=()=>screen.classList.contains('on')&&key===ownerKey();
   let saving=false;
@@ -824,6 +852,7 @@ function open(G,screen){
     else if(tab==='packs'&&pack!==null&&!s.pending)pack=null;
     else if(choosing){choosing=false;packScroll=0}
     else if(tab==='binder'&&directory)tab='directory';
+    else if(tab===entry)return G.show('coll');
     else if(tab!=='shelf'){directory=null;tab='shelf'}
     else return G.show('coll');
     draw()
@@ -1040,6 +1069,7 @@ function open(G,screen){
   addEventListener('lr:acct',account);
   addEventListener('lr:show',leave);
   addEventListener('keydown',escape,true);
+  if(entry==='shop')decks=G.marketDecks().sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name));
   screen.append(page);
   draw();
   G.show('cards');

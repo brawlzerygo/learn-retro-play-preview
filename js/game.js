@@ -588,7 +588,7 @@ function boardPicker(start) {
    d.classList.add('out');d.inert=true
    setTimeout(()=>{d.remove();renderSettings();(original?.isConnected?original:$('#homePrefs .prefOpen'))?.focus({preventScroll:true})},175)
   }
-  const use=()=>{if(!tableUnlocked(f))return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select')}close()}
+  const use=()=>{if(!tableUnlocked(f))return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select');const tile=$('#s-coll .cxHome [data-k=boards] img');if(tile)tile.src=prevImg(f,true)}close()}
   const key=e=>{
    e.stopImmediatePropagation()
    const k=e.key
@@ -11065,7 +11065,7 @@ ACCTG.reportTrade = id => {
 ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   // Friends (1.93, js/friends.js)
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
-ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
+ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), preview: prevImg(selectedTable(),true), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
   import('./cards.js?v=858&b=1797892025').then(({install})=>{

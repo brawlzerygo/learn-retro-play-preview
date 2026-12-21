@@ -280,9 +280,9 @@
 #stage.m #lrCards .oddsBox>div:last-child span:nth-child(3){flex:1.3}
 
 /* Collection wrappers have no text layer. Give small tiles native dimensions. */
-#lrCards .cardsFoil{position:absolute;inset:0;border-radius:3%;overflow:hidden;background-position:center;background-size:cover;box-shadow:inset 0 0 0 2px var(--edge);pointer-events:none}
-#lrCards .cardsFoil::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff5,transparent 28% 58%,#fff3 61%,transparent 76%),linear-gradient(transparent 60%,#160d09bf 95%);border-block:solid transparent; border-image:repeating-linear-gradient(90deg,#a59a8b,#fff6e3 3px,#604e42 6px) 1 / 4% 0}
-#lrCards .cardsFoil::after{content:"";position:absolute;bottom:7%;left:35%;width:30%;aspect-ratio:1;background:#180f0bd9 url(../assets/logo-t4.png) center/84% no-repeat;border-radius:100%;box-shadow:0 0 0 1px var(--edge)}
+:is(#lrCards,.cxHome) .cardsFoil{position:absolute;inset:0;border-radius:3%;overflow:hidden;background-position:center;background-size:cover;box-shadow:inset 0 0 0 2px var(--edge);pointer-events:none}
+:is(#lrCards,.cxHome) .cardsFoil::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff5,transparent 28% 58%,#fff3 61%,transparent 76%),linear-gradient(transparent 60%,#160d09bf 95%);border-block:solid transparent; border-image:repeating-linear-gradient(90deg,#a59a8b,#fff6e3 3px,#604e42 6px) 1 / 4% 0}
+:is(#lrCards,.cxHome) .cardsFoil::after{content:"";position:absolute;bottom:7%;left:35%;width:30%;aspect-ratio:1;background:#180f0bd9 url(../assets/logo-t4.png) center/84% no-repeat;border-radius:100%;box-shadow:0 0 0 1px var(--edge)}
 #stage #lrCards :is(.packLine .packListing,.packStore .ownedPack,.boosterRail) .lc-pack{zoom:1;width:74px;height:auto;aspect-ratio:13/21;box-shadow:0 3px 7px #0008}
 #stage.m #lrCards :is(.packLine .packListing,.packStore .ownedPack,.boosterRail) .lc-pack{width:38px;zoom:1}
 #stage #lrCards .packCopy{min-width:0;max-width:100%;line-height:1.25;white-space:normal}

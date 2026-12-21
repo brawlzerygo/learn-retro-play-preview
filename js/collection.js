@@ -218,6 +218,39 @@ function kindRow(k, D) {
 }
 
 /* ---------- the screen (the mock-up's colBase + colHub) ---------- */
+function collectionHome(D){
+  const {cards,count,packs,wallet,cover}=window.lrCards.showcase();
+  const stall='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16l2 6a3.33 3.33 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.33 3.33 0 0 1 2 9zM4 12v9h16v-9M9 21v-6h6v6"/></svg>';
+  const tile=(key,title,icon,art,badge='')=>`<button data-k="${key}"><span class="cxArt" aria-hidden="true">${art}</span><span class="cxLabel">${icon}${title}</span>${badge}</button>`;
+  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg';
+  const list=badgeItems(D),title=list.find(x=>x.eq)||list[0];
+  const sample=list.slice(0,3).map(it=>`<span>${pin(it,100)}</span>`).join('');
+  const pack='<span class="cardsFoil"></span>';
+  const hub=`<div class="cxHome colx">
+    <header><button data-k="back" aria-label="Back">${cIc('back')}</button><h1>Collection</h1>${wallet}</header>
+    <div class="cxTop"><button data-k="owned" class="cxHero">
+      <span class="cxFan" aria-hidden="true">${cards.map(id=>`<img src="img/${id}.webp" alt="">`).join('')}</span>
+      <span class="cxCount">${cIc('rewind')} ${count.toLocaleString('en-US')} ${count===1?'CARD':'CARDS'}</span>
+      <b>All cards</b><span class="cxBrowse">Browse cards ${cIc('next')}</span>
+    </button><div class="cxLinks">
+      ${tile('directory','Binders',cIc('book'),cover)}
+      ${tile('packs','Packs',cIc('box'),pack+pack,packs?'<em>'+packs+'</em>':'')}
+      ${tile('shop','Market',stall,'<span class="cxStall"><img src="img/t/46986414.webp" alt=""><img src="img/t/89631139.webp" alt=""><img src="img/t/38033121.webp" alt=""></span>')}
+      ${window.lrFriends?.tradeOpen?tile('trade','Trade',cIc('swap'),'<img src="img/t/5556668.webp" alt="">'):''}
+    </div></div>
+    <h2>${cIc('rewind')} More to collect</h2>
+    <div class="cxMore">
+      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''))}
+      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`)}
+      ${tile('titles','Titles',lu('tag'),title?PGDEFS+'<div class="pg-o">'+plaque(esc(title.name),title.r,{lit:1})+'</div>':'')}
+      ${tile('badges','Badges',lu('award'),sample)}
+      ${tile('rewards','Rewards',lu('trophy'),`<span>${lu('trophy',76)}</span><b>LV ${Number(D.me.level)||1}</b>`)}
+    </div>
+    <div class="cxEnd"><span>${D.items} items earned</span><button data-k="challenges">${lu('calendar')} Challenges · Soon</button></div>
+  </div>`;
+  return hub;
+}
+
 function paint() {
   const h = host(); if (!h || !G.cur || G.cur() !== 'coll') return; styles();
   document.querySelector('#s-coll .colpd')?.remove();
@@ -228,6 +261,11 @@ function paint() {
     h.innerHTML=window.lrPrints.collectionRoom(m,KINDS.map(([key,name,icon])=>({
       key,name:key==='binders'?'Cards':name,icon:icK(icon),stats:kindRow(key,D)
     })),cIc('back'));
+    return;
+  }
+  if(window.lrCards?.showcase){
+    h.innerHTML=collectionHome(D);
+    h.scrollTop=sc;
     return;
   }
   const chKey = m ? `<div style="position:absolute;${P(16, 68, 358)};display:flex;gap:10px"><div class="k o sm" data-k="challenges" style="flex:1;justify-content:center;height:46px">${lu('calendar')}Challenges · Soon</div><div class="chip" style="height:46px">${lu('clock')}COMING SOON</div></div>`
@@ -495,7 +533,8 @@ function soonInfo(k) {
 }
 function act(k) {
   G.S && G.S.play && G.S.play('click');
-  if (k === 'binders' && window.lrCards) return window.lrCards.open(paint);
+  if(k==='trade')return window.lrFriends?.tradeOpen?.();
+  if(window.lrCards&&['owned','directory','packs','shop','binders'].includes(k))return window.lrCards.open(k);
   if (k === 'back') return G.show('title');
   if (window.lrPrints && ['binders','cardpacks','cardtrade'].includes(k)) return window.lrPrints.open(k==='cardpacks'?'packs':k==='cardtrade'?'trade':'shelf',paint);
   if (artLab && k === 'binders') return openArt();
@@ -513,6 +552,7 @@ export function initCollection(g) {
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());
+  addEventListener('lr:collectionChanged', () => { if(!PG)paint(); });
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
   if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
 }

@@ -9,7 +9,7 @@ export function reconcile(state){
  }
 
 }
-const palette=['#97441f','#53336f','#1e525c','#8a2636','#293146','#316044']
+export const palette=['#97441f','#53336f','#1e525c','#8a2636','#293146','#316044']
 const colors=['Copper','Amethyst','Ocean','Crimson','Midnight','Forest']
 const artwork=[89631139,46986414,73580471,44508094,38033121,70095154]
 const volume=i=>'Vol. '+String(i+1).padStart(2,'0')
