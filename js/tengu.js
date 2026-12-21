@@ -1,4 +1,4 @@
-import '../data/tengu.js?v=855';
+import '../data/tengu.js?v=855&b=1797836137';
 self.tenguFace=id=>self.TENGU_SCANS[id] ? 'img/'+self.TENGU_SCANS[id]+'.webp' : null;
 document.documentElement.classList.add('tengu-lab');
 
