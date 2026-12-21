@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=855&b=1797832357';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=855&b=1797832357';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=855';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=855';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -110,8 +110,22 @@ async function api(path, method = 'GET', body, keepalive) {
 
 /* ---------- saved data: collect, merge, apply ---------- */
 const parse = (s, d) => { try { return s == null ? d : JSON.parse(s); } catch (e) { return d; } };
+/* Gauntlet runs follow your account (a player's idea I-2116, Zack 2026-12-21: "continuing a Gauntlet run on another device"). Each
+   format's run and its paused duel are stored under the signed-in player's own keys; the account save carries them as lrplay:gxruns,
+   one entry per format with the time it last changed, and the newer copy wins. A finished run travels as an empty entry so it can't
+   come back on another device. */
+const GXF = ['goat', 'pc', 'edison'], GXS = 'lrplay:gxstamp';
+const gxKey = (f, uid, duel) => 'lrplay:gauntlet:' + (duel ? 'duel:' : '') + f + ':user:' + encodeURIComponent(uid);
+const gxMatch = k => { const m = /^lrplay:gauntlet:(duel:)?(goat|pc|edison):user:(.+)$/.exec(k); return m ? { f: m[2], uid: decodeURIComponent(m[3]) } : null; };
+function gxCollect() { const uid = st().uid; if (!uid) return null; const t = parse(raw(GXS), {}) || {}, o = {};
+  for (const f of GXF) { const run = parse(raw(gxKey(f, uid)), null), duel = parse(raw(gxKey(f, uid, true)), null); if (run || t[f]) o[f] = { t: t[f] || 1, run, duel }; }
+  return Object.keys(o).length ? o : null; }
+function gxApply(v) { const uid = st().uid; if (!uid || !v) return; const t = parse(raw(GXS), {}) || {};
+  for (const f of GXF) { const e = v[f]; if (!e || (e.t || 0) < (t[f] || 0)) continue; put(gxKey(f, uid), e.run ? JSON.stringify(e.run) : null); put(gxKey(f, uid, true), e.duel ? JSON.stringify(e.duel) : null); t[f] = e.t; }
+  put(GXS, JSON.stringify(t)); }
 function collect() {
   const o = {}; for (const k of SYNC) { const v = raw(k); if (v != null) o[k] = parse(v, null); }
+  const gx = gxCollect(); if (gx) o['lrplay:gxruns'] = gx;
   if (o['lrplay:set']) { o['lrplay:set'] = { ...o['lrplay:set'] }; for (const k of LOCAL_ONLY_SET) delete o['lrplay:set'][k]; }
   return o;
 }
@@ -148,6 +162,7 @@ function merge(base, add, addWins) {
   if (byId.size) out['lrplay:matches'] = [...byId.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 400);
   const bo = new Map(); for (const m of [...(out['lrplay:bo3'] || []), ...(add['lrplay:bo3'] || [])]) { const k = m && (m.id || JSON.stringify(m)); if (k && !bo.has(k)) bo.set(k, m); }
   if (bo.size) out['lrplay:bo3'] = [...bo.values()];
+  if (add['lrplay:gxruns']) { const g = { ...(out['lrplay:gxruns'] || {}) }; for (const [f, e] of Object.entries(add['lrplay:gxruns'])) if (e && (!g[f] || (e.t || 0) > (g[f].t || 0) || (addWins && (e.t || 0) === (g[f].t || 0)))) g[f] = e; out['lrplay:gxruns'] = g; }
   for (const k of ['lrplay:favs', 'lrplay:set', 'lrplay:sel']) if (add[k] || out[k]) out[k] = addWins ? { ...(out[k] || {}), ...(add[k] || {}) } : { ...(add[k] || {}), ...(out[k] || {}) };
   // Explicit browser imports are additive. Keep replacement semantics for
   // offline sync so removing a favorite still propagates to the account.
@@ -160,6 +175,7 @@ function merge(base, add, addWins) {
   return out;
 }
 function apply(d) {
+  gxApply(d && d['lrplay:gxruns']);
   for (const k of SYNC) {
     let v = d ? d[k] : null;
     if (k === 'lrplay:set') {
@@ -177,8 +193,9 @@ const restore = o => { for (const k of SYNC) put(k, o ? o[k] : null); };
 
 // every change to the saved data is written to the account a moment later (one write for a burst of changes)
 const setItem = Storage.prototype.setItem, removeItem = Storage.prototype.removeItem;
-Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
-Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && SYNC.includes(k)) dirty(); };
+const gxTouched = k => { const m = gxMatch(k); if (!m || m.uid !== st().uid) return false; const t = parse(raw(GXS), {}) || {}; t[m.f] = Date.now(); setItem.call(localStorage, GXS, JSON.stringify(t)); return true; };
+Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && (SYNC.includes(k) || gxTouched(k))) dirty(); };
+Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && (SYNC.includes(k) || gxTouched(k))) dirty(); };
 /* marked even before the profile has loaded: a deck saved then was left unmarked, and the account's copy overwrote it when it loaded (R-1526, Dec 11) */
 function dirty() { const s = st(); if (!s.uid) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
 async function push(tries = 0, leaving) {

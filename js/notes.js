@@ -158,7 +158,8 @@ export const NOTES = [
     ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
     ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
-    { t: 'Pick who goes first in the Gauntlet. Win the coin toss and you choose Go first or Go second. In a best of three, whoever lost the last game picks.', shot: '1971/gx-toss' },
+    { t: 'Your Gauntlet run follows your account. Sign in on your phone or computer and pick your run up where you left off.', noshot: 'needs two signed-in devices to show' },
+      { t: 'Pick who goes first in the Gauntlet. Win the coin toss and you choose Go first or Go second. In a best of three, whoever lost the last game picks.', shot: '1971/gx-toss' },
     { t: 'Find alternate artwork in Collection → Cards → Market. Choose a different look for each copy in Deck Builder and see it in duels and replays.', shot: '1971/alt-art' },
     { t: 'Alternate Archives guarantees one alternate. Other eligible packs have a 10% chance to include a bonus Rare alternate you haven’t found yet.', shot: '1971/archives' },
     { t: 'Open up to 10 packs of the same set together. GOAT Icons and Perfect Circle Icons now share fewer cards.', shot: '1971/multi' },
