@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=854&b=1797828898';
+import { scanId } from './alternate-art.js?v=854';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when

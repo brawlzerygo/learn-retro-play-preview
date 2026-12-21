@@ -1367,6 +1367,7 @@ local function valok(e) local v=e:GetValue() if type(v)~='function' then return 
 each('no_tribute',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_RELEASE))
 each('no_normal_summon',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMON))
 each('no_set_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_MSET))
+each('no_sset_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SSET))
 each('no_special_summon',tgok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
 each('no_banish',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE))
 each('no_draw',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_DRAW))
@@ -1510,7 +1511,9 @@ E.why = function (g, p, u, opts = {}) {
     const isTrap = d.k === 'trap', qp = /quick-play/i.test(d.sub || d.ty || ''), counter = /counter/i.test(d.sub || '');
     for (const w of lock('cant_activate')) add(isTrap ? 'cant_activate_trap' : 'cant_activate_spell', w.by);
     if (R.length) return R;
-    if (a === 'setst') { if (!myTurn) add('not_your_turn'); else if (!main) add('wrong_phase', null, { phase: g.phase, need: 'main' }); else if (chainUp) add('spell_speed'); else if (d.sub !== 'Field' && !freeST) add('zones_full', null, { zone: 'spelltrap' }); return R; }
+    /* a Spell or Trap that can't be Set because of a lock (Dark Simorgh: "Your opponent cannot Set cards"): name the card, not 'unknown'
+       (players' reports R-2120 and R-2139, 2026-12-20). Guard in tests/why.mjs. */
+    if (a === 'setst') { if (!myTurn) add('not_your_turn'); else if (!main) add('wrong_phase', null, { phase: g.phase, need: 'main' }); else if (chainUp) add('spell_speed'); else { for (const w of lock('no_sset_lock')) add('no_sset', w.by); if (!R.length && d.sub !== 'Field' && !freeST) add('zones_full', null, { zone: 'spelltrap' }); } return R; }
     if (c.zone === 'm' || ((c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set')) { const neg = lock('effects_negated'); if (neg.length) { for (const w of neg) add('effects_negated', w.by); return R; } }
     if ((isTrap || qp) && c.zone === 'st' && c.pos === 'set' && c.turnIn === g.turnNo) { add('set_this_turn', null, { kind: isTrap ? 'trap' : 'quickplay' }); return R; }
     if (k === 'spell' && !qp && (!myTurn || chainUp)) { add(myTurn ? 'spell_speed' : 'not_your_turn'); return R; }

@@ -427,8 +427,12 @@ export function name(pt, label, nm, G = 1) {
 }
 // Synchro, Fusion, Ritual, Tribute and other big summons: the board's own art across the screen, then the full-width plate. Returns how long it runs
 export function big(id, label, u) {
-  if (inst()) return 0; const bd = BD(), S = SHAPES[bd], rc = rec(id) || {}, r = root('bg'), dm = dimBox(r, .45), c = scene(r), at = 280, out = at + 1400, oMs = 220; fade(dm, [0, 1], 160); later(out, () => fade(dm, [1, 0], oMs, 0));
-  screenArt(bd, S, c, 300); later(at + 160, () => fade(c, [1, 0], 260, 0));
+  if (inst()) return 0; const bd = BD(), S = SHAPES[bd], rc = rec(id) || {}, r = root('bg'), dm = dimBox(r, .45), at = 280, out = at + 1400, oMs = 220; fade(dm, [0, 1], 160); later(out, () => fade(dm, [1, 0], oMs, 0));
+  /* iPhone crash on every Synchro Summon (Discord #bug-reports and R-2135, Dec 20): on phones the computer's 1920-wide art (pictures up to
+     4200 px with glows) was drawn and then shrunk, and iOS draws each animated picture at 3x before shrinking it, so the page ran out of
+     memory and closed. Phones now draw the board's own 390-wide art, the same pictures as the phase change. */
+  const c = MOBILE ? scene(r, { native: 1 }) : scene(r);
+  if (MOBILE) phaseArtM(bd, S, c, 377, 300, at + 160, 260); else screenArt(bd, S, c, 300); later(at + 160, () => fade(c, [1, 0], 260, 0));
   const a = u != null && cardAt(u);   // the summoned card itself stays bright on top of the art
   if (a) { const x = box(`inset:0;transform:${camT.transform || 'none'};transform-origin:${camT.origin || '0 0'}`, 'camx'); put(r, x); const n = put(spot(x, a, true), box(`left:${-CW / 2}px;top:${-CH / 2}px;width:${CW}px;height:${CH}px;background:url(${artUrl(id)}) 0 0/100% 100%;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.5)`)); fade(n, [0, 1], 120); later(at + 160, () => fade(x, [1, 0], 260, 0)); }
   const art = hasCrop(id) ? `background:url(assets/art/${+id}.webp) 50% 30%/cover no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`, y = midY(), M = MOBILE;
