@@ -325,7 +325,7 @@ const clearTop = () => { for (const o of L.querySelectorAll('.bf-ph, .bf-tn')) o
 export async function phase(ph, op, hold) {
   clearTop(); const bd = BD(), S = SHAPES[bd], i = PHK.indexOf(ph), tin = bd === 'rewind' || bd === 'dragon' || bd === 'fiend' || bd === 'light' ? 200 : 250, out = tin + 500, oMs = bd === 'rewind' ? 200 : 250, r = root('ph'), c = scene(r, { native: 1 });
   const y = MOBILE ? 377 : 460, cx = MOBILE ? 195 : 960, n = String(i + 1).padStart(2, '0'), was = String(i).padStart(2, '0');
-  const o = { kick: `Phase ${i + 1} of 6 · ${op ? oppName() : 'You'}`, ttl: PHN[ph][0], key: PHN[ph][1], dig: n, was, meter: i, fs: 38, h: 128, ...(MOBILE ? { w: 342, s: .78, max: 374 } : { w: 780, s: 1.5, max: 900 }) };
+  const o = { kick: `Phase ${i + 1} of 6 · ${op ? oppName() : self.__lrMe || 'You'}`, ttl: PHN[ph][0], key: PHN[ph][1], dig: n, was, meter: i, fs: 38, h: 128, ...(MOBILE ? { w: 342, s: .78, max: 374 } : { w: 780, s: 1.5, max: 900 }) };
   const n0 = c.children.length; if (MOBILE) phaseArtM(bd, S, c, y, tin, out, oMs); else phaseArt(bd, S, c, cx, y, tin, out, oMs);
   if (isBasic()) { const dim = box('left:0;top:0;opacity:.45'); for (const el of [...c.children].slice(n0)) dim.appendChild(el); c.insertBefore(dim, c.children[n0] || null); }   // Basic: the same overlay with less flash
   bring(plate(c, cx, y, o), tin, 0, out, oMs, 'phase'); gone(r, out + oMs + 60);
@@ -381,7 +381,7 @@ export async function turn(mine, n) {
   if (bd === 'dark') { [[140, 0], [-60, 50]].forEach(([dy, t]) => { const a = put(c, pic([0, y + dy - 260, 1300, 520], () => S.flood(960, y + dy, 1))), h = box(`left:0;top:0;${mine ? '' : 'transform:translateX(1920px) scaleX(-1);transform-origin:0 0'}`); put(c, h); put(h, a); go(a, [{ transform: 'translateX(-1300px)', opacity: 1 }, { transform: 'translateX(0)', opacity: 1, offset: .55 }, { transform: 'translateX(1100px)', opacity: 0 }], 480, t, 'linear'); });
     const b = put(c, pic([460, y - 400, 1000, 800], () => { seed = 7; S.ink(blob(960, y, 380, 20, .25), .8); })); go(b, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .25 }, { transform: 'none', opacity: 1, offset: .86 }, { transform: 'scale(.4)', opacity: 0 }], out + oMs - 260, 260); }
   const num = String(n).padStart(3, '0'), was = String(Math.max(0, n - 1)).padStart(3, '0');
-  bring(plate(p, MOBILE ? 195 : 960, MOBILE ? 377 : y, { kick: 'Turn ' + n, ttl: mine ? 'Your turn' : oppName() + "'s turn", dig: num, was, key: 'rec', fs: 40, h: 116, ...(MOBILE ? { w: 342, s: .78, max: 374 } : { w: 640, s: 1.3, max: 960 }) }), 170, at, out, oMs, 'turn');
+  bring(plate(p, MOBILE ? 195 : 960, MOBILE ? 377 : y, { kick: 'Turn ' + n, ttl: mine ? (self.__lrMe ? self.__lrMe + "'s turn" : 'Your turn') : oppName() + "'s turn", dig: num, was, key: 'rec', fs: 40, h: 116, ...(MOBILE ? { w: 342, s: .78, max: 374 } : { w: 640, s: 1.3, max: 960 }) }), 170, at, out, oMs, 'turn');
   gone(r, out + oMs + 80); return true;
 }
 

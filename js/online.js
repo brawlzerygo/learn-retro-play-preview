@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=858&b=1797893584';
-import { xpRank } from './xp.js?v=858&b=1797893584';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=858&b=1797893584';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=860';
+import { xpRank } from './xp.js?v=860';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=860';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -633,8 +633,8 @@ async function loadRecent() { const N = net(); if (!N || !N.recent) return; try 
 /* ---------- 4-6. In a duel: bars and clocks, quick phrases, dropped, rewind ---------- */
 const PHR = [['gl', 'Good luck'], ['nice', 'Nice'], ['oops', 'Oops'], ['think', 'Thinking...'], ['gg', 'GG']];
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const HUD = { el: null, me: null, them: null, lp: [8000, 8000], hand: [0, 0], c: null, winMax: 0, chips: false, bub: null, bubT: 0, drop: null, dropT: 0, rw: null, sendT: 0 };
-const you = () => (R().you || 0);
+const HUD = { watch: false, el: null, me: null, them: null, lp: [8000, 8000], hand: [0, 0], c: null, winMax: 0, chips: false, bub: null, bubT: 0, drop: null, dropT: 0, rw: null, sendT: 0 };
+const you = () => HUD.watch ? 0 : (R().you || 0);   // watching a friend: their seat is the near one, whatever room this browser was last in
 // the clock as it stands now: the room charges the response window's own seconds first, then the bank (room.js tick)
 /* while the opponent is away the room stops the waiting player's clock (room.js tick), so the bar stops too; it kept counting down and read
    as losing on time to a player who drops and comes back (a player's report, Discord and Instagram, 2026-12-13) */
@@ -657,7 +657,7 @@ function hudH(M) {
   // the response window's free time, labelled with whose window it is and drawn above the prompt (a Discord report, 2026-12-14: the
   // responder couldn't see that the countdown was theirs); once it runs out the player's own clock (the bar's clock) takes over, so it hides
   const wlab = `<i style="display:block;margin-top:4px;font:600 ${M ? 11 : 13}px 'Space Grotesk';font-style:normal;color:#f3ead9;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000">${c.turnSeat === y ? 'Your response' : 'Opponent deciding'}</i>`;
-  const ring = c.win > 0 ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
+  const ring = c.win > 0 && !HUD.watch ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
     : `<div class="ov winr" style="z-index:4;left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
   const bub = '', chips = '';   // the old quick-phrase bubble and chips: replaced by the emote wheel (Dec 13, emMount)
   if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a" data-hlp="1">${lpB}</b></div>
@@ -679,7 +679,7 @@ const selfPanel = (big, p, left) => `<div class="pn" style="width:${big ? '480px
   <div class="bar" style="height:12px;border-radius:7px;background:#e2d6c2;overflow:hidden;margin-bottom:18px"><i style="display:block;width:${Math.round(100 * left / HUD.drop.total)}%;height:100%;background:repeating-linear-gradient(135deg,#ff7a2a 0 10px,#f0500f 10px 20px)"></i></div>
   <button type="button" data-a="forfeit" class="k d" style="width:100%;height:48px">${lu('logout')}Leave and lose the duel</button></div></div>`;
 function dropH(M) {
-  const d = HUD.drop; if (!d) return ''; const left = Math.max(0, d.total - (Date.now() - d.t0) / 1000), them = hudPlayers()[1];
+  const d = HUD.drop; if (!d) return ''; const left = Math.max(0, d.total - (Date.now() - d.t0) / 1000), them = hudPlayers()[HUD.watch && d.seat === 0 ? 0 : 1];
   if (d.self) return M ? `<div class="dim"></div><div style="position:absolute;left:16px;right:16px;top:250px;z-index:7">${selfPanel(0, them, left)}</div>`
     : `<div class="dim"></div><div style="position:absolute;left:0;right:0;top:200px;display:flex;justify-content:center;z-index:7"><div style="zoom:1.3">${selfPanel(1, them, left)}</div></div>`;
   return M ? `<div class="ov" style="left:0;right:0;top:0;bottom:0;background:rgba(10,6,4,.45)"></div><div class="ov" style="left:12px;right:12px;top:174px;z-index:6">${dropBan(0, them, left)}</div>`
@@ -854,9 +854,10 @@ export const onlineHud = {
     onlineHud.unmount(); const el = document.createElement('div'); el.id = 'onHud'; HUD.el = el;
     el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.classList.contains('o-off')) return; hudAct(b.dataset.a, b); });
     el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } });
-    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); emMount(el.parentElement); return el;
+    (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); if (!HUD.watch) emMount(el.parentElement); return el;
   },
   unmount() { emUnmount(); clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
+  watch(on) { HUD.watch = !!on; if (!on) { HUD.me = HUD.them = null; } },
   players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
   lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
   lpLive(i, v) { HUD.lp[i] = v; if (HUD.el) for (const b of HUD.el.querySelectorAll(`[data-hlp="${i}"]`)) b.textContent = v; },   // one frame of the Life Points count (game.js lpPaint), without redrawing the bars
@@ -868,7 +869,7 @@ export const onlineHud = {
   emoteWait(ms) { EM.wait = Date.now() + (ms || 0); emCoolTick(); },   // the room turned one down (another tab or a clock gap): show its countdown
   emoteMuted: () => EM.mute, emoteMute: on => emMuteSet(on), emoteOpen: on => emToggle(on),
   phraseIn(seat, id) { const e = [0, 2, 3, 5, 1][id]; if (e != null) this.emoteIn(seat, e); },   // an older copy's quick phrase (gl, nice, oops, think, gg) shows as the same emote
-  dropped(o) { const self = !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
+  dropped(o) { const self = !HUD.watch && !!(o && (o.self || o.seat === you())), total = (o && o.back) || 99; clearInterval(HUD.dropT);
     HUD.drop = { self, seat: o ? o.seat : null, total, t0: Date.now() }; HUD.dropT = setInterval(() => { if (!HUD.drop) return clearInterval(HUD.dropT);
       if (!HUD.drop.self && Date.now() - HUD.drop.t0 > (HUD.drop.total + 5) * 1000) return onlineHud.back();   // timer out and the duel didn't end: they're back, so the board isn't left blocked (2026-12-12)
       hudPaint(); }, 1000); hudPaint(); },

@@ -82,8 +82,15 @@ export function makeNet(G) {
     if (Date.now() - dropAt > 99000) { N.want = false; keep(); return emit('error', { message: 'Lost the connection to the room.' }); }
     clearTimeout(backT); backT = setTimeout(() => open(new URLSearchParams({ room: N.code, token: N.token })).then(() => send({ t: 'sync' })).catch(lost), Math.min(8000, 1000 * 2 ** N.tries++));
   }
+  /* friends can watch (1.98): with Settings > Friends can watch my duels on, a friend room gives this seat a watch pass, which goes out only to
+     friends with the online status (js/friends.js). wt on 'joined' says the room knows watching; a Quick match room never gives a pass. */
+  const watchOk = () => { try { return JSON.parse(localStorage.getItem('lrplay:set') || '{}').watch !== false; } catch (e) { return true; } };
+  const watchAllow = again => { const on = watchOk(); if (!N.wt || N.mm || (!again && on === N.won)) return; N.won = on; send({ t: 'watchSet', on }); };
   function onMsg(m) {
     const s = N.seat;
+    if (m.t === 'joined') { N.wt = m.wt; N.wp = null; N.wl = null; if (m.wt && !N.mm) watchAllow(true); return; }
+    if (m.t === 'watchpass') { N.wp = m.pass || null; return emit('watchpass'); }
+    if (m.t === 'watchers') { N.wl = { n: m.n, max: m.max || 8, list: (m.list || []).map(x => ({ name: x.name, mine: x.seat === s })) }; emit('watchers', N.wl); return emit('watchpass'); }
     if (m.t === 'closed' && m.mm) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmclosed', { why: m.why || '' }); }   // a Quick match that never started: the game puts you back in line
     if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', { msg: typeof m.msg === 'string' ? m.msg : '' }); }   // the host closed the room before the duel
     if (m.t === 'lobby') { const P = m.players || [null, null];
@@ -141,7 +148,8 @@ export function makeNet(G) {
   }
   const api = {
     on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
-    get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
+    watchAllow: () => watchAllow(), get watchInfo() { return N.code && N.wp && !(N.wl && N.wl.n >= N.wl.max) ? { c: N.code, p: N.wp } : null; },   // full: friends see no Watch key
+    pid: pidOf, get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
     async create({ fmt, rules }) {
       const r = await fetch(ROOM_API + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fmt, rules }) }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {}; if (!r || !r.ok || !j.code) throw new Error(j.error ? 'The room server said: ' + j.error : "Can't reach the room server right now.");
@@ -169,7 +177,7 @@ export function makeNet(G) {
     deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? '')} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
     ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls, o.dg); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
     lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
-    leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; clearInterval(pingT); clearTimeout(backT); dropAt = 0;
+    leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; N.wp = null; if (N.wl) { N.wl = null; emit('watchers', null); } clearInterval(pingT); clearTimeout(backT); dropAt = 0;
       const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.mm = null; N.last = null; N.started = false; keep(); },
     phrase(id) { send({ t: 'phrase', id }); },
     emote(id) { send({ t: 'emote', id }); },

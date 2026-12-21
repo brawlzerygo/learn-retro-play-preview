@@ -1045,7 +1045,7 @@ function surface(g, m) {
         if (g.yv >= 9 && g.solving && allS && st.length > n) return steps(g, p, n, st.map(f => ({ label: f.label, have: 1, spot: f.zone })), n > 1 ? 'Choose zones for the cards' : 'Choose a zone for the card', picks => ({ type: RT.SELECT_PLACE, places: picks.map(i => st[i].place) }));
       }
       if (g.pz && g.pz.zi != null) g.pzUsed = true;
-      return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m) };
+      return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m, t === 'SELECT_PLACE') };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
       /* a card an earlier chain link already targets says so: two Jinzo - Returners each pick a Jinzo, and the two Jinzos look the same, so
@@ -1120,9 +1120,13 @@ function surface(g, m) {
   }
   throw new Error('YGOPro: unhandled question ' + t);
 }
-function pickPlaces(g, m) {   // a zone for a card: the one the player tapped (pz), else the first free one
+/* a zone for a card: the one the player tapped (pz), else the free one nearest the center (revision 13, a player's Discord report, Dec 21:
+   Normal Summons filled from the center out while a Fusion Summon went to the outer zone); older duels keep the first free one. cfg.cz: the same for online rooms, which keep their own rules revision */
+const ZONE_ORDER = [2, 1, 3, 0, 4];
+function pickPlaces(g, m, place) {
   const out = []; const want = g.pz && g.pz.zi != null ? g.pz.zi : null; const free = [];
   for (let b = 0; b < 32; b++) if (!(m.field_mask & (1 << b))) { const q = b >= 16 ? 1 - m.player : m.player, off = b % 16; free.push({ player: q, location: off < 8 ? LOC.MZONE : LOC.SZONE, sequence: off % 8 }); }
+  if (place && (g.yv >= 13 || g.cfg.cz)) { const rank = x => (x.player === m.player ? 0 : 100) + (x.location === LOC.MZONE ? 0 : 10) + (x.sequence < 5 ? ZONE_ORDER.indexOf(x.sequence) : x.sequence); free.sort((a, b) => rank(a) - rank(b)); }
   if (want != null) { const f = free.find(x => x.sequence === want && x.player === m.player); if (f) { out.push(f); free.splice(free.indexOf(f), 1); } }
   while (out.length < (m.count || 1) && free.length) out.push(free.shift());
   return out;

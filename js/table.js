@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=858&b=1797893584';
+import { scanId } from './alternate-art.js?v=860';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -425,6 +425,7 @@ export class Table {
     }
     const h = n ? Math.max(0.006, n * 0.0036) : 0;
     p.m.visible = n > 0; p.m.scale.y = Math.max(h, 0.0001); const pos = this.slot(side, kind); p.m.position.set(pos.x, h / 2 + 0.002, pos.z); p.h = h;
+    if (typeof topId==='string' && topId.startsWith('foil/')) window.lrPrints?.track?.(this);   // its shine keeps moving on top of the pile
     if (p.top !== topId) { p.top = topId; p.m.material[2] = topId != null ? this.faceMat(topId) : this.backMats[side === 1 ? 0 : 1]; }
     p.n = n;
   }

@@ -281,38 +281,59 @@ export function hand(el,p){
  }
  img.src='img/'+p.scan+'.webp'
 }
+// The Graveyard and banished list: a copy keeps the finish it had on the field. Built as a card scrolls into view, moving only while it shows.
+const listed=new WeakMap()
+export function list(root,items){
+ listed.get(root)?.disconnect()
+ listed.delete(root)
+ if(!items.length)return
+ const wanted=new Map(items)
+ const watch=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting)hand(target,wanted.get(target))
+   target.classList.toggle('foilPaused',!isIntersecting)
+  }
+ })
+ for(const el of wanted.keys())watch.observe(el)
+ listed.set(root,watch)
+}
+ const showing=c=>c.up&&c.g.visible&&c.m.visible&&Math.cos(c.m.rotation.z)>=.98
+ // Every face-up finish on the table: field cards, then the top card of each Graveyard and banished pile.
+ function* faces(table){
+  for(const [u,c] of table.cards){
+   const r=c.m.material[2].userData.foil
+   if(r&&showing(c))yield [u,c.m,r,.004]
+  }
+  for(const [key,p] of table.piles){
+   const r=p.m.material[2].userData.foil
+   if(r&&p.m.visible)yield [key,p.m,r,.5]
+  }
+ }
  function sync(table,cam,overlays){
   const {w,h,ox,oy}=table.V
-  const point=cam.position.clone()
-  for(const [u,node] of overlays){
-   const c=table.cards.get(u)
-   if(!c?.up||!c.g.visible||!c.m.visible||Math.cos(c.m.rotation.z)<.98||!c.m.material[2].userData.foil){
-    node.remove();overlays.delete(u)
-   }
-  }
-
-  for(const [u,c] of table.cards){
-   const i=c.m.material[2].userData.foil
-   if(!i||!c.up||!c.g.visible||!c.m.visible||Math.cos(c.m.rotation.z)<.98||!c.m.material[2].userData.foil)continue
-   let node=overlays.get(u)
+  const point=cam.position.clone(),seen=new Set()
+  for(const [key,mesh,i,top] of faces(table)){
+   seen.add(key)
+   let node=overlays.get(key)
    if(!node){
     node=document.createElement('span')
     node.className='studyPrint studyField'
     node.append(document.createElement('i'))
     table.renderer.domElement.after(node)
-    overlays.set(u,node)
+    overlays.set(key,node)
    }
    if(node.dataset.finish!==String(i)){
     node.dataset.finish=i;node.style.setProperty('--tone',colors[i])
    }
    const project=(x,z)=>{
-    point.set(x*table.CW,.004,z*table.CH).applyMatrix4(c.m.matrixWorld).project(cam)
+    point.set(x*table.CW,top,z*table.CH).applyMatrix4(mesh.matrixWorld).project(cam)
     return [ox+(1+point.x)*w/2,oy+(1-point.y)*h/2]
    }
    const [x,y]=project(-.5,-.5),[a,b]=project(.5,-.5),[d,e]=project(-.5,.5)
    const transform='matrix('+[(a-x)/100,(b-y)/100,(d-x)/146,(e-y)/146,x,y].join(',')+')'
    if(node._last!==transform){node.style.transform=transform;node._last=transform}
   }
+  for(const [key,node] of overlays)if(!seen.has(key)){node.remove();overlays.delete(key)}
  }
 const watched=new WeakSet()
 export function track(table){

@@ -2084,9 +2084,9 @@ function prepare(g, me, L) {
   // An optional selection with no targets still needs an answer. Never
   // sample a random move from an empty array on the beginner levels.
   if (!cands.length) cands.push(defaultAnswer(g, pr));
-  if (pr.type === 'idle' && cands.length > 1 && !g.p[1 - me].m.some(Boolean)) {
+  if (['idle', 'respond'].includes(pr.type) && cands.length > 1) {
     for (let i = cands.length - 1; i >= 0 && cands.length > 1; i--)
-      if (ownChaosBanish(g, me, cands[i])) cands.splice(i, 1);
+      if (ownChaosBanish(g, me, cands[i], pr.type)) cands.splice(i, 1);
   }
   // R-2086. Serpent is optional and can prompt repeatedly in the same Standby Phase.
   if (pr.type === 'yesno' && /^Sinister Serpent: Return to hand/.test(pr.text || '') &&
@@ -2285,10 +2285,15 @@ function dupFieldCard(g, me, k) {
 }
 // R-1957. These optional ignition effects can only hit our own monsters on an
 // empty opposing field. Do not filter battle triggers or mandatory target picks.
-function ownChaosBanish(g, me, k) {
+// R-2191 (Dec 21): Chaos Sorcerer only targets face-up monsters, so with nothing but Set monsters across the field it banished the
+// computer's own monsters turn after turn. It needs a face-up one there (its effect has no battle trigger, so 'respond' counts too).
+function ownChaosBanish(g, me, k, type = 'idle') {
   if (!k || !/^a:/.test(k[0])) return false;
   const c = findCard(g, +k[0].split(':')[1]);
-  return !!c && c.zone === 'm' && c.ctrl === me && CHAOS.has(E().name(c));
+  if (!c || c.zone !== 'm' || c.ctrl !== me) return false;
+  const n = E().name(c), theirs = g.p[1 - me].m.filter(Boolean);
+  if (n === 'Chaos Sorcerer') return !theirs.some(x => x.pos !== 'set');
+  return type === 'idle' && CHAOS.has(n) && !theirs.length;
 }
 function throwAway(g, me, k) {
   if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;

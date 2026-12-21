@@ -13,10 +13,16 @@ export function testSilent(loc = globalThis.location, nav = globalThis.navigator
 export const TEST_SILENT = testSilent();
 let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")
-function ac() { if (ctx && ctx.state === 'closed') { ctx = null; mOut = null; }   // closed by silence(): start a fresh one
-  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; }
+function ac() { if (ctx && ctx.state === 'closed') dropCtx();   // closed by silence(): start a fresh one
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); watchCtx(ctx); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 6; c.ratio.value = 12; c.attack.value = 0.002; c.release.value = 0.2; const m = ctx.createGain(); m.gain.value = 0.85; c.connect(m); m.connect(ctx.destination); out = c; }
   /* never in the background: a sound played while the app is hidden (an online opponent's move) woke the suspended audio, and the music played with Chrome closed (a player's report R-1651, 2026-12-12) */
-  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }   // .catch: 'Closed before resume completed' (R-1702)
+  if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); } else if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; }   // .catch: 'Closed before resume completed' (R-1702)
+/* Music that stopped and never came back (a player's report R-2183, 2026-12-21, on a phone). Two ways: a sound error dropped the audio
+   context but its song stayed marked as playing, so nothing started it again; and iPhones pause the audio as 'interrupted' (a call, Siri,
+   headphones), which only 'suspended' was checked for. A dropped context now takes its song with it, and the music picks up again. */
+function dropCtx() { const c = ctx; clearTimeout(mTimer); LIVE.clear(); ctx = out = mOut = mCur = null; try { if (c && c.state !== 'closed') c.close().catch(() => {}); } catch (e) {} }
+function kick() { if (tapped && !document.hidden && !muted && mvol > 0 && PL[mWant] && !mCur) unlock(); }
+function watchCtx(c) { c.onstatechange = () => { if (c !== ctx || c.state === 'closed' || document.hidden || !tapped) return; if (c.state === 'running') kick(); else c.resume().catch(() => {}); }; }
 let effectsRequested = false, effectsLoading = null, musicRequested = false;
 export function setVolume(v) {
   vol = v;
@@ -102,7 +108,7 @@ const SYN = { click: ['square', 1900, 1500, .028, .12], nav: ['square', 1250, 95
   win: ['triangle', 440, 1320, 1.0, .25], lose: ['sawtooth', 330, 110, 1.0, .2], shuffle: ['noise', 0, 0, .5, .2], error: ['square', 200, 160, .15, .12] };
 /* a sound must never stop the tap that played it: on phones a closed or closing audio context threw here, and New deck, Move to No banlist and
    Build for did nothing ("AudioContext is closed", a player's report R-1688, 2026-12-13). On an error, drop the context; the next sound makes a fresh one. */
-export function play(name, o = {}) { try { play0(name, o); } catch (e) { try { if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); } catch (x) {} ctx = null; out = null; mOut = null; } }
+export function play(name, o = {}) { try { play0(name, o); } catch (e) { dropCtx(); setTimeout(kick, 0); } }
 function play0(name, o = {}) {
   if (muted || vol <= 0 || gv(name) <= 0) return;
   const now = performance.now(); if (last[name] && now - last[name] < (o.gap || 45)) return;
@@ -239,7 +245,8 @@ export function music(name, fade = 1) {
   /* a track that failed to load (a dropped connection, a half-finished deploy) tries again after a short wait, up to 4 times, instead of
      staying silent until you leave the screen and come back (Zack, 2026-12-16: "needs to be consistent") */
   if (!b) { mload(file).then(got => { if (mWant !== name || mCur) return; const go = () => { if (mWant === name && !mCur && ctx && ctx.state === 'running') music(name, fade); };
-    if (got) return go(); mfail[file] = (mfail[file] || 0) + 1; if (mfail[file] <= 4) setTimeout(go, 1500 * mfail[file]); }); return; }
+    if (got) { delete mfail[file]; return go(); } mfail[file] = (mfail[file] || 0) + 1; if (mfail[file] <= 4) setTimeout(go, 1500 * mfail[file]);
+    else if (PL[name]) setTimeout(() => { if (mWant === name && !mCur && !document.hidden) { mpos[name]++; delete mfail[file]; } go(); }, 15000); }); return; }   // still nothing (a phone with no signal): the next track in 15 s, not silence for good (R-2183)
   for (const o of [...LIVE]) { mstop(o, fade); LIVE.delete(o); }   // nothing left over keeps playing under the new song
   const x = mplay(name, file, b, ctx.currentTime, fade); mCur = x; mlog(x); mprune(); mclaim();
   if (PL[name]) mchain(x);

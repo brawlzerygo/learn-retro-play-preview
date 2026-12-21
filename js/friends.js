@@ -2,14 +2,14 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=858&b=1797893584';
-import { xpRank } from './xp.js?v=858&b=1797893584';
+import { GI } from './xpicons.js?v=860';
+import { xpRank } from './xp.js?v=860';
 
 let G = null;
 const trading=['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname);
 let trades;
 function tradeUI(){
-  return trades??=import('./trade-room.js?v=858&b=1797893584').then(({createRoom})=>createRoom({
+  return trades??=import('./trade-room.js?v=860').then(({createRoom})=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     friends:()=>FR.data?.friends.filter(p=>stOf(p)==='on')||[]
   }));
@@ -19,12 +19,13 @@ async function tradeOpen(id){
   if(signedIn()&&!FR.data)await load();
   return (await tradeUI()).open(id);
 }
-const FR = { tab: 'friends', view: 'list', data: null, st: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
+const FR = { tab: 'friends', view: 'list', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
 let TEST = null;   // testing only (__lr.friends.test): fixed lists, no server
 const esc = s => G.esc(String(s == null ? '' : s));
 const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'f-' + x).join(' ') + '"');
 /* Lucide (ISC) path data, as in the mock-up */
 const LU = {
+  eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m9 18 6-6-6-6"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   prof: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
@@ -62,13 +63,14 @@ async function load() {
 /* ---------- live status and invites: one socket per signed-in game ---------- */
 let ws = null, wsTry = 0, wsT = 0, pingT = 0, wsWant = false;
 const myStatus = () => (G.cur && G.cur() === 'duel' ? 'duel' : 'online');
+const stMsg = () => { const s = myStatus(), w = s === 'duel' && G.watchPass ? G.watchPass() : null; return { t: 'st', s, ...(w ? { w } : {}) }; };   // w: the way in to watch this duel, for friends only
 const wsSend = o => { try { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
 async function connect() {
   clearTimeout(wsT); if (TEST || !wsWant || !G.signedIn || !G.signedIn() || (ws && ws.readyState < 2)) return;
   const A = G.acct, tok = A && await A.token(); if (!tok || !wsWant || (ws && ws.readyState < 2)) return;
   let s; try { s = new WebSocket(A.API.replace(/^http/, 'ws') + '/presence', ['lr', tok]); } catch (e) { return retry(); }
   ws = s;
-  s.onopen = () => { wsTry = 0; wsSend({ t: 'st', s: myStatus() }); clearInterval(pingT); pingT = setInterval(() => wsSend({ t: 'ping' }), 45000); };
+  s.onopen = () => { wsTry = 0; wsSend(stMsg()); clearInterval(pingT); pingT = setInterval(() => wsSend({ t: 'ping' }), 45000); };
   s.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onHub(m); };
   s.onclose = () => { if (ws === s) { trades?.then(t=>t.offline()); ws = null; clearInterval(pingT); FR.st = {}; if (onScreen()) paint(); retry(); } };
   s.onerror = () => { try { s.close(); } catch (e) {} };
@@ -81,8 +83,8 @@ function onHub(m) {
     return tradeUI().then(t=>t.receive(m));
   }
   if(trading&&m.t==='hello'&&myStatus()==='online')wsSend({t:'trade',op:'resume'});
-  if (m.t === 'hello') { FR.st = m.st || {}; if (onScreen()) paint(); homePaint(); }
-  else if (m.t === 'st') { FR.st[m.id] = m.s; if (onScreen()) paint(); homePaint(); }
+  if (m.t === 'hello') { FR.st = m.st || {}; FR.w = m.w || {}; if (onScreen()) paint(); homePaint(); }
+  else if (m.t === 'st') { FR.st[m.id] = m.s; FR.w[m.id] = m.w || null; if (onScreen()) paint(); homePaint(); }
   else if (m.t === 'rel') { if (onScreen() || FR.data) load(); }
   else if (m.t === 'inv') inviteShow(m);
   else if (m.t === 'inv-x') inviteGone(m);
@@ -118,7 +120,8 @@ const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class
 const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${esc(p.name)}</div>${titleH(p, big)}${sub || ''}</div>`;
 const whoW = p => `<div style="flex:1;min-width:0"><div class="nm" style="font-size:18px">${esc(p.name)}</div><div style="display:flex;align-items:center;gap:14px">${titleH(p, 1).replace('<div class="tn', '<span class="tn').replace(/<\/div>$/, '</span>')}${stat(p)}</div></div>`;
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
-const inviteKey = p => key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');
+const watchOf = p => (stOf(p) === 'duel' && FR.w[p.id]) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
+const inviteKey = p => watchOf(p) ? key('o sm', 'watch', p.id, lu('eye') + 'Watch') : key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');
 const moreKey = p => key('ik' + (FR.menu === p.id ? ' o' : ''), 'more', p.id, lu('more'));
 const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" data-pn="${esc(p.name)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
 const nReq = () => (FR.data ? FR.data.incoming.length : 0);
@@ -256,6 +259,7 @@ async function act(a, id, el) {
   if (a === 'blockno') { FR.block = null; return paint(); }
   if (a === 'pcard') { FR.menu = null; paint(); if (G.player && P) return G.player.open(P.name, { view: 'card' }); return; }   // straight to a friend's player card (Zack, 2026-12-10)
   if (a === 'profile') { FR.menu = null; paint(); if (G.player && P) return G.player.quick(P.name); return G.toast("Other players' profiles are coming soon."); }
+  if (a === 'watch') { if (P && G.watch) G.watch(P, watchOf(P)); return; }
   if (a === 'invite') { if (!P) return; const s = stOf(P), rec = D.recent.some(r => r.id === id) && !D.friends.some(f => f.id === id);
     if (!rec && s !== 'on') return G.toast(s === 'duel' ? `${P.name} is in a duel. Invite them after it.` : `${P.name} is offline.`);
     FR.menu = null; paint(); return inviteTap(P); }
@@ -340,7 +344,7 @@ function quickH() {
   const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off').sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1)).slice(0, 5) : [], n = onlineN(), r = nReq();
   return `<div class="frx frq${G.MOBILE ? ' m' : ''}" id="frQuick">${G.MOBILE ? '<div class="frqbg" data-q="x"></div>' : ''}${pfx(`<div class="pn"><div class="pb" style="padding:14px 16px 14px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px"><div><div class="cap">Friends</div><div style="font:700 22px 'Space Grotesk';color:#1d130c">${D ? n + ' online' : 'Loading…'}</div></div>${r ? `<button type="button" class="k sm" data-q="req">${r} request${r > 1 ? 's' : ''}</button>` : ''}</div>
-    <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${trading&&stOf(f)==='on'?`<button type="button" class="k sm" data-q="trade" data-id="${esc(f.id)}">Trade</button>`:''}<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button></div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
+    <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${trading&&stOf(f)==='on'?`<button type="button" class="k sm" data-q="trade" data-id="${esc(f.id)}">Trade</button>`:''}${watchOf(f) ? `<button type="button" class="k sm o" data-q="watch" data-id="${esc(f.id)}">${lu('eye')}Watch</button>` : `<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button>`}</div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
     <div style="border-top:1px solid #e2d6c1;margin-top:8px;padding-top:12px"><div class="cap">Add a friend</div><div style="display:flex;gap:8px;margin-top:8px"><input class="qin" id="frqIn" placeholder="Their username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1;min-width:0;height:42px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;padding:0 12px;font:500 16px 'Space Grotesk';color:#1d130c"><button type="button" class="k sm o" data-q="add">${lu('userplus')}Add</button></div><div class="qerr" id="frqErr" style="font:600 13px 'Space Grotesk';color:#b83a06;margin-top:6px" hidden></div></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="k sm" data-q="all" style="flex:1">See all friends</button><button type="button" class="k sm o" data-q="room" style="flex:1">${lu('send')}Create room</button></div></div></div>`)}</div>`;
 }
@@ -380,6 +384,7 @@ async function quickAct(a, b) {
   if (a === 'x') return quickClose();
   if (a === 'all' || a === 'req') { quickClose(); return API.open(a === 'req' ? 'requests' : 'friends'); }
   if (a === 'room') { quickClose(); if (G.online && G.online.createRoom) return G.online.createRoom(); return G.online && G.online.show && G.online.show('home'); }
+  if (a === 'watch') { const p = friendOf(b.dataset.id); quickClose(); if (p && G.watch) G.watch(p, watchOf(p)); return; }
   if(a==='trade')return tradeOpen(b.dataset.id);
   if (a === 'inv') { const p = friendOf(b.dataset.id); if (!p) return; if (stOf(p) !== 'on') return G.toast(stOf(p) === 'duel' ? `${p.name} is in a duel. Invite them after it.` : `${p.name} is offline.`);
     quickClose(); let code = API.roomCode ? await API.roomCode(p) : null;
@@ -436,12 +441,12 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=858&b=1797893584'),import('../mockups/trade-rooms/practice.js?v=858&b=1797893584')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=860'),import('../mockups/trade-rooms/practice.js?v=860')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
-export const API = { tradePractice:trading?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), requests: nReq,
+export const API = { tradePractice:trading?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
-  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
+  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {
   G = g; G.friends = API; self.lrFriends = API;   // the skin's header draws the Friends key from it (keyHtml)
@@ -455,12 +460,12 @@ export function initFriends(g) {
     if (!e.target.closest('#frQuick .f-pn')) quickClose(); }, true);
   document.addEventListener('keydown', e => { if (QK && e.key === 'Enter' && e.target.id === 'frqIn') { e.preventDefault(); const b = document.querySelector('#frQuick [data-q="add"]'); if (b) quickAct('add', b); } });
   addEventListener('lr:show', () => quickClose());
-  document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open') return API.open(); if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
+  document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open') return API.open(); if (b.dataset.a === 'watch') { const p = friendOf(b.dataset.id); if (p && G.watch) G.watch(p, watchOf(p)); return; } if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (QK) { e.stopImmediatePropagation(); e.preventDefault(); return quickClose(); } if (INV) { e.stopImmediatePropagation(); e.preventDefault(); return inviteClose(); }
     if (onScreen() && (FR.block || FR.menu || FR.view === 'add') && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => {
     if (e.detail === 'friends') { FR.menu = FR.block = null; FR.view = 'list'; FR.note = null; paint(); load(); }
-    if (ws) wsSend({ t: 'st', s: myStatus() });
+    if (ws) wsSend(stMsg());
     if (invHeld && e.detail !== 'duel' && e.detail !== 'load') { const m = invHeld; invHeld = null; setTimeout(() => inviteShow(m), 600); } });
   // the socket follows the sign-in: on when signed in, off (and the lists dropped) when signed out
   const sync = () => { if (TEST) return; const on = !!(G.signedIn && G.signedIn()) && API.live !== false; if (on) { wsWant = true; connect(); } else if (wsWant || ws) { disconnect(); if (onScreen()) paint(); } };

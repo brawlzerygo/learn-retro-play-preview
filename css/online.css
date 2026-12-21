@@ -374,3 +374,48 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 
 #onBody .o-roomScroll { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:0 8px 12px 0; }
 #onBody .o-roomScroll > * { flex-shrink:0; }
+
+/* ---------- watching a friend's duel (1.98; sizes from the approved mock-ups, play/mockups/spectating/src.js) ---------- */
+#stage .sp{position:absolute;z-index:45;font-family:'Space Grotesk';color:#f3ead9;box-sizing:border-box}
+#stage .sp svg,#stage #spLeave svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage .sp-bar{z-index:30;left:745px;top:104px;width:430px;height:46px;padding:0 14px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:12px;background:#231b15;border:1px solid #4a3c31;border-left:8px solid #ff5b1f;font-weight:700;pointer-events:none}
+#stage .sp-bar>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .sp-bar svg,#stage .sp-eye svg{color:#ffb24a}
+#stage .sp-n{display:inline-flex;align-items:center;gap:6px;font:700 15px 'Space Mono';color:#d9c8b0;padding-left:12px;border-left:1px solid #4a3c31}
+#stage .sp-n svg{stroke-width:2.4}
+#stage.m .sp-bar{left:9px;right:9px;width:auto;top:var(--py,var(--midy,209px));translate:0 calc(-50% + 2px);height:40px;font-size:16px;gap:10px}
+#stage .sp-eye{left:257px;top:31px;width:84px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid #5a483b;background:linear-gradient(#43362c,#2c221b);box-shadow:0 4px 0 #100b08;font:700 18px 'Space Mono';color:#f3ead9;cursor:pointer}
+#stage .sp-eye.on{border:2px solid #ff7a2a}
+#stage.m .sp-eye{left:auto;right:12px;top:calc(var(--sat,10px) + 56px);width:64px;height:44px;border-radius:10px;font-size:16px}
+#stage .sp-pop{background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 14px 28px rgba(0,0,0,.55);color:#2a1c12;overflow:hidden}
+#stage #spNames{left:257px;top:98px;width:340px;padding:13px 16px 12px;z-index:46}
+#stage.m #spNames{left:auto;right:12px;top:calc(var(--sat,10px) + 110px);width:300px}
+#stage .sp-list{max-height:330px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .sp-cap{font:700 11px 'Space Mono';letter-spacing:.16em;text-transform:uppercase;color:#7a6250}
+#stage #spNames .sp-cap{margin-bottom:4px}
+#stage .sp-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #dccfb8;line-height:1.2}
+#stage .sp-row b{font-size:16px;display:block}
+#stage .sp-row small{font-size:13px;color:#6b5544}
+#stage .sp-av{width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:#2a1c12;border:3px solid #8a5cd0;color:#f3ead9;display:grid;place-items:center;flex:none}
+#stage .sp-dim{position:absolute;inset:0;background:rgba(10,6,4,.72);z-index:43}
+#stage .sp-side{left:710px;top:330px;width:500px;padding:26px 30px 30px;text-align:center;z-index:46}
+#stage.m .sp-side{left:16px;right:16px;width:auto;top:31%;padding:20px 18px 22px}
+#stage .sp-ttl{font-size:30px;font-weight:700;margin:6px 0 14px;overflow-wrap:anywhere}
+#stage.m .sp-ttl{font-size:25px}
+#stage .sp-sc{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:20px;white-space:nowrap}
+#stage .sp-sc span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#stage .sp-sc b{font:700 36px 'Space Mono';color:#d9480b}
+#stage .sp-sc i{font:700 15px 'Space Mono';color:#7a6250}
+#stage.m .sp-sc{font-size:17px}
+#stage.m .sp-sc b{font-size:30px}
+#stage .sp-clk{display:inline-flex;align-items:center;gap:8px;margin:14px 0 6px;padding:6px 16px;border-radius:20px;background:#2a1c12;color:#f3ead9;font:700 20px 'Space Mono'}
+#stage .sp-note{font-size:15px;color:#6b5544}
+#stage .sp-sc+.sp-note{margin-top:14px}
+#stage .sp-lv{width:100%;margin-top:18px;height:48px;border-radius:9px;border:2px solid #1d130c;background:linear-gradient(#fbf4e4,#e6d8bd);box-shadow:inset 0 -4px 0 #cdbb98,0 4px 0 #0d0805;display:flex;align-items:center;justify-content:center;gap:8px;font:700 16px 'Space Grotesk';color:#2a1c12;cursor:pointer}
+/* the watcher has no moves: none of the keys that make one, no question strip, and the phase chips take no clicks */
+#stage.spw :is(#tPause,#tSort,#tChain,#tHint,#tUndo,#tEmote,#tEmoteLab,#phNext,#prompt,#hintPanel){display:none!important}
+#stage.spw #phTrack{pointer-events:none}
+#stage.m.spw #s-duel .tools #spLeave{flex:1 1 auto;height:44px;font:700 16px 'Space Grotesk';justify-content:center;gap:8px}
+#stage.m.spw #spLeave svg{color:#ffb24a}
+#stage.spw-end :is(.sp-bar,#spLeave,#hand,#ohand){visibility:hidden}   /* between games: only the score panel, as drawn */
+#stage.m.mline .sp-bar{translate:none;height:30px;font-size:14px}

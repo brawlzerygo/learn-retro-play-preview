@@ -1,11 +1,11 @@
-import {marketFilter} from './card-controls.js?v=858&b=1797893584';
-import {finishGrid,hand} from './prints/finish.js?v=858&b=1797893584';
+import {marketFilter} from './card-controls.js?v=860';
+import {finishGrid,hand} from './prints/finish.js?v=860';
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=858&b=1797893584';
-import {catalog,ranks,canonical} from './prints/pool.js?v=858&b=1797893584';
+import {tradeLimit} from './card-rewards.js?v=860';
+import {catalog,ranks,canonical} from './prints/pool.js?v=860';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=858&b=1797893584';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=860';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';

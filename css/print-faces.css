@@ -35,3 +35,6 @@ html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:n
 .studyPrint.scanFinish[data-finish="2"] i{background:repeating-linear-gradient(55deg,#d4aaff0f 0 1px,transparent 1px 8px),linear-gradient(135deg,#a34afc28,#8324ed2e,#a64aff28)}
 .studyPrint.scanFinish[data-finish="3"] i{background:linear-gradient(135deg,#ff4d9e40,#ffffff0d,#60dcff40)}
 .studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(135deg,#ffffff38,transparent,#ffffff30)}
+/* the opened Graveyard and banished list: a copy keeps its finish, and only cards on screen move */
+#dlist .card[data-finish]{position:relative;overflow:hidden}
+#dlist .foilPaused .studyPrint i::before,#dlist .foilPaused .studyPrint i::after{animation-play-state:paused}
