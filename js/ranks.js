@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=854&b=1797829286';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=855';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=854&b=1797829286';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=855';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=854&b=1797829286';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=854&b=1797829286';
-import { PC_ON } from './formats.js?v=854&b=1797829286';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=855';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=855';
+import { PC_ON } from './formats.js?v=855';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -40,7 +40,7 @@ function localCtx(d) {
   const L = loadL(), today = chiDay(Date.now());
   const day = L.list.filter(x => chiDay(x.at) === today);
   let streak = 0; for (const x of L.list) { if (x.result !== 'win') break; streak++; }   // newest first
-  return { firstDuel: !L.list.length && !(L.srv > 0), firstWinToday: d.result === 'win' && !day.some(x => x.result === 'win'), streak, beginnerToday: day.filter(x => x.level === 'beginner').length };
+  return { firstDuel: !L.list.length && !(L.srv > 0), firstWinToday: d.result === 'win' && !day.some(x => x.result === 'win'), streak, beginnerToday: day.filter(x => x.level === 'beginner').length, winsToday: day.filter(x => x.result === 'win').length };
 }
 // a guest's duel: what it would have earned, held in this browser until a profile is made here (at most 100, the last 30 days on the server)
 function localAdd(d, r) {
@@ -668,7 +668,7 @@ function howXp() {
   (document.querySelector('#stage') || document.body).append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
 }
 // one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
-const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss (from your turn 5)', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament wins', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`]]; };
+const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss (from your turn 5)', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament wins', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`], ['Rapid duels', `x${XP_RAPID}, no Quick win`]]; };
 
 // test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
 export function xvDemo(k, data) {

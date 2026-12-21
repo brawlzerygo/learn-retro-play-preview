@@ -7,6 +7,10 @@
 const XPR = { win: [94, 108], loss: [36, 44], firstWin: [42, 56], streak: [8, 12], flawless: [54, 66], quick: [36, 44], comeback: [36, 44], alt: [135, 165], welcome: [45, 55] };
 const XP_STREAK_MAX = 50;   // the win streak adds up to +50%
 const XP_MULT = { beginner: 0.5, intermediate: 1, advanced: 1.5, tournament: 2 };
+// a player's report (Dec 20): Rapid burn decks won in 90 seconds with every bonus (Zack, 2026-12-20: "Fix bonuses + daily slow",
+// "rapid as a whole should prob pay less"). Rapid (4000 LP, half a duel) pays x0.6 with no Quick win and half Flawless; wins
+// against the computer past 40 in a day pay half. Shipped silently (no release notes).
+const XP_RAPID = 0.6, XP_DAY_WINS = 40, XP_DAY_LATE = 0.5;
 const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duels in a day, Beginner keeps giving XP at x0.25
 const XP_GAUNTLET = 2;   // a Gauntlet duel won counts twice; a Gauntlet loss earns nothing (Zack, 2026-12-13: "yes xp"; spec gauntlet-gameplay.md: "XP for duels won")
 const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
@@ -40,11 +44,11 @@ function xpFor(d, ctx = {}, seed = 0) {
     return { xp, lines, mult: XP_ONLINE, base, fair: true, why: '' }; }
   const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
   add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
-  const fair = !(d.undos > 0) && !(d.hints > 3);
+  const fair = !(d.undos > 0) && !(d.hints > 3), rapid = (d.modes || []).includes('rapid');
   if (win && fair) {
     if (ctx.firstWinToday) add('1st', 'First win of the day', roll('firstWin'));
-    if (d.lpLost === 0 && d.ol !== 2) add('FL', 'Flawless', roll('flawless'));   // ol 2: the opponent left, so no Flawless or Quick win
-    if (d.yourTurns > 0 && d.yourTurns <= 5 && d.ol !== 2) add('Q', 'Quick win by your turn 5', roll('quick'));
+    if (d.lpLost === 0 && d.ol !== 2) add('FL', 'Flawless', rapid ? Math.round(roll('flawless') / 2) : roll('flawless'));   // ol 2: the opponent left, so no Flawless or Quick win
+    if (!rapid && d.yourTurns > 0 && d.yourTurns <= 5 && d.ol !== 2) add('Q', 'Quick win by your turn 5', roll('quick'));
     if (d.minLp > 0 && d.minLp <= 1000) add('CB', 'Comeback from 1000 LP or less', roll('comeback'));
     if (d.alt) add('EX', 'Special win', roll('alt'));
   }
@@ -54,11 +58,14 @@ function xpFor(d, ctx = {}, seed = 0) {
   // a loss never gets more than x1: harder computers pay more for winning, not for losing (Zack, 2026-12-08: "need to patch that xp gap")
   let mult = win ? XP_MULT[level] : Math.min(1, XP_MULT[level]);
   if (level === 'beginner' && (ctx.beginnerToday || 0) >= XP_BEGINNER_DAY) mult = XP_BEGINNER_LATE;
+  if (rapid) mult *= XP_RAPID;
+  const late = win && d.source !== 'online' && (ctx.winsToday || 0) >= XP_DAY_WINS;
+  if (late) mult *= XP_DAY_LATE;
   if (d.source === 'online') mult *= XP_ONLINE;
   if (gx) mult *= (d.modes || []).includes('gxown') ? XP_GAUNTLET / 2 : XP_GAUNTLET;
   let xp = Math.round(sum * mult);
   if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
-  return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : '') : 'Undo or more than 3 Hints: base XP only.' };
+  return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : late ? 'More than 40 wins today: computer wins pay half.' : '') : 'Undo or more than 3 Hints: base XP only.' };
 }
 // what going from level n to n+1 costs (1.93, the squared curve; Zack, 2026-12-10): 60 + 40(n-1) up to level 30 (unchanged from 1.92),
 // then round(1220 * (n/30)^2), so every level from 31 costs more than the one before, faster and faster. No cap.
@@ -237,4 +244,4 @@ function xpChView(st, dayKey, wkKey) {
 }
 // XP:END
 export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxCan, gxDrop, gxChamp, gxLegend };
-export { XPR, XP_MULT, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
+export { XPR, XP_MULT, XP_RAPID, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
