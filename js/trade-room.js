@@ -1,9 +1,9 @@
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=856&b=1797866942';
-import {catalog,ranks} from './prints/pool.js?v=856&b=1797866942';
+import {tradeLimit} from './card-rewards.js?v=856&b=1797867307';
+import {catalog,ranks} from './prints/pool.js?v=856&b=1797867307';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=856&b=1797866942';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=856&b=1797867307';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
