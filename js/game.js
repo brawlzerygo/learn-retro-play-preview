@@ -3991,7 +3991,10 @@ function buyItems(f,d){
     const card=rec(f,id);
     return card&&!card.cl&&card.k!=='token';
   }));
-  return supported?[['buildBuy','cart','Build &amp; Buy']]:[];
+  if(!supported)return [];
+  const label=`Build &amp; Buy <svg aria-hidden="true" style="width:14px;height:14px;vertical-align:middle;margin-left:3px"><use href="#i-ext"/></svg>
+    <small style="display:block;margin:1px 0 0;font:500 12px/1.2 'Space Grotesk';color:inherit;opacity:.8;white-space:normal">Find physical cards for this deck</small>`;
+  return [['buildBuy','cart',label]];
 }
 function builderBuyItems(){
   return B.sealed?[]:buyItems(B.fmt,B.deck);
@@ -4002,7 +4005,7 @@ function sendToBuy(f,d){
   const {p,done}=toolDlg('Build & Buy',
     `<h3 style="overflow-wrap:anywhere">${esc(d.name||'My deck')}</h3>
      <fieldset style="border:0;padding:0;margin:0">
-      <legend class="tnote">Choose which cards to price on Learn Retro.</legend>
+      <legend class="tnote">Check prices for physical cards on Learn Retro.</legend>
       ${zones.map(([key,label])=>{
         const count=d[key]?.length||0;
         return `<label style="display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid #99745642;cursor:${count?'pointer':'default'}">
@@ -4026,7 +4029,7 @@ function sendToBuy(f,d){
     a.setAttribute('aria-disabled',String(!link));
     a.style.opacity=link?'1':'.5';
     p.querySelector('[role=status]').textContent=link?
-      `${count} ${count===1?'card':'cards'} will open in a new tab. Your deck stays unchanged.`:
+      `${count} ${count===1?'card':'cards'} will open in a new tab. No purchase is made.`:
       'Select at least one section with cards.';
   }
   p.querySelector('fieldset').addEventListener('change',update);
@@ -4047,7 +4050,7 @@ function deckPicture() { const d = B.deck; if (!d.main.length && !d.extra.length
 function openDkMenu() {
   if (MOBILE) return phoneMenu('Deck', [['clr', 'eraser', 'Clear all cards'], '-', ['fav', 'star', 'Favorites'], ['mine', 'cards', 'My decks'], '-', ['new', 'plus', 'New deck'], ['copy', 'list', 'Start from a deck'], ['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['desc', 'info', 'Description'], ['pic', 'image', 'Deck picture'], '-', ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export text or .ydk'], ...builderBuyItems(), '-', ['del', 'trash', 'Delete deck', '', 1]], dkAction);
   closeDkMenu(); const b = $('#bMenu'); if (!b) return; const sr = stage.getBoundingClientRect(), r = b.getBoundingClientRect();
-  const it = (a, i, l, k, red) => `<button data-a="${a}" class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
+  const it = (a, i, l, k, red) => `<button data-a="${a}" ${a==='buildBuy'?'style="height:auto;min-height:52px;padding-block:6px"':''} class="${red ? 'red' : ''}"><svg><use href="#i-${i}"/></svg><span>${l}</span>${k ? `<small>${k}</small>` : ''}</button>`;
   const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkmenu';
   m.innerHTML = it('guide','info','Deck Builder tour') + it('changes','list','Changes since save') + it('history','undo','Revisions') + it('plan','copy','Side practice') + it('odds','chart','Hand odds') + it('consider','list','Considering') + it('compare','copy','Compare decks') + '<i></i>' + it('new', 'plus', 'New deck') + it('copy', 'list', 'Start from a deck') + it('dup', 'copy', 'Duplicate') + it('ren', 'pencil', 'Rename') + it('desc', 'info', 'Description') + it('pic', 'image', 'Deck picture') + '<i></i>' + it('imp', 'upload', 'Import a list') + it('exp', 'download', 'Export text or .ydk') + builderBuyItems().map(x=>it(...x)).join('') + '<i></i>' + it('clr', 'eraser', 'Clear all cards') + it('del', 'trash', 'Delete deck', '', 1);
   $('#s-build').appendChild(m); m.style.left = ((r.right - sr.left) / scale - m.offsetWidth) + 'px'; m.style.top = ((r.bottom - sr.top) / scale + 8) + 'px';
