@@ -1,8 +1,68 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=853&b=1797823293';
+import { scanId } from './alternate-art.js?v=854';
 import * as THREE from '../vendor/three.module.min.js';
+
+// Always upload the original decoded scan. Some browsers lose the scan when
+// transferring a painted 2D canvas into WebGL, leaving only the tint. Use one
+// shared shader for all ranks, no intermediate canvas, readback or extra pass.
+function boardFinish(material, rank) {
+  if (!Number.isInteger(rank) || rank < 1 || rank > 4) return;
+  material.userData.foil = rank;
+  material.customProgramCacheKey = () => 'lr-board-foil-1';
+  material.onBeforeCompile = shader => {
+    const slot = '#include <map_fragment>';
+    const output = '#include <opaque_fragment>';
+    if (!shader.fragmentShader.includes(slot) || !shader.fragmentShader.includes(output)) return;
+    shader.uniforms.lrRank = { value: rank };
+    shader.fragmentShader = 'uniform float lrRank;\n' + shader.fragmentShader.replace(slot, `
+      #include <map_fragment>
+      #ifdef USE_MAP
+        vec2 lrUV = vec2(vMapUv.x, 1.0 - vMapUv.y);
+        vec2 lrPx = lrUV * vec2(421.,614.);
+        vec3 lrScan = diffuseColor.rgb;
+        float lrGrey = dot(lrScan, vec3(.2126,.7152,.0722));
+        vec3 lrTone = lrRank < 1.5 ? vec3(.08,.70,.61) :
+                      lrRank < 2.5 ? vec3(.46,.14,.95) :
+                      lrRank < 3.5 ? vec3(.98,.28,.66) : vec3(.72,.83,.96);
+        float lrEdge = min(min(lrPx.x,421.-lrPx.x),min(lrPx.y,614.-lrPx.y));
+        if (lrEdge < 14.) {
+          float gleam = abs(fract(lrUV.x*.9 + lrUV.y*.8) - .5);
+          diffuseColor.rgb = mix(lrTone*.32,lrTone,1.-gleam*1.7);
+          diffuseColor.rgb += vec3(.55)*(1.-smoothstep(0.,.09,gleam));
+        } else if (lrPx.x >= 49. && lrPx.x < 372. && lrPx.y >= 111. && lrPx.y < 434.) {
+          // Modulate scan detail. Even at peak foil strength a black texel
+          // stays black, and a missing scan can never become a colored tile.
+          float lrBand = abs(lrUV.x + lrUV.y - .94);
+          float lrPower = lrRank < 1.5 ? .12 + .32*lrBand : .28;
+          if (lrRank > 3.5) {
+            diffuseColor.rgb = vec3(lrGrey*(1.13 + .28*lrBand));
+          } else {
+            if (lrRank > 2.5) lrTone = mix(lrTone,vec3(.09,.85,.99),lrUV.x);
+            diffuseColor.rgb = lrScan*(1.-lrPower) + lrPower*lrGrey*lrTone*1.65;
+          }
+        } else if (lrRank > 1.5 && lrPx.x >= 29. && lrPx.x < 348. && lrPx.y >= 33. && lrPx.y < 64.) {
+          // Tint only neutral ink with a contrasting local edge. Never
+          // replace the background of the title strip, even on dark cards.
+          vec3 nearInk = texture2D(map, vMapUv + vec2(.005,.003)).rgb;
+          float edge = smoothstep(.045,.21,length(nearInk-lrScan));
+          float neutral = 1.-smoothstep(.035,.18,max(lrScan.r,max(lrScan.g,lrScan.b))-min(lrScan.r,min(lrScan.g,lrScan.b)));
+          vec3 ink = lrRank < 2.5 ? vec3(1.,.64,.06) : lrTone;
+          diffuseColor.rgb = mix(lrScan,ink,edge*neutral*.9);
+        }
+      #endif
+    `).replace(output, `
+      #ifdef USE_MAP
+        // The warm board lights must not recolor the ghost artwork.
+        if (lrRank > 3.5 && lrPx.x >= 49. && lrPx.x < 372. && lrPx.y >= 111. && lrPx.y < 434.) {
+          outgoingLight = vec3(dot(outgoingLight,vec3(.2126,.7152,.0722)));
+        }
+      #endif
+      #include <opaque_fragment>
+    `);
+  };
+}
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const ease = { out: k => 1 - Math.pow(1 - k, 3), inOut: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, lin: k => k,
@@ -179,7 +239,7 @@ export class Table {
     const go = n => this.loader.load(alt(url, n), t => {
       if (m.userData.gone) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
-      if (foil) { t.image=window.lrPrints.paint(t.image,+foil[2]); m.userData.foil=+foil[2]; }
+      if (foil) boardFinish(m, +foil[2]);
       if (!ph) m.color.set(0xffffff); m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
       try { this.renderer.initTexture(t); } catch (e) {}   // sent to the GPU now, so the frame that first shows it doesn't stall mid-flip
       m.userData.done();

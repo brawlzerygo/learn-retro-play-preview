@@ -5,6 +5,10 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 197.1, date: 'Dec 20, 2026', items: [
+      {"cards": ["Card rarities on the board"], "dc": "Rare, Legendary and Mythic cards on the field show their art, not a colored square", "group": "Cards", "bug": "After the Epic fix, Rare, Legendary and Mythic cards on the field could still show a solid colored square over the art on some devices.", "fix": "Every rarity now draws its shine on top of the card's own art."},
+      {"cards": ["Collection"], "dc": "The New version ready banner now shows in Collection and Cards", "group": "Cards", "bug": "A game left open in Collection after an update could show a new alternate art as \"Card\" and not open it, with no sign that an update was waiting.", "fix": "The New version ready banner now shows in Collection and Cards, and appears right away when your collection has a card from a newer version."},
+    ] },
   { v: 197, date: 'Dec 20, 2026', items: [
       {"cards": ["Deck Builder"], "dc": "On web, hover reads a card again, a click removes a copy and right-click moves it to or from the Side Deck; Space pins a card", "group": "Deck Builder", "bug": "On web, pinning a card to pick its rarity stopped hover reading, one-click removal and Side Deck swaps in your deck.", "fix": "Hover reads cards again, a click removes one copy, right-click moves it to or from the Side Deck, and Space pins or unpins the card you're reading."},
       {"cards": ["Legendary and Mythic cards"], "dc": "Legendary and Mythic cards keep their name and art on every device", "group": "Cards", "bug": "On some devices, Legendary and Mythic cards could show a blank name or flat art.", "fix": "They now keep the card's own name and art when the device can't draw the special finish."},
