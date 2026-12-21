@@ -316,7 +316,7 @@ function post() {
   const resume = !rp && !tut && !over && g.prompt && g.prompt.p === 0 ? { setup, history: g.history, pzs: g.pzs || [], undos, turn: g.turnNo, aiWhy, told } : undefined;
   const say = tutSayOut; tutSayOut = null;
   // Repeat loop (Hotfix v856, a player's idea I-1975): at your free action, the loop you just did by hand (game-engine's E.loopFind)
-  let loop = null; try { if (!over && !rp && !tut && g.prompt && g.prompt.p === 0 && g.prompt.type === 'idle' && E.loopFind) { const L = E.loopFind(g, 0); if (L) loop = { dmg: L.dmg || 0, heal: L.heal || 0, len: L.len || (L.steps || []).length }; } } catch (e) { loop = null; }
+  let loop = null; try { if (!over && !rp && !tut && g.cfg?.loops && g.prompt && g.prompt.p === 0 && g.prompt.type === 'idle' && E.loopFind) { const L = E.loopFind(g, 0); if (L) loop = { dmg: L.dmg || 0, heal: L.heal || 0, len: L.len || (L.steps || []).length }; } } catch (e) { loop = null; }
   self.postMessage({ type: 'update', loop, events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, ...(say != null ? { tutSay: say } : {}), log: newLog(), undo: !over && canUndo(), endWin: !over && !!endWinOk(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
@@ -675,7 +675,7 @@ function handle(m) {
       ME = m.replay && m.replay.you === 1 ? 1 : 0; HIDE = !!(m.replay && m.replay.online); PEEK = false; OPPW = HIDE ? ((m.replay.names || [])[1 - ME] || 'your opponent') : 'the computer'; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : []; told = Array.isArray(R.told) ? R.told.slice(-50) : [];
-        g = E.newDuel({ decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}), ...twistCfg(setup) });
+        g = E.newDuel({ loops: m.loops === true, decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}), ...twistCfg(setup) });
         for (let i = 0; i < R.history.length; i++) E.act(g, R.history[i], (R.pzs || [])[i] || undefined);
         if (R.turn != null && g.turnNo !== R.turn) throw new Error('the rebuilt duel did not reach the saved turn');   // the engine changed since: never a wrong board
         g.hooks = hooks; logAt = g.log.length;
@@ -704,7 +704,7 @@ function handle(m) {
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
       const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}), ...(!m.replay && !m.tutorial && E.loopFind ? { loops: true } : {}) });   // board: a preset position (the ?demo recordings); loops: the engine notes your answers so a loop can be repeated (Hotfix v856)
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}), ...(m.loops === true && !m.replay && !m.tutorial && E.loopFind ? { loops: true } : {}) });   // board: a preset position (the ?demo recordings); loops: the engine notes your answers so a loop can be repeated (Hotfix v856)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       // Dedicated export worker. Use the same setup, zone choices and version as Watch.
       if (m.exportLog && rp && !HIDE) {
@@ -813,7 +813,7 @@ function handle(m) {
     } else if (m.type === 'loop') {
       /* Repeat loop (Hotfix v856): play the loop again, one answer at a time through E.act (so every step stays legal), the computer
          answering its own windows as usual. Stops after m.times loops, when a step isn't on offer, the computer responds, or the duel ends. */
-      if (!g || rp || tut || !g.prompt || g.prompt.p !== 0 || g.prompt.type !== 'idle' || !E.loopFind) return;
+      if (!g?.cfg?.loops || g.winner != null || rp || tut || !g.prompt || g.prompt.p !== 0 || g.prompt.type !== 'idle' || !E.loopFind) return;
       const L = E.loopFind(g, 0); if (!L) { post(); return; }
       const want = Math.max(1, Math.min(99, m.times | 0 || 1)), run = { k: 0 }; let done = 0, guard = 0;
       while (g.winner == null && guard++ < 20000) {

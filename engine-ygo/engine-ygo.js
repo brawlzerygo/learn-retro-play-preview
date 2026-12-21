@@ -1855,6 +1855,8 @@ E.loopFind = function (g, me = 0) {
   const fp = loopFp(g);
   for (let j = log.length - 1; j >= 0; j--) { const e = log[j];
     if (e.turn !== g.turnNo) break;
+    // A direct attack changes LP without moving a card. Never replay combat as a combo.
+    if (e.want?.some(o => o?.kind === 'atk')) break;
     if (e.t !== 'idle' || e.p !== me || e.fp !== fp) continue;
     const seg = log.slice(j); if (seg.some((x, k) => x.i !== e.i + k)) return null;      // a gap: not every answer was seen
     if (seg.some(x => x.p !== me && !loopPass(x.keys))) continue;                          // the opponent did something in between

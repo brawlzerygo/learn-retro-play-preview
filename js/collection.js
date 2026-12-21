@@ -511,6 +511,7 @@ export function initCollection(g) {
   h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
     const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); pageAct(t); });
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
+  G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());
   addEventListener('resize', () => { if (G.cur && G.cur() === 'coll') paint(); });
   if (/[?&]coll\b/.test(location.search)) setTimeout(() => { G.show('coll'); const k = (location.search.match(/[?&]coll=(\w+)/) || [])[1]; if (window.lrPrints && k==='binders') window.lrPrints.open(new URLSearchParams(location.search).get('tab') || 'shelf',paint); else if (artLab && k === 'binders') openArt(); else if (k && PSPEC[k]) setTimeout(() => openPage(k), 400); }, 1800);   // testing: open the screen straight away
