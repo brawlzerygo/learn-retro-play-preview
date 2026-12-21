@@ -3,14 +3,14 @@
    lives, best of three), the prize pick and swap, and the run end. sim-builder builds the stops (Pack Shop, Scout, Arcade, Trader, Free pack,
    Cut a card) against the same run state (js/gauntlet-run.js). Markup and styles follow game-design's mock-ups exactly
    (mockups/gauntlet/screens-a; css/gauntlet.css is generated from its a.css). Faces are silhouettes until visual-design's portraits exist. */
-import * as RUN from './gauntlet-run.js?v=855&b=1797833372';
-import * as RW from './gauntlet-rewards.js?v=855&b=1797833372';
-import { xpLevel } from './xp.js?v=855&b=1797833372';
-import * as K from './kari.js?v=855&b=1797833372';
-import { prepareStopStyles } from './gauntlet-stops.js?v=855&b=1797833372';
-import { travel } from './gauntlet-travel.js?v=855&b=1797833372';
-import { STARTERS } from './gauntlet-starters.js?v=855&b=1797833372';
-import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=855&b=1797833372';
+import * as RUN from './gauntlet-run.js?v=855';
+import * as RW from './gauntlet-rewards.js?v=855';
+import { xpLevel } from './xp.js?v=855';
+import * as K from './kari.js?v=855';
+import { prepareStopStyles } from './gauntlet-stops.js?v=855';
+import { travel } from './gauntlet-travel.js?v=855';
+import { STARTERS } from './gauntlet-starters.js?v=855';
+import { equip as ownEquip , GX_SLEEVES, sleeveUrl } from './owned.js?v=855';
 
 let G = null;   // the game's helpers, from initGauntlet
 let V = { scr: 'setup' };   // what the Gauntlet screen shows: { scr, ...that screen's own picks }
@@ -19,7 +19,8 @@ const IMG = id => `img/${id}.webp`, ART = id => `assets/art/${id}.webp`;
 const FMTS = [
   { k: 'goat', n: 'Goat', art: 73915051, line: 'Chaos, Scapegoat and the classic staples.' },
   { k: 'pc', n: 'Perfect Circle', art: 47297616, line: 'Synchros, Monarchs and Gladiator Beasts.' },
-  { k: 'edison', n: 'Edison', art: 44508094, line: 'Early Synchros: Blackwings and Plants.' }];
+  { k: 'edison', n: 'Edison', art: 44508094, line: 'Early Synchros: Blackwings and Plants.' },
+  { k:'tengu', n:'Tengu', art:15341821, line:'Xyz, Plants and Agents.' }];
 const LVN = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', tournament: 'Tournament' };
 const RN = { c: 'Common', r: 'Rare', s: 'Super Rare', u: 'Ultra Rare' }, RK = { C: 'c', R: 'r', SR: 's', UR: 'u' }, RORD = { c: 0, r: 1, s: 2, u: 3 };
 const VENUE = [['The Locals', 'Card shop'], ['Riverside Mall', 'Food court'], ['Convention Center', 'Main hall']];
@@ -144,6 +145,11 @@ const FTHEMES = {
     TH('Water', 72929454, 'Water monsters that wash the field.', /Ocean/, null, 'WATER', r => r.a === 'WATER'),
     TH('Earth', 47606319, 'EARTH beaters that hit hard and early.', /Earth/, null, 'EARTH', r => r.a === 'EARTH'),
     TH('Wind', 2134346, 'WIND monsters that strike fast.', /Wind/, null, 'WIND', r => r.a === 'WIND')] };
+FTHEMES.tengu = [
+  TH('Agents', 23205979, 'Build a Fairy field for Master Hyperion.', /Agent/, NAMED('The Agent|Master Hyperion|Mystical Shine Ball'), 'The Agent', r => r.r === 'Fairy'),
+  TH('Plants', 15341821, 'Use Plants to set up Synchros and Xyz.', /Plant|Doppel/, NAMED('Reborn Tengu|Lonefire Blossom|Glow-Up Bulb|Spore|Dandylion'), 'Plant', r => r.r === 'Plant'),
+  ...FTHEMES.edison.filter(([name])=>name!=='Plants')
+];
 const themeList = f => FTHEMES[f] || LEGACY;
 const themeByName = (f, n) => themeList(f).find(x => x[0] === n) || LEGACY.find(x => x[0] === n);   // a run started before 2026-12-13 keeps its old theme
 /* the start pool: playable Main Deck cards at 3 copies (nothing on the banlist), Commons and Rares only (spec section 1) */
@@ -392,7 +398,7 @@ function tune(run, stop, main, ups) {
    it shares most cards with (60%+), else the tier whose decks score closest to it. Opponents sit one tier above it at the Locals and climb a tier
    a stage; bosses go one higher; only bosses bring top decks before the Nationals, unless your deck is top tier itself. Hardcore and heat add
    a tier, a lost life takes one off the next regular duel. The duelist's own deck is used when it is in that tier; no deck twice in a run. */
-const TIERS = { goat: ['D', 'C', 'B', 'A', 'T'], edison: ['Starter', 'Casual', 'Rogue', 'Competitive', 'Top 5'], pc: ['Starter', 'Casual', 'Rogue', 'Competitive', 'Top 5'] };
+const TIERS = { tengu:['Community','Competitive'], goat: ['D', 'C', 'B', 'A', 'T'], edison: ['Starter', 'Casual', 'Rogue', 'Competitive', 'Top 5'], pc: ['Starter', 'Casual', 'Rogue', 'Competitive', 'Top 5'] };
 const perForty = (f, main) => main.length ? deckPow(f, main) * RUN.MAIN / main.length : 0;
 const tierIx = (f, d) => (TIERS[f] || []).indexOf(d.balanceTier || d.tier);
 function ownTier(run) {
@@ -527,7 +533,7 @@ function ticketsFor(run, stop, x) {
 /* the setup and draft screens sit on Retro City itself (Zack, 2026-12-13: "the background of draft/menu should be a retro city background") */
 /* a draft goes to 48, then you cut to 40 (Zack, 2026-12-13: "there needs to be more than 40 cards so you can cut down. prob 48 or so"); older runs drafted to 40 */
 const DN = run => run.dn || RUN.MAIN, drafting = run => !run.cut && !run.drafted && !(run.stop > 0) && !Object.keys(run.done || {}).length && run.deck.main.length < DN(run);   /* run.drafted: after cutting 48 to 40 the deck is under DN again, and every reload sent the player back into the draft (2026-12-15 playtest) */
-const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=855&b=1797833372)"></i></div>`;
+const bgCity = (n = 1) => `<div class="bg city"><i style="background-image:url(assets/gauntlet-art/menus/stage${n}-${PHONE() ? 'phone' : 'web'}.png?v=855)"></i></div>`;
 function bgOf(ids) { return `<div class="bg">${ids.map(id => `<i style="background-image:url(${ART(id)})"></i>`).join('')}</div>`; }
 const cardH = (f, id, o = {}) => `<div class="cd${o.on ? ' on' : ''}${o.cut ? ' cut' : ''}"${o.a ? ` data-a="${o.a}" data-read="${esc(String(id))}"` : ''}${o.w ? ` style="width:${o.w}px"` : ''} title="${esc(NM(f, id))}">${o.flag || ''}<img src="${IMG(id)}" alt="${esc(NM(f, id))}">${o.cut ? `<span class="cutt">${I('cut')}Cut</span>` : ''}${o.r ? `<span class="rar ${o.r}">${RN[o.r]}</span>` : ''}${o.name ? `<div class="cn">${esc(NM(f, id))}</div>` : ''}</div>`;
 const flagOf = k => k === 'fit' ? `<span class="flag any">${I('layers')}Deck fit</span>` : k === 'ace' ? `<span class="flag ace">${I('crown')}Ace</span>` : k === 'st' ? `<span class="flag st">${I('star')}Staple</span>` : k === 'any' ? `<span class="flag any">${I('layers')}Fits any deck</span>` : '';
@@ -560,14 +566,14 @@ function setupScr() {
   const bg = bgCity(1);
   if (ph) {
     const sec = (n, t, body, extra = '') => `<div class="msec"><div class="cap"><u>${n}</u>${t}</div>${body}${extra}</div>`;
-    const body = sec(1, 'Format', `<div class="ops c3">${fmt}</div>`) + sec(2, 'Difficulty', `<div class="ops c3">${diff}</div>`, note) + sec(3, 'Lives', `<div class="ops c2">${lives}</div>`)
+    const body = sec(1, 'Format', `<div class="ops c2">${fmt}</div>`) + sec(2, 'Difficulty', `<div class="ops c3">${diff}</div>`, note) + sec(3, 'Lives', `<div class="ops c2">${lives}</div>`)
       + sec(4, 'Matches', `<div class="ops c2">${match}</div>`) + sec(5, 'Build your deck', `<div class="ops c2">${start}</div>`, bnote);
     return phone(bg, 'New Gauntlet run', body, ready ? `<div class="k o" data-a="start">${I('swords')}${s.start === 'draft' ? 'Choose theme' : s.start === 'pure' ? 'Begin draft' : 'Choose deck'}</div>` : `<div class="k dis">Pick a format to start</div>`, { tabs: 'Duel' });
   }
   const row = (n, t, sub, cls, body, extra = '') => `<div class="srow"><div class="lab"><span class="n">${n}</span><b>${t}</b><span>${sub}</span></div><div><div class="ops ${cls}">${body}</div>${extra}</div></div>`;
   const go = ready ? `<div class="k o big" data-a="start">${I('swords')}${s.start === 'draft' ? 'Choose theme' : s.start === 'pure' ? 'Begin draft' : 'Choose deck'}</div>` : `<div class="k dis big">Pick a format to start</div>`;
   return `${bg}${head('New Gauntlet run', ['Home', 'Duel', 'Gauntlet'])}<div class="setup"><div class="pl"><div class="rows">
-    ${row(1, 'Format', 'One run in progress per format.', 'c3', fmt)}
+    ${row(1, 'Format', 'One run in progress per format.', 'c4', fmt)}
     ${row(2, 'Difficulty', 'How well the computer plays.', 'c3', diff, note)}
     ${row(3, 'Lives', 'How many losses you can take.', 'c2', lives)}
     ${row(4, 'Matches', 'How each duel is decided.', 'c2', match)}
@@ -613,6 +619,7 @@ function themeScr() {
 /* ================= 2a. starter deck (Zack, 2026-12-13): pick a Structure Deck, read its whole list, start with it ================= */
 function startersFor(f) {
   const ext = ((self.GAUNTLET_STARTERS || {})[f] || []).map(d => ({ ...d, name: String(d.name).replace(/ Structure Deck$/, '') }));   // data/gauntlet-starters-<fmt>.js (edison-engine)
+  if(f==='tengu')return G.FM.tengu.decks.filter(d=>['Machina Gadget','Gravekeepers','HERO Beat','Zombies','Six Samurai'].includes(d.name)).map(d=>({name:d.name,line:'Tengu · '+d.name,main:d.main.slice(),extra:d.extra.slice()}));
   const real = [...(STARTERS[f] || []), ...ext].filter(d => d.main && d.main.length);
   if (real.length) return real;
   const ds = ((window.FORMATS || {})[f] || {}).decks || [], st = ds.filter(d => d.tier === 'Starter');   // placeholders until the engine agents' lists land
@@ -822,7 +829,8 @@ function bonusExtra(run, ids=run.deck.main, theme='') {
     options.push('Gladiator Beast Gyzarus');
   if(names.some(n=>n.startsWith('Gladiator Beast ')) && names.includes('Gladiator Beast Laquari') && names.filter(n=>n.startsWith('Gladiator Beast ')).length>=3)
     options.push('Gladiator Beast Heraklinos');
-  if(f==='edison'){
+  if(f==='edison'||f==='tengu'){
+    if(f==='tengu')for(const [lv,name] of [[2,'Gachi Gachi Gantetsu'],[3,'Leviair the Sea Dragon'],[4,'Number 39: Utopia']])if(cards.filter(c=>mon(c)&&+c.lv===lv).length>=2)options.push(name);
     const tuners=cards.filter(r=>r.tu), other=cards.filter(r=>mon(r)&&!r.tu);
     const reachable=lv=>tuners.some(a=>other.some(b=>+a.lv + +b.lv===lv));
     if(tuners.some(r=>r.n.startsWith('Blackwing -'))){
@@ -1110,7 +1118,7 @@ function editScr(run) {
   else if (cutting) bar = `<span class="dtx">${over > 0 ? `You drafted ${n}. Tap or drag cards to your Side Deck: <b>${over} to go</b>.` : 'Your 40 are set.'}</span>${k(over > 0 ? `Cut ${over} more` : 'Start the run', 'edone', 1, over <= 0)}`;
   else if(fresh) bar = `<span class="dtx">Tap a NEW card to add it or swap it for a deck card.</span>${k('Done','edone')}`;
   else bar = `<span class="dtx">${ph ? 'Hold to read. Tap or drag to swap with a Side card.' : '<b>Tap</b> a deck card and a Side Deck card to swap them, or <b>drag</b> one onto the other.'}</span>${siding && run.match?.base ? k(ph ? 'Reset' : 'Reset siding', 'ereset', 0, sidingChanged(run)) : ''}${k('Done', 'edone')}`;
-  const extraBtn = f === 'edison' && run.deck.extra.length ? `<button type="button" class="chip extraLink" data-a="viewextra">Extra ${run.deck.extra.length} ›</button>` : '';
+  const extraBtn = ['edison','tengu'].includes(f) && run.deck.extra.length ? `<button type="button" class="chip extraLink" data-a="viewextra">Extra ${run.deck.extra.length} ›</button>` : '';
   const chips = ph && extraBtn ? `<span class="chip">${cnt.m} Mon · ${cnt.s} Spell · ${cnt.t} Trap</span>${extraBtn}` : ph ? `<span class="chip">${cnt.m} Mon</span><span class="chip">${cnt.s} Spell</span><span class="chip">${cnt.t} Trap</span>`
     : `<span class="chip">${cnt.m} Monsters</span><span class="chip">${cnt.s} Spells</span><span class="chip">${cnt.t} Traps</span>${extraBtn || (run.deck.extra.length ? `<span class="chip">${run.deck.extra.length} Extra</span>` : '')}`;
   const panel = `<div class="dsw${ph ? ' dph' : ''}"><div class="dhd"><div class="dmt">${ph ? 'Main' : 'Main Deck'} · ${n}</div>${ph ? '<i></i>' : ''}${chips}${ph ? '' : `<i></i><span class="dlb">${cutting ? 'Tap or drag to cut' : 'Tap or drag to swap'}</span>`}</div>
@@ -1192,7 +1200,7 @@ function stageScr(run) {
   const line = `<div class="stl"><span>${I('swords')}Duels ${duels[0].n} to ${duels[duels.length - 1].n}</span><span>${I('map')}${(sx => sx.length > 1 ? `${sx.length} stops: ${sx[0]}` : sx[0] || '')(stops.filter(x => x.s).map(x => x.alt ? RUN.forkOpts(x).map(stopName).join(' or ') : STOPS_IN[x.s]))}</span>${(n => n ? `<span>${I('zap')}${n} Twist duel${n === 1 ? '' : 's'}</span>` : '')(RUN.ROAD.map((x, j) => x.stage === i && x.d != null && RUN.twistOf(run, j) ? 1 : 0).reduce((a, b) => a + b, 0))}<span>${I('crown')}Boss: ${esc(castOf(run, bossOf(run, i)).name)}</span></div>`;
   const go = ph ? `<div class="k o" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}</div>` : `<div class="k o big" data-a="stgo">${I('map')}Enter ${['Locals','Regionals','Nationals'][i]}<kbd style="color:#fff7ec;border-color:#fff7ec">Enter</kbd></div>`;
   return `<div class="stg${ph ? ' m' : ''}" data-a="stgo"><div class="stcap">${i ? `${['Locals','Regionals'][i-1]} cleared · ${wonCount(run)}/10 wins` : run.extraKit ? `+${run.extraKit.count} Extra Deck cards${run.extraKit.tuner ? ' · Tuner in Binder' : ''}` : 'Your run starts'}</div>
-    <img class="stimg" src="${PKG}title-${k}.jpg?v=2&b=1797833372" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
+    <img class="stimg" src="${PKG}title-${k}.jpg?v=2" alt="">${routeMarks(run,i)}${line}<div class="stgo">${go}<div class="sttap">Tap anywhere to continue</div></div></div>`;
 }
 /* a cast member's short name ("Old Man Tetsu" is Tetsu, not Old; "Dr. X" keeps the Dr.) */
 const SN = n => { const w = String(n || '').split(' '); return w[0] === 'Dr.' ? w.slice(0, 2).join(' ') : /^(Old|Big|Lil|Little|Young|Mr\.|Ms\.|Mrs\.)$/.test(w[0]) && w.length > 1 ? w[w.length - 1] : w[0]; };
@@ -1255,7 +1263,7 @@ async function loadMap() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch('assets/gauntlet-art/map.json?v=855&b=1797833372', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
+      const res = await fetch('assets/gauntlet-art/map.json?v=855', { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
       if (!res.ok) throw Error('Map unavailable');
       const data = await res.json();
       if (!data.phone?.stages || !data.web?.stages) throw Error('Missing road');
@@ -1352,13 +1360,13 @@ function mapScr(run) {
       : `<span class="r3chip lock">${I('lock')}${ph ? '' : `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock`}</span>`;
     const ven = MVENUE[ph ? 'phone' : 'web'][i], sub = ph && state === 'locked' ? `Beat ${esc(SN(castOf(run, bossOf(run, i - 1)).name))} to unlock` : `${esc(ven)}<i>·</i><b>${wn} of ${won.length} won</b>`;
     return `<section class="r3b st${i + 1} ${state}" id="band${i + 1}"><div class="r3h s-${state}"><div class="r3t"><span class="r3k">Stage ${i + 1}</span><span class="r3n">${['Locals', 'Regionals', 'Nationals'][i]}</span></div><div class="r3v">${sub}</div>${chip}</div>
-      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=855&b=1797833372" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
+      <div class="r3art"><img class="pxbg" src="assets/gauntlet-art/${S.file}?v=855" width="${W}" height="${S.H}" alt="">${o}${state === 'locked' ? '<div class="r3dim"></div>' : ''}</div></section>`;
   }
   function link(kind, upper) {
     const L = M.links[kind], first = RUN.ROAD.findIndex(x => x.stage === upper);
     const segs = L.segs.map(g => ({ ...g })), nx = run.stop === first;
     const lk = run.stop < first;   // the road into a locked stage is dimmed with it (Zack, 2026-12-13: "nationals road should also be darkened when locked")
-    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=855&b=1797833372" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
+    return `<div class="r3link-w${lk ? ' lk' : ''}" data-up="${upper}" data-k="${kind}"><div class="r7link"><img class="pxbg" src="assets/gauntlet-art/${L.file}?v=855" width="${W}" height="${L.H}" alt=""><svg class="r2svg r3link" viewBox="0 0 ${W} ${L.H}" xmlns="http://www.w3.org/2000/svg">${L.label || ''}${nx ? segs.map(glow).join('') : ''}${segs.map(route).join('')}</svg>${lk ? `<div class="r3dim lkd${run.stop < RUN.ROAD.findIndex(x => x.stage === upper - 1) ? ' solid' : ''}"></div>` : ''}</div></div>`;
   }
   const col = `<div class="r3col v2">${band(M.stages[2], 2)}${link('freeway', 2)}${band(M.stages[1], 1)}${link('river', 1)}${band(M.stages[0], 0)}</div>`;
   /* the run panel and the next stop */
@@ -1410,11 +1418,11 @@ function forkBld(S, run, W) {
       const k = kinds[side] === 'arcade' ? 'arcade' : kinds[side] === 'shop' || kinds[side] === 'pack' ? 'shop' : null; if (!sp || !k) return;
       const w = ph ? 80 : 96, h = ph ? 64 : 124, L = side ? sp.L : Math.floor(sp.L + sp.w) - w, T = sp.T + sp.h - h;
       const action = j===run.stop && (!run.pick?.[j] || run.pick[j]===kinds[side]) ? 'go:'+kinds[side] : DEV ? 'devjump:'+j : '';
-      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=855&b=1797833372" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
+      out.push(`<image ${action?'style="cursor:pointer;image-rendering:pixelated" data-a="'+action+'"':''} href="assets/gauntlet-art/bld/${k}-a${ph ? '-s' : ''}.png?v=855" x="${Math.round(L)}" y="${Math.round(T)}" width="${w}" height="${h}"/>`); }); });
   /* the new buildings are 16 px wider than the old stores; where that edge reaches a neighbour (Locals' farmhouse and red house, a Regionals lamp post),
      those few pixels of the map are drawn again on top so the neighbour stays in front, as it was (found by comparing every spot, 2026-12-16) */
   const FRONT = { 'stage1-web.png': [[428, 403, 4, 124], [864, 503, 6, 24]], 'stage2-web.png': [[428, 864, 2, 5]] };
-  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=855&b=1797833372" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
+  (FRONT[S.file] || []).forEach(([x, y, w, h]) => out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="assets/gauntlet-art/${S.file}?v=855" width="${W}" height="${S.H}" style="image-rendering:pixelated"/></svg>`));
   return out.join('');
 }
 let MSN = 0;
@@ -1475,7 +1483,7 @@ function carLayer(wrap) { let o = wrap.querySelector(':scope > .g-carl'); if (!o
 const SK = () => { const st = document.getElementById('stage'); return st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth || 1 : 1; };
 const svgK = el => { const vb = el.viewBox.baseVal; return vb && vb.width ? el.getBoundingClientRect().width / SK() / vb.width : 1; };
 function toC(wrap, el, x, y) { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(), k = svgK(el), s = SK(); return [(r.left - w.left) / s + wrap.scrollLeft + x * k, (r.top - w.top) / s + wrap.scrollTop + y * k]; }
-const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=855&b=1797833372" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
+const carSvg = (cw, chh, k) => `<g transform="scale(${k})"><ellipse cx="2" cy="3" rx="${cw * .55}" ry="${chh * .52}" fill="rgba(20,16,30,.35)"/><image href="assets/gauntlet-art/car.png?v=855" x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" style="image-rendering:pixelated"/></g>`;
 /* every win drives the car along the road to the next stop (Zack, 2026-12-13: "animate every time you progress"); false when it can't (a fork not picked yet) */
 function hopDrive(wrap, run, from, to, was, now, at) {
   const ph = PHONE(), M = MAP[ph ? 'phone' : 'web'], x0 = RUN.ROAD[from], x1 = RUN.ROAD[to]; if (!x0 || !x1 || x0.stage !== x1.stage || (x1.alt && !(run.pick || {})[to])) return false;
@@ -1809,7 +1817,7 @@ function go(scr, extra = {}) {
     const r=RUN.load(V.fmt);
     if(r?.coreCredit && RUN.ROAD[r.stop]?.d!=null && !r.inDuel && !r.match && startCore(r,false)) return;
   }
-  if (scr === 'map' && V.fmt === 'edison') {
+  if (scr === 'map' && ['edison','tengu'].includes(V.fmt)) {
     const run = RUN.load(V.fmt);
     if (run?.extraKit && RUN.edisonExtra(run, G)) {
       RUN.save(run);
@@ -2091,7 +2099,7 @@ function act(a) {
   }
   if (k === 'giveup') return Promise.resolve(G.ask ? G.ask('Give up this run? It ends here and counts as a loss.', 'Give up', 'Keep going') : true).then(ok => { if (!ok || !run) return; run.lives = 0; run.over = true; run.kEnd = 'quit'; RUN.save(run); finish(run); go('end'); });
   if (k === 'new' || k === 'heat') { const keep = { fmt: run.fmt, level: run.level, mode: run.mode, bo: run.bo, start: run.start }; V.heat = k === 'heat' ? (run.heat || 0) + 1 : 0; RUN.clear(run.fmt); setUnseen(run.fmt, []); V.set = keep; return go('setup'); }
-  if (k === 'viewextra' && V.scr === 'edit' && run?.deck.extra.length) return G.deckList(run.fmt, { ...run.deck, name: 'Gauntlet deck' }, 'Edison', { jump: 'extra' });
+  if (k === 'viewextra' && V.scr === 'edit' && run?.deck.extra.length) return G.deckList(run.fmt, { ...run.deck, name: 'Gauntlet deck' }, fmtN(run.fmt), { jump: 'extra' });
   if (k === 'seedeck') { if (run && !run.over && run.deck.main.length >= RUN.MAIN && V.scr === 'map') return go('edit', { es: null, em: null, eb: null, eback: null }); return G.deckList ? G.deckList(run.fmt, { name: run.savedAs, main: run.deck.main, extra: run.deck.extra, side: run.side || [] }, { binder: run.binder || [] }) : null; }
   if (k === 'esel') { V.es = V.es === +x ? null : +x; if (V.es != null && V.em != null) V.eb = null; return draw(); }
   if (k === 'emsel') { V.em = V.em === +x ? null : +x; if (V.em != null && V.es != null && V.eb != null) V.eb = null; return draw(); }
@@ -2163,7 +2171,7 @@ export function initGauntlet(ctx) {
     if (e.key === 'Escape') { if (['setup','theme','starter'].includes(V.scr) && !e.repeat && !document.querySelector('#layer .dlg, #s-gstop')) act('back'); else if (['intro', 'swap'].includes(V.scr)) act(V.scr === 'intro' ? 'map' : 'prizeback'); } });
   return {
     music: () => gxMusic(V.fmt ? RUN.load(V.fmt) : null),
-    open(fmt) { if(settlingDuel) return; if (fromSettings && RUN.load(fromSettings.fmt)) { V = fromSettings; fromSettings = null; return draw(); } fromSettings = null; mapFailed = false; loadMap(); V = { scr: 'setup', set: V.set || null }; const live = fmt || ['goat', 'pc', 'edison'].find(f => RUN.load(f)); if (live && RUN.load(live)) { V.kback = 1; resume(live); } else draw(); },   // kback: picking a saved run back up gets a welcome back, never the first-run tour
+    open(fmt) { if(settlingDuel) return; if (fromSettings && RUN.load(fromSettings.fmt)) { V = fromSettings; fromSettings = null; return draw(); } fromSettings = null; mapFailed = false; loadMap(); V = { scr: 'setup', set: V.set || null }; const live = fmt || FMTS.map(f=>f.k).find(f=>RUN.load(f)); if (live && RUN.load(live)) { V.kback = 1; resume(live); } else draw(); },   // kback: picking a saved run back up gets a welcome back, never the first-run tour
     redraw: draw, act, view: () => V,
     testOffer: (f, run) => ({ ids: offer3(f, run), rar: id => rarityOf(f, id), use: id => useOf(f).get(String(id)) || 0, type: id => (rec(f, id) || {}).r }),   // tests only
     sealedDone(fmt, d) { if (!V.set) V.set = { fmt, level: 'intermediate', mode: 'casual', bo: 1, start: 'sealed' }; V.set.fmt = fmt; startStarter({ name: 'Sealed', main: d.main, extra: d.extra }, 'sealed'); },

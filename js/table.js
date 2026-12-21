@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=855&b=1797833372';
+import { scanId } from './alternate-art.js?v=855';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -223,7 +223,7 @@ export class Table {
   }
 
   /* ---------- textures and meshes ---------- */
-  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4))) return `img/tok/${id.slice(4)}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return `img/${id}.webp`; }
+  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4))) return `img/tok/${id.slice(4)}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return self.tenguFace?.(id) || `img/${id}.webp`; }
   /* card pictures that never arrive (players' reports of black cards, R-1094, R-1247 and others, mostly phones): a picture used to load
      once with no retry, and a failed one stayed black for the whole visit, every copy of that card. Now the card shows its back until the
      picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still

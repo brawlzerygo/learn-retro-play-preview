@@ -11,7 +11,8 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
   const px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   const CROPS = () => new Set([...(self.TILE_ART || []), ...(self.CUT_ART || [])].map(Number));
-  const artBg = id => CROPS().has(+id) ? `background:#000 url(assets/art/${id}.webp) center/cover` : `background:#000 url(img/${id}.webp) 50% 30%/135% auto`;
+  const scan = id => self.tenguFace?.(id) || `img/${id}.webp`;
+  const artBg = id => CROPS().has(+id) ? `background:#000 url(assets/art/${id}.webp) center/cover` : `background:#000 url(${scan(id)}) 50% 30%/135% auto`;
   // The mock-up's wooden TV with its control strip: at the side on the web (the screen gives up 118px), along the bottom when asked
   // (grow: the set gets taller; else the screen gives up the strip's height). b scales the frame like the mock-up's own factor.
   function tv(x, y, w, h, o) {
@@ -98,7 +99,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
       const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
-      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
+      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', tengu:'Tengu', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
       state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
       html = () => `<div class="mh${pick ? ' pk' : ''}"><span>${esc(title)}</span>${pick ? `<small class="pkc">${esc(pick)}</small>` : ''}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>
         <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
@@ -129,7 +130,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
         html = () => head.replace('<!--seats-->', `<div class="seats" style="position:static;margin-left:8px">${seat(you)}${document.documentElement.hasAttribute('data-dkon') ? '' : seat(cpu)}</div>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
           <div class="osd" style="left:22px;top:16px;font-size:17px">${lab}</div><div class="osd" style="right:22px;top:16px;font-size:17px;color:#ffb21f">${esc(tier)}</div>
           <div class="nm" style="position:absolute;left:24px;right:24px;top:52px;z-index:2;font-size:${name.length > 24 ? 28 : 38}px;font-weight:700">${esc(name)}</div>
-          ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(img/${+id}.webp)"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic(rpo ? 'layers' : 'cards')}</div>`}
+          ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(${scan(id)})"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic(rpo ? 'layers' : 'cards')}</div>`}
           <div class="line"><span>${esc(line)}</span>${canList ? ` <u data-c="#lockBar [data-list]">See the full list</u>` : ''}</div>
           <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="position:absolute;z-index:2;left:24px;right:24px;bottom:24px;height:58px;justify-content:center;font-size:20px">${esc(key.t)}</div>` });
       }
@@ -162,7 +163,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   // 2
   const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
   const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-  const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'synchro' ? 'Synchro' : 'Monster';
+  const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'xyz' ? 'Xyz' : r.k === 'synchro' ? 'Synchro' : 'Monster';
   const pool = () => { if (!ph() || !lr().bAdd) return; const p = document.getElementById('bPool'); if (!p) return;
     p.querySelectorAll('.pc[data-id]').forEach(pc => { if (pc.querySelector(':scope > .skadd')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'skadd'; b.setAttribute('aria-label', 'Add one copy'); b.innerHTML = PLUS; pc.appendChild(b); }); };
   /* Your deck on phones (Discord ask, Dec 7: "being able to see all your cards in one view like before was much better"; Zack picked C):
@@ -182,7 +183,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const c = lr().bRec(QS.id) || {}, lim = qsLimit(c), side = QS.z === 'side', sideN = d.querySelectorAll('.sidez .x[data-id]').length;
     const limTx = c.b === 'L' ? 'Limited: up to 1' : c.b === 'S' ? 'Semi-Limited: up to 2' : 'Up to 3';
     let el = document.getElementById('skqs'); if (!el) { el = document.createElement('div'); el.id = 'skqs'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="h"></div><div class="top"><img src="img/${+QS.id}.webp" alt=""><div class="tx"><b>${esc(c.n || '')}</b><span class="ty">${esc(kind(c))}${c.sub && c.sub !== 'Normal' ? ' · ' + esc(c.sub) : ''}${side ? ' · Side Deck' : ''}</span><small>${limTx}</small></div></div>
+    el.innerHTML = `<div class="h"></div><div class="top"><img src="${scan(QS.id)}" alt=""><div class="tx"><b>${esc(c.n || '')}</b><span class="ty">${esc(kind(c))}${c.sub && c.sub !== 'Normal' ? ' · ' + esc(c.sub) : ''}${side ? ' · Side Deck' : ''}</span><small>${limTx}</small></div></div>
       <div class="skqr"><button type="button" class="mn" data-qs="-" aria-label="Remove one copy">${MINUS}</button><div class="skqc">${here.length}<small>of ${lim}</small></div><button type="button" class="pl" data-qs="+" aria-label="Add one copy" ${all.length >= lim ? 'disabled' : ''}>${PLUS}</button>
       <button type="button" class="g" data-qs="read">Read</button><button type="button" class="g" data-qs="${side ? 'tomain' : 'toside'}" ${!side && sideN >= 15 ? 'disabled' : ''}>${side ? 'To Main' : 'To Side'}</button></div>`; };
   let qsPass = false;

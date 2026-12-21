@@ -328,8 +328,9 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bListsPanel.goatLists .lhead .ltiers b
  #bListsPanel .listSelect option{background:#2a1b11;color:#ffeedb}
  #bListsPanel .listSelect svg{position:absolute;pointer-events:none;right:11px;width:16px;height:16px;stroke:#ffab79;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  #bListsPanel .formatDot{background:#ff7d37;pointer-events:none;border-radius:50%;width:10px;height:10px;margin-left:13px}
- #bListsPanel .formatDot[data-format=goat]{background:#81da9a}
- #bListsPanel .formatDot[data-format=pc]{background:#78a6ff}
+ :is(#bListsPanel,.poolFormat) .formatDot[data-format=goat]{background:#81da9a}
+ :is(#bListsPanel,.poolFormat) .formatDot[data-format=tengu]{background:#c39aff}
+ :is(#bListsPanel,.poolFormat) .formatDot[data-format=pc]{background:#78a6ff}
  #bListsPanel #listFormat{padding-left:31px}
  #bListsPanel .listTools label:focus-within{border-color:#ff8849;box-shadow:0 0 0 1px #fe843d}
  #bListsPanel .listSummary{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 6px 6px;min-height:24px;flex:none}
@@ -374,26 +375,26 @@ html.sk #stage.m #bListsPanel .listSummary{margin:7px 6px 4px!important}
 }
 /* List selectors and matching pagers */
 #bListsPanel .listTools{position:relative;z-index:12;overflow:visible;flex-shrink:0}
-#bListsPanel .listSelect>button{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px!important;background:transparent;border:none;border-radius:10px;cursor:pointer;color:#ffeddb;font:700 15px 'Space Grotesk'}
-#bListsPanel .listSelect>button>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bListsPanel .listSelect>button>svg{position:static;flex:none;transition:transform .2s ease}
-#bListsPanel .listSelect>button[aria-expanded=true]>svg{transform:rotate(180deg)}
-#bListsPanel .listSelect:has([aria-expanded=true]){border-color:#ff8a42;box-shadow:0 0 0 1px #ff8a42}
-#bListsPanel .listSelect:focus-within:not(:has([aria-expanded=true],:focus-visible)){border-color:#644837;box-shadow:inset 0 1px #fff1,0 2px #090604}
-#bListsPanel .listOptions{
+:is(#bListsPanel,.poolFormat) .listSelect>button{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px!important;background:transparent;border:none;border-radius:10px;cursor:pointer;color:#ffeddb;font:700 15px 'Space Grotesk'}
+:is(#bListsPanel,.poolFormat) .listSelect>button>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#bListsPanel,.poolFormat) .listSelect>button>svg{position:static;flex:none;transition:transform .2s ease}
+:is(#bListsPanel,.poolFormat) .listSelect>button[aria-expanded=true]>svg{transform:rotate(180deg)}
+:is(#bListsPanel,.poolFormat) .listSelect:has([aria-expanded=true]){border-color:#ff8a42;box-shadow:0 0 0 1px #ff8a42}
+:is(#bListsPanel,.poolFormat) .listSelect:focus-within:not(:has([aria-expanded=true],:focus-visible)){border-color:#644837;box-shadow:inset 0 1px #fff1,0 2px #090604}
+:is(#bListsPanel,.poolFormat) .listOptions{
  position:absolute;top:calc(100% + 6px);left:-1px;right:-1px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
  background:linear-gradient(#39281e,#221711);border:1px solid #805638;padding:5px;border-radius:12px;box-shadow:inset 0 1px #ffffff12,0 9px 20px #0009,0 2px 0 #130b06;
  scrollbar-width:thin;scrollbar-color:#946847 transparent;
  transform-origin:top;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px) scaleY(.95);
  transition:opacity .14s ease,transform .18s cubic-bezier(.2,.7,.3,1),visibility 0s linear .18s
 }
-#bListsPanel [aria-expanded=true]+.listOptions{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
-#bListsPanel .listOptions [role=option]{display:flex;align-items:center;position:relative;min-height:41px;gap:8px;padding:0 10px;border-radius:7px;color:#f6e5d1;font:600 14px 'Space Grotesk';cursor:pointer}
-#bListsPanel .listOptions .formatDot{position:static;flex:none}
-#bListsPanel .listOptions [role=option][aria-selected=true]{background:#613018;color:#ffb989;box-shadow:inset 0 0 0 1px #a05429}
-#bListsPanel .listOptions [role=option] svg{position:static;margin-left:auto;flex:none}
-#bListsPanel .listOptions .pointed:not([aria-selected=true]){background:#533a28;outline:1px solid #b57649;outline-offset:-1px}
-@media(hover:hover){#bListsPanel .listOptions [role=option]:hover{background:#573522;color:#ffc094}}
+:is(#bListsPanel,.poolFormat) [aria-expanded=true]+.listOptions{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
+:is(#bListsPanel,.poolFormat) .listOptions [role=option]{display:flex;align-items:center;position:relative;min-height:41px;gap:8px;padding:0 10px;border-radius:7px;color:#f6e5d1;font:600 14px 'Space Grotesk';cursor:pointer}
+:is(#bListsPanel,.poolFormat) .listOptions .formatDot{position:static;flex:none}
+:is(#bListsPanel,.poolFormat) .listOptions [role=option][aria-selected=true]{background:#613018;color:#ffb989;box-shadow:inset 0 0 0 1px #a05429}
+:is(#bListsPanel,.poolFormat) .listOptions [role=option] svg{position:static;margin-left:auto;flex:none}
+:is(#bListsPanel,.poolFormat) .listOptions .pointed:not([aria-selected=true]){background:#533a28;outline:1px solid #b57649;outline-offset:-1px}
+@media(hover:hover){:is(#bListsPanel,.poolFormat) .listOptions [role=option]:hover{background:#573522;color:#ffc094}}
 #bListsPanel .listGuard:not([hidden]){display:block;position:absolute;inset:0;z-index:11;touch-action:none}
 #bListsPanel .listSummary{margin:5px 5px 2px!important;gap:5px;min-height:38px}
 #bListsPanel .listSummary [role=status]{font:700 11px 'Space Mono';letter-spacing:0;text-transform:none}
@@ -641,3 +642,14 @@ html.hybrid #stage.m #s-build #czoom .btns .swapCard{margin:0;padding:0 10px!imp
 .studySheet .replayFiles>div>div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .studySheet .replayFiles+details{padding:14px 0;line-height:1.4}
 .studySheet .replayFiles+details summary{cursor:pointer}
+
+#stage #s-build .poolFormat{position:relative;flex:none;width:100px;height:40px;z-index:8}
+#stage:not(.m) #s-build #bFmtD.poolFormat{position:absolute;left:322px;top:160px;width:174px;z-index:8}
+#stage #s-build .poolFormat .listSelect{position:relative;box-sizing:border-box;width:100%;height:100%;border-radius:10px;border:1px solid #78543c;background:linear-gradient(#3c2b20,#261b14)}
+#stage #s-build .poolFormat button{font:700 14px 'Space Grotesk';gap:6px;padding:0 9px!important}
+.poolFormat .formatDot{width:9px;height:9px;flex:none;border-radius:50%;background:#f67b38}
+#s-build .poolFormat .listOptions{left:auto;min-width:170px;right:0;font:600 15px 'Space Grotesk';max-height:190px}
+.poolFormat svg{width:16px;height:16px;stroke:#ffac70;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#stage #s-build .poolFormat .listOptions [role=option]{cursor:pointer}
+#stage.m #s-build #dk3 .d3srow{gap:7px}
+@media(prefers-reduced-motion:reduce){.poolFormat .listOptions,.poolFormat .listSelect>button>svg{transition:none}}

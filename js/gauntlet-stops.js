@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=855&b=1797833372';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=855';   // Kari's first-time line for Trade a card
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -480,7 +480,7 @@ SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
     side: arcSide(), go: key('Back to the Arcade', 'back', '', 'arc:lobby') }; };
 function prizeBuy(i) { const a = A(), id = powerOffer()[i]; if (id == null || a.bought.includes(i) || !R().spendCoins(RUN, R().POWER_COST)) return draw();
   a.bought.push(i); const r = rc(id);
-  if (r && (r.k === 'synchro' || r.k === 'fusion')) { RUN.deck.extra = RUN.deck.extra || []; RUN.deck.extra.push(String(id)); }   // a Synchro or Fusion Power card goes to the Extra Deck (Zack, 2026-12-13: "edisons power cards can be synchro staples")
+  if (r && (E.isExtraK ? E.isExtraK(r) : ['xyz','synchro','fusion'].includes(r.k))) { RUN.deck.extra = RUN.deck.extra || []; RUN.deck.extra.push(String(id)); }   // a Synchro or Fusion Power card goes to the Extra Deck (Zack, 2026-12-13: "edisons power cards can be synchro staples")
   else R().addCard(RUN, id);
   R().addPower(RUN, id); keep(); E.sfx('win'); draw(); }
 function upBuy(k) { const p = prizes()[k]; if (!p || !R().spendCoins(RUN, p.c)) return draw(); if(k==='core') RUN.coreCredit=(RUN.coreCredit||0)+1; else R().addPowerup(RUN, k); keep(); E.sfx('place'); draw(); }

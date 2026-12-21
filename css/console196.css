@@ -1,6 +1,6 @@
 
 #four{background:#110c09!important}
-#four::before,#four::after,#four>.tv,#four>.case,#four>.shelf,#four>.sign:after{display:none!important}
+#four::before,#four::after,#four>.sign:after{display:none!important}
 #four .k,#four .sign,#four .fcon{box-shadow:none!important;text-shadow:none!important}
 #four .k.o{background:#f45b19!important}
 #four .k.y{background:#ffb62a!important}
@@ -633,3 +633,12 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #four #hp.mob .identity[aria-expanded=true] .uname svg{transform:rotate(180deg)}
 #four #hp.mob .hero .copy>.tag svg{display:none}
 #four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}
+
+#hp .hero .tenguLive{
+ position:absolute;top:9px;right:9px;z-index:2;pointer-events:none;transform:rotate(9deg);
+ width:80px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ color:#321807;font:700 11px/1 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.04em;
+}
+#hp .hero .tenguLive svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;filter:drop-shadow(0 2px 0 #32180799)}
+#hp .hero .tenguLive strong{font:700 1.8em/1 'Space Grotesk',sans-serif;letter-spacing:-.05em}
+#hp.wide .hero .tenguLive{top:16px;right:16px;width:100px;font-size:14px}
