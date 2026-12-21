@@ -1,10 +1,10 @@
-import {finishGrid,hand} from './prints/finish.js?v=858';
+import {finishGrid,hand} from './prints/finish.js?v=858&b=1797890459';
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=858';
-import {catalog,ranks,canonical} from './prints/pool.js?v=858';
+import {tradeLimit} from './card-rewards.js?v=858&b=1797890459';
+import {catalog,ranks,canonical} from './prints/pool.js?v=858&b=1797890459';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=858';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=858&b=1797890459';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
