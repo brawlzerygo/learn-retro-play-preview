@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=856&b=1797840982'
-import {cardSync} from './card-sync.js?v=856&b=1797840982';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=856&b=1797840982';
-import {openingView,bindOpening} from './card-opening.js?v=856&b=1797840982';
-import {library,reconcile} from './prints/shelf.js?v=856&b=1797840982';
+import {artDialog} from './art-dialog.js?v=856&b=1797844065'
+import {cardSync} from './card-sync.js?v=856&b=1797844065';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=856&b=1797844065';
+import {openingView,bindOpening} from './card-opening.js?v=856&b=1797844065';
+import {library,reconcile} from './prints/shelf.js?v=856&b=1797844065';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=856&b=1797840982';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=856&b=1797840982';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=856&b=1797840982';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=856&b=1797844065';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=856&b=1797844065';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=856&b=1797844065';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -143,7 +143,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=856&b=1797840982';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=856&b=1797844065';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
