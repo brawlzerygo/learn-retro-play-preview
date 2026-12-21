@@ -165,11 +165,13 @@ export function paint(img,i,retain=true){
    }
   }
   const art=ctx.createLinearGradient(55,120,365,435)
-  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#a974ff1a','#8128be03','#b991ff16'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
+  // Keep Epic violet across the center even between sweeps. Translucent
+  // source-over ink preserves the scan without relying on pixel readback.
+  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#a34afc28','#8324ed2e','#a64aff28'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
   tint.forEach((v,n)=>art.addColorStop(n/2,v))
   ctx.fillStyle=art;ctx.fillRect(49,111,323,323)
   if(i===2){
-   ctx.globalAlpha=.15;ctx.drawImage(epicFacets(),49,111);ctx.globalAlpha=1
+   ctx.globalAlpha=.06;ctx.drawImage(epicFacets(),49,111);ctx.globalAlpha=1
   }
   // Keep hard-light emboss off Epic artwork.
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
