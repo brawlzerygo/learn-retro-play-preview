@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,hasArt,artChance} from './card-art.js'
 import {artDialog} from './art-dialog.js'
-import {cardSync} from './card-sync.js?v=852&b=1797815806';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852&b=1797815806';
-import {openingView,bindOpening} from './card-opening.js?v=852&b=1797815806';
-import {library,reconcile} from './prints/shelf.js?v=852&b=1797815806';
+import {cardSync} from './card-sync.js?v=852';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=852';
+import {openingView,bindOpening} from './card-opening.js?v=852';
+import {library,reconcile} from './prints/shelf.js?v=852';
 import {album} from './prints/album.js';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852&b=1797815806';
-import {hand,paint,finishGrid,track} from './prints/finish.js?v=852&b=1797815806';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852&b=1797815806';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=852';
+import {hand,paint,finishGrid,track} from './prints/finish.js?v=852';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=852';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -133,7 +133,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=852&b=1797815806';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=852';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -361,15 +361,26 @@ function open(G,screen){
     const b=boosters[pack];
     const filter=(id,title)=>btn('group:'+id,title,group===id?'sel':'');
     return '<section class="packIndex"><h2>'+b.name+'</h2><p>'+
-      (b.archives?'Three Commons, one Rare and one guaranteed alternate.':'All five pulls come from this set. Only marked cards can be Mythic.')+' </p><div class="lc-filter"><input type="search" aria-label="Search pack contents" placeholder="Search cards" value="'+esc(query)+'"></div><div class="lc-formats">'+(b.archives?filter('art','Alternate art')+filter('all','Original art'):filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art'))+'</div>'+
-      (group==='art'?'<p class="artInfo">'+(b.archives?'Fifth card · Rare, Epic or Legendary.':packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="packPages"></div><div class="lc-grid"></div><div class="packPages bottom"></div></section>';
+      (b.archives?'Four originals (3 Common, 1 Rare) and one alternate (Rare, Epic or Legendary).':'All five pulls come from this set. Only marked cards can be Mythic.')+' </p><div class="lc-filter"><input type="search" aria-label="Search pack contents" placeholder="Search cards" value="'+esc(query)+'"></div>'+(b.archives?'':'<div class="lc-formats">'+filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art')+'</div>')+
+      (group==='art'?'<p class="artInfo">'+(packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="packPages"></div><div class="lc-grid"></div><div class="packPages bottom"></div></section>';
   }
   function contentsGrid(){
     releaseGrid?.();
     const finish=group==='mythic'?4:0;
     const term=query.trim().toLowerCase(),size=30;
-    const rows=group==='art'?packArt().map(({id,scan})=>({id,scan,name:pool.get(id).name})).filter(c=>marketName(c.name).includes(marketName(term))).sort((a,b)=>alpha.compare(a.name,b.name)):cardIndex().filter(c=>c.name.toLowerCase().includes(term)&&
-      inTheme(pack,c)&&(group!=='mythic'||maxRank(c.id)===4));
+    const archives=boosters[pack].archives;
+    const normalized=marketName(term);
+    const rows=group==='art'?[]:cardIndex().filter(c=>inTheme(pack,c)&&
+      (archives?marketName(c.name).includes(normalized):c.name.toLowerCase().includes(term))&&
+      (group!=='mythic'||maxRank(c.id)===4));
+    if(archives||group==='art'){
+      for(const {id,scan} of packArt()){
+        const name=pool.get(id).name;
+        if(marketName(name).includes(normalized))rows.push({id,scan,name});
+      }
+      // Stable sort keeps the original and numbered alternates together.
+      rows.sort((a,b)=>alpha.compare(a.name,b.name));
+    }
     const pages=Math.max(1,Math.ceil(rows.length/size));
     offset=Math.max(0,Math.min(offset,pages-1));
     const pager=btn('prevCards','Previous','',!offset)+'<span aria-live="polite">'+rows.length+(rows.length===1?' card · ':' cards · ')+(offset+1)+' / '+pages+'</span>'+btn('nextCards','Next','',offset+1===pages);
@@ -378,7 +389,7 @@ function open(G,screen){
     bottom.innerHTML=pages>1?pager.replace(' aria-live="polite"',''):'';
     page.querySelector('.lc-grid').innerHTML=rows.slice(offset*size,(offset+1)*size).map(c=>
       c.scan?btn('bonusPreview:'+c.id+'.'+c.scan,thumb(c.id,1,c.scan)+'<b>'+esc(c.name)+'</b><small>Alt '+choices(c.id).indexOf(c.scan)+'</small>','lc-tile'):
-      btn('card:'+c.id+'.'+finish,thumb(c.id,finish,c.id)+'<b>'+esc(c.name)+'</b><small>'+[!boosters[pack].archives&&maxRank(c.id)===4?'Mythic':''].filter(Boolean).join(' · ')+'</small>','lc-tile')
+      btn('card:'+c.id+'.'+finish,thumb(c.id,finish,c.id)+'<b>'+esc(c.name)+'</b><small>'+(archives?'Original':maxRank(c.id)===4?'Mythic':'')+'</small>','lc-tile')
     ).join('')||'<p>No matching cards.</p>';
     releaseGrid=finishGrid(page.querySelector('.lc-grid'),retained);
   }
@@ -835,7 +846,7 @@ function open(G,screen){
     if(a==='contents'||a==='setList'){
       fromTile=a==='setList';
       if(fromTile){packScroll=page.querySelector('main').scrollTop;pack=Number(v)}
-      contents=true;group=boosters[pack].archives?'art':'all';query='';offset=scroll=0}
+      contents=true;group='all';query='';offset=scroll=0}
     if(a==='group'){group=v;offset=scroll=0}
     if(a==='prevCards'||a==='nextCards'){offset+=a==='nextCards'?1:-1;scroll=0}
     if(a==='packs')packScroll=0;

@@ -160,10 +160,10 @@ export const goatIcons=new Set([
   70828912, // Premature Burial
   14087893, // Book of Moon
   53582587, // Torrential Tribute
-  64697231, // Trap Dustshoot
-  41420027, // Solemn Judgment
+  58577036, // Reasoning
+  43040603, // Monster Gate
   32807846, // Reinforcement of the Army
-  97077563, // Call of the Haunted
+  23557835, // Dimension Fusion
   42703248, // Giant Trunade
   60082869, // Dust Tornado
   73915051, // Scapegoat
@@ -190,9 +190,9 @@ export const goatIcons=new Set([
   69015963, // Cyber-Stein
   18318842, // Abyss Soldier
   2134346, // Asura Priest
-  83011278, // Mystic Tomato
+  72892473, // Card Destruction
   4041838, // Ninja Grandmaster Sasuke
-  23205979, // Spirit Reaper
+  46411259, // Metamorphosis
   51945556, // Zaborg the Thunder Monarch
   47507260, // Mystic Swordsman LV2
   69579761, // Des Koala
@@ -201,7 +201,7 @@ export const goatIcons=new Set([
   16226786, // Night Assailant
   95956346, // Shining Angel
   40737112, // Dark Magician of Chaos
-  97017120, // Giant Rat
+  85602018, // Last Will
   77044671, // Pyramid Turtle
   18036057, // Airknight Parshath
 ])
@@ -219,7 +219,7 @@ export const pcIcons=new Set([
   14087893, // Book of Moon
   97169186, // Smashing Ground
   70828912, // Premature Burial
-  71044499, // Nobleman of Crossout
+  17259470, // Zombie Master
   97077563, // Call of the Haunted
   32807846, // Reinforcement of the Army
   66788016, // Fissure
@@ -247,7 +247,7 @@ export const pcIcons=new Set([
   24508238, // D.D. Crow
   73125233, // Raiza the Storm Monarch
   84290642, // Snipe Hunter
-  87621407, // Dekoichi the Battlechanted Locomotive
+  70595331, // Il Blud
   24317029, // Gravekeeper's Spy
   28933734, // Mask of Darkness
   12538374, // Treeborn Frog
@@ -257,13 +257,13 @@ export const pcIcons=new Set([
   86445415, // Red Gadget
   13839120, // Yellow Gadget
   37101832, // Gravekeeper's Guard
-  31560081, // Magician of Faith
-  70074904, // D.D. Assailant
-  79575620, // Injection Fairy Lily
+  45809008, // Destiny Draw
+  26205777, // Thestalos the Firestorm Monarch
+  47297616, // Light and Darkness Dragon
   69884162, // Elemental HERO Neos Alius
   76459806, // Volcanic Rocket
   33365932, // Volcanic Shell
   9411399, // Destiny HERO - Malicious
   56570271, // Destiny HERO - Disk Commander
-  76922029, // Don Zaloog
+  80744121, // Destiny HERO - Fear Monger
 ])
