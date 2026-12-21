@@ -20,6 +20,41 @@ function readRegion(ctx,x,y,w,h){
  }
  return detail<32||edges>w*h*.6?null:image
 }
+// Limit Epic to the ink itself. Never fill a rectangle using source-in:
+// some mobile canvases rendered the entire fill when compositing failed.
+function epicName(img){
+ const w=319,h=31,ctx=layer(w,h,true)
+ if(!ctx)return null
+ ctx.drawImage(img,-29,-33,421,614)
+ const ink=readRegion(ctx,0,0,w,h)
+ if(!ink)return null
+ const a=ink.data
+ let light=0,dark=0
+ for(let i=0;i<a.length;i+=4){
+  if(Math.min(a[i],a[i+1],a[i+2])>200)light++
+  if(Math.max(a[i],a[i+1],a[i+2])<72)dark++
+ }
+ const white=light>dark&&light<w*h*.5
+ let count=0,rows=0
+ for(let y=0;y<h;y++){
+  const gleam=Math.max(0,1-Math.abs(y-12)/12)
+  let row=0,run=0
+  for(let x=0;x<w;x++){
+   const i=4*(y*w+x)
+   const hi=Math.max(a[i],a[i+1],a[i+2]),lo=Math.min(a[i],a[i+1],a[i+2])
+   const alpha=clamp01(white?(lo-146)/75:(124-hi)/70)
+   if(alpha>.3){
+    if(++run>65||++row>w*.58)return null
+    count++
+   }else run=0
+   a[i]=255;a[i+1]=180+71*gleam;a[i+2]=30+142*gleam;a[i+3]=alpha>.3?255*alpha:0
+  }
+  if(row>2)rows++
+ }
+ if(count<60||count>w*h*.38||rows<8)return null
+ try{ctx.putImageData(ink,0,0)}catch{return null}
+ return ctx.canvas
+}
 function lettering(img,t){
  const ctx=layer(421,614,true)
  ctx.drawImage(img,0,0,421,614)
@@ -112,11 +147,11 @@ export function paint(img,i,retain=true){
   const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f439','#8128be06','#b9a8ff22'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
   tint.forEach((v,n)=>art.addColorStop(n/2,v))
   ctx.fillStyle=art;ctx.fillRect(49,111,323,323)
-  // Preserve the original Epic name and scene, including on reduced-precision canvases.
+  // Keep hard-light emboss off Epic artwork.
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
   ctx.globalCompositeOperation='source-over'
-  if(i!==1&&i!==2){
-   const letters=lettering(img,[0,2,5,8,7][i])
+  if(i!==1){
+   const letters=i===2?epicName(img):lettering(img,[0,2,5,8,7][i])
    if(letters){
     ctx.shadowColor='#241407';ctx.shadowBlur=2;ctx.shadowOffsetY=2
     ctx.drawImage(letters,29,33);ctx.shadowColor='transparent'
