@@ -1,9 +1,9 @@
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=858';
-import {catalog,ranks,canonical} from './prints/pool.js?v=858';
+import {tradeLimit} from './card-rewards.js?v=858&b=1797888580';
+import {catalog,ranks,canonical} from './prints/pool.js?v=858&b=1797888580';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=858';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=858&b=1797888580';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -200,7 +200,7 @@ export function createRoom({send,friends,signed,refresh,report,practiceMode=fals
     const [op,k]=b.dataset.op.split(':');notice='';
     if(op==='practice'){
       close();
-      try{const demo=await import('../mockups/trade-rooms/practice.js?v=858');if(!dlg.open)demo.launch(createRoom)}
+      try{const demo=await import('../mockups/trade-rooms/practice.js?v=858&b=1797888580');if(!dlg.open)demo.launch(createRoom)}
       catch{notice='Practice could not load. Try again.';draw()}
       return;
     }
