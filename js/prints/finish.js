@@ -87,6 +87,27 @@ function lettering(img,t){
  mask.canvas.className='letters'
  return mask.canvas
 }
+// A single transparent die shared by every Epic. Bake it into the artwork
+// once per texture, leaving just the existing transform sweep in motion.
+let epicDie
+function epicFacets(){
+ if(epicDie)return epicDie
+ const ctx=layer(323,323)
+ for(let j=-1;j<22;j++)for(let i=-1;i<16;i++){
+  const x=i*24+(j&1)*12,y=j*16
+  const phase=(x+.57*y)/28
+  const edge=Math.min(1,Math.hypot(x-161,y-161)/158)
+  ctx.globalAlpha=(.25+.75*edge)*(.45+.55*Math.cos(phase)**2)
+  ctx.fillStyle=Math.sin(phase)>.72?'#ffdd88':Math.sin(phase)<-.2?'#ab88ff':'#f1caff'
+  ctx.beginPath()
+  ctx.moveTo(x,y-16);ctx.lineTo(x+12,y);ctx.lineTo(x,y+16);ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle='#fff5d4';ctx.lineWidth=.9
+  ctx.beginPath();ctx.moveTo(x-12,y);ctx.lineTo(x,y-16);ctx.lineTo(x+12,y);ctx.stroke()
+ }
+ epicDie=ctx.canvas
+ return epicDie
+}
 function pattern(t){
  const ctx=layer(420,420)
  let seed=715
@@ -144,9 +165,12 @@ export function paint(img,i,retain=true){
    }
   }
   const art=ctx.createLinearGradient(55,120,365,435)
-  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#c289f439','#8128be06','#b9a8ff22'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
+  const tint=[null,['#00dcc474','#87fcff12','#48dafa66'],['#a974ff1a','#8128be03','#b991ff16'],['#ff4d9e4a','#ffffff0d','#d866fb66'],['#ffffffae','#dadada72','#fafafabb']][i]
   tint.forEach((v,n)=>art.addColorStop(n/2,v))
   ctx.fillStyle=art;ctx.fillRect(49,111,323,323)
+  if(i===2){
+   ctx.globalAlpha=.15;ctx.drawImage(epicFacets(),49,111);ctx.globalAlpha=1
+  }
   // Keep hard-light emboss off Epic artwork.
   if(i===3){ctx.globalCompositeOperation='screen';ctx.drawImage(pattern(8),49,111,323,323)}
   ctx.globalCompositeOperation='source-over'
@@ -158,7 +182,7 @@ export function paint(img,i,retain=true){
    }
   }
   const rim=ctx.createLinearGradient(0,0,421,614)
-  const [shade,foil,flash]=[null,['#124558',colors[i],'#afffff'],['#562f91',colors[i],'#ebdafa'],['#733390','#fa85cb','#8bffff'],['#51687e',colors[i],'#f3ffff']][i]
+  const [shade,foil,flash]=[null,['#124558',colors[i],'#afffff'],['#562f91','#bf91ff','#ffe9a9'],['#733390','#fa85cb','#8bffff'],['#51687e',colors[i],'#f3ffff']][i]
   ;[shade,foil,flash,'#fff',shade,foil,flash,shade].forEach((v,n)=>rim.addColorStop([0,.15,.29,.35,.52,.68,.88,1][n],v))
   // Replace the printed dark edge, then polish only the outer bevel.
   ctx.strokeStyle=shade;ctx.lineWidth=14;ctx.strokeRect(7,7,407,600)
@@ -168,7 +192,7 @@ export function paint(img,i,retain=true){
   ctx.strokeStyle=rim;ctx.lineWidth=edge
   ctx.strokeRect(edge/2,edge/2,421-edge,614-edge)
   ctx.lineWidth=3;ctx.strokeRect(46,108,329,329)
-  if(i===3||i===2){
+  if(i===3){
    ctx.lineWidth=2;ctx.strokeStyle='#35132499'
    for(let x=0;x<421;x+=7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+edge/2,edge);ctx.stroke()}
   }
@@ -180,6 +204,7 @@ export function paint(img,i,retain=true){
 function mountFinish(el,canvas,r){
  const wrap=document.createElement('span')
  wrap.className='studyPrint'
+ if(+r===2)wrap.dataset.finish='2'
  wrap.style.setProperty('--tone',colors[r])
  wrap.append(canvas,document.createElement('i'))
  el.prepend(wrap)
