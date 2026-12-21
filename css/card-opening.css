@@ -257,7 +257,7 @@
 #lrCards .heroInfo small{color:#ffc796}
 #lrCards .heroInfo p{color:#ead7be;margin-bottom:8px}
 #stage #lrCards .heroInfo [data-do=back]{background:transparent;border:none}
-#lrCards .boosterRail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#lrCards .boosterRail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 #stage #lrCards .boosterRail button{padding:10px 0;min-width:0;display:grid;place-items:center;background:#21150f}
 #stage #lrCards .boosterRail [aria-pressed=true]{border-color:#ff8d45;background:#56301a;box-shadow:inset 0 0 0 1px #ff8d45}
 #stage #lrCards .boosterRail .lc-pack{display:block;pointer-events:none;zoom:.26}

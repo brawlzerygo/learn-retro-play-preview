@@ -1,0 +1,58 @@
+import {choices,artScan,unlocked} from './card-art.js'
+import {price,ranks} from './prints/pool.js'
+import {hand} from './prints/finish.js?v=852'
+
+export function artDialog({s,id,scan,r,title,deck,index,total,save}){
+ const group=choices(id),tier=r||1,artPrice=price[tier]
+ if(r===4||!group||document.querySelector('#deckUnlock'))return
+ const d=document.createElement('dialog')
+ d.id='deckUnlock'
+ d.className='chooseArtwork'
+ d.setAttribute('aria-labelledby','artCardTitle')
+ const scope=deck===undefined?'Collection default':'Copy '+(index+1)+' · This deck'
+ const fallback=deck===undefined?scan:artScan(s,scan)
+ const current=(deck===undefined?s.artDefault?.[id]:s.artSlots?.['d'+deck]?.[id]?.[index])??null
+ const options=[null,...group]
+ let pick=options.includes(current)?current:null,checking=false,saving=false
+ d.innerHTML='<header><strong>'+s.tickets.toLocaleString('en-US')+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header>'+
+   '<div class="unlockScan"><img alt=""></div><h2 id="artCardTitle"></h2><small>'+scope+'</small>'+
+   '<div class="artRail" role="group" aria-label="Choose artwork">'+options.map((v,i)=>
+     '<button type="button" data-scan="'+(v??0)+'" aria-label="'+(v?'Artwork '+i:'Default artwork')+'">'+
+     (v?'<img src="img/t/'+v+'.webp" alt=""><small>'+(unlocked(s,id,v,tier)?'Owned':artPrice)+'</small>':'Default')+'</button>').join('')+
+   '</div><p role="status"></p><div class="unlockActions"><button type="button" data-back>Cancel</button><button type="button" data-spend></button></div>'
+ d.querySelector('h2').textContent=title
+ const hero=d.querySelector('.unlockScan'),status=d.querySelector('p'),pay=d.querySelector('[data-spend]')
+ function draw(){
+   const face=pick??fallback,locked=pick!==null&&!unlocked(s,id,pick,tier)
+   hero.querySelector('img').src='img/'+face+'.webp'
+   hand(hero,r?{scan:face,r}:null)
+   for(const b of d.querySelectorAll('[data-scan]'))b.setAttribute('aria-pressed',+b.dataset.scan===(pick??0))
+   status.textContent=checking?'Unlock one '+ranks[tier]+' copy? '+(s.tickets-artPrice)+' tickets will remain.':
+     locked?'One '+ranks[tier]+' copy. Each artwork and rarity is collected separately.':deck===undefined?'Used unless you override a copy in Your Deck.':'Only this copy changes. Your rarity stays the same.'
+   pay.textContent=checking?'Confirm · '+artPrice:locked?'Unlock · '+artPrice+' tickets':current===pick?'Equipped':'Equip'
+   pay.disabled=pick===current&&!locked||locked&&s.tickets<artPrice
+   d.querySelector('[data-back]').textContent=checking?'Back':'Cancel'
+ }
+ d.onclick=async e=>{
+   const b=e.target.closest('button')
+   if(!b||saving||b.disabled)return
+   if(b.hasAttribute('data-close'))return d.close()
+   if(b.dataset.scan){pick=+b.dataset.scan||null;checking=false;return draw()}
+   if(b!==pay){if(!checking)return d.close();checking=false;return draw()}
+   const purchase=pick!==null&&!unlocked(s,id,pick,tier)
+   if(purchase&&!checking){
+     checking=true;draw();pay.disabled=true
+     setTimeout(()=>{if(d.open&&checking&&!saving)pay.disabled=false},450)
+     return
+   }
+   saving=true;pay.disabled=true
+   try{await save({id,scan:pick,deck,index,total,r:tier,purchase});d.close()}
+   catch{status.textContent='Could not save. Reopen Cards to refresh your collection.';pay.hidden=true}
+   finally{saving=false}
+ }
+ d.onkeydown=e=>e.stopPropagation()
+ d.oncancel=e=>{if(saving)e.preventDefault()}
+ d.onclose=()=>d.remove()
+ document.body.append(d);d.showModal();draw()
+ d.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
+}

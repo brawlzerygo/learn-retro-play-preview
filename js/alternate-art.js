@@ -2,7 +2,7 @@
 // The first image is the Edison default. GOAT and PC already use the second scan.
 export const artworks = [
   ['Vorse Raider',14898066,14898067],
-  ['Winged Kuriboh',57116033,57116034],
+  ['Winged Kuriboh',57116033],
   ['Launcher Spider',87322377,87322378],
   ['Spellbinding Circle',18807109,18807108],
   // Append reviewed scan IDs to these rows only once both full and thumbnail files exist.

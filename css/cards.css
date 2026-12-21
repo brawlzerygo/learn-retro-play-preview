@@ -12,7 +12,7 @@
 #stage:not(.m) #lrCards .lc-hero{width:400px}
 #stage:not(.m) #lrCards .lc-pack{zoom:1.3}
 #lrCards *{box-sizing:border-box}
-#lrCards .lc-inner{height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) clamp(13px,3vw,32px) max(12px,env(safe-area-inset-bottom));gap:13px}
+#lrCards .lc-inner{height:100%;display:flex;flex-direction:column;padding:max(16px,var(--sat,0px)) clamp(13px,3vw,32px) max(12px,env(safe-area-inset-bottom));gap:13px}
 #lrCards :is(header,nav,footer,.lc-filter,.lc-formats){display:flex;align-items:center;gap:8px}
 #lrCards h1,#lrCards h2{font-size:clamp(23px,3vw,32px);line-height:1.1;margin:0}
 #lrCards h2{margin:12px 0 20px}
@@ -149,7 +149,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #ticketGuide button{cursor:pointer;width:100%;border:1px solid #ff9853;border-radius:12px;background:#ef5917;color:white;min-height:44px;font:700 17px 'Space Grotesk',sans-serif}
 
 /* Reward notices survive the result screen transition without intercepting play. */
-#cardsReceipt{position:fixed;z-index:100000;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);width:min(354px,94vw);box-sizing:border-box;background:#261810;color:#fff2de;border:1px solid #986139;border-radius:15px;box-shadow:0 6px 24px #0009;pointer-events:none;font:500 15px/1.35 'Space Grotesk',sans-serif;padding:6px 16px}
+#cardsReceipt{position:fixed;z-index:100000;top:calc(var(--sat,0px) + 16px);left:50%;transform:translateX(-50%);width:min(354px,94vw);box-sizing:border-box;background:#261810;color:#fff2de;border:1px solid #986139;border-radius:15px;box-shadow:0 6px 24px #0009;pointer-events:none;font:500 15px/1.35 'Space Grotesk',sans-serif;padding:6px 16px}
 #cardsReceipt div{display:flex;align-items:center;gap:8px;padding:8px 0}
 #cardsReceipt div+div,#cardsReceipt small{border-top:1px solid #ffffff21}
 #cardsReceipt div>:last-child{margin-left:auto;text-align:right}
@@ -209,7 +209,35 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 /* no scroll bars anywhere in Cards; scrolling still works (Zack, 2026-12-20: "make the scroll bar not show in cards menu") */
 #lrCards,#lrCards *{scrollbar-width:none!important}
 #lrCards::-webkit-scrollbar,#lrCards ::-webkit-scrollbar{display:none!important;width:0;height:0}
-
-/* Deck Builder pin button (Dec 20) */
+#deckUnlock .artRail{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#b07850 transparent;padding:8px 0;overscroll-behavior:contain}
+#deckUnlock .artRail button{flex:0 0 59px;min-width:0;padding:4px;font-size:12px}
+#deckUnlock .artRail img{display:block;width:100%;aspect-ratio:421/614}
+#deckUnlock .artRail small{font-size:11px}
+#deckUnlock.chooseArtwork .unlockScan{height:clamp(130px,38dvh,340px)}
+#deckUnlock.chooseArtwork h2{margin-bottom:4px}
+#lrCards .shopFilters{grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:0}
+#lrCards .shopFilters input{grid-column:1/-1;width:100%;font-size:16px}
+#lrCards .shopFilters input:focus-visible{outline:0;border-color:#ff974e;box-shadow:inset 0 0 0 1px #ff974e}
+#lrCards .shopFilters .finishFilter:has([role=option]:not(:first-child)[aria-selected=true])>button{background:#48220e;border-color:#db722e;color:#ffbf8a}
+#stage.m #lrCards .shopFilters .formatSelect .marketOptions{left:auto;min-width:100%;width:max-content}
+#stage.m #lrCards .shopFilters .artSelect .marketOptions{right:auto;min-width:100%;width:max-content}
+#lrCards .shopFilters+.marketStatus button[hidden]{display:none}
+#lrCards .shopFilters~.lc-grid p.lc-wide{grid-column:1/-1;text-align:center;color:#dfc5af}
+.czoom .deckFinish [data-copy-art]{margin-top:7px;width:100%}
+#lrCards .bonusArtwork{display:flex;gap:12px;align-items:center;justify-content:center;color:#ffbf75;font-size:14px}
+#lrCards .bonusArtwork b{display:block;color:#fff3db;font-size:17px}
+#lrCards .bonusArtwork img{width:52px;border-radius:4px}
+#lrCards .bonusOdds{color:#ffca91;text-align:center;font-size:14px}
 #czoom .pinCard{font:700 14px 'Space Grotesk',sans-serif;background:transparent;border:0;padding:6px 0;color:#ffbb81;cursor:pointer}
 #czoom[data-pinned] .pinCard{color:#9cd9a3}
+
+#lrCards .shopFilters~.lc-grid .lc-tile{display:flex;flex-direction:column;align-self:start;align-items:stretch}
+#lrCards .shopFilters~.lc-grid .lc-tile :is(b,small){display:block;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lrCards .shopFilters~.lc-grid .lc-tile small:last-child{color:#efc29a;font-variant-numeric:tabular-nums}
+#stage.m #lrCards .shopFilters~.lc-grid .lc-tile small{font-size:clamp(11px,3.25vw,13px)}
+#lrCards .artProgress{display:block;text-align:center;color:#ffbf78;margin:6px auto}
+#lrCards .artDebut .typePlate{white-space:nowrap;font-size:clamp(14px,3.7vw,24px)}
+@media(prefers-reduced-motion:no-preference){
+ #lrCards .artDebut .stage::after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(112deg,transparent 38%,#ffddad70 50%,transparent 62%);opacity:0;animation:archivesSweep .85s ease-out calc(var(--time)*.5)}
+ @keyframes archivesSweep{from{transform:translateX(-85%)}40%{opacity:.85}to{opacity:0;transform:translateX(85%)}}
+}

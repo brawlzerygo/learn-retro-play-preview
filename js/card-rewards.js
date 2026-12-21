@@ -1,7 +1,8 @@
+import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
 import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=852&b=1797813887';
+import {canonical,maxRank,price} from './prints/pool.js?v=852';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -13,13 +14,13 @@ export function copyRanks(s,id,pref,total){
   const used=[0,0,0,0,0];
   return Array.from({length:total},(_,i)=>{
     const r=Array.isArray(pref)?pref[i]:pref;
-    return r>0&&r<=4&&++used[r]<=s.owned[id+'.'+r]?r:0;
+    return r>0&&r<=4&&++used[r]<=rankCount(s,id,r)?r:0;
   });
 }
 export function bestRanks(s,id,total){
   const result=[];
   for(let r=4;r>0;r--){
-    const n=Math.min(total-result.length,s.owned[id+'.'+r]||0);
+    const n=Math.min(total-result.length,rankCount(s,id,r)||0);
     for(let i=0;i<n;i++)result.push(r);
   }
   while(result.length<total)result.push(0);
@@ -29,7 +30,7 @@ export function assignRank(s,id,ranks,index,r){
   if(!Number.isInteger(index)||index<0||index>=ranks.length||!Number.isInteger(r)||r<0||r>4)return null;
   const next=ranks.slice();
   if(r&&next[index]!==r){
-    const owned=s.owned[id+'.'+r]||0;
+    const owned=rankCount(s,id,r)||0;
     if(!owned)return null;
     if(next.filter(x=>x===r).length>=owned)next[next.lastIndexOf(r)]=next[index];
   }
@@ -40,19 +41,19 @@ export function validPreference(s,id,pref){
   const list=Array.isArray(pref)?pref:[pref];
   if(!list.length||list.length>3)return false;
   const used=[0,0,0,0,0];
-  return list.every(r=>Number.isInteger(r)&&r>=0&&r<=4&&(!r||++used[r]<=s.owned[id+'.'+r]));
+  return list.every(r=>Number.isInteger(r)&&r>=0&&r<=4&&(!r||++used[r]<=rankCount(s,id,r)));
 }
 export function tradeBlock(s,k,decks=[],n=s.owned[k]){
-  const [id,r]=k.split('.').map(Number);
-  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(id)+'.'+r)return 'Unavailable';
+  const [face,r]=k.split('.').map(Number),id=artBase(face);
+  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(face)+'.'+r||face!==id&&(!r||r===4))return 'Unavailable';
   if(!r)return '';
-  if(n===1&&s.wear[id]===r)return 'Unequip this rarity first';
+  if(n===1&&s.wear[id]===r&&canonical(artScan(s,id,null,0,r))===face)return 'Unequip this rarity first';
   for(const d of decks){
     const pref=s.byDeck?.[d.id]?.[id]??s.wear[id];
     if(!Array.isArray(pref)&&pref!==r)continue;
     const copies=[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
     const equipped=Array.isArray(pref)?pref.slice(0,copies).filter(x=>x===r).length:copies;
-    if(equipped>=n)return 'In use in '+d.name;
+    if(equipped>=n&&(!choices(id)||copyRanks(s,id,pref,copies).filter((v,i,all)=>v===r&&canonical(artScan(s,id,d,i,r,all))===face).length>=n))return 'In use in '+d.name;
   }
   return '';
 }
@@ -76,20 +77,27 @@ export function tradeBatch(s,items,decks){
     gain+=tradeValue(Number(k.split('.')[1]))*n;
   }
   for(const [k,n] of items){
-    const [id,r]=k.split('.').map(Number);
+    const [face,r]=k.split('.').map(Number),id=artBase(face);
     const left=s.owned[k]-=n;
     // Decks removed from cloud saves can still have stale preferences.
     for(const prefs of Object.values(s.byDeck||{})){
       if(Array.isArray(prefs[id]))prefs[id]=copyRanks(s,id,prefs[id],prefs[id].length);
-      else if(!left&&r&&prefs[id]===r)delete prefs[id];
+      else if(!rankCount(s,id,r)&&r&&prefs[id]===r)delete prefs[id];
     }
     if(left)continue;
     delete s.owned[k];
     removed.add(k);
+    if(face!==id&&!hasArt(s,face)){
+      if(s.artDefault?.[id]===face)delete s.artDefault[id];
+      for(const slots of Object.values(s.artSlots||{}))if(slots[id])slots[id]=slots[id].map(v=>v===face?null:v);
+    }
   }
   if(removed.size){
     s.recent=(s.recent||[]).filter(x=>!removed.has(x));
-    for(const book of s.volumes||[])book.cards=book.cards.map(x=>removed.has(x)?null:x);
+    for(const book of s.volumes||[]){
+      book.cards=book.cards.map(x=>removed.has(x)?null:x);
+      if(artBase(book.art)!==book.art&&!hasArt(s,book.art))book.art=artBase(book.art);
+    }
   }
   s.tickets+=gain;
   return true;
@@ -134,7 +142,8 @@ export const boosters=[
   {name:'Synchro Surge',art:44508094,col:'#624391',price:125,desc:'Synchro monsters',match:c=>c.k==='synchro'},
   {name:'GOAT Icons',art:72989439,col:'#207750',price:125,desc:'GOAT favorites',ids:goatIcons},
   {name:'PC Icons',art:40044918,col:'#ad343a',price:125,desc:'Perfect Circle favorites',ids:pcIcons},
-  {name:'Edison Icons',art:65192027,col:'#80518f',price:125,desc:'Edison favorites',ids:edisonIcons}
+  {name:'Edison Icons',art:65192027,col:'#80518f',price:125,desc:'Edison favorites',ids:edisonIcons},
+  {name:'Alternate Archives',art:46986415,col:'#654590',price:200,desc:'One guaranteed alternate art',ids:new Set(artPool.map(a=>a.id)),archives:true}
 ];
 export const countPacks=(s,i)=>i===0?s.packs:s.boosters?.[i]||0;
 export const totalPacks=s=>boosters.reduce((n,_,i)=>n+countPacks(s,i),0);
@@ -142,6 +151,7 @@ function setCount(s,i,n){
   if(i===0)s.packs=n;
   else (s.boosters??={})[i]=n;
 }
+export const archiveOdds={rare:65,epic:30,legendary:5};
 export const foilOdds={rare:50,epic:40,legendary:9.25,mythic:.75};
 export function wildcard(roll){
   const pct=roll*100;
@@ -171,9 +181,22 @@ export function openPack(s,ids,random=Math.random,i=0,catalog){
 }
 export function drawPack(s,pool,random,i){
   if(!boosters[i]||!countPacks(s,i)||s.pending||pool.length<5)return false;
-  const rare=wildcard(random());
+  const archives=boosters[i].archives;
+  const eligible=archives?[]:bonusOptions(s,pool,i);
+  const roll=random();
+  const rare=archives?(roll<archiveOdds.rare/100?1:roll<1-archiveOdds.legendary/100?2:3):wildcard(roll);
+  let alt,newArt;
   const pulls=[];
   for(const r of [rare,1,0,0,0]){
+    if(archives&&!pulls.length){
+      const options=artPool.filter(a=>pool.includes(a.id));
+      if(!options.length)return false;
+      alt=options[Math.floor(random()*options.length)];
+      newArt=!s.seenArt?.[alt.scan]&&!hasArt(s,alt.scan);
+      pulls.unshift(alt.scan+'.'+rare);
+      pool.splice(pool.indexOf(alt.id),1);
+      continue;
+    }
     const allowed=pool.filter(id=>maxRank(id)>=r);
     if(!allowed.length)return false;
     const id=allowed[Math.floor(random()*allowed.length)];
@@ -182,8 +205,10 @@ export function drawPack(s,pool,random,i){
   }
   setCount(s,i,countPacks(s,i)-1);
   s.pendingPack=i;
-  for(const k of pulls)give(s,k);
-  s.pending=pulls.map(k=>({k}));
+  awardArt(s,eligible,random);
+  if(alt)grantArt(s,alt.scan,rare);
+  for(const k of pulls.slice(0,alt?4:5))give(s,k);
+  s.pending=pulls.map((k,j)=>j===4&&newArt?{k,newArt:true}:{k});
   s.recent=[...pulls.slice().reverse(),...(s.recent||[]).filter(k=>!pulls.includes(k))].slice(0,30);
   return true;
 }
@@ -210,5 +235,5 @@ export function unlockCopy(s,id,r,{deck,index,total}={}){
 export function equip(s,id,r){
   const key=canonical(id);
   if(!r||s.wear[key]===r)delete s.wear[key];
-  else if(s.owned[key+'.'+r])s.wear[key]=r;
+  else if(s.owned[key+'.'+r]){s.wear[key]=r;if(s.artDefault)delete s.artDefault[key]}
 }

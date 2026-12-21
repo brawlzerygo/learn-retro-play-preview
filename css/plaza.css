@@ -1,4 +1,4 @@
-main article:has(.shop){width:min(100%,1230px);background:#170f0d;padding-top:env(safe-area-inset-top)}
+main article:has(.shop){width:min(100%,1230px);background:#170f0d;padding-top:var(--sat,0px)}
 article:has(.shop) .bar{background:#170f0e;border-bottom:1px solid #57382d}
 article:has(.shop) .content{margin:0;padding:0}
 .shop{display:grid;gap:18px;padding-bottom:14px;background:linear-gradient(#1d111e,#160f0c)}

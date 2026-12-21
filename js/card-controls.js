@@ -1,5 +1,7 @@
-import {ranks,canonical,maxRank} from './prints/pool.js?v=852&b=1797813887'
-import {hand} from './prints/finish.js?v=852&b=1797813887'
+import {artScan,choices,rankCount} from './card-art.js'
+import {artDialog} from './art-dialog.js'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=852'
+import {hand} from './prints/finish.js?v=852'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -70,7 +72,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=852&b=1797813887'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=852'
 
 function occurrences(d,id){
  const zones=[]
@@ -79,7 +81,7 @@ function occurrences(d,id){
  }
  return zones
 }
-export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
+export function builderFinishes({read,store,toast,ownerKey,name,redeem,saveArt}){
  function decorate(grid,d,s){
    if(!grid||!d?.id)return
    if(!s)try{s=read()}catch{return}
@@ -98,7 +100,9 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
      zones[index]=null
      tile.dataset.copyIndex=index
      const r=values[index]
-     hand(tile,r?{scan,r}:null)
+     const face=artScan(s,scan,d,index,r,values)
+     if(choices(scan))tile.querySelector('img').src='img/t/'+face+'.webp'
+     hand(tile,r?{scan:face,r}:null)
    }
  }
  function picker(z,d,scan,index,zone,select){
@@ -117,29 +121,44 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
    z.querySelector('.zi h3').after(line)
    function current(state){return copyRanks(state,id,finishes(state,d)[id],total)}
    function refresh(){
-     const values=current(s),r=values[index],options=[1,2,3,4].filter(i=>s.owned[id+'.'+i])
+     const values=current(s),r=values[index],options=[1,2,3,4].filter(i=>rankCount(s,id,i))
      z.dataset.copyIndex=index
      select(index)
-     hand(frame,r?{scan,r}:null)
+     const face=artScan(s,scan,d,index,r,values)
+     if(choices(scan))img.src='img/'+face+'.webp'
+     hand(frame,r?{scan:face,r}:null)
      const copies=total>1?'<div class="copySlots">'+values.map((v,i)=>
        '<button type="button" data-copy="'+i+'" aria-pressed="'+(i===index)+'"><small>'+(zones[i]==='side'?'Side ':'Copy ')+(i+1)+'</small>'+ranks[v]+'</button>').join('')+'</div>':''
      const unlock='<button type="button" data-unlock>Unlock rarity</button>'
      line.innerHTML='<div class="copyTitle"><small>Deck rarity</small>'+(options.length?'<button type="button" data-best>Equip best available</button>':unlock)+'</div>'+copies+
        (options.length?'<div class="copyChoices">'+[0,...options].map(i=>{
-         const swap=i&&i!==r&&values.filter(v=>v===i).length>=s.owned[id+'.'+i]
+         const swap=i&&i!==r&&values.filter(v=>v===i).length>=rankCount(s,id,i)
          return '<button type="button" data-rank="'+i+'" aria-pressed="'+(i===r)+'">'+ranks[i]+(swap?' <small>Swap</small>':'')+'</button>'
        }).join('')+unlock+'</div>':'')
+     if(r===4)line.insertAdjacentHTML('beforeend','<small>Mythic uses original artwork.</small>')
+     else if(choices(id))line.insertAdjacentHTML('beforeend','<button type="button" data-copy-art>Artwork · '+choices(id).length+' options</button>')
    }
+   const openingOwner=ownerKey()
    line.onclick=e=>{
      const b=e.target.closest('button');if(!b)return
      e.stopPropagation()
      z.dataset.pinned='1'
      const pin=z.querySelector('.pinCard');if(pin)pin.textContent='Unpin · Space'
+     if(openingOwner!==ownerKey())return toast('Reopen this deck after switching profiles.')
+     if(b.hasAttribute('data-copy-art')){
+       const expected=JSON.stringify(s)
+       return artDialog({s,id,scan,r:current(s)[index],title:name(id),deck:String(d.id),index,total,async save(body){
+         if(!z.isConnected||ownerKey()!==openingOwner)throw Error()
+         s=await saveArt(body,expected)
+         if(!z.isConnected||ownerKey()!==openingOwner)return
+         refresh();decorate(document.querySelector('#bDeck'),d,s)
+       }})
+     }
      if(b.hasAttribute('data-unlock')){
        const owner=ownerKey()
        try{s=read()}catch{return toast('Open Cards to refresh your collection.')}
        const expected=JSON.stringify(s)
-       return unlockDialog({scan,id,title:name(id),s,index,total,async confirm(r){
+       return unlockDialog({scan:id,id,title:name(id),s,index,total,async confirm(r){
          if(!z.isConnected||owner!==ownerKey())throw Error('Deck closed')
          const saved=await redeem({id,r,deck:String(d.id),index,total},expected)
          if(!z.isConnected||owner!==ownerKey())return
@@ -167,15 +186,16 @@ export function builderFinishes({read,store,toast,ownerKey,name,redeem}){
    }
    refresh()
  }
- // keeps each copy's chosen rarity with that copy when a card is removed or moved to and from Side (Deck Builder fix, Dec 20)
  function moveCosmetic(d,scan,index,to){
    if(!d?.id||!Number.isInteger(index)||index===to||to<0||to>2)return
    try{
      const id=canonical(scan),s=read(),total=occurrences(d,id).length
-     const values=s.byDeck?.[d.id]?.[id]
-     if(!Array.isArray(values))return
-     while(values.length<total)values.push(0)
-     values.splice(to,0,values.splice(index,1)[0])
+     const ranks=s.byDeck?.[d.id]?.[id],arts=s.artSlots?.['d'+d.id]?.[id]
+     if(!Array.isArray(ranks)&&!Array.isArray(arts))return
+     for(const values of [ranks,arts])if(Array.isArray(values)){
+       while(values.length<total)values.push(values===arts?null:0)
+       values.splice(to,0,values.splice(index,1)[0])
+     }
      store(s)
    }catch{toast('Could not move card appearance.')}
  }
@@ -198,7 +218,9 @@ function unlockDialog({scan,id,title,s,index,total,confirm}){
  dialog.querySelector('h2').textContent=title
  const pay=dialog.querySelector('[data-spend]'),status=dialog.querySelector('p')
  function draw(){
-   hand(dialog.querySelector('.unlockScan'),{scan,r})
+   const face=r===4?id:scan
+   dialog.querySelector('.unlockScan img').src='img/'+face+'.webp'
+   hand(dialog.querySelector('.unlockScan'),{scan:face,r})
    for(const b of dialog.querySelectorAll('[data-offer]'))b.setAttribute('aria-pressed',+b.dataset.offer===r)
    const balance=s.tickets-cost(r),full=count(r)>=3
    const slot=total>1?'copy '+(index+1):'this card'

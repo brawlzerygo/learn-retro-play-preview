@@ -1358,3 +1358,5 @@ html #stage.m #stBody table.sttab.rtab td.rpc .rpold{display:none}
 #stage.m :is(.dlg,.pmenu,.msheet,.dlist,.czoom,.dkpop,.dk3s,.psheet).out{animation:sheetDown .2s cubic-bezier(.4,0,1,1) forwards!important}
 #stage.m .veil{will-change:opacity}
 @media (prefers-reduced-motion:reduce){#stage.m :is(.dlg,.pmenu,.msheet,.dlist,.czoom,.dkpop,.dk3s,.psheet,.mydecks){will-change:auto}}
+
+#stage.m .stbox .ph.rph2{flex-wrap:wrap;white-space:normal;height:auto;row-gap:6px}

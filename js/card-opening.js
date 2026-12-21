@@ -1,23 +1,24 @@
+import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=852&b=1797813887'
-import {boosters,countPacks,packXP,foilOdds,bonusRate} from './card-rewards.js?v=852&b=1797813887'
-import {ranks} from './prints/pool.js?v=852&b=1797813887'
+import {hand} from './prints/finish.js?v=852'
+import {boosters,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=852'
+import {ranks} from './prints/pool.js?v=852'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
 const examples=[38033121,46986414,70095154,89631139,73580471]
-export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing}){
+export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSizes,choosing,eligible}){
  const {esc}=G
  const panel=(body,description,cls='',vars='')=>`<div class="lr-opening ${cls}" style="${vars}"><div class="stage">${body}</div><div class="lr-description">${description}</div></div>`
  const index=s.pending?s.pendingPack??0:pack
  const choice=boosters[index]||boosters[0],count=countPacks(s,index)
  // Text stays outside the foil so it never inherits the wrapper scale.
  const wrapper=(b=choice)=>'<span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+esc(new URL(G.artSrc(b.art,b!==choice||pack===null),document.baseURI).href)+')"></span>'
- const card=k=>`<span class="lc-scan" data-pull="${k}"><img draggable="false" src="img/${info(k).id}.webp" alt="${esc(info(k).name)}"></span>`
- const order=[0,3,4,5,1,2]
+ const card=k=>`<span class="lc-scan" data-pull="${k}" data-scan="${info(k).scan}"><img draggable="false" src="img/${info(k).scan}.webp" alt="${esc(info(k).name)}"></span>`
+ const order=[0,6,3,4,5,1,2]
  const testing=test!==null
  const choices=()=>'<div class="try-pulls">'+ranks.map((r,i)=>btn('try:'+i,r,test===i?'sel':'')).join('')+'</div>'
- const odds='<div class="oddsBox"><b>Pack odds</b><span>Guaranteed</span><div><span>3 Common <b>100%</b></span><span>1 Rare <b>100%</b></span></div><span>Fifth card</span><div>'+Object.values(foilOdds).map((pct,i)=>'<span style="color:'+tones[i+1]+'">'+ranks[i+1]+' <b>'+pct+'%</b></span>').join('')+'</div></div>'
+ const odds='<div class="oddsBox"><b>Pack odds</b><span>Guaranteed</span><div><span>3 Common <b>100%</b></span><span>1 Rare <b>100%</b></span></div><span>Fifth card</span><div>'+Object.values(choice.archives?archiveOdds:foilOdds).map((pct,i)=>'<span style="color:'+tones[i+1]+'">'+ranks[i+1]+' <b>'+pct+'%</b></span>').join('')+'</div></div>'
  if(!s.pending&&!testing&&pack===null){
    const owned=order.map(i=>{
      const b=boosters[i],n=countPacks(s,i)
@@ -27,11 +28,11 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
    const meter='<div class="packMeter"><b>Next free pack</b><span>'+(xp==null?'Syncing XP':(packXP-xp%packXP)+' XP to go')+'</span>'+(xp==null?'':'<progress aria-label="XP toward free pack" max="'+packXP+'" value="'+xp%packXP+'"></progress>')+'</div>'
    const tiles=order.map(i=>{
      const b=boosters[i]
-     return '<div class="packListing" style="--ink:'+b.col+'">'+btn('redeemPack:'+i,'<span class="lc-pack pack">'+wrapper(b)+'</span><span class="packCopy"><b>'+b.name+'</b><span>'+setSizes[i]+' cards</span><strong>'+(choosing?'Free':b.price+' tickets')+'</strong></span>','packOffer')+btn('setList:'+i,'View set list','setLink')+'</div>'
+     return '<div class="packListing" style="--ink:'+b.col+'">'+btn('redeemPack:'+i,'<span class="lc-pack pack">'+wrapper(b)+'</span><span class="packCopy"><b>'+b.name+'</b><span>'+(b.archives?artPool.length+' alternate arts':setSizes[i]+' cards')+'</span><strong>'+(choosing?'Free':b.price+' tickets')+'</strong></span>','packOffer')+btn('setList:'+i,'View set list','setLink')+'</div>'
    }).join('')
    const top=choosing?'':'<section class="packTop"><h2>Your unopened packs</h2>'+(owned?'<div class="ownedLine">'+owned+'</div>':'<p>No unopened packs yet.</p>')+free+meter+'</section>'
-   return '<div class="packStore">'+top+'<section class="packCatalog"><div class="packHeading"><h2>'+(choosing?'Choose a free pack':'Redeem tickets')+'</h2></div>'+(choosing?'<p>Choose any set with your XP reward. No tickets needed.</p>':'')+'<div class="packLine">'+tiles+'</div>'+odds+'</section>'+
-    (choosing?'':'<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a bonus pack. All '+boosters.length+' sets are equally likely. Copies beyond three automatically earn their trade-in value. Wins earn 15 tickets, plus 15 for your first win each day. A qualifying loss after five of your turns earns 5 tickets. Signed-in rewards follow confirmed XP.</p></details>')+'</div>'
+   return '<div class="packStore">'+top+'<section class="packCatalog"><div class="packHeading"><h2>'+(choosing?'Choose a free pack':'Redeem tickets')+'</h2></div>'+(choosing?'<p>Choose any set with your XP reward. No tickets needed.</p>':'')+'<div class="packLine">'+tiles+'</div>'+odds+'<p class="bonusOdds">Standard packs have a 10% chance of an extra Rare alternate while new artwork remains. Alternate Archives guarantees one alternate instead. Select it for odds.</p></section>'+
+    (choosing?'':'<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a bonus pack. All '+boosters.length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details>')+'</div>'
  }
  if(!s.pending&&!testing){
    const price=choice.price
@@ -41,20 +42,20 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
      checkout?'<b>Balance after redemption · '+(s.tickets-price)+' tickets</b>'+btn('purchasePack','Confirm · '+price+' tickets','on')+btn('cancelPack','Cancel'):
      btn('checkout',s.tickets<price?'Need '+(price-s.tickets)+' more tickets':'Redeem for '+price+' tickets','on',s.tickets<price)+btn('contents','View set list')+btn('back','Back to packs')
    const hero='--hero:url("'+new URL(G.artSrc(choice.art,false),document.baseURI).href+'");--ink:'+choice.col
-   const details='<small>'+(choosing?'XP reward':redeeming?'Redeem tickets':count+' unopened')+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+setSizes[index]+' cards</p>'
+   const details='<small>'+(choosing?'XP reward':redeeming?'Redeem tickets':count+' unopened')+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' artworks':setSizes[index]+' cards')+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
    if(!redeeming)return panel(art,details+actions,'sealed ownedHero','--hero:url('+new URL(G.artSrc(choice.art,false),document.baseURI).href+')')
    const rail=checkout?'':'<div class="boosterRail" aria-label="Select a pack">'+order.map(i=>
      '<button type="button" aria-label="'+esc(boosters[i].name)+'" aria-pressed="'+(index===i)+'" data-do="feature:'+i+'"><span class="lc-pack pack">'+wrapper(boosters[i])+'</span></button>'
    ).join('')+'</div>'
-   return '<div class="packFeature"><div class="packHero" style="'+esc(hero)+'">'+art+'<div class="heroInfo">'+details+actions+'</div></div>'+rail+odds+'</div>'
+   return '<div class="packFeature"><div class="packHero" style="'+esc(hero)+'">'+art+'<div class="heroInfo">'+details+actions+'</div></div>'+rail+(choice.archives?'<p class="bonusOdds">Fifth card · guaranteed alternate art</p>':eligible?'<p class="bonusOdds">'+Math.round(artChance*100)+'% chance of an extra Rare alternate · '+eligible+' unowned in this set</p>':'')+odds+'</div>'
 
  }
  const shown=testing?5:s.revealStep??-1
  const cards=s.pending
  // Only already-settled packs from before duplicate retention carry a refund.
- if(shown===6)return '<div class="lr-summary"><h2>Pack opened</h2><div>'+cards.map(({k,extra,refund})=>{
+ if(shown===6)return '<div class="lr-summary"><h2>Pack opened</h2>'+(s.pendingArt?'<aside class="bonusArtwork"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+esc(info(s.pendingArt.id+'.0').name)+'</b>Equip in Market or Your Deck</span></aside>':'')+'<div>'+cards.map(({k,extra,refund,newArt})=>{
    const {name,r}=info(k)
-   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+ranks[r]+'</b><span>'+esc(name)+'</span>'+(extra?'<small>+'+(refund??5)+' tickets</small>':s.owned[k]>1?'<small>Owned ×'+s.owned[k]+'</small>':''),'lr-result')
+   return btn('card:'+k,card(k)+'<b style="color:'+tones[r]+'">'+(newArt?'New art · ':'')+ranks[r]+'</b><span>'+esc(name)+'</span>'+(extra?'<small>+'+(refund??5)+' tickets</small>':s.owned[k]>1?'<small>Owned ×'+s.owned[k]+'</small>':''),'lr-result')
  }).join('')+'</div><div>'+btn('collect','View all cards','on')+btn('again','Back to packs')+'</div></div>'
  const item=testing?{k:examples[test]+'.'+test}:cards[shown-1]
  const c=item&&info(item.k)
@@ -63,11 +64,11 @@ export function openingView({G,s,info,btn,test,pack,redeeming,checkout,xp,setSiz
    const f=c.r
    return panel(`<div class="aura" aria-hidden="true">${revealEffects(f)}</div>
    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${card(item.k)}</span></span></button>
-   <span class="typePlate">${ranks[f]}</span><button class="skip" data-do="finish">Skip</button>`,
+   <span class="typePlate">${item.newArt?'New art · ':choice.archives?'Alt · ':''}${ranks[f]}</span><button class="skip" data-do="finish">Skip</button>`,
    '<small>'+(testing?'Sample · No cards saved':choice.name+' · 5 / 5')+'</small>'+
    '<div class="caption"><h2>'+esc(c.name)+'</h2>'+(testing?'':item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to All cards · ×'+s.owned[item.k])+'</div>'+
    (testing?choices()+btn('try:'+test,'Replay','on')+btn('exitTest','Back to packs'):btn('next','See all five','on')+btn('card:'+item.k,'Inspect foil')),
-   'reveal '+slugs[f],'--time:'+duration[f]+'s;--color:'+tones[f])
+   'reveal '+(item.newArt?'artDebut ':'')+slugs[f],'--time:'+duration[f]+'s;--color:'+tones[f])
  }
  const torn=shown===-1
  const hint=torn?'Pull cards up':!shown?'Flip first card':shown===4?'Reveal foil':'Next card'
@@ -104,7 +105,7 @@ export function bindOpening(page,test,last){
  }
  for(const el of page.querySelectorAll('[data-pull]')){
    const [scan,r]=el.dataset.pull.split('.').map(Number)
-   if(r)hand(el,{scan,r})
+   if(r)hand(el,{scan:+el.dataset.scan||scan,r})
  }
  if(!stage)return
  const rotor=stage.querySelector('.rotor')
