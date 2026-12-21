@@ -443,7 +443,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...tableRewards.keys()]);
-const prevImg = (v, small) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(MOBILE?'-phone':'-web')+'.jpg':`assets/scenes/prev-${v || 'rewind'}${MOBILE ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -588,7 +588,7 @@ function boardPicker(start) {
    d.classList.add('out');d.inert=true
    setTimeout(()=>{d.remove();renderSettings();(original?.isConnected?original:$('#homePrefs .prefOpen'))?.focus({preventScroll:true})},175)
   }
-  const use=()=>{if(!tableUnlocked(f))return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select');const tile=$('#s-coll .cxHome [data-k=boards] img');if(tile)tile.src=prevImg(f,true)}close()}
+  const use=()=>{if(!tableUnlocked(f))return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select');const tile=$('#s-coll .cxHome [data-k=boards] img');if(tile)tile.src=prevImg(f,true,false)}close()}
   const key=e=>{
    e.stopImmediatePropagation()
    const k=e.key
@@ -11065,7 +11065,7 @@ ACCTG.reportTrade = id => {
 ACCTG.dkToggle = dkToggle; ACCTG.sheetSwipe = sheetSwipe; initFriends(ACCTG);   // Friends (1.93, js/friends.js)
 // the Collection shelf (1.95, js/collection.js): the boards you can use, and the picker to change table
 addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); });   // a sleeve picked in Collection shows on the next card drawn
-ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), preview: prevImg(selectedTable(),true), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
+ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
   import('./cards.js?v=858&b=1797892811').then(({install})=>{

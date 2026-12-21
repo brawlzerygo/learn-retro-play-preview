@@ -278,21 +278,21 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #deckUnlock [data-another]:not([hidden]){display:block;width:100%;margin:0 0 8px;color:#ffc76c;border-color:#98572a;background:#41230e}
 
 /* Collection uses the same stage dimensions and wallet as Cards. */
-#s-coll .cxHome{overflow-y:auto;overscroll-behavior:contain;padding:46px 136px 26px;background:#120b07ad;scrollbar-width:thin;scrollbar-color:#805538 transparent;font-size:28px;--gap:22px;--edge:#704a32}
-.cxHome :is(header,.cxLabel,.cxCount,.cxBrowse,h2,.cxEnd,.cxEnd button){display:flex;align-items:center;gap:.48em}
+#s-coll .cxHome{overflow-y:auto;overscroll-behavior:contain;padding:46px 136px 26px;background:transparent;scrollbar-width:thin;scrollbar-color:#805538 transparent;font-size:28px;--gap:22px;--edge:#704a32}
+.cxHome :is(header,.cxCount,h2,.cxEnd,.cxEnd button){display:flex;align-items:center;gap:.48em}
 .cxHome header{margin-bottom:var(--gap)!important}
 .cxHome h1{font-size:1.7em}
-.cxHome :is(header,.cxLabel,.cxHero,h2,.cxEnd) svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cxHome :is(header,.cxHero,h2,.cxEnd) svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cxHome button{position:relative;background:#302017;border:1px solid var(--edge);border-radius:.72em;overflow:hidden;cursor:pointer;font:700 1em 'Space Grotesk',sans-serif;color:#fff2df;text-align:left;padding:0;touch-action:manipulation}
 .cxHome header [data-k]{display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:.45em}
 #stage:not(.m) .cxHome header .cardWallet{font-size:23px;padding:12px 23px;border-radius:2em}
 .cxHome :is(.cxTop,.cxLinks,.cxMore){display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
 .cxHome .cxTop{grid-template-columns:1.6fr 1fr;height:482px}
 .cxLinks [data-k=shop]:last-child{grid-column:1/-1}
-.cxHome .cxHero{background:linear-gradient(90deg,#130b05fa,#1b1009aa 55%,#27150a55),url(../assets/art/89631139.webp) center/cover;padding:4%;border-color:#af6a32}
+.cxHome .cxHero{background:linear-gradient(90deg,#130b05fa,#1b1009aa 55%,#27150a55),url(../assets/art/89631139.webp) center/cover;padding:4%;border:none}
 .cxHero>b{position:relative;display:block;font-size:2.65em;letter-spacing:-.045em}
 .cxHome .cxCount,.cxHome h2,.cxHome .cxEnd{font:700 .73em 'Space Mono',monospace;color:#ffac69;letter-spacing:.07em;text-transform:uppercase}
-.cxHome .cxBrowse{position:relative;width:max-content;background:linear-gradient(#ff8539,#eb4c09);box-shadow:inset 0 1px #ffcf92,0 3px #8b3006;margin-top:1em!important;border-radius:.55em;color:white;padding:.68em 1em;gap:.85em}
+.cxHome .cxBrowse{position:relative;width:max-content;margin-top:1em!important}
 .cxFan{position:absolute;right:0;top:0;width:52%;height:100%}
 .cxFan img,.cxHome [data-k=sleeves] img{position:absolute;bottom:-3%;left:50%;height:78%;border-radius:4%;box-shadow:0 5px 18px #0009;transform:translateX(-50%) rotate(3deg)}
 .cxFan img:nth-child(2),.cxHome [data-k=sleeves] img:nth-child(2){transform:translate(-110%,11%) rotate(-13deg)}
@@ -300,31 +300,31 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 .cxFan img:first-child,.cxHome [data-k=sleeves] img:first-child{z-index:1}
 .cxHome h2{margin:1.45em 0 .8em!important}
 .cxHome .cxMore{grid-template-columns:repeat(5,minmax(0,1fr));height:250px}
-.cxHome :is(.cxMore,.cxLinks) button{background:radial-gradient(ellipse at 60% 30%,#523423,#23160f 82%)}
-.cxLabel{position:absolute;inset:auto 0 0;z-index:2;padding:1.25em .8em .6em;background:linear-gradient(transparent,#1d110bf7 55%);text-shadow:0 1px 3px #000}
-.cxLabel svg{color:#ffa263}
-.cxArt{position:absolute;inset:6% 5% 26%;display:flex;align-items:center;justify-content:center;container-type:size}
-.cxArt img{height:100%;border-radius:5%;transform:rotate(9deg);box-shadow:0 4px 15px #0008}
-.cxHome .cxBook{height:100%;aspect-ratio:.8;transform:rotate(9deg);border-radius:7%;border-left:2cqh solid;background:var(--cover);border-left-color:#0005;background-clip:border-box;box-shadow:0 4px 12px #0007;overflow:hidden;padding:5cqh}
-.cxBook img{width:100%;height:74%;object-fit:cover;object-position:center 27%;transform:none}
-.cxBook b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10cqh;text-align:center}
+.cxHome button.dest{border:none;isolation:isolate}
+#s-coll .cxHome [data-k=directory] .tileart{background-position:center,center 50%}
+#s-coll .cxHome [data-k=packs] .tileart{background-position:center,center 3%}
+#s-coll .cxHome .cxLinks [data-k=shop] .tileart{background-position:center,center 35%}
+.cxHome .linktext{z-index:2;color:#fff3e3;text-shadow:0 1px 4px #130701}
+#stage:not(.m) .cxHome .linktext{left:19px;bottom:15px;font-size:28px;gap:13px}
+#stage:not(.m) .cxHome .linktext small{font-size:19px}
+#stage:not(.m) .cxHome .linktext svg{width:32px;height:32px}
+.cxHome .cxArt{position:absolute;inset:6% 1% 32% 50%;display:flex;align-items:center;justify-content:center;container-type:size}
+.cxHome .cxArt img{height:100%;border-radius:5%;box-shadow:0 4px 15px #0008}
+.cxHome .cxBook{height:100%;aspect-ratio:.8;transform:rotate(10deg);border-radius:5%;background:linear-gradient(90deg,#0006,#fff4 6%,#0008 10%,#fff3 13%,transparent 25%),var(--cover);box-shadow:inset 0 0 0 1.5cqh #ffc87977,0 2cqh #e5c49c,0 4cqh #4e2414,0 5px 13px #000b;overflow:hidden;padding:5cqh 5cqh 4cqh 12cqh}
+.cxHome .cxBook img{width:100%;height:75%;object-fit:cover;object-position:center 27%;border:1cqh solid #ffd596;display:block}
+.cxBook b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10cqh;text-align:center;padding-top:3cqh}
 #s-coll .cxHome .cardsFoil{--edge:#bc5420;background-image:url(../assets/art/46986414.webp);height:100%;width:auto;aspect-ratio:26/42;left:50%;transform:translateX(-78%) rotate(-11deg)}
-#s-coll .cxHome .cardsFoil+.cardsFoil{transform:translateX(-14%) rotate(12deg)}
-.cxHome em{position:absolute;top:6%;right:5%;font:700 .78em 'Space Mono';background:#ffbb48;color:#251301;border-radius:2em;padding:.16em .52em}
-.cxHome .cxLinks [data-k=shop]{background:linear-gradient(#33150822,#20100699),url(../assets/menu/shop-counter.jpg) center/cover}
-.cxStall{position:relative;display:flex;align-items:end;justify-content:center;gap:4%;width:80%;max-width:120cqh;height:80%;background:linear-gradient(#512612,#28150e);border:5cqh solid #aa5b2a;border-bottom:12cqh solid #87451f;box-shadow:0 3px 10px #130906}
-.cxStall::before,.cxStall::after{content:"";position:absolute;left:-14%;right:-14%;background:repeating-linear-gradient(90deg,#db5223 0 14.28%,#ffe3b8 14.28% 28.57%)}
-.cxStall::before{top:-20%;height:44%;clip-path:polygon(10% 0,90% 0,100% 85%,100% 100%,0 100%,0 85%);border-radius:0 0 8% 8%}
-.cxStall::after{bottom:-9%;height:11%;background:#f0ac5c}
-.cxHome .cxStall img{height:auto;width:25%;transform:none;border-radius:3%;box-shadow:none}
-.cxHome [data-k=sleeves] img{height:94%;bottom:0}
-.cxHome [data-k=boards] img{width:94%;height:auto;transform:rotate(-5deg)}
-.cxHome .pg-o{width:290px;height:150px;zoom:.86}
+#s-coll .cxHome .cardsFoil+.cardsFoil{transform:translateX(-20%) rotate(12deg)}
+.cxHome [data-k=trade] .cxArt,.cxHome [data-k=boards] .cxArt{inset:0;z-index:-1}
+.cxHome [data-k=trade] .tileart,.cxHome [data-k=boards] .tileart{--image:none}
+.cxHome [data-k=trade] img{position:absolute;width:133%;height:auto;top:50%;left:50%;transform:translate(-50%,-40%)}
+.cxHome [data-k=boards] img{width:100%;height:100%;object-fit:cover;object-position:center}
+.cxHome [data-k=sleeves] img{height:60%;bottom:22%}
+.cxHome .pg-o{width:290px;height:150px;zoom:.53}
 .cxHome .pg-eq{display:none}
-.cxHome [data-k=badges] .cxArt>span{position:relative;display:block;width:32%;height:100px;zoom:.84}
-.cxHome [data-k=badges] .cxArt>span:nth-child(2){transform:translateY(-26%)}
-.cxHome [data-k=rewards] .cxArt{flex-direction:column;color:#ffd477;gap:.2em}
-.cxHome [data-k=rewards] svg{fill:#ffb138;stroke:#ffdf89;stroke-width:1.4;filter:drop-shadow(0 3px 5px #170900)}
+.cxHome [data-k=badges] .cxArt>span{position:relative;display:block;width:32%;height:100px;zoom:.47}
+.cxHome [data-k=badges] .cxArt>span:nth-child(2){transform:translateY(-36%)}
+.cxHome [data-k=rewards] .cxArt svg{fill:#ffb138;stroke:#ffdf89;stroke-width:1.4;filter:drop-shadow(0 3px 5px #170900)}
 .cxHome .cxEnd{justify-content:space-between;color:#dec5ac;margin-top:var(--gap)!important;font-size:.66em}
 .cxHome .cxEnd button{padding:.55em .88em}
 #s-coll[aria-busy=true] .cxHome .cxTop{opacity:.7}
@@ -333,26 +333,21 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
  .cxHome button:active{transform:scale(.98)}
 }
 @media(hover:hover){.cxHome button:hover{border-color:#ffab70}}
-#stage.m #s-coll .cxHome{--gap:10px;padding:25px 14px 22px;font-size:16px}
+#stage.m #s-coll .cxHome{--gap:10px;padding:25px 15px 22px;font-size:16px}
 #stage.m .cxHome h1{font-size:23px}
 #stage.m #s-coll .cxHome header .cardWallet{font-size:12px;padding:6px 10px}
-#stage.m .cxHome .cxTop{grid-template-columns:1fr;grid-template-rows:188px 175px;height:auto}
+#stage.m .cxHome .cxTop{grid-template-columns:1fr;grid-template-rows:176px 190px;height:auto}
 #stage.m .cxHome .cxHero>b{font-size:2.25em}
-#stage.m .cxHome .cxBrowse{font-size:15px}
+#stage:not(.m) .cxHome .cxBrowse{font-size:28px;height:72px;border-radius:12px;padding:0 30px}
+#stage.m .cxHome .cxBrowse{font-size:15px;padding:0 14px;gap:14px}
+#stage.m .cxHome .cxEnd{margin-top:34px!important}
 #stage.m .cxFan{right:-4%}
 #stage.m .cxFan img{height:69%}
-#stage.m .cxHome .cxMore{grid-template-columns:1fr 1fr;height:auto;grid-template-rows:94px 94px 70px}
-#stage.m .cxHome .cxMore [data-k=rewards]{grid-column:1/-1;height:70px}
-#stage.m .cxHome .cxArt{inset:6% 4% 6% 55%}
-#stage.m .cxHome .cxLabel{inset:0;flex-direction:column;justify-content:center;align-items:start;gap:4px;padding:0 10px;background:linear-gradient(90deg,#20130d 10%,#20130dc9 39%,transparent 66%)}
-#stage.m .cxHome .cxLabel svg{font-size:19px}
-#stage.m .cxHome em{left:40px;right:auto;top:22%;z-index:3;font-size:11px}
-#stage.m .cxBook{height:82%}
-#stage.m .cxHome .cxMore .cxArt{left:50%}
-#stage.m .cxHome [data-k=sleeves] img{bottom:24%;height:51%}
-#stage.m .cxHome [data-k=boards] img{width:auto;max-width:96%;max-height:92%}
-#stage.m .cxHome .pg-o{zoom:.27}
-#stage.m .cxHome [data-k=badges] .cxArt>span{zoom:.26}
-#stage.m .cxHome [data-k=rewards] .cxArt{flex-direction:row;gap:12px}
-#stage.m .cxHome [data-k=rewards] svg{max-height:56px;max-width:56px}
-#stage.m .cxHome [data-k=rewards] .cxLabel svg{max-width:22px}
+#stage.m .cxHome .cxMore{grid-template-columns:1fr 1fr;height:auto;grid-template-rows:88px 88px 66px}
+#stage.m .cxHome .cxMore [data-k=rewards]{grid-column:1/-1;height:66px}
+#stage.m .cxHome .cxArt{inset:4% 0 39% 60%}
+#stage.m .cxHome [data-k=boards] .cxArt,#stage.m .cxHome [data-k=trade] .cxArt{inset:0}
+#stage.m .cxHome .pg-o{zoom:.234}
+#stage.m .cxHome [data-k=badges] .cxArt>span{zoom:.21}
+#stage.m .cxHome [data-k=rewards] .cxArt{inset:12% 0 12% 65%}
+#stage.m .cxHome [data-k=rewards] .cxArt svg{max-height:51px;max-width:51px}

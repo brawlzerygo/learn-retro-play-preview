@@ -221,7 +221,10 @@ function kindRow(k, D) {
 function collectionHome(D){
   const {cards,count,packs,wallet,cover}=window.lrCards.showcase();
   const stall='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16l2 6a3.33 3.33 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.33 3.33 0 0 1 2 9zM4 12v9h16v-9M9 21v-6h6v6"/></svg>';
-  const tile=(key,title,icon,art,badge='')=>`<button data-k="${key}"><span class="cxArt" aria-hidden="true">${art}</span><span class="cxLabel">${icon}${title}</span>${badge}</button>`;
+  const tile=(key,title,icon,art,sub,face)=>`<button data-k="${key}" class="dest" style="--image:url(${esc(new URL("assets/art/"+face+".webp",document.baseURI).href)})">
+    <span class="tileart"></span><span class="cxArt" aria-hidden="true">${art}</span>
+    <span class="linktext">${icon}<span>${title}<small>${esc(sub)}</small></span></span>
+  </button>`;
   const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg';
   const list=badgeItems(D),title=list.find(x=>x.eq)||list[0];
   const sample=list.slice(0,3).map(it=>`<span>${pin(it,100)}</span>`).join('');
@@ -231,20 +234,20 @@ function collectionHome(D){
     <div class="cxTop"><button data-k="owned" class="cxHero">
       <span class="cxFan" aria-hidden="true">${cards.map(id=>`<img src="img/${id}.webp" alt="">`).join('')}</span>
       <span class="cxCount">${cIc('rewind')} ${count.toLocaleString('en-US')} ${count===1?'CARD':'CARDS'}</span>
-      <b>All cards</b><span class="cxBrowse">Browse cards ${cIc('next')}</span>
+      <b>All cards</b><span class="cta cxBrowse">Browse cards ${cIc('next')}</span>
     </button><div class="cxLinks">
-      ${tile('directory','Binders',cIc('book'),cover)}
-      ${tile('packs','Packs',cIc('box'),pack+pack,packs?'<em>'+packs+'</em>':'')}
-      ${tile('shop','Market',stall,'<span class="cxStall"><img src="img/t/46986414.webp" alt=""><img src="img/t/89631139.webp" alt=""><img src="img/t/38033121.webp" alt=""></span>')}
-      ${window.lrFriends?.tradeOpen?tile('trade','Trade',cIc('swap'),'<img src="img/t/5556668.webp" alt="">'):''}
+      ${tile('directory','Binders',cIc('book'),cover,'Organize cards',38033121)}
+      ${tile('packs','Packs',cIc('box'),pack+pack,packs?packs+' unopened':'Browse packs',46986414)}
+      ${tile('shop','Market',stall,'','Use tickets',32362575)}
+      ${window.lrFriends?.tradeOpen?tile('trade','Trade',cIc('swap'),'<img src="img/5556668.webp" alt="">','Trade with friends',32362575):''}
     </div></div>
     <h2>${cIc('rewind')} More to collect</h2>
     <div class="cxMore">
-      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''))}
-      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`)}
-      ${tile('titles','Titles',lu('tag'),title?PGDEFS+'<div class="pg-o">'+plaque(esc(title.name),title.r,{lit:1})+'</div>':'')}
-      ${tile('badges','Badges',lu('award'),sample)}
-      ${tile('rewards','Rewards',lu('trophy'),`<span>${lu('trophy',76)}</span><b>LV ${Number(D.me.level)||1}</b>`)}
+      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''),'Card backs',74677422)}
+      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`,'Choose a table',44508094)}
+      ${tile('titles','Titles',lu('tag'),title?PGDEFS+'<div class="pg-o">'+plaque(esc(title.name),title.r,{lit:1})+'</div>':'','Player titles',72989439)}
+      ${tile('badges','Badges',lu('award'),sample,D.n+' earned',71413901)}
+      ${tile('rewards','Rewards',lu('trophy'),lu('trophy',76),'Level '+(Number(D.me.level)||1),44508094)}
     </div>
     <div class="cxEnd"><span>${D.items} items earned</span><button data-k="challenges">${lu('calendar')} Challenges · Soon</button></div>
   </div>`;

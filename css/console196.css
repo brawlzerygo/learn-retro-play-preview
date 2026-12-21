@@ -14,26 +14,26 @@
 #hp .identity img{width:44px;height:44px;border:2px solid #fc8b43;border-radius:50%}
 #hp .info{flex:1}
 #hp .rank,.uname b,.points,.cap,.tag,.track,.street,#hp .Hand{font:700 10px "Space Mono",monospace;letter-spacing:.055em}
-#hp .rank,#hp .linktext{display:flex;gap:7px;align-items:center}
-#hp svg{width:19px;height:19px;color:#ff934d;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#hp .rank,:is(#hp,.cxHome) .linktext{display:flex;gap:7px;align-items:center}
+#hp svg,.cxHome .linktext svg{width:19px;height:19px;color:#ff934d;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #hp .rank{font-size:13px;padding:7px 9px;background:#2c1d15;border:1px solid #62442b;border-radius:18px}
 #hp .uname{display:flex;align-items:center;justify-content:space-between}
 #hp .uname b,#hp .cap,#hp .street,#hp .tag{color:#ff9750}
 #hp .meter{height:4px;background:linear-gradient(90deg,#ff7525 74%,#594236 74%);border-radius:4px;margin:4px 0}
 #hp .points{font-size:9px;color:#dfcbb6}
-#hp .hero,#hp .homeTiles,#hp .mainpic,#hp .copy,#hp .tileart{position:absolute}
+#hp .hero,#hp .homeTiles,#hp .mainpic,#hp .copy,:is(#hp,.cxHome) .tileart{position:absolute}
 #hp .hero{inset:76px 15px auto;height:260px;overflow:hidden;border-radius:14px}
-#hp .mainpic,#hp .tileart{inset:0}
+#hp .mainpic,:is(#hp,.cxHome) .tileart{inset:0}
 #hp .copy{left:20px;bottom:23px;z-index:2}
 #hp .big{font-size:58px;letter-spacing:-.055em;line-height:1.04;font-weight:700}
 #hp .hsub{font-size:13px;margin-top:5px;color:#ffe7cc}
-#hp .cta{display:inline-flex;align-items:center;justify-content:center;gap:20px;padding:0 20px;height:43px;border-radius:8px;background:linear-gradient(#ff8139,#f25010);box-shadow:inset 0 1px #ffbd87,0 2px #913512;color:white;font-size:16px;font-weight:700;margin-top:16px}
+:is(#hp,.cxHome) .cta{display:inline-flex;align-items:center;justify-content:center;gap:20px;padding:0 20px;height:43px;border-radius:8px;background:linear-gradient(#ff8139,#f25010);box-shadow:inset 0 1px #ffbd87,0 2px #913512;color:white;font-size:16px;font-weight:700;margin-top:16px}
 #hp .cta span{font-size:12px}
 #hp .homeTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;inset:349px 15px 0}
-#hp .dest{position:relative;overflow:hidden;background:#291d17;border-radius:10px}
-#hp .linktext{position:absolute;left:12px;bottom:10px;font-weight:700}
-#hp small{display:block;font-size:11px;font-weight:500;color:#dfcdbb;margin-top:2px}
-#hp .tileart{background:linear-gradient(0deg,#130b07 2%,#130b07cc 31%,transparent 85%),var(--image) center 27%/cover}
+:is(#hp,.cxHome) .dest{position:relative;overflow:hidden;background:#291d17;border-radius:10px}
+:is(#hp,.cxHome) .linktext{position:absolute;left:12px;bottom:10px;font-weight:700}
+#hp small,.cxHome .linktext small{display:block;font-size:11px;font-weight:500;color:#dfcdbb;margin-top:2px}
+:is(#hp,.cxHome) .tileart{background:linear-gradient(0deg,#130b07 2%,#130b07cc 31%,transparent 85%),var(--image) center 27%/cover}
 #hp .arr{display:none}
 #hp.wide .identity{left:0;right:auto;top:0;width:275px}
 #hp.wide .hero{inset:0;height:auto}
@@ -45,7 +45,7 @@
 #hp .big{font-size:60px;margin:4px 0 0 -2px}
 #hp .tag{letter-spacing:.11em;color:#ff9952}
 #hp .hsub{font-weight:500;font-size:14px}
-#hp .cta{text-shadow:none;min-width:139px;justify-content:space-between}
+:is(#hp,.cxHome) .cta{text-shadow:none;min-width:139px;justify-content:space-between}
 #hp .loadout{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:11px;height:68px;border-top:1px solid #664733;background:#2b1e17;padding:0 16px;z-index:3}
 #hp .handArt{width:77px;position:relative;height:100%;flex:none}
 #hp .handArt img{position:absolute;border-radius:3px;width:43px;left:17px;top:7px;box-shadow:0 0 4px #0b0707;transform-origin:50% 100%}
@@ -58,8 +58,8 @@
 #hp .down{margin-left:auto;display:flex}
 #hp .down svg{color:#ffe7ce}
 #hp .homeTiles{top:382px}
-#hp .linktext{font-size:16px;gap:9px}
-#hp .tileart{background:linear-gradient(0deg,#110a06 0%,#140a07cc 32%,transparent 94%),var(--image) center 20%/cover}
+:is(#hp,.cxHome) .linktext{font-size:16px;gap:9px}
+:is(#hp,.cxHome) .tileart{background:linear-gradient(0deg,#110a06 0%,#140a07cc 32%,transparent 94%),var(--image) center 20%/cover}
 #hp.wide .identity{width:var(--rail);top:4px}
 #hp.wide .hero{inset:0 0 0 calc(var(--rail) + 20px);height:auto}
 #hp.wide .mainpic{bottom:0;background:linear-gradient(0deg,#150b08aa,transparent 28%),linear-gradient(90deg,#190f0d 2%,#190f0d9e 32%,transparent 68%),var(--face,url(../assets/art/72989439.webp)) right 18% / 95% auto no-repeat}
