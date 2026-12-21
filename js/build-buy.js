@@ -1,8 +1,10 @@
 // Website import contract. Only send original card passcodes, never account,
 // binder, deck history, cosmetics or notes. The website reads little-endian YDKE.
-const preview=['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname);
+const site=location.hostname==='play.learnretro.com' ? 'https://learnretro.com'
+  : ['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname)
+    ? 'https://preview.learnretro.com' : null;
 export function canSendDeck(format,deck){
-  return preview && (format==='goat'||format==='edison') &&
+  return !!site && (format==='goat'||format==='edison') &&
     [deck?.main,deck?.extra,deck?.side].some(zone=>zone?.length);
 }
 export function buildBuyLink(format,deck){
@@ -18,7 +20,7 @@ export function buildBuyLink(format,deck){
     }
     sections.push(btoa(String.fromCharCode(...new Uint8Array(bytes.buffer))));
   }
-  const url=new URL('/'+format+'/buy/','https://preview.learnretro.com');
+  const url=new URL('/'+format+'/buy/',site);
   url.searchParams.set('deck',sections.join('!')+'!');
   url.searchParams.set('name',deck.name||'My deck');
   return url.href;

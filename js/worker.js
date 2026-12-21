@@ -660,7 +660,7 @@ function handle(m) {
         try { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; } finally { if (K && dropScripts[f]) dropScripts[f](); } };
       self.postMessage({ type: 'ready', formats: { goat: fmtInfo('goat'), pc: fmtInfo('pc'), edison: fmtInfo('edison') }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
-      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
+      fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; if (AI.setTimeCap) AI.setTimeCap(lite ? 10000 : 0); noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });
       // a deck is a prebuilt deck's name, or a custom deck {name, main, extra} from the deck builder
       const D = self.FORMATS[fmt].decks; const deck = n => { const d = typeof n === 'string' ? D.find(x => x.name === n) : n; return { name: d.name, main: d.main.map(Number), extra: d.extra.map(Number) }; };

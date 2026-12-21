@@ -135,6 +135,11 @@
 #stage#stage[data-mat] #s-duel#s-duel #miniLog .mll.new,#stage#stage[data-mat] #s-duel#s-duel #miniLog.min .mlh span{color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines,.hintp ul){color:var(--k-ink)!important}
 #stage#stage[data-mat] #s-duel#s-duel .logp .lines div.turn{color:var(--k-cap)!important}
+/* the log's rules-check rows, their hint line and the Why? key had fixed light colours (ruling.css), unreadable on the Light board's white plate
+   (a player's report R-2155, Dec 21): they follow the board's ink like the other lines */
+#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines .wrow,#miniLog .mll.wrow){color:var(--k-ink)!important;background:var(--k-keychip)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logp .lhint{color:var(--k-mute)!important}
+#stage#stage[data-mat] #s-duel#s-duel :is(.logp,#miniLog) .mlwhy{color:var(--k-cap)!important;border-color:var(--k-acc)!important}
 #stage#stage[data-mat="light"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
 #stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}
 /* prompt bar */

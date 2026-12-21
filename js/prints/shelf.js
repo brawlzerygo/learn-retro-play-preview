@@ -4,7 +4,8 @@ export function reconcile(state){
  const unfiled=new Set(Object.keys(state.owned).filter(k=>state.owned[k]>0))
  for(const v of state.volumes){
   v.cards=v.cards.map(k=>unfiled.delete(k)?k:null)
-  while(v.cards.length&&!v.cards.at(-1))v.cards.pop()
+  // A full nine-pocket boundary represents an intentionally blank last page.
+  while(v.cards.length%9&&!v.cards.at(-1))v.cards.pop()
  }
 
 }

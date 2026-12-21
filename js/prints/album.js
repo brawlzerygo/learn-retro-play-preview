@@ -1,13 +1,14 @@
 // Page numbers and pocket indices are independent of how many leaves fit onscreen.
 export function album({state,shelf,face,info,used,paint,esc,persist,current}){
  let focusKey,start=0,sort=0,term='',order,visible,size,root,book,drag,selected,observer,busy=false
+ let choosing=false,undoPage=null
  const q=s=>root.querySelector(s)
  function html(compact=false){
   return `<div class="album">
    ${shelf.head()}
    <div class="tools"><input type="search" aria-label="Find a card" placeholder="Find a card" value="${esc(term)}"><select aria-label="Sort binder">${['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option '+(sort===i?'selected':'')+'>'+v+'</option>').join('')}</select><button id="arrange">Move</button></div>
    <div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div>
-   <div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button></div>
+   <div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button><button type="button" class="insertPage" aria-expanded="false" aria-label="Insert a blank page">+ Page</button><span class="insertOptions"></span></div>
    <div class="hint" role="status"></div>
    ${compact?'':'<div class="row"><button data-do="earn">Earn tickets</button><button data-do="cup">CPU Cup</button></div>'}
   </div>`
@@ -35,6 +36,18 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
   q('.hint').textContent=!visible.length?'No matching cards':selected!=null?'Choose a pocket on this page or turn the page.':term||sort?'Clear search and choose My order to rearrange.':root.classList.contains('moving')?'Tap a card, then a pocket. Tap again to cancel.':size===9?'Swipe to turn · Hold to move':'Drag to swap · Move across pages with Move'
   if(selected!=null)q('.hint').innerHTML='<button class="primary" data-lib="move" data-key="'+order[selected]+'">Move to another binder</button>'
   if(!visible.length&&!term)q('.hint').textContent='Choose an empty pocket to add a card.'
+  const insert=q('.insertPage'),optionsBox=q('.insertOptions')
+  optionsBox.replaceChildren()
+  q('.pagebar').classList.toggle('pageAction',!!(choosing||undoPage))
+  insert.disabled=!!(sort||term||root.classList.contains('moving'))
+  insert.setAttribute('aria-expanded',String(choosing))
+  if(choosing){
+   const options=[n]
+   if(size===18&&n<pages)options.push(n+1)
+   optionsBox.innerHTML=options.map(i=>'<button type="button" data-after="'+i+'">After page '+i+'</button>').join('')+'<button type="button" data-cancel>Cancel</button>'
+  }else if(undoPage){
+   optionsBox.innerHTML='Page '+(undoPage.at/9+1)+' added <button type="button" data-undo-page>Undo</button><button type="button" data-done-page>Done</button>'
+  }
   q('#arrange').disabled=!!(term||sort)||!visible.length
   book.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('chosen',+el.dataset.slot===selected))
  }
@@ -68,6 +81,9 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
    book.append(el)
   }
   busy=true
+  const bar=q('.pagebar')
+  bar.inert=true
+  const done=()=>{bar.inert=false;busy=false}
   if(wide)layer(old[to],to)
   layer(outgoing,from)
   const hinge=wide&&from===0?'right':'left'
@@ -86,7 +102,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
     }else{
      incoming.style.zIndex='';outgoing.remove()
     }
-    motion.cancel();busy=false
+    motion.cancel();done()
    }
    motion.onfinish=()=>finish(motion.playbackRate<0)
    return {motion,finish}
@@ -95,16 +111,18 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
   turn.onfinish=()=>{
    old.forEach(el=>el.remove())
 
-   incoming.animate(frames(90*dir),{duration:half,direction:'reverse',easing:'ease-in'}).onfinish=()=>{busy=false}
+   incoming.animate(frames(90*dir),{duration:half,direction:'reverse',easing:'ease-in'}).onfinish=done
   }
  }
  function turn(dir){
   if(busy||start+dir*size<0||start+dir*size>=length())return
+  choosing=false;undoPage=null
   start+=dir*size;show(dir)
  }
  function swap(i,j){
   if(i===j||!order[i]||term||sort)return
   if(!current())return location.reload()
+  undoPage=null;choosing=false
   ;[order[i],order[j]]=[order[j]||null,order[i]]
   shelf.active().cards=order;persist()
   const nodes=[...book.querySelectorAll('[data-slot]')]
@@ -145,7 +163,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
   clearTimeout(drag.timer);drag.ghost?.remove();drag.slot?.classList.remove('lift')
   book.querySelector('.target')?.classList.remove('target');drag=null
  }
- function dispose(){cancel();observer?.disconnect();selected=null}
+ function dispose(){if(root)q('.pagebar').inert=false;choosing=false;undoPage=null;cancel();observer?.disconnect();selected=null}
  function mount(){
   root=document.querySelector('#lrCards .album')||document.querySelector('.album')
   root.style.setProperty('--dye',shelf.colors[shelf.active().color])
@@ -156,8 +174,50 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
    cancel();size=next;start=Math.floor(start/size)*size;refresh()
   }
   observer=new ResizeObserver(resize);observer.observe(root);resize()
+  q('.insertPage').onclick=()=>{
+   if(busy||drag)return
+   choosing=!choosing
+   controls()
+   if(choosing)q('[data-after]').focus({preventScroll:true})
+  }
+  q('.insertOptions').onclick=e=>{
+   const b=e.target.closest('[data-after],[data-cancel],[data-undo-page],[data-done-page]')
+   if(!b||busy||drag||term||sort||root.classList.contains('moving'))return
+   choosing=false
+   if(b.hasAttribute('data-done-page'))undoPage=null
+   if(b.matches('[data-cancel],[data-done-page]')){controls();q('.insertPage').focus();return}
+   if(!current())return location.reload()
+   const v=shelf.active(),before=v.cards
+   let next,offset
+   if(b.dataset.after){
+    const at=Number(b.dataset.after)*9
+    // The last page already has virtual empty pockets. Pad only to its boundary.
+    next=before.slice()
+    if(at>=next.length)while(next.length<at)next.push(null)
+    else next.splice(at,0,...Array(9).fill(null))
+    undoPage={at,before,start}
+    offset=Math.floor(at/size)*size
+   }else{
+    if(!undoPage)return
+    next=undoPage.before
+    offset=Math.floor(undoPage.start/size)*size
+    undoPage=null
+   }
+   v.cards=next
+   if(b.dataset.after && JSON.stringify({action:'layout',volumes:state.volumes,volume:state.volume||0,byDeck:state.byDeck,artSlots:state.artSlots}).length>299900){
+    v.cards=before;undoPage=null;controls()
+    q('.hint').textContent='Binder storage is full. No changes saved.'
+    return
+   }
+   if(persist()===false){v.cards=before;undoPage=null;controls();return}
+   const dir=Math.sign(offset-start)
+   start=offset;order=visible=next
+   show(dir)
+   if(!busy)(q('[data-undo-page]')||q('.insertPage')).focus({preventScroll:true})
+  }
   const arrange=q('#arrange')
   function moving(on){
+   choosing=false;undoPage=null
    selected=null;root.classList.toggle('moving',on);arrange.classList.toggle('on',on)
    arrange.textContent=on?'Done':'Move';controls()
   }
@@ -199,7 +259,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current}){
      const dir=dx<0?1:-1
      if(!drag.vertical&&size===9&&start+dir*9>=0&&start+dir*9<visible.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       book.setPointerCapture(e.pointerId)
-      drag.dir=dir;start+=dir*9
+      choosing=false;undoPage=null;drag.dir=dir;start+=dir*9
       drag.flip=show(dir,true)
      }
     }

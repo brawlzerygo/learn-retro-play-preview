@@ -1,0 +1,50 @@
+// Preview-only transport. No sockets, account API, wallet or persistent writes.
+export function launch(createRoom){
+  const own=['40044919.1','89631139.4','46986414.3','38033121.2','74677422.1','33396948.2','77585513.1','72989439.3','63519819.2'];
+  const shared=['55144522.1','40044918.4','9411399.3','56570271.2','65192027.4','27346636.1','57774843.2','69031175.3','9748752.1'];
+  const inventory={owned:Object.fromEntries(own.map(k=>[k,1])),wear:{},volumes:[{name:'Showcase',cards:own}]};
+  const history=[];
+  const room=createRoom({practiceMode:true,signed:()=>true,friends:()=>[{name:'Sam',id:'demo'}],
+    refresh:async()=>({s:inventory,decks:[]}),send});
+  let round;
+  function send(m){
+    queueMicrotask(()=>respond(m));
+    return true;
+  }
+  function respond(m){
+    if(m.op==='history')return room.receive({history});
+    if(m.op==='status')return room.receive({status:{error:'Demo cards only. No real trades.'}});
+    if(m.op==='invite'){
+      round={id:'demo-'+(history.length+1),revision:0,phase:'edit',
+        me:{offer:[],requests:[],shared:[]},
+        other:{uid:'demo',name:'Sam',book:'Sam’s picks',shared,offer:shared.map(k=>[k,1]),requests:[]}};
+    }
+    const {me,other}=round;
+    switch(m.op){
+      case 'sample':
+        me.offer=me.offer.length===9?[]:own.map(k=>[k,1]);
+        me.requests=[];other.offer=shared.map(k=>[k,1]);
+        break;
+      case 'offer':{
+        const offers=new Map(me.offer);
+        if(!own.includes(m.k))return;
+        if(m.delta>0)offers.set(m.k,1);else offers.delete(m.k);
+        me.offer=[...offers];break;
+      }
+      case 'share':me.book=m.index===0?'Showcase':'';break;
+      case 'request':
+        me.requests=me.requests.includes(m.k)?me.requests.filter(k=>k!==m.k):[...me.requests,m.k];
+        other.offer=(me.requests.length?me.requests:shared).map(k=>[k,1]);break;
+      case 'ready':round.phase='review';break;
+      case 'edit':round.phase='edit';break;
+      case 'leave':round.phase=null;round.end='Practice canceled';break;
+      case 'confirm':
+        if(round.phase!=='review')return;
+        history.unshift({id:round.id,name:'Sam',date:new Date().toISOString().slice(0,16).replace('T',' '),gave:me.offer,got:other.offer});
+        round.phase=null;round.end='complete';break;
+    }
+    round.revision++;
+    return room.receive(JSON.parse(JSON.stringify(round)));
+  }
+  room.open('demo');
+}

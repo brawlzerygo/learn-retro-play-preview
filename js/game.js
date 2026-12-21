@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=856&b=1797868454';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=856&b=1797868454';
+import {playerGuides} from './playerGuides.js?v=858';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=858';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=856&b=1797868454';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=856&b=1797868454';
-import * as S from './sfx.js?v=856&b=1797868454';
-import * as FX from './fx.js?v=856&b=1797868454';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=856&b=1797868454';
+import { Table } from './table.js?v=858';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=858';
+import * as S from './sfx.js?v=858';
+import * as FX from './fx.js?v=858';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS } from './boards.js?v=858';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=856&b=1797868454';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=858';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,27 +17,27 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=856&b=1797868454';
-import { paintMenuBg } from './menubg.js?v=856&b=1797868454';
-import { initAccount, account as ACCT } from './account.js?v=856&b=1797868454';
-import * as BFX from './boardfx.js?v=856&b=1797868454';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=856&b=1797868454';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=856&b=1797868454';
-import { initFriends } from './friends.js?v=856&b=1797868454';
-import { initCollection } from './collection.js?v=856&b=1797868454';
-import { initKari } from './kari.js?v=856&b=1797868454';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=856&b=1797868454';
-import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=856&b=1797868454';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=856&b=1797868454';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=856&b=1797868454';
-import { initOnline } from './online.js?v=856&b=1797868454';
-import { metaGroup } from './meta.js?v=856&b=1797868454';
+import { BUGFIXES } from './bugfixes.js?v=858';
+import { paintMenuBg } from './menubg.js?v=858';
+import { initAccount, account as ACCT } from './account.js?v=858';
+import * as BFX from './boardfx.js?v=858';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=858';
+import { initFriends } from './friends.js?v=858';
+import { initCollection } from './collection.js?v=858';
+import { initKari } from './kari.js?v=858';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=858';
+import { own, has as ownHas, equipped, sleeveUrl, mirror as ownMirror } from './owned.js?v=858';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=858';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=858';
+import { initOnline } from './online.js?v=858';
+import { metaGroup } from './meta.js?v=858';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=858';
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=856&b=1797868454';
-import { initGauntlet } from './gauntlet.js?v=856&b=1797868454';
-import * as GRUN from './gauntlet-run.js?v=856&b=1797868454';
-import { initStops, openStop } from './gauntlet-stops.js?v=856&b=1797868454';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=858';
+import { initGauntlet } from './gauntlet.js?v=858';
+import * as GRUN from './gauntlet-run.js?v=858';
+import { initStops, openStop } from './gauntlet-stops.js?v=858';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -331,7 +331,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=856&b=1797868454`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=858`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -680,7 +680,7 @@ const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const backOf = p => p === 0 ? sleeveUrl(equipped('sleeve')) : 'img/back.webp';
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=856&b=1797868454';
+import { scanId } from './alternate-art.js?v=858';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -708,7 +708,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=856&b=1797868454' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=858' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -3523,7 +3523,10 @@ function sheetSwipe(z, close, { pullFromTop = false } = {}) {
 }
 // on computers the card pane swaps at once: the fade-out lost the pane's id, so the old card flew to the .czoom.left spot over the card
 // list and faded there (Zack, 2026-12-02: "a big flash animation in the card pool... trying to load an entirely other popup")
-function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null); if (z) { if (!MOBILE && cur === 'build') z.dataset.leaving = '1'; z.remove(); return true; } return false; }
+function closeCardZoom() { const z = $('#czoom'); if (!MOBILE) markReading(null); if (z) { if (!MOBILE && cur === 'build') z.dataset.leaving = '1'; const sc = z.parentNode; z.remove(); if (TOUCH && sc && (cur==='draft'||cur==='sealed'||(cur==='build'&&(B.sealed||LIM.act)))) hitFix(sc); return true; } return false; }
+// iPhone Safari (R-2146, Dec 21): after the card reader closes, taps inside the screen's scroll areas stop landing (the hit test skips them)
+// until the scroll layer is rebuilt; a one-frame overflow switch rebuilds it
+function hitFix(sc) { const els = [sc, ...sc.querySelectorAll('*')].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY)); for (const e of els) { const t = e.scrollTop; const old = e.style.overflowY; e.style.overflowY = 'hidden'; void e.offsetHeight; e.style.overflowY = old; e.scrollTop = t; } }
 // web: the card being read in the right pane is outlined wherever it shows (pool or deck)
 function markReading(id) { $$('#s-build .reading').forEach(e => e.classList.toggle('reading', false)); if (id != null) $$(`#bPool [data-id="${id}"], #bDeck [data-id="${id}"]`).forEach(e => e.classList.add('reading')); }
 
@@ -5653,6 +5656,10 @@ async function pump() {
     if (m.tutSay != null && D.tut && !m.over) { await tutNarrate(m.tutSay); if (D !== myD) return; }   // the coach's line about the play that just happened
     if (m.over) { D.busy = false; return endDuel(m.over); }
     if (m.prompt && mh && D.pendingU == null && m.prompt.type === 'idle' && !winOpen() && JSON.stringify(menuSpot(mh.u)) === mh.at) { D.pendingU = mh.u; quietMenu = true; }
+    // R-2161. Resolution and the next prompt can arrive in separate batches.
+    if (m.reset || m.resumed || D.tp!==0 || D.phase!=='standby') D.standbyResolved=false;
+    else if (m.events.some(e=>e.type==='resolve')) D.standbyResolved=true;
+    if (m.prompt) { D.standbyPrompt=D.standbyResolved ? m.prompt : null; D.standbyResolved=false; }
     try { setPrompt(m.prompt || null); } finally { quietMenu = false; } { const pv = $('#dlist'); if (pv && pv.__sync) pv.__sync(); }
     D.loop = m.loop || null; loopKey();   // Repeat loop (Hotfix v856)
   }
@@ -6086,7 +6093,21 @@ async function animMove(ev) {
       // A field return must land even if the board loses its graphics context mid-flight.
       const duel = D;
       try { await table.remove(ev.u, to, { up: p === 0, dur: 360 }); }
-      finally { if (D === duel) addHand(p, { u: ev.u, id: p === 0 ? ev.id : null }); }
+      finally {
+        if (D === duel) {
+          addHand(p, { u: ev.u, id: p === 0 ? ev.id : null });
+          // R-2140. The board flight already animated the return. A second
+          // fade from zero opacity can stall while the tab is suspended.
+          if (p === 0) {
+            const landed = $(`#hand .hc[data-u="${ev.u}"]`);
+            if (landed) {
+              landed.classList.remove('in');
+              landed.style.visibility = '';
+              if ($('#hand').classList.contains('swipe')) landed.scrollIntoView({block:'nearest',inline:'nearest'});
+            }
+          }
+        }
+      }
       return;
     }
     else if (from && pileKind(ev.from)) {
@@ -7140,6 +7161,8 @@ function promptRespond(pr) {
      (a player's ask, Discord 2026-12-10: Super Rejuvenation and Mystical Space Typhoon wait for the end of the turn) */
   const mineEnd = myEnd() && pr.opts.some(o => o.id != null && ((D.muteM && D.muteM.has(+o.id)) || (D.muteT && D.muteT.turn === D.turn && D.muteT.early && D.muteT.early.has(+o.id)))) || endOnlyOpt(pr);   /* a Spell or Trap that can only be used in your End Phase (Volcanic Eruption, Super Rejuvenation): this window is its only chance, so it is always asked (a player's report R-1648, 2026-12-12: Skip minor chances passed it every turn) */   // a "this turn" mute made earlier in the turn makes the same promise
   // R-2015. Clearing your back row can enable Treeborn Frog in this same Standby Phase.
+  const standbyWindow = D.standbyPrompt===pr && D.tp===0 && D.phase==='standby' && quiet &&
+    pr.opts.some(o=>o.key.startsWith('a:'));
   const frogWindow = D.tp === 0 && D.phase === 'standby' && quiet &&
     D.view?.p[0].gy.some(c => +c.id === 12538374) && (D.view.p[0].st.some(Boolean) || D.view.p[0].fz);
   // Preserve the first open Draw Phase window before a possible Trap Dustshoot.
@@ -7148,8 +7171,13 @@ function promptRespond(pr) {
     D.drawOfferTurn!==D.turn && D.view?.p[0].hand.length>=4 &&
     D.view.p[1].st.some(c=>c?.pos==='set') && pr.opts.some(o=>o.key.startsWith('a:'));
   if (drawWindow) D.drawOfferTurn=D.turn;
-  if (!drawWindow && !frogWindow && !AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && !eventStop(pr) && (((CH === 'auto' || CH === 'bluff') && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, bluffMs()); return; }
-  if (pr.minor && !drawWindow && !frogWindow && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, bluffMs()); return; }
+  /* the computer's Draw Phase: Auto passed it, so a Set Hand Destruction (or any Set card) never got its chance there and the game went on to
+     the Main Phase (a player's report R-2111, Zack's Start building Dec 21). Kept once a turn while you have a Set Spell or Trap you can use */
+  const oppDrawWindow = D.tp === 1 && D.phase === 'draw' && quiet && !reopen && D.oppDrawTurn !== D.turn &&
+    pr.opts.some(o => /^a:/.test(o.key) && (D.view?.p[0].st || []).some(c => c && c.u === o.u && c.pos === 'set'));
+  if (oppDrawWindow) D.oppDrawTurn = D.turn;
+  if (!drawWindow && !oppDrawWindow && !standbyWindow && !frogWindow && !AUTO && !reopen && !held && !pr.trig && !pr.tstep && !freshCard && !mineEnd && !eventStop(pr) && (((CH === 'auto' || CH === 'bluff') && quiet && !prio && (D.tp === 0 || !/to Battle Phase\.|ending its turn/.test(pr.text || '')) && !timingStop(pr)))) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, bluffMs()); return; }
+  if (pr.minor && !drawWindow && !oppDrawWindow && !standbyWindow && !frogWindow && !mineEnd && SET.autoPass !== false && !AUTO && !reopen && !held) { setTimeout(() => { if (D && D.prompt === pr) send(['pass']); }, bluffMs()); return; }
   /* Don't ask again this turn (a player's video, 2026-12-03: Super Rejuvenation asked at every chance; "hover the card, mute interaction"):
      cards muted on the bar are not offered again until the turn ends; a window where every option is muted passes by itself */
   muteTidy();
@@ -7560,6 +7588,7 @@ function whyWords(w, res) {
     case 'opp_gy_needed': return { t: `It needs a monster in your opponent's Graveyard to target, and there isn't one.` };
     case 'ban_needed': return { t: `It needs ${plural(n.need, 'banished card')} of yours to target. You have ${n.have}.` };
     case 'gy_unsummonable': return { t: `${(n.names || []).join(', ') || 'The monsters in your Graveyard'} can't be Special Summoned from the Graveyard: a Ritual, Fusion or Synchro Monster has to be properly Summoned first before a card can bring it back.` };
+    case 'release_target': return { t: (n.zero ? `<b>${esc(n.zero)}</b> currently has 0 DEF. ` : '') + `${me} needs a face-up Beast or Beast-Warrior with more than 0 DEF.` };
     case 'no_targets': { const cs = n.candidates || []; if (!cs.length) return { t: 'There\'s no card it can target right now.' };
       const f = cs.find(c => c.why === 'protected' && c.by); if (f) return null;   // cant_target says it, with the card
       return { t: cs.slice(0, 2).map(c => `<b>${esc(c.n)}</b> ${({ face_down: 'is face-down, so it can\'t be targeted', no_switch: 'can\'t change control (its own text says so)', yours: 'is yours, and it targets your opponent\'s monster', theirs: 'is your opponent\'s, and it targets your own card' })[c.why] || 'isn\'t the right kind of card'}.`).join(' ') + (cs.length ? ' Nothing else can be targeted.' : '') }; }
@@ -8193,7 +8222,7 @@ function loopKey() {
   const sig = L ? [L.dmg, L.heal, L.len, D.turn].join(':') : null; if (L) D.loopSig = sig;
   if (!L || D.loopOff === sig) { if (k) k.remove(); return; }   // closed with X: stays closed for this loop this turn
   if (!k) { k = document.createElement('div'); k.id = 'loopKey'; k.className = 'loopKey'; stage.appendChild(k);
-    k.onclick = e => { if (e.target.closest('[data-lkx]')) { S.play('click'); k.remove(); D.loopOff = D.loopSig; return; } const b = e.target.closest('[data-loop]'); if (!b || !SET.repeatLoops || !D || D.over || D.busy || !D.loop) return; S.play('click'); const n = +b.dataset.loop; k.remove(); D.loop = null; W.postMessage({ type: 'loop', times: n }); }; }
+    k.onclick = e => { if (e.target.closest('[data-lkx]')) { S.play('click'); k.remove(); if (D) D.loopOff = D.loopSig; return; } const b = e.target.closest('[data-loop]'); if (!b || !SET.repeatLoops || !D || D.over || D.busy || !D.loop) return; S.play('click'); const n = +b.dataset.loop; k.remove(); D.loop = null; W.postMessage({ type: 'loop', times: n }); }; }
   const what = L.dmg ? `${L.dmg} damage` : L.heal ? `${L.heal} Life Points` : 'the same play';
   k.innerHTML = `<span class="lk-t">Loop found · ${esc(what)} each time</span><button class="gb sm" data-loop="1"><svg><use href="#i-redo2"/></svg><span>Repeat</span></button><button class="gb sm pri" data-loop="99"><span>Repeat until it stops</span></button><button class="gb sm ico lkx" data-lkx title="Close" aria-label="Close"><svg><use href="#i-x"/></svg></button>`;
 }
@@ -9245,6 +9274,7 @@ async function endDuel(over) {
   if (midM) try { localStorage.setItem(RESUME_K, JSON.stringify({ kind: 'side', at: Date.now(), v: NOTES[0].v, fmt: MATCH.fmt, you: MATCH.you, cpu: MATCH.cpu, match: MATCH })); } catch (e) {}
   if (!D || D.over) return; if (RP) { D.over = over; clearInteract(); setPrompt(null); return rpEndCard(); }   // a replay reached its end: no result, nothing saved
   D.over = over; const rewardFacts = !over.restart && window.lrPrints && xpFacts(over); duelLive(false); clearResume(); clearInteract(); setPrompt(null); $('#prompt').classList.add('hidden');
+  { const lk = $('#loopKey'); if (lk) lk.remove(); }   // the Repeat loop bar ends with the duel (its X after the duel crashed the page, R-2154, Dec 21)
   if (over.restart && D.gx) { over = { winner: 1, why: 'You restarted the duel.' }; D.over = over; }   // the Gauntlet: no do-overs (spec: quitting counts as a loss)
   if (over.restart) { if (!RP) gaEvent('duel_finish', { format: D.fmt, level: SEL.level, result: 'loss', turns: D.turn }); try { recordMatch(over, null); } catch (e) { console.error(e); }
     return startDuel(null, restartSetup()); }
@@ -10814,7 +10844,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797868454 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11038,7 +11068,7 @@ addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0)); }); 
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=856&b=1797868454').then(({install})=>{
+  import('./cards.js?v=858').then(({install})=>{
     install({show,packFace,artSrc,esc,S,toast,MOBILE,sheetSwipe,request:location.hostname==='preview-play.learnretro.com'||location.hostname==='play.learnretro.com'||new URLSearchParams(location.search).has('acctest')?ACCT.cards:null,marketDecks:()=>{
       const fav=FAVS();
       return MY().map(d=>({...d,favorite:(fav[d.fmt]||[]).includes('my:'+d.id)}));

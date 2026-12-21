@@ -158,6 +158,7 @@ export const NOTES = [
     ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
     ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
+    { t: 'Binders: tap + Page under a binder to add an empty page after any page, so you can make room in the middle. Undo puts it back.', shot: '858/binder-insert' },
     { t: 'Ranks > Decks: switch Duels to vs Players for deck win rates against real players, and pick View > Cards to see which cards players use most.', shot: '1971/card-usage' },
     { t: 'Online replays: turn on Show your opponent\u2019s hand to watch your finished duel with their cards face up. Only the two players can.', shot: '1971/online-peek', has: 'web' },
     { t: 'Loops: after you play a loop once by hand (like Quillbolt Hedgehog with Toon Cannon Soldier and Imperial Iron Wall), Repeat plays it again for you, one legal step at a time.', shot: '1971/loop-repeat' },

@@ -137,7 +137,7 @@
 #stage.m #lrCards .foilpack b{font-size:16px}
 #stage.m #lrCards :is(.foilpack,.lc-fan,.trade svg){zoom:.52}
 #stage.m #lrCards .album{gap:7px}
-#stage.m #lrCards .leather{width:min(100%,calc((100cqh - 211px)*.72 + 25px));min-width:240px}
+#stage.m #lrCards .leather{width:min(100%,calc((100cqh - 235px)*.72 + 25px));min-width:240px}
 #stage.m #lrCards .albumHead h2{margin:4px 0}
 #stage.m #lrCards .album .tools button{padding:6px}
 #stage.m #lrCards header strong{font-size:14px}
@@ -186,3 +186,17 @@
 #stage #lrCards.directory .volumes>div[hidden]{display:none}
 #stage #lrCards.directory .balance small{font-size:15px;color:#ffcd9a}
 #stage #lrCards.directory .shop{padding-bottom:20px}
+
+#stage #lrCards#lrCards .album .pagebar button.insertPage{width:auto;padding:6px 12px;font:700 1em 'Space Grotesk',sans-serif;white-space:nowrap;color:#ffbf87}
+#stage #lrCards .album .insertPage[aria-expanded=true]{border-color:#ff822d;background:#482210}
+
+#stage.m #lrCards#lrCards .album .pagebar{gap:8px;flex-wrap:wrap}
+#stage.m #lrCards#lrCards .album .pagebar button.insertPage{font-size:14px;min-height:40px}
+
+
+#stage #lrCards#lrCards .album .pagebar.pageAction > :not(.insertOptions){display:none}
+#stage #lrCards .insertOptions:empty{display:none}
+#stage #lrCards .insertOptions{display:flex;align-items:center;gap:7px;font-weight:700}
+#stage #lrCards#lrCards .album .pagebar .insertOptions button{width:auto;font:700 20px 'Space Grotesk',sans-serif;padding:6px 10px;white-space:nowrap}
+#stage.m #lrCards#lrCards .album .pagebar .insertOptions button{font-size:14px;min-height:40px}
+#stage #lrCards .album .pagebar .insertOptions [data-after]{border-color:#ff822d}

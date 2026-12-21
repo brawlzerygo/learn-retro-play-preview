@@ -660,6 +660,7 @@ function hide(h, me) {
 const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
+let TIME_CAP = Infinity; // phones (R-2152, Dec 21): a decision's hard time limit in ms, set by the duel host (AI.setTimeCap); desktop stays Infinity
 let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision; a phone safety net once `work` is set)
 let WORK = 0, WORK_END = Infinity; // lines played so far, and the most a decision may play before it stops looking deeper
 const WSTAT = { n: 0, work: 0, ms: 0, cut: 0, roomNo: 0, log: null }; // measuring only (AI.workStats; set log to an array to keep each decision)
@@ -1396,6 +1397,7 @@ const LEVELS = {
 const ALIAS = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', experienced: 'tournament' };
 AI.LEVELS = Object.keys(LEVELS);
 AI.workStats = () => WSTAT;
+AI.setTimeCap = ms => { TIME_CAP = ms > 0 ? ms : Infinity; };
 AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* Per-format changes to a level. Edison's Advanced keeps its first settings (a full move of lookahead), which already sat
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
@@ -1549,6 +1551,16 @@ function clearsDefense(a, t) {
   return t.pos === 'def' && n === 'Ninja Grandmaster Sasuke' ||
     t.pos === 'set' && /^Mystic Swordsman LV[246]$/.test(n);
 }
+// R-2173. An exposed Gigantes isn't a free removal if destroying it
+// wipes our protection. Only use visible cards and our own back row.
+function costlyGigantes(g, me, t) {
+  if (!t || t.pos !== 'def' || t.negated || g.p[me].lp>2000 || E().name(t) !== 'Gigantes' ||
+      E().format() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
+  const mine=g.p[me];
+  return mine.st.some(c=>c && c.pos==='set' && E().data(c).k==='trap') &&
+    !g.p.some(p=>p.st.some(c=>c && c.pos!=='set' && !c.negated &&
+      ['Macro Cosmos','Dimensional Fissure'].includes(E().name(c)))) && !paperLethal(g,me);
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1558,7 +1570,7 @@ function freeAttack(g, me, cands) {
     if (clear) return [clear.key];
   }
   const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
-    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !NOFREE.test(cardText(E().data(t))))
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))))
     .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
   return k ? [k[0].key] : null;
 }
@@ -1618,7 +1630,7 @@ function freeOnBoard(g, me) {
   const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
   if (g.yv >= 11 && g.p[me].m.some(a => a && a.pos === 'atk' && g.p[op].m.some(t => clearsDefense(a,t)))) return true;
-  const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !NOFREE.test(cardText(E().data(t))));
+  const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))));
   return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t)));
 }
 // in the Battle Phase, attacks that are lethal on paper are played in the order that wins (biggest direct attack first, else clear the
@@ -1785,9 +1797,9 @@ function scoreAll(g, me, L, cands) {
    stops looking deeper at twice that, so the same position always gets the same answer on any device and in every test run
    (a time limit made rubric scores swing from run to run). The time budget stays only as a safety net for slow phones. */
   const t0 = Date.now(), w0 = WORK, work = L.work || 0, budget = L.budget || Infinity;
-  DEADLINE = t0 + budget * 2; WORK_END = work ? w0 + work * 3 : Infinity;
+  DEADLINE = t0 + Math.min(budget * 2, TIME_CAP); WORK_END = work ? w0 + work * 3 : Infinity;
   const used = () => work ? WORK - w0 : Date.now() - t0, cap = work || budget;
-  const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < budget); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
+  const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < Math.min(budget, TIME_CAP / 2)); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
   const scored = cands.map(k => {
     let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
@@ -2085,6 +2097,16 @@ function prepare(g, me, L) {
   if (pr.type === 'idle' && cands.some(k => /^(end|mp2|bp|endbp)$/.test(k[0]))) {
     for (let i = cands.length - 1; i >= 0; i--) {
       const key = cands[i][0];
+      // Don't weaken a borrowed attacker to set up a back-row wipe
+      // we intend to avoid. Keep defensive switches against real threats.
+      if (key.startsWith('pos:') && g.phase==='main1' && g.p[me].lp<=2000) {
+        const c=findCard(g,+key.split(':')[1]), foes=g.p[1-me].m.filter(Boolean);
+        if (c && c.owner!==me && c.pos==='atk' && E().atk(g,c)>E().def(g,c) &&
+            foes.length===1 && costlyGigantes(g,me,foes[0])) {
+          cands.splice(i,1);
+          continue;
+        }
+      }
       // R-2075. Sheep cannot pay for a Tribute Set. Don't trade a live boss
       // for a Thunder Dragon when there is no other tribute.
       if (/^(?:set|ns):/.test(key) && g.p[me].hand.some(c => c.u === +key.split(':')[1] && E().name(c) === 'Thunder Dragon')) {
@@ -2096,6 +2118,19 @@ function prepare(g, me, L) {
       }
       if (key.startsWith('a:')) {
         const c = findCard(g, +key.split(':')[1]);
+        // R-2171. Opening with one strong Set monster, don't spend a
+        // second card for a weaker effectless Fusion. Preserve other lines.
+        if (g.turnNo === 1 && c && E().name(c) === 'Metamorphosis' && E().format() === 'goat') {
+          const bodies = g.p[me].m.filter(Boolean);
+          if (bodies.length === 1 && bodies[0].pos === 'set') {
+            const d = E().data(bodies[0]);
+            const targets = g.p[me].extra.map(x => E().data(x)).filter(f => +f.lv === +d.lv);
+            if (targets.length && targets.every(f => f.ab === 'Fusion' && +f.atk < +d.atk && +f.def < +d.def)) {
+              cands.splice(i, 1);
+              continue;
+            }
+          }
+        }
         // Jinzo - Returner revives only until the End Phase. Save the OTK
         // on the opening turn, when a Battle Phase isn't legal.
         if (g.turnNo === 1 && c && E().name(c) === 'Future Fusion' &&
@@ -2110,6 +2145,13 @@ function prepare(g, me, L) {
       } else if (key.startsWith('atk:')) {
         const [, u, v] = key.split(':');
         const t = v && findCard(g, +v);
+        if (costlyGigantes(g,me,t)) {
+          const attacker=findCard(g,+u);
+          if (attacker && E().atk(g,attacker)>E().def(g,t) && !clearsDefense(attacker,t)) {
+            cands.splice(i,1);
+            continue;
+          }
+        }
         if (!t || t.pos !== 'atk' || t.negated || g.p[1-me].lp <= 2000 || E().data(t).n !== 'Injection Fairy Lily') continue;
         const a = findCard(g, +u);
         if (a && (E().name(a) === "Rose Token" || E().atk(g, t) + 3000 - E().atk(g, a) >= g.p[me].lp) &&

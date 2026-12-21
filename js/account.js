@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=856&b=1797868454';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=856&b=1797868454';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=858';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=858';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -217,7 +217,9 @@ const gxTouched = k => { const m = gxMatch(k); if (!m || m.uid !== st().uid) ret
 Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === localStorage && !applying && (SYNC.includes(k) || gxTouched(k))) dirty(); };
 Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === localStorage && !applying && (SYNC.includes(k) || gxTouched(k))) dirty(); };
 /* marked even before the profile has loaded: a deck saved then was left unmarked, and the account's copy overwrote it when it loaded (R-1526, Dec 11) */
-function dirty() { const s = st(); if (!s.uid) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+/* signed out by the device, not by the player (no user at start-up, or a sign-out seen from elsewhere): edits made then still count as this
+   account's, so the next sign-in keeps them instead of laying the account's older copy over them (R-1988, Dec 21) */
+function dirty() { const s = st(); if (!s.uid && !s.was) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
 async function push(tries = 0, leaving) {
   const s = st(); if (!s.uid || !profile || !auth || !auth.currentUser) return;
   clearTimeout(pushT);
@@ -234,6 +236,7 @@ async function push(tries = 0, leaving) {
   }
   if (r.status === 409 && tries < 3) { const g = await api('/save');
     if (g.status !== 200 || st().uid !== s.uid || auth?.currentUser?.uid !== s.uid) return;
+    if ((g.rev || 0) < (st().rev || 0)) return;
     rev = g.rev || 0; apply(merge(g.data, collect(), true)); return push(tries + 1); }
 }
 /* a save made just before the tab closed was sent with a plain request the browser cancels on close, so other devices never got it (R-1526,
@@ -282,17 +285,23 @@ async function loadSave(first) {
   const owner = user.uid, g = await api('/save'), s = st();
   if (user?.uid !== owner || !profile) return;
   if (g.status !== 200) throw new Error(g.error || 'Couldn\'t load your account.');
+  // A save in this or another tab can finish while the reload request is in flight.
+  // Never overwrite that device's acknowledged decks with an older snapshot.
+  const stale = s.uid === owner && (g.rev || 0) < (s.rev || 0);
   // asked once per profile, not per login: a deleted and remade profile keeps its Firebase login, and must be asked again (Zack, 2026-12-03)
   const local = collect(), asked = parse(raw(ASKED), {}), uid = user.uid, ak = uid + ':' + (profile.created || '');
-  const newHere = s.uid !== uid;
+  /* the same account signing back in on this device (it was set to signed out without the player choosing to, s.was) is not a new
+     device: its decks are this browser's, not something to replace with the account's copy (R-1988, Dec 21: decks built here vanished on
+     the next sign-in, and the account never got them) */
+  const mine = s.uid === uid || s.was === uid, newHere = !mine;
   if (newHere && !raw(BACKUP)) put(BACKUP, JSON.stringify(snapshot()));   // what this browser had before any account, put back on sign out
   if (newHere && raw(OWN_BACKUP) == null) put(OWN_BACKUP, raw(OWNED) ?? 'none');   // the owned items too (1.95)
-  rev = g.rev || 0; let data = g.data, changed = false;
+  rev = stale ? s.rev : (g.rev || 0); let data = stale ? local : g.data, changed = false;
   if (newHere && !asked[ak] && !isEmpty(local)) {
     asked[ak] = 1; put(ASKED, JSON.stringify(asked));
     if (await importStep(local)) { data = merge(data, local, false); changed = true; }
   }
-  if (s.uid === uid && s.dirty) { data = merge(data, local, true); changed = true; }   // changes this device made offline
+  if (mine && s.dirty) { data = merge(data, local, true); changed = true; }   // changes this device made offline
   if (data && Array.isArray(data['lrplay:decks'])) { const dd = dedupeDecks(data['lrplay:decks']); if (dd.length !== data['lrplay:decks'].length) { data = { ...data, 'lrplay:decks': dd }; changed = true; } }
   setSt({ uid, name: profile.username, rev, dirty: changed ? 1 : 0, edit: newHere ? 0 : s.edit });
   const before = JSON.stringify(collect());
@@ -879,7 +888,7 @@ function pfpDone(msg) { paint(); if (G.cur && G.cur() === 'profile') renderProfi
 
 /* ---------- start ---------- */
 let watching = false;
-function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null }); profile = null; paint(); } }); }
+function watch() { if (watching) return; watching = true; A.onChange(u => { if (!u && st().uid && !TEST) { /* signed out somewhere else: keep the copy, show signed out */ setSt({ ...st(), uid: null, was: st().uid }); profile = null; paint(); } }); }
 export async function initAccount(g) {
   G = g;
   G.pickArt = o => pfpPicker(o || {});   // the player card's own art (js/player.js)
@@ -913,11 +922,11 @@ export async function initAccount(g) {
         if (redirectErr) return G.toast(errText(redirectErr));
         const u = redirectUser || auth.currentUser; if (u) return await afterSignIn(u);
       } catch (e) { console.warn('account', e); return G.toast(errText(e)); } } }
-  if (!st().uid) return;
+  if (!st().uid && !st().was) return;   // signed out by the device (s.was): try the saved sign-in again (R-1988)
   try {   // signed in before: check the sign-in is still good and bring this device up to date
     await loadAuth(); watch();
     const u = auth.test ? auth.currentUser : await new Promise(r => { const off = FB.onAuthStateChanged(auth, x => { off(); r(x); }); });
-    if (!u) { setSt({ ...st(), uid: null }); paint(); return; }
+    if (!u) { if (st().uid) setSt({ ...st(), uid: null, was: st().uid }); paint(); return; }
     user = u;
     // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
     // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
