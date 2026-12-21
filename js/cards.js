@@ -306,25 +306,28 @@ export function install(G){
     showcase(){
       let s;
       try{s=read()}catch{s=initial(true)}
-      const cards=[],seen=new Set();
+      // Decorative samples fill missing tiers without touching the player's inventory.
+      const tiers={2:[],3:[],4:[]};
       let count=0;
-      const tiers=[[],[],[],[],[]];
       for(const [k,n] of Object.entries(s.owned)){
         if(n<=0)continue;
         count+=n;
         const [scan,r]=k.split('.').map(Number);
         if(scan>0&&tiers[r]?.length<3&&!tiers[r].some(id=>artBase(id)===artBase(scan)))tiers[r].push(scan);
       }
-      for(const tier of [...tiers.reverse(),[89631139,46986414,38033121]]){
-        for(const id of tier){
-          if(cards.length===3)break;
-          const base=artBase(id);
-          if(!seen.has(base)){seen.add(base);cards.push(id)}
-        }
-      }
+      const used=new Set();
+      const cards=[4,3,2].map((r,i)=>{
+        const scan=[...tiers[r],[72989439,74677422,46986414][i],44508094,38033121,77585513]
+          .find(id=>!used.has(artBase(id)));
+        used.add(artBase(scan));
+        return {scan,r};
+      });
+      const wrappers=boosters.slice(0,2).map(b=>'<span class="cardsFoil" style="--edge:'+b.col+';background-image:url('+G.esc(new URL(G.artSrc(b.art,true),document.baseURI).href)+')"></span>').join('');
       const v=s.volumes?.[s.volume]||s.volumes?.[0];
       const cover='<span class="cxBook" style="--cover:'+(palette[Number(v?.color)]||palette[0])+'"><img src="img/t/'+(Number(v?.art)||89631139)+'.webp" alt=""><b>'+G.esc(v?.name||'My collection')+'</b></span>';
-      return {cards,count,cover,wallet:ticketChip(s.tickets),packs:totalPacks(s)};
+      return {cards,count,cover,wrappers,wallet:ticketChip(s.tickets),packs:totalPacks(s),
+        decorate(root){root.querySelectorAll('.cxFan>span').forEach((el,i)=>hand(el,cards[i]))}
+      };
     },
     async open(entry){
       if(!['directory','owned','packs','shop'].includes(entry))entry='shelf';

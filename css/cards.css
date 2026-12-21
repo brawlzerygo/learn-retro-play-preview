@@ -289,15 +289,19 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 .cxHome :is(.cxTop,.cxLinks,.cxMore){display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
 .cxHome .cxTop{grid-template-columns:1.6fr 1fr;height:482px}
 .cxLinks [data-k=shop]:last-child{grid-column:1/-1}
-.cxHome .cxHero{background:linear-gradient(90deg,#130b05fa,#1b1009aa 55%,#27150a55),url(../assets/art/89631139.webp) center/cover;padding:4%;border:none}
-.cxHero>b{position:relative;display:block;font-size:2.65em;letter-spacing:-.045em}
+.cxHome .cxHero{background:linear-gradient(0deg,#120907 0%,#160c09cf 23%,#140d0855 80%),url(../assets/art/73580471.webp) center/cover;padding:0 4% 2%;border:none;display:flex;align-items:end;justify-content:space-between;container-type:size}
+.cxCopy b{display:block;font-size:1.9em;letter-spacing:-.045em;line-height:1.1}
 .cxHome .cxCount,.cxHome h2,.cxHome .cxEnd{font:700 .73em 'Space Mono',monospace;color:#ffac69;letter-spacing:.07em;text-transform:uppercase}
-.cxHome .cxBrowse{position:relative;width:max-content;margin-top:1em!important}
-.cxFan{position:absolute;right:0;top:0;width:52%;height:100%}
-.cxFan img,.cxHome [data-k=sleeves] img{position:absolute;bottom:-3%;left:50%;height:78%;border-radius:4%;box-shadow:0 5px 18px #0009;transform:translateX(-50%) rotate(3deg)}
-.cxFan img:nth-child(2),.cxHome [data-k=sleeves] img:nth-child(2){transform:translate(-110%,11%) rotate(-13deg)}
-.cxFan img:nth-child(3),.cxHome [data-k=sleeves] img:nth-child(3){transform:translate(10%,11%) rotate(16deg)}
-.cxFan img:first-child,.cxHome [data-k=sleeves] img:first-child{z-index:1}
+.cxHome .cxBrowse{position:relative;width:max-content}
+.cxFan{position:absolute;inset:0 0 23%;display:grid;place-items:center;pointer-events:none}
+.cxFan>span{position:relative;grid-area:1/1;aspect-ratio:421/614;height:min(64cqh,52cqw);border-radius:5%;box-shadow:0 6px 16px #000b}
+.cxFan>span>img{display:block;height:100%;width:100%;border-radius:inherit}
+.cxFan>span:first-child{z-index:1;box-shadow:0 0 18px #d7f5ff7a,0 6px 18px #000a}
+.cxFan>span:nth-child(2){transform:translateX(-82%) rotate(-12deg) scale(.9)}
+.cxFan>span:nth-child(3){transform:translateX(82%) rotate(12deg) scale(.9)}
+.cxHome [data-k=sleeves] img{position:absolute;left:50%;transform:translateX(-50%);z-index:1}
+.cxHome [data-k=sleeves] img:nth-child(2){transform:translateX(-134%) rotate(-13deg) scale(.89);z-index:0}
+.cxHome [data-k=sleeves] img:nth-child(3){transform:translateX(34%) rotate(13deg) scale(.89);z-index:0}
 .cxHome h2{margin:1.45em 0 .8em!important}
 .cxHome .cxMore{grid-template-columns:repeat(5,minmax(0,1fr));height:250px}
 .cxHome button.dest{border:none;isolation:isolate}
@@ -308,23 +312,23 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #stage:not(.m) .cxHome .linktext{left:19px;bottom:15px;font-size:28px;gap:13px}
 #stage:not(.m) .cxHome .linktext small{font-size:19px}
 #stage:not(.m) .cxHome .linktext svg{width:32px;height:32px}
-.cxHome .cxArt{position:absolute;inset:6% 1% 32% 50%;display:flex;align-items:center;justify-content:center;container-type:size}
+.cxHome .cxArt{position:absolute;inset:6% 0 36%;display:flex;align-items:center;justify-content:center;container-type:size}
 .cxHome .cxArt img{height:100%;border-radius:5%;box-shadow:0 4px 15px #0008}
-.cxHome .cxBook{height:100%;aspect-ratio:.8;transform:rotate(10deg);border-radius:5%;background:linear-gradient(90deg,#0006,#fff4 6%,#0008 10%,#fff3 13%,transparent 25%),var(--cover);box-shadow:inset 0 0 0 1.5cqh #ffc87977,0 2cqh #e5c49c,0 4cqh #4e2414,0 5px 13px #000b;overflow:hidden;padding:5cqh 5cqh 4cqh 12cqh}
+.cxHome .cxBook{height:91%;aspect-ratio:.8;transform:rotate(10deg);border-radius:5%;background:linear-gradient(90deg,#0006,#fff4 6%,#0008 10%,#fff3 13%,transparent 25%),var(--cover);box-shadow:inset 0 0 0 1.5cqh #ffc87977,0 2cqh #e5c49c,0 4cqh #4e2414,0 5px 13px #000b;overflow:hidden;padding:5cqh 5cqh 4cqh 12cqh}
 .cxHome .cxBook img{width:100%;height:75%;object-fit:cover;object-position:center 27%;border:1cqh solid #ffd596;display:block}
 .cxBook b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10cqh;text-align:center;padding-top:3cqh}
-#s-coll .cxHome .cardsFoil{--edge:#bc5420;background-image:url(../assets/art/46986414.webp);height:100%;width:auto;aspect-ratio:26/42;left:50%;transform:translateX(-78%) rotate(-11deg)}
+#s-coll .cxHome .cardsFoil{height:94%;top:3%;width:auto;aspect-ratio:26/42;left:50%;transform:translateX(-78%) rotate(-11deg)}
 #s-coll .cxHome .cardsFoil+.cardsFoil{transform:translateX(-20%) rotate(12deg)}
 .cxHome [data-k=trade] .cxArt,.cxHome [data-k=boards] .cxArt{inset:0;z-index:-1}
 .cxHome [data-k=trade] .tileart,.cxHome [data-k=boards] .tileart{--image:none}
 .cxHome [data-k=trade] img{position:absolute;width:133%;height:auto;top:50%;left:50%;transform:translate(-50%,-40%)}
 .cxHome [data-k=boards] img{width:100%;height:100%;object-fit:cover;object-position:center}
-.cxHome [data-k=sleeves] img{height:60%;bottom:22%}
-.cxHome .pg-o{width:290px;height:150px;zoom:.53}
+.cxHome [data-k=sleeves] .cxArt img{height:94%}
+.cxHome .pg-o{width:290px;height:150px;zoom:.93}
 .cxHome .pg-eq{display:none}
-.cxHome [data-k=badges] .cxArt>span{position:relative;display:block;width:32%;height:100px;zoom:.47}
-.cxHome [data-k=badges] .cxArt>span:nth-child(2){transform:translateY(-36%)}
-.cxHome [data-k=rewards] .cxArt svg{fill:#ffb138;stroke:#ffdf89;stroke-width:1.4;filter:drop-shadow(0 3px 5px #170900)}
+.cxHome [data-k=badges] .cxArt>span{position:relative;display:block;width:100px;height:100px;zoom:.92}
+.cxHome [data-k=badges] .cxArt>span:nth-child(2){transform:translateY(-6%) scale(1.17);z-index:1}
+
 .cxHome .cxEnd{justify-content:space-between;color:#dec5ac;margin-top:var(--gap)!important;font-size:.66em}
 .cxHome .cxEnd button{padding:.55em .88em}
 #s-coll[aria-busy=true] .cxHome .cxTop{opacity:.7}
@@ -336,18 +340,16 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #stage.m #s-coll .cxHome{--gap:10px;padding:25px 15px 22px;font-size:16px}
 #stage.m .cxHome h1{font-size:23px}
 #stage.m #s-coll .cxHome header .cardWallet{font-size:12px;padding:6px 10px}
-#stage.m .cxHome .cxTop{grid-template-columns:1fr;grid-template-rows:176px 190px;height:auto}
-#stage.m .cxHome .cxHero>b{font-size:2.25em}
+#stage.m .cxHome .cxTop{grid-template-columns:1fr;grid-template-rows:226px 258px;height:auto}
+#stage.m .cxHome .cxHero{padding:0 15px 12px}
+#stage.m .cxHome .cxCopy b{font-size:26px}
 #stage:not(.m) .cxHome .cxBrowse{font-size:28px;height:72px;border-radius:12px;padding:0 30px}
 #stage.m .cxHome .cxBrowse{font-size:15px;padding:0 14px;gap:14px}
 #stage.m .cxHome .cxEnd{margin-top:34px!important}
-#stage.m .cxFan{right:-4%}
-#stage.m .cxFan img{height:69%}
-#stage.m .cxHome .cxMore{grid-template-columns:1fr 1fr;height:auto;grid-template-rows:88px 88px 66px}
-#stage.m .cxHome .cxMore [data-k=rewards]{grid-column:1/-1;height:66px}
-#stage.m .cxHome .cxArt{inset:4% 0 39% 60%}
+#stage.m .cxHome .cxMore{grid-template-columns:1fr 1fr;height:auto;grid-template-rows:122px 122px 86px}
+#stage.m .cxHome .cxMore [data-k=rewards]{grid-column:1/-1}
+#stage.m .cxHome .cxArt{inset:6px 0 50px}
 #stage.m .cxHome [data-k=boards] .cxArt,#stage.m .cxHome [data-k=trade] .cxArt{inset:0}
-#stage.m .cxHome .pg-o{zoom:.234}
-#stage.m .cxHome [data-k=badges] .cxArt>span{zoom:.21}
-#stage.m .cxHome [data-k=rewards] .cxArt{inset:12% 0 12% 65%}
-#stage.m .cxHome [data-k=rewards] .cxArt svg{max-height:51px;max-width:51px}
+#stage.m .cxHome .pg-o{zoom:.46}
+#stage.m .cxHome [data-k=badges] .cxArt>span{zoom:.46}
+#stage.m .cxHome [data-k=rewards] .tileart{background-position:center,center 41%}
