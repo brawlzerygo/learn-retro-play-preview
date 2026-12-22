@@ -1,0 +1,50 @@
+/* the way into a duel and the coin (js/entrance.js, js/coin.js; mock-up mockups/duel-entrance/enter.html, 2026-12-22). Everything here moves and fades only */
+#enterDuel{position:fixed;inset:0;z-index:2147480000;overflow:hidden;background:#0b0705;color:#fff4df;font-family:'Space Grotesk',sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#enterDuel *{box-sizing:border-box;margin:0}
+#enterDuel.open{background:none}
+#enterDuel.off{visibility:hidden}
+#enterDuel>div{position:absolute}
+#enterDuel .en-half{overflow:hidden;will-change:transform}
+#enterDuel .en-half:not([style*=translate]){visibility:hidden}
+#enterDuel .en-bg{position:absolute;inset:-8%}
+#enterDuel .en-blur{display:block;width:100%;height:100%}
+#enterDuel .en-sh,#enterDuel .en-dim,#enterDuel .en-bk,#enterDuel .en-fl,#enterDuel .en-vh,#enterDuel .en-ln{position:absolute;inset:0}
+#enterDuel .en-dim,#enterDuel .en-bk{background:#080403;opacity:0}
+#enterDuel .en-fig{position:absolute;will-change:transform}
+#enterDuel .en-fig canvas{position:absolute}
+#enterDuel .en-gh{opacity:0}
+#enterDuel .en-nm{position:absolute;display:flex;align-items:center;gap:.28em;white-space:nowrap;line-height:1;text-shadow:0 4px 18px #000;opacity:0}
+#enterDuel .en-nm i{flex:none;border-radius:50%;border:4px solid #ffb45c;background-color:#3d3550}
+#enterDuel .en-nm small{display:block;opacity:.85;color:#ffd98a}
+#enterDuel .en-nm b{display:block;overflow:hidden;text-overflow:ellipsis;font-weight:700;line-height:1.18;padding:1em;margin:-1.09em -1em}
+#enterDuel .b .en-nm small{color:#ffc9a8}
+#enterDuel .en-seam{background:#ffb45c;box-shadow:0 0 30px 6px #ff7a2acc;opacity:0}
+#enterDuel .en-ring{border-radius:50%;border:6px solid #ffd27a;opacity:0}
+#enterDuel .en-co{opacity:0;will-change:transform}
+#enterDuel .en-co canvas{display:block;width:100%!important;height:100%!important}
+#enterDuel .en-say{left:0;right:0;text-align:center;opacity:0;line-height:1.28;text-shadow:0 4px 0 #5a1e06,0 10px 30px #000;white-space:nowrap}
+#enterDuel .en-keys{left:0;right:0;display:flex;justify-content:center;opacity:0}
+#enterDuel .en-keys[hidden]{display:none}
+#enterDuel .tossk{appearance:none;background:linear-gradient(#4a372a,#33241a);border:2px solid #7a5b44;border-radius:14px;text-align:center;line-height:1.15;color:inherit;font-family:inherit;font-weight:700;cursor:pointer;min-height:44px}
+#enterDuel .tossk small{display:block;font-weight:700;color:#d8c8ae;opacity:.9}
+#enterDuel .tossk:focus-visible{outline:none;border-color:#ffb45c}
+@media (hover:hover){#enterDuel .tossk:hover{border-color:#ffb45c}}
+#enterDuel .tossk:active{transform:scale(.94)}
+#enterDuel .tossk.sel{background:linear-gradient(#ff7a35,#f4581a);border-color:#ffb45c}
+#enterDuel .en-fl{background:#fff1d6;opacity:0;pointer-events:none}
+#enterDuel .en-vh{overflow:hidden;opacity:0;pointer-events:none}
+#enterDuel .en-ln{background:repeating-linear-gradient(0deg,#0000 0 3px,#0005 3px 5px)}
+#enterDuel .en-bn{position:absolute;top:0;left:-10%;width:120%;background:0 0/100% 100%}
+#enterDuel .en-bl{position:absolute;top:0;left:0;right:0;background:linear-gradient(#fff0,#ffe9c826 45%,#ffe9c84d 50%,#0004 54%,#fff0)}
+#enterDuel .en-rw{position:absolute;display:flex;align-items:center;line-height:1.28;text-shadow:0 0 18px #ff6a2a}
+#enterDuel .en-rw svg{fill:#ff5a1f}
+/* the duel's keys, cards and panels wait for the halves to slide off, then fade in over the board */
+#s-duel.entg>:not(#gl):not(#scene){opacity:0!important}
+#s-duel.entgo>:not(#gl):not(#scene){transition:opacity .85s ease!important}
+/* the coin without 3D: two still pictures that turn */
+.coin2{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;perspective:900px}
+.coin2 img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateX(var(--rx,0rad))}
+.coin2 img+img{transform:rotateX(calc(var(--rx,0rad) + 180deg))}
+/* the toss on the loading screen and over the board */
+.coin3{width:260px;height:260px;margin:-30px}
+#stage.m .coin3{width:195px;height:195px;margin:-22px}

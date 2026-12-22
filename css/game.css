@@ -1845,8 +1845,8 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 .tossfx.out{animation:fadeOut .2s ease forwards}
 .tossfx .tt{font:700 15px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#f3ead9;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 .tossfx .tcs{display:flex;gap:18px;align-items:flex-start;justify-content:center;padding-top:60px}
-.tossfx .tcw{display:flex;flex-direction:column;align-items:center;gap:10px;width:calc(200px * var(--s));perspective:900px}
-.tossfx .tcw .coin{flex:none;zoom:var(--s)}
+.tossfx .tcw{display:flex;flex-direction:column;align-items:center;gap:10px}
+.tossfx .tcc{flex:none}
 .tossfx .tl{font:800 18px 'Space Grotesk',sans-serif;padding:3px 12px;border-radius:999px;background:#f6eedd;color:#2a1c12;border:2px solid #2a1c12;opacity:0;animation:tossLbl .25s ease forwards}
 .tossfx .tl.h{background:#ffb347}
 .tossfx .tr{font:800 26px 'Space Grotesk',sans-serif;color:#fff7ec;min-height:32px;opacity:0;transition:opacity .2s;text-shadow:0 2px 10px rgba(0,0,0,.8)}

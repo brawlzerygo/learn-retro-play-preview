@@ -608,9 +608,8 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 
 /* Gallery tiles keep their intrinsic height when the catalog needs to scroll. */
 .galleryView .tables img{display:block}
-.galleryView .tables .isLocked img{filter:grayscale(1) brightness(.62)}
 .galleryView .tables .isLocked span{background:linear-gradient(transparent,#100d0bf5 42%);color:#f2ece4}
-.galleryView .tables .isLocked small{display:block;margin-top:4px;font:500 15px/1.2 'Space Grotesk';color:#ddd4ca}
+.galleryView .tables .isLocked small{display:block;margin-top:4px;font:500 14px/1.2 'Space Grotesk';color:#ddd4ca}
 .m .galleryView .tables .isLocked small{font-size:11px;margin-top:3px}
 .m .galleryView .tables .isLocked span{padding-top:19px}
 .galleryView .tables i.locked{display:flex;gap:4px;align-items:center;color:#fff1dc;border-color:#927456;background:#20150ff5}
@@ -632,16 +631,36 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #four #hp.mob .hero .copy>.tag svg{display:none}
 #four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}
 
-/* Forbidden Grounds (the boards you buy) first, then your boards (2026-12-22) */
-.galleryView .tables:has(section){display:block}
+/* the boards by category, under All, Owned and Locked (2026-12-22; mock-up mockups/collection-view/boards.js) */
+.galleryView [hidden]{display:none!important}
+.galleryView .bwrap{display:flex;flex-direction:column;min-height:0;min-width:0;gap:16px}
+.galleryView .btabs{display:flex;flex:none;background:#1a110c;border:1px solid #5a4333;border-radius:12px;padding:4px;align-self:flex-start}
+.galleryView .btabs button{gap:9px;height:44px;min-width:0;padding:0 24px;border:0;border-radius:9px;background:none;font:600 18px 'Space Grotesk';color:#d8c8ae}
+.galleryView .btabs small{font:700 14px 'Space Mono';opacity:.8}
+.galleryView .btabs [aria-pressed=true]{background:#f4581a;color:#fff}
+.galleryView .bwrap .tables{display:block;flex:1}
 .galleryView .tset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.galleryView .tables h4{margin:0 0 12px;font:600 20px/1.2 'Space Grotesk';color:#ffd8ae}
-.galleryView .tables section+section{margin-top:26px}
+.galleryView .tables h4{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font:600 24px/1.2 'Space Grotesk';color:#ffd8ae}
+.galleryView .tables h4 small{font:500 15px 'Space Grotesk';color:#c9b99f}
+.galleryView .tables section{margin-bottom:28px}
+.galleryView .tables .none{margin:20px 0;color:#d8c8ae}
+.galleryView .tables i em{font-style:normal}
 .galleryView .tables i.price{color:#fff1dc;border-color:#ff9a4d;font-size:15px}
-html.hybrid #stage.m .galleryView{grid-template-rows:42px minmax(0,1fr) 124px 48px}
-.m .galleryView .tables:has(section){display:flex;gap:18px}
-.m .galleryView .tables section{display:flex;flex-direction:column;flex:none}
-.m .galleryView .tables section+section{margin-top:0}
-.m .galleryView .tables h4{position:sticky;left:0;align-self:flex-start;margin:0 0 6px;font-size:14px}
-.m .galleryView .tset{display:flex;gap:8px;flex:1;min-height:0}
-.m .galleryView .tables i.price{font-size:12px}
+html.hybrid #stage.m .galleryView{grid-template-rows:42px 232px minmax(0,1fr) 48px}
+.m .galleryView .tablePreview figure img{object-fit:cover;object-position:50% 47%}
+.m .galleryView .bwrap{gap:10px}
+.m .galleryView .btabs{align-self:stretch;padding:3px}
+.m .galleryView .btabs button{flex:1;padding:0;height:40px;font-size:15px;gap:6px;position:relative}
+.m .galleryView .btabs button::after{content:"";position:absolute;inset:-4px 0}
+.m .galleryView .btabs small{font-size:12px}
+.m .galleryView .bwrap .tables{overflow:hidden auto;scroll-snap-type:none;padding:0 4px 10px 0}
+.m .galleryView .tset{gap:8px}
+.m .galleryView .tables button{width:100%;height:auto;aspect-ratio:.92;min-width:0}
+.m .galleryView .tables h4{font-size:17px;margin-bottom:8px;gap:8px}
+.m .galleryView .tables h4 small{font-size:13px}
+.m .galleryView .tables section{margin-bottom:18px}
+.m .galleryView .tables span{font-size:13px;font-weight:600;padding:22px 6px 6px}
+.m .galleryView .tables .isLocked small,.m .galleryView .tables i.locked em{display:none}
+.m .galleryView .tables i,.m .galleryView .tables i.price{font-size:11px;top:5px;right:5px;padding:2px 6px}
+@media (max-height:699px){html.hybrid #stage.m .galleryView{grid-template-rows:42px 118px minmax(0,1fr) 48px}
+.m .galleryView .tablePreview{flex-direction:row;align-items:center}.m .galleryView .tablePreview figure{height:100%;flex:0 0 46%}.m .galleryView .tablePreview p{font-size:13px}}

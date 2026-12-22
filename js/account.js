@@ -4,13 +4,19 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=883&b=1797953062';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=883&b=1797953062';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=884';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=884';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
   storageBucket: 'learn-retro.firebasestorage.app', messagingSenderId: '579473939191', appId: '1:579473939191:web:c750fea6ba8ac090a0d1f2' };
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]acctest\b/.test(location.search);
+/* The preview is always signed in to a fake player, on any device (Zack, 2026-12-22: "for preview id always like to be signed into an account that has
+   items/xp/levels/etc"; server/accounts-preview.js; spec preview-account.md). Only on the preview's own address, whose server and database are its own;
+   the live server refuses this sign-in. Sign out to see a new player or use a normal account; the sign-in box brings the fake player back.
+   On localhost: ?acctest&demoacct with DEMO=1 node server/dev-accounts.mjs. */
+const DEMOKEY = 'lrplay:demo', DEMOUID = 'preview-demo', DEMO = /^preview-play\.learnretro\.com$/.test(location.hostname) || (TEST && /[?&]demoacct\b/.test(location.search));
+const demoOn = () => DEMO && localStorage.getItem(DEMOKEY) !== 'off', isDemo = () => DEMO && st().uid === DEMOUID;
 // My reports is on everywhere since the 1.89 hotfix (Zack, 2026-12-04: "turn it on and push it live")
 const MYREP = !/[?&]norep\b/.test(location.search);   // ?norep tries the live state
 // the preview has its own accounts server and database (Zack, 2026-12-15: "anything players get/do in preview does not carry over to the live game")
@@ -46,12 +52,39 @@ const esc = s => G.esc(s);
 /* ---------- Firebase, or the test stand-in ---------- */
 async function loadAuth() {
   if (auth) return auth;
+  if (demoOn()) { auth = demoAuth(); return auth; }
   if (TEST) { auth = testAuth(); return auth; }
   const [app, a] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-auth.js`)]);
   FB = a; auth = a.getAuth(app.initializeApp(FB_CFG));
   try { const r = await a.getRedirectResult(auth); redirectUser = r && r.user || null; } catch (e) { redirectErr = e; }
   return auth;
 }
+function demoAuth() {
+  let cb = null; const u = { uid: DEMOUID, email: '', emailVerified: true, providerId: 'demo', async getIdToken() { return 'demo'; }, async reload() {} };
+  const off = async () => { localStorage.setItem(DEMOKEY, 'off'); t.currentUser = null; cb && cb(null); }, t = { currentUser: u, test: true, onChange(f) { cb = f; setTimeout(() => f(t.currentUser), 0); }, signOut: off, remove: off };
+  return t;
+}
+// this browser's copy of the fake player, dropped when the player was started over (here or on another device)
+function demoForget() { for (const k of SYNC) if (k !== 'lrplay:set') put(k, null); put(OWNED, null); put(GXS, null);
+  for (const k of Object.keys(localStorage)) if (k.includes(DEMOUID)) put(k, null); setSt(null); }
+async function demoStart() {
+  const s = st(); if (s.uid && s.uid !== DEMOUID) { if (s.dirty) return false; restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); }   // a normal account from before: it stays on its server
+  await loadAuth(); watch(); user = auth.currentUser; const me = await api('/me'); if (me.status !== 200) throw Error(me.error || 'preview account');
+  profile = me.profile; const made = profile.created;
+  if (raw('lrplay:demo-made') !== made) { if (st().uid === DEMOUID) demoForget(); put('lrplay:demo-made', made); }
+  put('lrplay:xpwel', '99999999');   // this player saw the old welcome pop-up long ago
+  const asked = parse(raw(ASKED), {}); asked[DEMOUID + ':' + made] = 1; put(ASKED, JSON.stringify(asked));   // never offers to bring this browser's decks in
+  rpLoad(true); await loadSave(false); await ownedSync(); return true;
+}
+async function demoReset() {
+  if (!(await G.ask('Start the preview player over? Everything you did with it goes back to how it began.', 'Start over'))) return;
+  clearTimeout(pushT); clearTimeout(ownT); G.toast('Starting over…'); let r = null; try { r = await api('/preview/reset', 'POST', {}); } catch (e) {}
+  if (!r || r.status !== 200) return G.toast('Couldn\'t start over. Try again.', 5000);
+  profile = null; demoForget(); sessionStorage.setItem('acct:toast', 'The preview player is back to the start'); location.reload();
+}
+const demoAll = () => localStorage.getItem('lrplay:demo-all') === '1';
+const demoRows = () => `<div class="arow">${ic('user')}<span>Preview player<small>Made up, and only on the preview. Sign out to see a new player.</small></span></div></div>
+    ${key(demoAll() ? 'Lock sleeves and boards again' : 'Open every sleeve and board', { ic: 'lock', d: 'demoall', cls: 'wide' })}<div style="height:8px"></div>${key('Start over', { ic: 'cloud', d: 'demoreset', cls: 'wide' })}<div class="alist" style="margin-top:10px">`;
 // the stand-in: the same calls the screens use, answered by the local test server's own tokens
 function testAuth() {
   let cb = null; const saved = JSON.parse(sessionStorage.getItem('acctest:user') || 'null');
@@ -394,10 +427,11 @@ function signInDlg(mode = 'in') {
     ${key(up ? 'Create account' : 'Sign in', { pri: 1, d: 'go', cls: 'wide' })}
     ${up ? '<p class="amute sm">Next: check your email, then pick your username.</p>' : ''}
     <p class="amute ctr">${up ? 'Have an account? <button class="alink" data-a="in" type="button">Sign in</button>' : 'New here? <button class="alink" data-a="up" type="button">Create an account</button>'}</p>
-    ${up ? '' : '<p class="amute foot">No account? You can keep playing. Your decks and stats stay in this browser.</p>'}</div>`, 'signin');
+    ${up ? '' : '<p class="amute foot">No account? You can keep playing. Your decks and stats stay in this browser.</p>'}${DEMO ? key('Back to the preview player', { ic: 'user', d: 'demo', cls: 'wide' }) : ''}</div>`, 'signin');
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') return closeDlg();
+    if (a === 'demo') { put(DEMOKEY, null); return location.reload(); }
     if (a === 'in' || a === 'up') return signInDlg(a);
     const email = d.querySelector('#aEmail').value.trim(), pw = d.querySelector('#aPw').value;
     /* Forgot password: one tap sends one email. The button is locked while it sends and for 60 s after, and says so, so repeated taps can't
@@ -576,7 +610,7 @@ function renderProfile() {
     + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
   const acct = `<div class="alist">
       ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
-      ${user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}
+      ${isDemo() ? demoRows() : user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}
       <div class="arow">${ic('cloud')}<span>Decks and stats saved<small>On every device you sign in on</small></span></div></div>
     ${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}<p class="amute sm">${renameNote()}</p>
     ${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}
@@ -586,7 +620,7 @@ function renderProfile() {
   const acctWeb = `<div class="pacg">
       <div class="pcd"><div class="psec">Sign-in</div><div class="alist">
         ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
-        ${user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}</div></div>
+        ${isDemo() ? demoRows() : user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}</div></div>
       <div class="pcd"><div class="psec">Username</div><div class="pun">${esc(name)}</div><p class="amute sm">${renameNote()}</p>${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}</div>
       <div class="pcd"><div class="psec">Saved to your account</div><div class="alist">
         <div class="arow">${ic('cards')}<span>Decks saved</span><em>${nDecks}</em></div>
@@ -666,6 +700,7 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     if (b.dataset.a === 'rename') { if (renameNote().startsWith('Next')) return G.toast(renameNote()); return nameStep(true); }
     if (b.dataset.a === 'ranks') return G.show('ranks'); if (b.dataset.a === 'settings') return G.show('settings'); if (b.dataset.a === 'stats') return G.show('stats'); if (b.dataset.a === 'signup') return signInDlg('up'); if (b.dataset.a === 'signin') return signInDlg('in');
     if (b.dataset.a === 'mrnew' || b.dataset.a === 'rpidea') { G.show('title'); return setTimeout(() => b.dataset.a === 'rpidea' ? G.ideaForm() : G.reportForm(), 350); }
+    if (b.dataset.a === 'demoreset') return demoReset(); if (b.dataset.a === 'demoall') { put('lrplay:demo-all', demoAll() ? null : '1'); return location.reload(); }
     if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); }
 }
 /* 1.92 phones (mockups/home-192): Profile keeps the home screen's logo header (logo, Dark) on top; its keys pass the tap to home's own */
@@ -928,6 +963,7 @@ export async function initAccount(g) {
         if (redirectErr) return G.toast(errText(redirectErr));
         const u = redirectUser || auth.currentUser; if (u) return await afterSignIn(u);
       } catch (e) { console.warn('account', e); return G.toast(errText(e)); } } }
+  if (demoOn()) { try { if (await demoStart()) return; } catch (e) { console.warn('preview account', e); if (st().uid === DEMOUID || !st().uid) return; } }
   if (!st().uid && !st().was) return;   // signed out by the device (s.was): try the saved sign-in again (R-1988)
   try {   // signed in before: check the sign-in is still good and bring this device up to date
     await loadAuth(); watch();
