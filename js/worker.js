@@ -307,7 +307,7 @@ function moveList() {
 }
 function newLog() { const out = g.log.slice(logAt); logAt = g.log.length; return out; }
 function post() {
-  const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why } : null;
+  const over = g.winner != null || !g.prompt ? { winner: g.winner, why: g.why, ...(g.wr ? { wr: g.wr } : {}) } : null;
   for (const ev of buf) logTurn(ev);
   if (!curve.length || curve[curve.length - 1].turn !== g.turnNo || over) { try { curve.push({ turn: g.turnNo, v: AI.evaluate(g, 0) }); } catch (e) { /* skip */ } }
   const vw = view(), toks = tokenDefs(vw, buf);

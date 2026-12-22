@@ -13,6 +13,10 @@
 .drPack:after{content:'';position:absolute;bottom:7%;left:35%;width:30%;height:calc(var(--pw)*.3);background:#180f0bd9 url(../assets/logo-t4.png) center/84% no-repeat;border-radius:50%;box-shadow:0 0 0 1px var(--e)}
 /* a dropped sleeve (1.98): the card back itself, no wrapper */
 .drPack.drSleeve{height:calc(var(--pw)*614/421);align-self:center}.drSleeve:before,.drSleeve:after{display:none}
+/* a dropped board (1.98.1): its table picture, wider than a sleeve. The reel shows it as a mystery card like the rest */
+.drPack.drBoard{width:calc(var(--pw)*2.1);height:calc(var(--pw)*2.1*9/16);align-self:center}
+.drStrip .drBoard{width:var(--pw);height:calc(var(--pw)*614/421)}
+.dr-m .drHero .drBoard{width:min(calc(var(--pw)*2.1),88vw);height:calc(min(calc(var(--pw)*2.1),88vw)*9/16)}
 /* the entrance of a Legendary or Mythic sleeve (1.98): face-down, a build-up, the turn, then the light */
 .drSleeve.secret,.drBack{background:#120b10;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tone) 46%,#120b10),#120b10 72%)}
 .drQ{position:absolute;inset:0;overflow:hidden;border-radius:inherit;text-align:center;color:var(--tone)}
@@ -146,3 +150,27 @@
 @media(prefers-reduced-motion:reduce){#duelRewards *{animation:none!important}}
 #duelRewards.quiet *{animation:none!important}
 .dr-m .drKeys.two{grid-template-columns:minmax(0,1fr)}.dr-m .drKeys.two .drKey{grid-column:1/-1;width:100%}
+/* a dropped board (1.98.1), the drawing's places at 1920x1080, 390x844 and 375x553 */
+.drBd{position:absolute;inset:0;overflow:hidden;background:#0a0605;--t:clamp(0,(100cqh - 553px)/291px,1)}
+#duelRewards:has(.drBd){padding:0;container-type:size}
+.drBd i{position:absolute;pointer-events:none}
+.drBdBg{inset:-40px;background:var(--pic) center/cover;filter:blur(22px) brightness(.4) saturate(1.3)}
+.drBdRays{left:50%;top:480px;width:2300px;height:2300px;margin:-1150px 0 0 -1150px;border-radius:50%;background:repeating-conic-gradient(color-mix(in srgb,var(--g) 22%,#0000) 0 3deg,#0000 3deg 9deg,color-mix(in srgb,color-mix(in srgb,var(--g) 40%,#fff) 33%,#0000) 9deg 10.5deg,#0000 10.5deg 17deg);-webkit-mask:radial-gradient(#0000 14%,#000 26%,#0000 70%);mask:radial-gradient(#0000 14%,#000 26%,#0000 70%)}
+.drBdEm{border-radius:50%;background:color-mix(in srgb,var(--g) 30%,#fff);box-shadow:0 0 12px 3px var(--g)}
+.drBd h2{position:absolute;left:0;right:0;top:116px;margin:0;text-align:center;font:700 66px/1 'Space Grotesk',sans-serif;letter-spacing:-.04em;color:#fff1dc;text-shadow:0 .04em 0 color-mix(in srgb,var(--g) 65%,#000),0 8px 24px #000}
+.drBdPic{position:absolute;left:50%;top:196px;width:1010px;height:568px;margin-left:-505px;perspective:1600px}
+.drBdPic span{position:absolute;inset:0;border-radius:20px;background:var(--pic) center/cover;box-shadow:0 0 0 5px color-mix(in srgb,var(--g) 50%,#fff),0 0 120px var(--g),0 40px 70px #000d;transform:rotateX(7deg)}
+.drBdNm{position:absolute;left:0;right:0;top:798px;text-align:center}.drBdNm b{font-size:52px;letter-spacing:-.03em;line-height:1.05}.drBdNm p{margin:8px 0 0;font-size:21px;color:color-mix(in srgb,var(--g) 28%,#fff)}
+.drBdKeys{position:absolute;left:560px;right:560px;bottom:60px;display:flex;gap:14px;height:68px}
+#duelRewards .drBdKeys .drKey{flex:1;height:auto;min-width:0;padding:0 8px;border-radius:11px;font:600 18px 'Space Grotesk',sans-serif;background:linear-gradient(#3b2a1fee,#2c1e15ee);border:1px solid #6b503d;color:#fff1dc;box-shadow:0 5px 12px #0008;white-space:nowrap}
+#duelRewards .drBdKeys .on{flex:1.4;font-size:23px;font-weight:700;background:linear-gradient(#ff7a35,#f0500f);border-color:#ff9a5c;color:#fff}#duelRewards .drBdKeys .drKey:last-child{flex:.7}
+.drBdBar{position:absolute;inset:0 0 auto}
+.dr-m .drBdRays{width:1100px;height:1100px;margin:-550px 0 0 -550px;top:calc(228px + 148px*var(--t))}
+.dr-m .drBd h2{top:calc(72px + 26px*var(--t));font-size:calc(30px + 14px*var(--t))}
+.dr-m .drBdPic{--h:calc(232px + 204px*var(--t));height:var(--h);width:calc(var(--h)*390/844);margin-left:calc(var(--h)*-195/844);top:calc(112px + 46px*var(--t))}
+.dr-m .drBdPic span{border-radius:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 50%,#fff),0 0 50px var(--g),0 40px 70px #000d}
+.dr-m .drBdNm{top:calc(366px + 250px*var(--t))}.dr-m .drBdNm b{font-size:30px}.dr-m .drBdNm p{font-size:16px}
+.dr-m .drBdKeys{left:12px;right:12px;bottom:calc(max(12px,var(--sab,10px)) + 14px*var(--t));display:grid;grid-template-columns:1fr 1fr;gap:9px;height:auto}
+#duelRewards.dr-m .drBdKeys .drKey{height:48px;font-size:16px}#duelRewards.dr-m .drBdKeys .on{grid-column:1/-1;height:54px;font-size:19px}
+.drBd.go .drBdPic{animation:drBdIn .5s cubic-bezier(.2,1.25,.4,1) both}.drBd.go .drBdRays{animation:drBdRay .6s ease-out both,drBdTurn 7s ease-out both}.drBd.go h2{animation:drUp .3s ease-out .2s both}.drBd.go .drBdNm{animation:drUp .3s ease-out .4s both}.drBd.go .drBdKeys{animation:drUp .3s ease-out .55s both}
+@keyframes drBdIn{from{opacity:0;transform:scale(.6)}}@keyframes drBdRay{from{opacity:0;scale:.5}}@keyframes drBdTurn{from{rotate:-16deg}}

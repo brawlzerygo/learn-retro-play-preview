@@ -151,6 +151,18 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  { v: 198.1, date: 'Dec 22, 2026', popTitle: 'New end of duel screens!', icymi: ['Trade cards with friends in Collection', 'Get 108 sleeves with tickets and rare drops'], pop: [
+    ['A new Victory screen.', 'See your winning monster, what you earned and your level going up, all in one place.'],
+    ['Trade sleeves.', 'Open a trade with a friend and pick Sleeves. Swap them for cards or other sleeves.'],
+    ['Watch friends in any duel.', 'Quick match and duels against the computer too. Tap Watch on the Friends screen.'],
+    ['Exodia gets his moment.', 'Hold all five pieces to see it. Boards can now drop after duels too.'],
+  ], items: [
+    { t: 'New screens for a win, a loss and a draw: the monster that ended the duel, your prizes, your XP and the next step are all together. Leveling up has its own screen too.', shot: '1981/victory' },
+    { t: 'Trade sleeves with friends: in a trade, tap Sleeves to add yours or ask for theirs. Any sleeve you own can be traded.', shot: '1981/trade-sleeves' },
+    { t: 'Watch a friend in any duel: Quick match, duels against the computer and duel rooms. You see their side and their hand. An eye on their screen shows who is watching, and they can turn it off in Settings.', shot: '1981/watch' },
+    { t: 'Win with all five pieces of Exodia and they come together in a star.', shot: '1981/exodia' },
+    { t: 'Boards, and Rare and Epic sleeves, can now drop after duels.', shot: '1981/board-drop' },
+  ] },
   { v: 198, date: 'Dec 22, 2026', popTitle: 'Trade cards and watch friends duel!', icymi: ['Earn tickets from duels and open card packs', '80 alternate arts to find in the Market'], pop: [
     ['Trade with friends.', 'Go to Collection, then Trade. Show each other your binders, agree on the cards, and you both confirm.'],
     ['Watch a friend\u2019s duel.', 'When a friend is in a duel room, tap Watch on the Friends screen to see it live from their side.'],

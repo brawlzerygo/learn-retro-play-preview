@@ -671,6 +671,8 @@
 #stage#stage.m #s-gauntlet .gx .g-mfoot-t{background:none}
 #stage#stage #s-gauntlet .gx .g-rv .g-rvitem.g-sv{width:260px;aspect-ratio:421/614;object-fit:cover;border-radius:6px}
 #stage#stage.m #s-gauntlet .gx .g-rv .g-rvitem.g-sv{width:200px}
+#stage#stage #s-gauntlet .gx .g-rv .g-rvitem.g-pk{display:block;width:250px;aspect-ratio:26/42;border-radius:6px;background-size:cover,213%;background-position:center,50% 37.5%}
+#stage#stage.m #s-gauntlet .gx .g-rv .g-rvitem.g-pk{width:180px}
 /* the game's stage sets the size: the layer fills the screen */
 #stage#stage #s-gauntlet .gx{position:absolute;inset:0;width:auto;height:auto;z-index:5}
 /* Reserve room for the shared phone bar and its raised Duel button. */

@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=896&b=1797966479';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=897';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=896&b=1797966479';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=897';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=896&b=1797966479';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=896&b=1797966479';
-import { PC_ON } from './formats.js?v=896&b=1797966479';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=897';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=897';
+import { PC_ON } from './formats.js?v=897';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -109,6 +109,7 @@ export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp,
   const before = signed ? (srvNow() || 0) : (L.total || 0);
   let at = 0; if (!signed) { localAdd(d, est); at = loadL().list[0].at; }
   // the card waits for the server's count (up to 2.5 s) so it pops in once with the real numbers, not an estimate that then changes
+  const give = host?.paint; if (give) host = null;   // the post-duel screen draws it (js/post-duel.js)
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const afterXP = host ? window.lrCards?.waitForXP?.() : null;
   let shown = false;
@@ -120,6 +121,7 @@ export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp,
       if (card && !card.hidden && !card.dataset.done) card.afterXP = afterXP;
       else afterXP?.();
     } else afterXP?.();
+    if (give && current()) give(xpModel(d, r, b, st));
     if (onXp) onXp(r.xp || 0, (b || 0) + (r.xp || 0));
   };   // called again when the server's count replaces the estimate
   const tm = setTimeout(() => { if (!shown) show(est, before, ''); }, 2500);
@@ -385,6 +387,14 @@ document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Esc
   e.preventDefault(); e.stopImmediatePropagation(); xvKeyHold = Date.now() + 600;
   const go = e.key !== 'Escape' && o.querySelector('[data-xv="review"]'); if (go) return go.click();
   G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; o.afterXP?.(); }, true);
+self.lrXpShow = r => { const c = r && (r.claimed || [])[0]; return c && r.total != null ? xpModel({ level: '' }, c, r.total - (c.xp || 0), '') : null; };   // an online duel's XP, as the room sent it
+// what the post-duel screen shows: the XP, the level before and after, new badges, and where the XP came from (the Duel review keeps that list)
+function xpModel(d, r, before, state) {
+  const n = state === 'offline' ? 0 : r.xp || 0, from = xpLevel(before || 0), to = xpLevel((before || 0) + n), L = (r.lines || []).map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
+  if (r.mult && r.mult !== 1 && r.xp) L.splice((r.lines || []).findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
+  return { guest: !signedIn(), n, from, to, lines: L, why: state === 'offline' ? "Couldn't reach your profile, so this XP wasn't added" : r.why && !/turn 5/.test(r.why) ? r.why : '',
+    badges: state === 'offline' ? [] : (r.badges || []).filter(id => BADGEV[id]).map(id => ({ kind: 'badge', name: BNAME[id], note: 'New badge', svg: ico(BADGEV[id][0]) })) };
+}
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
   const o = resLayer(); if (!o) return;

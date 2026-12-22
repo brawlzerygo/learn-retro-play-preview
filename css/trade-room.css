@@ -59,7 +59,7 @@
 #stage #s-trade .lrTrade .library nav button{min-width:0;overflow:hidden}
 #stage #s-trade .lrTrade .library nav button span{overflow:hidden;text-overflow:ellipsis}
 #stage #s-trade .lrTrade .folio{flex:1;min-height:0;display:flex;flex-direction:column}
-#stage #s-trade .lrTrade .folio.closed{border:2px dashed #ffffff26;border-radius:16px;background:#0a060480;align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+#stage #s-trade .lrTrade .folio>.closed{flex:1;display:flex;flex-direction:column;border:2px dashed #ffffff26;border-radius:16px;background:#0a060480;align-items:center;justify-content:center;text-align:center;padding:40px 20px}
 #stage #s-trade .lrTrade .bookName{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage #s-trade .lrTrade .finishFilter{flex:1;min-width:0;width:auto;z-index:4}
 #stage #s-trade .lrTrade .finishFilter button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -167,6 +167,16 @@
 @keyframes trSun{0%{transform:scale(.2);opacity:0}45%{transform:scale(1);opacity:1}75%{transform:scale(1.15);opacity:1}100%{transform:scale(3.4);opacity:.9}}
 @keyframes trL{from{transform:translateX(-30%);opacity:0}22%{transform:none;opacity:1}}
 @keyframes trR{from{transform:translateX(30%);opacity:0}22%{transform:none;opacity:1}}
+/* sleeves (1.98.1): the drawing is mockups/trade-table/shots-sleeves */
+#stage #s-trade .lrTrade .kinds{display:flex;flex:none;width:250px}
+#stage #s-trade .lrTrade .lc-inner .kinds button{flex:1;padding:0!important;border-radius:10px 0 0 10px!important}#stage #s-trade .lrTrade .lc-inner .kinds button+button{border-radius:0 10px 10px 0!important}
+#stage #s-trade .lrTrade .lc-inner .kinds button.on{border-color:#ff8a4a!important;color:#ffc39a!important;background:linear-gradient(#5a2d15,#40200f)!important}
+#stage #s-trade .lrTrade .lc-inner .shareKey{flex:none;width:54px;padding:0!important}
+#stage #s-trade .lrTrade .slv{border-radius:calc(var(--w,100px)*.045)}#stage #s-trade .lrTrade .slv img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#stage #s-trade .lrTrade .lc-scan.slv{display:block;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px var(--rarity)}
+#stage #s-trade .lrTrade .pocket em.use{background:#ffcf8a;border-color:#ffcf8a;color:#3a1c05}#stage #s-trade .lrTrade .pocket:has(em.use) .lc-scan{opacity:1}
+#stage #s-trade .lrTrade .pocket em.own{background:#1d130d;border-color:#7a573f;color:#fff1dc}
+#stage #s-trade .lrTrade .bye{margin:0;text-align:center;color:#ffb27a;font-weight:600;text-shadow:0 2px 6px #000;position:relative}
 /* The cards cross in one stream: --at strings them along the path. */
 @keyframes trOut{0%{transform:translate(calc(var(--fx)*-1),var(--fy)) rotate(-14deg) scale(.75);opacity:0}14%{opacity:1}50%{transform:translate(calc(var(--at)*30px),calc(var(--fy)*.85)) rotate(-4deg) scale(.95)}88%{opacity:1}100%{transform:translate(var(--fx),calc(var(--fy)*-.7)) rotate(12deg) scale(.7);opacity:0}}
 @keyframes trIn{0%{transform:translate(var(--fx),calc(var(--fy)*-1)) rotate(24deg) scale(.75);opacity:0}14%{opacity:1}50%{transform:translate(calc(var(--at)*30px),calc(var(--fy)*-.3)) rotate(8deg) scale(1.15)}88%{opacity:1}100%{transform:translate(calc(var(--fx)*-1),calc(var(--fy)*.8)) rotate(-10deg) scale(.7);opacity:0}}
@@ -218,7 +228,7 @@
 #stage:not(.m) #s-trade .lrTrade .tradeActions:has([data-op=sample]) :is([data-op=ready],.go){width:330px}
 #stage:not(.m) #s-trade .lrTrade .folio{gap:14px}
 #stage:not(.m) #s-trade .lrTrade .folio>.album{order:1}#stage:not(.m) #s-trade .lrTrade .folio>.row{order:2;height:54px;gap:12px;margin:0;padding-left:286px}#stage:not(.m) #s-trade .lrTrade .folio>.find{order:3;height:54px;font-size:17px;padding-left:18px}
-#stage:not(.m) #s-trade .lrTrade .findKey{display:none!important}
+#stage:not(.m) #s-trade .lrTrade .findKey{display:none!important}#stage:not(.m) #s-trade .lrTrade .folio>.row.only{padding-left:0}#stage:not(.m) #s-trade .lrTrade .compact .lines:has(+.bye){flex:0 1 auto}#stage:not(.m) #s-trade .lrTrade .bye{font-size:18px;padding:12px 0 40px;width:470px;margin:0 74px 0 auto}#stage:not(.m) #s-trade .lrTrade .lots .bye{width:624px;margin-right:30px}
 #stage:not(.m) #s-trade .lrTrade .find input{font-size:17px;min-height:50px}
 #stage:not(.m) #s-trade .lrTrade .finishFilter button{padding:0 18px}
 #stage:not(.m) #s-trade .lrTrade .finishFilter .marketOptions{top:auto;bottom:calc(100% + 6px);transform-origin:bottom}
@@ -328,7 +338,8 @@
 #stage.m #s-trade .lrTrade .ask{margin-top:10px;padding:6px 8px;font-size:14px}#stage.m #s-trade .lrTrade .ask img{width:30px}
 #stage.m #s-trade .lrTrade .library{gap:7px}#stage.m #s-trade .lrTrade .library nav{gap:7px}
 #stage.m #s-trade .lrTrade .folio{gap:0}#stage.m #s-trade .lrTrade .folio .row{gap:7px;margin:0 0 10px}
-#stage.m #s-trade .lrTrade .findKey{width:46px;padding:0!important}
+#stage.m #s-trade .lrTrade .kinds{width:164px}#stage.m #s-trade .lrTrade .lc-inner .shareKey{width:44px}#stage #s-trade .lrTrade .swapCard small u{text-decoration:none}#stage.m #s-trade .lrTrade .compact .swapCard small u{display:none}#stage.m #s-trade .lrTrade .bye{font-size:13.5px;padding:6px 8px 2px}
+#stage.m #s-trade .lrTrade .findKey{width:44px;padding:0!important}
 #stage.m #s-trade .lrTrade .find{display:none;height:46px;margin-bottom:10px}#stage.m #s-trade .lrTrade .finding .find{display:flex}
 #stage.m #s-trade .lrTrade .find input{font-size:16px;min-height:44px}
 #stage.m #s-trade .lrTrade .bookName{font-size:16px;padding-left:4px}#stage.m #s-trade .lrTrade .pill{font-size:12px}

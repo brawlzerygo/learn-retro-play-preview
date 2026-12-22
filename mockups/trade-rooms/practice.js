@@ -19,8 +19,8 @@ export function launch(createRoom){
     if(m.op==='status')return room.receive({status:{error:'Demo cards only. No real trades.'}});
     if(m.op==='invite'){
       round={id:'demo-'+(history.length+1),revision:0,phase:'edit',
-        me:{offer:[],requests:[],shared:[]},
-        other:{uid:'demo',name:'Sam',board:'water',book:'Sam’s picks',color:2,shared:theirs,offer:shared.map(k=>[k,1]),requests:[]}};
+        me:{offer:[],requests:[],shared:[],v:2,sl:['tablet-exodia','manga-dm-violet','boss-dmg','tablet-ra','gx_sl_gold','fav-greed','wide-mokey','monarch-zaborg','attr-chaos','manga-redeyes','boss-bls','moonlit-sea','fav-kuriboh','tablet-dm','wide-neos','boss-stardust','glass'],kept:[]},
+        other:{uid:'demo',name:'Sam',v:2,sl:['manga-bewd-moon','tomb','boss-jinzo','fav-greed','wide-ojama'],kept:[],board:'water',book:'Sam’s picks',color:2,shared:theirs,offer:shared.map(k=>[k,1]),requests:[]}};
     }
     const {me,other}=round;
     switch(m.op){
@@ -30,7 +30,7 @@ export function launch(createRoom){
         break;
       case 'offer':{
         const offers=new Map(me.offer);
-        if(!inventory.owned[m.k])return;
+        if(!inventory.owned[m.k]&&!(m.k.startsWith('s:')&&me.sl.includes(m.k.slice(2))))return;
         if(m.delta>0)offers.set(m.k,1);else offers.delete(m.k);
         me.offer=[...offers];break;
       }

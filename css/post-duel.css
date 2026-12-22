@@ -1,0 +1,65 @@
+/* The screen after a duel (1.98.1). Styles and motion are mockups/post-duel/scene.js as approved (2026-12-22); the additions are at the end. */#pd{position:absolute;inset:0;z-index:40;pointer-events:auto;outline:0;overflow:hidden;background:#0a0605;color:#fff1dc;font:500 17px 'Space Grotesk',sans-serif;--u:1px}#pd *{box-sizing:border-box}
+#pd .pd-fill{position:absolute;inset:0}#pd p,#pd h1{margin:0}
+#pd .pd-rays{position:absolute;border-radius:50%;background:repeating-conic-gradient(var(--r1) 0 3deg,#0000 3deg 9deg,var(--r2) 9deg 10.5deg,#0000 10.5deg 17deg);-webkit-mask:radial-gradient(#0000 14%,#000 26%,#0000 70%)}
+#pd .pd-word{position:absolute;left:0;right:0;text-align:center;font-weight:700;letter-spacing:-.055em;line-height:.8;white-space:nowrap;color:#fff4df;text-shadow:0 .012em 0 #ffb45e,0 .024em 0 #f0701f,0 .04em 0 #9c3308,0 .08em .16em #1a0500cc}
+#pd .pd-word.pd-sad{color:#d5deea;text-shadow:0 .012em 0 #7f93ab,0 .024em 0 #46586e,0 .04em 0 #1f2b3a,0 .08em .16em #000c}
+#pd .pd-mon{position:absolute}
+#pd .pd-shard{position:absolute;background-size:cover;background-position:center 20%}
+#pd .pd-em{position:absolute;border-radius:50%;background:#ffe3a0;box-shadow:0 0 12px 3px #ff9a3c}
+#pd .pd-k{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:11px;background:linear-gradient(#3b2a1fee,#2c1e15ee);border:1px solid #6b503d;color:#fff1dc;font:600 18px 'Space Grotesk';white-space:nowrap;box-shadow:0 5px 12px #0008}
+#pd .pd-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#pd .pd-k.pd-go{background:linear-gradient(#ff7a35,#f0500f);border-color:#ff9a5c;color:#fff;font-weight:700}
+#pd .pd-pz{position:relative;text-align:center;display:grid;justify-items:center;gap:10px}#pd .pd-pz>div{position:relative;z-index:1}#pd .pd-pz.m{gap:7px;align-content:end}#pd .pd-pz.m b{font-size:13.5px;letter-spacing:-.02em;white-space:nowrap}#pd .pd-pz.m small{font-size:12px;margin-top:2px;white-space:nowrap}#pd .pd-pz b{display:block;font-size:18px;line-height:1.1;text-shadow:0 2px 8px #000}#pd .pd-pz small{display:block;font-size:14.5px;color:#ffdcb4;text-shadow:0 2px 6px #000;margin-top:3px}
+#pd .pd-pack{position:relative;display:block;aspect-ratio:26/42;border-radius:3%;background:var(--i) center/cover;box-shadow:inset 0 0 0 2px var(--e),0 18px 34px #000c,0 0 44px color-mix(in srgb,var(--e) 60%,#0000);overflow:hidden}
+#pd .pd-pack:before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff6,transparent 28% 58%,#fff4 61%,transparent 76%);border-block:7px solid #d8cdb9}
+#pd .pd-slv{display:block;aspect-ratio:421/614;border-radius:4%;background:var(--i) center/cover;box-shadow:0 0 0 2px var(--e),0 18px 34px #000c,0 0 44px color-mix(in srgb,var(--e) 60%,#0000)}
+#pd .pd-tk{position:relative;display:block}#pd .pd-tk i{position:absolute;inset:0;border-radius:9px;background:linear-gradient(100deg,#ffcf62,#f39a24 60%,#d9780f);box-shadow:0 6px 14px #000a,inset 0 0 0 3px #fff3,inset 0 0 0 5px #b25d0a55;-webkit-mask:radial-gradient(circle at 0 50%,#0000 13%,#000 13.5%) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 13%,#000 13.5%) right/51% 100% no-repeat}#pd .pd-tk em{position:absolute;inset:0;display:grid;place-items:center;font:700 30px 'Space Mono';color:#4a2203}
+#pd .pd-bdg{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 36% 28%,#c5fff0,#36b79b 42%,#0d4a41 80%);box-shadow:0 0 0 4px #0a2621,0 0 0 7px #74e7cd,0 18px 34px #000c,0 0 44px #36b79b99;color:#04261f}#pd .pd-bdg svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pd .pd-xp{position:absolute;display:flex;align-items:center;gap:18px}#pd .pd-xp .pd-bar{position:relative;flex:1;height:22px;border-radius:12px;background:#140c08d9;box-shadow:inset 0 0 0 2px #7a573f,0 4px 12px #0009;overflow:hidden}
+#pd .pd-xp .pd-bar i{position:absolute;left:3px;top:3px;bottom:3px;border-radius:9px}#pd .pd-xp .pd-bar .pd-a{background:#b4602b;width:48%}#pd .pd-xp .pd-bar .pd-b{left:calc(48% - 2px);width:33%;background:linear-gradient(90deg,#ffb13b,#fff0a8);box-shadow:0 0 18px #ffc24d}
+#pd .pd-lv{flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 36% 28%,#ffe3a6,#d58a32 42%,#7a3f12 78%);box-shadow:0 0 0 3px #2a170c,0 0 0 5px #e9a955;color:#371a08;font:700 26px 'Space Mono'}
+#pd .pd-pf{border-radius:50%;background:center 20%/cover;box-shadow:0 0 0 2px var(--e),0 4px 12px #000a;flex:none}
+#pd .pd-lp{display:flex;align-items:center;gap:13px}#pd .pd-lp small{display:block;font-size:15px;color:#ffdcb4;line-height:1.1}#pd .pd-lp b{font:700 30px/1 'Space Mono'}
+#pd.go .pd-flash{animation:pdFl .38s ease-out both}#pd .pd-flash{position:absolute;inset:0;background:#fff6dc;opacity:0;pointer-events:none;z-index:20}
+#pd.go .pd-rays{animation:pdRay .6s ease-out both,pdTurn 7s ease-out both}#pd.go .pd-shard,#pd.go .pd-limb{animation:pdSh .72s cubic-bezier(.12,.8,.3,1) .1s both}
+#pd.go .pd-mon,#pd.go .pd-hero{animation:pdMon .46s cubic-bezier(.2,1.25,.4,1) .12s both}#pd.go .pd-word{animation:pdWord .4s cubic-bezier(.2,1.2,.35,1) .34s both}
+#pd.go .pd-em{animation:pdEm 1.6s ease-out .3s both}#pd.go .pd-blow,#pd.go .pd-lps,#pd.go .pd-got{animation:pdUp .3s ease-out .78s both}#pd.go .pd-pz{animation:pdPop .36s cubic-bezier(.2,1.5,.4,1) calc(1s + var(--i)*.15s) both}
+#pd.go .pd-xp{animation:pdUp .3s ease-out .9s both}#pd.go .pd-bar .pd-b{transform-origin:left;animation:pdBar .8s cubic-bezier(.3,.7,.3,1) 1.7s both}#pd.go .pd-keys{animation:pdUp .3s ease-out .5s both}
+#pd.go.sad .pd-word{animation:pdFall .7s cubic-bezier(.3,.7,.3,1) .3s both}#pd.go.sad .pd-mon,#pd.go.sad .pd-hero{animation:pdLoom .8s ease-out .1s both}#pd.go.sad .pd-shard{animation-duration:1.1s}#pd.go.sad .pd-flash{animation:none}
+@keyframes pdFl{from{opacity:.5}to{opacity:0}}@keyframes pdRay{from{opacity:0;scale:.5}to{opacity:1;scale:1}}@keyframes pdTurn{from{rotate:-16deg}to{rotate:0deg}}@keyframes pdSh{from{translate:var(--fx) var(--fy);scale:.35;opacity:0}30%{opacity:1}to{translate:0 0;scale:1;opacity:1}}
+@keyframes pdMon{from{scale:1.55;opacity:0}40%{opacity:1}to{scale:1;opacity:1}}@keyframes pdWord{from{scale:1.9;opacity:0}45%{opacity:1}to{scale:1;opacity:1}}@keyframes pdEm{from{translate:0 160px;opacity:0}to{translate:0 0}}@keyframes pdUp{from{translate:0 16px;opacity:0}to{translate:0 0;opacity:1}}
+@keyframes pdPop{from{scale:.4;opacity:0}to{scale:1;opacity:1}}@keyframes pdBar{from{scale:0 1}to{scale:1 1}}@keyframes pdFall{from{translate:0 -90px;opacity:0}to{translate:0 0;opacity:1}}@keyframes pdLoom{from{scale:.9;opacity:0}to{scale:1;opacity:1}}
+@media (prefers-reduced-motion:reduce){#pd.go *{animation:none!important}}
+#pd .pd-hero{position:absolute;border-radius:4.5%/3%;overflow:hidden}#pd .pd-hero img{display:block;width:100%}#pd .pd-limb{position:absolute;border-radius:4.5%/3%;box-shadow:0 10px 26px #000a}#pd .pd-pips{display:inline-flex;gap:7px;vertical-align:middle;margin-left:10px}#pd .pd-pips i{width:.8em;height:.8em;border-radius:50%;box-shadow:inset 0 0 0 2px #ffdcb4}#pd .pd-pips i.w{background:#ffb13b;box-shadow:0 0 10px #ff9a3c}
+#pd .lc-face{position:relative;display:block;aspect-ratio:421/614;border-radius:4.5%/3%;overflow:hidden}#pd .lc-face>img{display:block;width:100%;height:100%}
+/* ---- added for the real screen ---- */
+#pd[hidden]{display:none}
+#pd button{font:inherit;color:inherit;cursor:pointer;margin:0;padding:0;border:0;background:none}
+#pd button.pd-k{border:1px solid #6b503d;background:linear-gradient(#3b2a1fee,#2c1e15ee);padding:0 18px;touch-action:manipulation}#pd button.pd-k.pd-go{background:linear-gradient(#ff7a35,#f0500f);border-color:#ff9a5c}
+#pd button.pd-k:not(:disabled):hover{filter:brightness(1.12)}#pd button.pd-k:active{transform:translateY(1px)}#pd button.pd-k:disabled{opacity:.55;cursor:default}#pd button:focus-visible{outline:3px solid #ffd978;outline-offset:3px}
+#pd button.pd-ic{width:64px;padding:0}
+#pd .pd-in{position:absolute;inset:0}#pd.pd-m .pd-in{top:calc(var(--sat,10px) - 10px);bottom:calc(var(--sab,10px) - 10px)}
+#pd .pd-top{position:absolute;left:0;right:0;top:0;z-index:30}
+#pd .pd-mon,#pd .pd-shard,#pd .pd-hero,#pd .pd-word{will-change:transform}#pd.pd-done *{will-change:auto}
+#pd .pd-line{display:flex;min-width:0;line-height:1.2;white-space:nowrap}#pd .pd-line span{min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:.08em}#pd .pd-line i{font-style:normal;flex:none;white-space:pre}
+#pd.pd-m .pd-line{justify-content:center;padding:0 14px}
+#pd .pd-lp b{white-space:nowrap}#pd .pd-lp small{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pd .pd-slv.wide{aspect-ratio:16/9}
+#pd .pd-pz b{overflow-wrap:anywhere}#pd .pd-pz.m{min-width:0}#pd .pd-pz.m>div{max-width:100%;min-width:0}#pd .pd-pz.m b,#pd .pd-pz.m small{overflow:hidden;text-overflow:ellipsis}
+#pd .pd-note{font-size:15px;color:#ffdcb4;text-align:center}#pd.pd-m .pd-note{font-size:13px}
+#pd .pd-guest{display:flex;align-items:center;gap:14px;min-width:0}#pd .pd-guest>span{flex:1;min-width:0}#pd .pd-guest b{display:block;color:#ffd978;font-size:26px}#pd.pd-m .pd-guest b{font-size:19px}#pd .pd-guest small{display:block;color:#ffdcb4;font-size:16px;margin-top:2px}#pd.pd-m .pd-guest small{font-size:13px}#pd .pd-guest .pd-k{height:48px;font-size:17px}#pd.pd-m .pd-guest .pd-k{height:44px;font-size:15px;padding:0 13px}
+/* prizes that arrive after the picture is up */
+#pd .pd-late .pd-pz{animation:pdPop .36s cubic-bezier(.2,1.5,.4,1) calc(var(--i)*.15s) both}
+/* the wait for the duel's prizes: the board darkens, then the picture lands */
+#pdVeil{position:absolute;inset:0;z-index:39;pointer-events:auto;background:radial-gradient(circle at 50% 45%,#0a0604b8,#070403f2);animation:pdVl .35s ease-out both}@keyframes pdVl{from{opacity:0}}
+/* a level up covers the picture: the coin turns over from the old level to the new one */
+#pd .pd-lvup{position:absolute;inset:0;z-index:40;background:#0a0605;overflow:hidden;cursor:pointer}
+#pd .pd-coin{position:absolute;perspective:900px}#pd .pd-coin>span{position:absolute;inset:0;transform-style:preserve-3d}#pd .pd-coin .pd-lv{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}#pd .pd-coin .was{transform:rotateY(180deg)}
+#pd .pd-lvup.go{animation:pdVl .25s ease-out both}#pd .pd-lvup.go .pd-coin>span{animation:pdCoin 1s cubic-bezier(.3,.7,.25,1) .35s both}#pd .pd-lvup.go .pd-word{animation:pdWord .4s cubic-bezier(.2,1.2,.35,1) .1s both}#pd .pd-lvup.go .pd-bar .pd-b{transform-origin:left;animation:pdBar .8s cubic-bezier(.3,.7,.3,1) 1.3s both}
+@keyframes pdCoin{from{transform:rotateY(-540deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#pd *,#pdVeil,#pd .pd-lvup.go *{animation:none!important}}
+/* over a whole screen (the Gauntlet, online) instead of the board */
+#stage>#pd,#pdVeil.pd-over{z-index:70}
+.pdhow{padding:14px 18px;display:grid;gap:6px}.pdhow>div{display:flex;justify-content:space-between;gap:14px;font-size:15px}.pdhow b{font-family:'Space Mono',monospace}
+#pd.go.calm .pd-word,#pd.go.calm .pd-mon,#pd.go.calm .pd-limb,#pd.go.calm .pd-flash{animation:none}
+#pd .pd-pips i.l{background:#5f7f9c;border-color:#8fb0cc}#pd .pd-pips i.d{background:#8a7a68}
+html.sk #stage #s-results.skd2 #resXp .pdhow{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;position:static!important;width:auto!important}#resXp .pdhow::before,#resXp .pdhow::after{display:none!important}#resXp .pdhow>div:last-child{font-weight:700}

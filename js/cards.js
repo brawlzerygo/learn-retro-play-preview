@@ -1,16 +1,17 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=896&b=1797966479'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=896&b=1797966479';
-import {cardSync} from './card-sync.js?v=896&b=1797966479';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=896&b=1797966479';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=896&b=1797966479';
-import {own,equip as wearSleeve} from './owned.js?v=896&b=1797966479';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=896&b=1797966479';
-import {library,reconcile,palette} from './prints/shelf.js?v=896&b=1797966479';
-import {album} from './prints/album.js?v=896&b=1797966479';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=896&b=1797966479';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=896&b=1797966479';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=896&b=1797966479';
+import {artDialog} from './art-dialog.js?v=897'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=897';
+import {cardSync} from './card-sync.js?v=897';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=897';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=897';
+import {giveUp,own,equip as wearSleeve} from './owned.js?v=897';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=897';
+import {gauntletDrop} from './gauntlet-drops.js?v=897';
+import {library,reconcile,palette} from './prints/shelf.js?v=897';
+import {album} from './prints/album.js?v=897';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=897';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=897';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=897';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -21,6 +22,7 @@ const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(tru
 const cache=s=>{
   localStorage.setItem(ownerKey(),JSON.stringify(s));
   updateTickets(s.tickets);
+  for(const [id,at] of Object.entries(s.gone||{}))giveUp(id,at);   // traded away, here or on another device
   for(const id of s.sleeves||[])own('sleeve',id,'tickets');   // bought on any device
   for(const id of s.boards||[])own('board',id,'tickets');
   if(document.querySelector('#s-coll.on .cxHome'))dispatchEvent(new Event('lr:collectionChanged'));
@@ -135,12 +137,12 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=896&b=1797966479';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=897';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
   let pendingXP,waiting=null,retry;
-  const rewards=rewardsScreen({G:{...G,closed:()=>pump(),wear:id=>wearSleeve('sleeve',id),cardName:id=>{try{pool ||= catalog(window.FORMATS,[]);return pool.get(id)?.name}catch{}}},ticketIcon,number:ticketNumber});
+  const rewards=rewardsScreen({G:{...G,closed:()=>{G.reelDone?.();pump()},wear:id=>wearSleeve('sleeve',id),cardName:id=>{try{pool ||= catalog(window.FORMATS,[]);return pool.get(id)?.name}catch{}}},ticketIcon,number:ticketNumber});
   function notify(reward,state){
     const owner=uid();
     waiting={owner,state,reward:waiting&&waiting.owner===owner?mergeRewards(waiting.reward,reward):reward};
@@ -152,6 +154,7 @@ export function install(G){
     if(waiting.owner!==uid()){waiting=null;return}
     if(G.rewardsWait())return retry=setTimeout(pump,700);
     const {reward,state}=waiting;waiting=null;
+    if(G.earned?.(rewards.prizes(reward,state),()=>rewards.show(reward,state)))return;   // the post-duel screen shows them
     rewards.show(reward,state);
   }
   window.addEventListener('lr:show',e=>{
@@ -321,6 +324,17 @@ export function install(G){
       if(!buyBoard(s,id))return false;
       store(s);return true;
     },
+    /* a Gauntlet boss's sleeve, board or pack (js/gauntlet-drops.js). Signed in, the server rolls it from the saved duel; ask: {duel, stop, ev, key, ctx, left} */
+    async gauntlet({duel,ev,key,ctx,left}){
+      if(!online()){
+        const s=read(),got=gauntletDrop(s,key,ctx,left,Math.random);
+        store(s);return got;
+      }
+      if(!duel)return null;
+      await sync({action:'sync'});
+      return (await sync({action:'gauntlet',duel,ev})).gx?.[key]||null;
+    },
+    signedIn:online,
     peek:read,   // the last saved collection, no request (the trade screen's three cards)
     wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
     summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},

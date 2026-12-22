@@ -5,11 +5,12 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["My reports"],"group":"Menus","bug":"Some answered reports said Fixed in NaN.","fix":"They show the version it was fixed in.","dc":"My reports shows the right version for fixed bugs"},
+      {"cards":["Hand Destruction","Lumina, Lightsworn Summoner","Black Whirlwind"],"group":"Rules check","bug":"The Rules check said the reason was unclear.","fix":"It names the real reason, like too few cards in hand.","dc":"The Rules check explains Hand Destruction, Lumina and Black Whirlwind"},
+      {"cards":["Blizzard Dragon"],"group":"Decks","bug":"It was in the Perfect Circle card pool, but it wasn't out in North America yet.","fix":"It's no longer in that pool. A saved deck with it needs a swap before you can play it.","dc":"Blizzard Dragon is out of the Perfect Circle card pool"},
+  ] },
   { v: 198, date: 'Dec 22, 2026', items: [
-      {"cards":["Cyber Valley"],"group":"The CPU","bug":"The computer wouldn't attack Cyber Valley, even with stronger monsters.","fix":"It attacks it now, after any monster it can destroy.","dc":"The CPU attacks Cyber Valley now"},
-      {"cards":["Duel board"],"group":"Phone layouts","bug":"On small phones the board was a narrow strip with black on both sides.","fix":"The board is bigger and fills the width.","dc":"The board is bigger on small phones"},
-      {"cards":["Duel entrance"],"group":"Online","bug":"Online duels didn't show the new duel entrance.","fix":"They do now.","dc":"Online duels show the new duel entrance"},
-      {"cards":["Trading"],"group":"Collection","bug":"Cards on the trade table sat at uneven heights.","fix":"They sit in straight rows.","dc":"Cards sit straight on the trade table"},
       {"cards":["Set cards"],"group":"Duels","bug":"When you could respond, tapping your Set card to read it could activate it at once.","fix":"The tap opens the card's keys first: Activate, and Read card on phones.","dc":"Tapping your Set card no longer activates it at once"},
       {"cards":["Card text"],"group":"Duels","bug":"On computers, starting a new duel with the Rules check open hid the card text for the whole duel.","fix":"The card text always comes back.","dc":"Card text no longer disappears when a new duel starts"},
       {"cards":["Friends"],"group":"Menus","bug":"On computers, a long list of friend requests cut the tabs in half and hid the last requests.","fix":"The list scrolls.","dc":"Friends: long request lists scroll and no longer cut the tabs"},

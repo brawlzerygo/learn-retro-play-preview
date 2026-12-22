@@ -4,7 +4,7 @@
    room code and a watch pass, which only that player's friends get, with their online status (js/friends.js). The board is the game's own online board:
    the room's messages go through a RoomHost (js/net.js) exactly like a player's, with a stand-in for the connection that sends nothing.
    Also here: the players' eye key (who is watching, whose side they see). Sizes follow the approved mock-ups (mockups/spectating/src.js). */
-import { RoomHost, flipSeat, ROOM_API } from './net.js?v=896&b=1797966479';
+import { RoomHost, flipSeat, ROOM_API } from './net.js?v=897';
 
 const ic = (p, s) => `<svg viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${p}</svg>`;
 const EYE = '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>', OUT = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>', PPL = '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', CLK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';   // Lucide (ISC)
@@ -17,14 +17,16 @@ export function initWatch(G) {
   let W = null;   // the duel being watched: { name, code, pass, ws, seat, head, last, host, game, n, done, side, over, tries, from }
 
   /* ---------- the connection ---------- */
-  async function watch(p, w) {   // p: { name }, w: { c, p } from the friend's status
+  async function watch(p, w) {   // p: { name }, w: { c, p } from the friend's status, or { ask: their id } for a computer duel nobody watches yet
     if (W) return; if (!w) return G.toast(NO.off);
     if (G.net.code) return G.toast('Leave your room first, then you can watch.');
     W = { name: p.name || 'your friend', code: w.c, pass: w.p, n: 1, tries: 0, from: G.cur(), first: true };
     const me = W; G.play('click'); G.toast(`Joining ${W.name}'s duel…`, 1500);
     setTimeout(() => { if (W === me && !W.last) out("Can't reach that duel right now. Try again in a moment."); }, 12000);
+    if (w.ask) { me.ask = w.ask; if (!G.ask(w.ask)) out(NO.server); return; }   // their game opens a room for it, and the way in comes with their status (got)
     open(me);
   }
+  function got(id, w) { if (W && W.ask === id && !W.code) { W.code = w.c; W.pass = w.p; open(W); } }
   async function open(me) {
     const tok = await Promise.resolve(G.token()).catch(() => null); if (W !== me) return;
     if (!tok) return out(NO.signin);
@@ -116,7 +118,7 @@ export function initWatch(G) {
   let L = { n: 0, list: [] }, open2 = false;
   function eye(l) {
     if (l !== undefined) L = l || { n: 0, list: [] };
-    const D = G.duel(), host = q('#s-duel'), on = L.n > 0 && host && D && D.online && !D.watch; if (!on) open2 = false;
+    const D = G.duel(), host = q('#s-duel'), on = L.n > 0 && host && D && !D.watch; if (!on) open2 = false;
     let k = q('#spEye'), p = q('#spNames'); if (!on || !open2) { if (p) p.remove(); p = null; } if (!on) { if (k) k.remove(); return; }
     if (!k) { k = document.createElement('button'); k.id = 'spEye'; k.type = 'button'; k.onclick = e => { e.stopPropagation(); G.play('click'); open2 = !open2; eye(); }; host.append(k); }
     k.className = 'sp sp-eye' + (open2 ? ' on' : ''); k.innerHTML = ic(EYE, M() ? 20 : 23) + L.n; k.setAttribute('aria-label', `${L.n} watching. Show who`); k.setAttribute('aria-expanded', open2);
@@ -126,5 +128,5 @@ export function initWatch(G) {
   }
   document.addEventListener('pointerdown', e => { if (open2 && !e.target.closest('#spNames, #spEye')) { open2 = false; eye(); } }, true);
   G.net.on('watchers', eye);
-  return { watch, leave: out, ended, sync, eye, get on() { return W ? W.name : null; }, get state() { return W; } };
+  return { watch, got, leave: out, ended, sync, eye, get on() { return W ? W.name : null; }, get state() { return W; } };
 }

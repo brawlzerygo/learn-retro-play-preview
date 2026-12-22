@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=896&b=1797966479';
-import { xpRank } from './xp.js?v=896&b=1797966479';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=896&b=1797966479';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=897';
+import { xpRank } from './xp.js?v=897';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=897';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -518,6 +518,7 @@ function keepOn() { try { const c = ON.room && ON.room.code; if (!c || !ON.deck)
 function backOn(code) { try { const k = JSON.parse(sessionStorage.getItem(OKEEP) || 'null'); if (!k || !k.deck || k.code !== code) return false;
   ON.deck = k.deck; ON.deckOrig = k.orig || null; ON.match = k.match || null; return true; } catch (e) { return false; } }
 function paint() {
+  if (API.painted) setTimeout(API.painted, 0);   // the picture over this screen keeps its keys in step (a rematch ask, the other player gone)
   keepOn();
   const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
   if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (document.getElementById('s-pick') ? 'pick' : 'title'))); }   /* since the Duel step (option A, 2026-12-11) Online sits under Duel */   // Online lives under Home, as drawn
@@ -673,7 +674,7 @@ const nmLv = (p, fs, lfs, right) => `<div style="display:flex;align-items:baseli
 function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
 function hudH(M) {
   const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them
-  const ck = (i, on) => `<span class="clk ${on ? 'on' : ''}${on && c.bank[i] <= 30 ? ' low' : ''}" data-clk="${i}">${lu('clock', '')}<span class="ct">${mmss(c.bank[i])}</span></span>`;
+  const ck = (i, on) => HUD.watch && !HUD.c ? '' : `<span class="clk ${on ? 'on' : ''}${on && c.bank[i] <= 30 ? ' low' : ''}" data-clk="${i}">${lu('clock', '')}<span class="ct">${mmss(c.bank[i])}</span></span>`;
   const myT = ck(y, myOn), thT = ck(1 - y, thOn), lpA = esc(HUD.lp[0]), lpB = esc(HUD.lp[1]);
   // the response window's free time, labelled with whose window it is and drawn above the prompt (a Discord report, 2026-12-14: the
   // responder couldn't see that the countdown was theirs); once it runs out the player's own clock (the bar's clock) takes over, so it hides
@@ -876,7 +877,7 @@ export const onlineHud = {
     (stageEl || G.stage || document.getElementById('stage')).appendChild(el); hudPaint(); clearInterval(HUD.tickT); HUD.tickT = setInterval(clockTick, 500); if (!HUD.watch) emMount(el.parentElement); return el;
   },
   unmount() { emUnmount(); clearInterval(HUD.dropT); clearTimeout(HUD.bubT); if (HUD.el) HUD.el.remove(); HUD.el = null; HUD.drop = null; HUD.rw = null; HUD.bub = null; HUD.chips = false; clearInterval(HUD.tickT); },
-  watch(on) { HUD.watch = !!on; if (!on) { HUD.me = HUD.them = null; } },
+  watch(on) { HUD.watch = !!on; if (on) HUD.c = null; /* a computer duel has no clocks */ if (!on) { HUD.me = HUD.them = null; } },
   players(mine, theirs) { HUD.me = mine || null; HUD.them = theirs || null; hudPaint(); },   // optional: who sits where (else the room's seats)
   lp(a) { HUD.lp = a; hudPaint(); },                // [mine, theirs]
   lpLive(i, v) { HUD.lp[i] = v; if (HUD.el) for (const b of HUD.el.querySelectorAll(`[data-hlp="${i}"]`)) b.textContent = v; },   // one frame of the Life Points count (game.js lpPaint), without redrawing the bars
@@ -984,7 +985,7 @@ function bindNet(N) {
     if (o.match != null) m.final = o.match === 'draw' ? 'draw' : o.match === o.you;   // the server says when the match is decided
     onlineHud.unmount(); if (API.onOver) API.onOver(o); if (!m.bo3 || o.match != null || m.duels.filter(d => d.won).length >= 2 || m.duels.filter(d => d.won === false).length >= 2) { if (ON.room?.mm) m.finished = ON.room.code; unside(); onlineShow('result'); } else { const d = m.duels[m.duels.length - 1], k = m.duels.length;   // between games of a best of three: say who won that game (Zack, 2026-12-10)
       if (ON.room && ON.room.mm) return mmSide(d, k);   // a Quick match: the computer's match flow, never the room screen
-      onlineShow('room'); toast(d.won == null ? `Game ${k} was a draw.` : d.won ? `Victory! You won game ${k}.` : `Defeat. You lost game ${k}.`); } });
+      onlineShow('room'); } });   // the picture after the duel says who won (js/post-duel.js)
   // Quick match (1.94)
   N.on('mm', m => { if (!m) return; const f = (ON.mm && ON.mm.fmt) || m.fmt; if (f && m.online != null) MM.cnt[f] = { online: m.online, searching: m.searching || 0, by: m.by };
     if (ON.mm && ON.mm.st === 'search') { if (m.searching != null) ON.mm.searching = mmSetupN(m, ON.mm.bo, ON.mm.nb); if (m.online != null) ON.mm.online = m.online; } mmSync(); });
@@ -1002,7 +1003,14 @@ function bindNet(N) {
 /* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur, nb) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
-export const API = { show: onlineShow, back: () => back(), askCount: () => mmCounts(),   // the Duel step's live count (Zack, 2026-12-11, option A)
+export const API = { show: onlineShow, act: a => act(a),
+   // the same keys this screen has, for the picture after a duel (js/post-duel.js): [id, words, note, off, pulse]
+   endKeys: () => { const m = ON.match, sent = ON.rematchSent, b = nm(themSeat() || (m && m.them) || { name: 'Your opponent' }), rep = API.canReport && API.canReport(), fr = m && /disabled/.test(resultFriend(m, themSeat() || m.them)) ? '' : m && resultFriend(m, themSeat() || m.them);
+     if (!m || ON.scr !== 'result') return { mid: true, n: m ? m.duels.length + 1 : 2, rep, fr: !!fr };
+     const note = sent ? `Rematch ask sent to ${b}` : ON.rematchIn ? `${b} wants a rematch` : `Sends ${b} a rematch ask`;
+     if (limMode()) return { main: limMode() === 'draft' ? ['limkeep', 'Rematch with these decks', note, sent, ON.rematchIn && !sent] : ['limnew', 'Rematch with new packs', note, sent, ON.rematchIn && !sent], side: limMode() === 'draft' ? [['review', 'Review'], ['limnew', 'Draft again', '', sent], ['toroom', 'Back to room']] : [['review', 'Review'], ['limkeep', 'Rematch, same decks', '', sent], ['limsave', 'Save my deck'], ['toroom', 'Back to room']], rep, fr: !!fr };
+     if (ON.room && ON.room.mm) return { main: ['mmagain', 'Find another match', 'Same format and deck, back in line'], side: [['review', 'Review'], ['mmhome', 'Online home']], rep, fr: !!fr };
+     return { main: ['rematch', 'Rematch', note, sent, ON.rematchIn && !sent], side: [['review', 'Review'], ['toroom', 'Back to room']], rep, fr: !!fr }; }, back: () => back(), askCount: () => mmCounts(),   // the Duel step's live count (Zack, 2026-12-11, option A)
    leaveRoom: async () => (ON.room && ON.room.code && ON.scr === 'room' ? act('leave') : true),   // tabs and Home: leaving the screen with a room open asks first
    // the game's Back and the phone's swipe back go through the room's own Back (so leaving a room asks first)
   hud: onlineHud, state: ON, repaint: () => { if (ON.scr === 'result' || ON.scr === 'room') paint(); }, bindNet: () => bindNet(net()), backTo: 'title',

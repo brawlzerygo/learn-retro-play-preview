@@ -1,37 +1,49 @@
-import {marketFilter} from './card-controls.js?v=896&b=1797966479';
-import {finishGrid,hand} from './prints/finish.js?v=896&b=1797966479';
+import {marketFilter} from './card-controls.js?v=897';
+import {finishGrid,hand} from './prints/finish.js?v=897';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=896&b=1797966479';
-import {palette} from './prints/shelf.js?v=896&b=1797966479';
-import {tradeLimit} from './card-rewards.js?v=896&b=1797966479';
-import {catalog,ranks,canonical} from './prints/pool.js?v=896&b=1797966479';
-import {CUTS} from './cut-list.js?v=896&b=1797966479';
+import {album} from './prints/album.js?v=897';
+import {palette} from './prints/shelf.js?v=897';
+import {tradeLimit} from './card-rewards.js?v=897';
+import {catalog,ranks,canonical} from './prints/pool.js?v=897';
+import {CUTS} from './cut-list.js?v=897';
+import {GX_SLEEVE_R} from './sleeve-set.js?v=897';
+import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=897';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=896&b=1797966479';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=897';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const ico=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
 const total=side=>side.offer.reduce((n,x)=>n+x[1],0);
+// A sleeve is one more line in an offer, "s:<id>" (1.98.1).
+const sleeve=k=>String(k).startsWith('s:')?k.slice(2):'';
+const RAR=['Common','Rare','Epic','Legendary','Mythic'];
+const count=lines=>{
+  const s=lines.filter(([k])=>sleeve(k)).length,c=lines.reduce((n,x)=>n+x[1],0)-s,say=(n,w)=>n+' '+w+(n===1?'':'s');
+  return [c?say(c,'card'):'',s?say(s,'sleeve'):''].filter(Boolean).join(' and ');
+};
 const info=k=>{
+  const sl=sleeve(k);
+  if(sl){const r=Math.max(0,'crelm'.indexOf(SET_SLEEVES[sl]?.[2]||GX_SLEEVE_R[sl]));return {sl,r,name:(SET_SLEEVES[sl]||GX_SLEEVES[sl])?.[0]||'Sleeve',tag:RAR[r]+' sleeve'}}
   const [scan,r]=k.split('.').map(Number),id=artBase(scan);
   return {scan,r,name:pool.get(id)?.name||String(id),tag:ranks[r]+(scan===id?'':' · Alt '+choices(id)?.indexOf(scan))};
 };
 const scanFace=(scan,r,full=false)=>'<span class="lc-face" data-finish="'+r+'"><img decoding="async" src="img/'+(full?'':'t/')+scan+'.webp" alt=""></span>';
+const faceOf=(k,full)=>{const c=info(k);return c.sl?'<span class="lc-face slv"><img decoding="async" src="'+sleeveUrl(c.sl)+'" alt=""></span>':scanFace(c.scan,c.r,full)};
 function tile(k,n,action,w){
-  const {scan,r,name,tag}=info(k);
-  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+'<span><b>'+esc(name)+'</b><small>'+tag+(n>1?' ×'+n:'')+'</small></span></button>';
+  const {r,name,tag}=info(k);
+  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+faceOf(k)+'<span><b>'+esc(name)+'</b><small>'+tag.replace(' sleeve','<u> sleeve</u>')+(n>1?' ×'+n:'')+'</small></span></button>';
 }
 // An offered card: the picture alone, laid down a little crooked.
 function slot(k,n,action,i=0,style=''){
-  const {scan,r,name,tag}=info(k);
-  return '<button data-op="'+action+':'+k+'" class="slot full r'+r+'" style="--i:'+i+';'+style+'" aria-label="'+esc(name)+' · '+tag+' ×'+n+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+(n>1?'<i>×'+n+'</i>':'')+'</button>';
+  const {r,name,tag}=info(k);
+  return '<button data-op="'+action+':'+k+'" class="slot full r'+r+'" style="--i:'+i+';'+style+'" aria-label="'+esc(name)+' · '+tag+' ×'+n+'" title="'+esc(name)+' · '+tag+'">'+faceOf(k)+(n>1?'<i>×'+n+'</i>':'')+'</button>';
 }
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1797966479);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,8 +96,8 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   function bindFaces(){
     const hero=dlg.querySelector('.tradeInspect .lc-face');
     if(hero){
-      const [scan,r]=detail.split(':')[1].split('.').map(Number);
-      if(r)hand(hero,{scan,r});
+      const {scan,r,sl}=info(detail.slice(detail.indexOf(':')+1));
+      if(r&&!sl)hand(hero,{scan,r});
     }
     if(history){
       const cleanup=new Map();
@@ -147,7 +159,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   let closeFilter,room,state,keys=[],amounts={},query='',book=null,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
 
   let offline=false, generation=0, origin='', leaving=false, shown='', change='', expanded=[], compact=true,eligible=null,reviewed=false;
-  let going='',passing=false,spread='',finding=false,swap=0;   // spread: the phone fan opened to show every card; swap: the timer while the cards cross over
+  let going='',passing=false,spread='',finding=false,swap=0,kind='cards',rar=-1;   // spread: the phone fan opened to show every card; swap: the timer while the cards cross over
   function back(){
     detail=going='';leaving=false;draw();
   }
@@ -156,7 +168,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     detail=action;
   }
   function transmit(op,extra={}){
-    if(!send({t:'trade',op,id:room?.id,revision:room?.revision,...extra})){
+    if(!send({t:'trade',v:2,op,id:room?.id,revision:room?.revision,...extra})){
       offline=!!room?.phase;notice='Connection lost. Reconnecting…';draw();
     }
   }
@@ -183,7 +195,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     if(book===null)book=(s.volumes||[]).findIndex(v=>v.cards.some(k=>amounts[k]));
   }
   function reset(){
-    generation++;loading=offline=leaving=finding=false;compact=true;clearTimeout(swap);swap=0;expanded=[];origin=shown=change=going=spread='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;keys=[];amounts={};state=null;pockets.clear();pages.find('');   // last: it redraws the open binder, now empty
+    generation++;loading=offline=leaving=finding=false;compact=true;clearTimeout(swap);swap=0;expanded=[];origin=shown=change=going=spread='';kind='cards';rar=-1;eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;keys=[];amounts={};state=null;pockets.clear();pages.find('');   // last: it redraws the open binder, now empty
   }
   function close(){
     dismissInvite();
@@ -225,7 +237,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const m=check?mat(check===true):null;
     return '<section'+(m?' class="mat '+(check===true?'mine':'theirs')+(lines.length>5?' lots':'')+'" style="'+m.style+'"':'')+'>'+(m?m.mon:'')+'<div class="nm">'+(m?check===true?myFace():avatar(room.other.uid):'')+'<h3>'+title+' <span class="n">'+lines.reduce((n,x)=>n+x[1],0)+'</span></h3>'+
       (check==='new'&&room.other.confirmed===room.revision?'<small class="ready">'+ico('check')+'Confirmed</small>':'')+(check===true?btn('layout',compact?'List view':'Card view'):'')+'</div>'+
-      '<div class="lines">'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small class="last">Last copy</small>':check==='new'&&state&&!state.owned[k]?'<small class="new">New</small>':'')+'</div>').join('')+'</div></section>';
+      '<div class="lines">'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small class="last">Last copy</small>':check==='new'&&state&&(sleeve(k)||!state.owned[k])?'<small class="new">New</small>':'')+'</div>').join('')+'</div>'+(check===true&&lines.some(([k])=>sleeve(k))?'<p class="bye">'+(lines.filter(([k])=>sleeve(k)).length>1?'You won’t have these sleeves anymore.':'You won’t have this sleeve anymore.')+'</p>':'')+'</section>';
   }
   function offer(side,mine){
     const n=side.offer.length,m=mat(mine),who=mine?'me':'other',all=spread===who,hidden=n-(phone()&&!all?4:9),name=mine?'You':esc(room.other.name);
@@ -236,22 +248,28 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   }
   // The same binder as in Cards: its color, its pockets, its page turn.
   const pockets=new Map(),flags=side=>new Set(side.offer.map(x=>x[0]));
-  const cards=()=>theirs?room.other.shared:book<0?keys:state?.volumes[book]?.cards||[];
+  const slv=()=>kind==='sleeves';
+  const has=(side,k)=>[side.sl,side.kept].some(l=>l?.includes(sleeve(k)));
+  const sleeves=()=>(theirs?room.other.sl||[]:[...(room.me.sl||[]),...(room.me.kept||[])]).map(id=>'s:'+id).filter(k=>rar<0||info(k).r===rar)
+    .sort((a,b)=>info(b).r-info(a).r||info(a).name.localeCompare(info(b).name));
+  const cards=()=>slv()?sleeves():theirs?room.other.shared:book<0?keys:state?.volumes[book]?.cards||[];
   const pages=album({state:{},info,esc,view:{
       attr(k){
-        const {name,tag}=info(k),can=theirs||amounts[k];
-        return 'data-op="'+(theirs?'request':'mine')+':'+k+'" title="'+esc(name)+' · '+tag+'" aria-label="'+esc(name)+', '+tag+(theirs?'':', '+(can||'none')+' to trade')+'"'+(can?'':' disabled');
+        const {name,tag,sl}=info(k),can=sl?room.other.v>=2&&!has(theirs?room.me:room.other,k)&&(theirs||room.me.sl.includes(sl)):theirs||amounts[k];
+        return 'data-op="'+(theirs?'request':'mine')+':'+k+'" title="'+esc(name)+' · '+tag+'" aria-label="'+esc(name)+', '+tag+(theirs||sl?'':', '+(can||'none')+' to trade')+'"'+(can?'':' disabled');
       },
       tag(k){
         const n=amounts[k];
         if(flags(theirs?room.other:room.me).has(k))return '<em class="set">Offered</em>';
         if((theirs?room.me:room.other).requests.includes(k))return '<em class="set">Requested</em>';
+        if(sleeve(k))return has(theirs?room.me:room.other,k)?'<em class="set own">'+(theirs?'Owned':'They own it')+'</em>':theirs?'':!room.me.sl.includes(sleeve(k))?'<em class="set own">Account only</em>':equipped('sleeve')===sleeve(k)?'<em class="set use">In use</em>':'';
         return theirs?'':!n?'<em>'+(state.bound?.owned[k]?'Account only':'In use')+'</em>':n>1?'<em>×'+n+'</em>':'';
       }},
     shelf:{colors:palette,active:()=>({cards:cards(),color:(theirs?room.other.color:book<0?0:state?.volumes[book]?.color)||0})},
-    face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
+    face:k=>sleeve(k)?'<span class="lc-scan slv r'+info(k).r+'"><img draggable="false" src="'+sleeveUrl(sleeve(k))+'" alt=""></span>':'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
     paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
-      const k=el.dataset.card,prior=pockets.get(k);
+      const k=el.dataset.card;if(!k)return;
+      const prior=pockets.get(k);
       if(prior?.querySelector('.studyPrint')){el.replaceWith(prior);pockets.delete(k);return}
       const c=info(k);if(c.r)hand(el,c);
     })});
@@ -273,23 +291,26 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
       (phone()&&dlgBook()?'<button data-op="page:-1" class="turn" aria-label="Previous page">'+ico('back')+'</button><button data-op="page:1" class="turn" aria-label="Next page">'+ico('next')+'</button>':'')+
       (me.ready?'<button data-op="edit" class="go">Ready · Undo</button>':btn('ready',both?'Ready':'Waiting for both offers',true,!both))+'</div>';
   }
-  const dlgBook=()=>!theirs||room.other.shared.length;
+  const dlgBook=()=>slv()?room.other.v>=2&&(rar>=0||cards().length):!theirs||room.other.shared.length;
   function table(){
     const {me,other}=room,k=other.requests[0],more=other.requests.length-1,name=esc(other.name);
-    const ask=k?'<div class="ask"><button data-op="mine:'+k+'" aria-label="View '+esc(info(k).name)+'"><img src="img/t/'+k.split('.')[0]+'.webp" alt=""></button><b>'+name+' wants '+esc(info(k).name)+(more>0?' <small>+'+more+' more</small>':'')+'</b>'+
-        btn('give:'+k,'Offer',true,me.ready||total(me)>=9||!amounts[k]||(me.offer.find(x=>x[0]===k)?.[1]||0)>=amounts[k])+'<button class="flat" data-op="dismiss:'+k+'" aria-label="Dismiss request">'+ico('x')+'</button></div>':'';
+    const ask=k?'<div class="ask"><button data-op="mine:'+k+'" aria-label="View '+esc(info(k).name)+'"><img src="'+(sleeve(k)?sleeveUrl(sleeve(k)):'img/t/'+k.split('.')[0]+'.webp')+'" alt=""></button><b>'+name+' wants '+esc(info(k).name)+(more>0?' <small>+'+more+' more</small>':'')+'</b>'+
+        btn('give:'+k,'Offer',true,me.ready||total(me)>=9||(sleeve(k)?!me.sl?.includes(sleeve(k)):!amounts[k])||(me.offer.find(x=>x[0]===k)?.[1]||0)>=(sleeve(k)?1:amounts[k]))+'<button class="flat" data-op="dismiss:'+k+'" aria-label="Dismiss request">'+ico('x')+'</button></div>':'';
+    const swit='<span class="kinds" role="group" aria-label="Cards or sleeves">'+btn('kind:cards','Cards',!slv())+btn('kind:sleeves','Sleeves',slv())+'</span>';
+    const icon=(op,label,off)=>'<button type="button" data-op="'+op+'" class="shareKey" title="'+label+'" aria-label="'+label+'"'+(off?' disabled':'')+'>'+ico('book')+'</button>';
+    const shut=!slv()?'<h3>No binder shared</h3><p>'+name+' can share a binder or offer cards.</p>':other.v>=2?'<h3>No sleeves yet</h3><p>'+(theirs?name+' has no sleeves to trade.':'Sleeves you buy or win show here.')+'</p>':'<h3>Not ready for sleeves</h3><p>'+name+' has to refresh the game to trade sleeves.</p>';
     return '<div class="table"><div class="desk">'+offer(other,false)+medal+offer(me,true)+ask+
       (phone()?'':actions())+'</div>'+
-      '<div class="library"><nav>'+btn('own','My cards',!theirs)+btn('their','<span>'+name+'’s binder</span>',theirs)+'</nav>'+
-      (!dlgBook()?'<div class="folio closed"><h3>No binder shared</h3><p>'+name+' can share a binder or offer cards.</p></div>':
-      '<div class="folio'+(finding||query?' finding':'')+'"><div class="row">'+(theirs?'<b class="bookName">'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>')+
-      '<button class="findKey'+(finding||query?' on':'')+'" data-op="find" aria-label="Search cards">'+ico('search')+'</button>'+
-      (theirs?'':me.book?btn('hide',ico('book')+(phone()?'Stop':'Stop sharing')):btn('share',ico('book')+(phone()?'Share':'Share binder'),false,book<0))+'</div>'+
-      '<label class="find">'+ico('search')+'<input type="search" placeholder="Search name, rarity or art" aria-label="Search cards" value="'+esc(query)+'"></label>'+pages.html()+'</div>')+'</div></div>';
+      '<div class="library"><nav>'+btn('own','My collection',!theirs)+btn('their','<span>'+name+'’s collection</span>',theirs)+'</nav>'+
+      (!dlgBook()?'<div class="folio"><div class="row only">'+swit+'</div><div class="closed">'+shut+'</div></div>':
+      '<div class="folio'+(finding||query?' finding':'')+'"><div class="row">'+swit+(theirs&&!slv()?'<b class="bookName">'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>')+
+      '<button class="findKey'+(finding||query?' on':'')+'" data-op="find" aria-label="Search '+kind+'">'+ico('search')+'</button>'+
+      (theirs||slv()?'':me.book?icon('hide','Stop sharing this binder'):icon('share','Share this binder with '+name,book<0))+'</div>'+
+      '<label class="find">'+ico('search')+'<input type="search" placeholder="'+(slv()?'Search sleeves':'Search name, rarity or art')+'" aria-label="Search '+kind+'" value="'+esc(query)+'"></label>'+pages.html()+'</div>')+'</div></div>';
   }
   // Both confirmed: the cards cross over in the light, then the reveal. A tap skips it.
   function swapping(){
-    const {me,other}=room,fly=(side,way)=>side.offer.map(([k],i)=>'<span class="fly '+way+'" style="--i:'+i+';--at:'+(side.offer.length>1?i/(side.offer.length-1)-.5:0)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('');
+    const {me,other}=room,fly=(side,way)=>side.offer.map(([k],i)=>'<span class="fly '+way+'" style="--i:'+i+';--at:'+(side.offer.length>1?i/(side.offer.length-1)-.5:0)+'">'+faceOf(k)+'</span>').join('');
     return '<div class="swap" data-op="skip" aria-label="Trading"><i class="beams"></i><div class="side give">'+monster(myPic())+'</div><div class="side get">'+monster(pic(other.uid))+'</div><i class="sun"></i>'+fly(me,'give')+fly(other,'get')+'</div>';
   }
   function endSwap(){
@@ -297,21 +318,21 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     clearTimeout(swap);swap=0;origin='swap';draw();
   }
   function reveal(){
-    const {other}=room,got=total(other),n=new Map(other.offer),[top,...rest]=best(n.keys()),t=info(top),fresh=k=>!practiceMode&&state&&state.owned[k]===n.get(k),half=Math.ceil(rest.length/2);
+    const {other}=room,n=new Map(other.offer),[top,...rest]=best(n.keys()),t=info(top),fresh=k=>!practiceMode&&state&&(sleeve(k)||state.owned[k]===n.get(k)),slvs=other.offer.some(([k])=>sleeve(k)),only=other.offer.every(([k])=>sleeve(k)),where=only?'in your Collection, under Sleeves':slvs?'in All cards and Sleeves':'in All cards',half=Math.ceil(rest.length/2);
     const stars=Array.from({length:phone()?26:46},(_,i)=>'<i style="left:'+(i*197%1000)/10+'%;top:'+(i*131%800)/10+'%;--z:'+(2+i%4)+'px;opacity:'+(.3+i%5*.14)+'"></i>').join('');
-    return '<div class="reveal'+(rest.length>4?' lots':'')+'"><i class="beams"></i><i class="glow"></i><div class="stars">'+stars+'</div><h2>You got '+got+' card'+(got>1?'s':'')+'</h2><div class="got">'+
+    return '<div class="reveal'+(rest.length>4?' lots':'')+'"><i class="beams"></i><i class="glow"></i><div class="stars">'+stars+'</div><h2>You got '+count(other.offer)+'</h2><div class="got">'+
       slot(top,n.get(top),'inspect',0).replace('slot full','slot full top').replace('img/t/','img/')+
       rest.map((k,i)=>slot(k,n.get(k),'inspect',i+1,'--s:'+(i%2?1:-1)+';--p:'+(i>>1)+';--half:'+half)).join('')+'</div>'+
       '<div class="topName r'+t.r+'"><b>'+esc(t.name)+'</b><small>'+t.tag+(fresh(top)?' <em>· New to your collection</em>':'')+'</small></div>'+
-      '<p>'+(phone()?(practiceMode?'Practice only, your cards are unchanged. <button class="link" data-op="history">Trade history</button>':'It’s all in All cards and <button class="link" data-op="history">Trade history</button>.')+'</p>':(practiceMode?'Practice only. Your collection is unchanged. See it in ':'Traded with '+esc(other.name)+'. They’re in All cards, and the receipt is in ')+'<button class="link" data-op="history">Trade history</button>.</p>')+
-      '<div class="keys">'+btn('again','Trade again')+(practiceMode?'':btn('mycards','View in my cards',true))+btn('close','Done',practiceMode)+'</div></div>';
+      '<p>'+(phone()?(practiceMode?'Practice only, your cards are unchanged. <button class="link" data-op="history">Trade history</button>':'It’s all '+where+' and <button class="link" data-op="history">Trade history</button>.')+'</p>':(practiceMode?'Practice only. Your collection is unchanged. See it in ':'Traded with '+esc(other.name)+'. They’re '+where+', and the receipt is in ')+'<button class="link" data-op="history">Trade history</button>.</p>')+
+      '<div class="keys">'+btn('again','Trade again')+(practiceMode?'':btn(only?'mysleeves':'mycards',only?'See your sleeves':'View in my cards',true))+btn('close','Done',practiceMode)+'</div></div>';
   }
   function view(){
-    const [action,k]=detail.split(':'),{scan,r,name,tag}=info(k),mine=action==='mine',ask=action==='request'&&!!room;
+    const cut=detail.indexOf(':'),action=detail.slice(0,cut),k=detail.slice(cut+1),{sl,r,name,tag}=info(k),most=sl?+!!room?.me.sl?.includes(sl):amounts[k],mine=action==='mine',ask=action==='request'&&!!room;
     const n=room?.me.offer.find(x=>x[0]===k)?.[1]||0;
     const x='<button class="flat" data-op="return" aria-label="Close">'+ico('x')+'</button>';
-    return '<div class="tradeInspect r'+r+'"><div class="row"><small class="whose">'+(ask?esc(room.other.name)+'’s card':mine?'Your card':'Card')+'</small>'+x+'</div>'+scanFace(scan,r,true)+'<h2>'+esc(name)+'</h2><small>'+tag+'</small><p>'+(state?'You own '+(state.owned[k]||0):'')+(room?.phase==='edit'?' · '+(mine?n:room.other.offer.find(x=>x[0]===k)?.[1]||0)+' offered':'')+'</p>'+
-      (room?.phase==='edit'&&!room.me.ready&&(mine||ask)?'<div class="row">'+(mine?(n?btn('minus:'+k,'Remove one'):'')+btn('plus:'+k,total(room.me)>=9?'Offer full':n>=amounts[k]?'All offered':n?'Add another':'Add to offer',true,n>=amounts[k]||total(room.me)>=9):btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true))+'</div>':'')+'</div>';
+    return '<div class="tradeInspect r'+r+'"><div class="row"><small class="whose">'+(ask?esc(room.other.name)+'’s ':mine?'Your ':'')+(sl?'sleeve':'card')+'</small>'+x+'</div>'+faceOf(k,true)+'<h2>'+esc(name)+'</h2><small>'+tag+'</small><p>'+(sl?(mine&&room?.phase==='edit'?'You only have one. Trade it and you won’t have it anymore.':ask?'It goes in your Collection.':''):state?'You own '+(state.owned[k]||0):'')+(!sl&&room?.phase==='edit'?' · '+(mine?n:room.other.offer.find(x=>x[0]===k)?.[1]||0)+' offered':'')+'</p>'+
+      (room?.phase==='edit'&&!room.me.ready&&(mine||ask)?'<div class="row">'+(mine?(n?btn('minus:'+k,sl?'Remove from offer':'Remove one'):'')+(sl&&n?'':btn('plus:'+k,total(room.me)>=9?'Offer full':n>=most?'All offered':n?'Add another':'Add to offer',true,n>=most||total(room.me)>=9)):btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':sl?'Request sleeve':'Request card',true))+'</div>':'')+'</div>';
   }
   function draw(){
     closeFilter?.();closeFilter=null;
@@ -358,8 +379,12 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     if(panel&&phone())G.sheetSwipe?.(panel,back);
     const filter=dlg.querySelector('.finishFilter');
     if(filter){
+      if(slv())closeFilter=marketFilter(filter,'trade-rarity','Choose a rarity',[[-1,'All rarities'],...RAR.map((n,i)=>[i,n]).reverse()],rar,v=>{
+        rar=v;pages.find(query);draw();
+        dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
+      });
       const options=[[-1,'All cards you can trade'],...(state.volumes||[]).map((b,i)=>[i,b.name])];
-      closeFilter=marketFilter(filter,'trade-book','Select binder',options,book,v=>{
+      if(!slv())closeFilter=marketFilter(filter,'trade-book','Select binder',options,book,v=>{
         book=v;pages.find(query='');draw();
         dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
       });
@@ -466,13 +491,15 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   dlg.onclick=async e=>{
     if(e.target.classList.contains('shade'))return back();
     const b=e.target.closest('[data-op]');if(!b||b.disabled)return;
-    const [op,k]=b.dataset.op.split(':');notice='';
+    const cut=b.dataset.op.indexOf(':'),op=cut<0?b.dataset.op:b.dataset.op.slice(0,cut),k=cut<0?undefined:b.dataset.op.slice(cut+1);notice='';
     if(op==='return')return goBack();
     if(op==='title'){if(trading()){going='title';leaving=true;return draw()}return G.show('title')}
     if(op==='skip')return endSwap();
     if(op==='find'){finding=!(finding||query);if(!finding)pages.find(query='');draw();if(finding)dlg.querySelector('.find input')?.focus({preventScroll:true});return}
     if(op==='page')return dlg.querySelector('.album [data-turn="'+k+'"]')?.click();
     if(op==='spread'){spread=spread===k?'':k;return draw()}
+    if(op==='kind'){if(k!==kind){kind=k;pages.find(query='');finding=false;draw()}return}
+    if(op==='mysleeves'){G.show('coll');setTimeout(()=>G.stage.querySelector('#s-coll [data-k=sleeves]')?.click(),150);return}
     if(op==='mycards'){G.show('coll');setTimeout(()=>window.lrCards?.open('owned'),150);return}
     if(op==='stay')return back();
     if(op==='exit'){

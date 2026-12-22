@@ -2,15 +2,15 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=896&b=1797966479';
-import { xpRank } from './xp.js?v=896&b=1797966479';
+import { GI } from './xpicons.js?v=897';
+import { xpRank } from './xp.js?v=897';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=896&b=1797966479'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=897'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
     pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
@@ -24,7 +24,7 @@ async function tradeOpen(id){
   if(signedIn()&&(!FR.data||FR.err))await load();   // try again after a failed load
   return (await tradeUI()).open(id);
 }
-const FR = { tab: 'friends', view: 'list', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
+const FR = { cw: {}, tab: 'friends', view: 'list', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
 let TEST = null;   // testing only (__lr.friends.test): fixed lists, no server
 const esc = s => G.esc(String(s == null ? '' : s));
 const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'f-' + x).join(' ') + '"');
@@ -68,7 +68,7 @@ async function load() {
 /* ---------- live status and invites: one socket per signed-in game ---------- */
 let ws = null, wsTry = 0, wsT = 0, pingT = 0, wsWant = false;
 const myStatus = () => (G.cur && G.cur() === 'duel' ? 'duel' : 'online');
-const stMsg = () => { const s = myStatus(), w = self.LR_198 && s === 'duel' && G.watchPass ? G.watchPass() : null; return { t: 'st', s, ...(w ? { w } : {}) }; };   // w: the way in to watch this duel, for friends only
+const stMsg = () => { const s = myStatus(), w = self.LR_198 && s === 'duel' && G.watchPass ? G.watchPass() : null; return { t: 'st', s, ...(w ? { w } : {}), ...(s === 'duel' && G.watchAsk && G.watchAsk() ? { cw: 1 } : {}) }; };   // w: the way in to watch this duel, for friends only
 const wsSend = o => { try { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
 async function connect() {
   clearTimeout(wsT); if (TEST || !wsWant || !G.signedIn || !G.signedIn() || (ws && ws.readyState < 2)) return;
@@ -88,8 +88,9 @@ function onHub(m) {
     return tradeUI().then(t=>t.receive(m));
   }
   if(trading&&m.t==='hello'&&myStatus()==='online')wsSend({t:'trade',op:'resume'});
-  if (m.t === 'hello') { FR.st = m.st || {}; FR.w = m.w || {}; if (onScreen()) paint(); homePaint(); tradePeople(); }
-  else if (m.t === 'st') { FR.st[m.id] = m.s; FR.w[m.id] = m.w || null; if (onScreen()) paint(); homePaint(); tradePeople(); }
+  if (m.t === 'hello') { FR.st = m.st || {}; FR.w = m.w || {}; FR.cw = m.cw || {}; if (onScreen()) paint(); homePaint(); tradePeople(); }
+  else if (m.t === 'st') { FR.st[m.id] = m.s; FR.w[m.id] = m.w || null; FR.cw[m.id] = m.cw || 0; if (m.w && G.watchGot) G.watchGot(m.id, m.w); if (onScreen()) paint(); homePaint(); tradePeople(); }
+  else if (m.t === 'wask') { if (G.watchAsked) G.watchAsked(); }   // a friend wants to watch this computer duel
   else if (m.t === 'rel') { if (onScreen() || FR.data) load(); }
   else if (m.t === 'inv') inviteShow(m);
   else if (m.t === 'inv-x') inviteGone(m);
@@ -125,7 +126,7 @@ const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class
 const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${esc(p.name)}</div>${titleH(p, big)}${sub || ''}</div>`;
 const whoW = p => `<div style="flex:1;min-width:0"><div class="nm" style="font-size:18px">${esc(p.name)}</div><div style="display:flex;align-items:center;gap:14px">${titleH(p, 1).replace('<div class="tn', '<span class="tn').replace(/<\/div>$/, '</span>')}${stat(p)}</div></div>`;
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
-const watchOf = p => (self.LR_198 && stOf(p) === 'duel' && FR.w[p.id]) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
+const watchOf = p => (self.LR_198 && stOf(p) === 'duel' && (FR.w[p.id] || (FR.cw[p.id] && { ask: p.id }))) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
 const inviteKey = p => watchOf(p) ? key('o sm', 'watch', p.id, lu('eye') + 'Watch') : key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');
 const moreKey = p => key('ik' + (FR.menu === p.id ? ' o' : ''), 'more', p.id, lu('more'));
 const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" data-pn="${esc(p.name)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
@@ -448,12 +449,12 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=896&b=1797966479'),import('../mockups/trade-rooms/practice.js?v=896&b=1797966479')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=897'),import('../mockups/trade-rooms/practice.js?v=897')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
-export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, people: async () => { await needFriends(); return FR.data; }, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
+export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
-  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
+  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.cw = (t && t.cw) || {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {
   G = g; G.friends = API; self.lrFriends = API;   // the skin's header draws the Friends key from it (keyHtml)

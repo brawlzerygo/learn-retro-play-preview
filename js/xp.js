@@ -243,5 +243,5 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
-export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxCan, gxDrop, gxChamp, gxLegend };
+export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxFloor, gxCan, gxDrop, gxChamp, gxLegend };
 export { XPR, XP_MULT, XP_RAPID, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };

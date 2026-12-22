@@ -825,7 +825,7 @@ function apply(g, m) {
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
     case 'LPUPDATE': { const p = seatOf(g, m.player); g.p[p].lp = m.lp; break; }
-    case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
+    case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); g.wr = m.reason; const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
       g.why = lp0 && lp1 ? 'Both players hit 0 LP' : lp0 || lp1 ? `${PN(g, lp0 ? 0 : 1)} hit 0 LP` : g.winner >= 0 ? `${PN(g, 1 - g.winner)} lost` : 'Draw';
       /* a draw where both players can't draw (both Decks run out on one effect, Card Destruction) has no loser to name: it crashed here
        in a random Goat duel, 2026-12-02 (game-engine) */
@@ -1689,6 +1689,19 @@ E.why = function (g, p, u, opts = {}) {
     if (/(?:move|advance) the turn count forward|advance the turn count/i.test(txt)) { const TC = /^(?:Swords of Revealing Light|Lightforce Sword|Final Countdown|Deck Devastation Virus)$/;
       const out = g.p.some(Q => [...Q.m, ...Q.st, Q.fz, ...(Q.hand || []), ...(Q.gy || []), ...(Q.ban || [])].some(x => x && TC.test((D(x) || {}).n || '')));
       if (!out) { add('turn_count', null, { cards: E.format && E.format() === 'edison' ? 'Swords of Revealing Light, Lightforce Sword, Final Countdown or Deck Devastation Virus' : 'Swords of Revealing Light, Lightforce Sword or Final Countdown' }); return R; } }
+    /* "Each player sends 2 cards from their hand to the GY" (Hand Destruction): both players need that many cards in hand, this card not counted; say
+       both counts (players' reports R-2102, R-2127, R-2242, 2026-12-20 to 12-22: the opponent held 1 card and the check said 'unclear') */
+    { const em = txt.match(/each player (?:sends|discards) (\d+) cards? from (?:their|his\/her|his or her) hand/i);
+      if (em) { const need = +em[1], mine = P.hand.filter(x => x.u !== c.u).length, theirs = g.p[1 - p].hand.length; if (mine < need || theirs < need) { add('hands_each', null, { need, mine, theirs }); return R; } } }
+    /* a monster's once per turn effect that targets a Level N or lower "Name" monster in your Graveyard (Lumina, Lightsworn Summoner): one must be there
+       before you activate, even if the cost would discard one (Edison ruling; a player's report R-2238, 2026-12-22). Guards in tests/why.mjs. */
+    { const lm = c.zone === 'm' && txt.match(/once per turn: You can [^.;]*target 1 Level (\d+) or lower "([^"]+)" monster in your (?:GY|Graveyard)/i);
+      if (lm && !gyMon.some(x => x.lv > 0 && x.lv <= +lm[1] && String(x.n || '').includes(lm[2]))) { add('gy_named', null, { lv: +lm[1], name: lm[2], cost: /discard 1/i.test(lm[0]) }); return R; } }
+    /* a face-up Spell or Trap that only answers a Summon (Black Whirlwind): a monster Summoned before it was face-up doesn't count (a player's report
+       R-2244, 2026-12-22: Blackwing Summoned first, Whirlwind activated after). Cards with a second effect you activate are left out. */
+    { const wm = (c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && txt.replace(/^\W+/, '').match(/^(?:when|if|each time) ([^:.;,]*\bsummoned\b[^:.;,]*)[:,]/i);
+      if (wm && !/you can (?:send|remove|tribute)/i.test(txt)) { const am = txt.match(/add 1 "([^"]+)" monster from your Deck to your hand,?\s+with less ATK/i); // R-2090: face-up in time, but no Blackwing with less ATK left in the Deck
+        add('summon_first', null, { when: wm[1].replace(/\(s\)/g, '').trim(), less: am ? am[1] : null }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
       add('oversoul_normal'); return R;

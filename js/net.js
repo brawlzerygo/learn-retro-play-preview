@@ -83,12 +83,12 @@ export function makeNet(G) {
     clearTimeout(backT); backT = setTimeout(() => open(new URLSearchParams({ room: N.code, token: N.token })).then(() => send({ t: 'sync' })).catch(lost), Math.min(8000, 1000 * 2 ** N.tries++));
   }
   /* friends can watch (1.98): with Settings > Friends can watch my duels on, a friend room gives this seat a watch pass, which goes out only to
-     friends with the online status (js/friends.js). wt on 'joined' says the room knows watching; a Quick match room never gives a pass. */
+     friends with the online status (js/friends.js). wt on 'joined' says the room knows watching. Quick match rooms give one too since 1.98.1. */
   const watchOk = () => { try { return !!self.LR_198 && JSON.parse(localStorage.getItem('lrplay:set') || '{}').watch !== false; } catch (e) { return true; } };
-  const watchAllow = again => { const on = watchOk(); if (!N.wt || N.mm || (!again && on === N.won)) return; N.won = on; send({ t: 'watchSet', on }); };
+  const watchAllow = again => { const on = watchOk(); if (!N.wt || (!again && on === N.won)) return; N.won = on; send({ t: 'watchSet', on }); };
   function onMsg(m) {
     const s = N.seat;
-    if (m.t === 'joined') { N.wt = m.wt; N.wp = null; N.wl = null; if (m.wt && !N.mm) watchAllow(true); return; }
+    if (m.t === 'joined') { N.wt = m.wt; N.wp = null; N.wl = null; if (m.wt) watchAllow(true); return; }
     if (m.t === 'watchpass') { N.wp = m.pass || null; return emit('watchpass'); }
     if (m.t === 'watchers') { N.wl = { n: m.n, max: m.max || 8, list: (m.list || []).map(x => ({ name: x.name, mine: x.seat === s })) }; emit('watchers', N.wl); return emit('watchpass'); }
     if (m.t === 'closed' && m.mm) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmclosed', { why: m.why || '' }); }   // a Quick match that never started: the game puts you back in line
@@ -133,7 +133,7 @@ export function makeNet(G) {
     if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
   }
   const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
-    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, xp: o.xp ? o.xp[s] || null : null, ...(o.rid ? { rid: o.rid, seat: s } : {}) }; };   // rid: the saved duel, for Watch replay (Rewatch, 2026-12-16)   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
+    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, ...(o.wr ? { wr: o.wr } : {}), xp: o.xp ? o.xp[s] || null : null, ...(o.rid ? { rid: o.rid, seat: s } : {}) }; };   // rid: the saved duel, for Watch replay (Rewatch, 2026-12-16)   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
 
   let MM = null;
   // the queue matched us: take the reserved seat, then deck and Ready (the room starts the duel once both are ready)
@@ -149,7 +149,7 @@ export function makeNet(G) {
   const api = {
     on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
     watchAllow: () => watchAllow(), get watchInfo() { return N.code && N.wp && !(N.wl && N.wl.n >= N.wl.max) ? { c: N.code, p: N.wp } : null; },   // full: friends see no Watch key
-    pid: pidOf, get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
+    pid: pidOf, me, get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
     async create({ fmt, rules }) {
       const r = await fetch(ROOM_API + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fmt, rules }) }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {}; if (!r || !r.ok || !j.code) throw new Error(j.error ? 'The room server said: ' + j.error : "Can't reach the room server right now.");
@@ -260,7 +260,7 @@ export class RoomHost {
     this.n = m.n;
     const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);
     this.question = pr; // identical option keys can occur in consecutive windows, even after a rewind
-    const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why } : null;
+    const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why, how: m.over.how, ...(m.over.wr ? { wr: m.over.wr } : {}) } : null;
     const full = m.t === 'state';   // a full state (start, reconnect, sync, rewind) redraws the board from the view; replaying its events doubled the hand
     // the duel's first board: deal both opening hands from the Decks like a duel against the computer (startOnline sets dealNext on a fresh table;
     // Zack, 2026-12-10: "we both spawned in with cards, no draw animations"). Only on turn 1 with nothing played yet, so a reload mid-duel still redraws at once.
