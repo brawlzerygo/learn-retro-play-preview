@@ -1,6 +1,6 @@
 /* Trade screens (Zack, 2026-12-22; drawing: mockups/trade-table/scene.js): dark wood under a warm lamp, each offer on its owner's board. */
 #stage #s-trade .lrTrade{--green:#8ceaae;--w:110px;background:#1d120b;color:#fff1dc;overflow:clip}
-#stage #s-trade .lrTrade .wood{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 58% 46%,#ffb86a2e,#ff9a4a12 45%,#0000 70%),radial-gradient(ellipse 95% 95% at 55% 48%,#0000 48%,#050302d9),url(../assets/mats/wood.webp?v=2&b=1797959781) center/100% 100%}
+#stage #s-trade .lrTrade .wood{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 58% 46%,#ffb86a2e,#ff9a4a12 45%,#0000 70%),radial-gradient(ellipse 95% 95% at 55% 48%,#0000 48%,#050302d9),url(../assets/mats/wood.webp?v=2) center/100% 100%}
 #stage #s-trade .lrTrade .lc-inner{position:relative;isolation:isolate;max-width:none;margin:0}
 #stage #s-trade .lrTrade :is(h2,h3,p){line-height:1.35;margin:0}
 #stage #s-trade .lrTrade p{color:#f3dcc2}
@@ -74,8 +74,14 @@
 #stage #s-trade .lrTrade .album{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;animation:none}
 #stage #s-trade .lrTrade .album .leather{box-shadow:0 0 0 2px #0006,inset 0 1px 0 #fff5,0 22px 44px #000c}
 #stage #s-trade .lrTrade .album .leather{background:linear-gradient(117deg,#fff1,#0000 30%,#0005),var(--dye)}
-#stage #s-trade .lrTrade .album .leaf{background:linear-gradient(160deg,#2a2230,#15111a 55%,#1d1722)}
-#stage #s-trade .lrTrade .pocket:before{display:none}
+/* A real binder: cover, spine, stacked pages, holes for the rings, and the pocket corners from Collection > Binders. Page margins are the same on every side. */
+#stage #s-trade .lrTrade .album .leather:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 2px 1px #ffffff40,inset 0 -5px 8px #0008,inset 5px 0 8px #ffffff14,inset -5px 0 8px #0006}
+#stage #s-trade .lrTrade .album .leaf{align-content:center;background:radial-gradient(ellipse at 50% 0,#574860,#2d2532 55%,#382d3a);border-radius:5px;box-shadow:0 0 0 1px #0007,0 2px #e6d3ae,0 3px #8a7350,0 5px #dcc79f,0 6px #7d6746,0 8px #cdb88f,0 13px 14px #0009}
+#stage #s-trade .lrTrade .album .leaf:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--in,270deg),#000a,#0004 5%,#0000 14%)}
+#stage #s-trade .lrTrade .album .leaf:last-child{--in:90deg}
+#stage #s-trade .lrTrade .rings i{position:relative;height:13px!important;border-radius:8px;box-shadow:0 4px 5px #000b}
+#stage #s-trade .lrTrade .rings i:before,#stage #s-trade .lrTrade .rings i:after{content:'';position:absolute;z-index:-1;top:50%;width:19px;height:19px;margin:-9.5px;border:0;border-radius:50%;background:radial-gradient(#050304 56%,#a08fa8 60%,#0000 68%);box-shadow:none}
+#stage #s-trade .lrTrade .rings i:before{left:4px;right:auto}#stage #s-trade .lrTrade .rings i:after{right:4px;left:auto}
 #stage #s-trade .lrTrade .pocket{padding:1px;min-height:0;border-radius:4px;color:inherit;font-size:inherit}
 #stage #s-trade .lrTrade .pocket:disabled{opacity:1}
 #stage #s-trade .lrTrade .pocket:disabled .lc-scan,#stage #s-trade .lrTrade .pocket:has(em.set) .lc-scan{opacity:.36}
@@ -213,8 +219,13 @@
 #stage:not(.m) #s-trade .lrTrade .bookName{font-size:20px}
 #stage:not(.m) #s-trade .lrTrade[data-phase=edit] main{margin:0 -40px;padding:0 40px}
 #stage:not(.m) #s-trade .lrTrade .album{container-type:size;flex:1;min-height:0;position:relative}
-#stage:not(.m) #s-trade .lrTrade .album .leather{width:min(100%,calc((100cqh - 30px)*1.44 + 46px));height:min(100cqh - 6px,710px);margin:0;align-items:stretch}
-#stage:not(.m) #s-trade .lrTrade .album .leaf{align-content:space-evenly}
+#stage:not(.m) #s-trade .lrTrade .album .leather{width:min(100%,calc((100cqh - 30px)*1.44 + 46px));margin:0;padding:22px 20px 27px;align-items:stretch}
+#stage:not(.m) #s-trade .lrTrade .album{justify-content:center}
+#stage:not(.m) #s-trade .lrTrade .album .spread{gap:34px}
+#stage:not(.m) #s-trade .lrTrade .album .leaf.leaf{padding:20px 22px;gap:11px 7px}
+#stage:not(.m) #s-trade .lrTrade .album .spread:before{content:'';position:absolute;left:50%;top:-22px;bottom:-27px;width:34px;margin-left:-17px;background:linear-gradient(90deg,#000b,#0003 22%,#ffffff24 50%,#0003 78%,#000b)}
+#stage:not(.m) #s-trade .lrTrade .album .leaf.turning{width:calc(50% - 17px)}
+#stage:not(.m) #s-trade .lrTrade .album .rings i{width:66px}
 #stage:not(.m) #s-trade .lrTrade .album .pocket em{font-size:15px}
 #stage:not(.m) #s-trade .lrTrade .album .pagebar{position:absolute;left:0;top:calc(100% + 14px);width:274px;height:54px;display:flex;gap:12px}
 #stage:not(.m) #s-trade .lrTrade .album .pagebar b{flex:1;order:0;height:54px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(#3b2a1f,#2c1e15);border:1px solid #5f4736;font-size:15px;white-space:nowrap}
@@ -319,7 +330,7 @@
 #stage.m #s-trade .lrTrade .find{display:none;height:46px;margin-bottom:10px}#stage.m #s-trade .lrTrade .finding .find{display:flex}
 #stage.m #s-trade .lrTrade .find input{font-size:16px;min-height:44px}
 #stage.m #s-trade .lrTrade .bookName{font-size:16px;padding-left:4px}#stage.m #s-trade .lrTrade .pill{font-size:12px}
-#stage.m #s-trade .lrTrade .album{gap:12px}#stage.m #s-trade .lrTrade .album .leather{width:100%}
+#stage.m #s-trade .lrTrade .album .leaf.leaf{padding:12px;gap:7px 4px}#stage.m #s-trade .lrTrade .album .leaf{--in:90deg}#stage.m #s-trade .lrTrade .album{gap:12px}#stage.m #s-trade .lrTrade .album .leather{width:100%}
 #stage.m #s-trade .lrTrade .album .pagebar{height:20px}#stage.m #s-trade .lrTrade .album .pagebar button{display:none}
 #stage.m #s-trade .lrTrade footer{margin:0 -10px;padding:8px 10px 10px;position:relative;z-index:5;display:block}
 #stage.m #s-trade .lrTrade footer:not(:empty):before{content:'';position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(#0d080600,#0d0806b0);pointer-events:none}
