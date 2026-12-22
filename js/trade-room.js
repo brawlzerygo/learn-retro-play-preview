@@ -1,14 +1,14 @@
-import {marketFilter} from './card-controls.js?v=886';
-import {finishGrid,hand} from './prints/finish.js?v=886';
+import {marketFilter} from './card-controls.js?v=886&b=1797959429';
+import {finishGrid,hand} from './prints/finish.js?v=886&b=1797959429';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=886';
-import {palette} from './prints/shelf.js?v=886';
-import {tradeLimit} from './card-rewards.js?v=886';
-import {catalog,ranks,canonical} from './prints/pool.js?v=886';
-import {CUTS} from './cut-list.js?v=886';
+import {album} from './prints/album.js?v=886&b=1797959429';
+import {palette} from './prints/shelf.js?v=886&b=1797959429';
+import {tradeLimit} from './card-rewards.js?v=886&b=1797959429';
+import {catalog,ranks,canonical} from './prints/pool.js?v=886&b=1797959429';
+import {CUTS} from './cut-list.js?v=886&b=1797959429';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=886';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=886&b=1797959429';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
