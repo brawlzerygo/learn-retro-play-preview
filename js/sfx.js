@@ -171,6 +171,10 @@ document.addEventListener('visibilitychange', () => { if (!ctx || ctx.state === 
   if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
   else if (tapped && ctx.state !== 'running') ctx.resume().then(() => { if (mWant && !mCur && mWant !== 'win' && mWant !== 'lose') music(mWant); }).catch(() => {}); });
 function mnode() { const c = ac(); if (!mOut) { mOut = c.createGain(); mOut.gain.value = muted ? 0 : mvol * .9; mOut.connect(c.destination); } return c; }
+/* a visit starts on the menu song after the last one heard, so coming back never opens with the same song (Zack, 2026-12-22: "make the
+   first music they hear when coming onto the site different every time so it doesnt get stale"); the first visit starts on any of them */
+const MLAST = 'lrplay:menuSong';
+{ let i = -1; try { i = PL.menu.indexOf(localStorage.getItem(MLAST)); } catch (e) {} mpos.menu = i < 0 ? Math.floor(Math.random() * PL.menu.length) : (i + 1) % PL.menu.length; }
 const mfile = name => PL[name] ? PL[name][(mpos[name] = mpos[name] || 0) % PL[name].length] : MUS[name];
 const mnext = name => PL[name][((mpos[name] || 0) + 1) % PL[name].length];
 function mload(f) {
@@ -217,7 +221,7 @@ function mplay(name, file, b, at, fade) {
     mCur = null; if (!sting && mWant === name) { mpos[name]++; music(name); } };
   return x;
 }
-function mlog(x) { if (self.__sfxLog) self.__sfxLog.push(['music:' + x.file, Date.now(), mOut.gain.value, PL[x.name] ? 1 : 0]); }
+function mlog(x) { if (x.name === 'menu') try { localStorage.setItem(MLAST, x.file); } catch (e) {} if (self.__sfxLog) self.__sfxLog.push(['music:' + x.file, Date.now(), mOut.gain.value, PL[x.name] ? 1 : 0]); }
 // line up the next track in the audio clock, so the 3 s crossfade lands on time even when a background tab slows timers down
 function mchain(x) {
   mload(mnext(x.name)).then(b => {

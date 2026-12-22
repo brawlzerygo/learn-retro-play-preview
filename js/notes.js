@@ -151,12 +151,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 198.1, date: 'Dec 22, 2026', popTitle: 'New end of duel screens!', icymi: ['Trade cards with friends in Collection', 'Get 108 sleeves with tickets and rare drops'], pop: [
-    ['A new Victory screen.', 'See your winning monster, what you earned and your level going up, all in one place.'],
-    ['Trade sleeves.', 'Open a trade with a friend and pick Sleeves. Swap them for cards or other sleeves.'],
-    ['Watch friends in any duel.', 'Quick match and duels against the computer too. Tap Watch on the Friends screen.'],
-    ['Exodia gets his moment.', 'Hold all five pieces to see it. Boards can now drop after duels too.'],
-  ], items: [
+  { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
     { t: 'Find 24 Chibi artworks in Alternate Archives or choose Chibi art in Market. Browse All Cards and Market one page at a time.', shot: '1981/chibi' },
     { t: 'Epic and Legendary now focus on iconic and competitive cards. Filter All Cards by Legacy to keep your earlier copies or exchange each eligible copy for another of the same rarity.', shot: '1981/legacy' },
     { t: 'New screens for a win, a loss and a draw: the monster that ended the duel, your prizes, your XP and the next step are all together. Leveling up has its own screen too.', shot: '1981/victory' },
@@ -166,6 +161,7 @@ export const NOTES = [
     { t: 'Boards, and Rare and Epic sleeves, can now drop after duels.', shot: '1981/board-drop' },
     { t: 'Give each deck its own look: open a saved deck, then Deck and Deck look. Put your best rarities on every card at once, and pick a sleeve and board just for that deck.', shot: '1981/deck-look' },
     { t: 'New music in the menus, Deck Builder and duels.', noshot: 'music' },
+    { t: 'Volume now starts at 50. If yours was at 100, it moves to 50 once. Change it any time in Settings.', noshot: 'sound' },
     { t: 'Change the volume during a duel: click the speaker on computers and tablets, or open the duel menu on phones.', shot: '1981/volume' },
   ] },
   { v: 198, date: 'Dec 22, 2026', popTitle: 'Trade cards and watch friends duel!', icymi: ['Earn tickets from duels and open card packs', '80 alternate arts to find in the Market'], pop: [
