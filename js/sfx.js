@@ -135,8 +135,9 @@ export function unlock() { tapped = true; const c = ac(); if (mWant && !mCur && 
    its place, so a new duel starts on the next duel track. Starts only after the first tap where the browser asks for one; own volume
    (Settings > Music) and the master mute. */
 const PL = {
-  // new songs (1.98.1, Zack, 2026-12-22): the Deck Builder has its own two. The m3_ and m2_ files stay one release for open older copies
-  menu: ['m5_menu1', 'm5_menu2', 'm5_menu3'],
+  // new duel, low Life Points, win and lose songs, and two for the Deck Builder (1.98.1, Zack, 2026-12-22); the menus keep their songs until
+  // new ones are picked. The old duel, boss and m2_ files stay one release for open older copies
+  menu: ['m3_bgm01hero', 'm3_bgm06adventure1', 'm3_bgm00hero', 'm3_bgm04town0', 'm3_bgm05castle1'],
   deck: ['m5_deck1', 'm5_deck2'],
   duel: ['m5_duel1', 'm5_duel2', 'm5_duel3', 'm5_duel4'],
   tense: ['m5_low1', 'm5_low2'],

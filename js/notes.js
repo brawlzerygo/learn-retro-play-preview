@@ -160,7 +160,7 @@ export const NOTES = [
     { t: 'Win with all five pieces of Exodia and they come together in a star.', shot: '1981/exodia' },
     { t: 'Boards, and Rare and Epic sleeves, can now drop after duels.', shot: '1981/board-drop' },
     { t: 'Give each deck its own look: open a saved deck, then Deck and Deck look. Put your best rarities on every card at once, and pick a sleeve and board just for that deck.', shot: '1981/deck-look' },
-    { t: 'New music in the menus, Deck Builder and duels.', noshot: 'music' },
+    { t: 'New music in duels and the Deck Builder.', noshot: 'music' },
     { t: 'Volume now starts at 50. If yours was at 100, it moves to 50 once. Change it any time in Settings.', noshot: 'sound' },
     { t: 'Change the volume during a duel: click the speaker on computers and tablets, or open the duel menu on phones.', shot: '1981/volume' },
   ] },
